@@ -25,6 +25,23 @@ size or it costs every future session. The rule that keeps it small:
   few releases**. When a release is deployed and verified, delete its block —
   the changelog owns it. Do not prepend a new block and keep the old ones.
 
+## Where this repository lives
+
+The working folder is in Dropbox; **git's database is not**. It lives at
+`~/.gitstore/cbm-client-intake.git`, and the `.git` in this folder is a one-line pointer
+file, not a directory. Documents and screenshots reach the other machine through
+Dropbox with no commit; code is still committed and pushed as normal. Adopted
+11-29-26, after a Dropbox sync corrupted the databases of several repositories —
+one of them silently, for four months.
+
+- Feature branches go in a worktree under `~/work`, **never inside Dropbox**.
+- Before starting work here, run
+  `~/Dropbox/Projects/dev-environment/scripts/project-doctor.sh ~/Dropbox/Projects/cbm-client-intake`
+- Never move a `.git` directory back inside Dropbox, and never mark anything
+  Dropbox-ignored that cannot be regenerated.
+- The arrangement in full, and what the failures cost:
+  `~/Dropbox/Projects/dev-environment/REPO-SETUP.md` and `INCIDENTS.md`.
+
 ## What this is
 
 A custom web application for **Cleveland Business Mentors (CBM)**. It hosts
