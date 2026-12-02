@@ -70,3 +70,18 @@ async def test_cloud_reads_replace_by_key_and_alert_state_is_kept():
     await store.set_droplet(s["id"], "42")
     row = await store.get_server(s["id"])
     assert row["alert_state"]["disk:/"]["sent"] is True and row["droplet_id"] == "42"
+
+
+async def test_actions_are_stored_moved_and_listed():
+    store = await _fresh()
+    s, _ = await service.add_server(store, "BMA CRM", "Ada", now=T0)
+    a = await store.add_action(s["id"], "crm_patch", {"tag": "10.0.13-fpm"}, "Ada", "waiting", now=T0)
+    assert a["params"] == {"tag": "10.0.13-fpm"} and a["state"] == "waiting"
+    await store.update_action(a["id"], now=T0 + timedelta(minutes=1), state="dumped",
+                              dump_path="/var/backups/cbm-crm/x.sql.gz", output="x" * 30000)
+    row = await store.get_action(a["id"])
+    assert row["state"] == "dumped" and len(row["output"]) == 20000 and row["dump_path"].endswith("x.sql.gz")
+    assert [r["id"] for r in await store.actions(s["id"], states=["dumped"])] == [a["id"]]
+    assert await store.actions(states=["finished"]) == []
+    await store.set_silence_hold(s["id"], T0)
+    assert (await store.get_server(s["id"]))["silence_hold_until"] == T0

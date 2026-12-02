@@ -11,8 +11,12 @@ Standard library only, so it runs on the server's own Python 3.8 or newer
 with nothing installed. Configuration: ``/etc/cbm-agent/agent.json``,
 written by the install script; state: ``/var/lib/cbm-agent/state.json``.
 
-Phase 1 runs no actions: any action the application sends is answered
-"refused — not built yet" (the action menu is phase 3, § 5.3).
+The action menu (§ 5.3, phase 3): the application hands named actions out
+in its answer; the agent runs them one at a time on a background thread, so
+reports keep flowing, and sends each result in a later report. Each action
+is an argument list, never a shell line. ``/etc/cbm-agent/actions.conf``
+lists the actions this server allows (SA8); an action not listed there is
+refused whatever the application asks.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ import hashlib
 import json
 import os
 import platform
+import queue
 import re
 import shutil
 import signal
@@ -30,14 +35,18 @@ import socket
 import ssl
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-AGENT_VERSION = "1.1.0"
+AGENT_VERSION = "1.2.0"
 
 CONFIG_PATH = os.environ.get("CBM_AGENT_CONFIG", "/etc/cbm-agent/agent.json")
+ACTIONS_CONF = os.environ.get("CBM_AGENT_ACTIONS", "/etc/cbm-agent/actions.conf")
+ALL_ACTIONS = ("restart_container", "clear_cache_rebuild", "crm_patch", "os_updates", "reboot",
+               "clean_disk", "renew_certificate", "fix_upload_owner")
 STATE_PATH = os.environ.get("CBM_AGENT_STATE", "/var/lib/cbm-agent/state.json")
 DUMP_DIR = "/var/backups/cbm-crm"
 DUMP_KEEP = 7
@@ -68,11 +77,13 @@ def iso(dt: datetime | None) -> str | None:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if dt else None
 
 
-def run(args: list[str], timeout: int = TIMEOUT, input_bytes: bytes | None = None) -> tuple[int, str]:
+def run(args: list[str], timeout: int = TIMEOUT, input_bytes: bytes | None = None,
+        cwd: str | None = None, env: dict | None = None) -> tuple[int, str]:
     """Run a command, never through a shell; (exit code, stdout+stderr)."""
     try:
         p = subprocess.run(args, input=input_bytes, stdout=subprocess.PIPE,
-                           stderr=subprocess.STDOUT, timeout=timeout)
+                           stderr=subprocess.STDOUT, timeout=timeout, cwd=cwd,
+                           env={**os.environ, **env} if env else None)
         return p.returncode, p.stdout.decode("utf-8", "replace")
     except FileNotFoundError:
         return 127, f"{args[0]}: not installed"
@@ -468,6 +479,7 @@ class Collector:
             "addresses": self._slow("addresses", addresses),
             "ports": self._slow("ports", ports),
             "crm_admins": self._slow("admins", crm_admins),
+            "actions_allowed": allowed_actions(),
             "agent": {"version": AGENT_VERSION, "started_at": self.started_at},
         }
         self.prev_cpu = now_cpu
@@ -494,12 +506,228 @@ def post(url: str, payload: dict, token: str | None) -> dict:
         return json.loads(resp.read().decode("utf-8") or "{}")
 
 
-def once(cfg: dict, state: dict, collector: Collector) -> dict:
+# --- the action menu (§ 5.3, phase 3) --------------------------------------------------
+
+_TAG = re.compile(r"^(\d+)\.(\d+)\.(\d+)-fpm$")
+_CONTAINER = re.compile(r"^espocrm[a-z0-9-]*$")
+PHP_SERVICES = ("espocrm", "espocrm-daemon", "espocrm-websocket")
+
+
+def allowed_actions() -> list[str]:
+    """The actions this server allows (SA8). No file: all of them."""
+    try:
+        with open(ACTIONS_CONF, encoding="utf-8") as fh:
+            lines = [x.split("#", 1)[0].strip() for x in fh]
+    except OSError:
+        return list(ALL_ACTIONS)
+    return [a for a in ALL_ACTIONS if a in set(lines)]
+
+
+def _tail(text: str, lines: int = 200) -> str:
+    return "\n".join(text.splitlines()[-lines:])
+
+
+def act_restart_container(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    name = str(params.get("container") or "")
+    names = {c["name"] for c in containers() if "name" in c}
+    if not _CONTAINER.match(name) or name not in names:
+        return False, f"{name or '(none)'} is not one of this server's CRM containers."
+    code, out = run(["docker", "restart", name], timeout=300)
+    return code == 0, out
+
+
+def act_clear_cache_rebuild(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    outs = []
+    for cmd in ("clear-cache", "rebuild"):
+        code, out = run(["docker", "exec", "-u", "www-data", "-w", "/var/www/html", CRM_CONTAINER,
+                         "php", "command.php", cmd], timeout=900)
+        outs.append(f"$ {cmd}\n{out}")
+        if code != 0:
+            return False, "\n".join(outs)
+    return True, "\n".join(outs)
+
+
+def _image_tag(name: str) -> str:
+    code, out = run(["docker", "inspect", "--format", "{{.Config.Image}}", name])
+    return out.strip().split(":")[-1] if code == 0 else ""
+
+
+def act_crm_patch(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    tag = str(params.get("tag") or "")
+    new = _TAG.match(tag)
+    cur = _TAG.match(_image_tag(CRM_CONTAINER))
+    if not new or not cur:
+        return False, f"Refused: the release must look like 10.0.13-fpm, and the CRM's own must too (it is {_image_tag(CRM_CONTAINER) or 'unreadable'})."
+    if new.group(1, 2) != cur.group(1, 2) or int(new.group(3)) <= int(cur.group(3)):
+        return False, f"Refused: {tag} is not a later patch of {cur.group(0)}."
+    if not ctx.cdir:
+        return False, "Refused: the CRM's compose folder was not found."
+    compose = os.path.join(ctx.cdir, "docker-compose.yml")
+    code, services = run(["docker", "compose", "config", "--services"], cwd=ctx.cdir)
+    missing = [s for s in PHP_SERVICES if s not in services.split()]
+    if code != 0 or missing:
+        return False, f"Refused: the compose file lacks the services {', '.join(missing) or '?'}."
+    with open(compose, encoding="utf-8") as fh:
+        text = fh.read()
+    backup = f"{compose}.pre-agent-{utcnow():%Y%m%d-%H%M%S}"
+    shutil.copy2(compose, backup)
+    text2, n = re.subn(r"(image:\s*espocrm/espocrm:)\S+", r"\g<1>" + tag, text)
+    with open(compose, "w", encoding="utf-8") as fh:
+        fh.write(text2)
+    log_lines = [f"compose file saved as {backup}; {n} image lines now {tag}"]
+    for args, limit in ((["docker", "compose", "pull", *PHP_SERVICES], 1800),
+                        (["docker", "compose", "up", "-d", *PHP_SERVICES], 900)):
+        code, out = run(args, timeout=limit, cwd=ctx.cdir)
+        log_lines.append(_tail(out, 40))
+        if code != 0:
+            return False, "\n".join(log_lines)
+    deadline = time.monotonic() + 900
+    while time.monotonic() < deadline:
+        code, out = run(["docker", "inspect", "--format", "{{if .State.Health}}{{.State.Health.Status}}{{end}}", CRM_CONTAINER])
+        if out.strip() == "healthy":
+            log_lines.append(f"{CRM_CONTAINER} is healthy on {_image_tag(CRM_CONTAINER)}.")
+            return True, "\n".join(log_lines)
+        time.sleep(10)
+    log_lines.append(f"{CRM_CONTAINER} did not report healthy within 15 minutes.")
+    return False, "\n".join(log_lines)
+
+
+def act_os_updates(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    env = {"DEBIAN_FRONTEND": "noninteractive"}
+    code, out = run(["apt-get", "update"], timeout=600, env=env)
+    if code != 0:
+        return False, _tail(out)
+    if params.get("mode") == "all":
+        args = ["apt-get", "-y", "-o", "Dpkg::Options::=--force-confdef",
+                "-o", "Dpkg::Options::=--force-confold", "upgrade"]
+    else:
+        args = ["unattended-upgrade", "-v"]
+    code, out2 = run(args, timeout=3600, env=env)
+    note = "\nA reboot is needed to finish." if os.path.exists("/var/run/reboot-required") else ""
+    return code == 0, _tail(out2) + note
+
+
+def act_clean_disk(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    before = shutil.disk_usage("/").used
+    outs = []
+    for args in (["docker", "image", "prune", "-af", "--filter", "until=168h"],
+                 ["journalctl", "--vacuum-time=14d"], ["apt-get", "clean"]):
+        code, out = run(args, timeout=900)
+        outs.append(f"$ {' '.join(args)}\n{_tail(out, 20)}")
+    freed = (before - shutil.disk_usage("/").used) / 1e9
+    outs.append(f"Freed {freed:.1f} GB on /.")
+    return True, "\n".join(outs)
+
+
+def act_renew_certificate(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    script = os.path.join(ctx.cdir or "", "command.sh")
+    if not ctx.cdir or not os.access(script, os.X_OK):
+        return False, "Refused: this server has no certificate renewal command the agent knows (command.sh cert-renew)."
+    code, out = run([script, "cert-renew"], timeout=900, cwd=ctx.cdir)
+    if code != 0:
+        return False, _tail(out)
+    code2, out2 = run(["docker", "exec", "espocrm-nginx", "nginx", "-s", "reload"])
+    return code2 == 0, _tail(out) + "\n" + out2
+
+
+def act_fix_upload_owner(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    if not ctx.data_dir:
+        return False, "Refused: the CRM's data folder was not found."
+    path = os.path.join(ctx.data_dir, "upload")
+    code, out = run(["chown", "-R", f"{WEB_UID}:{WEB_UID}", path], timeout=900)
+    return code == 0, out or f"{path} now belongs to user {WEB_UID}."
+
+
+ACTION_FUNCS = {"restart_container": act_restart_container,
+                "clear_cache_rebuild": act_clear_cache_rebuild, "crm_patch": act_crm_patch,
+                "os_updates": act_os_updates, "clean_disk": act_clean_disk,
+                "renew_certificate": act_renew_certificate, "fix_upload_owner": act_fix_upload_owner}
+
+
+class Runner:
+    """Runs handed-out actions one at a time on a background thread."""
+
+    def __init__(self, ctx: Collector) -> None:
+        self.ctx = ctx
+        self.queue: "queue.Queue[dict]" = queue.Queue()
+        self.lock = threading.Lock()
+        self.results: list[dict] = []
+        self.seen: set = set()
+        self.urgent = threading.Event()
+        self.flushed = threading.Event()
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
+
+    def submit(self, action: dict) -> None:
+        key = (action.get("id"), action.get("step"))
+        if key in self.seen:
+            return
+        self.seen.add(key)
+        self.queue.put(action)
+
+    def drain(self) -> list[dict]:
+        with self.lock:
+            out, self.results = self.results, []
+        return out
+
+    def _done(self, result: dict) -> None:
+        with self.lock:
+            self.results.append(result)
+
+    def _loop(self) -> None:
+        while True:
+            a = self.queue.get()
+            try:
+                self._done(execute(a, self.ctx, self))
+            except Exception as exc:  # noqa: BLE001 — a crashed action is a failed action
+                self._done({"id": a.get("id"), "step": a.get("step"), "state": "failed",
+                            "output": f"The agent failed: {exc}"})
+
+    def reboot_after_report(self) -> None:
+        """Send the result first, then reboot (the application holds the
+        silence alarm for 10 minutes)."""
+        self.flushed.clear()
+        self.urgent.set()
+        self.flushed.wait(timeout=120)
+        time.sleep(3)
+        run(["systemctl", "reboot"])
+
+
+def execute(a: dict, ctx: Collector, runner: Runner | None = None) -> dict:
+    name, step, params = a.get("action", ""), a.get("step"), a.get("params") or {}
+    base = {"id": a.get("id"), "step": step}
+    if step == "dump":
+        st: dict = {}
+        res = write_dump(st, "before-" + name.replace("_", "-"))
+        if res.get("ok"):
+            return {**base, "state": "finished", "dump_path": res["path"],
+                    "output": f"Database copy {res['path']} ({res['bytes'] // 1_000_000} MB)."}
+        return {**base, "state": "failed", "output": res.get("error", "")}
+    if name not in allowed_actions():
+        return {**base, "state": "refused",
+                "output": f"{name} is switched off on this server ({ACTIONS_CONF})."}
+    if name == "reboot":
+        result = {**base, "state": "finished", "output": "Rebooting now."}
+        if runner is not None:
+            runner._done(result)
+            threading.Thread(target=runner.reboot_after_report, daemon=True).start()
+            return {"id": None}
+        return result
+    fn = ACTION_FUNCS.get(name)
+    if fn is None:
+        return {**base, "state": "refused", "output": f"{name} is not on this agent's menu."}
+    ok, output = fn(params, ctx)
+    state = "finished" if ok else ("refused" if output.startswith("Refused:") else "failed")
+    return {**base, "state": state, "output": _tail(output)}
+
+
+def once(cfg: dict, state: dict, collector: Collector, runner: Runner | None = None) -> dict:
     """One report: send the reading, take a token on enrollment, answer any
     actions. Returns the application's answer."""
     reading = collector.reading(state)
+    fresh = [r for r in (runner.drain() if runner else []) if r.get("id")]
     payload: dict = {"agent_version": AGENT_VERSION, "reading": reading,
-                     "action_results": state.pop("pending_results", [])}
+                     "action_results": state.pop("pending_results", []) + fresh}
     token = cfg.get("token")
     if not token and cfg.get("enrollment_code"):
         payload["enrollment_code"] = cfg["enrollment_code"]
@@ -514,13 +742,15 @@ def once(cfg: dict, state: dict, collector: Collector) -> dict:
         cfg.pop("enrollment_code", None)
         save_json(CONFIG_PATH, cfg)
         log("enrolled: token received and saved")
-    results = []
+    if runner is not None:
+        runner.flushed.set()
     for action in answer.get("actions", []) or []:
-        # Phase 1: no action menu yet (§ 5.3, phase 3).
-        results.append({"id": action.get("id"), "state": "refused",
-                        "output": "This agent version runs no actions yet."})
-    if results:
-        state["pending_results"] = state.get("pending_results", []) + results
+        if runner is None:
+            state["pending_results"] = state.get("pending_results", []) + [
+                {"id": action.get("id"), "step": action.get("step"), "state": "refused",
+                 "output": "This agent is not running its action menu."}]
+        else:
+            runner.submit(action)
     return answer
 
 
@@ -531,6 +761,7 @@ def main() -> int:
         return 78
     state = load_json(STATE_PATH)
     collector = Collector()
+    runner = Runner(collector)
 
     def _term(*_a):
         global _stop
@@ -546,7 +777,7 @@ def main() -> int:
             state["dump_day"] = datetime.now().strftime("%Y-%m-%d")
             write_dump(state)
         try:
-            answer = once(cfg, state, collector)
+            answer = once(cfg, state, collector, runner)
             interval = max(30, min(int(answer.get("interval") or INTERVAL), 600))
         except urllib.error.HTTPError as exc:
             if exc.code in (401, 403):
@@ -559,6 +790,9 @@ def main() -> int:
             log(f"report failed: {exc}")
         save_json(STATE_PATH, state)
         while not _stop and time.monotonic() - started < interval:
+            if runner.urgent.is_set():
+                runner.urgent.clear()
+                break
             time.sleep(1)
     log("agent stopped")
     return 0

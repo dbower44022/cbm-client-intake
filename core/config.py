@@ -472,6 +472,9 @@ class Settings(BaseSettings):
     # application's only when it is a different account. Read-only scopes.
     do_api_token: str = ""
     do_app_api_token: str = ""
+    # The snapshot token (SA12): droplet:update, used only to take the
+    # snapshot before an action. Empty: actions needing one are refused.
+    do_snapshot_token: str = ""
     # The alert thresholds on readings (plan § 5.4).
     server_disk_alert_percent: int = 85
     server_cert_alert_days: int = 14

@@ -18,6 +18,7 @@ class MemoryServerStore:
         self.reading_rows: list[dict[str, Any]] = []
         self.hour_rows: list[dict[str, Any]] = []
         self.cloud_rows: dict[str, dict[str, Any]] = {}
+        self.action_rows: dict[str, dict[str, Any]] = {}
 
     async def create_server(self, name, code_hash, expires_at, created_by="", now=None):
         sid = str(uuid.uuid4())
@@ -27,7 +28,7 @@ class MemoryServerStore:
             "enroll_expires_at": expires_at, "token_hash": None, "enrolled_at": None,
             "removed_at": None, "last_report_at": None, "agent_version": "",
             "last_reading": {}, "last_errors": [], "silence_alerted_at": None,
-            "alert_state": {}}
+            "alert_state": {}, "silence_hold_until": None}
         return copy.deepcopy(self.servers[sid])
 
     async def get_server(self, server_id):
@@ -87,6 +88,34 @@ class MemoryServerStore:
 
     async def cloud(self):
         return copy.deepcopy(self.cloud_rows)
+
+    async def set_silence_hold(self, server_id, until):
+        self.servers[server_id]["silence_hold_until"] = until
+
+    async def add_action(self, server_id, action, params, asked_by, state, now=None):
+        aid = str(uuid.uuid4())
+        when = now or _now()
+        self.action_rows[aid] = {"id": aid, "server_id": server_id, "action": action,
+                                 "params": copy.deepcopy(params), "asked_by": asked_by,
+                                 "asked_at": when, "snapshot_id": "", "state": state,
+                                 "finished_at": None, "output": "", "step_at": when,
+                                 "do_action_id": "", "dump_path": ""}
+        return copy.deepcopy(self.action_rows[aid])
+
+    async def get_action(self, action_id):
+        a = self.action_rows.get(action_id)
+        return copy.deepcopy(a) if a else None
+
+    async def actions(self, server_id=None, states=None, limit=200):
+        rows = [a for a in self.action_rows.values()
+                if (not server_id or a["server_id"] == server_id) and (not states or a["state"] in states)]
+        return [copy.deepcopy(a) for a in sorted(rows, key=lambda a: a["asked_at"], reverse=True)][:limit]
+
+    async def update_action(self, action_id, now=None, **values):
+        values["step_at"] = now or _now()
+        if "output" in values:
+            values["output"] = str(values["output"] or "")[-20000:]
+        self.action_rows[action_id].update(values)
 
     async def readings(self, server_id, since, until=None):
         return [copy.deepcopy(r) for r in self.reading_rows

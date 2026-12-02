@@ -162,6 +162,10 @@ async def take_report(store: Any, authorization: str, payload: dict[str, Any],
         reading = {**reading, "errors": {"hash": err.get("hash", "")}}
     await store.record_report(server["id"], reading, str(payload.get("agent_version") or ""),
                               errors=errors, now=when)
+    from . import actions as _actions
+
+    await _actions.take_results(store, server, payload.get("action_results") or [], alert, now=when)
+    answer["actions"] = await _actions.hand_out(store, server, now=when)
     if server.get("silence_alerted_at"):
         await store.set_silence(server["id"], None)
         if alert:
@@ -215,7 +219,10 @@ def conditions(server: dict[str, Any], limits: Limits, latest_agent: str = "",
         out.append({"key": key, "level": level, "text": text, "alert": alert, "after": after})
 
     last = _parse(server.get("last_report_at"))
-    if not last or when - last > timedelta(minutes=max(limits.silence_minutes, 1)):
+    hold = _parse(server.get("silence_hold_until"))
+    if hold and hold > when:
+        add("rebooting", "amber", f"Rebooting: reports are expected again by {_clock(hold)}.")
+    elif not last or when - last > timedelta(minutes=max(limits.silence_minutes, 1)):
         add("silent", "red", f"Silent: no report since {_clock(last)}.")
     r = server.get("last_reading") or {}
     for c in r.get("containers") or []:
@@ -367,6 +374,9 @@ async def silence_check(store: Any, silence_minutes: int,
     sent = 0
     for s in await store.list_servers():
         if not s.get("token_hash") or s.get("silence_alerted_at"):
+            continue
+        hold = _parse(s.get("silence_hold_until"))
+        if hold and hold > when:
             continue
         last = _parse(s.get("last_report_at"))
         if last and when - last <= timedelta(minutes=max(silence_minutes, 1)):

@@ -211,7 +211,7 @@ AREAS: tuple[Area, ...] = (
            "setup_peer_url setup_peer_token setup_refresh_seconds membership_refresh_seconds",
            lead="setup_enabled"),
         _h("Server Administration",
-           "server_admin server_silence_minutes do_api_token do_app_api_token "
+           "server_admin server_silence_minutes do_api_token do_app_api_token do_snapshot_token "
            "server_disk_alert_percent server_cert_alert_days server_backup_alert_days "
            "server_update_alert_days",
            lead="server_admin"),

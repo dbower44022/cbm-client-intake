@@ -51,6 +51,23 @@ elif [ ! -f /etc/cbm-agent/agent.json ]; then
   exit 1
 fi
 
+if [ ! -f /etc/cbm-agent/actions.conf ]; then
+  cat > /etc/cbm-agent/actions.conf <<'CONF'
+# The actions the Server Administration page may run on this server
+# (prds/server-admin-plan.md, SA8). Delete a line, or put # before it, to
+# switch that action off here; the application cannot override this file.
+restart_container
+clear_cache_rebuild
+crm_patch
+os_updates
+reboot
+clean_disk
+renew_certificate
+fix_upload_owner
+CONF
+  chmod 0600 /etc/cbm-agent/actions.conf
+fi
+
 cat > /etc/systemd/system/cbm-agent.service <<'UNIT'
 [Unit]
 Description=Server Administration agent (reports this server to the application)

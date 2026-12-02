@@ -14,6 +14,11 @@
   var trendOpen = {};      // server id -> "24h" | "30d"
   var dropletList = null;  // the account's droplets, read once when linking
   var linking = {};        // server id -> true while its picker is open
+  var asking = {};         // server id -> the action being asked for, while its form is open
+  var lastData = null;
+  var STATE_WORDS = { waiting: "Writing the database copy", dumping: "Writing the database copy",
+    dumped: "Taking the snapshot", snapshotting: "Taking the snapshot", ready: "About to run",
+    running: "Running", finished: "Done", failed: "Failed", refused: "Refused by the server" };
 
   function $(id) { return document.getElementById(id); }
 
@@ -197,6 +202,93 @@
     return c;
   }
 
+  function actionForm(s, item) {
+    var box = el("div", "sv__ask");
+    box.appendChild(el("strong", null, item.label + " on " + s.name));
+    box.appendChild(el("p", null, item.help + (item.safety ? " First: a database copy on the server, then a DigitalOcean snapshot; if either fails, nothing is run." : "")));
+    var row = el("div", "sv__askrow");
+    var params = {};
+    function field(labelText, control) {
+      var l = el("label", "sv__f"); l.appendChild(el("span", null, labelText)); l.appendChild(control); row.appendChild(l); return control;
+    }
+    if (item.key === "restart_container") {
+      var sel = el("select"); sel.appendChild(el("option", null, "Choose…")).value = "";
+      ((s.last_reading || {}).containers || []).forEach(function (c) { var o = el("option", null, c.name); o.value = c.name; sel.appendChild(o); });
+      params.container = field("Container", sel);
+    } else if (item.key === "crm_patch") {
+      var t = el("input"); t.type = "text"; t.placeholder = "10.0.13-fpm";
+      params.tag = field("New CRM release", t);
+    } else if (item.key === "os_updates") {
+      var m = el("select");
+      [["security", "Security updates only"], ["all", "All updates"]].forEach(function (x) { var o = el("option", null, x[1]); o.value = x[0]; m.appendChild(o); });
+      params.mode = field("Which updates", m);
+    }
+    var conf = el("input"); conf.type = "text"; conf.autocomplete = "off"; conf.placeholder = s.name;
+    field("Type the server's name to confirm", conf);
+    var go = el("button", "cbm-button", "Run it now"); go.type = "button";
+    var cancel = el("button", "cbm-button cbm-button--secondary", "Cancel"); cancel.type = "button";
+    row.appendChild(go); row.appendChild(cancel);
+    box.appendChild(row);
+    cancel.addEventListener("click", function () { asking[s.id] = null; load(); });
+    go.addEventListener("click", async function () {
+      notice("");
+      var body = { action: item.key, confirm: conf.value, params: {} };
+      Object.keys(params).forEach(function (k) { body.params[k] = params[k].value; });
+      try {
+        await api("/servers/" + encodeURIComponent(s.id) + "/actions", { method: "POST", body: body });
+        asking[s.id] = null; load();
+      } catch (e) { if (e.status === 401) return showLogin(); notice(e.message); }
+    });
+    return box;
+  }
+
+  function actionsSection(s, menu) {
+    var sec = el("section", "sv__act");
+    sec.appendChild(el("h2", null, s.name));
+    if (!s.connected) { sec.appendChild(el("p", null, "Not connected yet.")); return sec; }
+    var allowed = (s.last_reading || {}).actions_allowed;
+    var bar = el("div", "sv__menu");
+    menu.forEach(function (item) {
+      var off = allowed && item.key !== "take_snapshot" && allowed.indexOf(item.key) < 0;
+      var b = el("button", "cbm-button cbm-button--secondary sv__sm" + (asking[s.id] === item.key ? " is-on" : ""),
+        item.label + (off ? " (off on this server)" : ""));
+      b.type = "button"; b.title = item.help;
+      b.addEventListener("click", function () {
+        notice("");
+        if (!me.isAdmin) { notice("Only a CRM administrator can run an action on a server."); return; }
+        asking[s.id] = item.key; load();
+      });
+      bar.appendChild(b);
+    });
+    sec.appendChild(bar);
+    var item = menu.filter(function (m) { return m.key === asking[s.id]; })[0];
+    if (item) sec.appendChild(actionForm(s, item));
+    var hist = el("div"); sec.appendChild(hist);
+    api("/servers/" + encodeURIComponent(s.id) + "/actions").then(function (d) {
+      var rows = d.actions || [];
+      if (!rows.length) { hist.appendChild(el("p", null, "No action has been run on this server yet.")); return; }
+      var table = el("table", "sv__hist");
+      var head = el("tr"); ["Asked", "Action", "Asked by", "State", "Snapshot", "Result"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+      var thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
+      var tb = el("tbody");
+      rows.forEach(function (a) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, fmtDate(a.asked_at)));
+        var p = a.params || {}; var ps = Object.keys(p).map(function (k) { return p[k]; }).join(", ");
+        tr.appendChild(el("td", null, a.label + (ps ? " (" + ps + ")" : "")));
+        tr.appendChild(el("td", null, a.asked_by || ""));
+        tr.appendChild(el("td", "sv__state--" + a.state, STATE_WORDS[a.state] || a.state));
+        tr.appendChild(el("td", null, a.snapshot_id || ""));
+        var td = el("td");
+        if (a.output) { var d2 = el("details"); d2.appendChild(el("summary", null, a.output.split("\n")[0].slice(0, 90))); d2.appendChild(el("pre", null, a.output)); td.appendChild(d2); }
+        tr.appendChild(td); tb.appendChild(tr);
+      });
+      table.appendChild(tb); hist.appendChild(table);
+      if (window.CBMGrid) CBMGrid.enhance(table, { key: "servers.actions" });
+    }, function (e) { hist.appendChild(el("p", "sv__warn", e.message)); });
+    return sec;
+  }
+
   function hostingStrip(data) {
     var h = $("hosting"); h.innerHTML = "";
     var host = data.hosting, acct = data.account;
@@ -279,6 +371,10 @@
     var sec = $("security"); sec.innerHTML = "";
     (data.servers || []).forEach(function (s) { sec.appendChild(securityCard(s)); });
     hostingStrip(data);
+    lastData = data;
+    var ab = $("actionsBox"); ab.innerHTML = "";
+    if (!data.snapshotTokenSet) ab.appendChild(el("p", "sv__warn", "No snapshot token is set, so only the actions that need no snapshot can run (restart a container, renew the certificate, fix the upload folder). An administrator sets it at System Settings, Server Administration — DigitalOcean snapshot token."));
+    (data.servers || []).forEach(function (s) { ab.appendChild(actionsSection(s, data.menu || [])); });
   }
 
   function showCode(name, res) {
@@ -343,11 +439,13 @@
         document.querySelectorAll(".sv__tab").forEach(function (x) { x.classList.toggle("is-active", x === t); });
         $("tab-health").hidden = t.dataset.tab !== "health";
         $("tab-logs").hidden = t.dataset.tab !== "logs";
+        $("tab-actions").hidden = t.dataset.tab !== "actions";
       });
     });
     setInterval(function () {
       // Never redraw under a person choosing a droplet.
       if (Object.keys(linking).some(function (k) { return linking[k]; })) return;
+      if (Object.keys(asking).some(function (k) { return asking[k]; })) return;
       load();
     }, REFRESH_MS);
   }

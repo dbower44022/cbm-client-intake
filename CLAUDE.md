@@ -1481,5 +1481,8 @@ the strength of it.
   server. **v0.368.0 (phase 2) is pushed; stop 2 passed 12-02-26**: the
   full page, DigitalOcean (`DO_API_TOKEN`, read-only, set on the
   Association), the alerts on readings, agent 1.1.0; migration
-  `0057_server_cloud`. Phase 3, the action menu, is next.
+  `0057_server_cloud`. **v0.369.0 (phase 3, the action menu) is committed,
+  not pushed**: migration `0058_server_actions`, agent 1.2.0,
+  `DO_SNAPSHOT_TOKEN`. Stop 3 owed: every action run once on the
+  Association's server.
 Everything else still owed is in `OPEN-ITEMS.md`.

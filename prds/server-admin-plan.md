@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 14:40 · Revision 0.10 — change log at the end.
+Last Updated: 12-02-26 14:44 · Revision 0.11 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -12,7 +12,7 @@ built as v0.368.0; **stop 2 passed 12-02-26** (Doug: "all steps completed
 successfully"): reviewed as Admin and as Doug Bower, a team member who is
 not an administrator; the read-only DigitalOcean token is set on the
 Association; agent 1.1.0 runs there and linked itself to its droplet.
-Phase 3 is next. (The stop 1 runbook named the wrong sign-in, Doug Bower;
+Phase 3 built as v0.369.0, waiting for stop 3. (The stop 1 runbook named the wrong sign-in, Doug Bower;
 stop 1 was done as Admin, which the CRM's action log shows.)**
 
 ## 1. Purpose
@@ -310,7 +310,13 @@ chapters receive readings and actions together (SA4).
   Association as a non-administrator member of the System Management Team
   and as an administrator.**
 - **Phase 3 — the actions.** The action menu, snapshot-first, the
-  administrator check, `actions.conf`, the action log. **Stop 3: every
+  administrator check, `actions.conf`, the action log. Built as v0.369.0.
+  An action's steps: the agent's database copy, the worker's snapshot (the
+  snapshot token, SA12), then the agent's run; one action at a time per
+  server; the Apply a CRM patch action takes only a later patch of the same
+  version, the scripted path's major-upgrade guard. The agent runs actions
+  on a background thread so its reports, and so the silence alarm, keep
+  working during a long update. **Stop 3: every
   action on the menu run once on the Association's server, Doug pressing
   the first of each.**
 - **Phase 4 — documentation and roll-out.** A staff guide, an addition to
@@ -395,6 +401,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-02-26 14:44 | Claude (Claude Code) | Phase 3 built (v0.369.0). |
 | 0.10 | 12-02-26 14:40 | Claude (Claude Code) | SA12: a separate snapshot token (Doug, option A). |
 | 0.9 | 12-02-26 14:37 | Claude (Claude Code) | Stop 2 passed (Doug). |
 | 0.8 | 12-02-26 14:05 | Claude (Claude Code) | Phase 2 built (v0.368.0): two tabs now, Actions with phase 3; no bandwidth; automatic droplet linking. |

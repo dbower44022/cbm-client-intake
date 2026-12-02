@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from assignments.auth import clear_session, current_user, is_member
 from core.config import get_settings
 
+from . import actions as _actions
 from . import service
 from .store import server_store
 
@@ -123,7 +124,9 @@ async def servers(request: Request) -> dict:
     return {"servers": [service.public_server(r, limits, latest, cloud=_cloud_for(r, cloud))
                         for r in rows],
             "agentVersion": latest, "account": cloud.get("account"),
-            "hosting": cloud.get("hosting"), "tokenSet": bool((s.do_api_token or "").strip())}
+            "hosting": cloud.get("hosting"), "tokenSet": bool((s.do_api_token or "").strip()),
+            "snapshotTokenSet": bool((s.do_snapshot_token or "").strip()),
+            "menu": _actions.menu()}
 
 
 @router.get("/servers/{server_id}/trend")
@@ -217,6 +220,44 @@ async def remove_server(server_id: str, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="That server is not listed.")
     await _log(user, "Remove server", server, f"Removed server {server['name']}")
     return {"status": "removed"}
+
+
+# --- the action menu (phase 3) -----------------------------------------------------------
+
+
+def _public_action(a: dict) -> dict:
+    keep = ("id", "action", "params", "asked_by", "asked_at", "snapshot_id", "state",
+            "finished_at", "output", "step_at", "dump_path")
+    return {**{k: a.get(k) for k in keep}, "label": _actions.label(a["action"])}
+
+
+@router.get("/servers/{server_id}/actions")
+async def list_actions(server_id: str, request: Request) -> dict:
+    _require_user(request)
+    rows = await _store().actions(server_id, limit=200)
+    return {"actions": [_public_action(a) for a in rows]}
+
+
+@router.post("/servers/{server_id}/actions")
+async def run_action(server_id: str, request: Request) -> dict:
+    user = _require_user(request)
+    _require_admin(user, "run an action on a server")
+    body = await request.json()
+    store = _store()
+    server = await store.get_server(server_id)
+    if not server or server.get("removed_at"):
+        raise HTTPException(status_code=404, detail="That server is not listed.")
+    action = str(body.get("action") or "")
+    try:
+        row = await _actions.request(store, server, action, body.get("params") or {},
+                                     str(body.get("confirm") or ""), _actor(user),
+                                     get_settings().do_snapshot_token or "")
+    except _actions.ActionRefused as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+    await _log(user, _actions.label(action), server,
+               f"{_actions.label(action)} on {server['name']}"
+               + (f" ({', '.join(f'{k} {v}' for k, v in row['params'].items())})" if row["params"] else ""))
+    return {"action": _public_action(row)}
 
 
 # --- the agent ----------------------------------------------------------------------------

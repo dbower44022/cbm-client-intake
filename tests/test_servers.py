@@ -564,3 +564,230 @@ def test_the_agent_reads_ports_and_addresses(monkeypatch):
     monkeypatch.setattr(agent, "run", lambda args, **kw: (0, ss if args[0] == "ss" else ipj))
     assert agent.ports() == [{"port": 22, "program": "sshd"}, {"port": 8080, "program": "docker-proxy"}]
     assert agent.addresses() == ["104.131.180.52"]
+
+
+# --- phase 3: the action menu ---------------------------------------------------------------
+
+from servers import actions as acts  # noqa: E402
+
+_ALL = list(agent.ALL_ACTIONS)
+
+
+def _ready(store, **reading):
+    reading.setdefault("actions_allowed", _ALL)
+    reading.setdefault("containers", [{"name": "espocrm", "state": "running", "health": "healthy",
+                                       "image": "espocrm/espocrm:10.0.12-fpm"},
+                                      {"name": "espocrm-daemon", "state": "running"}])
+    s = _connected(store, **reading)
+    s["droplet_id"] = store.servers[s["id"]]["droplet_id"] = "42"
+    return store.servers[s["id"]]
+
+
+class FakeSnap:
+    def __init__(self, status="completed", refuse=False):
+        self.status, self.refuse, self.taken = status, refuse, []
+
+    async def snapshot_droplet(self, droplet_id, name):
+        from core.digitalocean import DOError
+
+        if self.refuse:
+            raise DOError("DigitalOcean refused /droplets/42/actions (403)")
+        self.taken.append((droplet_id, name))
+        return {"id": 777, "status": "in-progress"}
+
+    async def action(self, action_id):
+        return {"id": action_id, "status": self.status}
+
+
+def test_a_request_is_refused_in_words():
+    store = MemoryServerStore()
+    s = _ready(store)
+    req = lambda a, conf="BMA CRM", tok="t", p=None: run(acts.request(store, s, a, p or {}, conf, "Ada", tok))  # noqa: E731
+    for args, words in (
+        (("format_disk",), "not an action on the menu"),
+        (("reboot", "bma"), "Type the server's name, BMA CRM"),
+        (("reboot", "BMA CRM", ""), "No snapshot token is set"),
+        (("restart_container", "BMA CRM", "", {"container": "postgres"}), "Choose one of this server's CRM containers"),
+        (("crm_patch", "BMA CRM", "t", {"tag": "11.0.1-fpm"}), "a new version is not a patch"),
+        (("crm_patch", "BMA CRM", "t", {"tag": "10.0.12-fpm"}), "already runs 10.0.12-fpm"),
+        (("crm_patch", "BMA CRM", "t", {"tag": "latest"}), "such as 10.0.13-fpm"),
+        (("os_updates", "BMA CRM", "t", {"mode": "dist"}), "security updates only"),
+    ):
+        with pytest.raises(acts.ActionRefused, match=words):
+            req(*args)
+    # Off on the server itself (SA8), and an agent too old for the menu.
+    s["last_reading"]["actions_allowed"] = ["restart_container"]
+    with pytest.raises(acts.ActionRefused, match="switched off on BMA CRM itself"):
+        req("clean_disk")
+    del s["last_reading"]["actions_allowed"]
+    with pytest.raises(acts.ActionRefused, match="too old to run actions"):
+        req("clean_disk")
+
+
+def test_one_action_at_a_time_and_no_snapshot_needed_starts_ready():
+    store = MemoryServerStore()
+    s = _ready(store)
+    a = run(acts.request(store, s, "restart_container", {"container": "espocrm"}, "bma crm", "Ada", ""))
+    assert a["state"] == "ready" and a["params"] == {"container": "espocrm"}
+    with pytest.raises(acts.ActionRefused, match="still under way"):
+        run(acts.request(store, s, "fix_upload_owner", {}, "BMA CRM", "Ada", ""))
+
+
+def test_the_safety_copy_then_the_snapshot_then_the_run():
+    store = MemoryServerStore()
+    s = _ready(store)
+    sent = []
+
+    async def alert(text):
+        sent.append(text)
+
+    a = run(acts.request(store, s, "clean_disk", {}, "BMA CRM", "Ada", "t", now=T0))
+    assert a["state"] == "waiting"
+    handed = run(acts.hand_out(store, s, now=T0))
+    assert handed == [{"id": a["id"], "action": "clean_disk", "params": {}, "step": "dump"}]
+    assert run(acts.hand_out(store, s, now=T0)) == []  # never handed twice
+    run(acts.take_results(store, s, [{"id": a["id"], "step": "dump", "state": "finished",
+                                      "dump_path": "/var/backups/cbm-crm/x.sql.gz"}], alert, now=T0))
+    assert store.action_rows[a["id"]]["state"] == "dumped"
+    snap = FakeSnap(status="in-progress")
+    run(acts.advance(store, snap, alert, now=T0))
+    row = store.action_rows[a["id"]]
+    assert row["state"] == "snapshotting" and snap.taken[0][0] == "42"
+    assert row["snapshot_id"].startswith("server-admin-bma-crm-20261202-1700-clean-disk")
+    snap.status = "completed"
+    run(acts.advance(store, snap, alert, now=T0 + timedelta(minutes=4)))
+    assert store.action_rows[a["id"]]["state"] == "ready"
+    handed = run(acts.hand_out(store, s, now=T0 + timedelta(minutes=5)))
+    assert handed[0]["step"] == "run"
+    run(acts.take_results(store, s, [{"id": a["id"], "step": "run", "state": "finished",
+                                      "output": "Freed 1.2 GB on /."}], alert))
+    assert store.action_rows[a["id"]]["state"] == "finished" and sent == []
+
+
+def test_a_failed_copy_or_snapshot_runs_nothing_and_alerts():
+    store = MemoryServerStore()
+    s = _ready(store)
+    sent = []
+
+    async def alert(text):
+        sent.append(text)
+
+    a = run(acts.request(store, s, "os_updates", {"mode": "security"}, "BMA CRM", "Ada", "t", now=T0))
+    run(acts.hand_out(store, s, now=T0))
+    run(acts.take_results(store, s, [{"id": a["id"], "step": "dump", "state": "failed",
+                                      "output": "Access denied"}], alert, now=T0))
+    row = store.action_rows[a["id"]]
+    assert row["state"] == "failed" and row["output"].startswith("The database copy failed")
+    assert "nothing was changed" in sent[0]
+    b = run(acts.request(store, s, "reboot", {}, "BMA CRM", "Ada", "t", now=T0))
+    run(acts.hand_out(store, s, now=T0))
+    run(acts.take_results(store, s, [{"id": b["id"], "step": "dump", "state": "finished"}], alert, now=T0))
+    run(acts.advance(store, FakeSnap(refuse=True), alert, now=T0))
+    assert store.action_rows[b["id"]]["state"] == "failed"
+    assert "refused the snapshot, so the action was not run" in sent[1]
+
+
+def test_take_snapshot_ends_with_its_snapshot():
+    store = MemoryServerStore()
+    s = _ready(store)
+    a = run(acts.request(store, s, "take_snapshot", {}, "BMA CRM", "Ada", "t", now=T0))
+    run(acts.hand_out(store, s, now=T0))
+    run(acts.take_results(store, s, [{"id": a["id"], "step": "dump", "state": "finished"}], now=T0))
+    snap = FakeSnap()
+    run(acts.advance(store, snap, now=T0))
+    run(acts.advance(store, snap, now=T0 + timedelta(minutes=2)))
+    assert store.action_rows[a["id"]]["state"] == "finished"
+
+
+def test_a_reboot_holds_the_silence_alarm_and_a_stalled_step_is_given_up():
+    store = MemoryServerStore()
+    s = _ready(store)
+    a = run(acts.request(store, s, "reboot", {}, "BMA CRM", "Ada", "t", now=T0))
+    store.action_rows[a["id"]]["state"] = "ready"
+    run(acts.hand_out(store, s, now=T0))
+    assert store.servers[s["id"]]["silence_hold_until"] == T0 + timedelta(minutes=10)
+    sent = []
+
+    async def alert(text):
+        sent.append(text)
+
+    assert run(service.silence_check(store, 5, alert, now=T0 + timedelta(minutes=8))) == 0
+    reasons = service.judge(store.servers[s["id"]], 5, now=T0 + timedelta(minutes=8))["reasons"]
+    assert reasons[0].startswith("Rebooting: reports are expected again by")
+    run(acts.advance(store, None, alert, now=T0 + timedelta(hours=3)))
+    assert store.action_rows[a["id"]]["state"] == "failed" and "given up" in sent[0]
+
+
+def test_the_report_carries_results_and_hands_out_actions():
+    store = MemoryServerStore()
+    s = _ready(store)
+    token = "tok"
+    store.servers[s["id"]]["token_hash"] = service.digest(token)
+    a = run(acts.request(store, s, "fix_upload_owner", {}, "BMA CRM", "Ada", ""))
+    answer = run(service.take_report(store, f"Bearer {token}", {"reading": _reading(actions_allowed=_ALL)}))
+    assert answer["actions"][0]["id"] == a["id"] and answer["actions"][0]["step"] == "run"
+    run(service.take_report(store, f"Bearer {token}", {
+        "reading": _reading(), "action_results": [{"id": a["id"], "step": "run", "state": "finished",
+                                                   "output": "done"}]}))
+    assert store.action_rows[a["id"]]["state"] == "finished"
+
+
+def test_running_an_action_needs_an_administrator(monkeypatch):
+    store = MemoryServerStore()
+    s = _ready(store)
+    body = {"action": "fix_upload_owner", "confirm": "BMA CRM"}
+    with TestClient(_app(monkeypatch, _MEMBER, store, SERVER_ADMIN="true")) as c:
+        r = c.post(f"/servers/api/servers/{s['id']}/actions", json=body)
+        assert r.status_code == 403 and r.json()["detail"] == "Only a CRM administrator can run an action on a server."
+    get_settings.cache_clear()
+    app = _app(monkeypatch, _ADMIN, store, SERVER_ADMIN="true")
+    with TestClient(app) as c:
+        r = c.post(f"/servers/api/servers/{s['id']}/actions", json={**body, "confirm": "x"})
+        assert r.status_code == 400 and "Type the server's name" in r.json()["detail"]
+        assert c.post(f"/servers/api/servers/{s['id']}/actions", json=body).status_code == 200
+        listed = c.get(f"/servers/api/servers/{s['id']}/actions").json()["actions"]
+        menu = c.get("/servers/api/servers").json()["menu"]
+    assert listed[0]["label"] == "Fix upload folder ownership" and listed[0]["state"] == "ready"
+    assert [m["key"] for m in menu] == list(acts.MENU)
+    assert app.state.logged[-1]["action"] == "Fix upload folder ownership"
+
+
+# --- phase 3: the agent's menu -------------------------------------------------------------
+
+
+def test_the_agent_honours_its_actions_file(monkeypatch, tmp_path):
+    conf = tmp_path / "actions.conf"
+    monkeypatch.setattr(agent, "ACTIONS_CONF", str(conf))
+    assert agent.allowed_actions() == _ALL  # no file: every action
+    conf.write_text("# comment\nrestart_container\n# reboot\nclean_disk  # tidy\nmystery\n")
+    assert agent.allowed_actions() == ["restart_container", "clean_disk"]
+
+    class Ctx:
+        cdir = data_dir = None
+
+    r = agent.execute({"id": "a1", "action": "reboot", "step": "run"}, Ctx())
+    assert r["state"] == "refused" and "switched off on this server" in r["output"]
+
+
+def test_the_agent_refuses_a_patch_that_is_not_one(monkeypatch):
+    monkeypatch.setattr(agent, "_image_tag", lambda name: "10.0.12-fpm")
+
+    class Ctx:
+        cdir = "/var/www/espocrm"
+        data_dir = None
+
+    for tag in ("11.0.0-fpm", "10.1.0-fpm", "10.0.11-fpm", "fpm"):
+        ok, out = agent.act_crm_patch({"tag": tag}, Ctx())
+        assert not ok and out.startswith("Refused:"), tag
+
+
+def test_the_agents_safety_copy_step(monkeypatch):
+    monkeypatch.setattr(agent, "write_dump", lambda st, reason: {"ok": True, "path": f"/x/{reason}.sql.gz",
+                                                                 "bytes": 31_000_000})
+
+    class Ctx:
+        cdir = data_dir = None
+
+    r = agent.execute({"id": "a2", "action": "clean_disk", "step": "dump"}, Ctx())
+    assert r == {"id": "a2", "step": "dump", "state": "finished", "dump_path": "/x/before-clean-disk.sql.gz",
+                 "output": "Database copy /x/before-clean-disk.sql.gz (31 MB)."}

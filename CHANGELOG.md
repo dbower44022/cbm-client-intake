@@ -5,6 +5,39 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.369.0] — 2026-12-02
+
+**feat(servers): Server Administration phase 3 — the action menu**
+(`prds/server-admin-plan.md` § 5.3, rulings SA4, SA5, SA8, SA10, SA12).
+Dark behind `SERVER_ADMIN`.
+- **Nine actions**, each named and never a command (`servers/actions.py`):
+  take a snapshot, restart one container, clear cache and rebuild, apply a
+  CRM patch (a later patch of the same version only), apply operating
+  system updates (security only, or all), reboot, clean up disk space,
+  renew the certificate, fix the upload folder's owner. Only a CRM
+  administrator runs one, after typing the server's name; one at a time
+  per server.
+- **The safety copy first** (SA10): every action that can change data has
+  the agent write a database copy, then the worker takes a DigitalOcean
+  snapshot of the running server with the new `DO_SNAPSHOT_TOKEN`
+  (`droplet:update`, kept apart from the read-only token, SA12), and only
+  then is the action run. If the copy or the snapshot fails, nothing is
+  run and an alert is sent. Without the snapshot token those actions are
+  refused in words.
+- **Agent 1.2.0** runs actions one at a time on a background thread, so
+  its reports keep coming during a long update, and refuses any action its
+  server's `/etc/cbm-agent/actions.conf` leaves out (SA8; the install
+  script writes the file with every action on). A reboot reports its
+  result before it reboots, and the silence alarm is held for 10 minutes.
+- **The Actions tab**: the menu per server (an action switched off on the
+  server says so on its button), the confirmation form with the action's
+  parameters, and the history of every action in the shared grid, with the
+  snapshot taken and the output. A failed action sends an alert; a step
+  that stalls is given up after its time limit.
+- **Migration `0058_server_actions`**: the step bookkeeping on
+  `server_action` and `server.silence_hold_until`. One new setting, the
+  snapshot token, a secret.
+
 ## [0.368.0] — 2026-12-02
 
 **feat(servers): Server Administration phase 2 — the full page, trends,

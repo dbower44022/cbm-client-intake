@@ -50,6 +50,7 @@ server = Table(
     Column("last_errors", Text, nullable=False, server_default="[]"),
     Column("silence_alerted_at", DateTime(timezone=True)),
     Column("alert_state", Text, nullable=False, server_default="{}"),
+    Column("silence_hold_until", DateTime(timezone=True)),
     Index("ix_server_token", "token_hash"),
     Index("ix_server_code", "enroll_code_hash"),
 )
@@ -95,6 +96,9 @@ server_action = Table(
     Column("state", String(16), nullable=False, server_default="waiting"),
     Column("finished_at", DateTime(timezone=True)),
     Column("output", Text, nullable=False, server_default=""),
+    Column("step_at", DateTime(timezone=True)),
+    Column("do_action_id", String(32), nullable=False, server_default=""),
+    Column("dump_path", Text, nullable=False, server_default=""),
     Index("ix_server_action_server", "server_id", "asked_at"),
 )
 
@@ -113,6 +117,15 @@ def _server(r: Any) -> dict[str, Any]:
             d[key] = json.loads(d.get(key) or json.dumps(empty))
         except ValueError:
             d[key] = empty
+    return d
+
+
+def _action(r: Any) -> dict[str, Any]:
+    d = dict(r)
+    try:
+        d["params"] = json.loads(d.get("params") or "{}")
+    except ValueError:
+        d["params"] = {}
     return d
 
 
@@ -221,6 +234,49 @@ class ServerStore:
                 value = {}
             out[r["key"]] = {**value, "read_at": r["read_at"]} if isinstance(value, dict) else value
         return out
+
+    async def set_silence_hold(self, server_id: str, until: Optional[datetime]) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(update(server).where(server.c.id == server_id).values(
+                silence_hold_until=until))
+
+    # --- actions (phase 3) ---------------------------------------------------------
+
+    async def add_action(self, server_id: str, action: str, params: dict[str, Any], asked_by: str,
+                         state: str, now: Optional[datetime] = None) -> dict[str, Any]:
+        when = now or _now()
+        row = {"id": str(uuid.uuid4()), "server_id": server_id, "action": action,
+               "params": json.dumps(params), "asked_by": asked_by, "asked_at": when,
+               "state": state, "step_at": when}
+        async with self._engine.begin() as conn:
+            await conn.execute(server_action.insert().values(**row))
+        return await self.get_action(row["id"])  # type: ignore[return-value]
+
+    async def get_action(self, action_id: str) -> Optional[dict[str, Any]]:
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(server_action).where(
+                server_action.c.id == action_id))).mappings().first()
+        return _action(r) if r else None
+
+    async def actions(self, server_id: Optional[str] = None, states: Optional[list[str]] = None,
+                      limit: int = 200) -> list[dict[str, Any]]:
+        q = select(server_action)
+        if server_id:
+            q = q.where(server_action.c.server_id == server_id)
+        if states:
+            q = q.where(server_action.c.state.in_(states))
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(q.order_by(server_action.c.asked_at.desc()).limit(limit))).mappings().all()
+        return [_action(r) for r in rows]
+
+    async def update_action(self, action_id: str, now: Optional[datetime] = None,
+                            **values: Any) -> None:
+        values["step_at"] = now or _now()
+        if "output" in values:
+            values["output"] = str(values["output"] or "")[-20000:]
+        async with self._engine.begin() as conn:
+            await conn.execute(update(server_action).where(server_action.c.id == action_id)
+                               .values(**values))
 
     async def readings(self, server_id: str, since: datetime,
                        until: Optional[datetime] = None) -> list[dict[str, Any]]:

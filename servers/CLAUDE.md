@@ -28,6 +28,13 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
   5 minutes) into `server_cloud`; the page never calls DigitalOcean except
   the administrator's droplet picker. Each part keeps its own error, so a
   token missing one scope still shows the rest.
+- **An action's life is `servers/actions.py`**: waiting → the agent's
+  database copy → dumped → the worker's snapshot (`DO_SNAPSHOT_TOKEN`,
+  SA12) → ready → the agent's run → finished / failed / refused. Never let
+  an action that can change data skip the copy or the snapshot (SA10), and
+  keep the agent's own checks (`act_*` in the agent) even where the
+  application already checked: `actions.conf` on the server is the last
+  word (SA8).
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.

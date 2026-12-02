@@ -1040,6 +1040,12 @@ async def main() -> None:
                             log.warning("server administration: DigitalOcean read failed: %s", exc)
                         next_server_cloud = datetime.now(timezone.utc) + timedelta(
                             seconds=_server_cloud.POLL_SECONDS)
+                    from core.digitalocean import DigitalOceanClient as _DOClient
+                    from servers import actions as _server_actions
+
+                    _snap = (settings.do_snapshot_token or "").strip()
+                    await _server_actions.advance(_sstore, _DOClient(_snap) if _snap else None,
+                                                  _server_alert)
                     await _servers.alert_check(_sstore, _servers.Limits(settings),
                                                _servers.agent_version(), _server_alert,
                                                cloud=await _sstore.cloud())

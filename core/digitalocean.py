@@ -7,6 +7,10 @@ token is enough: ``droplet:read``, ``image:read``, ``snapshot:read``,
 ``firewall:read``, ``billing:read``, ``app:read`` (§ 9). A call refused for a
 missing scope raises ``DOForbidden``, so the page can say which permission is
 missing rather than that the data is absent.
+
+Taking a snapshot is the one write (SA12): a separate token,
+``DO_SNAPSHOT_TOKEN``, with ``droplet:update``, used only by
+``snapshot_droplet`` and ``action``.
 """
 
 from __future__ import annotations
@@ -48,6 +52,37 @@ class DigitalOceanClient:
             return resp.json()
         except ValueError as exc:
             raise DOError(f"DigitalOcean sent a non-JSON answer for {path}.") from exc
+
+    async def post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        try:
+            async with httpx.AsyncClient(timeout=TIMEOUT, transport=self._transport) as client:
+                resp = await client.post(API + path, headers=self._headers, json=body)
+        except httpx.HTTPError as exc:
+            raise DOError(f"DigitalOcean could not be reached: {exc}") from exc
+        if resp.status_code in (401, 403):
+            raise DOForbidden(f"DigitalOcean refused {path} ({resp.status_code}): the token "
+                              "lacks the permission or has expired.")
+        if resp.status_code >= 400:
+            detail = ""
+            try:
+                detail = (resp.json() or {}).get("message", "")
+            except ValueError:
+                pass
+            raise DOError(f"DigitalOcean answered {resp.status_code} for {path}. {detail}".strip())
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise DOError(f"DigitalOcean sent a non-JSON answer for {path}.") from exc
+
+    async def snapshot_droplet(self, droplet_id: str, name: str) -> dict[str, Any]:
+        """Start a snapshot of a running droplet (SA10, SA12; needs
+        ``droplet:update``). Returns the droplet action: id and status."""
+        return (await self.post(f"/droplets/{droplet_id}/actions",
+                                {"type": "snapshot", "name": name})).get("action") or {}
+
+    async def action(self, action_id: str) -> dict[str, Any]:
+        """A droplet action's state: in-progress, completed or errored."""
+        return (await self.get(f"/actions/{action_id}")).get("action") or {}
 
     async def _all(self, path: str, key: str) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []

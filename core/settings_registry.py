@@ -200,6 +200,7 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "postal_api_key",
     "do_api_token",
     "do_app_api_token",
+    "do_snapshot_token",
     "postal_webhook_secret",
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
@@ -666,6 +667,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="Only when this application is hosted in a different DigitalOcean account from "
             "the CRM server: a read-only token for that account, with the scope app:read. "
             "Empty, the token above is used."),
+    _s("do_snapshot_token", GROUP_FEATURES, "Server Administration — DigitalOcean snapshot token",
+       component="both",
+       help="A second DigitalOcean API token, for the account that holds the CRM server, "
+            "with the scope droplet:update. Used only to take the snapshot before an action "
+            "that can change data. It can also power off, resize and rebuild the droplet, so "
+            "it is kept apart from the read-only token. Empty, those actions are refused."),
     _s("server_disk_alert_percent", GROUP_FEATURES, "Server Administration — disk alert",
        kind="int", component="both", unit="%",
        help="An alert is sent when any disk on a server is fuller than this."),
