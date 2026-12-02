@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 14:37 · Revision 0.9 — change log at the end.
+Last Updated: 12-02-26 14:40 · Revision 0.10 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -92,6 +92,16 @@ chapter administrator can look after the server without SSH or a terminal.
   a later addition (§ 7, after phase 4). Cost: until then, a chapter
   without DigitalOcean backups switched on has no protection against
   losing the whole server; the page shows whether backups are on.
+
+- **SA12 — Where the snapshot permission lives** (Doug, 12-02-26, option
+  A, before phase 3): DigitalOcean has no snapshot-only permission; taking
+  one is a droplet action needing `droplet:update`, which can also power
+  off, resize and rebuild the droplet. The application holds a **second,
+  separate token** for it (`DO_SNAPSHOT_TOKEN`, a secret), beside the
+  read-only one. Empty, every action that needs a snapshot is refused (SA10).
+  Cost, accepted: a broken-into application could power off, resize or
+  rebuild the CRM droplet — wider than the action menu SA1 meant to be the
+  limit.
 
 Decided by the session, open to push-back:
 
@@ -385,6 +395,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-02-26 14:40 | Claude (Claude Code) | SA12: a separate snapshot token (Doug, option A). |
 | 0.9 | 12-02-26 14:37 | Claude (Claude Code) | Stop 2 passed (Doug). |
 | 0.8 | 12-02-26 14:05 | Claude (Claude Code) | Phase 2 built (v0.368.0): two tabs now, Actions with phase 3; no bandwidth; automatic droplet linking. |
 | 0.7 | 12-02-26 13:57 | Claude (Claude Code) | Stop 1 passed (Doug); the first-copy-at-start behaviour recorded. |
