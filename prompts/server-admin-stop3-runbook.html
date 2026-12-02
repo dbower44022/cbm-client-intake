@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Server Administration — stop 3</h1>
-  <p class="meta">Runbook · version 1.1 · last updated 12-02-26 16:50 · plan prds/server-admin-plan.md, phase 3 (v0.369.0)</p>
+  <p class="meta">Runbook · version 1.2 · last updated 12-02-26 17:27 · plan prds/server-admin-plan.md, phase 3 (v0.369.0)</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0 0 8px"><strong>1.1 · 12-02-26 16:50</strong> — Section 1 corrected: the snapshot token also needs image create (DigitalOcean's API reference: a snapshot needs droplet:update and image:create). Version 1.0's token was refused with HTTP 403 at section 4, step 18; nothing was run. New step 2 deletes that token. To resume: redo sections 1 and 2, then section 4 from step 15.</p><p style="margin:0"><strong>1.0 · 12-02-26 15:05</strong> — First version. Owner: Doug Bower. Status: ready to follow. DigitalOcean's token form is written from its documentation. EspoCRM's image tags were read 12-02-26: nothing newer than 10.0.12, so the patch action is checked by its refusal. The commands each action runs were checked on the Association's server the same day.</p></div>
+  <div class="box"><p style="margin:0 0 8px"><strong>1.2 · 12-02-26 17:27</strong> — Take a snapshot asked DigitalOcean for a new snapshot every minute (a name too long for its column; 23 snapshots, 22 deleted 12-02-26 17:26, ID 257545411 kept). Fixed in v0.369.1. To resume: switch Server Administration back on at System Settings (Value On, Save); within two minutes the stuck Take a snapshot row turns Failed, saying the database copy is more than 10 minutes old — expected, and no snapshot is taken for it. Then do section 4 from step 15 again.</p><p style="margin:0 0 8px"><strong>1.1 · 12-02-26 16:50</strong> — Section 1 corrected: the snapshot token also needs image create (DigitalOcean's API reference: a snapshot needs droplet:update and image:create). Version 1.0's token was refused with HTTP 403 at section 4, step 18; nothing was run. New step 2 deletes that token. To resume: redo sections 1 and 2, then section 4 from step 15.</p><p style="margin:0"><strong>1.0 · 12-02-26 15:05</strong> — First version. Owner: Doug Bower. Status: ready to follow. DigitalOcean's token form is written from its documentation. EspoCRM's image tags were read 12-02-26: nothing newer than 10.0.12, so the patch action is checked by its refusal. The commands each action runs were checked on the Association's server the same day.</p></div>
 </div>
 
 <script>
