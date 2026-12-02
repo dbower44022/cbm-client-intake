@@ -274,6 +274,9 @@ class ServerStore:
         values["step_at"] = now or _now()
         if "output" in values:
             values["output"] = str(values["output"] or "")[-20000:]
+        for key, size in (("snapshot_id", 64), ("do_action_id", 32)):
+            if key in values:
+                values[key] = str(values[key] or "")[:size]
         async with self._engine.begin() as conn:
             await conn.execute(update(server_action).where(server_action.c.id == action_id)
                                .values(**values))

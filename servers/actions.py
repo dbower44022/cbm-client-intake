@@ -64,6 +64,9 @@ STEP_LIMIT = {"dumping": timedelta(hours=1), "running": timedelta(hours=2),
               "snapshotting": timedelta(hours=3), "waiting": timedelta(hours=1),
               "ready": timedelta(hours=1), "dumped": timedelta(hours=1)}
 REBOOT_HOLD = timedelta(minutes=10)
+#: The snapshot must follow its database copy closely, or the copy no longer
+#: describes the server the snapshot captures.
+DUMP_FRESH = timedelta(minutes=10)
 _TAG = re.compile(r"^\d+\.\d+\.\d+-fpm$")
 _CONTAINER = re.compile(r"^espocrm[a-z0-9-]*$")
 
@@ -210,9 +213,17 @@ async def take_results(store: Any, server: dict[str, Any], results: list[Any],
 # --- the worker's side: snapshots and stuck steps -------------------------------------------
 
 
+#: ``server_action.snapshot_id`` is 64 characters. A longer name once failed
+#: the write AFTER DigitalOcean had accepted the snapshot, so the next pass
+#: asked again: 20 snapshots in 20 minutes (stop 3, 12-02-26).
+SNAPSHOT_NAME_MAX = 64
+
+
 def snapshot_name(server: dict[str, Any], action: str, when: datetime) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", server["name"].lower()).strip("-")[:40]
-    return f"server-admin-{slug}-{when:%Y%m%d-%H%M}-{action.replace('_', '-')}"
+    tail = f"-{when:%Y%m%d-%H%M}-{action.replace('_', '-')}"
+    slug = re.sub(r"[^a-z0-9]+", "-", server["name"].lower()).strip("-")
+    room = SNAPSHOT_NAME_MAX - len("sa-") - len(tail)
+    return f"sa-{slug[:max(room, 1)].rstrip('-')}{tail}"
 
 
 async def advance(store: Any, snapshot_client: Any,
@@ -221,65 +232,91 @@ async def advance(store: Any, snapshot_client: Any,
     """Move each action whose next step is the application's: start the
     snapshot after the copy, watch it, and fail a step that has stalled.
     Returns the actions moved."""
-    from core.digitalocean import DOError
-
     when = now or _now()
     moved = 0
     servers = {s["id"]: s for s in await store.list_servers()}
     for a in await store.actions(states=["dumped", "snapshotting", "waiting", "ready",
                                          "dumping", "running"]):
-        server = servers.get(a["server_id"])
-        if server is None:
-            await store.update_action(a["id"], now=when, state="failed", finished_at=when,
-                                      output="The server was removed before the action ran.")
-            moved += 1
-            continue
-
-        async def fail(why: str) -> None:
-            await store.update_action(a["id"], now=when, state="failed", finished_at=when,
-                                      output=(f"{why}\n{a.get('output') or ''}").strip())
-            if alert:
-                await alert(f"Server Administration: {server['name']}: {label(a['action'])} — {why}")
-
-        if a["state"] == "dumped":
-            if snapshot_client is None or not server.get("droplet_id"):
-                await fail("No snapshot could be taken (no snapshot token, or no droplet linked), "
-                           "so the action was not run.")
-            else:
-                name = snapshot_name(server, a["action"], when)
-                try:
-                    act = await snapshot_client.snapshot_droplet(server["droplet_id"], name)
-                    await store.update_action(a["id"], now=when, state="snapshotting",
-                                              do_action_id=str(act.get("id", "")), snapshot_id=name)
-                except DOError as exc:
-                    await fail(f"DigitalOcean refused the snapshot, so the action was not run: {exc}")
-            moved += 1
-        elif a["state"] == "snapshotting" and snapshot_client is not None:
-            try:
-                act = await snapshot_client.action(a["do_action_id"])
-            except DOError as exc:
-                log.warning("server administration: snapshot status unreadable: %s", exc)
-                continue
-            status = act.get("status")
-            if status == "completed":
-                if a["action"] == "take_snapshot":
-                    await store.update_action(a["id"], now=when, state="finished", finished_at=when,
-                                              output=f"Snapshot {a['snapshot_id']} taken.")
-                else:
-                    await store.update_action(a["id"], now=when, state="ready",
-                                              output=f"Snapshot {a['snapshot_id']} taken.")
-                moved += 1
-            elif status == "errored":
-                await fail("DigitalOcean's snapshot failed, so the action was not run.")
-                moved += 1
-        step_at = a.get("step_at") or a["asked_at"]
-        if step_at.tzinfo is None:
-            step_at = step_at.replace(tzinfo=timezone.utc)
-        limit = STEP_LIMIT.get(a["state"])
-        if limit and when - step_at > limit and a["state"] not in ("dumped",):
-            fresh = await store.get_action(a["id"])
-            if fresh and fresh["state"] == a["state"]:
-                await fail(f"No progress for {int(limit.total_seconds() // 60)} minutes at step "
-                           f"{a['state']}; the action is given up.")
-                moved += 1
+        try:
+            moved += await _advance_one(store, a, servers, snapshot_client, alert, when)
+        except Exception as exc:  # noqa: BLE001 — one action's fault never stops the others
+            log.warning("server administration: action %s could not be moved on: %s", a["id"], exc)
     return moved
+
+
+async def _advance_one(store: Any, a: dict[str, Any], servers: dict[str, dict[str, Any]],
+                       snapshot_client: Any,
+                       alert: Optional[Callable[[str], Awaitable[None]]],
+                       when: datetime) -> int:
+    """One action's next application step; returns 1 when it moved."""
+    from core.digitalocean import DOError
+
+    server = servers.get(a["server_id"])
+    if server is None:
+        await store.update_action(a["id"], now=when, state="failed", finished_at=when,
+                                  output="The server was removed before the action ran.")
+        return 1
+
+    async def fail(why: str) -> None:
+        await store.update_action(a["id"], now=when, state="failed", finished_at=when,
+                                  output=(f"{why}\n{a.get('output') or ''}").strip())
+        if alert:
+            await alert(f"Server Administration: {server['name']}: {label(a['action'])} — {why}")
+
+    if a["state"] == "dumped":
+        copied = a.get("step_at") or a["asked_at"]
+        if copied.tzinfo is None:
+            copied = copied.replace(tzinfo=timezone.utc)
+        if when - copied > DUMP_FRESH:
+            await fail("The database copy is more than 10 minutes old, so no snapshot was taken "
+                       "after it and the action was not run. Ask for it again.")
+            return 1
+        if snapshot_client is None or not server.get("droplet_id"):
+            await fail("No snapshot could be taken (no snapshot token, or no droplet linked), "
+                       "so the action was not run.")
+            return 1
+        name = snapshot_name(server, a["action"], when)
+        # Claim the step BEFORE asking DigitalOcean: whatever fails after the
+        # request, it is never sent twice.
+        await store.update_action(a["id"], now=when, state="snapshotting", snapshot_id=name)
+        try:
+            act = await snapshot_client.snapshot_droplet(server["droplet_id"], name)
+        except DOError as exc:
+            await fail(f"DigitalOcean refused the snapshot, so the action was not run: {exc}")
+            return 1
+        await store.update_action(a["id"], now=when, do_action_id=str(act.get("id", ""))[:32])
+        return 1
+
+    if a["state"] == "snapshotting" and snapshot_client is not None:
+        try:
+            if a.get("do_action_id"):
+                status = (await snapshot_client.action(a["do_action_id"])).get("status")
+            else:
+                # The request went out but its id was never stored: find the
+                # snapshot by the name it was given.
+                names = {i.get("name") for i in await snapshot_client.snapshots(server["droplet_id"])}
+                status = "completed" if a.get("snapshot_id") in names else None
+        except DOError as exc:
+            log.warning("server administration: snapshot status unreadable: %s", exc)
+            status = None
+        if status == "completed":
+            final = a["action"] == "take_snapshot"
+            await store.update_action(a["id"], now=when, state="finished" if final else "ready",
+                                      output=f"Snapshot {a['snapshot_id']} taken.",
+                                      **({"finished_at": when} if final else {}))
+            return 1
+        if status == "errored":
+            await fail("DigitalOcean's snapshot failed, so the action was not run.")
+            return 1
+
+    step_at = a.get("step_at") or a["asked_at"]
+    if step_at.tzinfo is None:
+        step_at = step_at.replace(tzinfo=timezone.utc)
+    limit = STEP_LIMIT.get(a["state"])
+    if limit and when - step_at > limit:
+        fresh = await store.get_action(a["id"])
+        if fresh and fresh["state"] == a["state"]:
+            await fail(f"No progress for {int(limit.total_seconds() // 60)} minutes at step "
+                       f"{a['state']}; the action is given up.")
+            return 1
+    return 0

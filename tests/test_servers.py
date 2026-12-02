@@ -598,6 +598,9 @@ class FakeSnap:
     async def action(self, action_id):
         return {"id": action_id, "status": self.status}
 
+    async def snapshots(self, droplet_id):
+        return [{"name": n} for _, n in self.taken] if self.status == "completed" else []
+
 
 def test_a_request_is_refused_in_words():
     store = MemoryServerStore()
@@ -653,7 +656,7 @@ def test_the_safety_copy_then_the_snapshot_then_the_run():
     run(acts.advance(store, snap, alert, now=T0))
     row = store.action_rows[a["id"]]
     assert row["state"] == "snapshotting" and snap.taken[0][0] == "42"
-    assert row["snapshot_id"].startswith("server-admin-bma-crm-20261202-1700-clean-disk")
+    assert row["snapshot_id"] == "sa-bma-crm-20261202-1700-clean-disk"
     snap.status = "completed"
     run(acts.advance(store, snap, alert, now=T0 + timedelta(minutes=4)))
     assert store.action_rows[a["id"]]["state"] == "ready"
@@ -791,3 +794,48 @@ def test_the_agents_safety_copy_step(monkeypatch):
     r = agent.execute({"id": "a2", "action": "clean_disk", "step": "dump"}, Ctx())
     assert r == {"id": "a2", "step": "dump", "state": "finished", "dump_path": "/x/before-clean-disk.sql.gz",
                  "output": "Database copy /x/before-clean-disk.sql.gz (31 MB)."}
+
+
+def test_a_snapshot_name_always_fits_its_column():
+    long = {"name": "Business Mentors Association CRM — the main one in New York"}
+    for action in acts.MENU:
+        name = acts.snapshot_name(long, action, T0)
+        assert len(name) <= acts.SNAPSHOT_NAME_MAX, name
+        assert name.endswith("-20261202-1700-" + action.replace("_", "-"))
+
+
+def test_a_failed_write_after_the_snapshot_never_asks_twice():
+    """Stop 3, 12-02-26: the write after DigitalOcean accepted the snapshot
+    failed (a name too long for its column), the row stayed dumped, and the
+    next pass asked again — 20 snapshots in 20 minutes."""
+    store = MemoryServerStore()
+    s = _ready(store)
+    a = run(acts.request(store, s, "take_snapshot", {}, "BMA CRM", "Ada", "t", now=T0))
+    store.action_rows[a["id"]]["state"] = "dumped"
+    real = store.update_action
+
+    async def flaky(action_id, now=None, **values):
+        if "do_action_id" in values:
+            raise RuntimeError("value too long for type character varying(32)")
+        await real(action_id, now=now, **values)
+
+    store.update_action = flaky
+    snap = FakeSnap(status="in-progress")
+    for minute in range(5):
+        run(acts.advance(store, snap, now=T0 + timedelta(minutes=minute)))
+    assert len(snap.taken) == 1
+    assert store.action_rows[a["id"]]["state"] == "snapshotting"
+    snap.status = "completed"  # found by its name, though its id was never stored
+    run(acts.advance(store, snap, now=T0 + timedelta(minutes=6)))
+    assert store.action_rows[a["id"]]["state"] == "finished" and len(snap.taken) == 1
+
+
+def test_a_stale_copy_is_never_followed_by_a_snapshot():
+    store = MemoryServerStore()
+    s = _ready(store)
+    a = run(acts.request(store, s, "take_snapshot", {}, "BMA CRM", "Ada", "t", now=T0))
+    store.action_rows[a["id"]].update(state="dumped", step_at=T0)
+    snap = FakeSnap()
+    run(acts.advance(store, snap, now=T0 + timedelta(minutes=11)))
+    assert snap.taken == [] and store.action_rows[a["id"]]["state"] == "failed"
+    assert "more than 10 minutes old" in store.action_rows[a["id"]]["output"]

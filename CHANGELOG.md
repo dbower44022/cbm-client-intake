@@ -5,6 +5,28 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.369.1] — 2026-12-02
+
+**fix(servers): a snapshot is asked for once, never once a minute.** Found
+at stop 3 on the Association, 12-02-26: the first Take a snapshot's name
+was 73 characters, its column 64, so the write that should have recorded
+the started snapshot failed AFTER DigitalOcean accepted it; the action
+stayed at "copy written" and the worker asked again every minute — 20
+snapshots between 21:58 and 22:17 UTC, until Server Administration was
+switched off. Now:
+- the step is claimed (recorded as taking the snapshot) **before**
+  DigitalOcean is asked, so no later failure can send the request twice;
+- a snapshot name fits its column (`sa-<server>-<time>-<action>`, at most
+  64 characters), and the store cuts the two short fields to size;
+- a snapshot whose request id was never stored is found by its name;
+- a database copy more than 10 minutes old is never followed by a snapshot:
+  the action fails and asks to be asked again (which also ends the stuck
+  action without a 21st snapshot);
+- one action's fault no longer stops the worker moving the others.
+The snapshot token's description also names `image:create`, which a
+snapshot needs beside `droplet:update` (the first request was refused with
+403 for its lack).
+
 ## [0.369.0] — 2026-12-02
 
 **feat(servers): Server Administration phase 3 — the action menu**
