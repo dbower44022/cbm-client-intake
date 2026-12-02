@@ -1,0 +1,305 @@
+# Server Administration — plan
+
+Last Updated: 12-02-26 12:18 · Revision 0.2 — change log at the end.
+
+**Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
+Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
+approved SA6 to SA9 and the rest of the plan with them. Phase 0 is
+next.**
+
+## 1. Purpose
+
+Each chapter runs its CRM on a DigitalOcean server that today is looked
+after by hand: a person signs in over SSH and runs the scripts in
+`scripts/` (`on_crm.sh`, `patch_php2shell.sh`, `crm_table_sizes.sh`,
+`crm_signin_report.sh`). Failures have been found late — the certificate
+job that can never succeed, upload folders owned by the wrong user after a
+restore — because nothing watches the server.
+
+This plan adds **Server Administration**: a page in this application that
+shows a chapter's CRM server and the application's own hosting, warns when
+something is wrong, and runs a fixed menu of maintenance actions, so a
+chapter administrator can look after the server without SSH or a terminal.
+
+## 2. Terms
+
+- **Server** — one DigitalOcean droplet that runs a chapter's CRM. One
+  chapter may have more than one server (Cleveland's production CRM, the
+  documentation site); each is enrolled separately.
+- **Agent** — the small program this plan installs on each server. It runs
+  as a system service on the server itself, not inside a container.
+- **Reading** — one set of figures the agent sends: processor, memory,
+  disk, container states and the rest of § 5.1.
+- **Report** — the message the agent sends to the application once a
+  minute. It carries one reading and the results of any finished actions.
+- **Action** — one entry on the fixed menu in § 5.3. An action is named,
+  never written as a command.
+- **Action menu** — the complete list of actions the agent knows. The
+  agent refuses any name not on it.
+- **Enrollment** — connecting one server's agent to one deployment of the
+  application, by a one-time code.
+- **Silence alarm** — the alert the application raises when a server's
+  agent has sent no report for a set time.
+- **Hosting account** — the DigitalOcean account that holds a server or
+  the application's App Platform app. Usually one account holds both.
+
+## 3. Rulings (Doug, 12-02-26)
+
+- **SA1 — Reach.** The application reaches the server through the
+  DigitalOcean application programming interface (API) **plus an agent**
+  on the server that answers only a fixed action menu. Never a stored SSH
+  key, never a general command shell. (Option C of A / B / C.)
+- **SA2 — Direction.** The agent **pushes**: it calls the application once
+  a minute with a report and collects any waiting actions. The server
+  takes no new connections from the internet. An agent that goes quiet
+  raises the silence alarm.
+- **SA3 — Where the agent runs.** Directly on the server as a system
+  service: one Python program, installed and updated by one script.
+  (Announced as following from SA1 and SA2; Doug did not object.)
+- **SA4 — One release.** Readings and actions ship together (Doug chose
+  this over "watch first, act later"). Two safeguards follow: every action
+  is run on the Business Mentors Association's server in the release check
+  before the switch is turned on anywhere else, and every action that can
+  change data takes a server snapshot first and refuses to run if the
+  snapshot fails.
+- **SA5 — Who acts.** The System Management Team sees the page
+  (`SYSTEM_MANAGEMENT_ALLOWED_TEAMS`). **Only CRM administrators run an
+  action** — the same `isAdmin` check System Settings uses. The buttons
+  stay visible to every viewer; a non-administrator's press answers "Only
+  a CRM administrator can run this."
+
+Decided by the session, open to push-back:
+
+- **SA6 — Reading history.** Minute readings kept 7 days; hourly averages
+  kept one year.
+- **SA7 — The application's own hosting** is shown read-only: deployment
+  state, the commit it runs, `/healthz`, the worker heartbeat. No redeploy
+  or rollback button — rollback stays a feature switch, as `DEPLOYMENT.md`
+  rules.
+- **SA8 — The server owner can switch an action off on the server itself.**
+  The agent reads a local file (`/etc/cbm-agent/actions.conf`) listing the
+  actions it will run; an action not listed there is refused even when the
+  application asks. Default: every action on. This is the one control an
+  application compromise cannot override.
+- **SA9 — Two tokens, one account usually.** A deployment stores one
+  DigitalOcean token for the server's hosting account and, only when it
+  differs, one for the application's hosting account (Boston's application
+  sits in a different account from Cleveland's).
+
+## 4. Architecture
+
+Three parts, all in this repository.
+
+**4.1 The agent — `server_agent/`.** One Python file plus an install
+script and a system service unit. Standard library only, so it runs on the
+server's own Python with nothing to install. Once a minute it:
+
+1. Collects a reading (§ 5.1).
+2. Sends the report to `POST {APP_BASE_URL}/api/servers/agent/report`,
+   carrying its server token in the `Authorization` header.
+3. Receives in the answer any waiting actions, each with an id and its
+   parameters.
+4. Runs each action that is on the action menu and allowed by
+   `actions.conf`, one at a time, with a time limit per action.
+5. Sends each action's result — finished or failed, the last 200 lines of
+   output — in the next report.
+
+The agent only ever opens connections outward, over HTTPS, to the one
+application address it was enrolled with. It writes nothing to the CRM
+except through the actions.
+
+**4.2 The application side — package `servers/`.** The usual shape:
+`service.py` (readings, actions, the DigitalOcean API calls),
+`router.py` (the page's endpoints, the team gate, the administrator check,
+the agent's report endpoint), `frontend/` (the page). Route
+`/servers`, page title **Server Administration**. The DigitalOcean API
+client is `core/digitalocean.py`, beside the other integration clients.
+
+The **worker** runs three jobs: the silence alarm check, the alert check
+on the latest readings (§ 5.4), and the hourly roll-up and clean-up of
+readings (SA6). It also polls the DigitalOcean API every 5 minutes for
+what only DigitalOcean can see: backups, snapshots, the firewall, billing,
+App Platform deployments.
+
+**4.3 Storage — migration `0056_server_admin`.** Four tables:
+
+- `server` — one row per enrolled server: name, droplet id, hosting
+  account (which token), the agent token's hash, enrollment time, last
+  report time, agent version.
+- `server_reading` — one row per report, the reading as JSON. Kept 7 days.
+- `server_reading_hourly` — hourly averages and maxima. Kept one year.
+- `server_action` — one row per action: what, parameters, who asked, when,
+  the snapshot id taken first, state (`waiting` / `running` / `finished` /
+  `failed` / `refused`), output. Never deleted.
+
+Every action is also recorded through `core/action_log.py` at the router.
+
+**4.4 Settings.** Read per request, all through `/setup`:
+
+- `SERVER_ADMIN` — the switch, off by default.
+- `DO_API_TOKEN` — secret, the server's hosting account.
+- `DO_APP_API_TOKEN` — secret, only when the application's hosting account
+  differs.
+- `SERVER_SILENCE_MINUTES` — default 5.
+- The alert thresholds of § 5.4.
+
+Each new setting gets its row in
+`tests/fixtures/setup_payload_before_integrations.json`.
+
+**4.5 Enrollment.** A CRM administrator presses **Add a server** on the
+page, picks the droplet from the hosting account's list, and receives a
+one-time code that lasts 30 minutes. They run the install script on the
+server with that code. The agent trades the code for its permanent server
+token on its first report; the application stores only the token's hash.
+**Remove a server** revokes the token at once; the agent's next report is
+refused and it stops.
+
+## 5. What the page does
+
+### 5.1 Readings
+
+From the agent, every minute:
+
+- Processor, memory, swap, disk used per filesystem, load.
+- Each CRM container: running or not, restarts, how long up.
+- The CRM's scheduled jobs: when they last ran, how many are waiting.
+- The certificate: days left, and whether the renewal job last succeeded.
+- The CRM image tag in use (pinned per `DEPLOYMENT.md`).
+- Operating system updates waiting, security ones counted separately, and
+  whether a reboot is needed.
+- The latest database dump: age and size.
+- Upload folder ownership (the restore trap in
+  [[sandbox-reset-upload-ownership]]).
+- Failed SSH sign-ins in the last hour.
+- The newest 50 error lines from the CRM, the web server and PHP, sent
+  only when they change.
+
+From the DigitalOcean API, every 5 minutes: backups and their age,
+snapshots, firewall rules, the droplet's size, bandwidth, and spend so far
+this month; for the application, the active deployment and its commit.
+
+### 5.2 Screens
+
+One page, three tabs, wide and dense (no width cap):
+
+- **Health** — one card per server and one for the application, each
+  green / amber / red with the reason in words. Under each server card,
+  24-hour and 30-day trend lines (shared `charts.js`).
+- **Actions** — the action menu as buttons per server, and below it every
+  past action in the shared grid: who, what, when, the snapshot taken,
+  result, output on click.
+- **Logs and security** — the error lines, failed sign-ins, firewall
+  rules, open ports, CRM administrator accounts.
+
+### 5.3 The action menu
+
+Every action: needs a CRM administrator (SA5), asks for the server's name
+typed to confirm, takes a snapshot first where marked, and is refused by
+the agent if `actions.conf` leaves it out (SA8).
+
+| Action | Snapshot first | What it does |
+|---|---|---|
+| Take a snapshot | — | A DigitalOcean snapshot, from the application |
+| Restart one container | no | Restarts the chosen CRM container |
+| Clear cache and rebuild | yes | The CRM's clear-cache and rebuild commands |
+| Apply a CRM patch | yes | Runs `patch_php2shell.sh`'s steps, carried inside the agent |
+| Apply operating system updates | yes | Security updates only, or all, as chosen |
+| Reboot | yes | Reboots the server; the silence alarm is held for 10 minutes |
+| Clean up disk space | yes | Removes unused container images and old logs |
+| Renew the certificate | no | Renews without a terminal, then reloads the web server |
+| Fix upload folder ownership | no | Sets the upload folder to the web user (33) |
+
+A snapshot of a running droplet is believed to need no shutdown —
+**inferred, not checked**; phase 0 verifies it.
+
+### 5.4 Alerts
+
+Sent through `core/monitoring.send_alert`, with the cool-down that module
+already uses, so one problem sends one message, not one a minute:
+
+- Silence: no report for `SERVER_SILENCE_MINUTES`.
+- Disk above 85%.
+- A CRM container not running for 2 minutes.
+- Scheduled jobs not run for 15 minutes.
+- Certificate under 14 days.
+- Newest backup older than 2 days; newest database dump older than 2 days.
+- Security updates waiting for more than 7 days.
+- An action failed.
+
+## 6. Security
+
+- The agent's token lets it do one thing: send its own reports and fetch
+  its own server's waiting actions. It cannot read any other data.
+- The application can make the agent run only named actions on the menu,
+  with checked parameters. There is no way to send a command.
+- SA8 lets the server's owner remove any action locally.
+- The DigitalOcean tokens are secrets in `/setup`: editable, never
+  readable, stored encrypted. A custom-scoped token (droplet read, snapshot
+  create, billing read, App Platform read) is preferred over a full one —
+  whether DigitalOcean offers those exact scopes is **believed, not
+  checked**; phase 0 verifies it.
+- Every action is in `server_action` and `CActionLog`, with the person who
+  pressed it.
+
+## 7. Phases and stopping points
+
+Work pauses at each stop for Doug's go-ahead; between stops it proceeds
+without asking. Everything is built dark behind `SERVER_ADMIN`. **The
+switch is turned on outside the Association only after stop 4**, so the
+chapters receive readings and actions together (SA4).
+
+- **Phase 0 — check the facts, read only.** On the Association's server
+  and crm-test: the container names, where the database dumps are written,
+  whether a live snapshot needs a shutdown, the token scopes DigitalOcean
+  offers, the Python version on each server. Result written into § 9 of
+  this plan. **Stop 0.**
+- **Phase 1 — the agent and its readings.** `server_agent/`, enrollment,
+  the report endpoint, migration 0056, the silence alarm, the roll-up job.
+  Installed on the Association's server. **Stop 1: Doug sees the
+  Association's server reporting, then stops the agent and receives the
+  silence alarm.**
+- **Phase 2 — the page and the alerts.** The three tabs, the DigitalOcean
+  API polling, the alerts of § 5.4. **Stop 2: Doug reviews the page on the
+  Association as a non-administrator member of the System Management Team
+  and as an administrator.**
+- **Phase 3 — the actions.** The action menu, snapshot-first, the
+  administrator check, `actions.conf`, the action log. **Stop 3: every
+  action on the menu run once on the Association's server, Doug pressing
+  the first of each.**
+- **Phase 4 — documentation and roll-out.** A staff guide, an addition to
+  `SYSTEM-ADMIN-TROUBLESHOOTING.md`, a step in the chapter deployment
+  guide, and the install on crm-test, Cleveland production and Boston.
+  **Stop 4: Doug approves switching it on for each.**
+
+## 8. Prerequisites
+
+- A DigitalOcean token per hosting account, made by someone who holds that
+  account (Boston's owner for Boston).
+- A database dump job on every server. If phase 0 finds a server without
+  one, adding it is a separate decision for Doug.
+- Outbound HTTPS from each server to the application's address — expected
+  to be open; phase 0 checks.
+
+## 9. Phase 0 findings
+
+Empty until phase 0 runs.
+
+## 10. Risks
+
+- **An action with a bug can take a CRM down** (the cost of SA4). Held by
+  snapshot-first, the Association-first check at stop 3, and SA8.
+- **A compromised application can run any action on the menu.** Accepted
+  under SA1; held by the menu's limits and SA8.
+- **The agent is one more program to keep current on every server.** Its
+  version is in every report, and the page shows a server running an old
+  one in amber.
+- **A deployment cannot watch the server it depends on if the application
+  itself is down.** The silence alarm then cannot be sent either. An
+  outside check of `/healthz` is outside this plan.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.2 | 12-02-26 12:18 | Claude (Claude Code) | Approved as written by Doug; status updated. |
+| 0.1 | 12-02-26 12:16 | Claude (Claude Code) | First draft: Doug's rulings SA1 to SA5, the session's proposals SA6 to SA9, architecture, screens, action menu, alerts, security, phases 0 to 4 with stops, prerequisites, risks. |
