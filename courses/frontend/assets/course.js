@@ -135,13 +135,14 @@
     return p;
   }
 
-  /* An answer keeps Claude's **bold** and `code` marks as bold and code. The
+  /* An answer keeps Claude's **bold**, *italic* and `code` marks as such. The
      text is escaped first, so nothing else in it can become markup. */
   function helpAnswer(text) {
     var esc = String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     esc = esc.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`([^`\n]+?)`/g, "<code>$1</code>");
+      .replace(/`([^`\n]+?)`/g, "<code>$1</code>")
+      .replace(/(^|[^*\w])\*([^*\n]+?)\*(?![*\w])/g, "$1<em>$2</em>");
     var p = helpLine("a", "");
     p.innerHTML = esc;
     $("helpLog").scrollTop = $("helpLog").scrollHeight;

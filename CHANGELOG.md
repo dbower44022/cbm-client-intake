@@ -5,6 +5,14 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.8] — 2026-12-02
+
+**fix(courses): a help answer's *italic* marks are drawn too.** Seen at stop
+5 on the Business Mentors Association's system: *Points to check* and
+*Riverside Candle Co.* showed their asterisks. Single asterisks around words
+now become italics, after the escaping, as bold and code already did; a
+multiplication such as 2*3*4 is left alone.
+
 ## [0.366.7] — 2026-12-02
 
 **docs(setup): every setup-dialog step names the vault in full** (open item
