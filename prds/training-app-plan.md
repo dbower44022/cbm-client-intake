@@ -1,9 +1,9 @@
 # The training application — plan
 
-Last Updated: 11-21-26 22:49 · Revision 0.9 — see change log at the end.
+Last Updated: 12-02-26 00:14 · Revision 0.10 — see change log at the end.
 
 **Status: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
-(`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). Elicited 11-21-26 from the planning
+(`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Elicited 11-21-26 from the planning
 prompt `prompts/training-app-planning-prompt-v0.1.md`. Rulings TR1 to TR12
 are Doug's answers. The design, the data model and the phases are proposals
 that follow from them; nothing is built. Open item `OPEN-ITEMS.md` #92.
@@ -374,6 +374,8 @@ Doug's check on the Association's system, as a real non-admin.
 - **Phase 3 — Needs you and the report.** The Course kind on the home page
   and the training report with its team gate. **Stop 3**: the row on Joe
   Mentor's home page; the report read as a Mentor Administration member.
+  **Passed 12-02-26.** Found at it, fixed in v0.364.2 (Doug: as recommended):
+  the report also leaves out every sign-in on the Sandbox address domain.
 - **Phase 4 — mentor onboarding.** TR10, after the live read of the field.
   Needs one course marked onboarding; a short test course serves until a
   real one is written. **Stop 4**: a test mentor's box ticked, with its
@@ -420,6 +422,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-02-26 00:14 | Claude (Claude Code) | Phase 3 done: stop 3 passed on the Association 12-02-26. v0.364.2: the report leaves out every sign-in on the Sandbox address domain, not only the training sign-ins named in System Settings (Doug, 12-02-26). |
 | 0.9 | 11-21-26 22:49 | Claude (Claude Code) | Phase 3 built (v0.364.0): the Course kind on Needs you; the training report with its gate, counts that filter, the answers pane and the download (§ 9 decided, option B); its link on the member's course list. Announced at stop 3a: a person with a completion who no longer takes the course stays on the report, marked. |
 | 0.8 | 11-21-26 22:34 | Claude (Claude Code) | Phase 2 done: stop 2 passed on the Association (v0.363.0, v0.363.1). Phase 3's prompt drafted. |
 | 0.7 | 11-21-26 17:17 | Claude (Claude Code) | Phase 2 built (v0.363.0): § 9's button question decided (option A); the test course `training/reminder-test/` at 1.0. |

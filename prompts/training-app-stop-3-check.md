@@ -1,6 +1,6 @@
 # Training stop 3: Needs you and the training report
 
-Last Updated: 12-01-26 23:57 · Revision 1.1 — see change log at the end.
+Last Updated: 12-02-26 00:15 · Revision 1.2 — see change log at the end.
 
 The check of the training application's phase 3 (v0.364.0) on the Business Mentors Association's system. Joe Mentor's home page shows the course that is due; the training report, read as Mentor Admin, leaves the training sign-ins out (Doug's option A at stop 3, 11-21-26); and your own row on the report (Doug Bower) moves as you take the reminder test course signed in as Doug Bower. About 20 minutes, most of it waiting for the deploy.
 
@@ -187,7 +187,8 @@ https://apps.businessmentorsassociation.org/courses/
 ```
 
 - **You should see:** the page *Training*, *Signed in as Doug Bower*, a **Training report** button at the top, and *Training reminder test* among your courses.
-- **If not:** stop and tell me what the page shows.
+- **If *Signed in as* names anyone but Doug Bower** (a training sign-in such as Joe Mentor is often left in the normal window): open `https://apps.businessmentorsassociation.org/`, press **Sign out** at the right of the white bar at the top, sign in as Doug Bower with `doug.bower@mentorsassociation.org` and your own password, then open the address above again. Without this the button does not show, because the training sign-in is not in the Mentor Administration Team.
+- **If not, for any other reason:** stop and tell me what the page shows.
 - **What it does:** checks the report's link, shown only to those the report admits.
 
 ### 4.2 Open the course
@@ -277,5 +278,6 @@ test
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-02-26 00:15 | Claude (Claude Code) | Step 4.1: sign out first when the normal window holds a training sign-in (Doug's run 12-02-26: Joe Mentor was signed in, so no Training report button). |
 | 1.1 | 12-01-26 23:57 | Claude (Claude Code) | "Your own name", "your row" and "sign in as yourself" replaced by Doug Bower and `doug.bower@mentorsassociation.org` throughout (Doug, 12-01-26: "the instructions should be more specific"). |
 | 1.0 | 11-21-26 23:05 | Claude (Claude Code) | Written for stop 3 after Doug's option A: the report shows no training sign-in, so the report half uses Doug's own row. |
