@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-02-26 12:26 · Revision 0.5 — see change log at the end.
+Last Updated: 12-02-26 14:39 · Revision 0.6 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -16,7 +16,7 @@ Every value to type is in its own box with a copy button: copy it and paste it r
 
 - Chrome, with private windows allowed.
 - **Keep this course page in a normal window, and do every exercise in a private window.** A browser holds one sign-in per site in its normal windows and another in its private windows. Where the training system is the same site as this course, signing in to an exercise in the window that holds the course would sign the course out of your name.
-- **Their own real email address.** The client's emails go there, because the training system's own addresses cannot receive mail.
+- **Their own real email address.** The client's emails go there, because the training system's own addresses cannot receive mail. **Taking the course again within a day, or with an address used on the training system before?** Add `+demo` before the `@` (for example `name+demo@example.com`); most mail services, Gmail and Google Workspace included, deliver it to the same inbox. A second request from the same address within a day is held for staff review and never arrives.
 - Three training sign-ins. The course page in the application fills them in below; a page made from this file names them only, because it is public, so ask the trainer.
   - **Client Administration** login (Kitty Cat): {{signin:Client Administration}}
   - **Mentor** login (Joe Mentor): {{signin:Mentor}}
@@ -97,10 +97,10 @@ I make hand-poured soy candles and sell them online, at weekend markets and thro
 - **Where:** the *Request a Mentor* form, step *Your Business*.
 - **Action:** Business Stage: **Early Stage**. Paste each value below into its field, adding your initials at the end of the business name. Industry Sector: **Manufacturing**. Industry Subsector: **Other**. Press **Next**.
 
-Business Name (then add your initials, for example *Riverside Candle Co. DB*):
+Business Name: paste the text below, then **replace XX with your initials**, for example *Riverside Candle Co. DB*. Without your initials the form reuses a business an earlier trainee made, and section 2's email never comes:
 
 ```
-Riverside Candle Co.
+Riverside Candle Co. XX
 ```
 
 Business Website:
@@ -142,7 +142,7 @@ Number of Employees:
 - **Where:** your own email inbox.
 - **Action:** wait up to five minutes, then open the email *While you wait: tell us about your business*. Click **Tell us about your business**.
 - **You should see:** in a new tab, the page *Tell us about your business*, on *Before you start*.
-- **If not:** check the spam folder. If it is not there after ten minutes, tell the trainer.
+- **If not:** check the spam folder. If it is not there after ten minutes, tell the trainer. The usual cause is a business name without your initials in step 1.4, or an email address used on the training system before: the form then reuses an earlier client whose business profile is already answered, and no survey is sent.
 - **What it does:** this email goes automatically to every new client.
 
 ### 2.2 Give consent
@@ -404,3 +404,4 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 | 0.3 | 11-21-26 12:04 | Claude (Claude Code) | Served in the application (training app phase 1): `course.yaml` added; the training system's address written as `{{training_url}}` and the three sign-ins as `{{signin:…}}`; each checkpoint worded as something the trainee types. Minor revision: still a draft (decision 9). |
 | 0.4 | 11-21-26 13:47 | Claude (Claude Code) | *Before you start*: keep the course page in a normal window and every exercise in a private window (found at stop 1: on the Association, signing in to an exercise in the course's window sent the course's saves in as the training login). Minor revision. |
 | 0.5 | 12-02-26 12:26 | Claude (Claude Code) | Status: the course is taken in the application; the Claude page made from this file is retired (training application phase 6, Doug 12-02-26). Minor revision: still a draft. |
+| 0.6 | 12-02-26 14:39 | Claude (Claude Code) | Found in Doug's run-through (12-02-26): without initials the business name matched an earlier trainee's, and the intake survey was skipped. Step 1.4's box now reads *Riverside Candle Co. XX* with the instruction to replace XX; step 2.1's *If not* names the cause; *Before you start* says to use a `+demo` address when repeating within a day or with an address used before. Minor revision: still a draft. |
