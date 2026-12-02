@@ -1,13 +1,13 @@
 # Training stop 3: Needs you and the training report
 
-Last Updated: 11-21-26 23:05 · Revision 1.0 — see change log at the end.
+Last Updated: 12-01-26 23:57 · Revision 1.1 — see change log at the end.
 
-The check of the training application's phase 3 (v0.364.0) on the Business Mentors Association's system. Joe Mentor's home page shows the course that is due; the training report, read as Mentor Admin, leaves the training sign-ins out (Doug's option A at stop 3, 11-21-26); and your own row on the report moves as you take the reminder test course yourself. About 20 minutes, most of it waiting for the deploy.
+The check of the training application's phase 3 (v0.364.0) on the Business Mentors Association's system. Joe Mentor's home page shows the course that is due; the training report, read as Mentor Admin, leaves the training sign-ins out (Doug's option A at stop 3, 11-21-26); and your own row on the report (Doug Bower) moves as you take the reminder test course signed in as Doug Bower. About 20 minutes, most of it waiting for the deploy.
 
 ## Before you start
 
 - Chrome, with private windows allowed.
-- **Keep your own sign-in in a normal window, and every training sign-in in a private window.** A browser holds one sign-in per site in its normal windows and another in its private windows.
+- **Keep your own sign-in (Doug Bower, `doug.bower@mentorsassociation.org`) in a normal window, and every training sign-in in a private window.** A browser holds one sign-in per site in its normal windows and another in its private windows.
 - The two training sign-ins this check uses are in **System Settings** on the Association's system, entry **Training sign-ins**: the **Mentor** one (Joe Mentor) and the **Mentor Administration** one (Mentor Admin).
 
 ## 1. Push and wait for the deploy
@@ -168,25 +168,25 @@ https://apps.businessmentorsassociation.org/courses/report
 ### 3.7 Find your own row
 
 - **Where:** the private window, the *Training report* page, the grid.
-- **Action:** find the row with your own name. Leave this private window open; section 5 comes back to it.
-- **You should see:** your name, your teams, and a Status of *Not started* (or *Dismissed* if you dismissed this course as yourself earlier).
-- **If not:** stop and tell me whether your name is in the grid at all.
+- **Action:** find the row whose Name column reads **Doug Bower** (your own sign-in, `doug.bower@mentorsassociation.org`). Leave this private window open; section 5 comes back to it.
+- **You should see:** the Doug Bower row, its Teams column listing ten teams (Analytics Admin Team through System Management Team), and a Status of *Not started* (or *Dismissed* if you dismissed this course as Doug Bower earlier).
+- **If not:** stop and tell me whether a Doug Bower row is in the grid at all.
 - **What it does:** gives the starting point for sections 4 to 7.
 
-**Checkpoint:** type the counts line, every name in the grid, and your own row's Status.
+**Checkpoint:** type the counts line, every name in the grid, and the Doug Bower row's Status.
 
-## 4. Start the course as yourself (normal window)
+## 4. Start the course as Doug Bower (normal window)
 
 ### 4.1 Open your course list
 
 - **Where:** Chrome, a normal window, a new tab.
-- **Action:** paste the address below into the address bar and press Enter. If a sign-in box shows, sign in as yourself.
+- **Action:** paste the address below into the address bar and press Enter. If a sign-in box shows, sign in as Doug Bower: username `doug.bower@mentorsassociation.org` and your own password.
 
 ```
 https://apps.businessmentorsassociation.org/courses/
 ```
 
-- **You should see:** the page *Training*, *Signed in as* your own name, a **Training report** button at the top, and *Training reminder test* among your courses.
+- **You should see:** the page *Training*, *Signed in as Doug Bower*, a **Training report** button at the top, and *Training reminder test* among your courses.
 - **If not:** stop and tell me what the page shows.
 - **What it does:** checks the report's link, shown only to those the report admits.
 
@@ -196,7 +196,7 @@ https://apps.businessmentorsassociation.org/courses/
 - **Action:** click *Training reminder test*.
 - **You should see:** the course page *Training reminder test*, with *0 of 1 steps · 0 of 1 checkpoints* at the top.
 - **If not:** stop and tell me what opened.
-- **What it does:** opens the course under your own name.
+- **What it does:** opens the course under Doug Bower.
 
 ### 4.3 Tick the step
 
@@ -208,17 +208,17 @@ https://apps.businessmentorsassociation.org/courses/
 
 **Checkpoint:** type what the top of the course page says after the tick.
 
-## 5. Your row in progress (private window)
+## 5. The Doug Bower row in progress (private window)
 
 ### 5.1 Reload the report
 
 - **Where:** the private window from section 3, the *Training report* tab.
 - **Action:** press F5.
-- **You should see:** the report again on *Training reminder test — 2.0*, and your row's Status reading *In progress, 1 of 2*, with today's date under Last activity.
-- **If not:** stop and tell me your row's Status.
+- **You should see:** the report again on *Training reminder test — 2.0*, and the Doug Bower row's Status reading *In progress, 1 of 2*, with today's date under Last activity.
+- **If not:** stop and tell me the Doug Bower row's Status.
 - **What it does:** checks the in-progress status.
 
-**Checkpoint:** type your row's Status and Last activity.
+**Checkpoint:** type the Doug Bower row's Status and Last activity.
 
 ## 6. Complete the course (normal window)
 
@@ -251,15 +251,15 @@ test
 
 - **Where:** the private window from section 3, the *Training report* tab.
 - **Action:** press F5.
-- **You should see:** your row's Status reading *Completed 2.0 on* today's date (as MM-DD-YY), and the *completed* count one higher than in section 3.
-- **If not:** stop and tell me your row's Status and the counts line.
+- **You should see:** the Doug Bower row's Status reading *Completed 2.0 on* today's date (as MM-DD-YY), and the *completed* count one higher than in section 3.
+- **If not:** stop and tell me the Doug Bower row's Status and the counts line.
 - **What it does:** checks the completed status.
 
 ### 7.2 Open your answers
 
-- **Where:** the private window, the *Training report* page, your row.
-- **Action:** press **Answers** on your row.
-- **You should see:** a pane on the right, *Answers:* and your name, the heading *Completed at 2.0 on* today's date, a small grey question ending in *type the word test.*, and under it *test* in a tinted box.
+- **Where:** the private window, the *Training report* page, the Doug Bower row.
+- **Action:** press **Answers** on the Doug Bower row.
+- **You should see:** a pane on the right, *Answers:* followed by Doug Bower, the heading *Completed at 2.0 on* today's date, a small grey question ending in *type the word test.*, and under it *test* in a tinted box.
 - **If not:** stop and tell me what the pane shows.
 - **What it does:** checks the answers pane.
 
@@ -277,4 +277,5 @@ test
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-01-26 23:57 | Claude (Claude Code) | "Your own name", "your row" and "sign in as yourself" replaced by Doug Bower and `doug.bower@mentorsassociation.org` throughout (Doug, 12-01-26: "the instructions should be more specific"). |
 | 1.0 | 11-21-26 23:05 | Claude (Claude Code) | Written for stop 3 after Doug's option A: the report shows no training sign-in, so the report half uses Doug's own row. |
