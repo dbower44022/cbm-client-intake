@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 18:26 · Revision 0.14 — change log at the end.
+Last Updated: 12-02-26 18:30 · Revision 0.15 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -112,6 +112,12 @@ chapter administrator can look after the server without SSH or a terminal.
   Cost, accepted: a broken-into application could power off, resize or
   rebuild the CRM droplet — wider than the action menu SA1 meant to be the
   limit.
+
+- **SA13 — Where it is rolled out** (Doug, 12-02-26, option A, phase 4):
+  Cleveland production first, then Boston. crm-test (no longer the test
+  system, SSH closed from Doug's desktop computer, reset nightly) and
+  Lakeside (a rehearsal server due for teardown) are not enrolled. Cost,
+  accepted: crm-test stays unwatched.
 
 Decided by the session, open to push-back:
 
@@ -415,6 +421,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.15 | 12-02-26 18:30 | Claude (Claude Code) | SA13: Cleveland production, then Boston (Doug, option A). |
 | 0.14 | 12-02-26 18:26 | Claude (Claude Code) | Phase 4: the staff guide and the troubleshooting guide written. |
 | 0.13 | 12-02-26 18:24 | Claude (Claude Code) | Stop 3 passed (Doug); the two faults found on the way. |
 | 0.12 | 12-02-26 16:50 | Claude (Claude Code) | SA12: the snapshot token also needs image:create (stop 3, the first snapshot refused with 403; nothing run). |
