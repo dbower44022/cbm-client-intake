@@ -1453,9 +1453,10 @@ the strength of it.
   every `onboarding: mentor` course ticks *Training completed* on the
   member's mentor profile. Test course `onboarding-test`, to be hidden
   beside `reminder-test` outside the Association (#92).
-- **v0.366.0 (2026-12-02) is committed, not pushed**: training courses
-  phase 5, I need help (`TRAINING_HELP`, off; migration `0055_training_help`;
+- **v0.366.0 to v0.366.9 (2026-12-02); stop 5 passed on the Association
+  12-02-26**: training courses phase 5, I need help (`TRAINING_HELP`, off in
+  production, on at the Association; migration `0055_training_help`;
   `courses/helpagent.py`). Its CRM sign-in is the read-only API user
   `traininghelp` on the Association's CRM, never the application's key.
-  Stop 5 owed (#92).
+  Phase 6 next (#92).
 Everything else still owed is in `OPEN-ITEMS.md`.

@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.9] — 2026-12-02
+
+**fix(courses): the training report draws a help answer's marks as the
+panel does.** Seen at stop 5 (Doug's report as Doug Bower): the report
+printed `**` and backticks. The drawing moved into one shared file,
+`courses/frontend/assets/marks.js` (`CBMCourseMarks.html`), loaded by the
+course page and the report: the text is escaped first, then only **bold**,
+*italic* and `code` become markup. Stop 5 passed with this.
+
 ## [0.366.8] — 2026-12-02
 
 **fix(courses): a help answer's *italic* marks are drawn too.** Seen at stop

@@ -166,8 +166,11 @@
           var item = el("div", "tr__qa");
           item.appendChild(el("div", "tr__q", q.date + ", revision " + q.revision));
           item.appendChild(el("div", "tr__a tr__hq", q.question));
-          item.appendChild(el("div", "tr__a" + (q.status === "answered" ? "" : " tr__a--none"),
-            q.status === "answered" ? q.answer : "No answer: " + q.answer));
+          var a = el("div", "tr__a" + (q.status === "answered" ? "" : " tr__a--none"));
+          if (q.status === "answered") a.innerHTML = CBMCourseMarks.html(q.answer);   // escaped first
+          else a.textContent = "No answer: " + q.answer;
+          a.style.whiteSpace = "pre-wrap";
+          item.appendChild(a);
           box.appendChild(item);
         });
         block.appendChild(box);

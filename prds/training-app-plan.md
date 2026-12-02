@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-02-26 01:33 · Revision 0.13 — see change log at the end.
+Last Updated: 12-02-26 12:16 · Revision 0.14 — see change log at the end.
 
 **Status: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -404,6 +404,11 @@ Doug's check on the Association's system, as a real non-admin.
   `TRAINING_HELP_MODEL`. Announced: the tools return plain fields only and
   mask every email address and telephone number, since the Association's
   CRM holds real people's addresses too.
+  **Stop 5 passed 12-02-26** (Doug: both sections). Found at it: help said
+  no engagement existed for the course's business when one did, because
+  engagements are named after the contact; v0.366.6 added the read-only
+  `find_linked` tool and a map of the records' links, after which every
+  fact in the answer checked out. About $0.30 and 25 seconds an answer.
 - **Phase 6 — documentation.** `training/CLAUDE.md` (the course format, the
   tokens, the training system now being the Association's), a staff guide to
   the Training button and the report, and retiring the evaluation demo's
@@ -446,6 +451,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 12-02-26 12:16 | Claude (Claude Code) | Stop 5 passed; what it found and the fix. |
 | 0.13 | 12-02-26 01:33 | Claude (Claude Code) | Phase 5 built (v0.366.0); the two § 9 questions decided at stop 5a; `TRAINING_SYSTEM_CRM_URL` and `TRAINING_HELP_MODEL` added to the settings. |
 | 0.12 | 12-02-26 01:03 | Claude (Claude Code) | Phase 4 done: stop 4 passed on the Association 12-02-26. |
 | 0.11 | 12-02-26 00:48 | Claude (Claude Code) | Phase 4 built (v0.365.0): the TR10 tick, best effort and feature-detected, recorded as *System: Training courses*; the test course `onboarding-test`. Stop 4a: Doug chose option B (Doug Bower's own linked test profile). |

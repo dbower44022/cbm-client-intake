@@ -135,16 +135,10 @@
     return p;
   }
 
-  /* An answer keeps Claude's **bold**, *italic* and `code` marks as such. The
-     text is escaped first, so nothing else in it can become markup. */
+  /* An answer keeps Claude's marks (/courses/assets/marks.js). */
   function helpAnswer(text) {
-    var esc = String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    esc = esc.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`([^`\n]+?)`/g, "<code>$1</code>")
-      .replace(/(^|[^*\w])\*([^*\n]+?)\*(?![*\w])/g, "$1<em>$2</em>");
     var p = helpLine("a", "");
-    p.innerHTML = esc;
+    p.innerHTML = CBMCourseMarks.html(text);   // escaped before any mark is drawn
     $("helpLog").scrollTop = $("helpLog").scrollHeight;
   }
 
