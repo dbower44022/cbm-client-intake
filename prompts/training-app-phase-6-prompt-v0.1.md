@@ -1,8 +1,8 @@
 # Kickoff prompt — the training application, phase 6: documentation
 
-Last Updated: 12-02-26 12:17 · Revision 0.1 — see change log at the end.
+Last Updated: 12-02-26 12:16 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, start a fresh Claude Code
+**Approved by Doug as written, 12-02-26.** Start a fresh Claude Code
 session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read
 this file, and tell it to follow everything below the line.
 
@@ -85,4 +85,5 @@ site until he approves. Wait for his result before closing the arc.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-02-26 12:16 | Doug | Approved as written. |
 | 0.1 | 12-02-26 12:17 | Claude (Claude Code) | Drafted after stop 5 passed (12-02-26). |
