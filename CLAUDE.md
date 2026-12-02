@@ -1444,6 +1444,6 @@ the strength of it.
 - **v0.364.0 (2026-11-21) is pushed**: training courses phase 3, Needs
   you's Course rows and the training report (`/courses/report`,
   `TRAINING_REPORT_ALLOWED_TEAMS`; training sign-ins never listed, Doug's
-  option A). **Stop 3 passed 12-02-26**; v0.364.2 (committed, not pushed)
-  also leaves out every sign-in on the Sandbox address domain (#92).
+  option A). **Stop 3 passed 12-02-26**; v0.364.2 (pushed 12-02-26, live on the
+  Association) also leaves out every sign-in on the Sandbox address domain (#92).
 Everything else still owed is in `OPEN-ITEMS.md`.
