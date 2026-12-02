@@ -25,6 +25,7 @@ from typing import Any, Iterable, Optional
 
 from core import branding
 from core.config import Settings
+from core.sandbox_addresses import is_sandbox_address, sandbox_domain
 
 from . import render
 from .catalog import Course, catalog, major_of
@@ -191,6 +192,15 @@ def signin_usernames(settings: Settings) -> frozenset[str]:
     return frozenset(u.lower() for _, u, _ in render.parse_signins(settings.training_signins).values())
 
 
+def left_out(member: dict[str, Any], excluded: frozenset[str], domain: str) -> bool:
+    """Whether the report leaves ``member`` out: a training sign-in named in
+    System Settings, or any sign-in on the Sandbox address domain (Doug,
+    12-02-26, at stop 3: the Association's report listed ten invented people
+    among its members). An empty domain leaves out by name only."""
+    username = (member.get("userName") or "").lower()
+    return username in excluded or is_sandbox_address(username, domain)
+
+
 def person_status(course: Course, progress: list[dict[str, Any]],
                   completions: list[dict[str, Any]],
                   dismissals: list[dict[str, Any]]) -> dict[str, Any]:
@@ -226,10 +236,12 @@ def report(course: Course, members: list[dict[str, Any]], records: dict[str, lis
     """The report's rows for one course (decision 10). The people are every
     member (news.service.members: active regular logins, and administrators
     in at least one team) who can open one of the course's applications, by
-    the portal's rule, less the training sign-ins by username. Someone with a
+    the portal's rule, less the training sign-ins by username and every
+    sign-in on the Sandbox address domain (``left_out``). Someone with a
     completion who no longer takes the course stays, marked, so a completion
     never drops off the record (announced at stop 3a, 11-21-26)."""
     excluded = signin_usernames(settings)
+    domain = sandbox_domain(settings)
     by_user: dict[str, dict[str, list]] = {}
     for kind in ("progress", "completions", "dismissals"):
         for r in records.get(kind) or []:
@@ -237,7 +249,7 @@ def report(course: Course, members: list[dict[str, Any]], records: dict[str, lis
     known = {m["id"]: m for m in members}
     people: dict[str, dict[str, Any]] = {}
     for m in members:
-        if (m.get("userName") or "").lower() in excluded:
+        if left_out(m, excluded, domain):
             continue
         user = {"teams": m.get("teams") or [], "isAdmin": bool(m.get("isAdmin"))}
         if may_take(course, routes_for(user, settings)):
@@ -246,7 +258,7 @@ def report(course: Course, members: list[dict[str, Any]], records: dict[str, lis
         if uid in people or not rec["completions"]:
             continue
         m = known.get(uid)
-        if m and (m.get("userName") or "").lower() in excluded:
+        if m and left_out(m, excluded, domain):
             continue
         name = (m or {}).get("name") or rec["completions"][0].get("user_name") or "A former member"
         people[uid] = {"name": name, "teams": (m or {}).get("teams") or [], "counted": False}

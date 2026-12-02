@@ -602,6 +602,28 @@ def test_who_is_listed_follows_decision_10(monkeypatch, tmp_path, store):
     assert names == ["Ann Root", "Joe Mentor", "Kitty Cat"]
 
 
+def test_the_sandbox_address_domain_is_left_out(monkeypatch, tmp_path, store):
+    # Doug, 12-02-26, at stop 3: every sign-in on the Sandbox address domain
+    # is a training one, named in System Settings or not, and a completion
+    # does not bring it back. Empty, the domain leaves no one out.
+    members = MEMBERS + [
+        {"id": "u-tony", "name": "Tony Tiger", "userName": "tony.tiger@bma.test",
+         "teams": ["Mentor Team"]},
+        {"id": "u-sub", "name": "Sub Domain", "userName": "s@x.bma.test", "teams": ["Mentor Team"]},
+        {"id": "u-real", "name": "Real Mentor", "userName": "real@bma.test.org",
+         "teams": ["Mentor Team"]},
+    ]
+    asyncio.run(store.complete("u-tony", "Tony Tiger", "small", "1.0", {}))
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", "bma.test")
+    c = _report_client(monkeypatch, tmp_path, members=members)
+    names = [p["name"] for p in _people(c)["people"]]
+    assert names == ["Ann Root", "Joe Mentor", "Kitty Cat", "Real Mentor"]
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", "")
+    c = _report_client(monkeypatch, tmp_path, members=members)
+    names = [p["name"] for p in _people(c)["people"]]
+    assert {"Tony Tiger", "Sub Domain", "Real Mentor"} <= set(names)
+
+
 def test_each_status_and_the_counts(monkeypatch, tmp_path, store):
     run = asyncio.run
     c = _report_client(monkeypatch, tmp_path)

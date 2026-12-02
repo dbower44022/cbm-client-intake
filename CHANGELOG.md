@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.364.2] — 2026-12-02
+
+**fix(courses): the training report leaves out every sign-in on the Sandbox
+address domain.** Found at stop 3 on the Association (12-02-26): the report
+left out only the training sign-ins named in System Settings, one per role,
+so ten other training and invented sign-ins on `bma.test` stood among the
+chapter's real members. Doug chose the recommendation: a sign-in whose
+username is on the *Sandbox address domain* (or a subdomain of it) is left
+out too, completions included (`courses/service.left_out`). The setting is
+empty everywhere but the Association, so nothing changes elsewhere. Stop 3
+passed the same night: Doug Bower's row read *Completed 2.0 on 12-02-26*
+with the answer stored, and Joe Mentor, Kitty Cat and Mentor Admin were not
+listed.
+
 ## [0.364.1] — 2026-11-21
 
 **docs(ambassador): the overview, the user guide and the demo course.**
