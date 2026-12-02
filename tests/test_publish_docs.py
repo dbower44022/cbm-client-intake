@@ -86,3 +86,20 @@ def test_check_only_docs_carry_a_reason():
     for doc in publish_docs.PUBLISHED:
         if doc.check_only:
             assert doc.note, f"{doc.path} is check_only with no note"
+
+
+def test_credentials_are_read_from_the_config_file(tmp_path, monkeypatch):
+    """With no .env in the working folder, the credentials file outside the
+    repository is enough, and the environment still wins over it."""
+    creds = tmp_path / "credentials"
+    creds.write_text("# comment\nBOOKSTACK_URL=https://docs.example\n"
+                     "BOOKSTACK_TOKEN_ID='id'\nBOOKSTACK_TOKEN_SECRET=\"secret\"\n")
+    monkeypatch.setattr(publish_docs, "CREDENTIALS_FILE", creds)
+    monkeypatch.setattr(publish_docs, "REPO", tmp_path)
+    for key in ("BOOKSTACK_URL", "BOOKSTACK_TOKEN_ID", "BOOKSTACK_TOKEN_SECRET"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("BOOKSTACK_URL", "https://from-env.example")
+    env = publish_docs.load_env()
+    assert env["BOOKSTACK_URL"] == "https://from-env.example"
+    assert env["BOOKSTACK_TOKEN_ID"] == "id"
+    assert env["BOOKSTACK_TOKEN_SECRET"] == "secret"

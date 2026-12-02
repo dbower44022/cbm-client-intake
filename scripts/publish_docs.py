@@ -19,7 +19,8 @@ because that BookStack has no mermaid renderer — pushing the markdown over it
 would destroy the diagrams. Those docs are ``check_only``: drift is reported,
 publishing is refused.
 
-Credentials come from ``.env`` (gitignored) and are never printed::
+Credentials come from the environment, ``.env`` (gitignored) or
+``~/.config/bookstack/credentials``, in that order, and are never printed::
 
     BOOKSTACK_URL=https://docs.clevelandbusinessmentors.org
     BOOKSTACK_TOKEN_ID=...
@@ -85,22 +86,35 @@ PUBLISHED: tuple[Doc, ...] = (
 
 # --------------------------------------------------------------------------
 
+#: Where the credentials are kept outside the repository (the working folder
+#: is in Dropbox, so a .env there travels with it). Read after .env.
+CREDENTIALS_FILE = pathlib.Path.home() / ".config" / "bookstack" / "credentials"
+
+
+def _read_pairs(path: pathlib.Path, env: dict[str, str]) -> None:
+    """Add a file's KEY=value lines to ``env``, never overriding a value set."""
+    if not path.exists():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            env.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
 def load_env() -> dict[str, str]:
-    """Read .env directly — these are developer credentials, not app settings,
-    so they are deliberately absent from ``core.config.Settings``."""
+    """The developer credentials: the environment first, then .env, then
+    ``~/.config/bookstack/credentials``. They are deliberately absent from
+    ``core.config.Settings``, and never printed."""
     env = dict(os.environ)
-    path = REPO / ".env"
-    if path.exists():
-        for raw in path.read_text(encoding="utf-8").splitlines():
-            line = raw.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                env.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+    _read_pairs(REPO / ".env", env)
+    _read_pairs(CREDENTIALS_FILE, env)
     missing = [k for k in ("BOOKSTACK_URL", "BOOKSTACK_TOKEN_ID", "BOOKSTACK_TOKEN_SECRET")
                if not env.get(k)]
     if missing:
         raise SystemExit(
-            f"Missing {', '.join(missing)}. Put them in .env — see this script's docstring."
+            f"Missing {', '.join(missing)}. Put them in {CREDENTIALS_FILE} or .env — see this "
+            "script's docstring."
         )
     return env
 
