@@ -19,6 +19,14 @@ application (the Association), signing in to an exercise as a training
 login used to send the course page's next save in as that login. Every
 save and Complete course carry ``asUser``, the person the page was opened
 for; a different session answers 409 and nothing is written.
+
+**I need help** (phase 5, TR11, TR12): ``POST /{course}/help`` asks the help
+agent (``helpagent.py``) one question about one step. Behind
+``TRAINING_HELP`` and its monthly budget, read per request; unavailable, it
+answers 200 with ``answered: false`` and words to show, so the button is
+never a dead end. The question and answer are kept by course, revision and
+step, never with the person, and the report reads them back
+(``GET /report/help``).
 """
 from __future__ import annotations
 
@@ -234,6 +242,110 @@ async def report_download(request: Request, course: str, state: str = ""):
                              "Cache-Control": "no-store"})
 
 
+@router.get("/report/help")
+async def report_help(request: Request, course: str) -> dict:
+    """The help questions asked in one course, by step, newest first, with
+    no name beside them (TR12)."""
+    _, settings = _reporter(request)
+    store = _store(settings)
+    c = _report_course(course, settings)
+    labels = {i["key"]: i["label"] for i in c.items if i["kind"] == "step"}
+    steps: dict[str, list[dict[str, Any]]] = {}
+    for r in await store.help_for_course(c.id):
+        steps.setdefault(r["step"], []).append({
+            "question": r["question"], "answer": r["answer"], "status": r["status"],
+            "revision": r["revision"], "askedAt": r["asked_at"].isoformat(),
+            "date": service._date(r["asked_at"])})
+    order = [i["key"] for i in c.items if i["kind"] == "step"]
+    keys = sorted(steps, key=lambda k: order.index(k) if k in order else len(order))
+    return {"course": service.summary(c, settings),
+            "steps": [{"key": k, "label": labels.get(k, k), "questions": steps[k]} for k in keys]}
+
+
+# --- I need help (TR11, TR12, decisions 13 to 15; phase 5) ---------------------------------
+
+MAX_QUESTION = 1000
+
+
+def _anthropic(request: Request, settings: Settings):
+    factory = getattr(request.app.state, "anthropic_client", None)
+    if factory is not None:
+        return factory()
+    import anthropic
+
+    return anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, timeout=120.0, max_retries=1)
+
+
+async def _help_state(request: Request, settings: Settings, store: Any) -> dict[str, Any]:
+    """Whether I need help can answer now, and the words when it cannot."""
+    from . import helpagent
+
+    words = helpagent.unavailable_reason(
+        settings, has_client=getattr(request.app.state, "anthropic_client", None) is not None)
+    if not words:
+        try:
+            spent = await store.help_spent_this_month()
+        except Exception:  # noqa: BLE001 — a database fault never opens the budget
+            log.exception("training help: the month's spend could not be read")
+            return {"available": False, "words": helpagent.UNAVAILABLE}
+        if spent >= float(settings.training_help_monthly_budget or 0):
+            words = helpagent.SPENT
+    return {"available": not words, "words": words,
+            "notice": ("Your questions and the answers are kept, without your name, and read "
+                       "by the team that runs the training report, so they can see where "
+                       "trainees get stuck. A question that names your own client could "
+                       "still identify you.")}
+
+
+class HelpIn(BaseModel):
+    step: str = Field(max_length=32)
+    question: str = Field(max_length=MAX_QUESTION)
+    asUser: Optional[str] = Field(default=None, max_length=64)
+    asName: Optional[str] = Field(default=None, max_length=255)
+
+
+@router.post("/{course_id}/help")
+async def ask_help(course_id: str, body: HelpIn, request: Request) -> dict:
+    """One question about one step (§ 5.6). Never stores the person (TR12)."""
+    from . import helpagent
+
+    user, settings = _member(request)
+    _same_person(user, body.asUser, body.asName)
+    store = _store(settings)
+    course = _course(course_id, user, settings)
+    step = (body.step or "").strip()
+    if step not in {i["key"] for i in course.items if i["kind"] == "step"}:
+        raise HTTPException(status_code=404, detail="That step is not in this course.")
+    question = (body.question or "").strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Type a question first.")
+    state = await _help_state(request, settings, store)
+    if not state["available"]:
+        return {"answered": False, "words": state["words"]}
+    secrets = helpagent.secrets_for(settings)
+    course_md = helpagent.course_text(course, settings)
+    material = helpagent.Material(
+        course_id=course.id, title=course.title, step=step, course_md=course_md,
+        step_md=helpagent.step_text(course_md, step), guides=helpagent.guides_of(course),
+        initials=helpagent.initials(_name(user)), records=helpagent.records_client(settings),
+        secrets=secrets)
+    outcome = await helpagent.answer(_anthropic(request, settings), material, question,
+                                     model=settings.training_help_model or "claude-opus-5-5")
+    stored_question = helpagent.mask(question, secrets)
+    try:
+        await store.record_help(course.id, course.revision, step, stored_question,
+                                outcome.answer or outcome.error,
+                                "answered" if outcome.answer else "failed", outcome.cost)
+    except Exception:  # noqa: BLE001 — the trainee still gets the answer
+        log.exception("training help: the question on %s %s could not be kept", course.id, step)
+    log.info("training help: %s step %s, %s, $%.4f", course.id, step,
+             "answered" if outcome.answer else "failed", outcome.cost)
+    if outcome.answer:
+        return {"answered": True, "answer": outcome.answer}
+    return {"answered": False, "words": ("Help could not answer just now. Try again in a "
+                                         "minute, or ask your trainer.")}
+
+
 @router.get("/{course_id}")
 async def course_page(course_id: str, request: Request) -> dict:
     """The course page's material and this member's saved progress. Ticks
@@ -258,6 +370,7 @@ async def course_page(course_id: str, request: Request) -> dict:
                      for r in live},
         "completion": _completion_view(completion),
         "notice": notice,
+        "help": await _help_state(request, settings, store),
     }
 
 

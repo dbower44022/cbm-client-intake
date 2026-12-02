@@ -8,8 +8,12 @@
    the sticky bar (Step-by-Step Instructions, rule 1). Complete course is
    never disabled: pressed early it names what is missing (decision 7).
 
-   Each step is section.step[data-key] with id "step-<key>", the anchor the
-   phase 5 help button will use.
+   Each step is section.step[data-key] with id "step-<key>". Phase 5 puts an
+   I need help button on each (decision 13). It opens the side panel, which
+   never covers the step (the course gives up the panel's width while it is
+   open) and keeps that step as its subject until the trainee ticks it or asks
+   about another step. The button is never disabled or hidden: when help is
+   unavailable, the panel says so in the server's words.
 
    Every save names the person the page was opened for (asUser). If this
    browser has since signed in as someone else, the server refuses with 409
@@ -113,6 +117,94 @@
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
+  // --- I need help (phase 5) ----------------------------------------------
+  var H = { step: "", busy: false };
+
+  function stepTitle(key) {
+    var card = document.getElementById("step-" + key);
+    var t = card && card.querySelector(".step-title");
+    return t ? t.textContent : "";
+  }
+
+  function helpLine(kind, text) {
+    var p = document.createElement("p");
+    p.className = "tc-help__" + kind;
+    p.textContent = text;
+    $("helpLog").appendChild(p);
+    $("helpLog").scrollTop = $("helpLog").scrollHeight;
+    return p;
+  }
+
+  function helpSubject(key) {
+    if (key === H.step) return;
+    H.step = key;
+    $("helpTitle").textContent = "Help with step " + key;
+    $("helpSubject").textContent = stepTitle(key);
+    if ($("helpLog").childNodes.length) helpLine("sys", "Now about step " + key + ": " + stepTitle(key));
+  }
+
+  function openHelp(key) {
+    helpSubject(key);
+    var h = (S.data && S.data.help) || {};
+    $("helpNotice").textContent = h.notice || "";
+    $("helpPanel").hidden = false;
+    document.body.classList.add("tc-help-open");
+    if (!h.available && !$("helpLog").querySelector(".tc-help__sys--warn")) {
+      helpLine("sys tc-help__sys--warn", h.words || "Help is unavailable just now. Ask your trainer.");
+    }
+    var card = document.getElementById("step-" + key);
+    if (card) bringToTop(card);
+    $("helpQuestion").focus();
+  }
+
+  function closeHelp() {
+    $("helpPanel").hidden = true;
+    document.body.classList.remove("tc-help-open");
+  }
+
+  function ask(ev) {
+    if (ev) ev.preventDefault();
+    var q = $("helpQuestion").value.trim();
+    if (!q) { helpLine("sys tc-help__sys--warn", "Type your question in the box first."); return; }
+    if (H.busy) { helpLine("sys", "Help is still answering your last question."); return; }
+    if (!H.step) { helpLine("sys tc-help__sys--warn", "Press I need help on the step you are on first."); return; }
+    H.busy = true;
+    helpLine("q", q);
+    $("helpQuestion").value = "";
+    $("helpCount").textContent = "";
+    var waiting = helpLine("sys", "Help is reading the step and the training system… this can take up to a minute.");
+    var done = window.CBMBusy ? CBMBusy.start($("helpAsk")) : function () {};
+    api("/" + encodeURIComponent(courseId) + "/help",
+        { method: "POST", body: who({ step: H.step, question: q }) }).then(function (d) {
+      done(); H.busy = false; waiting.remove();
+      if (d.answered) helpLine("a", d.answer);
+      else helpLine("sys tc-help__sys--warn", d.words);
+    }).catch(function (e) {
+      done(); H.busy = false; waiting.remove();
+      if (e.status === 409) { helpLine("sys tc-help__sys--warn", e.message); return; }
+      helpLine("sys tc-help__sys--warn", "Help could not answer: " + e.message + " Ask your trainer.");
+    });
+  }
+
+  function wireHelp(card) {
+    var key = card.getAttribute("data-key");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "cbm-action--second tc-helpbtn";
+    b.textContent = "I need help";
+    b.setAttribute("aria-label", "I need help with step " + key);
+    b.addEventListener("click", function () { openHelp(key); });
+    card.appendChild(b);
+  }
+
+  /* The trainee moved on: ticking the help's step moves its subject to the next open step. */
+  function helpMovedOn(card) {
+    if ($("helpPanel").hidden || card.getAttribute("data-key") !== H.step) return;
+    var all = steps(), i = all.indexOf(card);
+    var next = all.slice(i + 1).filter(function (c) { return !c.querySelector(".step-tick").checked; })[0];
+    if (next) helpSubject(next.getAttribute("data-key"));
+  }
+
   function wireStep(card) {
     var key = card.getAttribute("data-key"), box = card.querySelector(".step-tick");
     box.checked = !!S.progress[key];
@@ -122,7 +214,7 @@
       card.classList.toggle("done", on);
       paint();
       barMsg("");
-      if (on) bringToTop(nextOpen(card));
+      if (on) { helpMovedOn(card); bringToTop(nextOpen(card)); }
       api("/" + encodeURIComponent(courseId) + "/items/" + encodeURIComponent(key),
           { method: "PUT", body: who({ done: on }) }).then(function () {
         if (on) S.progress[key] = {}; else delete S.progress[key];
@@ -288,6 +380,7 @@
       $("notice").hidden = !d.notice;
       $("notice").textContent = d.notice || "";
       steps().forEach(wireStep);
+      steps().forEach(wireHelp);
       checkpoints().forEach(wireCheckpoint);
       wireCopy();
       showDone(d.completion);
@@ -311,6 +404,15 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(document.querySelector(".tc"), p);
   }
 
+  $("helpForm").addEventListener("submit", ask);
+  $("helpClose").addEventListener("click", closeHelp);
+  $("helpQuestion").addEventListener("input", function () {
+    var n = $("helpQuestion").value.length;
+    $("helpCount").textContent = n > 800 ? (1000 - n) + " characters left" : "";
+  });
+  $("helpQuestion").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask(e);
+  });
   $("completeTop").addEventListener("click", function () { complete($("completeTop")); });
   $("completeEnd").addEventListener("click", function () { complete($("completeEnd")); });
   window.addEventListener("resize", barHeight);

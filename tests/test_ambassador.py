@@ -84,6 +84,7 @@ EXEMPT = {
     "portal/router.py": "its Needs you sessions go through portal/needs.py, which leaves them out",
     "feedback/config.py": "names",
     "ambassador/config.py": "the program writes the sessions",
+    "courses/helpagent.py": "names a record type help may read; it counts nothing",
 }
 
 

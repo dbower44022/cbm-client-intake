@@ -49,6 +49,27 @@
       <div class="tc__missing" id="missing" role="alert" hidden></div>
     </section>
 
+    <aside class="tc-help" id="helpPanel" aria-labelledby="helpTitle" hidden>
+      <div class="tc-help__head">
+        <div>
+          <h2 id="helpTitle">Help with this step</h2>
+          <p class="tc-help__subject" id="helpSubject"></p>
+        </div>
+        <button type="button" class="cbm-action--second" id="helpClose">Close</button>
+      </div>
+      <p class="tc-help__notice" id="helpNotice"></p>
+      <div class="tc-help__log" id="helpLog" aria-live="polite"></div>
+      <form class="tc-help__form" id="helpForm">
+        <label for="helpQuestion">Your question about this step</label>
+        <textarea id="helpQuestion" maxlength="1000" rows="3"
+          placeholder="For example: why does the Status still read Submitted?"></textarea>
+        <div class="tc-help__row">
+          <span class="tc-help__count" id="helpCount"></span>
+          <button type="submit" class="cbm-button" id="helpAsk">Ask</button>
+        </div>
+      </form>
+    </aside>
+
     <footer class="cbm-footer">
       <p>&copy; <span data-cbm-year>2026</span> {{org}}.<span class="cbm-footer__version" data-cbm-version></span></p>
     </footer>

@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-02-26 01:03 · Revision 0.12 — see change log at the end.
+Last Updated: 12-02-26 01:33 · Revision 0.13 — see change log at the end.
 
 **Status: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -324,6 +324,8 @@ report shows them under their step, newest first.
 | `TRAINING_HELP` | off | The help agent's switch (decision 14) |
 | `TRAINING_HELP_MONTHLY_BUDGET` | 25.0 | Dollars a month (decision 14) |
 | `TRAINING_SYSTEM_API_KEY` | empty, secret | The agent's read-only key on the training system (decision 15) |
+| `TRAINING_SYSTEM_CRM_URL` | empty | The training system's CRM address, beside the key (stop 5a) |
+| `TRAINING_HELP_MODEL` | claude-opus-5-5 | The model help answers with (stop 5a) |
 
 Each new setting needs its row in
 `tests/fixtures/setup_payload_before_integrations.json`.
@@ -394,6 +396,14 @@ Doug's check on the Association's system, as a real non-admin.
   the budget, and the questions on the report. **Stop 5**: as Kitty Cat,
   one "why" question and one "what went wrong" question asked at step 4.1
   of the evaluation course, then both read on the report without her name.
+  **Built 12-02-26 (v0.366.0)**: `courses/helpagent.py`, migration
+  `0055_training_help`, the panel in `courses/frontend/`. Stop 5a approved
+  by Doug: the read-only role and API user applied and verified on the
+  Association's CRM (`training-help-api-user-crm-handoff.md`); the CRM
+  address is `TRAINING_SYSTEM_CRM_URL`; the model a fifth setting,
+  `TRAINING_HELP_MODEL`. Announced: the tools return plain fields only and
+  mask every email address and telephone number, since the Association's
+  CRM holds real people's addresses too.
 - **Phase 6 — documentation.** `training/CLAUDE.md` (the course format, the
   tokens, the training system now being the Association's), a staff guide to
   the Training button and the report, and retiring the evaluation demo's
@@ -421,8 +431,11 @@ separate artifact until it is rewritten as steps or this arc is extended.
   is a decision for Doug.
 - Whether the events marketing manager course is rewritten as steps (after
   phase 6).
-- Which model the help agent uses, and whether a course's `guides:` may name
-  pages on the documentation site as well as repository files (phase 5).
+- ~~Which model the help agent uses, and whether a course's `guides:` may name
+  pages on the documentation site~~ — **decided 12-02-26 at stop 5a (Doug,
+  as recommended)**: `claude-opus-5-5`, in its own setting; `guides:` names
+  repository files only, since every published page has its repository
+  original and `scripts/publish_docs.py` checks the two match.
 
 **Superseded by this arc:** the 11-04-26 ruling in
 `training/events-marketing-manager/PLAN.md` that a course "carries no
@@ -433,6 +446,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 12-02-26 01:33 | Claude (Claude Code) | Phase 5 built (v0.366.0); the two § 9 questions decided at stop 5a; `TRAINING_SYSTEM_CRM_URL` and `TRAINING_HELP_MODEL` added to the settings. |
 | 0.12 | 12-02-26 01:03 | Claude (Claude Code) | Phase 4 done: stop 4 passed on the Association 12-02-26. |
 | 0.11 | 12-02-26 00:48 | Claude (Claude Code) | Phase 4 built (v0.365.0): the TR10 tick, best effort and feature-detected, recorded as *System: Training courses*; the test course `onboarding-test`. Stop 4a: Doug chose option B (Doug Bower's own linked test profile). |
 | 0.10 | 12-02-26 00:14 | Claude (Claude Code) | Phase 3 done: stop 3 passed on the Association 12-02-26. v0.364.2: the report leaves out every sign-in on the Sandbox address domain, not only the training sign-ins named in System Settings (Doug, 12-02-26). |

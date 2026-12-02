@@ -9,6 +9,9 @@
 - ``training_dismissal``: a reminder dismissed until the next significant
   revision (phase 2): one row per user, course and N.
 - ``training_onboarding_write``: the TR10 writes and their outcome (phase 4).
+- ``training_help``: each question asked of the help agent, its answer and
+  its cost, by course, revision and step, never by person (TR11, TR12;
+  phase 5). The month's spend is summed from it.
 
 Real people's records, so the sandbox reset keeps them
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
@@ -21,8 +24,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import (Column, DateTime, Index, Integer, String, Table, Text, UniqueConstraint,
-                        and_, delete, select)
+from sqlalchemy import (Column, DateTime, Float, Index, Integer, String, Table, Text,
+                        UniqueConstraint, and_, delete, func, select)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from core.config import Settings
@@ -75,6 +78,27 @@ training_onboarding_write = Table(
     Column("written_at", DateTime(timezone=True), nullable=False),
     Column("outcome", Text, nullable=False),
 )
+
+
+training_help = Table(
+    "training_help",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("course_id", String(64), nullable=False),
+    Column("revision", String(16), nullable=False),
+    Column("step", String(32), nullable=False),
+    Column("question", Text, nullable=False),
+    Column("answer", Text, nullable=False, server_default=""),
+    Column("status", String(16), nullable=False, server_default="answered"),
+    Column("cost", Float, nullable=False, server_default="0"),
+    Column("asked_at", DateTime(timezone=True), nullable=False),
+    Index("ix_training_help_course", "course_id", "asked_at"),
+    Index("ix_training_help_asked", "asked_at"),
+)
+
+
+def _month_start(now: datetime) -> datetime:
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
 def _now() -> datetime:
@@ -233,6 +257,33 @@ class CourseStore:
         async with self._engine.begin() as conn:
             await conn.execute(training_onboarding_write.insert().values(**row))
         return row
+
+    async def record_help(self, course_id: str, revision: str, step: str, question: str,
+                          answer: str, status: str, cost: float,
+                          now: Optional[datetime] = None) -> dict[str, Any]:
+        """Keep one question and its answer (TR12): no person, ever."""
+        row = {"id": str(uuid.uuid4()), "course_id": course_id, "revision": revision,
+               "step": step, "question": question, "answer": answer or "",
+               "status": status, "cost": float(cost or 0), "asked_at": now or _now()}
+        async with self._engine.begin() as conn:
+            await conn.execute(training_help.insert().values(**row))
+        return row
+
+    async def help_spent_this_month(self, now: Optional[datetime] = None) -> float:
+        """What the help agent has cost since the first of this month (UTC)."""
+        first = _month_start(now or _now())
+        async with self._engine.begin() as conn:
+            total = (await conn.execute(select(func.coalesce(func.sum(training_help.c.cost), 0.0))
+                                        .where(training_help.c.asked_at >= first))).scalar()
+        return float(total or 0.0)
+
+    async def help_for_course(self, course_id: str) -> list[dict[str, Any]]:
+        """Every question asked in one course, newest first (TR12, the report)."""
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(training_help).where(
+                training_help.c.course_id == course_id)
+                .order_by(training_help.c.asked_at.desc()))).mappings().all()
+        return [dict(r) for r in rows]
 
 
 _stores: dict[str, CourseStore] = {}

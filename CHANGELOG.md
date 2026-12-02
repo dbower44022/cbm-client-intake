@@ -5,6 +5,47 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.0] — 2026-12-02
+
+**feat(courses): I need help on every course step** (training application
+phase 5, rulings TR11 and TR12, decisions 13 to 15, plan § 5.6; dark behind
+`TRAINING_HELP`). Every step of a course page has an **I need help** button.
+It opens a side panel beside the step, never over it (the course gives up the
+panel's width while it is open), which keeps that step as its subject until
+the trainee ticks it or asks about another step, and says before the first
+question that questions are kept and read by the report team. The button is
+never hidden or disabled: switched off, without its CRM address or key, or
+with the month's budget spent, it says help is unavailable and to ask the
+trainer.
+
+- **The agent** (`courses/helpagent.py`, `POST /api/courses/{course}/help`):
+  Claude (`TRAINING_HELP_MODEL`, `claude-opus-5-5`, decided at stop 5a) reads
+  the course with the step named, the guides its `course.yaml` lists under
+  `guides:` (repository files only, decided at stop 5a; the evaluation course
+  now lists `business-evaluation-guide.md`), and searches and reads the
+  training system's records through the **read-only API user** of decision 15,
+  never the application's own key. It is told the trainee's initials, so it
+  looks for their own records first. Fifteen record types only, plain fields
+  only; every email address and telephone number is masked, because the
+  Association's CRM also holds real people's addresses. No secret's value and
+  no training sign-in password reaches it or the answer. One answer stops
+  itself at $1.00 or 80 seconds.
+- **The budget** (`TRAINING_HELP_MONTHLY_BUDGET`, $25): each call's cost is
+  kept and the month's total is checked before the next call.
+- **TR12**: each question and answer is kept in `training_help` (migration
+  `0055_training_help`) with course, revision and step, never the person, and
+  shown on the training report under its step, newest first
+  (`GET /api/courses/report/help`). The table outlives the sandbox reset.
+- **Settings** (Features): Training help, Training help monthly budget,
+  Training help model, Training system CRM address, Training system read-only
+  API key (secret).
+- **CRM, the Association only**: role *Training Help Read Role* (read all on
+  the fifteen record types, nothing else) and API user `traininghelp`,
+  applied and verified 12-02-26 by `scripts/migrate_training_help_user.py`
+  (handoff `training-help-api-user-crm-handoff.md`): engagements read, Action
+  Log refused, creating a Company refused.
+- Tests: `tests/test_courses_help.py` (16).
+
 ## [0.365.1] — 2026-12-02
 
 **fix(integrations): the Zoom Meetings attendance check passes over a past

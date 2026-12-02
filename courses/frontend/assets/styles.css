@@ -140,3 +140,51 @@
   font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tr__a--none { color: #9CA3AF; font-style: italic; }
 .tr__a.tr__a--none { background: #F7F9FB; }
+
+/* I need help (phase 5, decision 13): a button on every step, and a side
+   panel that never covers the step. The panel is fixed to the right edge;
+   while it is open the course gives up that width, so no step sits under it. */
+.course .step { position: relative; }
+.course .step-head { padding-right: 9.5rem; }
+.tc-helpbtn {
+  position: absolute; top: 0.6rem; right: 0.75rem;
+  font-size: var(--cbm-text-sm); padding: 0.25rem 0.7rem;
+}
+.tc-help {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 27rem; z-index: 40;
+  background: var(--cbm-surface, #fff); border-left: 1px solid var(--cbm-border);
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
+  display: flex; flex-direction: column; min-height: 0;
+}
+body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
+.tc-help__head {
+  display: flex; gap: 0.75rem; align-items: flex-start; justify-content: space-between;
+  padding: 0.9rem 1rem 0.6rem; border-bottom: 1px solid var(--cbm-border);
+}
+.tc-help__head h2 { margin: 0; font-size: 1.05rem; color: var(--cbm-navy); text-wrap: balance; }
+.tc-help__subject { margin: 0.25rem 0 0; font-size: var(--cbm-text-sm); color: var(--cbm-text-muted, #555); }
+.tc-help__notice {
+  margin: 0; padding: 0.6rem 1rem; font-size: var(--cbm-text-sm);
+  background: #fff7e0; border-bottom: 1px solid var(--cbm-border);
+}
+.tc-help__log { flex: 1 1 auto; overflow-y: auto; padding: 0.75rem 1rem; display: grid; gap: 0.6rem; align-content: start; }
+.tc-help__q, .tc-help__a, .tc-help__sys { border-radius: var(--cbm-radius); padding: 0.55rem 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tc-help__q { background: #eef3f9; justify-self: end; max-width: 90%; }
+.tc-help__a { background: #f5f7fa; border: 1px solid var(--cbm-border); }
+.tc-help__sys { color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); text-align: center; }
+.tc-help__sys--warn { background: #fff7e0; color: inherit; text-align: left; }
+.tc-help__form { border-top: 1px solid var(--cbm-border); padding: 0.75rem 1rem 1rem; display: grid; gap: 0.5rem; }
+.tc-help__form textarea { width: 100%; resize: vertical; min-height: 4.5rem; font: inherit; }
+.tc-help__row { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.tc-help__count { font-size: var(--cbm-text-sm); color: var(--cbm-text-muted, #555); }
+@media (max-width: 900px) {
+  .tc-help { width: 100%; top: auto; height: 60%; border-left: 0; border-top: 1px solid var(--cbm-border); }
+  body.tc-help-open .tc { padding-right: 16px; padding-bottom: 62%; }
+}
+
+/* The report's help questions (TR12). */
+.tr__help { margin-top: 2rem; }
+.tr__help h2 { color: var(--cbm-navy); font-size: 1.15rem; margin: 0 0 0.25rem; }
+.tr__helpstep { margin: 1rem 0 0; }
+.tr__helpstep .tr__answers { grid-template-columns: repeat(auto-fill, minmax(28rem, 1fr)); }
+.tr__qa .tr__hq { background: #fff7e0; font-weight: 600; margin-bottom: 0.3rem; }

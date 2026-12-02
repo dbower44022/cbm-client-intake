@@ -9,6 +9,11 @@ A course is a folder under ``training/`` holding its Markdown and a small
     markdown: evaluation-demo.md
     applications: [assignments, mentorsessions, mentoradmin]
     onboarding: mentor        # optional (TR10, phase 4)
+    guides: [business-evaluation-guide.md]   # optional: what help reads (TR11, phase 5)
+
+``guides:`` names repository files only, by their path from the repository
+root (decided at stop 5a, 12-02-26): a guide published on the documentation
+site is read from its repository original.
 
 The revision is read from the Markdown's ``Last Updated`` line only, so it
 has one source. Courses are read once per process, at first use, which is
@@ -48,6 +53,8 @@ class Course:
     markdown: Path
     revision: str               # "N.M"
     onboarding: str = ""
+    #: The repository guides the help agent reads (TR11).
+    guides: tuple[str, ...] = ()
     #: The change log, revision to entry (TR4's returning reminder).
     changes: dict = field(default_factory=dict, compare=False, repr=False)
     doc: dict = field(default_factory=dict, compare=False, repr=False)
@@ -114,9 +121,13 @@ def load_course(folder: Path) -> Optional[Course]:
         minutes = int(meta.get("minutes") or 0)
     except (TypeError, ValueError):
         minutes = 0
+    guides = meta.get("guides") or []
+    if isinstance(guides, str):
+        guides = [g for g in re.split(r"[,\s]+", guides) if g]
+    guides = tuple(str(g).strip() for g in guides if str(g).strip())
     return Course(id=cid, title=str(meta.get("title") or doc["title"]).strip(),
                   minutes=minutes, applications=apps, markdown=md_path, revision=revision,
-                  onboarding=str(meta.get("onboarding") or "").strip(),
+                  onboarding=str(meta.get("onboarding") or "").strip(), guides=guides,
                   changes=render.change_log(md_text), doc=doc)
 
 

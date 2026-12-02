@@ -145,7 +145,42 @@
     });
   }
 
+  // --- the help questions (TR12): by step, newest first, never a name ---------------
+  function loadHelp(id) {
+    var body = $("helpBody");
+    body.textContent = "";
+    var read = api("/help?course=" + encodeURIComponent(id));
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
+    return read.then(function (d) {
+      body.textContent = "";
+      if (!d.steps.length) {
+        body.appendChild(el("p", "tr__a--none", "Nobody has asked for help in this course yet."));
+        return;
+      }
+      d.steps.forEach(function (s) {
+        var block = el("div", "tr__helpstep");
+        block.appendChild(el("h3", "tr__when", "Step " + s.label + " (" +
+          plural(s.questions.length, "question", "questions") + ")"));
+        var box = el("div", "tr__answers");
+        s.questions.forEach(function (q) {
+          var item = el("div", "tr__qa");
+          item.appendChild(el("div", "tr__q", q.date + ", revision " + q.revision));
+          item.appendChild(el("div", "tr__a tr__hq", q.question));
+          item.appendChild(el("div", "tr__a" + (q.status === "answered" ? "" : " tr__a--none"),
+            q.status === "answered" ? q.answer : "No answer: " + q.answer));
+          box.appendChild(item);
+        });
+        block.appendChild(box);
+        body.appendChild(block);
+      });
+    }).catch(function (e) {
+      body.textContent = "";
+      body.appendChild(el("p", "tc__error", "The help questions could not be read: " + e.message));
+    });
+  }
+
   function loadCourse(id) {
+    loadHelp(id);
     st.course = id;
     st.filter = "";
     st.open = "";

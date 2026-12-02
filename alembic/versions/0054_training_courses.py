@@ -3,7 +3,7 @@
 ``training_progress`` (each step ticked, each checkpoint answered),
 ``training_completion`` (one per person, course and revision, the answers
 copied in), ``training_dismissal`` (phase 2) and ``training_onboarding_write``
-(phase 4). The help agent's table arrives with phase 5. Downgrade drops all
+(phase 4). The help agent's table, `training_help`, is 0055. Downgrade drops all
 four.
 """
 

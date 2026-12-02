@@ -17,6 +17,7 @@ class MemoryCourseStore:
         self.done: list[dict[str, Any]] = []
         self.dismissed: list[dict[str, Any]] = []
         self.writes: list[dict[str, Any]] = []
+        self.help: list[dict[str, Any]] = []
 
     async def progress(self, user_id: str, course_id: str) -> list[dict[str, Any]]:
         return [dict(r) for r in self.rows if r["user_id"] == user_id and r["course_id"] == course_id]
@@ -92,3 +93,21 @@ class MemoryCourseStore:
                "outcome": outcome}
         self.writes.append(row)
         return dict(row)
+
+    async def record_help(self, course_id: str, revision: str, step: str, question: str,
+                          answer: str, status: str, cost: float,
+                          now: Optional[datetime] = None) -> dict:
+        row = {"id": str(uuid.uuid4()), "course_id": course_id, "revision": revision,
+               "step": step, "question": question, "answer": answer or "", "status": status,
+               "cost": float(cost or 0), "asked_at": now or _now()}
+        self.help.append(row)
+        return dict(row)
+
+    async def help_spent_this_month(self, now: Optional[datetime] = None) -> float:
+        now = now or _now()
+        first = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        return float(sum(r["cost"] for r in self.help if r["asked_at"] >= first))
+
+    async def help_for_course(self, course_id: str) -> list[dict[str, Any]]:
+        return sorted((dict(r) for r in self.help if r["course_id"] == course_id),
+                      key=lambda r: r["asked_at"], reverse=True)

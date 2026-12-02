@@ -202,6 +202,7 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
     "training_signins",
+    "training_system_api_key",
 })
 
 
@@ -720,6 +721,26 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The course ids this deployment does not offer, separated by commas, "
             "such as evaluation-demo. A hidden course is not listed and its page "
             "answers Not found."),
+    _s("training_help", GROUP_FEATURES, "Training help", kind="bool",
+       help="I need help on every step of a training course: a question goes to Claude, "
+            "which reads the step, the course, its guides and the training system's "
+            "records, and never writes anything. Questions and answers are kept, without "
+            "names, on the training report. Off, the button says help is unavailable."),
+    _s("training_help_monthly_budget", GROUP_FEATURES, "Training help monthly budget",
+       kind="float", unit="$",
+       help="What training help may spend on the Anthropic key in a calendar month. Once "
+            "the month's questions reach it, the button says help is unavailable until "
+            "the first of the month."),
+    _s("training_help_model", GROUP_FEATURES, "Training help model",
+       help="The Claude model that answers training help questions."),
+    _s("training_system_crm_url", GROUP_FEATURES, "Training system CRM address",
+       help="The address of the training system's CRM, such as "
+            "https://crm.businessmentorsassociation.org. Training help reads the "
+            "trainee's records there. Empty, help is unavailable."),
+    _s("training_system_api_key", GROUP_FEATURES, "Training system read-only API key",
+       help="The API key of the read-only API user on the training system's CRM "
+            "(traininghelp, role Training Help Read Role). Never the application's own "
+            "key: it must not be able to write."),
     _s("portal_events_window_days", GROUP_FEATURES, "Portal calendar window", kind="int",
        unit="days",
        help="How many days ahead the rail lists in full; events beyond fold behind "

@@ -153,6 +153,9 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "training_completion",
         "training_dismissal",
         "training_onboarding_write",
+        # The help agent's questions (phase 5): no person in them, and the
+        # month's spend is read from them against the budget.
+        "training_help",
     }
 )
 

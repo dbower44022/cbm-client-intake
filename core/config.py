@@ -980,6 +980,17 @@ class Settings(BaseSettings):
     # Who reads the training report, /courses/report (TR5; phase 3).
     # Administrators always pass.
     training_report_allowed_teams: str = "Mentor Administration Team"
+    # The help agent, I need help on every course step (TR11, TR12, decisions
+    # 13 to 15; phase 5). Off: the button says help is unavailable.
+    training_help: bool = False
+    # What the help agent may spend in a calendar month, in dollars (decision 14).
+    training_help_monthly_budget: float = 25.0
+    # The model it answers with (decided at stop 5a, 12-02-26).
+    training_help_model: str = "claude-opus-5-5"
+    # The training system's CRM address and the agent's read-only API key there
+    # (decision 15). Empty: help is unavailable.
+    training_system_crm_url: str = ""
+    training_system_api_key: str = ""
     # --- F5: the portal calendar (prds/events/CBM_Events_Portal_Calendar_Design.md) ---
     # The rail of upcoming events on the portal home page and the member page
     # behind it. Off by default so crm-test can show it to a real member first:

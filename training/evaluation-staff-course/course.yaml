@@ -7,3 +7,5 @@ minutes: 90
 markdown: evaluation-demo.md
 # Client Administration, Client Management and Mentor Administration (TR3).
 applications: [assignments, mentorsessions, mentoradmin]
+# The guides the help agent reads (TR11; repository files only).
+guides: [business-evaluation-guide.md]
