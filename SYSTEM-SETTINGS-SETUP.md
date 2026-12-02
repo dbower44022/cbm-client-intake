@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 11-21-26 23:58 · Revision 1.8 — see change log at the end.
+Last Updated: 12-02-26 01:35 · Revision 1.9 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -381,8 +381,7 @@ process runs in a dialog over it (§ 8.5).
 
 1. **The heading and its state.** The state is one of *Set up*, *Needs
    attention* (with how many checks fail), *Not set up*, *Not tested yet*,
-   *Setup not finished*, *Setup in progress* (with the step), or *Not used by
-   this chapter*. The same state shows as a coloured dot on the sub-tab:
+   *Setup in progress* (with the step), or *Not used by this chapter*. The same state shows as a coloured dot on the sub-tab:
    red needs attention, green is set up, amber is a setup in progress, grey
    is not set up or not tested, and an empty ring is not used.
 2. **The status line**, for example *"in use · on (zoom_meetings_events) ·
@@ -395,8 +394,8 @@ process runs in a dialog over it (§ 8.5).
    - the last test failed or could not be completed: **Fix**;
    - no test yet: **Setup** when credentials are missing, otherwise **Test
      Integration**;
-   - the last test passed: **Setup** when a setup step still fails,
-     otherwise **Test Integration**.
+   - the last test passed: **Test Integration**, even when a step was left
+     stopped in the setup dialog: a passing test means the setup is complete.
 4. **Other Actions ▾** lists the rest, each with a line saying what it
    does: **Test Integration**, **Review the setup** (opens the setup at its
    first step, to see or change any answer) and **Start the setup again**
@@ -605,6 +604,7 @@ The two refusals in § 8.3 stay active with the switch off. With every
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-02-26 01:35 | Claude (Claude Code) | § 8.3: a passing test reads *Set up* with Test Integration even when a step was left stopped in the setup dialog; the state *Setup not finished* is gone (v0.366.1, Doug's option A). |
 | 1.8 | 11-21-26 23:58 | Claude (Claude Code) | § 8.1: the exception with Settings page sub-tabs on (settings-page-areas plan Q8). |
 | 1.7 | 11-20-26 02:46 | Claude (Claude Code) | § 4: the Chapter News weekly digest and its day and hour (v0.356.0). |
 | 1.6 | 11-20-26 02:12 | Claude (Claude Code) | § 4: Chapter News, its switch and its publishers' team (v0.353.0). |

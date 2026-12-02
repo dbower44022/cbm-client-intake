@@ -650,7 +650,10 @@
       if ((st.credentialsMissing || []).length && w) return { key: "none", badge: "Not set up", action: "setup" };
       return { key: "none", badge: "Not tested yet", action: "test" };
     }
-    if (w && w.status === "running") return { key: "none", badge: "Setup not finished", action: "setup" };
+    // A passing test means the setup was completed, so a step left stopped
+    // in the dialog never overrules it (Doug, 12-02-26, option A: the
+    // Association's Zoom Meetings read "Setup not finished" from a failure
+    // stored on its last step on 11-18-26, under a test that passed).
     return { key: "ok", badge: "Set up", action: "test" };
   }
 

@@ -68,7 +68,7 @@ def test_one_button_follows_the_state():
         case(status={"credentialsMissing": ["API key"]}),                       # never set up
         case(),                                                                 # entered, never tested
         case(status={"tested": passed}, wizard={"status": "done", "inProgress": False}),
-        case(status={"tested": passed}),                                        # a step still fails
+        case(status={"tested": passed}),                                        # a step left stopped
         case(status={"inUse": False}, wizard={"status": "ended", "inProgress": False}),
         case(status={"tested": failed}, wizard=dict(WIZ_RUNNING, inProgress=True)),
         case(status={"tested": {"outcome": "unknown", "checks": []}}),
@@ -78,7 +78,8 @@ def test_one_button_follows_the_state():
     assert (got[1]["button"], got[1]["badge"]) == ("Setup EspoCRM", "Not set up")
     assert (got[2]["button"], got[2]["badge"]) == ("Test Integration", "Not tested yet")
     assert got[3] == {"key": "ok", "badge": "Set up", "button": "Test Integration", "others": ["review", "restart"]}
-    assert (got[4]["button"], got[4]["badge"]) == ("Setup EspoCRM", "Setup not finished")
+    # A passing test outranks a step left stopped in the dialog (Doug, 12-02-26, option A).
+    assert got[4] == {"key": "ok", "badge": "Set up", "button": "Test Integration", "others": ["review", "restart"]}
     assert (got[5]["key"], got[5]["button"]) == ("unused", "Setup EspoCRM")
     assert (got[6]["key"], got[6]["button"], got[6]["badge"]) == ("progress", "Continue setup", "Setup in progress · step 3 of 9")
     assert got[6]["others"] == ["test", "review", "restart"]

@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.1] — 2026-12-02
+
+**fix(setup): a passing integration test reads Set up, whatever step the
+setup dialog was left on** (Integrations tab phase 11, Doug's option A,
+12-02-26). The Business Mentors Association's Zoom Meetings sub-tab read
+*Setup not finished* with a Setup button although its test passed: on
+11-18-26 its setup had stopped on the last step, "Turn Zoom Meetings on?",
+holding the failure "The integration test does not pass yet", and the
+status screen trusted that stored step over the passing test. A passing
+test means the setup was completed (the rule `integrations/wizard.completed`
+already applied), so the status screen now reads *Set up* with Test
+Integration; the state *Setup not finished* is removed
+(`setup/frontend/app.js` `integrationState`). `SYSTEM-SETTINGS-SETUP.md`
+§ 8.3 revision 1.9; `tests/test_integration_status_screen.py` updated.
+
 ## [0.366.0] — 2026-12-02
 
 **feat(courses): I need help on every course step** (training application
