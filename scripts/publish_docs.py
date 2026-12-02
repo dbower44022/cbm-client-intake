@@ -69,6 +69,7 @@ class Doc:
 PUBLISHED: tuple[Doc, ...] = (
     Doc("training/training-guide.md", "Training Sandbox",
         "Running a training session on the sandbox"),
+    Doc("training-courses.md", "Training Courses", "Training courses — user guide"),
     Doc("data-model.md", "Data Model", "How the data is structured",
         check_only=True,
         note="HTML-authored page (editor=wysiwyg2024, no markdown source) whose "

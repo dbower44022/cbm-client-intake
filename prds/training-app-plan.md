@@ -418,7 +418,8 @@ Doug's check on the Association's system, as a real non-admin.
   deleted (the course page replaces it everywhere the demo can run), and the
   guide published to the documentation site only after his review.
   **Stop 6 passed 12-02-26**: Doug approved both documents. The arc is closed;
-  publishing the guide is owed in #92.
+  the guide was published to the documentation
+  site the same day (Doug's OK).
 
 ## 8. Not in this arc
 

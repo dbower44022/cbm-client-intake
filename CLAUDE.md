@@ -1155,7 +1155,7 @@ publishing refused.
 | `prds/CBM_Client_Intake_Technical_Design.md` | How it is built — deployment §6, open issues §7, EspoCRM mapping §3 |
 | `prds/v2/` | The V2 reliability platform specs (requirements, technical design, operations guide) |
 | `email-executive-summary.md` | Published to the docs site as the Email Guide — **keep the two in sync** |
-| `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). Approved 12-02-26, not yet published to the docs site. How a course is written: `training/CLAUDE.md` |
+| `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). **Published to the docs site** as *Training Courses → Training courses — user guide* — keep the two in sync. How a course is written: `training/CLAUDE.md` |
 | `business-evaluation-guide.md` | The staff user guide to Business Evaluation and feedback surveys, the whole journey; draft, to be published to the docs site after Doug's review. Its course is `training/evaluation-staff-course/` |
 
 The formal PRDs cover the **client-intake** form and process only; every other
@@ -1462,5 +1462,5 @@ the strength of it.
   **Phase 6, the documentation, written 12-02-26 (v0.366.11)**:
   `training-courses.md` and `training/CLAUDE.md` 2.0; the evaluation demo's
   Claude page deleted. Stop 6 passed 12-02-26; the arc is closed.
-  Publishing the guide is owed (#92).
+  The guide is published to the docs site (12-02-26).
 Everything else still owed is in `OPEN-ITEMS.md`.
