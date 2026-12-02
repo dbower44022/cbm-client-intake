@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 16:50 · Revision 0.12 — change log at the end.
+Last Updated: 12-02-26 18:24 · Revision 0.13 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -12,7 +12,15 @@ built as v0.368.0; **stop 2 passed 12-02-26** (Doug: "all steps completed
 successfully"): reviewed as Admin and as Doug Bower, a team member who is
 not an administrator; the read-only DigitalOcean token is set on the
 Association; agent 1.1.0 runs there and linked itself to its droplet.
-Phase 3 built as v0.369.0, waiting for stop 3. (The stop 1 runbook named the wrong sign-in, Doug Bower;
+Phase 3 built as v0.369.0; **stop 3 passed 12-02-26** (Doug: "All
+runbook steps completed successfully"): every action run once on the
+Association's server — one snapshot per data-changing action, the security
+updates installed, the reboot back within 10 minutes, the patch refused
+for a release that is not later, Reboot switched off and back on in
+`actions.conf`. Two faults found and fixed on the way: the snapshot token
+needs `image:create` (SA12), and v0.369.0 asked for a snapshot every
+minute when a write failed after the request (v0.369.1; 23 snapshots, 22
+deleted). Phase 4 is next. (The stop 1 runbook named the wrong sign-in, Doug Bower;
 stop 1 was done as Admin, which the CRM's action log shows.)**
 
 ## 1. Purpose
@@ -403,6 +411,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 12-02-26 18:24 | Claude (Claude Code) | Stop 3 passed (Doug); the two faults found on the way. |
 | 0.12 | 12-02-26 16:50 | Claude (Claude Code) | SA12: the snapshot token also needs image:create (stop 3, the first snapshot refused with 403; nothing run). |
 | 0.11 | 12-02-26 14:44 | Claude (Claude Code) | Phase 3 built (v0.369.0). |
 | 0.10 | 12-02-26 14:40 | Claude (Claude Code) | SA12: a separate snapshot token (Doug, option A). |

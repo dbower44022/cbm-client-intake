@@ -407,7 +407,7 @@ enforces their ACL and records them as modifier. The dev app (no
   standard for every screen reworked after it. **Today and My clients read
   `GET /api/portal/home/mentoring`**, which calls Client Management's own
   `sessions.service.list_records` as the member — never a second way to
-  find a mentor's engagements. **Needs you reads `GET
+  find a mentor's engagements. **Reminders (was Needs you) reads `GET
   /api/portal/home/needs`** (phase 3): its rules are `portal/needs.py`, it
   shares that same engagement read for 20 seconds per sign-in, and its
   staff rows are the attention counts (`_attention_items`), so the bar's
@@ -1481,8 +1481,8 @@ the strength of it.
   server. **v0.368.0 (phase 2) is pushed; stop 2 passed 12-02-26**: the
   full page, DigitalOcean (`DO_API_TOKEN`, read-only, set on the
   Association), the alerts on readings, agent 1.1.0; migration
-  `0057_server_cloud`. **v0.369.0 (phase 3, the action menu) is committed,
-  not pushed**: migration `0058_server_actions`, agent 1.2.0,
-  `DO_SNAPSHOT_TOKEN`. Stop 3 owed: every action run once on the
-  Association's server.
+  `0057_server_cloud`. **v0.369.0–v0.369.1 (phase 3, the action menu) are
+  pushed; stop 3 passed 12-02-26**: migration `0058_server_actions`, agent
+  1.2.0, `DO_SNAPSHOT_TOKEN` (droplet:update + image:create), every action
+  run once on the Association. Phase 4 (documentation, roll-out) is next.
 Everything else still owed is in `OPEN-ITEMS.md`.
