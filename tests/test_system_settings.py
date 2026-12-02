@@ -8,6 +8,8 @@ refuses to apply a plan that has moved.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -525,6 +527,15 @@ def test_admin_sees_the_page(monkeypatch):
     client = TestClient(_app(monkeypatch))
     body = client.get("/setup/api/settings").json()
     assert body["groups"] and body["overridesActive"] is True
+
+
+def test_the_page_names_the_signed_in_administrator(monkeypatch):
+    """The header's "Signed in as" was empty from v0.190.0 to v0.366.1."""
+    _authed(monkeypatch, _ADMIN)
+    client = TestClient(_app(monkeypatch))
+    assert client.get("/setup/api/settings").json()["user"] == {"name": "Ada"}
+    js = Path("setup/frontend/app.js").read_text(encoding="utf-8")
+    assert 'text($("whoName")' in js
 
 
 def test_setup_absent_when_disabled(monkeypatch):

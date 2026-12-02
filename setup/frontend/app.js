@@ -1548,6 +1548,9 @@
     $("bodyView").hidden = false;
     $("msgView").hidden = true;
     $("breakGlass").hidden = !state.page.breakGlass;
+    // "Signed in as": the name was never filled before v0.366.2. The corner
+    // stays visible on every view, so Sign out is always offered.
+    text($("whoName"), (state.page.user && state.page.user.name) || "an administrator");
     text($("pageSubtitle"),
       "This deployment: " + state.page.environment
       + (state.page.writable ? "" : " · read-only (no database attached)"));

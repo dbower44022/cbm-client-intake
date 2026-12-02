@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.3] — 2026-12-02
+
+**fix(setup): System Settings names the signed-in administrator** (found in
+the Integrations tab phase 11 live review, Doug's option A, 12-02-26). The
+header read "Signed in as" with no name since the page was built in
+v0.190.0: nothing ever filled it, and the corner showed only because its
+`display:flex` overrides `[hidden]`. `GET /setup/api/settings` now carries
+`user.name` (the session's name, else its username), and the page writes it
+into the header. The corner stays visible on every view, so Sign out is
+always offered. Test in `tests/test_system_settings.py`.
+
 ## [0.366.2] — 2026-12-02
 
 **fix(courses): a help answer's bold and code marks are drawn, not shown as

@@ -185,8 +185,11 @@ def _refuse_if_guarded(key: str, value: Any, settings: Any) -> None:
 
 @router.get("/settings")
 async def get_settings_page(request: Request) -> dict:
-    _require_admin(request)
-    return await page_payload(_store(request), await _test_runs(request), await _page_state(request))
+    user = _require_admin(request)
+    payload = await page_payload(_store(request), await _test_runs(request), await _page_state(request))
+    # The header's "Signed in as" (v0.366.2: empty since the page was built).
+    payload["user"] = {"name": user.get("name") or user.get("userName") or ""}
+    return payload
 
 
 @router.put("/settings/{key}")
