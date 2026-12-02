@@ -8,7 +8,9 @@ progress, saving a tick or an answer, and completing the course. Behind
 as an unknown id, like every other gated record in this application.
 
 Ticks, answers and completions are the application's own data (decision
-12): no CRM call and no action log entry.
+12): no CRM call and no action log entry. The one exception is the mentor
+onboarding tick after a completion (TR10, ``onboarding.py``), which writes
+the mentor profile and is recorded in the action log.
 
 **A save is refused when the browser's sign-in is no longer the person the
 page was opened for** (v0.362.2, found at stop 1, 11-21-26). One browser
@@ -315,7 +317,22 @@ async def complete(course_id: str, request: Request, body: Optional[CompleteIn] 
         service.answers(course, rows))
     if created:
         log.info("courses: %s completed %s at %s", _uid(user), course.id, course.revision)
-    return {"completed": True, "completion": _completion_view(row)}
+    return {"completed": True, "completion": _completion_view(row),
+            "onboarding": await _onboarding(user, course, settings, store)}
+
+
+async def _onboarding(user: dict[str, Any], course: Course, settings: Settings,
+                      store: Any) -> Optional[dict[str, Any]]:
+    """The TR10 tick (phase 4), best effort: nothing it meets fails the
+    completion, which is already saved."""
+    from . import onboarding
+
+    try:
+        return await onboarding.after_completion(user, course, settings, store)
+    except Exception:  # noqa: BLE001 — the completion is saved; say so and move on
+        log.exception("courses: the onboarding tick after %s's completion of %s failed",
+                      _uid(user), course.id)
+        return {"state": "failed", "words": onboarding.WORDS_FAILED}
 
 
 @router.post("/{course_id}/dismiss")

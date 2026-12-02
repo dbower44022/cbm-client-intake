@@ -16,6 +16,7 @@ class MemoryCourseStore:
         self.rows: list[dict[str, Any]] = []
         self.done: list[dict[str, Any]] = []
         self.dismissed: list[dict[str, Any]] = []
+        self.writes: list[dict[str, Any]] = []
 
     async def progress(self, user_id: str, course_id: str) -> list[dict[str, Any]]:
         return [dict(r) for r in self.rows if r["user_id"] == user_id and r["course_id"] == course_id]
@@ -79,3 +80,15 @@ class MemoryCourseStore:
                 "completions": sorted((dict(r) for r in self.done if r["course_id"] == course_id),
                                       key=lambda r: r["completed_at"], reverse=True),
                 "dismissals": [dict(r) for r in self.dismissed if r["course_id"] == course_id]}
+
+    async def onboarding_writes(self, user_id: str) -> list[dict[str, Any]]:
+        return sorted((dict(r) for r in self.writes if r["user_id"] == user_id),
+                      key=lambda r: r["written_at"], reverse=True)
+
+    async def record_onboarding_write(self, user_id: str, mentor_profile_id: str, outcome: str,
+                                      now: Optional[datetime] = None) -> dict:
+        row = {"id": str(uuid.uuid4()), "user_id": user_id,
+               "mentor_profile_id": mentor_profile_id or "", "written_at": now or _now(),
+               "outcome": outcome}
+        self.writes.append(row)
+        return dict(row)

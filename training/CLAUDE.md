@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 11-21-26 22:35 · Revision 1.3
+Last Updated: 12-02-26 00:48 · Revision 1.4
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -81,6 +81,15 @@ completion recorded. The rules for a course folder:
   them, but the course must still say so).
 - `scripts/build_runbook.py` still makes the public Claude page from the
   same Markdown, printing each sign-in as its role's name.
+- **`onboarding: mentor` in a `course.yaml` is a decision, not a label**
+  (TR10, v0.365.0): completing every such course ticks *Training completed*
+  on the member's mentor profile, on every chapter where the course is not
+  hidden, and the box is never cleared. Only the test course
+  `onboarding-test` carries it today, and a test fails on another.
+- **Test courses** (`reminder-test`, `onboarding-test`) are for the training
+  system only: list them in *Hidden training courses*
+  (`TRAINING_HIDDEN_COURSES`) on every other deployment before Training
+  courses is switched on there.
 
 The training system is now the Business Mentors Association's, not crm-test
 (Doug, 11-14-26); the section below still describes crm-test and is
@@ -179,6 +188,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-02-26 00:48 | Claude (Claude Code) | Mentor onboarding courses (training app phase 4, v0.365.0): what `onboarding: mentor` does, and the test courses to hide outside the training system. |
 | 1.3 | 11-21-26 22:35 | Claude (Claude Code) | Courses served by the application (training app phase 1, v0.362.0 and v0.362.2): the course folder's two files, the revision rule, the tokens, typed checkpoints, and the normal-window rule found at stop 1. |
 | 1.2 | 11-04-26 10:35 | Claude (Claude Code) | Doug, 11-04-26: the word "programme" is not used. Replaced throughout this folder — the deliverable is a course, and the events sense is the workshops and webinars page, the application's own words. The application still says Programme in four user-visible places; that is `OPEN-ITEMS.md` work, not this file's. |
 | 1.1 | 10-30-26 01:28 | Claude (Claude Code) | `training-guide.md` and `demo-records.md` moved into this folder from the repository root on Doug's ruling, with all 22 references across eight files repointed; `CHANGELOG.md` left carrying the old paths as history. The open question in revision 1.0 is settled. |

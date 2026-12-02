@@ -1,0 +1,12 @@
+# A test course for the mentor onboarding tick (training app phase 4,
+# stop 4, TR10). It is marked onboarding: mentor, so a mentor who completes
+# it gets the Training completed box on their mentor profile ticked when it
+# is the only onboarding course. Hide it on every deployment but the
+# training system with TRAINING_HIDDEN_COURSES=reminder-test,onboarding-test
+# BEFORE Training courses is switched on there.
+id: onboarding-test
+title: Mentor onboarding test
+minutes: 3
+markdown: onboarding-test.md
+applications: [mentorsessions]
+onboarding: mentor

@@ -73,3 +73,16 @@ async def test_the_report_reads_one_course_for_everyone():
     assert [r["user_id"] for r in got["progress"]] == ["u1"]
     assert got["completions"][0]["answers"]["cp-1"]["answer"] == "R"
     assert [d["user_id"] for d in got["dismissals"]] == ["u3"]
+
+
+async def test_onboarding_writes_are_kept_newest_first():
+    from datetime import datetime, timedelta, timezone
+
+    store = await _fresh()
+    t = datetime(2026, 12, 2, tzinfo=timezone.utc)
+    await store.record_onboarding_write("u1", "p1", "refused: HTTP 403", now=t)
+    await store.record_onboarding_write("u1", "p1", "written", now=t + timedelta(hours=1))
+    await store.record_onboarding_write("u2", "", "no mentor profile", now=t)
+    rows = await store.onboarding_writes("u1")
+    assert [r["outcome"] for r in rows] == ["written", "refused: HTTP 403"]
+    assert (await store.onboarding_writes("u2"))[0]["mentor_profile_id"] == ""

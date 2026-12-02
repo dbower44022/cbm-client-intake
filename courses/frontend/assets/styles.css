@@ -47,6 +47,13 @@
   background: #e8f5ec; border: 1px solid var(--cbm-success, #1e6b3a); border-radius: var(--cbm-radius);
   padding: 0.75rem 1rem; margin: 0 0 1rem; font-weight: 600; color: var(--cbm-success, #1e6b3a);
 }
+/* The mentor onboarding tick's outcome (TR10): told, never hidden. */
+.tc__onboarding {
+  border-radius: var(--cbm-radius); padding: 0.75rem 1rem; margin: -0.5rem 0 1rem;
+  border: 1px solid var(--cbm-border, #c8d0da); background: #f5f7fa;
+}
+.tc__onboarding[data-state="written"] { border-color: var(--cbm-success, #1e6b3a); background: #e8f5ec; }
+.tc__onboarding[data-state="failed"] { border-color: var(--cbm-gold, #c9a227); background: #fff7e0; }
 .tc__missing { margin: 0.5rem 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--cbm-danger, #b00020);
   border-radius: var(--cbm-radius); background: #fff4f4; }
 .tc__missing ul { margin: 0.25rem 0 0.5rem; padding-left: 1.2rem; }

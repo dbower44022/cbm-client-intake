@@ -193,6 +193,17 @@
     }
   }
 
+  // The mentor onboarding tick (TR10): what happened to the mentor
+  // profile's Training completed box, in words. Nothing when it does not apply.
+  function showOnboarding(o) {
+    var p = $("onboarding");
+    p.hidden = !(o && o.words);
+    if (o && o.words) {
+      p.textContent = o.words;
+      p.setAttribute("data-state", o.state || "");
+    }
+  }
+
   function li(text, href) {
     var item = document.createElement("li");
     var a = document.createElement("a");
@@ -247,6 +258,7 @@
         $("missing").hidden = true;
         barMsg("");
         showDone(d.completion);
+        showOnboarding(d.onboarding);
         window.scrollTo(0, 0);
       }).catch(function (e) {
         done();

@@ -1446,4 +1446,9 @@ the strength of it.
   `TRAINING_REPORT_ALLOWED_TEAMS`; training sign-ins never listed, Doug's
   option A). **Stop 3 passed 12-02-26**; v0.364.2 (pushed 12-02-26, live on the
   Association) also leaves out every sign-in on the Sandbox address domain (#92).
+- **v0.365.0 (2026-12-02) is committed, not pushed**: training courses
+  phase 4, mentor onboarding (TR10, `courses/onboarding.py`): completing
+  every `onboarding: mentor` course ticks *Training completed* on the
+  member's mentor profile. Test course `onboarding-test`, to be hidden
+  beside `reminder-test` outside the Association. Stop 4 owed (#92).
 Everything else still owed is in `OPEN-ITEMS.md`.

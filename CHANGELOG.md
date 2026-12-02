@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.365.0] — 2026-12-02
+
+**feat(courses): mentor onboarding ticks the mentor profile's Training
+completed box** (training application phase 4, TR10, plan § 5.5). A course
+marked `onboarding: mentor` in its `course.yaml` counts toward the box.
+After a completion, when every mentor onboarding course this deployment
+offers is completed at its current significant revision (hidden courses do
+not count), and the member has a `CMentorProfile` (found by its assigned
+user, matched in Python), the application writes `trainingCompleted = true`
+and `trainingCompletionDate` (today in chapter time) under the org-wide key,
+reads the record back, and records the change in the action log with its
+old and new values as *System: Training courses* (`Training Completed
+Ticked`), so Mentor Administration's History tab shows it as the
+application's. It only ever sets the box, never clears it. Best effort
+(`courses/onboarding.py`): a refused write, or one the CRM accepted and did
+not store, is said in words on the completion screen, kept in
+`training_onboarding_write` and tried again at the member's next completion
+of any course; a profile that is gone (404) is stated as a fact and never
+retried. Feature-detected: the tick stays dark where either field is missing
+or Read-only, and where there is no CRM. The completion screen shows the
+outcome under the completed banner. New test course
+`training/onboarding-test/` (two steps, one checkpoint, 1.0), the only
+onboarding course; **it must be in `TRAINING_HIDDEN_COURSES` on every
+deployment but the Association before Training courses is switched on
+anywhere else**, beside `reminder-test`. No migration (the table came with
+`0054_training_courses`). Still behind `TRAINING_COURSES`.
+
 ## [0.364.2] — 2026-12-02
 
 **fix(courses): the training report leaves out every sign-in on the Sandbox

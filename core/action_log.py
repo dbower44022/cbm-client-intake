@@ -52,6 +52,7 @@ APP_COMMUNICATIONS = "Communications"
 APP_INTAKE = "Intake"
 APP_ANALYTICS = "Analytics"
 APP_SETUP = "System Settings"
+APP_TRAINING = "Training courses"
 # Background jobs (no person acted): the actor is "System: <job>", and the
 # app names where the job lives (plan prds/mentor-login-integrity-plan.md § 4.1).
 APP_SYSTEM = "System"
@@ -150,6 +151,8 @@ ACT_JOB_APPLIED = "Maintenance Job Applied"
 ACT_INTEGRATION_TESTED = "Integration Test Run"
 ACT_CHECKLIST_TICKED = "Setup Checklist Step Ticked"
 ACT_CHECKLIST_UNTICKED = "Setup Checklist Step Unticked"
+# Training courses (TR10, phase 4): the mentor profile's Training completed box.
+ACT_TRAINING_COMPLETED = "Training Completed Ticked"
 
 _NAME_MAX = 250  # CActionLog.name is a varchar — keep the one-liner within it.
 

@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-02-26 00:14 · Revision 0.10 — see change log at the end.
+Last Updated: 12-02-26 00:48 · Revision 0.11 — see change log at the end.
 
 **Status: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -379,7 +379,12 @@ Doug's check on the Association's system, as a real non-admin.
 - **Phase 4 — mentor onboarding.** TR10, after the live read of the field.
   Needs one course marked onboarding; a short test course serves until a
   real one is written. **Stop 4**: a test mentor's box ticked, with its
-  History tab row.
+  History tab row. **Built 12-02-26 (v0.365.0)**: `courses/onboarding.py` and the test
+  course `training/onboarding-test/`. Stop 4a decided (Doug, option B):
+  Doug Bower completes the test course, ticking his sign-in's profile
+  *Test Mentor BMA DELETE-ME*, so no CRM record is changed beforehand. Both
+  fields read on the Association, crm-test and Cleveland's production
+  12-02-26: present, not Read-only.
 - **Phase 5 — the help agent.** TR11 and TR12: the read-only API user on
   the Association's CRM first, then the side panel, the agent, its tools,
   the budget, and the questions on the report. **Stop 5**: as Kitty Cat,
@@ -407,7 +412,9 @@ separate artifact until it is rewritten as steps or this arc is extended.
 - ~~Whether the report offers a download of its grid~~ — **decided
   11-21-26 (Doug, option B)**: a CSV file of the grid's statuses, keeping
   the active filter; the checkpoint answers stay on screen only.
-- Which courses are mentor onboarding; none exists (phase 4 or later).
+- Which courses are mentor onboarding: only the test course
+  `onboarding-test` (phase 4); a real one is written later, and marking it
+  is a decision for Doug.
 - Whether the events marketing manager course is rewritten as steps (after
   phase 6).
 - Which model the help agent uses, and whether a course's `guides:` may name
@@ -422,6 +429,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-02-26 00:48 | Claude (Claude Code) | Phase 4 built (v0.365.0): the TR10 tick, best effort and feature-detected, recorded as *System: Training courses*; the test course `onboarding-test`. Stop 4a: Doug chose option B (Doug Bower's own linked test profile). |
 | 0.10 | 12-02-26 00:14 | Claude (Claude Code) | Phase 3 done: stop 3 passed on the Association 12-02-26. v0.364.2: the report leaves out every sign-in on the Sandbox address domain, not only the training sign-ins named in System Settings (Doug, 12-02-26). |
 | 0.9 | 11-21-26 22:49 | Claude (Claude Code) | Phase 3 built (v0.364.0): the Course kind on Needs you; the training report with its gate, counts that filter, the answers pane and the download (§ 9 decided, option B); its link on the member's course list. Announced at stop 3a: a person with a completion who no longer takes the course stays on the report, marked. |
 | 0.8 | 11-21-26 22:34 | Claude (Claude Code) | Phase 2 done: stop 2 passed on the Association (v0.363.0, v0.363.1). Phase 3's prompt drafted. |

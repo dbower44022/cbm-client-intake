@@ -216,6 +216,24 @@ class CourseStore:
                 "completions": [_completion(r) for r in done],
                 "dismissals": [dict(r) for r in dismissed]}
 
+    async def onboarding_writes(self, user_id: str) -> list[dict[str, Any]]:
+        """One person's TR10 tick attempts, newest first (phase 4)."""
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(training_onboarding_write).where(
+                training_onboarding_write.c.user_id == user_id)
+                .order_by(training_onboarding_write.c.written_at.desc()))).mappings().all()
+        return [dict(r) for r in rows]
+
+    async def record_onboarding_write(self, user_id: str, mentor_profile_id: str, outcome: str,
+                                      now: Optional[datetime] = None) -> dict[str, Any]:
+        """Keep one TR10 tick attempt and its outcome."""
+        row = {"id": str(uuid.uuid4()), "user_id": user_id,
+               "mentor_profile_id": mentor_profile_id or "", "written_at": now or _now(),
+               "outcome": outcome}
+        async with self._engine.begin() as conn:
+            await conn.execute(training_onboarding_write.insert().values(**row))
+        return row
+
 
 _stores: dict[str, CourseStore] = {}
 #: A test sets this to an in-memory store.
