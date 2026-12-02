@@ -1,6 +1,6 @@
 # Integrations tab — System Settings plan
 
-Last Updated: 11-15-26 12:42 · Revision 0.18
+Last Updated: 12-02-26 11:50 · Revision 0.19
 
 This is the design record for a new top-level **Integrations** tab on the System
 Settings page (`/setup`). It holds Doug's rulings, the contents of each
@@ -399,6 +399,7 @@ to 7 stand as built):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-02-26 11:50 | Claude (Claude Code) | Phase 11 done: documentation, and the live review on the Business Mentors Association's system walked to the end; its fixes v0.336.1 to v0.339.2 and v0.365.1 to v0.366.7. The build is closed; what is owed is in OPEN-ITEMS #82. |
 | 0.18 | 11-15-26 12:42 | Claude (Claude Code) | Phase 10 built: v0.335.0, the removal (ruling W4; list approved by Doug 11-15-26, option A): the checklist display, hand ticks, setup plans and fix plans gone; Fix with the wizard; migration 0049 keeps the plans' costs in the Ask Claude table and drops their two tables; `check.auto` removed from the step files. § 4, § 6.3, § 6.5 and § 7 each open with a note naming what was removed. Pushed 11-15-26. |
 | 0.17 | 11-15-26 11:23 | Claude (Claude Code) | Phase 9 built: v0.334.0, a set-up wizard for every integration. Doug's decision 11-15-26 (scope B): a wizard covers what the application connects to; work done before the application exists stays in the guide. Not pushed. |
 | 0.16 | 11-15-26 02:50 | Claude (Claude Code) | Phase 9 part one built: v0.333.0, the Zoom split into Zoom Meetings and Zoom Webinars (settings, checks and screens approved by Doug 11-15-26; option A, Webinars use Meetings' credentials only once they are set). Not pushed. |

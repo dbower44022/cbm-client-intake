@@ -1,6 +1,8 @@
 # Resume prompt — Integrations tab, phase 11: the rest of the live review, then closing
 
-Last Updated: 11-21-26 23:58 · Revision 0.1 — see change log at the end.
+> **Retired 12-02-26: phase 11 is closed.** Do not start a session from this prompt. What is still owed is in `OPEN-ITEMS.md` #82.
+
+Last Updated: 12-02-26 11:50 · Revision 0.2 — see change log at the end.
 
 Paste everything below the line into a fresh Claude Code session rooted in
 `~/Dropbox/Projects/cbm-client-intake`.
@@ -85,4 +87,5 @@ Read before any work:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-02-26 11:50 | Claude (Claude Code) | Retired: phase 11 closed. |
 | 0.1 | 11-21-26 23:58 | Claude (Claude Code) | Written at the end of the 11-15-26 to 11-18-26 session, on Doug's "update docs and close". |
