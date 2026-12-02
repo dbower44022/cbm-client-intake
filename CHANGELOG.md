@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.365.1] — 2026-12-02
+
+**fix(integrations): the Zoom Meetings attendance check passes over a past
+meeting Zoom says does not exist** (Integrations tab phase 11, Doug's option
+A, 12-02-26). The check took only the host's latest past meeting; Zoom
+answered its participant report with HTTP 404, code 3001 ("Meeting does not
+exist": never started, or deleted), so the Business Mentors Association's
+Zoom Meetings test failed every night from 11-18-26 while every other check
+passed. It now tries up to five past meetings
+(`integrations/checks/zoom_meetings.PAST_MEETINGS_TRIED`) and reads the
+first one with a report; when none has one it is skipped, in words, never
+failed. A missing scope, or any other refusal (a 404 with another code
+included), still fails. Three tests in `tests/test_zoom_split.py`.
+
 ## [0.365.0] — 2026-12-02
 
 **feat(courses): mentor onboarding ticks the mentor profile's Training

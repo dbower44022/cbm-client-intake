@@ -17,8 +17,11 @@ read. Checks, in order:
    Only the host shares (EH11), so a co-presenter shares by being made
    co-host. Fact: Zoom's meeting capacity beside the capacity limit setting.
 6. **The host's meetings** — ``GET /users/{host}/meetings?type=upcoming``.
-7. **Attendance report** — the latest past meeting's participant report. No
-   past meeting is skipped: a new account must be able to pass.
+7. **Attendance report** — the participant report of the latest past meeting
+   that has one, among the last :data:`PAST_MEETINGS_TRIED`. A meeting Zoom
+   says does not exist (code 3001: never started, or deleted) is passed over;
+   none with a report is skipped, so a new account can pass (Doug, 12-02-26,
+   option A: one such meeting had failed the Association's test every night).
 
 A Zoom refusal for a missing scope (code 4711, "does not contain
 scopes:[…]") is shown in Zoom's own words.
@@ -207,25 +210,42 @@ async def _meetings(ctx: Context) -> tuple[str, str]:
     return OK, f"Listed the meetings of {host}: {total} upcoming."
 
 
+#: How many past meetings the attendance check tries before it gives up.
+PAST_MEETINGS_TRIED = 5
+
+
+def _no_such_meeting(exc: Exception) -> bool:
+    """Zoom's "Meeting does not exist" (HTTP 404, code 3001): a past meeting
+    with no report, because it never started or was deleted."""
+    return getattr(exc, "status_code", None) == 404 and "3001" in str(exc)
+
+
 async def _attendance(ctx: Context) -> tuple[str, str]:
     _needs(ctx, "host_ok", "the event host user could not be read (check 4)")
     host = _host(ctx)
     client = ctx.state["client"]
     try:
-        past = await client.list_meetings(host, kind="previous_meetings", page_size=5)
+        past = await client.list_meetings(host, kind="previous_meetings",
+                                          page_size=PAST_MEETINGS_TRIED)
     except Exception as exc:  # noqa: BLE001
         return _answer(exc, f"the past meetings of {host}")
-    meetings = (past or {}).get("meetings") or []
+    meetings = ((past or {}).get("meetings") or [])[:PAST_MEETINGS_TRIED]
     if not meetings:
         return SKIPPED, ("No past meeting to check yet: the attendance report can be "
                          "read after the first meeting has run.")
-    target = meetings[0]
-    try:
-        participants = await client.list_meeting_participants(str(target.get("uuid") or target.get("id")))
-    except Exception as exc:  # noqa: BLE001
-        return _answer(exc, "the meeting participant report")
-    return OK, (f"Read the participant report of “{target.get('topic') or target.get('id')}”: "
-                f"{len(participants)} participant(s).")
+    for target in meetings:
+        try:
+            participants = await client.list_meeting_participants(
+                str(target.get("uuid") or target.get("id")))
+        except Exception as exc:  # noqa: BLE001
+            if _no_such_meeting(exc):
+                continue
+            return _answer(exc, "the meeting participant report")
+        return OK, (f"Read the participant report of “{target.get('topic') or target.get('id')}”: "
+                    f"{len(participants)} participant(s).")
+    return SKIPPED, (f"No past meeting with a report yet: Zoom has no report for the last "
+                     f"{len(meetings)} past meeting(s) of {host} (never started, or deleted). "
+                     "The attendance report can be read after a meeting has run.")
 
 
 CHECKS: list[Check] = [

@@ -101,10 +101,13 @@ def test_a_default_naming_zoom_meetings_counts_as_used_but_never_blocks():
 
 class FakeZoom:
     def __init__(self, scopes=" ".join(zoom_meetings.REQUIRED_SCOPES), user_type=2, co_host=True,
-                 past=True, list_error=None):
+                 past=True, list_error=None, past_meetings=None, report_errors=None):
         self.scopes = ""
         self._scopes, self.user_type, self.co_host, self.past = scopes, user_type, co_host, past
         self.list_error = list_error
+        self.past_meetings = past_meetings
+        self.report_errors = report_errors or {}
+        self.reports_asked = []
 
     async def _access_token(self):
         self.scopes = self._scopes
@@ -122,9 +125,14 @@ class FakeZoom:
             raise self.list_error
         if kind == "upcoming":
             return {"total_records": 2, "meetings": [{}, {}]}
+        if self.past_meetings is not None:
+            return {"meetings": self.past_meetings}
         return {"meetings": [{"uuid": "u1", "topic": "Last month"}] if self.past else []}
 
     async def list_meeting_participants(self, meeting_id):
+        self.reports_asked.append(meeting_id)
+        if meeting_id in self.report_errors:
+            raise self.report_errors[meeting_id]
         return [{"user_email": "a@x.org"}]
 
 
@@ -173,6 +181,47 @@ def test_zoom_meetings_shows_zooms_words_for_a_missing_scope():
 def test_zoom_meetings_with_no_past_meeting_still_passes():
     checks, _, result = test_meetings(FakeZoom(past=False))
     assert checks["attendance"]["outcome"] == "skipped" and result["outcome"] == OK
+
+
+def _gone(uuid):
+    from core.zoom import ZoomError
+
+    return ZoomError(f'Zoom GET /report/meetings/{uuid}/participants failed: HTTP 404 '
+                     f'{{"code":3001,"message":"Meeting does not exist: {uuid}."}}', status_code=404)
+
+
+def test_zoom_meetings_attendance_passes_over_a_meeting_zoom_says_does_not_exist():
+    # The Association's nightly failure, 11-18-26 to 12-02-26 (Doug's option A).
+    fake = FakeZoom(past_meetings=[{"uuid": "gone", "topic": "Deleted"}, {"uuid": "ran", "topic": "Held"}],
+                    report_errors={"gone": _gone("gone")})
+    checks, _, result = test_meetings(fake)
+    assert checks["attendance"]["outcome"] == OK and result["outcome"] == OK
+    assert "Held" in checks["attendance"]["detail"] and fake.reports_asked == ["gone", "ran"]
+
+
+def test_zoom_meetings_attendance_with_no_report_among_the_past_meetings_is_skipped():
+    past = [{"uuid": f"m{i}"} for i in range(7)]
+    fake = FakeZoom(past_meetings=past, report_errors={m["uuid"]: _gone(m["uuid"]) for m in past})
+    checks, _, result = test_meetings(fake)
+    assert checks["attendance"]["outcome"] == "skipped" and result["outcome"] == OK
+    assert "No past meeting with a report yet" in checks["attendance"]["detail"]
+    assert len(fake.reports_asked) == zoom_meetings.PAST_MEETINGS_TRIED
+
+
+def test_zoom_meetings_attendance_still_fails_on_any_other_refusal():
+    from core.zoom import ZoomError
+
+    scope = ZoomError('HTTP 400 {"code":4711,"message":"Invalid access token, does not contain '
+                      'scopes:[report:read:list_meeting_participants:admin]."}', status_code=400)
+    fake = FakeZoom(past_meetings=[{"uuid": "a"}, {"uuid": "b"}], report_errors={"a": scope})
+    checks, _, result = test_meetings(fake)
+    assert checks["attendance"]["outcome"] == FAILED and result["outcome"] == FAILED
+    assert "report:read:list_meeting_participants:admin" in checks["attendance"]["detail"]
+    assert fake.reports_asked == ["a"]
+    # A 404 that is not Zoom's "does not exist" is not passed over either.
+    other = ZoomError("HTTP 404 {\"code\":1001,\"message\":\"User does not exist.\"}", status_code=404)
+    fake = FakeZoom(past_meetings=[{"uuid": "a"}, {"uuid": "b"}], report_errors={"a": other})
+    assert test_meetings(fake)[0]["attendance"]["outcome"] == FAILED
 
 
 def test_zoom_meetings_settings_missing_blocks_the_rest():
