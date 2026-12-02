@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 12:18 · Revision 0.2 — change log at the end.
+Last Updated: 12-02-26 12:21 · Revision 0.3 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -280,9 +280,54 @@ chapters receive readings and actions together (SA4).
 - Outbound HTTPS from each server to the application's address — expected
   to be open; phase 0 checks.
 
-## 9. Phase 0 findings
+## 9. Phase 0 findings (12-02-26, read only)
 
-Empty until phase 0 runs.
+**The Association's server** (`crm`, 104.131.180.52), probed over SSH with
+read-only commands:
+
+- Ubuntu 24.04.5, Python 3.12.3 — a standard-library-only agent runs on it
+  with nothing installed.
+- Containers: `espocrm`, `espocrm-daemon` (runs the CRM's scheduled jobs),
+  `espocrm-websocket`, `espocrm-nginx`, `espocrm-db`. Compose folder
+  `/var/www/espocrm`, data under `/var/www/espocrm/data/` (`espocrm`,
+  `mariadb`, `nginx`, `letsencrypt`).
+- Image tags: CRM pinned at `10.0.12-fpm`, web server at `nginx:1.31.9`,
+  but **the database is `mariadb:latest`, not pinned** — a restart after a
+  pull could upgrade it.
+- Certificate at `data/nginx/ssl/live/…/fullchain.pem`, valid to 02-08-27.
+  Renewed by a root cron job (`command.sh cert-renew`, 01:00 daily); its
+  last log line reads `Done`, so renewal works here.
+- **No database dump job exists.** No dump file newer than 14 days anywhere
+  on the disk. § 8's prerequisite is not met.
+- 32 updates waiting, 9 of them security; **a reboot is required**; up 22
+  days. Automatic security updates are on.
+- DigitalOcean's monitoring agent (`do-agent`) is running, so server
+  figures are readable from the API with `monitoring:read`.
+- Firewall (ufw) allows 22, 80 and 443 only, but **port 8080, the CRM's
+  websocket, is published by Docker, which bypasses ufw** — it is
+  reachable from the internet.
+- 965 failed SSH sign-ins in 24 hours; no fail2ban.
+- Outbound HTTPS to the application: `/healthz` answered 200 in 0.15 s.
+  SA2 works here.
+
+**crm-test** (104.131.45.208): its CRM answers on 443, but **SSH (port 22)
+is closed from Doug's desktop computer** — the connection times out. Not
+probed. Cause unknown (a firewall rule limiting SSH, or a changed
+address).
+
+**DigitalOcean's documentation** (read 12-02-26):
+
+- **A live snapshot is possible but not safe for a database.** DigitalOcean:
+  "many databases don't guarantee data consistency on disk unless the
+  database service is stopped or the entire Droplet is powered off first",
+  and it recommends powering off. A snapshot of the running CRM may hold a
+  damaged database. SA4's snapshot-first safeguard needs a ruling (stop 0).
+- Custom-scoped tokens exist. Scopes this plan needs: `droplet:read`,
+  `monitoring:read`, `snapshot:read`, `image:read` (backups are images —
+  inferred), `firewall:read`, `billing:read`, `app:read`. There is **no
+  `snapshot:create` scope**; taking a snapshot is a droplet action, most
+  likely `droplet:update` — inferred, not checked, to be tried in phase 1.
+- How long a snapshot takes is not documented.
 
 ## 10. Risks
 
@@ -301,5 +346,6 @@ Empty until phase 0 runs.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-02-26 12:21 | Claude (Claude Code) | § 9 phase 0 findings: the Association's server, crm-test unreachable over SSH, DigitalOcean's snapshot and token documentation. |
 | 0.2 | 12-02-26 12:18 | Claude (Claude Code) | Approved as written by Doug; status updated. |
 | 0.1 | 12-02-26 12:16 | Claude (Claude Code) | First draft: Doug's rulings SA1 to SA5, the session's proposals SA6 to SA9, architecture, screens, action menu, alerts, security, phases 0 to 4 with stops, prerequisites, risks. |
