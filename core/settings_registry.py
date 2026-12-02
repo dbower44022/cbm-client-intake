@@ -643,6 +643,16 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A page listing every change by one person, or in a date range, across "
             "every record, with a CSV export. For the System Management Team; "
             "administrators always see it."),
+    _s("server_admin", GROUP_FEATURES, "Server Administration", kind="bool",
+       component="both",
+       help="A page for the System Management Team showing this chapter's CRM server, "
+            "read by an agent installed on the server, with an alarm when the server "
+            "goes silent and a nightly database copy. Only CRM administrators add or "
+            "remove a server. Off, the page and the agent's reports answer Not found."),
+    _s("server_silence_minutes", GROUP_FEATURES, "Server Administration — silence alarm",
+       kind="int", component="worker", unit="minutes",
+       help="How long a server may go without a report before the alert says it may be "
+            "down. The agent reports once a minute."),
     _s("integrity_crm_use_report", GROUP_FEATURES, "Report work in the CRM's own screens",
        kind="bool",
        help="Once a day the web component reads the CRM's Action History and sign-in log "

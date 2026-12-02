@@ -337,6 +337,10 @@ async def main() -> None:
     # nightly merge-only self-heal of mentor/co-mentor assignedUsers stamps on
     # engagement client records. Inert in dry-run / without an API key.
     next_stamps = datetime.now(timezone.utc)
+    # Server Administration (prds/server-admin-plan.md): the silence alarm
+    # each minute (SA2) and the hourly roll-up of readings (SA6).
+    next_server_silence = datetime.now(timezone.utc)
+    next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
     # The survey engine's retry pass, one cadence per survey purpose.
     next_survey_retry: dict[str, datetime] = {}
     survey_store = None
@@ -1012,6 +1016,26 @@ async def main() -> None:
                 log.warning("login integrity check failed: %s", exc)
             next_integrity = _next_integrity(settings, datetime.now(timezone.utc),
                                              _next_local_hour)
+
+        if settings.server_admin and now >= next_server_silence:
+            try:
+                from servers import service as _servers
+                from servers.store import server_store as _server_store
+
+                _sstore = _server_store(settings)
+                if _sstore is not None:
+                    async def _server_alert(text: str) -> None:
+                        await monitoring.send_alert(settings, text)
+
+                    await _servers.silence_check(_sstore, settings.server_silence_minutes,
+                                                 _server_alert)
+                    if now >= next_server_rollup:
+                        hours = await _servers.roll_up(_sstore)
+                        log.info("server administration: %s hourly rows written", hours)
+                        next_server_rollup = datetime.now(timezone.utc) + timedelta(hours=1)
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("server administration check failed: %s", exc)
+            next_server_silence = datetime.now(timezone.utc) + timedelta(seconds=60)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)

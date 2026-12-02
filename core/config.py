@@ -462,6 +462,12 @@ class Settings(BaseSettings):
     # Gated to SYSTEM_MANAGEMENT_ALLOWED_TEAMS (administrators always pass).
     # Off by default; read per request.
     activity_page: bool = False
+    # Server Administration (prds/server-admin-plan.md): the page at /servers/,
+    # the agent's report endpoint and the worker's silence alarm and roll-up.
+    # Off: all of it answers 404 and the worker skips it. Read per request.
+    server_admin: bool = False
+    # Minutes without a report before a server's silence alarm (SA2).
+    server_silence_minutes: int = 5
     # INTEGRATIONS_TAB — the Integrations tab of System Settings
     # (prds/integrations-tab-plan.md). Off: the page is exactly as before.
     # Read per request.

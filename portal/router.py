@@ -143,6 +143,9 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # (mentor login integrity step 6). Read per request.
     if settings.activity_page and is_member(user, settings.system_management_allowed_teams_list):
         apps.append({"title": "Activity", "url": "/activity/", "target": "cbm-activity"})
+    # Server Administration (prds/server-admin-plan.md, SA5): the same team sees it.
+    if settings.server_admin and is_member(user, settings.system_management_allowed_teams_list):
+        apps.append({"title": "Server Administration", "url": "/servers/", "target": "cbm-servers"})
     # The Ambassador Program (prds/Ambassador Program/ambassador-program-prd.md):
     # members log activities; the program team reviews. Read per request.
     if settings.ambassador_program and is_member(user, settings.ambassador_allowed_teams_list):

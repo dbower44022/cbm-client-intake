@@ -156,6 +156,12 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # The help agent's questions (phase 5): no person in them, and the
         # month's spend is read from them against the budget.
         "training_help",
+        # Server Administration (prds/server-admin-plan.md § 4.3): real
+        # servers, their readings and the actions taken on them.
+        "server",
+        "server_reading",
+        "server_reading_hourly",
+        "server_action",
     }
 )
 

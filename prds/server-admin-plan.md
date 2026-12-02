@@ -1,11 +1,12 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 12:24 · Revision 0.5 — change log at the end.
+Last Updated: 12-02-26 12:44 · Revision 0.6 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
-approved SA6 to SA9 and the rest of the plan with them. Phase 0 is
-next.**
+approved SA6 to SA9 and the rest of the plan with them. Phase 0 done
+12-02-26 (§ 9); phase 1 built as v0.367.0, dark behind `SERVER_ADMIN`,
+waiting for stop 1.**
 
 ## 1. Purpose
 
@@ -112,7 +113,7 @@ script and a system service unit. Standard library only, so it runs on the
 server's own Python with nothing to install. Once a minute it:
 
 1. Collects a reading (§ 5.1).
-2. Sends the report to `POST {APP_BASE_URL}/api/servers/agent/report`,
+2. Sends the report to `POST {APP_BASE_URL}/servers/api/agent/report`,
    carrying its server token in the `Authorization` header.
 3. Receives in the answer any waiting actions, each with an id and its
    parameters.
@@ -272,7 +273,11 @@ chapters receive readings and actions together (SA4).
   this plan. **Stop 0.**
 - **Phase 1 — the agent and its readings.** `server_agent/`, enrollment,
   the report endpoint, migration 0056, the silence alarm, the roll-up job,
-  and the nightly database copy (SA11).
+  and the nightly database copy (SA11). Built as v0.367.0 with a first,
+  plain version of the page: the server cards with their state in words,
+  Add a server, a new code, Remove. The DigitalOcean droplet picker in
+  § 4.5 needs the API token, so it comes in phase 2; until then a server is
+  added by name only.
   Installed on the Association's server. **Stop 1: Doug sees the
   Association's server reporting, then stops the agent and receives the
   silence alarm.**
@@ -366,6 +371,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-02-26 12:44 | Claude (Claude Code) | Phase 1 built (v0.367.0); the report address corrected to `/servers/api/agent/report`; the droplet picker moves to phase 2. |
 | 0.5 | 12-02-26 12:24 | Claude (Claude Code) | SA11: nightly database copy kept on the server, built in phase 1; sending it off the server is a later addition (Doug). |
 | 0.4 | 12-02-26 12:23 | Claude (Claude Code) | SA10: database dump, then a running snapshot, before every data-changing action (Doug). |
 | 0.3 | 12-02-26 12:21 | Claude (Claude Code) | § 9 phase 0 findings: the Association's server, crm-test unreachable over SSH, DigitalOcean's snapshot and token documentation. |

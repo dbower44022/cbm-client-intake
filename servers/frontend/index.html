@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — Server Administration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="cbm-container sv">
+    <header class="sv__header">
+      <div>
+        <h1>Server Administration</h1>
+        <p class="sv__sub">The CRM servers this application watches, read by the agent on each server once a minute.</p>
+      </div>
+      <div class="sv__header-user">
+        <span class="sv__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary sv__sm" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="form-error" id="msgText" role="alert"></p>
+      <p><a href="/">Return to the sign-in page</a></p>
+    </section>
+
+    <section id="pageView" hidden>
+      <form class="sv__add" id="addForm" autocomplete="off">
+        <label class="sv__f"><span>New server's name</span>
+          <input type="text" id="addName" maxlength="120" placeholder="Cleveland production CRM" />
+        </label>
+        <button type="submit" class="cbm-button" id="addBtn">Add a server</button>
+        <p class="sv__hint">Adding a server gives a one-time command to run on it as root. Only a CRM administrator can add or remove a server.</p>
+      </form>
+      <div class="sv__code" id="codeBox" hidden>
+        <p id="codeText"></p>
+        <pre class="sv__cmd" id="codeCmd"></pre>
+        <button type="button" class="cbm-button cbm-button--secondary sv__sm" id="copyBtn">Copy the command</button>
+      </div>
+      <p class="sv__notice" id="notice" role="status" hidden></p>
+      <div class="sv__grid" id="servers"></div>
+      <p class="sv__empty" id="empty" hidden>No server is listed yet. Add one above.</p>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

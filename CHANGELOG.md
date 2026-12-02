@@ -5,6 +5,41 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.367.0] — 2026-12-02
+
+**feat(servers): Server Administration phase 1 — the agent, its readings,
+the silence alarm and the nightly database copy** (`prds/server-admin-plan.md`,
+rulings SA1 to SA11, approved by Doug 12-02-26). Dark behind
+`SERVER_ADMIN`.
+- **The agent**, `server_agent/cbm_server_agent.py`: one standard-library
+  Python program that runs on a CRM server as a system service. Once a
+  minute it sends a reading — processor, memory, disks, the CRM containers,
+  the CRM's scheduled jobs, the certificate, waiting updates, failed SSH
+  sign-ins, the upload folder's owner, the database copies, recent error
+  lines — to `POST /servers/api/agent/report`. It only ever connects
+  outward (SA2). Every night at 02:00 server time it writes a database dump
+  to `/var/backups/cbm-crm` and keeps the newest seven (SA11). Any action
+  the application sends is refused: the action menu is phase 3. Checked by
+  a dry reading on the Association's server, sent nowhere.
+- **Enrollment**: a CRM administrator adds a server on the page and gets a
+  one-line install command with a one-time code (30 minutes). The install
+  script, `server_agent/install.sh`, is served by the application with its
+  address and the agent's checksum filled in, and refuses a program that
+  does not match. The first report trades the code for a token; only hashes
+  of either are stored. Removing a server refuses its agent from then on.
+- **The page**, `/servers/` (System Management Team; changes need a CRM
+  administrator, SA5): one card per server, its state in words, worst
+  first, and its key figures. The full page is phase 2.
+- **The worker**: the silence alarm each minute (one alert when a server
+  goes quiet for `SERVER_SILENCE_MINUTES`, default 5, and one when it
+  reports again) and the hourly roll-up of readings (7 days of minute
+  readings, a year of hourly ones, SA6).
+- **Migration `0056_server_admin`**: `server`, `server_reading`,
+  `server_reading_hourly`, `server_action`, kept by the sandbox reset.
+- Two settings, `SERVER_ADMIN` and `SERVER_SILENCE_MINUTES`, under
+  Platform → Server Administration at `/setup`. Tests:
+  `tests/test_servers.py`, `tests/test_servers_store_pg.py`.
+
 ## [0.366.12] — 2026-12-02
 
 **fix(integrations): the Google test asks for the directory scopes only

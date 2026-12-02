@@ -575,6 +575,14 @@ values in `CActionLog.details["fields"]`** (ruling Q5.4, via
 write there must do the same, or its CRM note shows as "In the CRM
 directly". Detail: `mentoradmin/CLAUDE.md`.
 
+### Server Administration — `/servers`
+
+A chapter's CRM server watched from the application by an agent installed on
+it (`prds/server-admin-plan.md`), dark behind `SERVER_ADMIN`. System
+Management Team sees; only CRM administrators change anything. **Detail:
+`servers/CLAUDE.md`.** The agent only ever connects outward and runs only
+named actions, never a command.
+
 ### Workspace Directories — `/directory`
 
 Browsable grids over Companies, Contacts, Mentors and Partners, gated by
@@ -1463,4 +1471,8 @@ the strength of it.
   `training-courses.md` and `training/CLAUDE.md` 2.0; the evaluation demo's
   Claude page deleted. Stop 6 passed 12-02-26; the arc is closed.
   The guide is published to the docs site (12-02-26).
+- **v0.367.0 (2026-12-02) is committed, not pushed**: Server
+  Administration phase 1 (`SERVER_ADMIN`, off; migration
+  `0056_server_admin`; `servers/`, `server_agent/`). Stop 1 owed: the agent
+  installed on the Association's server by Doug.
 Everything else still owed is in `OPEN-ITEMS.md`.

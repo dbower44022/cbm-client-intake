@@ -65,6 +65,7 @@ SESSIONS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "sessions" / "f
 DIRECTORY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "directory" / "frontend"
 MYEMAIL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "myemail" / "frontend"
 ACTIVITY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "activity" / "frontend"
+SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1129,6 +1130,11 @@ def create_app(
         # The activity page (mentor login integrity step 6). Always mounted;
         # ACTIVITY_PAGE is read per request, so /setup switches it live.
         app.include_router(activity_router)
+        # Server Administration (prds/server-admin-plan.md). Always mounted;
+        # SERVER_ADMIN is read per request.
+        from servers import api_router as servers_router
+
+        app.include_router(servers_router)
         # Chapter News (prds/home-page-plan.md § 6): the home page's News
         # section and the publishers' page. Always mounted; CHAPTER_NEWS and
         # HOME_V2 are read per request.
@@ -1472,6 +1478,12 @@ def create_app(
             "/activity",
             BrandedStaticFiles(directory=str(ACTIVITY_FRONTEND_DIR), html=True),
             name="activity-frontend",
+        )
+    if settings.assignments_active and SERVERS_FRONTEND_DIR.is_dir():
+        app.mount(
+            "/servers",
+            BrandedStaticFiles(directory=str(SERVERS_FRONTEND_DIR), html=True),
+            name="servers-frontend",
         )
     if settings.assignments_active and NEWS_FRONTEND_DIR.is_dir():
         app.mount(

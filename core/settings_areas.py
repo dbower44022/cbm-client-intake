@@ -210,6 +210,9 @@ AREAS: tuple[Area, ...] = (
            "setup_enabled settings_overrides session_secret session_cookie_secure allowed_origins "
            "setup_peer_url setup_peer_token setup_refresh_seconds membership_refresh_seconds",
            lead="setup_enabled"),
+        _h("Server Administration",
+           "server_admin server_silence_minutes",
+           lead="server_admin"),
         _h("Training sandbox",
            "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz sandbox_address_domain",
            lead="sandbox_nightly_reset"),
