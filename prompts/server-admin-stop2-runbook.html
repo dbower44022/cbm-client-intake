@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Administration Stop 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Server Administration — stop 2</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-02-26 13:00 · plan prds/server-admin-plan.md, phase 2 (v0.368.0)</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), the Admin password for the Association's applications (username admin, the CRM administrator used at stop 1), your own password (Doug Bower, doug.bower@mentorsassociation.org), a sign-in to DigitalOcean that can manage the Business Mentors Association team, and about 30 minutes. Start once the Association's application reads v0.368.0.
+    <p class="why" style="margin:.5rem 0 0">Result: the full page reviewed as an administrator and as a team member who is not one, with DigitalOcean's view of the server, trends, and agent 1.1.0 on the server.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-02-26 14:18</strong> — First version. Owner: Doug Bower. Status: ready to follow. DigitalOcean's token form is written from its documentation, not walked through. The DigitalOcean facts (one account for droplet and application, no firewall, server backups off) were read with doctl on 12-02-26.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In DigitalOcean: make a read-only token", why: "Server Administration reads the droplet, its backups and snapshots, the firewall, the spend and this application's deployment with a token that can only read. DigitalOcean's form labels below are written as best known; where one differs, stop and tell me what you see.",
+   steps: [
+   { head: "In Chrome, in an ordinary window, open a new tab with the address below and sign in to DigitalOcean if asked.", entries: ["https://cloud.digitalocean.com/account/api/tokens"], expect: "The API page of DigitalOcean, on its Tokens tab, with a Generate New Token button. The team name at the top left reads Business Mentors Association.", fail: "If another team name shows, click it and choose Business Mentors Association. If the page is something else, stop and tell me exactly what you see." },
+   { head: "On DigitalOcean's Tokens tab, click Generate New Token.", expect: "A form with a Token name box, an Expiration choice and a Scopes choice (Full Access, Read Only, Custom Scopes).", fail: "If not, stop and tell me exactly what you see." },
+   { head: "In the token form, in the Token name box, type:", entries: ["server-admin-readonly"], expect: "The box shows server-admin-readonly.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "In the token form, set Expiration to:", entries: ["1 year"], expect: "Expiration shows 1 year.", fail: "If 1 year is not offered, choose the longest period offered that is not No expiry." },
+   { head: "In the token form, under Scopes, choose Custom Scopes.", expect: "A list of resources, each with tick boxes for create, read, update and delete.", fail: "If no list appears, stop and tell me exactly what you see." },
+   { head: "In the Custom Scopes list, in the row named droplet, tick read only.", expect: "droplet read is ticked. DigitalOcean may tick a few more read boxes on its own (such as regions, sizes or actions); that is expected.", fail: "If there is no droplet row, stop and tell me the row names you see." },
+   { head: "In the Custom Scopes list, in the row named image, tick read only.", expect: "image read is ticked.", fail: "If there is no image row, stop and tell me." },
+   { head: "In the Custom Scopes list, in the row named snapshot, tick read only.", expect: "snapshot read is ticked.", fail: "If there is no snapshot row, stop and tell me." },
+   { head: "In the Custom Scopes list, in the row named firewall, tick read only.", expect: "firewall read is ticked.", fail: "If there is no firewall row, stop and tell me." },
+   { head: "In the Custom Scopes list, in the row named billing, tick read only.", expect: "billing read is ticked.", fail: "If there is no billing row, stop and tell me." },
+   { head: "In the Custom Scopes list, in the row named app, tick read only.", expect: "app read is ticked. No create, update or delete box is ticked anywhere.", fail: "If there is no app row, or any non-read box is ticked, stop and tell me." },
+   { head: "In the token form, click Generate Token.", expect: "The Tokens tab again, with server-admin-readonly listed and its token shown once, a long text starting dop_v1_.", fail: "If an error appears, stop and tell me its words.", warn: "Creates a read-only token in the Association's DigitalOcean account. Undo: on the Tokens tab, the token's menu, Delete." },
+   { head: "On DigitalOcean's Tokens tab, click the copy button beside the token that starts dop_v1_.", expect: "The token is on your clipboard. DigitalOcean shows it only once; section 2, step 4 pastes it. Do not paste it anywhere else.", fail: "If the token is no longer shown, delete server-admin-readonly and repeat section 1 from step 2." }
+ ], report: "Send me: \"token made\", or what you saw at the step that stopped. Never send the token itself." },
+
+ { title: "2. In System Settings on the Association's system, as Admin", why: "The token is stored as a secret: it can be replaced but never read back. Sign in as Admin, the CRM administrator used at stop 1.",
+   steps: [
+   { head: "In the same ordinary Chrome window, open a new tab with the address below. If a sign-in page appears, sign in as Admin, with the username below.", entries: ["https://apps.businessmentorsassociation.org/setup/", "admin"], expect: "The System Settings page, on its Settings tab, naming Admin as the signed-in administrator.", fail: "If it names anyone else, or says you are not an administrator, stop and tell me exactly what it says." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["DigitalOcean token"], expect: "Two rows: Server Administration — DigitalOcean token and Server Administration — application's DigitalOcean token, both showing not set.", fail: "If the rows are missing, stop and tell me." },
+   { head: "Click the words Server Administration — DigitalOcean token.", expect: "A dialog titled Change setting, with a Value box, a Reason box and a Save button.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "In the Change setting dialog, click in the Value box and press Ctrl+V to paste the token copied at section 1, step 13.", expect: "The Value box holds the token (it may show as dots).", fail: "If the box stays empty, stop and tell me." },
+   { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 2 of the Server Administration plan"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on." },
+   { head: "In the Change setting dialog, click Save.", expect: "The dialog closes and the row Server Administration — DigitalOcean token shows set. Leave the application's DigitalOcean token not set: the application is in the same account.", fail: "If a red message appears, stop and tell me its words.", warn: "Stores the token. Undo: the same dialog, Reset to deployment value." }
+ ], report: "Send me: \"token saved\", or what you saw at the step that stopped." },
+
+ { title: "3. In a terminal: update the agent to 1.1.0", why: "Running the install command again without a code replaces the agent program and keeps its connection.",
+   steps: [
+   { head: "On your desktop computer (host name doug-System-Product-Name), open a terminal by pressing Ctrl+Alt+T.", expect: "A terminal window with a prompt ending in $.", fail: "If no terminal opens, stop and tell me." },
+   { head: "In the terminal on your desktop computer, type the line below and press Enter:", entries: ["cd ~/Dropbox/Projects/cbm-client-intake"], expect: "The prompt now ends in cbm-client-intake$.", fail: "If it says No such file or directory, stop and tell me." },
+   { head: "In the terminal (prompt ends in cbm-client-intake$), type the line below and press Enter. It moves you to the Association's CRM server (host name crm).", entries: ["ssh -i ~/.ssh/crm-bma root@104.131.180.52"], expect: "A prompt root@crm:~#.", fail: "If it asks for a password or says Permission denied, stop and tell me exactly what it says." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter:", entries: ["cd /root"], expect: "The prompt is root@crm:~#.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), click Copy beside the line below, paste it with Ctrl+Shift+V and press Enter:", entries: ["curl -fsSL https://apps.businessmentorsassociation.org/servers/api/agent/install.sh | bash"], expect: "Within about 30 seconds the last line reads: The agent is installed and running. This server appears on the Server Administration page within two minutes.", fail: "If it says the program did not match its checksum, or anything else, stop and paste me the last lines shown.", warn: "Replaces the agent program with version 1.1.0 and restarts it; the enrollment is kept. Undo: none needed — the page would show the old version in amber." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter. It moves you back to your desktop computer.", entries: ["exit"], expect: "The prompt ends in cbm-client-intake$ again.", fail: "If not, close the terminal window." }
+ ], report: "Send me: the last line from section 3, step 5." },
+
+ { title: "4. In Server Administration, as Admin", why: "DigitalOcean is read 1 minute after the worker starts and then every 5 minutes, so allow up to 6 minutes after section 2 before judging the DigitalOcean parts.",
+   steps: [
+   { head: "In the ordinary Chrome window, open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/servers/"], expect: "The Server Administration page, Signed in as Admin, with two tabs, Health and Logs and security, and above them a strip: This application bma-intake: ACTIVE since … · commit f4f5a0b7… and Spend this month $ followed by an amount.", fail: "If the strip says No DigitalOcean token is set, or names an error, wait six minutes and reload; if it still does, tell me its words." },
+   { head: "On the Health tab, read the card Business Mentors Association CRM.", expect: "Marked Needs attention, with these reasons: 9 security updates are waiting. (the number may differ) · The server needs a reboot to finish its updates. · DigitalOcean's server backups are switched off for this droplet; the database copies are the only backup. There is no reason about the agent's version, and the Agent line reads 1.1.0.", fail: "Tell me the reasons word for word." },
+   { head: "On the same card, read the DigitalOcean part below the figures.", expect: "Droplet crm.businessmentorsassociation.org with its size and region, Server backups off, Newest backup none, Snapshots, and Read with a time in the last five minutes. No red lines.", fail: "If it says Not linked to a droplet yet, or shows a red line, tell me its words." },
+   { head: "On the same card, after Trends, click Last 24 hours.", expect: "Three small charts: Processor % busy, Memory % used and Fullest disk % full, each with a line across the hours since stop 1.", fail: "If a chart says No data in this range, or a red message appears, tell me which." },
+   { head: "On the same card, after Trends, click Last 30 days.", expect: "The same three charts, with only a few points: the hourly figures began today.", fail: "If a red message appears, tell me its words." },
+   { head: "Click the Logs and security tab.", expect: "Failed SSH sign-ins with a number for the last hour; Ports open to the internet listing 22 — sshd, 80, 443 and 8080 — docker-proxy; DigitalOcean firewall: No DigitalOcean firewall covers this droplet.; CRM administrator accounts: admin, bma.provision, crm.config; Recent error lines.", fail: "Tell me any part that differs." }
+ ], report: "Send me: the strip's text, the card's reasons, and anything that differed." },
+
+ { title: "5. In Server Administration, as Doug Bower (not an administrator)", why: "Doug Bower is a member of the System Management Team but not a CRM administrator on the Association's system, so sees everything and may change nothing. A private window keeps this sign-in apart from Admin's.",
+   steps: [
+   { head: "In Chrome, open a private window by pressing Ctrl+Shift+N.", expect: "A dark private window.", fail: "If not, stop and tell me." },
+   { head: "In the private window, open the address below.", entries: ["https://apps.businessmentorsassociation.org/"], expect: "The sign-in page.", fail: "If you arrive already signed in, stop and tell me as whom." },
+   { head: "On the sign-in page, type the username below in the Username box, your password in the Password box, and click Sign in.", entries: ["doug.bower@mentorsassociation.org"], expect: "The home page, with a Server Administration tile among the applications.", fail: "If there is no Server Administration tile, tell me which tiles you see." },
+   { head: "In the private window, open the address below.", entries: ["https://apps.businessmentorsassociation.org/servers/"], expect: "The same page as section 4, Signed in as Doug Bower, with the same card and strip.", fail: "If it says the account is not authorized, stop and tell me its words." },
+   { head: "On the card Business Mentors Association CRM, click Change the droplet.", expect: "A red message at the top: Only a CRM administrator can link a server to its droplet.", fail: "If a droplet list opens instead, stop and tell me." },
+   { head: "In the New server's name box, type the line below, then click Add a server.", entries: ["Test server"], expect: "A red message at the top: Only a CRM administrator can add a server. No new card appears.", fail: "If a green box with a command appears, stop and tell me: a non-administrator must not be able to add a server." },
+   { head: "Close the private window.", expect: "Only the ordinary window remains.", fail: "Nothing depends on it." }
+ ], report: "Send me: the two red messages from section 5, steps 5 and 6. That closes stop 2." }
+];
+
+(function () {
+  var KEY = "server-admin-stop2-runbook-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
