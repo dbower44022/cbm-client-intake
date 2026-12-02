@@ -1478,7 +1478,8 @@ the strength of it.
   12-02-26**: Server Administration phase 1 (`SERVER_ADMIN`, off in
   production, on at the Association; migration `0056_server_admin`;
   `servers/`, `server_agent/`). The agent runs on the Association's CRM
-  server. **v0.368.0 (phase 2) is committed, not pushed**: the full page,
-  DigitalOcean (`DO_API_TOKEN`), the alerts on readings, agent 1.1.0;
-  migration `0057_server_cloud`. Stop 2 owed.
+  server. **v0.368.0 (phase 2) is pushed; stop 2 passed 12-02-26**: the
+  full page, DigitalOcean (`DO_API_TOKEN`, read-only, set on the
+  Association), the alerts on readings, agent 1.1.0; migration
+  `0057_server_cloud`. Phase 3, the action menu, is next.
 Everything else still owed is in `OPEN-ITEMS.md`.
