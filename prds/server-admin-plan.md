@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 12:21 · Revision 0.3 — change log at the end.
+Last Updated: 12-02-26 12:23 · Revision 0.4 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -67,6 +67,14 @@ chapter administrator can look after the server without SSH or a terminal.
   action** — the same `isAdmin` check System Settings uses. The buttons
   stay visible to every viewer; a non-administrator's press answers "Only
   a CRM administrator can run this."
+
+- **SA10 — The safety copy before an action** (Doug, 12-02-26, after
+  phase 0 found a running snapshot may hold a damaged database): the agent
+  first writes a full database dump to a file on the server, then the
+  snapshot is taken with the server running. A restore reloads the
+  database from that dump. The CRM never goes down for a safety copy. Cost:
+  one extra restore step, and each action starts later while the dump is
+  written. If the dump fails, the action is refused.
 
 Decided by the session, open to push-back:
 
@@ -346,6 +354,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-02-26 12:23 | Claude (Claude Code) | SA10: database dump, then a running snapshot, before every data-changing action (Doug). |
 | 0.3 | 12-02-26 12:21 | Claude (Claude Code) | § 9 phase 0 findings: the Association's server, crm-test unreachable over SSH, DigitalOcean's snapshot and token documentation. |
 | 0.2 | 12-02-26 12:18 | Claude (Claude Code) | Approved as written by Doug; status updated. |
 | 0.1 | 12-02-26 12:16 | Claude (Claude Code) | First draft: Doug's rulings SA1 to SA5, the session's proposals SA6 to SA9, architecture, screens, action menu, alerts, security, phases 0 to 4 with stops, prerequisites, risks. |
