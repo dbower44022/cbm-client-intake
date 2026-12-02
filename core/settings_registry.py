@@ -670,7 +670,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("do_snapshot_token", GROUP_FEATURES, "Server Administration — DigitalOcean snapshot token",
        component="both",
        help="A second DigitalOcean API token, for the account that holds the CRM server, "
-            "with the scope droplet:update. Used only to take the snapshot before an action "
+            "with the scopes droplet:update and image:create. Used only to take the snapshot before an action "
             "that can change data. It can also power off, resize and rebuild the droplet, so "
             "it is kept apart from the read-only token. Empty, those actions are refused."),
     _s("server_disk_alert_percent", GROUP_FEATURES, "Server Administration — disk alert",

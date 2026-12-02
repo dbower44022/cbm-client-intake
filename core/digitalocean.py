@@ -9,7 +9,9 @@ missing scope raises ``DOForbidden``, so the page can say which permission is
 missing rather than that the data is absent.
 
 Taking a snapshot is the one write (SA12): a separate token,
-``DO_SNAPSHOT_TOKEN``, with ``droplet:update``, used only by
+``DO_SNAPSHOT_TOKEN``, with ``droplet:update`` and ``image:create`` (DigitalOcean's
+API reference: a snapshot action needs both; ``droplet:update`` alone answers
+403, found at stop 3 on 12-02-26), used only by
 ``snapshot_droplet`` and ``action``.
 """
 
@@ -76,7 +78,7 @@ class DigitalOceanClient:
 
     async def snapshot_droplet(self, droplet_id: str, name: str) -> dict[str, Any]:
         """Start a snapshot of a running droplet (SA10, SA12; needs
-        ``droplet:update``). Returns the droplet action: id and status."""
+        ``droplet:update`` and ``image:create``). Returns the droplet action."""
         return (await self.post(f"/droplets/{droplet_id}/actions",
                                 {"type": "snapshot", "name": name})).get("action") or {}
 

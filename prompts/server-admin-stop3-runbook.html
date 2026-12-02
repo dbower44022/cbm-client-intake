@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Server Administration — stop 3</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-02-26 13:00 · plan prds/server-admin-plan.md, phase 3 (v0.369.0)</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-02-26 16:50 · plan prds/server-admin-plan.md, phase 3 (v0.369.0)</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-02-26 15:05</strong> — First version. Owner: Doug Bower. Status: ready to follow. DigitalOcean's token form is written from its documentation. EspoCRM's image tags were read 12-02-26: nothing newer than 10.0.12, so the patch action is checked by its refusal. The commands each action runs were checked on the Association's server the same day.</p></div>
+  <div class="box"><p style="margin:0 0 8px"><strong>1.1 · 12-02-26 16:50</strong> — Section 1 corrected: the snapshot token also needs image create (DigitalOcean's API reference: a snapshot needs droplet:update and image:create). Version 1.0's token was refused with HTTP 403 at section 4, step 18; nothing was run. New step 2 deletes that token. To resume: redo sections 1 and 2, then section 4 from step 15.</p><p style="margin:0"><strong>1.0 · 12-02-26 15:05</strong> — First version. Owner: Doug Bower. Status: ready to follow. DigitalOcean's token form is written from its documentation. EspoCRM's image tags were read 12-02-26: nothing newer than 10.0.12, so the patch action is checked by its refusal. The commands each action runs were checked on the Association's server the same day.</p></div>
 </div>
 
 <script>
@@ -85,21 +85,23 @@ var SECTIONS = [
  { title: "1. In DigitalOcean: make the snapshot token", why: "Ruling SA12: a second token, kept apart from the read-only one, used only to take the snapshot before an action. DigitalOcean's labels are written as best known; where one differs, stop and tell me what you see.",
    steps: [
    { head: "In Chrome, in an ordinary window, open a new tab with the address below. Sign in to DigitalOcean as doug@dougbower.com if asked.", entries: ["https://cloud.digitalocean.com/account/api/tokens"], expect: "DigitalOcean's API page, Tokens tab, with server-admin-readonly listed. The team name at the top left reads Business Mentors Association.", fail: "If another team name shows, click it and choose Business Mentors Association." },
+   { head: "Only if server-admin-snapshot is already listed on the Tokens tab (made with version 1.0 of this page, without image create): open its menu (the three dots at the end of its row), click Delete, and confirm.", expect: "server-admin-snapshot is no longer listed. If it was never listed, tick this step and move on.", fail: "If DigitalOcean refuses, stop and tell me its words.", warn: "Deletes the old snapshot token; the application's copy stops working until section 2 replaces it." },
    { head: "On DigitalOcean's Tokens tab, click Generate New Token.", expect: "The token form, with Token name, Expiration and Scopes.", fail: "If not, stop and tell me exactly what you see." },
    { head: "In the token form, in the Token name box, type:", entries: ["server-admin-snapshot"], expect: "The box shows server-admin-snapshot.", fail: "If not, stop and tell me." },
    { head: "In the token form, set Expiration to:", entries: ["1 year"], expect: "Expiration shows 1 year.", fail: "If 1 year is not offered, choose the longest period offered that is not No expiry." },
    { head: "In the token form, under Scopes, choose Custom Scopes.", expect: "The list of resources with create, read, update and delete boxes.", fail: "If not, stop and tell me." },
-   { head: "In the Custom Scopes list, in the row named droplet, tick update only.", expect: "droplet update is ticked. DigitalOcean ticks the read boxes it requires on its own (droplet, regions, sizes, actions, image, snapshot read); that is expected. No create or delete box is ticked anywhere.", fail: "If a create or delete box is ticked, untick it. If there is no droplet row, stop and tell me." },
+   { head: "In the Custom Scopes list, in the row named droplet, tick update only.", expect: "droplet update is ticked. DigitalOcean ticks the read boxes it requires on its own (droplet, regions, sizes, actions, image, snapshot read); that is expected.", fail: "If there is no droplet row, stop and tell me." },
+   { head: "In the Custom Scopes list, in the row named image, tick create.", expect: "image create is ticked (a snapshot is an image: DigitalOcean requires droplet update and image create for it). No other create box and no delete box is ticked anywhere.", fail: "If there is no image row, stop and tell me. If another create or any delete box is ticked, untick it." },
    { head: "In the token form, click Generate Token.", expect: "server-admin-snapshot listed, its token shown once, starting dop_v1_.", fail: "If an error appears, stop and tell me its words.", warn: "Creates a token that can take snapshots and also power off, resize and rebuild the droplet. Undo: on the Tokens tab, the token's menu, Delete." },
-   { head: "Click the copy button beside the server-admin-snapshot token that starts dop_v1_.", expect: "The token is on your clipboard; section 2, step 4 pastes it. Do not paste it anywhere else.", fail: "If the token is no longer shown, delete server-admin-snapshot and repeat section 1 from step 2." }
+   { head: "Click the copy button beside the server-admin-snapshot token that starts dop_v1_.", expect: "The token is on your clipboard; section 2, step 4 pastes it. Do not paste it anywhere else.", fail: "If the token is no longer shown, delete server-admin-snapshot and repeat section 1 from step 3." }
  ], report: "Send me: \"snapshot token made\", or what you saw at the step that stopped. Never send the token." },
 
  { title: "2. In System Settings on the Association's system, as Admin", why: "Stored as a secret beside the read-only token.",
    steps: [
    { head: "In the same ordinary Chrome window, open a new tab with the address below. If a sign-in page appears, sign in as Admin, with the username below.", entries: ["https://apps.businessmentorsassociation.org/setup/", "admin"], expect: "System Settings, Settings tab, naming Admin as the signed-in administrator.", fail: "If it names anyone else, stop and tell me." },
-   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["snapshot token"], expect: "One row: Server Administration — DigitalOcean snapshot token, showing not set.", fail: "If the row is missing, stop and tell me." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["snapshot token"], expect: "One row: Server Administration — DigitalOcean snapshot token, showing not set, or set if you saved the version 1.0 token (it is replaced).", fail: "If the row is missing, stop and tell me." },
    { head: "Click the words Server Administration — DigitalOcean snapshot token.", expect: "The Change setting dialog, with a Value box, a Reason box and Save.", fail: "If not, stop and tell me." },
-   { head: "In the Change setting dialog, click in the Value box and press Ctrl+V to paste the token copied at section 1, step 8.", expect: "The Value box holds the token (it may show as dots).", fail: "If the box stays empty, stop and tell me." },
+   { head: "In the Change setting dialog, click in the Value box and press Ctrl+V to paste the token copied at section 1, step 10.", expect: "The Value box holds the token (it may show as dots).", fail: "If the box stays empty, stop and tell me." },
    { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 3 of the Server Administration plan"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on." },
    { head: "In the Change setting dialog, click Save.", expect: "The dialog closes and the row shows set.", fail: "If a red message appears, stop and tell me its words.", warn: "Stores the snapshot token. Undo: the same dialog, Reset to deployment value." }
  ], report: "Send me: \"snapshot token saved\"." },

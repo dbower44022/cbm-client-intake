@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 14:44 · Revision 0.11 — change log at the end.
+Last Updated: 12-02-26 16:50 · Revision 0.12 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -95,8 +95,10 @@ chapter administrator can look after the server without SSH or a terminal.
 
 - **SA12 — Where the snapshot permission lives** (Doug, 12-02-26, option
   A, before phase 3): DigitalOcean has no snapshot-only permission; taking
-  one is a droplet action needing `droplet:update`, which can also power
-  off, resize and rebuild the droplet. The application holds a **second,
+  one is a droplet action needing `droplet:update` — and `image:create`,
+  found at stop 3 when a token with `droplet:update` alone was refused
+  (HTTP 403; DigitalOcean's API reference lists both for a snapshot) —
+  which can also power off, resize and rebuild the droplet. The application holds a **second,
   separate token** for it (`DO_SNAPSHOT_TOKEN`, a secret), beside the
   read-only one. Empty, every action that needs a snapshot is refused (SA10).
   Cost, accepted: a broken-into application could power off, resize or
@@ -401,6 +403,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-02-26 16:50 | Claude (Claude Code) | SA12: the snapshot token also needs image:create (stop 3, the first snapshot refused with 403; nothing run). |
 | 0.11 | 12-02-26 14:44 | Claude (Claude Code) | Phase 3 built (v0.369.0). |
 | 0.10 | 12-02-26 14:40 | Claude (Claude Code) | SA12: a separate snapshot token (Doug, option A). |
 | 0.9 | 12-02-26 14:37 | Claude (Claude Code) | Stop 2 passed (Doug). |
