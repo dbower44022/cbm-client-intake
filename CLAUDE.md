@@ -1387,9 +1387,9 @@ the strength of it.
   plans and fix plans (ruling W4); migration `0049_drop_checklist_fix_plans`
   ran on every deployment. **Alembic revision ids are at most 32
   characters** (`alembic_version.version_num`), and a test now checks it.
-  Phase 11 closed 12-02-26 (v0.365.1 to v0.366.7, the live review's
-  fixes): the build is done; the production switch-on and what is owed
-  are in #82.
+  Phase 11 closed 12-02-26 (v0.365.1 to v0.366.12, the live review's
+  fixes). **The tab is on in production since 12-02-26** (Doug); what is
+  owed is in #82.
 - **v0.338.0 (2026-11-15) is pushed**: Business Evaluation phase 5,
   release and action items (`BUSINESS_EVALUATION`, off in production),
   checked by Doug on the Business Mentors Association's system 11-16-26;
