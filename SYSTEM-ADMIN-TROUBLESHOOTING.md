@@ -1,5 +1,7 @@
 # System Admin Troubleshooting & Verification Guide
 
+Last Updated: 12-02-26 18:26 · Revision 1.1 — change log at the end.
+
 **For:** a CBM System Administrator with **EspoCRM Admin rights** and a
 **DigitalOcean console login**, who needs to confirm the CRM and the custom apps
 are working — or work out why they aren't — **when the engineer is unavailable**.
@@ -310,6 +312,14 @@ Sign in to **https://crm.clevelandbusinessmentors.org** as an Admin and check:
    out that "someone changed something yesterday", which explains a great many
    sudden failures. Especially look for changes to **Entity Manager**, **Roles**,
    or **Teams**.
+
+### Step 3a — the CRM server, if Server Administration is on
+
+Open **`/servers/`** (System Management Team). The CRM server's card says
+**Normal**, **Needs attention** or **Problem**, with every reason in words:
+disk, containers, the CRM's scheduled jobs, the certificate, the database
+copies, updates. Each reason and what to do about it:
+`server-administration.md` § 3.
 
 ### Step 4 — did anything alert?
 
@@ -697,6 +707,20 @@ problems are on **web**, everything background is on **delivery-worker**.
 **When:** after CRM configuration changes that don't seem to have taken effect.
 Standard, safe EspoCRM administration.
 
+### 5.12 Look after the CRM server — Server Administration
+
+**Where:** `/servers/` → **Actions** tab (CRM administrators only).
+
+**What:** restart a CRM container, clear the cache and rebuild, renew the
+certificate, fix the upload folder, install security updates, reboot, clean up
+disk space, take a snapshot. Each action that can change data first writes a
+database copy and takes a DigitalOcean snapshot, and runs only if both
+succeed. Full guide: `server-administration.md` § 5.
+
+**When:** when a card on the Health tab names a reason whose fix is an action
+(the table in `server-administration.md` § 3). A reboot or the `espocrm`
+container's restart takes the CRM down for minutes: choose a quiet time.
+
 ---
 
 ## 6. Off-limits — never do these without the engineer
@@ -767,6 +791,8 @@ condition re-sends at most **once an hour** while it remains unresolved.
 | "*N* submission(s) are stranded mid-delivery" | A worker died partway through. A running worker reclaims them automatically | **Medium** | If it doesn't clear within ~20 min, restart the worker (§5.5) |
 | "The delivery worker's heartbeat is stale" | The worker is down or crash-looping. Submissions queue safely meanwhile | **High** | Runtime Logs on **delivery-worker**, then restart (§5.5) |
 | "The delivery worker's heartbeat has recovered" | All clear | None | Nothing |
+| "Server Administration: … has sent no report since …" | The CRM server, its agent or its connection is down | **High** | Open the CRM. If it is down, so is the server: DigitalOcean → the droplet. If it is up, the agent stopped. Full table: `server-administration.md` § 6 |
+| "Server Administration: …: Disk / Container / Certificate / …" | A reading on the CRM server crossed its threshold. Sent once; a *resolved* email follows | Depends on the reason | `server-administration.md` § 3 names the fix for each |
 | "CRM schema drift: *Entity.field* no longer offers expected value(s)…" | Someone changed a dropdown in the CRM that a form or tool relies on | **Medium** — data will silently stop storing in that field | **Escalate** (§8) — fixing it properly needs a code change. Include the exact entity, field and values from the email |
 
 ---
@@ -908,8 +934,16 @@ receipt — it will tell you the status.
 | `STAFF-DEPLOYMENT-GUIDE.md` | Plain-language console guide: deploying, going live, first-time setup |
 | `DEPLOYMENT.md` | The engineer's runbook — command line, rollback, backups, reliability operations |
 | `submission-admin.md` | Full functional reference for the `/ops` work queue |
+| `server-administration.md` | The CRM server: the `/servers/` page, its alerts and its actions |
 | `email-management.md` | How CBM's email works end to end |
 | `mentor-administration.md` | `/mentoradmin` functionality and the completeness rules |
 | `intake-processing-overview.md` | The capture → worker → CRM pipeline in plain language |
 | `OPEN-ITEMS.md` | Everything currently unresolved or owed |
 | `CHANGELOG.md` | What changed in each version |
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-02-26 18:26 | Claude (Claude Code) | Server Administration: health-check step 3a, toolkit § 5.12, two alert rows, the related-documents row. Revision header and this log added. |
+| 1.0 | — | — | The guide as it stood before revision control. |
