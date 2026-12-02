@@ -472,12 +472,30 @@ def test_google_with_no_admin_and_no_mentor_the_lines_fail_and_are_listed():
 
 
 def test_google_the_directory_still_needs_the_delegated_admin():
+    # Mentor provisioning with an All Members group to fill uses Google.
     s = google_settings(google_delegated_admin="", mentor_provision_users=True,
-                        gmail_sync=True)
+                        google_members_group="members@cbm.org", gmail_sync=True)
     result = run(google.run(s, google_deps(member="nina@cbm.org")))
     checks = by_key(result)
     assert checks["scope:admin.directory.user:"]["outcome"] == FAILED
     assert checks["scope:gmail.readonly:nina@cbm.org"]["outcome"] == OK
+    # So does mailbox creation.
+    mail = google_settings(google_delegated_admin="", google_create_mailbox=True)
+    assert by_key(run(google.run(mail, google_deps())))["scope:admin.directory.user:"]["outcome"] == FAILED
+
+
+def test_google_provisioning_without_google_wired_in_needs_no_directory():
+    """Cleveland's production, 12-02-26 (Doug, option A): mentor login
+    provisioning on, no delegated admin, no All Members group, no mailbox
+    creation or directory check. Provisioning skips Google there, so the
+    test does not ask for the directory scopes."""
+    s = google_settings(google_delegated_admin="", mentor_provision_users=True,
+                        google_members_group="", gmail_sync=True)
+    result = run(google.run(s, google_deps(member="nina@cbm.org")))
+    checks = by_key(result)
+    assert not any(k.startswith("scope:admin.directory") for k in checks)
+    assert checks["directory"]["outcome"] == "skipped"
+    assert result["outcome"] == OK, checks
 
 
 def test_google_no_mentor_is_looked_up_when_an_admin_is_set():

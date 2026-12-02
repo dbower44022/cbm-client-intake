@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.12] — 2026-12-02
+
+**fix(integrations): the Google test asks for the directory scopes only
+when mentor provisioning reaches Google** (open item 82 (1b), Doug's
+option A, 12-02-26). The test required `admin.directory.user` and
+`admin.directory.group` with a delegated admin whenever mentor login
+provisioning was on. Without a delegated admin, provisioning creates the
+CRM login and skips Google — as Cleveland's production does — so the test
+failed there every time on scopes nothing used, and would have sent a
+nightly alert. Now mailbox creation always needs them, and mentor login
+provisioning needs them only when a delegated admin is set or an All
+Members group is named (`integrations/checks/google._provisioning_uses_google`);
+the Workspace accounts check skips likewise. Tests in
+`tests/test_integration_test.py`.
+
 ## [0.366.11] — 2026-12-02
 
 **docs(training): the training application's documentation** (phase 6, the

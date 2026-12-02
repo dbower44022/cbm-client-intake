@@ -179,6 +179,20 @@ def _on(settings: Any, key: str) -> bool:
     return bool(getattr(settings, key, False))
 
 
+def _provisioning_uses_google(settings: Any, admin: str) -> bool:
+    """Does mentor provisioning reach Google here? Mailbox creation always
+    does. Mentor login provisioning does only when Google is wired into it:
+    a delegated admin is set (so it has a directory to call) or an All
+    Members group is named. Without either it creates the CRM login and
+    skips Google, as Cleveland's production does (Doug, 12-02-26, option A:
+    the test had failed there nightly on two directory scopes nothing used)."""
+    if _on(settings, "google_create_mailbox"):
+        return True
+    if not _on(settings, "mentor_provision_users"):
+        return False
+    return bool((admin or "").strip()) or bool((getattr(settings, "google_members_group", "") or "").strip())
+
+
 def scope_needs(settings: Any, admin: str, member: str = "") -> list[Need]:
     """The (scope, subject) pairs the switched-on features need, merged.
 
@@ -211,7 +225,7 @@ def scope_needs(settings: Any, admin: str, member: str = "") -> list[Need]:
         wanted.append((S_DRIVE, None if service else person, "Drive"))
     if _on(s, "google_directory_check"):
         wanted.append((S_DIR_READ, admin, "the directory check"))
-    if _on(s, "google_create_mailbox") or _on(s, "mentor_provision_users"):
+    if _provisioning_uses_google(s, admin):
         label = "mailbox creation and mentor provisioning"
         wanted.append((S_DIR_USER, admin, label))
         wanted.append((S_DIR_GROUP, admin, label))
@@ -452,7 +466,8 @@ async def _meet(ctx: Context) -> tuple[str, str]:
 
 async def _directory(ctx: Context) -> tuple[str, str]:
     s = ctx.settings
-    provisioning = _on(s, "google_create_mailbox") or _on(s, "mentor_provision_users")
+    plan = ctx.state.get("plan")
+    provisioning = _provisioning_uses_google(s, getattr(plan, "admin", "") or "")
     if not (_on(s, "google_directory_check") or provisioning):
         raise Skip()
     _needs_key(ctx)
