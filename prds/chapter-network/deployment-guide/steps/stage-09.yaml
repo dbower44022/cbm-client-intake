@@ -486,7 +486,7 @@ steps:
         title: The applications' CRM key
         what: The API key the applications use to sign in to the CRM.
         why: Without it the applications can read and write nothing.
-        how: Copy it from the vault item CRM key for the applications (step 9.7), paste it in the box below, and click Save.
+        how: Copy it from the item CRM key for the applications (step 9.7) in the Operations vault in the chapter's Proton Pass, paste it in the box below, and click Save.
         enters: espo_api_key
         check: test:espocrm/sign_in
         if_not: The CRM refused the key. Check that the API user is active in the CRM, and copy the key again.
@@ -524,7 +524,7 @@ steps:
         title: The provisioning account's name
         what: The administrator account the applications create logins with.
         why: Only this account may create logins.
-        how: Copy the name from the vault item CRM provisioning administrator (step 9.7), and click Save.
+        how: Copy the name from the item CRM provisioning administrator (step 9.7) in the Operations vault in the chapter's Proton Pass, and click Save.
         enters: espo_provision_username
         check: setting_set:espo_provision_username
         when: espocrm-logins=Yes
@@ -532,10 +532,10 @@ steps:
         title: The provisioning account's password
         what: The password of that account.
         why: The applications sign in with it each time they create a login.
-        how: Copy it from the same vault item, paste it in the box below, and click Save.
+        how: Copy it from the same item in the Operations vault in the chapter's Proton Pass, paste it in the box below, and click Save.
         enters: espo_provision_password
         check: test:espocrm/provisioning
-        if_not: The CRM refused the name and password together. Copy both again from the vault.
+        if_not: The CRM refused the name and password together. Copy both again from the Operations vault in the chapter's Proton Pass.
         when: espocrm-logins=Yes
     goes_wrong: >-
       Creating, renaming or editing anything here by hand. Each application page

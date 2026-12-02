@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.7] — 2026-12-02
+
+**docs(setup): every setup-dialog step names the vault in full** (open item
+82 (11a); Doug's ruling, option A, 11-16-26). In the `wizard:` text of the
+deployment guide's step files, every mention of the vault now reads "the
+Operations vault in the chapter's Proton Pass": 34 mentions in
+`stage-04`, `stage-05`, `stage-09`, `stage-10` and `stage-11`, across the
+EspoCRM, Google Workspace, Zoom, Constant Contact, Fathom, Lob, Twilio,
+Anthropic and YouTube setups and the mentor mailbox trial. Two step titles
+keep the short form for length: "Copy both keys into the Operations vault"
+and "Store the key in the Operations vault"; their How lines carry the full
+name. The guide's own pages are unchanged (`render_deployment_guide.py
+--check` passes); the setup dialog shows the new wording once deployed.
+
 ## [0.366.6] — 2026-12-02
 
 **fix(courses): training help follows the links between records before

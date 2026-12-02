@@ -343,7 +343,7 @@ steps:
         title: Create the shared operations mailbox
         what: A licensed user named info@ on the chapter's email domain. It is a user, never a group.
         why: The applications send their mail as this address, and read the chapter's incoming mail from it.
-        how: At admin.google.com, open Directory, then Users, then Add new user. First name, the chapter's name. Last name, Info. Primary email, info@ followed by the chapter's email domain. Click Continue, and copy the password straight into the chapter's Operations vault before leaving the page.
+        how: At admin.google.com, open Directory, then Users, then Add new user. First name, the chapter's name. Last name, Info. Primary email, info@ followed by the chapter's email domain. Click Continue, and copy the password straight into the Operations vault in the chapter's Proton Pass before leaving the page.
         see: info@ listed under Directory, then Users, with a licence, and not under Groups.
         if_not: A group or an alias cannot be used. Delete it and create a user.
       - id: google-ops-mailbox
@@ -399,7 +399,7 @@ steps:
         title: Create the alert sending mailbox
         what: A licensed user named alerts@ on the chapter's email domain.
         why: The warning messages are sent as this address.
-        how: At admin.google.com, open Directory, then Users, then Add new user. First name, the chapter's name. Last name, Alerts. Primary email, alerts@ followed by the chapter's email domain. Copy the password straight into the chapter's Operations vault.
+        how: At admin.google.com, open Directory, then Users, then Add new user. First name, the chapter's name. Last name, Alerts. Primary email, alerts@ followed by the chapter's email domain. Copy the password straight into the Operations vault in the chapter's Proton Pass.
         see: alerts@ under Directory, then Users, with a licence, and not under Groups.
         when: google-alerts-from=A separate address
       - id: google-alerts-from-address

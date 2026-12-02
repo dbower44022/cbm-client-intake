@@ -121,8 +121,8 @@ steps:
         title: Keep the machine account's client ID
         what: The OAuth 2 Client ID number in the Service accounts list.
         why: The permission grant, a few screens on, names the machine account by this number.
-        how: Copy the number into the chapter's Operations vault, as a note named Google machine account client ID.
-        see: The note in the vault, holding the same digits as the list.
+        how: Copy the number into the Operations vault in the chapter's Proton Pass, as a note named Google machine account client ID.
+        see: The note in the Operations vault in the chapter's Proton Pass, holding the same digits as the list.
     goes_wrong: >-
       The project is created under the wrong organization, or under no
       organization at all, because the person signed in with a personal Google
@@ -214,10 +214,10 @@ steps:
         check: test:google_workspace/key
         if_not: Google refused the key. It may have been deleted or disabled in the console; create a new one.
       - id: google-key-vault
-        title: Store the key in the vault
+        title: Store the key in the Operations vault
         what: A copy of the key the chapter can reach.
         why: The key cannot be downloaded again; a lost key means making a new one.
-        how: In the chapter's Operations vault, add an item named Google machine account key and attach the file.
+        how: In the Operations vault in the chapter's Proton Pass, add an item named Google machine account key and attach the file.
         see: The item, with a second named person able to open it.
       - id: google-key-delete
         title: Delete the downloaded key
@@ -318,7 +318,7 @@ steps:
         title: Enter the permission grant
         what: The list of what the machine account may do in the chapter's domain.
         why: Each scope lets the applications do one thing, such as read or send mail, book a calendar event, file a document or create a mailbox.
-        how: The chapter's Google administrator goes to https://admin.google.com/ac/owl/domainwidedelegation and clicks Add new. In Client ID, paste the number kept in the vault. In OAuth scopes, paste one line below, the first if meeting transcripts will be switched on, the second if not. Leave Overwrite existing client ID unticked and click Authorize.
+        how: The chapter's Google administrator goes to https://admin.google.com/ac/owl/domainwidedelegation and clicks Add new. In Client ID, paste the number kept in the Operations vault in the chapter's Proton Pass. In OAuth scopes, paste one line below, the first if meeting transcripts will be switched on, the second if not. Leave Overwrite existing client ID unticked and click Authorize.
         copy:
           - https://www.googleapis.com/auth/gmail.readonly,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/drive,https://www.googleapis.com/auth/admin.directory.user.readonly,https://www.googleapis.com/auth/admin.directory.user,https://www.googleapis.com/auth/admin.directory.group,https://www.googleapis.com/auth/meetings.space.created
           - https://www.googleapis.com/auth/gmail.readonly,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/drive,https://www.googleapis.com/auth/admin.directory.user.readonly,https://www.googleapis.com/auth/admin.directory.user,https://www.googleapis.com/auth/admin.directory.group
@@ -559,7 +559,7 @@ steps:
         title: Limit the key to YouTube
         what: The key's restriction.
         why: A key that can call any Google service is a bigger loss if it leaks.
-        how: Edit the key, and under API restrictions allow only YouTube Data API v3. Copy the key into the chapter's Operations vault, in an item titled YouTube.
+        how: Edit the key, and under API restrictions allow only YouTube Data API v3. Copy the key into the Operations vault in the chapter's Proton Pass, in an item titled YouTube.
         see: The restriction saved.
       - id: youtube-key
         title: Paste the API key

@@ -1213,7 +1213,7 @@ steps:
         title: Try it with a test mentor
         what: A real mailbox made by the application.
         why: It proves the whole path, from the mentor record to a working mailbox.
-        how: In Mentor Administration, create a test mentor with a name no real mentor has and set Mentor Status to Accepted-Provisional. Copy the temporary password into the Operations vault. Sign in at mail.google.com as the new address. Then delete the test mailbox at admin.google.com, and the test mentor and its contact in the CRM.
+        how: In Mentor Administration, create a test mentor with a name no real mentor has and set Mentor Status to Accepted-Provisional. Copy the temporary password into the Operations vault in the chapter's Proton Pass. Sign in at mail.google.com as the new address. Then delete the test mailbox at admin.google.com, and the test mentor and its contact in the CRM.
         see: The mailbox opens and asks for a new password.
         when: google-create-mailboxes=Yes
       - id: google-whole-test
@@ -1341,7 +1341,7 @@ steps:
         title: Paste the webhook secret
         what: The secret Lob signs each event with.
         why: The software refuses an event it cannot prove came from Lob.
-        how: Copy the webhook's secret into the Lob item in the vault, then paste it in the box below and click Save.
+        how: Copy the webhook's secret into the Lob item in the Operations vault in the chapter's Proton Pass, then paste it in the box below and click Save.
         enters: postal_webhook_secret
         check: test:lob/webhook
       - id: lob-on
@@ -1375,7 +1375,7 @@ steps:
         title: Paste the live key
         what: Lob's live key, which begins live_.
         why: Saving it also switches Mail vendor test mode off, so postcards are printed and sent.
-        how: Paste the live key from the vault in the box below and click Save.
+        how: Paste the live key from the Operations vault in the chapter's Proton Pass in the box below and click Save.
         enters: postal_api_key
         sets: {postal_test_mode: "false"}
         check: test:lob/mode
