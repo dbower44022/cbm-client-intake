@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 12:23 · Revision 0.4 — change log at the end.
+Last Updated: 12-02-26 12:24 · Revision 0.5 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -75,6 +75,15 @@ chapter administrator can look after the server without SSH or a terminal.
   database from that dump. The CRM never goes down for a safety copy. Cost:
   one extra restore step, and each action starts later while the dump is
   written. If the dump fails, the action is refused.
+
+- **SA11 — The nightly database copy** (Doug, 12-02-26, after phase 0
+  found no dump job on the Association's server): the agent writes a
+  database dump every night at 02:00 server time and keeps the newest 7 on
+  the server, using the same code as SA10's safety copy. The page warns
+  when the newest is older than 2 days. Sending the copy off the server is
+  a later addition (§ 7, after phase 4). Cost: until then, a chapter
+  without DigitalOcean backups switched on has no protection against
+  losing the whole server; the page shows whether backups are on.
 
 Decided by the session, open to push-back:
 
@@ -262,7 +271,8 @@ chapters receive readings and actions together (SA4).
   offers, the Python version on each server. Result written into § 9 of
   this plan. **Stop 0.**
 - **Phase 1 — the agent and its readings.** `server_agent/`, enrollment,
-  the report endpoint, migration 0056, the silence alarm, the roll-up job.
+  the report endpoint, migration 0056, the silence alarm, the roll-up job,
+  and the nightly database copy (SA11).
   Installed on the Association's server. **Stop 1: Doug sees the
   Association's server reporting, then stops the agent and receives the
   silence alarm.**
@@ -278,13 +288,15 @@ chapters receive readings and actions together (SA4).
   `SYSTEM-ADMIN-TROUBLESHOOTING.md`, a step in the chapter deployment
   guide, and the install on crm-test, Cleveland production and Boston.
   **Stop 4: Doug approves switching it on for each.**
+- **Later addition — the copy off the server** (SA11). The nightly copy is
+  also sent to storage outside the server. Where to, is decided then.
 
 ## 8. Prerequisites
 
 - A DigitalOcean token per hosting account, made by someone who holds that
   account (Boston's owner for Boston).
-- A database dump job on every server. If phase 0 finds a server without
-  one, adding it is a separate decision for Doug.
+- A database dump job on every server — provided by the agent itself
+  (SA11), so this is no longer a prerequisite.
 - Outbound HTTPS from each server to the application's address — expected
   to be open; phase 0 checks.
 
@@ -354,6 +366,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-02-26 12:24 | Claude (Claude Code) | SA11: nightly database copy kept on the server, built in phase 1; sending it off the server is a later addition (Doug). |
 | 0.4 | 12-02-26 12:23 | Claude (Claude Code) | SA10: database dump, then a running snapshot, before every data-changing action (Doug). |
 | 0.3 | 12-02-26 12:21 | Claude (Claude Code) | § 9 phase 0 findings: the Association's server, crm-test unreachable over SSH, DigitalOcean's snapshot and token documentation. |
 | 0.2 | 12-02-26 12:18 | Claude (Claude Code) | Approved as written by Doug; status updated. |
