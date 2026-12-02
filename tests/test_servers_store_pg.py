@@ -11,11 +11,12 @@ import pytest
 
 from core.store import make_async_engine
 from servers import service
-from servers.store import ServerStore, server, server_action, server_reading, server_reading_hourly
+from servers.store import (ServerStore, server, server_action, server_cloud, server_reading,
+                           server_reading_hourly)
 
 _URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not _URL, reason="set TEST_DATABASE_URL to run")
-_TABLES = (server, server_reading, server_reading_hourly, server_action)
+_TABLES = (server, server_reading, server_reading_hourly, server_action, server_cloud)
 T0 = datetime(2026, 12, 2, 17, 0, tzinfo=timezone.utc)
 
 
@@ -56,3 +57,16 @@ async def test_enroll_report_silence_roll_up_and_remove():
     assert await store.remove(s["id"]) is True
     assert await store.find_by_token(service.digest(token)) is None
     assert await store.list_servers() == []
+
+
+async def test_cloud_reads_replace_by_key_and_alert_state_is_kept():
+    store = await _fresh()
+    s, _ = await service.add_server(store, "BMA CRM", "Ada", now=T0)
+    await store.put_cloud("account", {"month_to_date_usage": "1.00"}, now=T0)
+    await store.put_cloud("account", {"month_to_date_usage": "2.00"}, now=T0 + timedelta(minutes=5))
+    cloud = await store.cloud()
+    assert cloud["account"]["month_to_date_usage"] == "2.00"
+    await store.set_alert_state(s["id"], {"disk:/": {"since": "x", "sent": True}})
+    await store.set_droplet(s["id"], "42")
+    row = await store.get_server(s["id"])
+    assert row["alert_state"]["disk:/"]["sent"] is True and row["droplet_id"] == "42"

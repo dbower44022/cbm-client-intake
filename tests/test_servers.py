@@ -16,7 +16,7 @@ from core.app import create_app
 from core.config import Settings, get_settings
 from core.settings_registry import BY_KEY
 from forms import info_request
-from servers import service, store as store_mod
+from servers import cloud, service, store as store_mod
 from tests.servers_fakes import MemoryServerStore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -383,3 +383,184 @@ def test_a_failed_copy_is_reported_and_leaves_nothing_behind(monkeypatch, tmp_pa
     assert agent.write_dump(state)["ok"] is False
     assert "Access denied" in state["dump_error"] and list(tmp_path.iterdir()) == []
     assert inspect.isfunction(agent.main)
+
+
+# --- phase 2: alerts on readings -----------------------------------------------------------
+
+
+def test_an_alert_is_sent_once_after_its_delay_and_once_when_resolved():
+    store = MemoryServerStore()
+    s = _connected(store, containers=[{"name": "espocrm-daemon", "state": "exited"}],
+                   disks=[{"mount": "/", "percent": 90.0}])
+    sent = []
+
+    async def alert(text):
+        sent.append(text)
+
+    lim = service.Limits()
+    at = lambda m: T0 + timedelta(minutes=m)  # noqa: E731
+    store.servers[s["id"]]["last_report_at"] = at(1)
+    assert run(service.alert_check(store, lim, "1.0.0", alert, now=at(1))) == 1  # the disk, at once
+    assert "Disk / is 90% full." in sent[0]
+    store.servers[s["id"]]["last_report_at"] = at(2)
+    assert run(service.alert_check(store, lim, "1.0.0", alert, now=at(2))) == 0  # container: < 2 min
+    store.servers[s["id"]]["last_report_at"] = at(3)
+    assert run(service.alert_check(store, lim, "1.0.0", alert, now=at(3).replace(second=30))) == 1
+    assert "Container espocrm-daemon is exited." in sent[1]
+    store.servers[s["id"]]["last_report_at"] = at(4)
+    assert run(service.alert_check(store, lim, "1.0.0", alert, now=at(4))) == 0  # never twice
+    store.servers[s["id"]]["last_reading"]["containers"] = [{"name": "espocrm-daemon", "state": "running"}]
+    assert run(service.alert_check(store, lim, "1.0.0", alert, now=at(4))) == 1
+    assert "resolved. It was: Container espocrm-daemon is exited." in sent[2]
+
+
+def test_security_updates_alert_only_after_the_days_set():
+    store = MemoryServerStore()
+    s = _connected(store, updates={"waiting": 3, "security": 2, "reboot_required": True})
+    sent = []
+
+    async def alert(text):
+        sent.append(text)
+
+    lim = service.Limits(update_days=7)
+    for day in (0, 6, 7):
+        when = T0 + timedelta(days=day)
+        store.servers[s["id"]]["last_report_at"] = when
+        store.servers[s["id"]]["last_reading"]["dump"]["newest_at"] = when.isoformat()
+        store.servers[s["id"]]["last_reading"]["jobs"]["last_run_at"] = when.isoformat()
+        run(service.alert_check(store, lim, "1.0.0", alert, now=when))
+    assert sent == ["Server Administration: BMA CRM: 2 security updates are waiting."]
+
+
+def test_the_thresholds_come_from_the_settings():
+    s = Settings(server_disk_alert_percent=70, server_cert_alert_days=30)
+    lim = service.Limits(s)
+    server = _connected(MemoryServerStore(), disks=[{"mount": "/", "percent": 75.0}])
+    reasons = service.judge(server, lim, "1.0.0", now=T0 + timedelta(minutes=1))["reasons"]
+    assert "Disk / is 75% full." in reasons and any("expires in" in r for r in reasons) is False
+    assert "The certificate expires in 68 days." not in reasons
+    lim = service.Limits(s, cert_days=90)
+    assert "The certificate expires in 68 days." in service.judge(
+        server, lim, "1.0.0", now=T0 + timedelta(minutes=1))["reasons"]
+
+
+def test_backups_switched_off_on_the_droplet_is_named():
+    server = _connected(MemoryServerStore())
+    cloud = {"droplet": {"backups_on": False}, "backups": []}
+    j = service.judge(server, service.Limits(), "1.0.0", now=T0 + timedelta(minutes=1), cloud=cloud)
+    assert j["level"] == "amber" and "server backups are switched off" in j["reasons"][0]
+
+
+# --- phase 2: DigitalOcean ------------------------------------------------------------------
+
+
+class FakeDO:
+    def __init__(self, forbid=()):
+        self.forbid = set(forbid)
+
+    def _check(self, what):
+        from core.digitalocean import DOForbidden
+
+        if what in self.forbid:
+            raise DOForbidden(f"DigitalOcean refused /{what} (403): the token lacks the permission.")
+
+    async def droplets(self):
+        self._check("droplets")
+        return [{"id": 11, "name": "other", "networks": {"v4": [{"type": "public", "ip_address": "1.2.3.4"}]}},
+                {"id": 42, "name": "crm", "size_slug": "s-2vcpu-4gb", "region": {"slug": "nyc3"},
+                 "features": ["backups", "monitoring"],
+                 "networks": {"v4": [{"type": "private", "ip_address": "10.0.0.5"},
+                                     {"type": "public", "ip_address": "104.131.180.52"}]}}]
+
+    async def droplet(self, droplet_id):
+        return next(d for d in await self.droplets() if str(d["id"]) == str(droplet_id))
+
+    async def backups(self, droplet_id):
+        self._check("backups")
+        return [{"id": 1, "name": "b1", "created_at": "2026-12-01T05:00:00Z", "size_gigabytes": 8},
+                {"id": 2, "name": "b2", "created_at": "2026-11-24T05:00:00Z", "size_gigabytes": 8}]
+
+    async def snapshots(self, droplet_id):
+        return []
+
+    async def firewalls(self):
+        return [{"name": "crm-fw", "droplet_ids": [42], "inbound_rules": [
+            {"protocol": "tcp", "ports": "443", "sources": {"addresses": ["0.0.0.0/0"]}}]}]
+
+    async def balance(self):
+        self._check("balance")
+        return {"month_to_date_usage": "31.20", "account_balance": "0.00"}
+
+    async def apps(self):
+        return [{"id": "app-1", "live_url": "https://bma-intake-x.ondigitalocean.app",
+                 "spec": {"name": "bma-intake", "domains": [{"domain": "apps.example.org"}]},
+                 "active_deployment": {"id": "d1", "phase": "ACTIVE", "cause": "commit pushed",
+                                       "updated_at": "2026-12-02T18:00:00Z",
+                                       "services": [{"source_commit_hash": "e20b5ffd1234567890"}]}}]
+
+
+def test_the_poll_links_by_address_and_reads_the_droplet_account_and_hosting():
+    store = MemoryServerStore()
+    s = _connected(store, addresses=["104.131.180.52"])
+    settings = Settings(do_api_token="x", app_base_url="https://apps.example.org")
+    counts = run(cloud.poll(store, settings, client=FakeDO(forbid={"balance"}), now=T0))
+    assert counts == {"servers": 1, "linked": 1}
+    assert store.servers[s["id"]]["droplet_id"] == "42"
+    d = store.cloud_rows["droplet:42"]
+    assert d["droplet"]["backups_on"] and d["droplet"]["size"] == "s-2vcpu-4gb"
+    assert d["backups"][0]["name"] == "b1" and d["firewalls"][0]["rules"] == ["TCP 443 from 0.0.0.0/0"]
+    assert "lacks the permission" in store.cloud_rows["account"]["error"]
+    hosting = store.cloud_rows["hosting"]
+    assert hosting["name"] == "bma-intake" and hosting["active"]["commit"] == "e20b5ffd1234"
+
+
+def test_no_token_reads_nothing_and_a_missing_scope_is_named():
+    store = MemoryServerStore()
+    _connected(store, addresses=["104.131.180.52"])
+    assert run(cloud.poll(store, Settings(do_api_token=""))) == {"servers": 0, "skipped": 1}
+    settings = Settings(do_api_token="x", app_base_url="https://elsewhere.org")
+    run(cloud.poll(store, settings, client=FakeDO(forbid={"backups"}), now=T0))
+    d = store.cloud_rows["droplet:42"]
+    assert "backups" not in d and "lacks the permission" in d["errors"]["backups"]
+    assert "No App Platform app" in store.cloud_rows["hosting"]["error"]
+
+
+def test_linking_a_droplet_needs_an_administrator(monkeypatch):
+    store = MemoryServerStore()
+    s = _connected(store)
+    with TestClient(_app(monkeypatch, _MEMBER, store, SERVER_ADMIN="true")) as c:
+        r = c.put(f"/servers/api/servers/{s['id']}/droplet", json={"dropletId": "42"})
+        assert r.status_code == 403 and "Only a CRM administrator" in r.json()["detail"]
+        assert c.get("/servers/api/droplets").status_code == 409  # no token: said in words
+    get_settings.cache_clear()
+    with TestClient(_app(monkeypatch, _ADMIN, store, SERVER_ADMIN="true")) as c:
+        assert c.put(f"/servers/api/servers/{s['id']}/droplet", json={"dropletId": "4x"}).status_code == 400
+        assert c.put(f"/servers/api/servers/{s['id']}/droplet", json={"dropletId": "42"}).status_code == 200
+        body = c.get("/servers/api/servers").json()
+    assert store.servers[s["id"]]["droplet_id"] == "42" and body["tokenSet"] is False
+
+
+def test_the_trends_average_readings_into_buckets(monkeypatch):
+    store = MemoryServerStore()
+    s = _connected(store)
+    for minute, cpu in ((1, 10.0), (2, 30.0), (20, 50.0)):
+        run(store.record_report(s["id"], _reading(cpu_percent=cpu), "1.0.0",
+                                now=T0 + timedelta(minutes=minute)))
+    t = run(service.trend(store, s["id"], "24h", now=T0 + timedelta(minutes=30)))
+    cpu = t["series"]["cpu"]["points"]
+    assert [p["value"] for p in cpu] == [15.0, 50.0] and cpu[0]["label"] == "17:00"
+    run(service.roll_up(store, now=T0 + timedelta(hours=2)))
+    t30 = run(service.trend(store, s["id"], "30d", now=T0 + timedelta(hours=2)))
+    assert t30["series"]["cpu"]["points"][0]["value"] == 23.8  # (5 + 10 + 30 + 50) / 4
+    with TestClient(_app(monkeypatch, _MEMBER, store, SERVER_ADMIN="true")) as c:
+        assert c.get(f"/servers/api/servers/{s['id']}/trend?range=7d").status_code == 400
+
+
+def test_the_agent_reads_ports_and_addresses(monkeypatch):
+    ss = ('LISTEN 0 4096 0.0.0.0:8080 0.0.0.0:* users:(("docker-proxy",pid=1,fd=8))\n'
+          'LISTEN 0 4096 127.0.0.53%lo:53 0.0.0.0:* users:(("systemd-resolve",pid=2,fd=1))\n'
+          'LISTEN 0 4096 [::]:22 [::]:* users:(("sshd",pid=3,fd=4))\n')
+    ipj = '[{"addr_info":[{"local":"104.131.180.52"},{"local":"10.17.0.5"}]}]'
+    monkeypatch.setattr(agent, "run", lambda args, **kw: (0, ss if args[0] == "ss" else ipj))
+    assert agent.ports() == [{"port": 22, "program": "sshd"}, {"port": 8080, "program": "docker-proxy"}]
+    assert agent.addresses() == ["104.131.180.52"]

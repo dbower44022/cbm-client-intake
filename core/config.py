@@ -468,6 +468,15 @@ class Settings(BaseSettings):
     server_admin: bool = False
     # Minutes without a report before a server's silence alarm (SA2).
     server_silence_minutes: int = 5
+    # The DigitalOcean API tokens (SA9): the server's hosting account, and the
+    # application's only when it is a different account. Read-only scopes.
+    do_api_token: str = ""
+    do_app_api_token: str = ""
+    # The alert thresholds on readings (plan § 5.4).
+    server_disk_alert_percent: int = 85
+    server_cert_alert_days: int = 14
+    server_backup_alert_days: int = 2
+    server_update_alert_days: int = 7
     # INTEGRATIONS_TAB — the Integrations tab of System Settings
     # (prds/integrations-tab-plan.md). Off: the page is exactly as before.
     # Read per request.

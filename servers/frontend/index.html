@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/charts.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -42,8 +43,18 @@
         <button type="button" class="cbm-button cbm-button--secondary sv__sm" id="copyBtn">Copy the command</button>
       </div>
       <p class="sv__notice" id="notice" role="status" hidden></p>
-      <div class="sv__grid" id="servers"></div>
-      <p class="sv__empty" id="empty" hidden>No server is listed yet. Add one above.</p>
+      <section class="sv__hosting" id="hosting" aria-label="The application's hosting"></section>
+      <nav class="sv__tabs" role="tablist">
+        <button type="button" class="sv__tab is-active" data-tab="health" role="tab">Health</button>
+        <button type="button" class="sv__tab" data-tab="logs" role="tab">Logs and security</button>
+      </nav>
+      <div id="tab-health">
+        <div class="sv__grid" id="servers"></div>
+        <p class="sv__empty" id="empty" hidden>No server is listed yet. Add one above.</p>
+      </div>
+      <div id="tab-logs" hidden>
+        <div class="sv__grid" id="security"></div>
+      </div>
     </section>
 
     <footer class="cbm-footer">
@@ -55,6 +66,7 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/charts.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

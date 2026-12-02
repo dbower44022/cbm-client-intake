@@ -162,6 +162,7 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "server_reading",
         "server_reading_hourly",
         "server_action",
+        "server_cloud",
     }
 )
 

@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 13:57 · Revision 0.7 — change log at the end.
+Last Updated: 12-02-26 14:05 · Revision 0.8 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -8,7 +8,7 @@ approved SA6 to SA9 and the rest of the plan with them. Phase 0 done
 12-02-26 (§ 9); phase 1 built as v0.367.0, dark behind `SERVER_ADMIN`;
 **stop 1 passed 12-02-26** on the Association's server (Doug: "all steps
 passed"; agent active, two database copies on disk, read 13:57). Phase 2
-is next.**
+built as v0.368.0, waiting for stop 2.**
 
 ## 1. Purpose
 
@@ -286,7 +286,12 @@ chapters receive readings and actions together (SA4).
   Association's server reporting, then stops the agent and receives the
   silence alarm.**
 - **Phase 2 — the page and the alerts.** The three tabs, the DigitalOcean
-  API polling, the alerts of § 5.4. **Stop 2: Doug reviews the page on the
+  API polling, the alerts of § 5.4. Built as v0.368.0 with two of the three
+  tabs, Health and Logs and security: the Actions tab arrives with the
+  action menu in phase 3, so no tab stands empty. Bandwidth is not read —
+  it needs DigitalOcean's monitoring API and adds nothing the agent's
+  figures miss. A server links itself to its droplet by the public address
+  its agent reports (agent 1.1.0); the hand picker stays for the rest. **Stop 2: Doug reviews the page on the
   Association as a non-administrator member of the System Management Team
   and as an administrator.**
 - **Phase 3 — the actions.** The action menu, snapshot-first, the
@@ -375,6 +380,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-02-26 14:05 | Claude (Claude Code) | Phase 2 built (v0.368.0): two tabs now, Actions with phase 3; no bandwidth; automatic droplet linking. |
 | 0.7 | 12-02-26 13:57 | Claude (Claude Code) | Stop 1 passed (Doug); the first-copy-at-start behaviour recorded. |
 | 0.6 | 12-02-26 12:44 | Claude (Claude Code) | Phase 1 built (v0.367.0); the report address corrected to `/servers/api/agent/report`; the droplet picker moves to phase 2. |
 | 0.5 | 12-02-26 12:24 | Claude (Claude Code) | SA11: nightly database copy kept on the server, built in phase 1; sending it off the server is a later addition (Doug). |

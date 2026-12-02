@@ -341,6 +341,7 @@ async def main() -> None:
     # each minute (SA2) and the hourly roll-up of readings (SA6).
     next_server_silence = datetime.now(timezone.utc)
     next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
+    next_server_cloud = datetime.now(timezone.utc) + timedelta(seconds=60)
     # The survey engine's retry pass, one cadence per survey purpose.
     next_survey_retry: dict[str, datetime] = {}
     survey_store = None
@@ -1029,6 +1030,19 @@ async def main() -> None:
 
                     await _servers.silence_check(_sstore, settings.server_silence_minutes,
                                                  _server_alert)
+                    if now >= next_server_cloud:
+                        from servers import cloud as _server_cloud
+
+                        try:
+                            counts = await _server_cloud.poll(_sstore, settings)
+                            log.info("server administration: DigitalOcean read %s", counts)
+                        except Exception as exc:  # noqa: BLE001
+                            log.warning("server administration: DigitalOcean read failed: %s", exc)
+                        next_server_cloud = datetime.now(timezone.utc) + timedelta(
+                            seconds=_server_cloud.POLL_SECONDS)
+                    await _servers.alert_check(_sstore, _servers.Limits(settings),
+                                               _servers.agent_version(), _server_alert,
+                                               cloud=await _sstore.cloud())
                     if now >= next_server_rollup:
                         hours = await _servers.roll_up(_sstore)
                         log.info("server administration: %s hourly rows written", hours)

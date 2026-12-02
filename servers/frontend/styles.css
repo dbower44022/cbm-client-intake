@@ -37,3 +37,23 @@
 .sv__errors pre { max-height: 14rem; overflow: auto; background: #F8FAFC; border: 1px solid #E3E8EF; border-radius: 6px; padding: .5rem; white-space: pre-wrap; word-break: break-all; }
 .sv__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
 @media (max-width: 640px) { .sv { padding: 1rem; } .sv__f input { min-width: 0; width: 100%; } .sv__grid { grid-template-columns: 1fr; } }
+/* Phase 2: tabs, the hosting strip, trends, DigitalOcean details, security. */
+.sv__tabs { display: flex; gap: .2rem; border-bottom: 1px solid var(--cbm-border, #d7dce2); margin-top: 1rem; }
+.sv__tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: .5rem .9rem; font: inherit; color: var(--cbm-slate-700, #4B5563); cursor: pointer; }
+.sv__tab.is-active { color: var(--cbm-navy, #00205B); font-weight: 600; border-bottom-color: var(--cbm-navy, #00205B); }
+.sv__hosting { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: .8rem 0 0; padding: .6rem 1rem; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; background: #F8FAFC; font-size: .9rem; }
+.sv__hosting:empty { display: none; }
+.sv__hosting strong { color: var(--cbm-navy, #00205B); }
+.sv__warn { color: #8F1F15; }
+.sv__trend { margin-top: .6rem; }
+.sv__trend-bar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .85rem; }
+.sv__trend-bar button { font: inherit; font-size: .82rem; padding: .2rem .6rem; border: 1px solid #C9D3DE; background: #fff; border-radius: 999px; cursor: pointer; }
+.sv__trend-bar button.is-on { background: var(--cbm-navy, #00205B); color: #fff; border-color: var(--cbm-navy, #00205B); }
+.sv__charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .6rem; margin-top: .4rem; }
+.sv__chart h3 { margin: 0; font-size: .85rem; font-weight: 600; color: var(--cbm-slate-700, #4B5563); }
+.sv__cloud { margin-top: .6rem; padding-top: .5rem; border-top: 1px dashed #E3E8EF; font-size: .9rem; }
+.sv__cloud h3, .sv__sec h3 { margin: .3rem 0; font-size: .95rem; }
+.sv__list { margin: .2rem 0 .5rem; padding-left: 1.2rem; }
+.sv__link { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .4rem; }
+.sv__link select { font: inherit; font-size: .88rem; padding: .25rem .4rem; border: 1px solid #C9D3DE; border-radius: 4px; max-width: 100%; }
+.sv__sec pre { max-height: 18rem; overflow: auto; background: #F8FAFC; border: 1px solid #E3E8EF; border-radius: 6px; padding: .5rem; white-space: pre-wrap; word-break: break-all; font-size: .85rem; }

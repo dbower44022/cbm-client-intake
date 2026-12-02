@@ -21,6 +21,13 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
 - **The database password never leaves its container**: the agent's
   queries and dumps run `sh -c` inside `espocrm-db`, reading
   `MARIADB_ROOT_PASSWORD` there.
+- **One list of conditions** (`service.conditions`) feeds both the page's
+  reasons and the email alerts (`service.alert_check`). Add a new check
+  there, once, with its `alert` flag and `after` delay.
+- **DigitalOcean is read by the worker only** (`servers/cloud.poll`, every
+  5 minutes) into `server_cloud`; the page never calls DigitalOcean except
+  the administrator's droplet picker. Each part keeps its own error, so a
+  token missing one scope still shows the rest.
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.

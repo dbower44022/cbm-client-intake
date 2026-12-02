@@ -198,6 +198,8 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "setup_peer_token",
     "mailing_client_secret",
     "postal_api_key",
+    "do_api_token",
+    "do_app_api_token",
     "postal_webhook_secret",
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
@@ -653,6 +655,31 @@ SETTINGS: tuple[SettingSpec, ...] = (
        kind="int", component="worker", unit="minutes",
        help="How long a server may go without a report before the alert says it may be "
             "down. The agent reports once a minute."),
+    _s("do_api_token", GROUP_FEATURES, "Server Administration — DigitalOcean token",
+       component="both",
+       help="A read-only DigitalOcean API token for the account that holds the CRM server, "
+            "with the scopes droplet:read, image:read, snapshot:read, firewall:read, "
+            "billing:read and app:read. Server Administration reads the server's backups, "
+            "snapshots, firewall and this month's spend with it. Empty, those are not shown."),
+    _s("do_app_api_token", GROUP_FEATURES, "Server Administration — application's DigitalOcean token",
+       component="both",
+       help="Only when this application is hosted in a different DigitalOcean account from "
+            "the CRM server: a read-only token for that account, with the scope app:read. "
+            "Empty, the token above is used."),
+    _s("server_disk_alert_percent", GROUP_FEATURES, "Server Administration — disk alert",
+       kind="int", component="both", unit="%",
+       help="An alert is sent when any disk on a server is fuller than this."),
+    _s("server_cert_alert_days", GROUP_FEATURES, "Server Administration — certificate alert",
+       kind="int", component="both", unit="days",
+       help="An alert is sent when a server's certificate has fewer days than this left."),
+    _s("server_backup_alert_days", GROUP_FEATURES, "Server Administration — backup alert",
+       kind="int", component="both", unit="days",
+       help="An alert is sent when a server's newest database copy, or its newest "
+            "DigitalOcean backup, is older than this."),
+    _s("server_update_alert_days", GROUP_FEATURES, "Server Administration — updates alert",
+       kind="int", component="both", unit="days",
+       help="An alert is sent when security updates have been waiting on a server for "
+            "longer than this."),
     _s("integrity_crm_use_report", GROUP_FEATURES, "Report work in the CRM's own screens",
        kind="bool",
        help="Once a day the web component reads the CRM's Action History and sign-in log "

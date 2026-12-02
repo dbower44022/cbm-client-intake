@@ -35,7 +35,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-AGENT_VERSION = "1.0.0"
+AGENT_VERSION = "1.1.0"
 
 CONFIG_PATH = os.environ.get("CBM_AGENT_CONFIG", "/etc/cbm-agent/agent.json")
 STATE_PATH = os.environ.get("CBM_AGENT_STATE", "/var/lib/cbm-agent/state.json")
@@ -51,7 +51,7 @@ TIMEOUT = 20
 # How often each slower part of a reading is refreshed, in seconds. Between
 # refreshes the last value is sent again, so every report is complete.
 SLOW = {"updates": 3600, "certificate": 3600, "jobs": 300, "ssh": 600, "errors": 300,
-        "dump": 600, "upload": 600}
+        "dump": 600, "upload": 600, "ports": 600, "admins": 3600, "addresses": 3600}
 
 _stop = False
 
@@ -311,6 +311,57 @@ def error_lines(data_dir: str | None) -> list[str]:
     return [x[:400] for x in lines[-50:]]
 
 
+def addresses() -> list[str]:
+    """The server's public IPv4 addresses, so the application can find its
+    droplet (phase 2)."""
+    code, out = run(["ip", "-j", "-4", "addr", "show", "scope", "global"])
+    if code != 0:
+        return []
+    found = []
+    try:
+        for iface in json.loads(out or "[]"):
+            for a in iface.get("addr_info", []):
+                ip = a.get("local", "")
+                if ip and not ip.startswith(("10.", "172.", "192.168.")):
+                    found.append(ip)
+    except ValueError:
+        return []
+    return sorted(set(found))
+
+
+def ports() -> list[dict]:
+    """Every TCP port listening on an outside-facing address, with the
+    program behind it. Docker's published ports bypass the firewall, so this
+    is what the internet can actually reach (phase 0, open item 94)."""
+    code, out = run(["ss", "-tlnpH"])
+    if code != 0:
+        return []
+    rows = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        local = parts[3]
+        host, _, port = local.rpartition(":")
+        host = host.strip("[]")
+        if host.startswith("127.") or host in ("::1",) or host.endswith("%lo"):
+            continue
+        m = re.search(r'\(\("([^"]+)"', line)
+        key = (port, m.group(1) if m else "")
+        rows[key] = {"port": int(port) if port.isdigit() else port, "program": key[1]}
+    return sorted(rows.values(), key=lambda r: (not isinstance(r["port"], int), r["port"] if isinstance(r["port"], int) else 0, str(r["port"])))
+
+
+def crm_admins() -> dict:
+    """The CRM's active administrator logins, by user name."""
+    code, out = db_sql("SELECT user_name FROM user WHERE deleted=0 AND is_active=1 "
+                       "AND type IN ('admin','super-admin') ORDER BY user_name;")
+    if code != 0:
+        return {"ok": False, "error": out.strip()[-300:]}
+    names = [x.strip() for x in out.splitlines() if x.strip() and not x.startswith("mariadb:")]
+    return {"ok": True, "names": names}
+
+
 # --- the nightly database copy (SA11) ------------------------------------------------
 
 
@@ -414,6 +465,9 @@ class Collector:
             "ssh_failures_1h": self._slow("ssh", ssh_failures),
             "upload": self._slow("upload", lambda: upload(self.data_dir)),
             "dump": dump_status(state),
+            "addresses": self._slow("addresses", addresses),
+            "ports": self._slow("ports", ports),
+            "crm_admins": self._slow("admins", crm_admins),
             "agent": {"version": AGENT_VERSION, "started_at": self.started_at},
         }
         self.prev_cpu = now_cpu

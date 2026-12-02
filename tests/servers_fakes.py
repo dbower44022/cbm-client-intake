@@ -17,6 +17,7 @@ class MemoryServerStore:
         self.servers: dict[str, dict[str, Any]] = {}
         self.reading_rows: list[dict[str, Any]] = []
         self.hour_rows: list[dict[str, Any]] = []
+        self.cloud_rows: dict[str, dict[str, Any]] = {}
 
     async def create_server(self, name, code_hash, expires_at, created_by="", now=None):
         sid = str(uuid.uuid4())
@@ -25,7 +26,8 @@ class MemoryServerStore:
             "created_by": created_by, "enroll_code_hash": code_hash,
             "enroll_expires_at": expires_at, "token_hash": None, "enrolled_at": None,
             "removed_at": None, "last_report_at": None, "agent_version": "",
-            "last_reading": {}, "last_errors": [], "silence_alerted_at": None}
+            "last_reading": {}, "last_errors": [], "silence_alerted_at": None,
+            "alert_state": {}}
         return copy.deepcopy(self.servers[sid])
 
     async def get_server(self, server_id):
@@ -73,6 +75,18 @@ class MemoryServerStore:
 
     async def set_silence(self, server_id, alerted_at):
         self.servers[server_id]["silence_alerted_at"] = alerted_at
+
+    async def set_alert_state(self, server_id, state):
+        self.servers[server_id]["alert_state"] = copy.deepcopy(state)
+
+    async def set_droplet(self, server_id, droplet_id):
+        self.servers[server_id]["droplet_id"] = droplet_id
+
+    async def put_cloud(self, key, value, now=None):
+        self.cloud_rows[key] = {**copy.deepcopy(value), "read_at": now or _now()}
+
+    async def cloud(self):
+        return copy.deepcopy(self.cloud_rows)
 
     async def readings(self, server_id, since, until=None):
         return [copy.deepcopy(r) for r in self.reading_rows

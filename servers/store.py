@@ -9,7 +9,10 @@
 - ``server_reading_hourly``: hourly averages and maxima. Kept one year (SA6).
 - ``server_action``: one row per action (phase 3). Never deleted.
 
-Real servers, never training data, so the sandbox reset keeps all four
+- ``server_cloud``: what the worker last read from the DigitalOcean API, one
+  row per key (phase 2).
+
+Real servers, never training data, so the sandbox reset keeps all five
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
 shared pool. In tests the in-memory twin is ``tests/servers_fakes.MemoryServerStore``.
 """
@@ -23,6 +26,7 @@ from typing import Any, Optional
 
 from sqlalchemy import (Column, DateTime, Index, String, Table, Text, and_, delete, func,
                         select, update)
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from core.config import Settings
 from core.store import metadata, shared_engine
@@ -45,6 +49,7 @@ server = Table(
     Column("last_reading", Text, nullable=False, server_default="{}"),
     Column("last_errors", Text, nullable=False, server_default="[]"),
     Column("silence_alerted_at", DateTime(timezone=True)),
+    Column("alert_state", Text, nullable=False, server_default="{}"),
     Index("ix_server_token", "token_hash"),
     Index("ix_server_code", "enroll_code_hash"),
 )
@@ -67,6 +72,14 @@ server_reading_hourly = Table(
     Column("hour", DateTime(timezone=True), nullable=False),
     Column("figures", Text, nullable=False),
     Index("ix_server_hourly_server", "server_id", "hour", unique=True),
+)
+
+server_cloud = Table(
+    "server_cloud",
+    metadata,
+    Column("key", String(64), primary_key=True),
+    Column("value", Text, nullable=False),
+    Column("read_at", DateTime(timezone=True), nullable=False),
 )
 
 server_action = Table(
@@ -95,7 +108,7 @@ def _now() -> datetime:
 
 def _server(r: Any) -> dict[str, Any]:
     d = dict(r)
-    for key, empty in (("last_reading", {}), ("last_errors", [])):
+    for key, empty in (("last_reading", {}), ("last_errors", []), ("alert_state", {})):
         try:
             d[key] = json.loads(d.get(key) or json.dumps(empty))
         except ValueError:
@@ -177,6 +190,37 @@ class ServerStore:
         async with self._engine.begin() as conn:
             await conn.execute(update(server).where(server.c.id == server_id).values(
                 silence_alerted_at=alerted_at))
+
+    async def set_alert_state(self, server_id: str, state: dict[str, Any]) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(update(server).where(server.c.id == server_id).values(
+                alert_state=json.dumps(state)))
+
+    async def set_droplet(self, server_id: str, droplet_id: str) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(update(server).where(server.c.id == server_id).values(
+                droplet_id=droplet_id))
+
+    async def put_cloud(self, key: str, value: dict[str, Any], now: Optional[datetime] = None) -> None:
+        row = {"key": key, "value": json.dumps(value, default=str), "read_at": now or _now()}
+        stmt = pg_insert(server_cloud).values(**row)
+        stmt = stmt.on_conflict_do_update(index_elements=["key"],
+                                          set_={"value": row["value"], "read_at": row["read_at"]})
+        async with self._engine.begin() as conn:
+            await conn.execute(stmt)
+
+    async def cloud(self) -> dict[str, dict[str, Any]]:
+        """Every stored DigitalOcean read, by key, each with its read time."""
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(server_cloud))).mappings().all()
+        out = {}
+        for r in rows:
+            try:
+                value = json.loads(r["value"])
+            except ValueError:
+                value = {}
+            out[r["key"]] = {**value, "read_at": r["read_at"]} if isinstance(value, dict) else value
+        return out
 
     async def readings(self, server_id: str, since: datetime,
                        until: Optional[datetime] = None) -> list[dict[str, Any]]:

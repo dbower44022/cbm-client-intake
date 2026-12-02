@@ -5,6 +5,44 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.368.0] — 2026-12-02
+
+**feat(servers): Server Administration phase 2 — the full page, trends,
+DigitalOcean and the alerts on readings** (`prds/server-admin-plan.md` § 7,
+phase 2). Dark behind `SERVER_ADMIN`.
+- **The page** has two tabs. **Health**: each server's card with its state
+  in words, its figures, trend lines for the last 24 hours or 30 days
+  (processor, memory, fullest disk; the shared `charts.js`), and what
+  DigitalOcean says about its droplet — size, whether server backups are
+  on, the newest backup, snapshots. **Logs and security**: failed SSH
+  sign-ins, the ports open to the internet (with the reminder that Docker's
+  ports bypass the firewall), the DigitalOcean firewall's rules, the CRM's
+  administrator accounts and the recent error lines. Above the tabs, this
+  application's own hosting (deployment state and commit) and the
+  account's spend this month (SA7). The Actions tab comes with the action
+  menu in phase 3.
+- **DigitalOcean** (`core/digitalocean.py`, `servers/cloud.py`): the worker
+  reads it every 5 minutes with the read-only `DO_API_TOKEN` (and
+  `DO_APP_API_TOKEN` only when the application's account differs, SA9) and
+  stores each read in `server_cloud`, so no page view waits on it. A server
+  links itself to the one droplet carrying the public address its agent
+  reports; an administrator can link it by hand. A missing permission is
+  named on the page rather than shown as absent data.
+- **Alerts on readings** (§ 5.4, `service.alert_check`): one email when a
+  condition starts — a disk past `SERVER_DISK_ALERT_PERCENT` (85), a
+  container down for 2 minutes, scheduled jobs silent for 15 minutes, a
+  certificate under `SERVER_CERT_ALERT_DAYS` (14), a database copy older
+  than `SERVER_BACKUP_ALERT_DAYS` (2) or failed, security updates waiting
+  longer than `SERVER_UPDATE_ALERT_DAYS` (7), the upload folder's owner
+  wrong, a stale DigitalOcean backup — and one when it is resolved. The page
+  and the alerts share one list of conditions, `service.conditions`.
+- **Agent 1.1.0** adds the server's public addresses, its listening ports
+  and the CRM's administrator accounts to each reading. Older agents show
+  in amber until the install command is run again without a code.
+- **Migration `0057_server_cloud`**: `server.alert_state` and the
+  `server_cloud` table, kept by the sandbox reset. Six new settings under
+  Platform → Server Administration; the two tokens are secrets.
+
 ## [0.367.0] — 2026-12-02
 
 **feat(servers): Server Administration phase 1 — the agent, its readings,

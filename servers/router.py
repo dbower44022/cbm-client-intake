@@ -106,14 +106,74 @@ async def session(request: Request) -> dict:
     return {"userName": user["userName"], "name": user["name"], "isAdmin": bool(user.get("isAdmin"))}
 
 
+def _cloud_for(server: dict, cloud: dict) -> Any:
+    did = server.get("droplet_id")
+    return cloud.get(f"droplet:{did}") if did else None
+
+
 @router.get("/servers")
 async def servers(request: Request) -> dict:
     _require_user(request)
     s = get_settings()
     latest = service.agent_version()
-    rows = await _store().list_servers()
-    return {"servers": [service.public_server(r, s.server_silence_minutes, latest) for r in rows],
-            "agentVersion": latest}
+    store = _store()
+    rows = await store.list_servers()
+    cloud = await store.cloud()
+    limits = service.Limits(s)
+    return {"servers": [service.public_server(r, limits, latest, cloud=_cloud_for(r, cloud))
+                        for r in rows],
+            "agentVersion": latest, "account": cloud.get("account"),
+            "hosting": cloud.get("hosting"), "tokenSet": bool((s.do_api_token or "").strip())}
+
+
+@router.get("/servers/{server_id}/trend")
+async def trend(server_id: str, request: Request, range: str = "24h") -> dict:
+    _require_user(request)
+    store = _store()
+    server = await store.get_server(server_id)
+    if not server or server.get("removed_at"):
+        raise HTTPException(status_code=404, detail="That server is not listed.")
+    if range not in ("24h", "30d"):
+        raise HTTPException(status_code=400, detail="The range is 24h or 30d.")
+    return await service.trend(store, server_id, range)
+
+
+@router.get("/droplets")
+async def droplets(request: Request) -> dict:
+    """The hosting account's droplets, for linking a server by hand."""
+    _require_user(request)
+    from core.digitalocean import DigitalOceanClient, DOError
+
+    token = (get_settings().do_api_token or "").strip()
+    if not token:
+        raise HTTPException(status_code=409, detail=(
+            "No DigitalOcean token is set. An administrator sets it at System Settings, "
+            "Server Administration — DigitalOcean token."))
+    from .cloud import droplet_summary
+
+    try:
+        found = await DigitalOceanClient(token).droplets()
+    except DOError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return {"droplets": [droplet_summary(d) for d in found]}
+
+
+@router.put("/servers/{server_id}/droplet")
+async def link_droplet(server_id: str, request: Request) -> dict:
+    user = _require_user(request)
+    _require_admin(user, "link a server to its droplet")
+    body = await request.json()
+    droplet_id = str(body.get("dropletId") or "").strip()
+    if droplet_id and not droplet_id.isdigit():
+        raise HTTPException(status_code=400, detail="A droplet id is a number.")
+    store = _store()
+    server = await store.get_server(server_id)
+    if not server or server.get("removed_at"):
+        raise HTTPException(status_code=404, detail="That server is not listed.")
+    await store.set_droplet(server_id, droplet_id)
+    await _log(user, "Link droplet", server,
+               f"Linked {server['name']} to droplet {droplet_id or '(none)'}")
+    return {"status": "ok", "dropletId": droplet_id}
 
 
 @router.post("/servers")
@@ -126,7 +186,7 @@ async def add_server(request: Request) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     await _log(user, "Add server", server, f"Added server {server['name']}")
-    return {"server": service.public_server(server, get_settings().server_silence_minutes,
+    return {"server": service.public_server(server, service.Limits(get_settings()),
                                             service.agent_version()),
             "code": code, "command": service.install_command(_app_url(request), code),
             "minutes": service.CODE_MINUTES}
