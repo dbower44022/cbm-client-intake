@@ -1,9 +1,9 @@
 # Kickoff prompt — Boston's Google Workspace integration (guide stage 10)
 
-Last Updated: 12-02-26 14:45 · Revision 0.1 — see change log at the end.
+Last Updated: 12-02-26 15:04 · Revision 1.0 — see change log at the end.
 
 Paste everything below the line into a fresh Claude Code session rooted in
-`~/Dropbox/Projects/cbm-client-intake`. Draft for Doug's approval.
+`~/Dropbox/Projects/cbm-client-intake`. Approved by Doug 12-02-26.
 
 ---
 
@@ -104,4 +104,5 @@ then switch Boston's integrations on and prove them. Boston is a chapter's
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-02-26 14:45 | Claude (Claude Code) | Drafted after release v0.368.0 reached Boston, for Doug's approval. |
+| 1.0 | 12-02-26 15:04 | Claude (Claude Code) | Approved by Doug. |
+| 0.1 | 12-02-26 14:40 | Claude (Claude Code) | Drafted after release v0.368.0 reached Boston, for Doug's approval. |
