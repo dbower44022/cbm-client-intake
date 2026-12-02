@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.6] — 2026-12-02
+
+**fix(courses): training help follows the links between records before
+saying one does not exist.** Found at stop 5 on the Business Mentors
+Association's system (12-02-26): asked why step 4.1 showed no Draft Ready
+row, help said no engagement existed for Riverside Candle Co. One did,
+*Morgan Reyes — Intake 2026-11-21*, Pending Acceptance with Joe Mentor,
+which was the answer. Engagements are named after the client's contact, not
+the business, so a name search missed it, and nothing told the agent the
+link from the company (`clientOrganization`). Now:
+
+- a fourth read-only tool, **find_linked**, returns every readable record
+  that links to a given one (a company's engagements, an engagement's
+  evaluations, sessions, action items and responses), read from the CRM's
+  own link metadata; proved on the Association with the read-only key, it
+  finds that engagement from the company;
+- the instructions describe how the courses' records link, that an
+  engagement is named after its contact, that a public form may reuse a
+  contact, and never to say a record does not exist before looking along
+  the links.
+
+Two tests added in `tests/test_courses_help.py`. Cost per answer at stop 5:
+$0.32 and $0.33, 25 and 27 seconds.
+
 ## [0.366.5] — 2026-12-02
 
 **fix(setup): the setup dialog writes nothing when a value is already in

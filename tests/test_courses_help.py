@@ -195,7 +195,7 @@ def test_an_unknown_step_and_another_person_are_refused(monkeypatch, tmp_path, s
 
 def test_the_records_door_only_reads():
     public = {n for n in dir(helpagent.ReadOnlyRecords) if not n.startswith("_")}
-    assert public == {"fields", "search", "read"}
+    assert public == {"fields", "search", "read", "links_to", "find_linked"}
     espo = FakeEspo()
     door = helpagent.ReadOnlyRecords(espo)
     asyncio.run(door.search("CEngagement", "x"))
@@ -212,7 +212,8 @@ def test_only_the_granted_record_types_and_listed_guides(tmp_path):
     assert err
     assert set(helpagent.RECORD_TYPES) == set(
         __import__("scripts.migrate_training_help_user", fromlist=["SCOPES"]).SCOPES)
-    assert [t["name"] for t in helpagent.TOOLS] == ["read_guide", "search_records", "read_record"]
+    assert [t["name"] for t in helpagent.TOOLS] == ["read_guide", "search_records", "read_record",
+                                                    "find_linked"]
 
 
 def test_the_application_key_is_never_the_agents(monkeypatch):
@@ -278,3 +279,40 @@ def test_the_page_carries_the_panel():
     # An answer's bold and code marks are drawn, and only after the text is escaped.
     body = js.split("function helpAnswer", 1)[1].split("function helpSubject", 1)[0]
     assert body.index("&lt;") < body.index("<strong>") < body.index("innerHTML")
+
+
+class LinkedEspo(FakeEspo):
+    """An engagement named after its contact, linked to the company."""
+
+    async def metadata(self, key):
+        if key.endswith(".links"):
+            if key == "entityDefs.CEngagement.links":
+                return {"clientOrganization": {"type": "belongsTo", "entity": "Account"},
+                        "mentorProfile": {"type": "belongsTo", "entity": "CMentorProfile"}}
+            return {}
+        return {"name": {"type": "varchar"}, "engagementStatus": {"type": "enum"},
+                "clientOrganization": {"type": "link"}}
+
+    async def list(self, entity, **kw):
+        self.calls.append(("list", entity, kw))
+        where = kw.get("where") or []
+        if entity == "CEngagement" and any(w.get("attribute") == "clientOrganizationId"
+                                          and w.get("value") == "a1" for w in where):
+            return {"total": 1, "list": [{"id": "e1", "name": "Morgan Reyes — Intake 2026-11-21",
+                                          "engagementStatus": "Pending Acceptance",
+                                          "clientOrganizationId": "a1"}]}
+        return {"total": 0, "list": []}
+
+
+def test_find_linked_follows_the_link_from_the_company():
+    espo = LinkedEspo()
+    got = asyncio.run(helpagent.ReadOnlyRecords(espo).find_linked("Account", "a1"))
+    (key, page), = got["found"].items()
+    assert key == "CEngagement by clientOrganization"
+    assert page["records"][0]["engagementStatus"] == "Pending Acceptance"
+    assert {c[0] for c in espo.calls} == {"list"}
+
+
+def test_the_instructions_name_the_links_and_forbid_a_false_absence():
+    assert "clientOrganization" in helpagent.SYSTEM and "find_linked" in helpagent.SYSTEM
+    assert "Never say a record does not exist" in helpagent.SYSTEM
