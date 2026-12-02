@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 18:30 · Revision 0.15 — change log at the end.
+Last Updated: 12-02-26 18:46 · Revision 0.16 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -343,6 +343,34 @@ chapters receive readings and actions together (SA4).
   guide's step waits for Doug's ruling, since its steps are numbered by
   ruling.
   **Stop 4: Doug approves switching it on for each.**
+- **Phase 5 — setup and training inside the application** (Doug, 12-02-26:
+  "Plan and build while I am away", after the question whether the page
+  should teach its own setup). Built while Doug is away, committed and not
+  pushed; one stop at the end.
+  - **5a. DigitalOcean on the Integrations tab.** An eleventh integration,
+    `digitalocean`: its in-use setting, the three tokens on its sub-tab, a
+    test (`integrations/checks/digitalocean.py`) that reads each permission
+    the read-only token needs and names a missing one, checks the snapshot
+    token is accepted and may take snapshots, and finds this application's
+    own App Platform app. Its switch is the read-only token being set, so
+    the nightly test covers only a deployment that has one. The set-up
+    wizard's screens go in a new step of the chapter deployment guide,
+    **proposed as step 12.6, "Watch the CRM server from the applications"**,
+    appended to stage 12 (backups and monitoring) so no step is renumbered —
+    the number and the step are Doug's to rule on at stop 5.
+  - **5b. The page sets itself up.** Server Administration shows a *Set up*
+    panel while anything is missing — no read-only token, no snapshot
+    token, no server, a server not connected — naming the next step and
+    linking to the DigitalOcean sub-tab or the Add a server box.
+  - **5c. A training course**, `training/server-administration-course/`,
+    behind the page's Training button: reading a card and its reasons, the
+    trends and the security tab, what each action does and when it is the
+    fix, the safety copy, switching an action off on the server. The
+    exercises read the training system's page and never run an action:
+    a trainee signs in as a non-administrator, so the page answers every
+    action in words — which is itself a lesson.
+  - **Stop 5**: Doug reviews 5a to 5c on the Association, and rules on
+    step 12.6.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
 
@@ -421,6 +449,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-02-26 18:46 | Claude (Claude Code) | Phase 5 planned: setup on the Integrations tab, the page's Set up panel, a training course (Doug: plan and build). |
 | 0.15 | 12-02-26 18:30 | Claude (Claude Code) | SA13: Cleveland production, then Boston (Doug, option A). |
 | 0.14 | 12-02-26 18:26 | Claude (Claude Code) | Phase 4: the staff guide and the troubleshooting guide written. |
 | 0.13 | 12-02-26 18:24 | Claude (Claude Code) | Stop 3 passed (Doug); the two faults found on the way. |
