@@ -3,7 +3,7 @@
 Last Updated: 12-02-26 00:14 · Revision 0.10 — see change log at the end.
 
 **Status: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
-(`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Elicited 11-21-26 from the planning
+(`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
 prompt `prompts/training-app-planning-prompt-v0.1.md`. Rulings TR1 to TR12
 are Doug's answers. The design, the data model and the phases are proposals
 that follow from them; nothing is built. Open item `OPEN-ITEMS.md` #92.
