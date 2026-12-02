@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Administration Stop 1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Server Administration — stop 1</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-02-26 13:00 · plan prds/server-admin-plan.md, phase 1 (v0.367.0)</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), signed in or ready to sign in to the Business Mentors Association's applications as Doug Bower (username doug.bower@mentorsassociation.org), and about 25 minutes. The Association's application already runs v0.367.0 (checked 12-02-26 12:56).
+    <p class="why" style="margin:.5rem 0 0">Result: the agent installed on the Association's CRM server, its card on the Server Administration page, one database copy written, and the silence alarm proved by stopping the agent and starting it again.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-02-26 13:00</strong> — First version. Owner: Doug Bower. Status: ready to follow. The settings page labels were read from the code; the Server Administration page and the install script were tested in the test suite and by one dry reading on the Association's server, sent nowhere.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In System Settings on the Association's system", why: "Server Administration ships switched off. This section checks that alert emails have somewhere to go, then switches it on.",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/setup/"], expect: "The System Settings page, on its Settings tab, with a box reading Filter settings… near the top. If a sign-in page appears instead, do section 1, step 2.", fail: "If neither appears, stop and tell me exactly what you see." },
+   { head: "Only if a sign-in page appeared at section 1, step 1: in the Username box type the username below, type your password in the Password box, and click Sign in.", entries: ["doug.bower@mentorsassociation.org"], expect: "The System Settings page, on its Settings tab. If no sign-in page appeared, tick this step and move on.", fail: "If the page says you are not an administrator, stop and tell me exactly what it says." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["Alert recipients"], expect: "One row named Alert recipients, with one or more email addresses beside it. Note which mailbox they are: section 6 waits for an email there.", fail: "If the row shows a dash (—) instead of an address, or no row appears, stop and tell me: without a recipient the silence alarm in section 6 only reaches the log." },
+   { head: "On the System Settings page, Settings tab, select everything in the Filter settings… box and type:", entries: ["Server Administration"], expect: "Two rows: Server Administration, showing Off, and Server Administration — silence alarm, showing 5 minutes.", fail: "If the rows are missing or show other values, stop and tell me exactly what they show." },
+   { head: "In the row Server Administration, click the words Server Administration.", expect: "A dialog titled Change setting, with a Value list, a Reason box and a Save button.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices shown." },
+   { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 1 of the Server Administration plan"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on with the next step." },
+   { head: "In the Change setting dialog, click Save.", expect: "The dialog closes and the Server Administration row shows On.", fail: "If a red message appears in the dialog, stop and tell me its words.", warn: "Switches Server Administration on for the Association's system. Undo: the same dialog, Value Off, Save." }
+ ], report: "Send me: the mailbox shown at section 1, step 3, and \"switched on\" — or what you saw at the step that stopped." },
+
+ { title: "2. In Server Administration on the Association's system", why: "Adding the server gives a one-time install command that lasts 30 minutes. Section 3 uses it, so carry straight on.",
+   steps: [
+   { head: "In the same Chrome window, open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/servers/"], expect: "A page headed Server Administration, Signed in as Doug Bower at the top right, a box New server's name with an Add a server button, and the line No server is listed yet. Add one above.", fail: "If the page says Server Administration is not switched on, wait one minute and reload; if it still says so, stop and tell me." },
+   { head: "On the Server Administration page, click in the New server's name box and type:", entries: ["Business Mentors Association CRM"], expect: "The box shows Business Mentors Association CRM.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "On the Server Administration page, click Add a server.", expect: "A green box: Run this command as root on Business Mentors Association CRM within 30 minutes…, with a dark box holding one line that starts curl -fsSL https://apps.businessmentorsassociation.org/servers/api/agent/install.sh. Below it, a grey card Business Mentors Association CRM marked Not connected.", fail: "If a red message appears, stop and tell me its words. If the command starts with any other address, stop and tell me the address.", warn: "Lists the server on the page. Undo: on its card, click Remove this server, then click it again." },
+   { head: "In the green box on the Server Administration page, click Copy the command.", expect: "The button now reads Copied. The command is on your clipboard; section 3, step 5 pastes it.", fail: "If the page says the browser would not copy, select the whole line in the dark box with the mouse and press Ctrl+C." }
+ ], report: "Send me: \"server added\" — or what you saw at the step that stopped." },
+
+ { title: "3. In a terminal: install the agent on the Association's CRM server", why: "The agent is installed by the command copied at section 2, step 4, run as root on the server itself.",
+   steps: [
+   { head: "On your desktop computer (host name doug-System-Product-Name), open a terminal by pressing Ctrl+Alt+T.", expect: "A terminal window with a prompt ending in $.", fail: "If no terminal opens, stop and tell me." },
+   { head: "In the terminal on your desktop computer, type the line below and press Enter:", entries: ["cd ~/Dropbox/Projects/cbm-client-intake"], expect: "The prompt now ends in cbm-client-intake$.", fail: "If it says No such file or directory, stop and tell me." },
+   { head: "In the terminal (prompt ends in cbm-client-intake$), type the line below and press Enter. It moves you to the Association's CRM server (host name crm).", entries: ["ssh -i ~/.ssh/crm-bma root@104.131.180.52"], expect: "A few lines of welcome text, then a prompt root@crm:~#. (Verified 12-02-26: this computer reached this server with this key several times today.)", fail: "If it asks for a password, or says Permission denied or Connection timed out, stop and tell me exactly what it says." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter:", entries: ["cd /root"], expect: "The prompt is root@crm:~#.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), paste the command copied at section 2, step 4 by pressing Ctrl+Shift+V, then press Enter.", expect: "Within about 30 seconds the last line reads: The agent is installed and running. This server appears on the Server Administration page within two minutes.", fail: "If it says the code has expired or the command is refused, or the last line is anything else, stop and paste me the last lines shown. If more than 30 minutes have passed since section 2, step 3, go to the card Business Mentors Association CRM, click Make a new code, click Copy the command, and repeat this step.", warn: "Installs the agent: the folders /opt/cbm-agent, /etc/cbm-agent, /var/lib/cbm-agent and /var/backups/cbm-crm, and the system service cbm-agent. Undo: systemctl disable --now cbm-agent, then rm -rf /opt/cbm-agent /etc/cbm-agent /var/lib/cbm-agent /etc/systemd/system/cbm-agent.service — I will give you these as separate steps if you need them." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter:", entries: ["systemctl is-active cbm-agent"], expect: "One word: active.", fail: "If it says anything else, stop and tell me the word." }
+ ], report: "Send me: the last line from section 3, step 5 and the word from section 3, step 6." },
+
+ { title: "4. In Server Administration: the server's card", why: "The agent reports once a minute and the page refreshes itself every 30 seconds.",
+   steps: [
+   { head: "In Chrome, go back to the tab opened at section 2, step 1 (Server Administration) and wait two minutes without touching it.", expect: "The card Business Mentors Association CRM is marked Needs attention, in amber, with these reasons: No database copy has been written yet. · 9 security updates are waiting. (the number may differ) · The server needs a reboot to finish its updates. Below them: Last report within the last minute, Server crm · Ubuntu 24.04.5 LTS, Containers listing espocrm, espocrm-daemon, espocrm-db, espocrm-nginx and espocrm-websocket, Certificate about 67 days left, Agent 1.0.0.", fail: "If the card is still Not connected after three minutes, stop and tell me. If it is marked Problem, tell me its red reasons word for word." }
+ ], report: "Send me: the card's marking and its reasons, word for word." },
+
+ { title: "5. In the terminal: the first database copy", why: "The agent writes a database copy every night at 02:00 UTC. This writes one now, to prove it works and to clear the reason in section 4.",
+   steps: [
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter:", entries: ["python3 /opt/cbm-agent/cbm_server_agent.py --dump-now"], expect: "Within a minute, one line starting {\"ok\": true, \"path\": \"/var/backups/cbm-crm/crm-, ending in -manual.sql.gz\", followed by \"bytes\" and a number of several million.", fail: "If the line starts {\"ok\": false, stop and paste me the whole line.", warn: "Writes one database copy file to /var/backups/cbm-crm. Undo: rm /var/backups/cbm-crm/crm-*-manual.sql.gz" },
+   { head: "In Chrome, in the Server Administration tab, wait one minute.", expect: "The reason No database copy has been written yet. is gone. The Database copy line shows today's time, a size in MB, and 1 kept.", fail: "If the reason is still there after three minutes, stop and tell me." }
+ ], report: "Send me: the line from section 5, step 1." },
+
+ { title: "6. The silence alarm", why: "Stopping the agent must raise one alert email; starting it again must send one all-clear. The first email takes about seven minutes.",
+   steps: [
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter:", entries: ["systemctl stop cbm-agent"], expect: "The prompt returns with no message.", fail: "If any message appears, stop and tell me its words.", warn: "Stops the agent. Undo: section 6, step 4 starts it again." },
+   { head: "In Chrome, in the Server Administration tab, wait seven minutes.", expect: "The card Business Mentors Association CRM is marked Problem, in red, and its first reason reads Silent: no report since followed by a time about seven minutes ago.", fail: "If after ten minutes the card is not marked Problem, stop and tell me its marking." },
+   { head: "In the mailbox named at section 1, step 3, look for a new email.", expect: "An email whose subject contains Server Administration: Business Mentors Association CRM has sent no report since. It arrives within eight minutes of section 6, step 1.", fail: "If none has arrived ten minutes after section 6, step 1, stop and tell me; also look in the spam folder." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter:", entries: ["systemctl start cbm-agent"], expect: "The prompt returns with no message.", fail: "If any message appears, stop and tell me its words." },
+   { head: "In Chrome, in the Server Administration tab, wait two minutes, then look in the same mailbox.", expect: "The card is back to Needs attention, without the Silent reason, and a second email has arrived whose subject contains Business Mentors Association CRM is reporting again.", fail: "If either is missing after five minutes, stop and tell me which." },
+   { head: "On the Association's CRM server (prompt root@crm:~#), type the line below and press Enter. It moves you back to your desktop computer.", entries: ["exit"], expect: "The prompt ends in cbm-client-intake$ again.", fail: "If not, close the terminal window; nothing else depends on it." }
+ ], report: "Send me: the arrival times of the two emails and the card's marking at the end. That closes stop 1." }
+];
+
+(function () {
+  var KEY = "server-admin-stop1-runbook-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
