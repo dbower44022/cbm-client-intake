@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.370.1] — 2026-12-02
+
+**fix(home): every home page panel loads again.** v0.370.0 moved the panel
+titles to `.cbm-panel__title`, but the line that puts Chapter News's unread
+count beside its title still looked for `.cbm-label`. It found nothing and
+threw, which stopped every panel's read: on the Association, Chapter News,
+Today, Reminders, My clients and Analytics came up empty and the greeting
+had no count (Doug's screenshot, 12-02-26 18:37). The line now finds the
+title by its own class, and a test fails on any script that looks for a
+panel title by the old class. Production's new home page is switched off,
+so only the Association saw it.
+
 ## [0.370.0] — 2026-12-02
 
 **feat(home): panel titles stand out, and Needs you is now Reminders**

@@ -874,7 +874,7 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(main, waiting);
     if (frames.news) {
       var cnt = el("span", "cbm-count home2__newscount"); cnt.hidden = true;
-      frames.news.querySelector(".cbm-label").appendChild(cnt);
+      frames.news.querySelector(".cbm-panel__title").appendChild(cnt);
       loadNews(frames.news);
     }
     loadMentoring(frames, greetLine, now);

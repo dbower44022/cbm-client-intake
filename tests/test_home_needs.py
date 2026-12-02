@@ -539,3 +539,15 @@ def test_with_training_off_there_are_no_course_rows(monkeypatch, tmp_path):
         assert not [i for i in data["items"] if i["kind"] == "course"]
     finally:
         store_mod.use(None)
+
+
+def test_no_script_looks_for_a_panel_title_by_the_old_label_class():
+    """v0.370.0 moved panel titles from .cbm-label to .cbm-panel__title, and
+    one querySelector(".cbm-label") left behind found nothing, threw, and
+    stopped every home page panel loading (v0.370.1). A title is found by
+    its own class."""
+    for path in ("portal/frontend/home.js", "portal/frontend/app.js", "news/frontend/app.js"):
+        js = (ROOT / path).read_text()
+        assert 'querySelector(".cbm-label")' not in js, path
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    assert 'frames.news.querySelector(".cbm-panel__title")' in js
