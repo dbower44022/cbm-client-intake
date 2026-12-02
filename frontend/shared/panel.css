@@ -50,6 +50,20 @@
   color: var(--cbm-text-muted);
 }
 
+/* --- Panel title ----------------------------------------------------------- */
+/* The panel's name, in its head: large, bold and navy, so a member sees what
+   each panel is for before reading what is in it (Doug, 12-02-26). Labels
+   INSIDE a panel stay the small grey .cbm-label below, so the title always
+   outranks them. */
+.cbm-panel__title {
+  margin: 0;
+  font-family: var(--cbm-font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cbm-navy);
+}
+
 /* --- Section label -------------------------------------------------------- */
 .cbm-label {
   margin: 0;

@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 11-21-26 01:45 · Revision 1.19 — change log at the end.
+Last Updated: 12-02-26 18:14 · Revision 1.20 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -40,8 +40,8 @@ design-system rules the new page, and later the other applications, follow.
 ## 2. Terms
 
 - **Member**: anyone who signs in: mentors, staff and administrators.
-- **Section**: one panel of the home page, such as Today or Needs you.
-- **Attention item**: one row of the Needs you section, linking to the record
+- **Section**: one panel of the home page, such as Today or Reminders.
+- **Attention item**: one row of the Reminders section (called Needs you until 12-02-26), linking to the record
   it is about.
 - **News item**: one piece of Chapter News, a record in the CRM.
 - **Publisher**: a member allowed to write and publish news items.
@@ -113,7 +113,7 @@ order:
    shrinks to a **Past news** link.
 2. **Today**: today's sessions with their video meeting links, and a line for
    the rest of the week.
-3. **Needs you**: the attention list (§ 4.2).
+3. **Reminders** (was Needs you; Doug, 12-02-26): the attention list (§ 4.2).
 4. **My clients**: one row per active engagement: client, status, last
    contact, next session.
 5. **At the chapter**: the chapter's clients served, sessions held and hours
@@ -123,11 +123,11 @@ order:
    11-18-26) and holds the workshops; the **Analytics** dashboard is a
    panel of its own at the end of the page (phase 4).
 
-Today and Needs you sit side by side on a wide screen and stack on a narrow
+Today and Reminders sit side by side on a wide screen and stack on a narrow
 one. Every section fails quietly on its own, as the attention badges do today:
 a failed read hides that section, never the page.
 
-### 4.2 The Needs you list
+### 4.2 The Reminders list
 
 Each item is one row with a chip (§ 5.3), the record's name, a short reason,
 and a link that opens the owning application on that record (ruling 1). Rows
@@ -194,8 +194,13 @@ All in one new shared stylesheet, `frontend/shared/panel.css`.
 
 - **Panel**: white, a 1 px border, 8 px corners, no shadow. Rows inside are
   separated by 1 px dividers, never by gaps.
-- **Section label**: 12 px, semibold, upper case, letter-spaced, muted grey,
-  above or at the top of its panel. A count may follow it as a small pill.
+- **Panel title** (`.cbm-panel__title`; Doug, 12-02-26): the panel's name
+  in its head, 18 px, bold, navy, normal capitalisation, so a member sees
+  what each panel is for before reading what is in it. A count may follow
+  it as a small pill.
+- **Section label** (`.cbm-label`): 12 px, semibold, upper case,
+  letter-spaced, muted grey, for a heading INSIDE a panel, such as *Past
+  news*; it always ranks below the panel title.
 - **Chip**: 12 px semibold text in a tinted box with 6 px corners, a fixed
   minimum width so a column of chips lines up.
 - **Status pill**: 12 px semibold text in a tinted, fully rounded box.
@@ -474,6 +479,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.20 | 12-02-26 18:14 | Panel titles made prominent, a style of their own in every panel (§ 5.2, Doug's choice of all panels); Needs you renamed Reminders (§§ 2, 4.1, 4.2). Rulings and the build history keep the old name. v0.370.0. |
 | 1.19 | 11-21-26 01:45 | Publishers' default team is Marketing Admin Team, in place of System Management Team (Doug, 11-21-26; v0.359.4). |
 | 1.18 | 11-20-26 18:59 | Big test run: header bar, phases 5 and 6 passed; stop 7 open (digest untested, option C); fixes v0.356.2 and v0.356.3. |
 | 1.17 | 11-20-26 02:46 | Phase 7 built (v0.356.0); § 9's digest question closed. |

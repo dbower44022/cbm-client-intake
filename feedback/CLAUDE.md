@@ -1,6 +1,6 @@
 # feedback/ — feedback surveys
 
-Last Updated: 11-21-26 00:56 · Revision 1.2
+Last Updated: 12-02-26 18:14 · Revision 1.3
 
 Feedback surveys are the second survey purpose on the survey engine. The
 rulings are BE29 to BE33 in `prds/business-evaluation-plan.md`. This package
@@ -40,7 +40,7 @@ Claude Code loads this file only when a session works in this folder.
    - Mentoring and evaluation feedback go to the Mentor Administration Team;
      event feedback goes to the Marketing Admin Team.
    - A team with no members falls back to `ALERT_EMAIL_TO`.
-   - The home page's Needs you list gets a *Feedback to follow up* row
+   - The home page's Reminders list gets a *Feedback to follow up* row
      (`portal/router._feedback_items`), which opens the oldest open one.
    - **Mark follow-up done** needs a note. It writes `followUpDone`,
      `followUpNote` and `followUpDoneAt` as the staff member, and records the
@@ -125,3 +125,4 @@ Tests: `tests/test_feedback.py`, `tests/test_feedback_store_pg.py`; fakes in
 | 1.0 | 11-20-26 02:20 | Claude (Claude Code) | Created with phases 8 and 9. |
 | 1.1 | 11-21-26 00:55 | Claude (Claude Code) | The combined check on the Association and its three fixes. |
 | 1.2 | 11-21-26 00:56 | Claude (Claude Code) | No possessive of the organization's name (version 2 of the surveys). |
+| 1.3 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you list is now Reminders. |

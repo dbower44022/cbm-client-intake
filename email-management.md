@@ -125,7 +125,7 @@ on the thread, the subject, and when the last message arrived.
   record's Communications tab with the same conversation's window open, so
   **↩ Reply** is the next click. A record page opened with
   `?tab=communications&conversation=<id>` does this; the new home page's
-  *Needs you* Email rows use the same link.
+  *Reminders* Email rows use the same link.
 
 ### Unread mail follows you to where you work
 

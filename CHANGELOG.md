@@ -5,6 +5,28 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.370.0] — 2026-12-02
+
+**feat(home): panel titles stand out, and Needs you is now Reminders**
+(Doug, 12-02-26). The home page was hard to read because nothing made
+clear what each panel was for.
+- **Panel titles** have a style of their own in the shared panel standard,
+  `.cbm-panel__title` in `frontend/shared/panel.css`: 18 px, bold, navy,
+  normal capitalisation, in place of the 12 px grey small capitals. It is
+  used on every panel (Doug's choice of all panels over the home page
+  only): the home page's panels and the Chapter News page's two. A label
+  inside a panel (*Where you're needed*, *Past news*, the read report's
+  lists) stays the small grey `.cbm-label`, so the title always outranks it.
+- **Needs you is now Reminders**: the panel title, the greeting's count
+  ("9 reminders"), the empty line ("No reminders right now."), the
+  read-failure line and the no-contact setting's help in System Settings.
+  The section key `needs`, `GET /api/portal/home/needs` and
+  `portal/needs.py` keep their names; no member sees them.
+- Documents: `prds/home-page-plan.md` 1.20 (§ 5.2 gains the panel title),
+  `prds/training-app-plan.md` 0.17 (the Reminder term), `training-courses.md`
+  1.2 (its documentation-site copy is now behind), `email-management.md`,
+  `feedback/CLAUDE.md` 1.3.
+
 ## [0.369.1] — 2026-12-02
 
 **fix(servers): a snapshot is asked for once, never once a minute.** Found

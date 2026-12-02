@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-02-26 12:31 · Revision 0.16 — see change log at the end.
+Last Updated: 12-02-26 18:14 · Revision 0.17 — see change log at the end.
 
 **Status: done — all six phases built, stops 1 to 5 passed on the Association, stop 6 passed 12-02-26 (Doug approved the documentation); `OPEN-ITEMS.md` #92 holds what is still owed.** Earlier: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -31,8 +31,9 @@ records nothing and needs a Claude session to update.
   revision.
 - **Due**: a course a person can open and has not completed at its current
   significant revision, and has not dismissed.
-- **Reminder**: the notice shown, inside an application and on Needs you,
-  for a due course (TR2, TR6).
+- **Reminder**: the notice shown, inside an application and on the home
+  page's Reminders panel (called Needs you until 12-02-26), for a due course
+  (TR2, TR6). A due course is one kind of row on that panel.
 - **Dismissal**: a person's choice to stop the reminder for one course until
   its next significant revision.
 - **Course's applications**: the applications a course lists; it appears
@@ -458,6 +459,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders (Doug, 12-02-26); the Reminder definition says so. TR6 keeps its words. |
 | 0.16 | 12-02-26 12:31 | Claude (Claude Code) | Stop 6 passed; the arc is closed. |
 | 0.15 | 12-02-26 12:28 | Claude (Claude Code) | Phase 6 written (v0.366.11); stop 6a's decisions; status set to done, pending stop 6. |
 | 0.14 | 12-02-26 12:16 | Claude (Claude Code) | Stop 5 passed; what it found and the fix. |

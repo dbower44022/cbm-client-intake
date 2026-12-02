@@ -1310,7 +1310,7 @@
      "component": "web",
      "editable": true,
      "group": "Features",
-     "help": "On the new home page, a client with no contact for longer than this is listed under Needs you. On-Hold clients are never listed. 0 leaves the kind out.",
+     "help": "On the new home page, a client with no contact for longer than this is listed under Reminders. On-Hold clients are never listed. 0 leaves the kind out.",
      "key": "home_no_contact_days",
      "kind": "int",
      "label": "No-contact threshold",

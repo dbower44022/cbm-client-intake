@@ -1,6 +1,6 @@
 # Training courses — user guide
 
-Last Updated: 12-02-26 12:33 · Revision 1.1 — see change log at the end.
+Last Updated: 12-02-26 18:14 · Revision 1.2 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user
 > guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
@@ -61,7 +61,7 @@ course belongs to. It names the course and its length, with **Start** (or
   application at once, not only the one you are in.
 - When the course changes significantly, the reminder comes back, with *What
   changed in revision …* from the course's change log.
-- On the home page the same reminder is a row under **Needs you**: *Course
+- On the home page the same reminder is a row under **Reminders**: *Course
   due: …*. Completing the course, or dismissing it in either place, clears
   both.
 
@@ -73,7 +73,7 @@ and another in its private windows. Where the training system is the same
 site as your own application, signing in to an exercise in the course's
 window would sign the course out of your name.
 
-1. Open the course from the Training button, the reminder or Needs you.
+1. Open the course from the Training button, the reminder or the home page's Reminders panel.
 2. Read **Before you start**. It shows the training sign-ins the course
    uses, with the training system's address.
 3. Work through the steps. Each step says where to go, what to do, what you
@@ -198,7 +198,7 @@ Every setting below is in **System Settings** (`/setup`), on the Settings
 tab, under Features unless named otherwise.
 
 - **Switching it on:** *Training courses*. Off, there is no Training button,
-  no reminder and no Needs you row, and the course pages answer Not found.
+  no reminder and no Reminders row, and the course pages answer Not found.
   It needs the application's database. Records already kept stay when it is
   switched off.
 - **The training system:** *Training system address* is the address the
@@ -236,6 +236,7 @@ tab, under Features unless named otherwise.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders. Not yet republished to the documentation site. |
 | 1.1 | 12-02-26 12:33 | Claude (Claude Code) | Published to the documentation site (Doug's OK, 12-02-26). |
 | 1.0 | 12-02-26 12:31 | Claude (Claude Code) | Approved by Doug at stop 6. |
 | 0.1 | 12-02-26 12:21 | Claude (Claude Code) | Created (training application phase 6), on the outline Doug approved at stop 6a. |

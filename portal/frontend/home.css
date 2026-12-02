@@ -127,7 +127,7 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__pair:empty { display: none; }
 
 .home2__frame[hidden] { display: none; }
-.home2__frame .cbm-label { flex: 1 1 auto; }
+.home2__frame .cbm-panel__title { flex: 1 1 auto; }
 .home2__caret { display: inline-block; transition: transform .15s ease; }
 .cbm-panel--collapsed .home2__caret { transform: rotate(-90deg); }
 

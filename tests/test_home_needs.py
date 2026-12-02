@@ -408,7 +408,10 @@ def test_the_page_fills_needs_you_and_the_greeting():
     js = (ROOT / "portal/frontend/home.js").read_text()
     assert "/api/portal/home/needs" in js
     assert "CBMBusy.loading(body, read)" in js
-    assert '" items need you"' in js and '" item needs you"' in js
+    # The panel is called Reminders (Doug, 12-02-26), and so is the count.
+    assert 'title: "Reminders"' in js
+    assert '" reminders"' in js and '" reminder"' in js
+    assert "Needs you" not in js.split("// ---", 1)[1].replace("(was Needs you;", "")
     assert "cbm-row--urgent" in js and "cbm-kind-chip cbm-tone--" in js
     # The counts move off the bar while Needs you holds them, and come back
     # when its read fails.

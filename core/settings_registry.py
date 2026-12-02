@@ -710,7 +710,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("home_no_contact_days", GROUP_FEATURES, "No-contact threshold", kind="int",
        unit="days",
        help="On the new home page, a client with no contact for longer than this "
-            "is listed under Needs you. On-Hold clients are never listed. 0 leaves "
+            "is listed under Reminders. On-Hold clients are never listed. 0 leaves "
             "the kind out."),
     _s("chapter_news", GROUP_FEATURES, "Chapter News", kind="bool",
        help="News that publishers write and every member sees on the new home page, "

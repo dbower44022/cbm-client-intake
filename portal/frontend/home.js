@@ -1,5 +1,5 @@
 /* The new home page (HOME_V2; phase 1 the frame, phase 2 Today and My
-   clients, phase 3 Needs you). Plan:
+   clients, phase 3 Reminders, was Needs you). Plan:
    prds/home-page-plan.md § 4 and § 8; look: /shared/panel.css.
 
    app.js keeps sign-in, the session, the ?next= redirect and the birthday
@@ -8,7 +8,7 @@
    analytics panel are MOVED into At the chapter by element id, so their code
    in app.js runs unchanged. Nothing today's page offers disappears.
 
-   Sections (§ 4.1, in order): Today, Needs you, My clients, At the chapter,
+   Sections (§ 4.1, in order): Today, Reminders, My clients, At the chapter,
    then the public pages. The server says which ones this member is entitled
    to (`home.sections`); each frame stands or fails on its own. A member may
    collapse any frame from its header and hide it; the choice is the
@@ -26,8 +26,8 @@
     { key: "news", title: "Chapter News", note: "" },
     { key: "today", title: "Today", pair: true,
       note: "Your sessions for today will show here." },
-    { key: "needs", title: "Needs you", pair: true,
-      note: "Nothing needs you right now." },
+    { key: "needs", title: "Reminders", pair: true,
+      note: "No reminders right now." },
     { key: "clients", title: "My clients", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
       note: "Your active clients will show here." },
     { key: "chapter", title: "At the chapter", pair2: true,
@@ -184,7 +184,7 @@
     sec.setAttribute("aria-labelledby", hid);
 
     var head = el("div", "cbm-panel__head");
-    var h = el("h2", "cbm-label", f.title); h.id = hid;
+    var h = el("h2", "cbm-panel__title", f.title); h.id = hid;
     head.appendChild(h);
 
     if (f.link) {
@@ -438,17 +438,17 @@
   }
 
   // The greeting's line (§ 4.1): the date, then "2 sessions today", then
-  // "5 items need you", each part as its read arrives.
+  // "5 reminders", each part as its read arrives.
   function greetText() {
     var g = state.greet;
     if (!g.line) return;
     var parts = [today(g.now)];
     if (g.sessions !== null) parts.push(g.sessions + (g.sessions === 1 ? " session" : " sessions") + " today");
-    if (g.needs) parts.push(g.needs + (g.needs === 1 ? " item needs you" : " items need you"));
+    if (g.needs) parts.push(g.needs + (g.needs === 1 ? " reminder" : " reminders"));
     g.line.textContent = parts.join(" · ");
   }
 
-  // --- Needs you (phase 3) --------------------------------------------------------
+  // --- Reminders (was Needs you; phase 3) --------------------------------------------------------
   // One read (GET /api/portal/home/needs), sorted by the server: most urgent
   // kind first, then the oldest. Each row's link opens the owning
   // application on the record, in its own named tab (ruling 1). Nothing is
@@ -487,7 +487,7 @@
   function fillNeeds(body, data) {
     clearBody(body);
     var items = data.items || [];
-    if (!items.length) note(body, "Nothing needs you right now.");
+    if (!items.length) note(body, "No reminders right now.");
     else {
       var ul = el("ul", "cbm-rows home2__needs");
       items.forEach(function (it) { ul.appendChild(needRow(it)); });
@@ -521,7 +521,7 @@
       // The panel says one line; the rest of the page stands (§ 4.1). The
       // counts go back on the applications in the bar, so none is lost.
       clearBody(body);
-      note(body, "What needs you could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(body, "Your reminders could not be read just now: " + e.message + ". Reload the page to try again.");
       if (state.hooks.badgesFallback) state.hooks.badgesFallback();
     });
   }
@@ -848,7 +848,7 @@
       var sec = frame(f);
       frames[f.key] = sec;
       if (f.pair2 && !pair2.parentNode) main.appendChild(pair2);
-      // Chapter News comes before Today and Needs you (§ 4.1), whose pair
+      // Chapter News comes before Today and Reminders (§ 4.1), whose pair
       // is already on the page.
       if (f.key === "news") { main.insertBefore(sec, pair); return; }
       (f.pair ? pair : f.pair2 ? pair2 : main).appendChild(sec);
