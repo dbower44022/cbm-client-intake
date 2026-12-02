@@ -1,8 +1,8 @@
 # The training application — plan
 
-Last Updated: 12-02-26 12:28 · Revision 0.15 — see change log at the end.
+Last Updated: 12-02-26 12:31 · Revision 0.16 — see change log at the end.
 
-**Status: done — all six phases built, stops 1 to 5 passed on the Association, stop 6 (Doug's review of the documentation) owed; `OPEN-ITEMS.md` #92 holds what is still owed.** Earlier: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
+**Status: done — all six phases built, stops 1 to 5 passed on the Association, stop 6 passed 12-02-26 (Doug approved the documentation); `OPEN-ITEMS.md` #92 holds what is still owed.** Earlier: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
 prompt `prompts/training-app-planning-prompt-v0.1.md`. Rulings TR1 to TR12
 are Doug's answers. The design, the data model and the phases are proposals
@@ -417,6 +417,8 @@ Doug's check on the Association's system, as a real non-admin.
   Stop 6a approved by Doug as recommended: the evaluation demo's Claude page
   deleted (the course page replaces it everywhere the demo can run), and the
   guide published to the documentation site only after his review.
+  **Stop 6 passed 12-02-26**: Doug approved both documents. The arc is closed;
+  publishing the guide is owed in #92.
 
 ## 8. Not in this arc
 
@@ -455,6 +457,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-02-26 12:31 | Claude (Claude Code) | Stop 6 passed; the arc is closed. |
 | 0.15 | 12-02-26 12:28 | Claude (Claude Code) | Phase 6 written (v0.366.11); stop 6a's decisions; status set to done, pending stop 6. |
 | 0.14 | 12-02-26 12:16 | Claude (Claude Code) | Stop 5 passed; what it found and the fix. |
 | 0.13 | 12-02-26 01:33 | Claude (Claude Code) | Phase 5 built (v0.366.0); the two § 9 questions decided at stop 5a; `TRAINING_SYSTEM_CRM_URL` and `TRAINING_HELP_MODEL` added to the settings. |

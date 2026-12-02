@@ -1,6 +1,6 @@
 # Training courses — user guide
 
-Last Updated: 12-02-26 12:21 · Revision 0.1 — see change log at the end.
+Last Updated: 12-02-26 12:31 · Revision 1.0 — see change log at the end.
 
 Training courses teach members to use the applications, step by step, inside
 the applications themselves. Each person's progress and completion are
@@ -9,7 +9,7 @@ reads the training report. Part 3 is for administrators. How a course is
 written is in `training/CLAUDE.md`; the design and Doug's rulings are in
 `prds/training-app-plan.md`.
 
-**Status.** Draft for Doug's review. It is not yet published to the
+**Status.** Approved by Doug 12-02-26. Not yet published to the
 documentation site.
 
 ## Terms
@@ -234,4 +234,5 @@ tab, under Features unless named otherwise.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-02-26 12:31 | Claude (Claude Code) | Approved by Doug at stop 6. |
 | 0.1 | 12-02-26 12:21 | Claude (Claude Code) | Created (training application phase 6), on the outline Doug approved at stop 6a. |
