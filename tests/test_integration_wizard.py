@@ -215,7 +215,8 @@ def test_yes_and_an_existing_account_jump_to_the_first_box(monkeypatch):
     app = _app(monkeypatch)
     client = TestClient(app)
     w = zoom_view(post(client, "answer", "zoom-use", "Yes"))
-    assert w["screen"]["id"] == "zoom-same-account" and app.state.saved == [("zoom_in_use", "true")]
+    # zoom_in_use is already true by default, so Yes writes nothing (Doug, 12-02-26, option A).
+    assert w["screen"]["id"] == "zoom-same-account" and app.state.saved == []
     w = zoom_view(post(client, "answer", "zoom-same-account", "No"))
     assert w["screen"]["id"] == "zoom-have-account"
     assert app.state.saved[-1] == ("zoom_webinars_same_account", "false")
@@ -223,6 +224,24 @@ def test_yes_and_an_existing_account_jump_to_the_first_box(monkeypatch):
     assert w["screen"]["id"] == "zoom-account-id" and w["position"] == 12 and w["canBack"]
     w = zoom_view(post(client, "back"))
     assert w["screen"]["id"] == "zoom-have-account"
+
+
+def test_a_value_already_in_force_is_not_saved_again(monkeypatch):
+    """Doug, 12-02-26, option A: walking the Association's Google setup made 11
+    overrides holding the deployment's own values. An unchanged answer or box
+    writes nothing; a changed one is still saved."""
+    monkeypatch.setenv("ZOOM_ACCOUNT_ID", "acc-1")
+    get_settings.cache_clear()
+    app = _app(monkeypatch)
+    client = TestClient(app)
+    post(client, "answer", "zoom-use", "Yes")
+    post(client, "answer", "zoom-same-account", "No")
+    post(client, "answer", "zoom-have-account", "Yes")
+    w = zoom_view(post(client, "enter", "zoom-account-id", value=" acc-1 "))
+    assert w["screen"]["id"] == "zoom-client-id"
+    assert not any(k == "zoom_account_id" for k, _ in app.state.saved)
+    post(client, "enter", "zoom-client-id", value="cid-new")
+    assert ("zoom_client_id", "cid-new") in app.state.saved
 
 
 def test_a_done_screen_moves_on(monkeypatch):

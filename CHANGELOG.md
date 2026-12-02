@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.5] — 2026-12-02
+
+**fix(setup): the setup dialog writes nothing when a value is already in
+force** (Integrations tab phase 11, Doug's option A, 12-02-26). Walking the
+Business Mentors Association's Google Workspace setup with every box left as
+it was turned 11 deployment values into System Settings overrides holding
+the same values (`ops_mailbox`, `google_delegated_admin`,
+`gdrive_shared_drive_id` and eight more): harmless that day, but each would
+silently keep the old value if the deployment's ever changed. An answer, a
+box's Save and check, and a button's proposed value now go through the
+checked save only when they differ from the value in force
+(`setup/router._unchanged`); the step's check still runs. The History tab
+therefore no longer records a value that was already right. The 11
+overrides at the Association were reset to the deployment's values the same
+night. Test in `tests/test_integration_wizard.py`.
+
 ## [0.366.4] — 2026-12-02
 
 **fix(integrations): the Google setup's shared drive button keeps a drive

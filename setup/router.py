@@ -201,6 +201,17 @@ async def put_setting(key: str, body: SettingIn, request: Request) -> dict:
     return result
 
 
+def _unchanged(key: str, value: Any) -> bool:
+    """True when ``value`` is already the value in force for ``key``. The
+    setup dialog then writes nothing (Doug, 12-02-26, option A): walking the
+    Business Mentors Association's Google setup had turned 11 deployment
+    values into overrides holding the same values, which would silently keep
+    the old value if the deployment's ever changed."""
+    from setup.service import _as_text
+
+    return _as_text(getattr(get_settings(), key, None)).strip() == str(value).strip()
+
+
 async def _checked_save(request: Request, user: dict[str, Any], key: str,
                         body: SettingIn) -> dict[str, Any]:
     """The checked save path: pre-flight, store, post-apply with its automatic
@@ -849,6 +860,8 @@ async def wizard_action(key: str, action: str, body: WizardIn, request: Request)
         if chosen is None:
             raise HTTPException(status_code=400, detail=f"'{body.answer}' is not an answer to this question.")
         for skey, svalue in (chosen.get("sets") or {}).items():
+            if _unchanged(skey, svalue):
+                continue
             try:
                 await _checked_save(request, user, skey, SettingIn(value=str(svalue), reason=reason))
             except HTTPException as exc:
@@ -860,7 +873,7 @@ async def wizard_action(key: str, action: str, body: WizardIn, request: Request)
     elif action == "enter":
         if not screen.enters:
             raise HTTPException(status_code=400, detail="This screen has no box to fill in.")
-        if body.value.strip():
+        if body.value.strip() and not _unchanged(screen.enters, body.value):
             try:
                 res = await _checked_save(request, user, screen.enters, SettingIn(value=body.value.strip(), reason=reason))
             except HTTPException as exc:
@@ -872,6 +885,8 @@ async def wizard_action(key: str, action: str, body: WizardIn, request: Request)
                 p["failure"] = {"screen": screen.id, "reason": f"Saved, then undone automatically: {res['reverted']}"}
                 return await respond()
         for skey, svalue in (screen.sets if body.value.strip() else ()):
+            if _unchanged(skey, svalue):
+                continue
             try:
                 await _checked_save(request, user, skey, SettingIn(value=svalue, reason=reason))
             except HTTPException as exc:
@@ -891,6 +906,8 @@ async def wizard_action(key: str, action: str, body: WizardIn, request: Request)
             p["failure"] = {"screen": screen.id, "reason": result.summary}
             return await respond()
         for skey, svalue in result.proposes.items():
+            if _unchanged(skey, svalue):
+                continue
             try:
                 await _checked_save(request, user, skey, SettingIn(value=str(svalue), reason=reason))
             except HTTPException as exc:
