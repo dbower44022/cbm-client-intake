@@ -4,7 +4,7 @@ Last Updated: 12-02-26 01:33 · Revision 1.0 — see change log at the end.
 
 Step page with copy buttons: https://claude.ai/artifact/Voxox7wvsMHaNBez1Uugpb (*Training stop 5*).
 
-The check of the training application's phase 5 (v0.366.0) on the Business Mentors Association's system. As Kitty Cat you ask *I need help* two questions at step 4.1 of the evaluation course and read both answers. Then, as Doug Bower, you find both questions on the training report under step 4.1, with no name beside them. About 15 minutes. Before you start, Claude will have confirmed that the Association runs v0.366.0 and that the help settings are entered in System Settings. Claude will read the stored rows and the month's spend afterwards.
+The check of the training application's phase 5 (v0.366.0) on the Business Mentors Association's system. As Kitty Cat you ask *I need help* two questions at step 4.1 of the evaluation course and read both answers. Then, as Doug Bower, you find both questions on the training report under step 4.1, with no name beside them. About 15 minutes. Claude has confirmed that the Association runs v0.366.0 that the help settings are entered in System Settings, and that one real question answered there in 14 seconds. Claude will read the stored rows and the month's spend afterwards.
 
 ## Before you start
 
@@ -118,7 +118,7 @@ https://apps.businessmentorsassociation.org/courses/report?course=evaluation-dem
 
 - **Where:** the normal window, the training report, below the grid, the section **Help questions, by step**.
 - **Action:** scroll down below the grid to **Help questions, by step**.
-- **You should see:** **Step 4.1 Open the engagement as the mentor (2 questions)**, and under it your two questions, the newest first (the "what went wrong" question), each with the date, revision 0.4, the question in a yellow box and the answer below it. **No name appears anywhere in this section**: not Kitty Cat, not Doug Bower.
+- **You should see:** **Step 4.1 Open the engagement as the mentor (2 questions)**, and under it your two questions, the newest first (the "what went wrong" question), each with the date, revision 0.4, the question in a yellow box and the answer below it. **No name appears anywhere in this section**: not Kitty Cat, not Doug Bower. Above it, **Step 1.1 Open the request form (1 question)** holds Claude's own test question of 12-02-26, *Which window should I open the request form in, and why?*: it was asked as CRM Configuration, and it carries no name either.
 - **If not:** stop and tell me what the section shows, and any name you see in it.
 - **What it does:** checks ruling TR12: questions are kept by step, without the person.
 
