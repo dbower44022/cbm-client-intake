@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-02-26 00:48 · Revision 0.11 — see change log at the end.
+Last Updated: 12-02-26 01:03 · Revision 0.12 — see change log at the end.
 
 **Status: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -384,7 +384,11 @@ Doug's check on the Association's system, as a real non-admin.
   Doug Bower completes the test course, ticking his sign-in's profile
   *Test Mentor BMA DELETE-ME*, so no CRM record is changed beforehand. Both
   fields read on the Association, crm-test and Cleveland's production
-  12-02-26: present, not Read-only.
+  12-02-26: present, not Read-only. **Stop 4 passed 12-02-26** (Doug: every
+  section): the box ticked with 12-02-26 and the History tab row as the
+  application's, with old and new values; Claude read both back from the
+  CRM. The History tab was switched on at the Association for it (Doug,
+  option A).
 - **Phase 5 — the help agent.** TR11 and TR12: the read-only API user on
   the Association's CRM first, then the side panel, the agent, its tools,
   the budget, and the questions on the report. **Stop 5**: as Kitty Cat,
@@ -429,6 +433,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-02-26 01:03 | Claude (Claude Code) | Phase 4 done: stop 4 passed on the Association 12-02-26. |
 | 0.11 | 12-02-26 00:48 | Claude (Claude Code) | Phase 4 built (v0.365.0): the TR10 tick, best effort and feature-detected, recorded as *System: Training courses*; the test course `onboarding-test`. Stop 4a: Doug chose option B (Doug Bower's own linked test profile). |
 | 0.10 | 12-02-26 00:14 | Claude (Claude Code) | Phase 3 done: stop 3 passed on the Association 12-02-26. v0.364.2: the report leaves out every sign-in on the Sandbox address domain, not only the training sign-ins named in System Settings (Doug, 12-02-26). |
 | 0.9 | 11-21-26 22:49 | Claude (Claude Code) | Phase 3 built (v0.364.0): the Course kind on Needs you; the training report with its gate, counts that filter, the answers pane and the download (§ 9 decided, option B); its link on the member's course list. Announced at stop 3a: a person with a completion who no longer takes the course stays on the report, marked. |
