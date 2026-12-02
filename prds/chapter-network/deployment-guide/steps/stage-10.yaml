@@ -463,7 +463,7 @@ steps:
         title: Create the shared drive
         what: A shared drive named after the chapter, with the machine account as a Manager.
         why: The machine account files every document and grants each person access to their folders.
-        how: Click the button below. The application creates the drive, or finds one of that name, adds the machine account, and saves its ID.
+        how: Click the button below. If a shared drive is already saved here and still exists, the application keeps it and creates nothing. Otherwise it creates the drive, or finds one of that name. Either way it adds the machine account and saves the drive's ID.
         runs: google.create_shared_drive
         check: setting_set:gdrive_shared_drive_id
         if_not: Create it by hand as guide step 10.5 describes, click Done on the next screen's box, and paste its ID there.

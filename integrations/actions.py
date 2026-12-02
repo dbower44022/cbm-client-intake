@@ -138,6 +138,25 @@ async def _find_drive(deps: GoogleDeps, token: str, name: str) -> tuple[Optional
     return (drives[0] if drives else None), ""
 
 
+async def _saved_drive(deps: GoogleDeps, token: str, settings: Any) -> Optional[dict]:
+    """The shared drive whose ID is already saved, if Google still has it.
+
+    Read as the delegated admin with ``useDomainAdminAccess``, since the admin
+    need not be a member. A chapter that already has its drive keeps it, under
+    whatever name it was given (Doug, 12-02-26, option A: the Business Mentors
+    Association's drive is "Business Mentors Association Documents", and the
+    button would have created an empty "BMA Documents" and saved it over the
+    real one)."""
+    drive_id = (getattr(settings, "gdrive_shared_drive_id", "") or "").strip()
+    if not drive_id:
+        return None
+    status, body = await deps.http("GET", f"{DRIVE_API}/drives/{drive_id}", token,
+                                   params={"useDomainAdminAccess": "true", "fields": "id,name"})
+    if status == 200 and (body or {}).get("id"):
+        return body
+    return None
+
+
 async def _token(settings: Any, deps: GoogleDeps) -> tuple[Optional[str], Optional[dict], str]:
     info, admin, why = await _google_session(settings, deps)
     if why:
@@ -156,6 +175,11 @@ async def drive_dry_run(settings: Any, value: str, deps: Optional[GoogleDeps] = 
     token, _info, why = await _token(settings, deps)
     if why:
         return Result(False, why)
+    saved = await _saved_drive(deps, token, settings)
+    if saved:
+        return Result(True, f"The shared drive already saved here, “{saved.get('name') or saved['id']}”, "
+                            "exists. Running this keeps it, creates nothing, and makes sure the service "
+                            "account is a member.", {"gdrive_shared_drive_id": str(saved["id"])})
     found, why = await _find_drive(deps, token, name)
     if why:
         return Result(False, why)
@@ -173,9 +197,15 @@ async def drive_apply(settings: Any, value: str, deps: Optional[GoogleDeps] = No
     token, info, why = await _token(settings, deps)
     if why:
         return Result(False, why)
-    found, why = await _find_drive(deps, token, name)
+    admin_access: dict[str, str] = {}
+    saved = await _saved_drive(deps, token, settings)
+    found, why = (saved, "") if saved else await _find_drive(deps, token, name)
     if why:
         return Result(False, why)
+    if saved:
+        name = str(saved.get("name") or name)
+        # The delegated admin need not be a member of a drive made by hand.
+        admin_access = {"useDomainAdminAccess": "true"}
     if found:
         drive_id = str(found.get("id"))
         created = False
@@ -188,12 +218,14 @@ async def drive_apply(settings: Any, value: str, deps: Optional[GoogleDeps] = No
         drive_id, created = str(body["id"]), True
     member = str((info or {}).get("client_email") or "")
     status, body = await deps.http("GET", f"{DRIVE_API}/files/{drive_id}/permissions", token,
-                                   params={"supportsAllDrives": "true", "fields": "permissions(emailAddress,role)"})
+                                   params={"supportsAllDrives": "true", "fields": "permissions(emailAddress,role)",
+                                           **admin_access})
     have = {str(p.get("emailAddress") or "").lower() for p in ((body or {}).get("permissions") or [])} \
         if status == 200 else set()
     if member and member.lower() not in have:
         status, _ = await deps.http("POST", f"{DRIVE_API}/files/{drive_id}/permissions", token,
-                                    params={"supportsAllDrives": "true", "sendNotificationEmail": "false"},
+                                    params={"supportsAllDrives": "true", "sendNotificationEmail": "false",
+                                            **admin_access},
                                     body={"type": "user", "role": "fileOrganizer", "emailAddress": member})
         if status not in (200, 201):
             return Result(False, f"The shared drive exists, but Google refused to add the service account "

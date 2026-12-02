@@ -45,6 +45,7 @@ def gsettings(**kw):
 class FakeGoogle:
     def __init__(self, drives=(), create_status=200, members=()):
         self.drives = list(drives)
+        self.by_id = {d["id"]: d for d in self.drives}
         self.create_status = create_status
         self.members = list(members)
         self.calls = []
@@ -58,6 +59,9 @@ class FakeGoogle:
 
     async def http(self, method, url, token, params=None, body=None):
         self.calls.append((method, url.rsplit("/v3", 1)[-1], params, body))
+        if method == "GET" and "/drives/" in url:
+            d = self.by_id.get(url.rsplit("/", 1)[-1])
+            return (200, d) if d else (404, {})
         if method == "GET" and url.endswith("/drives"):
             return 200, {"drives": self.drives}
         if method == "POST" and url.endswith("/drives"):
@@ -175,3 +179,29 @@ def test_run_never_raises_and_knows_only_its_list():
     finally:
         actions.ACTIONS[name] = orig
     assert {a.integration for a in actions.ACTIONS.values()} == {"google_workspace", "twilio", "zoom"}
+
+
+def test_a_saved_drive_that_exists_is_kept_and_nothing_is_created():
+    """Doug, 12-02-26, option A: the Association's drive has another name than
+    "BMA Documents"; the button keeps the saved one instead of creating one."""
+    real = {"id": "d-real", "name": "Business Mentors Association Documents"}
+    s = gsettings(gdrive_shared_drive_id="d-real", organization_abbreviation="BMA")
+    fake = FakeGoogle(drives=[real])
+    dry = run(actions.drive_dry_run(s, "", gdeps(fake)))
+    assert dry.ok and "Business Mentors Association Documents" in dry.summary
+    assert dry.proposes == {"gdrive_shared_drive_id": "d-real"}
+    res = run(actions.drive_apply(s, "", gdeps(fake)))
+    assert res.ok and "Found" in res.summary and "Business Mentors Association Documents" in res.summary
+    assert res.proposes == {"gdrive_shared_drive_id": "d-real"}
+    assert not any(c[0] == "POST" and c[1] == "/drives" for c in fake.calls)
+    get = next(c for c in fake.calls if c[0] == "GET" and c[1] == "/drives/d-real")
+    assert get[2]["useDomainAdminAccess"] == "true"
+    perms = [c for c in fake.calls if c[1].endswith("/permissions")]
+    assert perms and all(c[2].get("useDomainAdminAccess") == "true" for c in perms)
+    assert fake.members == ["app@proj.iam.gserviceaccount.com"]
+
+
+def test_a_saved_drive_google_no_longer_has_falls_back_to_the_name():
+    fake = FakeGoogle()
+    res = run(actions.drive_apply(gsettings(gdrive_shared_drive_id="d-gone"), "", gdeps(fake)))
+    assert res.ok and "Created" in res.summary and res.proposes == {"gdrive_shared_drive_id": "d-new"}

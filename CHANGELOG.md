@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.4] — 2026-12-02
+
+**fix(integrations): the Google setup's shared drive button keeps a drive
+already saved** (Integrations tab phase 11, Doug's option A, 12-02-26). The
+button looked only for a drive named after the chapter's acronym ("BMA
+Documents") and created one when none had that name. The Business Mentors
+Association's drive is "Business Mentors Association Documents", and the
+step has only the button, so walking the Google setup would have created an
+empty drive and saved its ID over the real one. Now, when a shared drive ID
+is saved and Google still has that drive (read as the delegated admin with
+`useDomainAdminAccess`, since the admin need not be a member), the button
+keeps it, creates nothing, and makes sure the service account is a member;
+otherwise it finds or creates by name as before
+(`integrations/actions._saved_drive`). The step's wording in guide step
+10.5's `wizard:` text says so. Two tests in
+`tests/test_integration_actions.py`. The keep path is proved only with fakes
+until section 6 of the live review runs.
+
 ## [0.366.3] — 2026-12-02
 
 **fix(setup): System Settings names the signed-in administrator** (found in
