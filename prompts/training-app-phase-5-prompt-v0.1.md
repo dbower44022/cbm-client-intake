@@ -1,8 +1,8 @@
 # Kickoff prompt — the training application, phase 5: the help agent
 
-Last Updated: 12-02-26 01:05 · Revision 0.1 — see change log at the end.
+Last Updated: 12-02-26 01:07 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, start a fresh Claude Code
+**Approved by Doug as written, 12-02-26.** Start a fresh Claude Code
 session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read
 this file, and tell it to follow everything below the line.
 
@@ -125,4 +125,5 @@ phase.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-02-26 01:07 | Doug | Approved as written. |
 | 0.1 | 12-02-26 01:05 | Claude (Claude Code) | Drafted after stop 4 passed (12-02-26). Records two gaps found while drafting: `training_help` was not made by migration 0054, and no setting holds the training system's CRM address. |
