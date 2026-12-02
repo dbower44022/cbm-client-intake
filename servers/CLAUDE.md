@@ -35,6 +35,11 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
   keep the agent's own checks (`act_*` in the agent) even where the
   application already checked: `actions.conf` on the server is the last
   word (SA8).
+- **Record a step before the outside call that it starts, never after.**
+  v0.369.0 wrote the snapshot's name after DigitalOcean accepted it; the
+  write failed (73 characters into 64) and the worker asked again every
+  minute — 23 snapshots on the Association's droplet at stop 3 (v0.369.1).
+  Any new step that calls DigitalOcean or the agent claims its state first.
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.
