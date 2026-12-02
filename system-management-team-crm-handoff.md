@@ -1,6 +1,6 @@
 # CRM handoff — the System Management Team
 
-Last Updated: 12-02-26 12:30 · Revision 1.3 — see change log at the end.
+Last Updated: 12-02-26 14:34 · Revision 1.4 — see change log at the end.
 
 A new team, **System Management Team**, that gates the activity page — every
 change by one person or in one date range, across all records — and later
@@ -20,7 +20,7 @@ regardless.
 |---|---|---|
 | crm-test | **Done 11-06-26 16:10.** No roles, no members. | `scripts/create_system_management_team.py --apply`: created and read back; a second run reports it present. |
 | Production | **Done 12-02-26 12:30** (Doug's option A, 12-02-26: ahead of the Sunday slot; an empty team grants nothing). No roles, no members. | `scripts/create_system_management_team.py` in production's web container: dry run, then `--apply`, "Created and read back"; production's EspoCRM integration test then passed all 11 conformance checks. |
-| Boston | **Owed.** | — |
+| Boston | **Done 12-02-26 14:34**, after release v0.368.0 reached Boston. No roles, no members. | `scripts/create_system_management_team.py` in Boston's web container: dry run, then `--apply`, "Created and read back". |
 
 **Check first (plan check C7):** a **Data Integrity Team** already exists in
 the CRM, with its own role, which production attaches to no team (open item
@@ -63,6 +63,7 @@ administrators. Copy the name.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-02-26 14:34 | Claude (Claude Code) | Applied on Boston. Every CRM now has it. |
 | 1.3 | 12-02-26 12:30 | Claude (Claude Code) | Applied on production (Doug's option A, 12-02-26). Boston still owed. |
 | 1.2 | 11-06-26 16:10 | Claude (Claude Code) | Applied on crm-test (Doug's go-ahead). |
 | 1.1 | 11-06-26 15:36 | Claude (Claude Code) | Doug's ruling (new team); the script; crm-test read. |

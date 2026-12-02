@@ -1390,6 +1390,9 @@ the strength of it.
   Phase 11 closed 12-02-26 (v0.365.1 to v0.366.12, the live review's
   fixes). **The tab is on in production since 12-02-26** (Doug); what is
   owed is in #82.
+- **Release v0.368.0 was cut out of turn on 12-02-26** (Doug, for Boston's
+  Google setup on 12-03-26): Boston and Lakeside read v0.368.0 at 14:32,
+  from v0.319.0. The next regular train is Sunday 12-06.
 - **v0.338.0 (2026-11-15) is pushed**: Business Evaluation phase 5,
   release and action items (`BUSINESS_EVALUATION`, off in production),
   checked by Doug on the Business Mentors Association's system 11-16-26;
