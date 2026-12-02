@@ -53,8 +53,11 @@ async def test_override_round_trip_and_history():
         rows = await store.load()
         assert len(rows) == 1 and rows["worker_batch_size"].value == "30"
 
+        # Newest first. Only this run's two rows are compared: history is
+        # append-only and survives clear(), so a reused database holds earlier
+        # runs' rows after them (open item 82 (6)).
         history = await store.history("worker_batch_size")
-        assert [h["newValue"] for h in history] == ["30", "25"]
+        assert [h["newValue"] for h in history[:2]] == ["30", "25"]
         assert history[0]["oldValue"] == "25"
 
         assert await store.clear("worker_batch_size", actor="ada", reason="done")

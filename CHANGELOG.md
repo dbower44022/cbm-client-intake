@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.10] — 2026-12-02
+
+**chore: two Integrations tab cleanups** (open item 82 (6), Doug 12-02-26).
+`ACT_CHECKLIST_TICKED` and `ACT_CHECKLIST_UNTICKED` are removed from
+`core/action_log.py`: nothing has used them since phase 10 removed the setup
+checklist (v0.335.0). `tests/test_settings_store_pg.py` no longer fails on a
+reused database: its history check compared every history row for the
+setting, and history is append-only and survives `clear()`, so a second run
+found the first run's rows too. It now compares only the two newest rows.
+Reproduced and proved on a throwaway local Postgres: the test failed on its
+second run before the change and passed twice in a row after it.
+
 ## [0.366.9] — 2026-12-02
 
 **fix(courses): the training report draws a help answer's marks as the

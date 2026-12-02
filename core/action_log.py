@@ -149,8 +149,6 @@ ACT_SETTING_CLEARED = "Setting Reset to Default"
 ACT_JOB_DRY_RUN = "Maintenance Job Dry Run"
 ACT_JOB_APPLIED = "Maintenance Job Applied"
 ACT_INTEGRATION_TESTED = "Integration Test Run"
-ACT_CHECKLIST_TICKED = "Setup Checklist Step Ticked"
-ACT_CHECKLIST_UNTICKED = "Setup Checklist Step Unticked"
 # Training courses (TR10, phase 4): the mentor profile's Training completed box.
 ACT_TRAINING_COMPLETED = "Training Completed Ticked"
 
