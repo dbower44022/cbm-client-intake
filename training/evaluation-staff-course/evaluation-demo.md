@@ -1,12 +1,12 @@
 # Business Evaluation — the training demo
 
-Last Updated: 11-21-26 13:47 · Revision 0.4 — see change log at the end.
+Last Updated: 12-02-26 12:26 · Revision 0.5 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
-**Status.** Draft for Doug's review, not yet run end to end. Where Training courses is switched on, trainees take it in the application, at `/courses/evaluation-demo`, where their ticks and answers are saved and their completion recorded. Until then they use the step-by-step page made from this file (Doug's choice A, 11-21-26): https://claude.ai/artifact/TVxJtFYFi4h3oqytAszX2t. This file is the one source of both: after an edit, rebuild the page with `uv run python scripts/build_runbook.py training/evaluation-staff-course/evaluation-demo.md --out <page.html> --title "Evaluation Training Demo"` and publish it again.
+**Status.** Draft for Doug's review, not yet run end to end. Trainees take it in the application, at `/courses/evaluation-demo` on the training system, where their ticks and answers are saved and their completion recorded. The step-by-step Claude page once made from this file is retired (Doug, 12-02-26).
 
-Every value to type is in its own box. On the documentation site each box has a copy button: copy it and paste it rather than typing.
+Every value to type is in its own box with a copy button: copy it and paste it rather than typing.
 
 ## Before you start
 
@@ -403,3 +403,4 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 | 0.2 | 11-21-26 10:51 | Claude (Claude Code) | One line per paragraph (Doug saw hard breaks); the step-by-step page built from this file by `scripts/build_runbook.py` (Doug's choice A). |
 | 0.3 | 11-21-26 12:04 | Claude (Claude Code) | Served in the application (training app phase 1): `course.yaml` added; the training system's address written as `{{training_url}}` and the three sign-ins as `{{signin:…}}`; each checkpoint worded as something the trainee types. Minor revision: still a draft (decision 9). |
 | 0.4 | 11-21-26 13:47 | Claude (Claude Code) | *Before you start*: keep the course page in a normal window and every exercise in a private window (found at stop 1: on the Association, signing in to an exercise in the course's window sent the course's saves in as the training login). Minor revision. |
+| 0.5 | 12-02-26 12:26 | Claude (Claude Code) | Status: the course is taken in the application; the Claude page made from this file is retired (training application phase 6, Doug 12-02-26). Minor revision: still a draft. |

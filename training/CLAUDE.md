@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-02-26 00:48 · Revision 1.4
+Last Updated: 12-02-26 12:24 · Revision 2.0
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -58,67 +58,180 @@ where the existing training started, not where a course has to end up.
 
 ## Courses served by the application
 
-Since v0.362.0 (training app phase 1, `prds/training-app-plan.md`) a course
-can be served inside the application at `/courses/{id}`, behind
+A course is served inside the application at `/courses/{id}`, behind
 `TRAINING_COURSES`, with each person's ticks, checkpoint answers and
-completion recorded. The rules for a course folder:
+completion recorded (the training application, `prds/training-app-plan.md`,
+phases 1 to 5, v0.362.0 to v0.366.9). The staff guide to taking courses, the
+report and the settings is `training-courses.md` at the repository root. This
+section is for the course writer.
 
-- **Two files**: the Markdown, in the shape `courses/render.py` reads (its
-  docstring describes it), and a `course.yaml` naming `id`, `title`,
-  `minutes`, `markdown` and `applications` (routes, such as `assignments`).
-  The revision is read from the Markdown's `Last Updated` line only.
-- **A change to the N of N.M makes the course due again** for everyone who
-  completed it (TR4); a change to M does not. A course at 0.x is a draft.
-  Record which, and why, in the change log.
-- **Never write the training system's address or a sign-in into a course.**
-  Write `{{training_url}}` and `{{signin:<role>}}`; the values live in
-  System Settings, and the repository is public.
-- **Every checkpoint is worded as something the trainee types.**
-- **The course page stays in a normal window and every exercise sign-in in
-  a private window.** Where the training system is the same site as the
-  course (the Association), one browser holds one sign-in for both; stop 1
-  found saves going in as the exercise login (fixed v0.362.2 by refusing
-  them, but the course must still say so).
-- `scripts/build_runbook.py` still makes the public Claude page from the
-  same Markdown, printing each sign-in as its role's name.
-- **`onboarding: mentor` in a `course.yaml` is a decision, not a label**
-  (TR10, v0.365.0): completing every such course ticks *Training completed*
-  on the member's mentor profile, on every chapter where the course is not
-  hidden, and the box is never cleared. Only the test course
-  `onboarding-test` carries it today, and a test fails on another.
-- **Test courses** (`reminder-test`, `onboarding-test`) are for the training
-  system only: list them in *Hidden training courses*
-  (`TRAINING_HIDDEN_COURSES`) on every other deployment before Training
-  courses is switched on there.
+### The folder: two files
 
-The training system is now the Business Mentors Association's, not crm-test
-(Doug, 11-14-26); the section below still describes crm-test and is
-rewritten in the arc's phase 6.
+`training/<folder>/` holds the course's Markdown and a `course.yaml`. The
+application reads every `training/*/course.yaml` once per process
+(`courses/catalog.py`); a malformed one is logged and left out, never fatal.
 
-## The sandbox reverts every night — a course cannot rely on its own data
+```yaml
+id: evaluation-demo            # the address, /courses/<id>: lower case, digits, hyphens
+title: Business Evaluation — the training demo
+minutes: 90                    # the length shown on the list and the reminder
+markdown: evaluation-demo.md   # may be left out when the folder holds one .md
+applications: [assignments, mentorsessions, mentoradmin]   # routes (TR3)
+onboarding: mentor             # optional; a decision, see below
+guides: [business-evaluation-guide.md]   # optional; what I need help reads
+```
 
-Training is delivered on **crm-test**, which doubles as the training sandbox and
-is restored to a fixed snapshot nightly in two halves: the CRM at **04:00 UTC**
-(droplet cron) and the application's own Postgres an hour later (the
-`delivery-worker`, `SANDBOX_NIGHTLY_RESET`). Runbook: `SANDBOX-RESET.md`.
+- **`id`** must be unique and may not be `report`, `assets`, `api` or `mine`.
+- **`applications`** are routes, not page titles. The course appears behind
+  the Training button of each, and whoever can open one of them can take it.
+  Every listed application's page must load `frontend/shared/training.js`
+  and have a slot in its header; a test fails otherwise.
+- **`guides`** are repository files, by their path from the repository root
+  (stop 5a, 12-02-26). A guide published on the documentation site is read
+  from its repository original.
+- **The revision is never in `course.yaml`.** It is read from the Markdown's
+  `Last Updated` line only (`Revision N.M`); without one the course is left
+  out.
+
+### The Markdown
+
+The one reader is `courses/render.py` (its docstring is the reference), used
+by both the course page and `scripts/build_runbook.py`.
+
+- `# Title`, then the `Last Updated: … · Revision N.M` line, then intro
+  paragraphs.
+- `## Before you start`, and any other `##` section without steps, is shown
+  as text.
+- `## N. Section` holds steps, each `### N.M Step title`. The step number is
+  what ticks and help questions are kept under, so renumbering steps loses
+  the ticks of anyone part way through: make it a significant revision.
+- In a step, the lines `- **Where:**`, `- **Action:**`, `- **You should
+  see:**`, `- **If not:**` and `- **What it does:**`, written to the
+  Step-by-Step Instructions standard (below). Each fenced block becomes one
+  copy box, labelled by the paragraph above it.
+- **`**Checkpoint:** …` ends a section**, as the last paragraph of its last
+  step, and is saved under `cp-<section number>`. **Word every checkpoint as
+  something the trainee types** ("type the Status the Finance row shows"):
+  the answer is stored, never marked (TR1).
+- Only **bold**, *italic* and `code` are kept; everything else is escaped.
+- `## Change log` is left off the page. Its table is read: the Change cell of
+  the current revision's row is what a returning reminder shows, so write it
+  for the trainee.
+
+### Revisions
+
+- **A change to N of N.M makes the course due again** for everyone who
+  completed it or dismissed it, and clears ticks made against the old N
+  (TR4). A change to M reaches nobody. The writer decides which and records
+  why in the change log; the review before commit checks the judgement. A
+  real change marked minor reaches nobody, so when in doubt it is
+  significant.
+- **A course at 0.x is a draft**: completion is recorded, it is listed as
+  *Draft*, and it never reminds anyone. Reaching 1.0 is a significant
+  revision.
+- A changed course reaches every chapter with the release that carries it.
+
+### Tokens
+
+- `{{org}}`, as on every page.
+- `{{training_url}}`: the training system's address, from *Training system
+  address* (`TRAINING_SYSTEM_URL`).
+- `{{signin:<role>}}`: that role's training sign-in, from *Training sign-ins*
+  (`TRAINING_SIGNINS`), whose role names must match exactly. In use:
+  `Client Administration`, `Mentor`, `Mentor Administration`, `Ambassador
+  program team`. A new role needs its entry added to the setting on the
+  training system.
+
+**Never write the training system's address or a sign-in into a course.**
+The repository is public. The page `build_runbook.py` makes prints each
+sign-in as its role's name, and help is given the role's name too, so no
+password reaches either.
+
+### The two windows
+
+**The course page stays in a normal window and every exercise sign-in in a
+private window**, and the course must say so in *Before you start*. Where the
+training system is the same site as the course (the Association), a browser
+holds one sign-in per site for its normal windows. Stop 1 found saves going
+in as the exercise login; since v0.362.2 the server refuses them (409) and
+the page asks for a reload.
+
+### What help reads, and what the writer does for it
+
+I need help (TR11) is given the step on screen, the whole course and the
+guides under `guides:`, and reads the training system's records through a
+read-only API user (`courses/helpagent.py`; the user and its role are
+`training-help-api-user-crm-handoff.md`). It is told the trainee's initials.
+So:
+
+- **Write steps a stranger can follow.** Help can only explain what the
+  course and its guides say; an unstated assumption becomes a wrong answer.
+- **List the guides of every application the course uses** under `guides:`,
+  and keep those guides current: they are help's only source on how a screen
+  behaves.
+- **Say how the course's records are named and linked.** Engagements are
+  named after the client's contact, not the business; help said one did not
+  exist until v0.366.6 taught it to follow the links.
+- **Have the trainee put their initials on every record they make**, so
+  help, and two trainees, can tell theirs apart (plan decision 1).
+- A record help needs must be one of the types in `helpagent.RECORD_TYPES`
+  and readable by the *Training Help Read Role*. A course that uses another
+  record type needs both widened, which is a CRM change.
+- Questions and answers are kept by course, revision and step, without the
+  name, and shown on the training report under their step. Many questions at
+  one step mean the step needs rewriting.
+
+### Mentor onboarding
+
+**`onboarding: mentor` in a `course.yaml` is a decision, not a label**
+(TR10, v0.365.0): completing every such course ticks *Training completed* on
+the member's mentor profile, on every chapter where the course is not
+hidden, and the box is never cleared. Only the test course `onboarding-test`
+carries it today, and a test fails on another. Marking a real course is
+Doug's decision.
+
+### Test courses
+
+`reminder-test` and `onboarding-test` exist for the training system only.
+**List both in *Hidden training courses* (`TRAINING_HIDDEN_COURSES`) on every
+other deployment before Training courses is switched on there.**
+`onboarding-test` would otherwise tick a real mentor's box.
+
+### The Claude page is retired for courses
+
+The step-by-step Claude page that `scripts/build_runbook.py` made from the
+evaluation demo is retired (training application phase 6, Doug 12-02-26):
+the course page replaces it. The script stays, for runbooks that are not
+courses.
+
+## The training system
+
+**Training is delivered on the Business Mentors Association's system**
+(Doug, 11-14-26; Association rulings 15 and 77), not crm-test: the
+applications at apps.businessmentorsassociation.org, the CRM at
+crm.businessmentorsassociation.org. It is a real chapter too, so it is
+contained differently from crm-test: its invented addresses and training
+sign-ins sit on `bma.test`, and the setting *Sandbox address domain* stops
+anything being sent to them. Runbook: `SANDBOX-RESET.md` § *A second
+training system*.
 
 What this means for a course:
 
-- **Anything created during the day is gone by morning.** A course whose
-  exercise depends on a record someone made for the rehearsal will work once
-  and fail the second time it is delivered.
-- **Permanent demo data belongs in the baseline**, through a seeder stage and a
-  re-baseline, not through a hand-built record. A CRM change that adds a table
-  or a column needs its own seeder stage, or the nightly reset truncates it.
-- **Between 04:00 and 05:00 UTC the two halves disagree** — application rows
-  outlive the CRM records they point at. Do not schedule a rehearsal there and
-  do not write a course step that reads as a defect in that hour.
-- A night can be paused with `touch /var/www/espocrm/.sandbox-hold` on the
-  droplet (the CRM half only; the worker flag is separate). Droplet commands
-  are Doug's to run.
+- **It is not reset nightly.** Its restore runs on demand
+  (`~/.config/cbm-bma/sandbox.sh restore`, Doug's to run), so trainees'
+  records stay until the next restore, and the next trainee sees them. That
+  is why every record a trainee makes carries their initials.
+- **A restore removes everything made since the baseline**, earlier
+  trainees' records included. A course needing records in place names records
+  from the baseline (`training/demo-records.md`), never ones a trainee made.
+- **Permanent demo data belongs in the baseline**, through a seeder and a
+  re-capture, not through a hand-built record. The re-capture is owed
+  (`OPEN-ITEMS.md` #87).
+- The application's own training records (progress, completions, help
+  questions) are real people's records, and every reset keeps them.
 
-What survives by design: the CRM team's Entity Manager work, the `/setup`
-overrides, roles, teams, email templates and the integration credentials.
+crm-test still resets nightly (the root `CLAUDE.md` describes it) and is
+still a sandbox, but courses are no longer delivered there.
 
 ## The audiences, and why the sign-in matters
 
@@ -188,6 +301,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.0 | 12-02-26 12:24 | Claude (Claude Code) | Training application phase 6: the course format in full (every `course.yaml` key; the Markdown's step, checkpoint, change log and revision rules; the tokens), what help reads and what a writer does for it, the test courses, the evaluation demo's Claude page retired (Doug, 12-02-26). The sandbox section rewritten: training is delivered on the Business Mentors Association's system, restored on demand, not on crm-test. |
 | 1.4 | 12-02-26 00:48 | Claude (Claude Code) | Mentor onboarding courses (training app phase 4, v0.365.0): what `onboarding: mentor` does, and the test courses to hide outside the training system. |
 | 1.3 | 11-21-26 22:35 | Claude (Claude Code) | Courses served by the application (training app phase 1, v0.362.0 and v0.362.2): the course folder's two files, the revision rule, the tokens, typed checkpoints, and the normal-window rule found at stop 1. |
 | 1.2 | 11-04-26 10:35 | Claude (Claude Code) | Doug, 11-04-26: the word "programme" is not used. Replaced throughout this folder — the deliverable is a course, and the events sense is the workshops and webinars page, the application's own words. The application still says Programme in four user-visible places; that is `OPEN-ITEMS.md` work, not this file's. |

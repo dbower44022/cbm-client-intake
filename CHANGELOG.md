@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.366.11] — 2026-12-02
+
+**docs(training): the training application's documentation** (phase 6, the
+last of `prds/training-app-plan.md`). Stop 6a approved by Doug as
+recommended.
+- **`training-courses.md`**, a new staff guide in three parts: members (the
+  Training button, the reminder and Needs you, taking a course in a normal
+  window with the exercises in a private one, completing it, I need help and
+  what is kept), the report team (the training report, its statuses, the
+  download, help questions by step, what to do when a step gathers
+  questions) and administrators (every Training setting, the test courses
+  to hide, help's budget, model and read-only sign-in). Draft; published to
+  the documentation site after Doug's review.
+- **`training/CLAUDE.md` revision 2.0**: the course format in full (every
+  `course.yaml` key; the Markdown's steps, checkpoints, change log and
+  revisions; the tokens), what help reads and what a course writer does for
+  it, and the training system rewritten as the Business Mentors
+  Association's, restored on demand, in place of crm-test's nightly reset.
+- **The evaluation demo's Claude page is deleted** (TR7, decision 4): the
+  course page replaces it everywhere the demo can run. The course's Status
+  line says so (revision 0.5, minor).
+- The plan is marked done pending stop 6; `OPEN-ITEMS.md` #92 is cut to what
+  is still owed. No code change.
+
 ## [0.366.10] — 2026-12-02
 
 **chore: two Integrations tab cleanups** (open item 82 (6), Doug 12-02-26).
