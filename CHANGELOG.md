@@ -20,6 +20,15 @@ Integration; the state *Setup not finished* is removed
 (`setup/frontend/app.js` `integrationState`). `SYSTEM-SETTINGS-SETUP.md`
 § 8.3 revision 1.9; `tests/test_integration_status_screen.py` updated.
 
+## [0.366.1] — 2026-12-02
+
+**fix(courses): a help answer's bold and code marks are drawn, not shown as
+asterisks and backticks.** Found before stop 5 by one real question on the
+Business Mentors Association's system (step 1.1, answered in 14 seconds):
+Claude marks the things to click in **bold** and addresses in `code`, and
+the panel showed the marks. The answer is escaped first, then only those
+two marks become markup (`helpAnswer` in `courses/frontend/assets/course.js`).
+
 ## [0.366.0] — 2026-12-02
 
 **feat(courses): I need help on every course step** (training application

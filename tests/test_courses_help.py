@@ -275,3 +275,6 @@ def test_the_page_carries_the_panel():
     js = (root / "courses/frontend/assets/course.js").read_text(encoding="utf-8")
     assert 'id="helpPanel"' in html and "I need help" in js
     assert ".disabled" not in js
+    # An answer's bold and code marks are drawn, and only after the text is escaped.
+    body = js.split("function helpAnswer", 1)[1].split("function helpSubject", 1)[0]
+    assert body.index("&lt;") < body.index("<strong>") < body.index("innerHTML")

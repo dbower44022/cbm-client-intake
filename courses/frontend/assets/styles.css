@@ -188,3 +188,4 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tr__helpstep { margin: 1rem 0 0; }
 .tr__helpstep .tr__answers { grid-template-columns: repeat(auto-fill, minmax(28rem, 1fr)); }
 .tr__qa .tr__hq { background: #fff7e0; font-weight: 600; margin-bottom: 0.3rem; }
+.tc-help__a code { background: #eef1f5; border-radius: 4px; padding: 0 0.25rem; font-size: 0.9em; overflow-wrap: anywhere; }

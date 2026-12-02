@@ -135,6 +135,18 @@
     return p;
   }
 
+  /* An answer keeps Claude's **bold** and `code` marks as bold and code. The
+     text is escaped first, so nothing else in it can become markup. */
+  function helpAnswer(text) {
+    var esc = String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    esc = esc.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`\n]+?)`/g, "<code>$1</code>");
+    var p = helpLine("a", "");
+    p.innerHTML = esc;
+    $("helpLog").scrollTop = $("helpLog").scrollHeight;
+  }
+
   function helpSubject(key) {
     if (key === H.step) return;
     H.step = key;
@@ -177,7 +189,7 @@
     api("/" + encodeURIComponent(courseId) + "/help",
         { method: "POST", body: who({ step: H.step, question: q }) }).then(function (d) {
       done(); H.busy = false; waiting.remove();
-      if (d.answered) helpLine("a", d.answer);
+      if (d.answered) helpAnswer(d.answer);
       else helpLine("sys tc-help__sys--warn", d.words);
     }).catch(function (e) {
       done(); H.busy = false; waiting.remove();
