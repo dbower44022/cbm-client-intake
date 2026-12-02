@@ -1471,8 +1471,9 @@ the strength of it.
   `training-courses.md` and `training/CLAUDE.md` 2.0; the evaluation demo's
   Claude page deleted. Stop 6 passed 12-02-26; the arc is closed.
   The guide is published to the docs site (12-02-26).
-- **v0.367.0 (2026-12-02) is committed, not pushed**: Server
-  Administration phase 1 (`SERVER_ADMIN`, off; migration
-  `0056_server_admin`; `servers/`, `server_agent/`). Stop 1 owed: the agent
-  installed on the Association's server by Doug.
+- **v0.367.0 (2026-12-02) is pushed; stop 1 passed on the Association
+  12-02-26**: Server Administration phase 1 (`SERVER_ADMIN`, off in
+  production, on at the Association; migration `0056_server_admin`;
+  `servers/`, `server_agent/`). The agent runs on the Association's CRM
+  server. Phase 2 next (`prds/server-admin-plan.md` § 7).
 Everything else still owed is in `OPEN-ITEMS.md`.
