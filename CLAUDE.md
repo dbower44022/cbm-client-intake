@@ -1498,4 +1498,9 @@ the strength of it.
   hidden (#92). **12-03-26 00:20: the events audience fields and Chapter News built on
   Boston's CRM; Chapter News and the events rail switched on** (#89).
   Business Evaluation and Ambassador still wait for Boston's CRM builds.
+  12-03-26 01:07: Boston's colour file setting reset — it held the literal
+  placeholder `CHAPTER_TOKENS_URL`, so every page linked a stylesheet that
+  404'd. Boston's website is Squarespace: forms by frame, not the WordPress
+  connector (`chapter-website-integration-guide.md`); its values are asked
+  of Boston.
 Everything else still owed is in `OPEN-ITEMS.md`.
