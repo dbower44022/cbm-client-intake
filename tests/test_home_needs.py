@@ -606,3 +606,13 @@ def test_the_bar_stays_on_one_row():
     assert 'dropShell(data.user.name || data.user.userName, "home2Account")' in js
     assert "flex: 1 1 0;" in css
     assert ".home2__greet > .home2__ambassador { grid-column: 2;" in css
+
+
+def test_directories_is_locked_and_client_management_moves_last():
+    """Doug, 12-03-26: Directories stays at the end of the row after More and
+    never moves under it; Client Management is first, so it moves last."""
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    fit = js.index("state.fitNav = items.length ? priorityNav(nav, items, menu)")
+    assert js.index("nav.appendChild(directoriesMenu(data.directories))") > fit
+    assert 'group: "Directories"' not in js
+    assert 'indexOf("/mentorsessions/")' in js and "apps.unshift(apps.splice(cmAt, 1)[0])" in js

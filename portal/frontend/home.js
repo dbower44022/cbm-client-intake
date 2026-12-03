@@ -224,7 +224,11 @@
     nav.setAttribute("aria-label", "Applications");
     // The marketing applications go into one menu, where the first of them
     // stood, when the member has two or more; a single one stays a link.
-    var apps = data.apps || [];
+    // Client Management comes first, so it is the last to move under More
+    // (Doug, 12-03-26); the rest keep the server's order.
+    var apps = (data.apps || []).slice();
+    var cmAt = apps.map(function (a) { return a.url; }).indexOf("/mentorsessions/");
+    if (cmAt > 0) apps.unshift(apps.splice(cmAt, 1)[0]);
     var mkt = apps.filter(function (a) { return MARKETING_URLS.indexOf(a.url) >= 0; });
     var grouped = mkt.length >= 2;
     var placed = false;
@@ -243,14 +247,14 @@
       nav.appendChild(link);
       items.push({ node: link, group: null, entries: [a] });
     });
-    if ((data.directories || []).length) {
-      var dm = directoriesMenu(data.directories);
-      nav.appendChild(dm);
-      items.push({ node: dm, group: "Directories", entries: data.directories });
+    if (!nav.children.length && !(data.directories || []).length) {
+      nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     }
-    if (!nav.children.length) nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     bar.appendChild(nav);
     state.fitNav = items.length ? priorityNav(nav, items, menu) : function () {};
+    // Directories is locked at the end of the row, after More, and never
+    // moves under it (Doug, 12-03-26).
+    if ((data.directories || []).length) nav.appendChild(directoriesMenu(data.directories));
 
     // The member's own things in one menu under their name (Doug, option B,
     // 12-02-26): the CRM and documentation links, the text size and Sign out.

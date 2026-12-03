@@ -5,6 +5,14 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.374.1] — 2026-12-03
+
+**feat(home): Directories stays put; Client Management moves last**
+(Doug, 12-03-26). **Directories** is locked at the end of the header bar,
+after **More**, and never moves under it. **Client Management** is the
+first application in the bar, so it is the last to move under More as the
+window narrows. Checked locally at 2000, 1300 and 800 px.
+
 ## [0.374.0] — 2026-12-03
 
 **feat(home): the header bar is always one row** (Doug, option B,
