@@ -23,22 +23,22 @@
   var FRAMES = [
     // Chapter News, first (§ 4.1; phase 5). It cannot be hidden while an
     // item to acknowledge waits (§ 4.3).
-    { key: "news", title: "Chapter News", note: "" },
-    { key: "today", title: "Today", pair: true,
+    { key: "news", title: "Chapter News", col: "main", note: "" },
+    { key: "today", title: "Today", col: "today",
       note: "Your sessions for today will show here." },
-    { key: "needs", title: "Reminders", pair: true,
+    { key: "needs", title: "Reminders", col: "main",
       note: "No reminders right now." },
-    { key: "clients", title: "My clients", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
+    { key: "clients", title: "My clients", col: "main", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
       note: "Your active clients will show here." },
-    { key: "chapter", title: "At the chapter", pair2: true,
+    { key: "chapter", title: "At the chapter", col: "main",
       note: "The chapter's numbers are not available just now." },
-    { key: "events", title: "Upcoming events", pair2: true,
+    { key: "events", title: "Upcoming events", col: "rail",
       note: "There are no upcoming events to show." },
-    { key: "pages", title: "Public pages",
+    { key: "pages", title: "Public pages", col: "rail",
       note: "There are no public pages on this deployment." },
     // The Analytics dashboard, at the end (phase 4, answer 5). It self-gates:
     // the frame is left out when the dashboard does not come up.
-    { key: "analytics", title: "Analytics", note: "" },
+    { key: "analytics", title: "Analytics", col: "main", note: "" },
   ];
 
   var state = { prefs: { collapsed: [], hidden: [] }, view: null, hooks: {}, newsBlocks: false,
@@ -237,9 +237,11 @@
 
   function fillPages(body, forms) {
     if (!(forms || []).length) { note(body, "There are no public pages on this deployment."); return; }
-    var ul = el("ul", "cbm-rows home2__pages");
+    // A compact list: the name on the left, the short address on the right
+    // (Doug, 12-02-26), so the side column holds it in half the height.
+    var ul = el("ul", "home2__pages");
     forms.forEach(function (p) {
-      var li = el("li", "cbm-row");
+      var li = el("li");
       var a = el("a", null, p.title);
       a.href = p.url; a.target = "_blank"; a.rel = "noopener";
       li.appendChild(a);
@@ -489,10 +491,19 @@
     var items = data.items || [];
     if (!items.length) note(body, "No reminders right now.");
     else {
+      // A member's own rows one to a line; the short staff-queue and course
+      // rows two to a line on a wide panel (Doug, 12-02-26).
       var ul = el("ul", "cbm-rows home2__needs");
-      items.forEach(function (it) { ul.appendChild(needRow(it)); });
-      body.appendChild(ul);
+      var two = el("ul", "cbm-rows home2__needs home2__needs--two");
+      items.forEach(function (it) {
+        (it.kind === "staff" || it.kind === "course" ? two : ul).appendChild(needRow(it));
+      });
+      if (ul.children.length) body.appendChild(ul);
+      if (two.children.length) body.appendChild(two);
     }
+    var rc = body.closest && body.closest(".home2__frame");
+    rc = rc && rc.querySelector(".home2__needscount");
+    if (rc) { rc.textContent = items.length ? String(items.length) : ""; rc.hidden = !items.length; }
     if ((data.unavailable || []).length) {
       var p = el("p", "cbm-panel__note home2__partial",
         "Some items could not be read just now and are not shown. Reload the page to try again.");
@@ -765,7 +776,7 @@
     var bar = view.querySelector(".home2__hidden");
     bar.innerHTML = "";
     if (!hiddenNames.length) { bar.hidden = true; return; }
-    bar.appendChild(el("span", null, "Hidden sections:"));
+    bar.appendChild(el("span", null, "Hidden panels:"));
     hiddenNames.forEach(function (f) {
       var b = el("button", "cbm-action--second", "Show " + f.title);
       b.type = "button";
@@ -839,19 +850,23 @@
     }
     main.appendChild(greet);
 
-    var pair = el("div", "home2__pair");
-    main.appendChild(pair);
-    var pair2 = el("div", "home2__pair home2__pair--chapter");
+    // Two columns (§ 4.1, Doug's option A, 12-02-26): the work in a wide
+    // main column, what is glanced at in a narrow side column. Each column
+    // stacks its own panels, so a short or hidden panel leaves no hole.
+    // Today has a box of its own at the top of the side column, so that on
+    // a narrow screen, where the columns stack, it comes first.
+    var cols = el("div", "home2__cols");
+    var colBox = { today: el("div", "home2__col home2__col--today"),
+                   main: el("div", "home2__col home2__col--main"),
+                   rail: el("div", "home2__col home2__col--rail") };
+    cols.appendChild(colBox.today); cols.appendChild(colBox.main); cols.appendChild(colBox.rail);
+    main.appendChild(cols);
     var frames = {};
     FRAMES.forEach(function (f) {
       if (allowed.indexOf(f.key) < 0) return;
       var sec = frame(f);
       frames[f.key] = sec;
-      if (f.pair2 && !pair2.parentNode) main.appendChild(pair2);
-      // Chapter News comes before Today and Reminders (§ 4.1), whose pair
-      // is already on the page.
-      if (f.key === "news") { main.insertBefore(sec, pair); return; }
-      (f.pair ? pair : f.pair2 ? pair2 : main).appendChild(sec);
+      colBox[f.col || "main"].appendChild(sec);
     });
     if (frames.analytics) moveIn(frames.analytics._body, "analyticsSection", frames.analytics._def);
     if (frames.events) moveIn(frames.events._body, "eventsRail", frames.events._def);
@@ -876,6 +891,11 @@
       var cnt = el("span", "cbm-count home2__newscount"); cnt.hidden = true;
       frames.news.querySelector(".cbm-panel__title").appendChild(cnt);
       loadNews(frames.news);
+    }
+    if (frames.needs) {
+      // Reminders shows its count beside its title, as Chapter News does.
+      var rc = el("span", "cbm-count home2__newscount home2__needscount"); rc.hidden = true;
+      frames.needs.querySelector(".cbm-panel__title").appendChild(rc);
     }
     loadMentoring(frames, greetLine, now);
     loadNeeds(frames);

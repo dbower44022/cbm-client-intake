@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-02-26 18:14 · Revision 1.20 — change log at the end.
+Last Updated: 12-02-26 22:05 · Revision 1.21 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -123,8 +123,17 @@ order:
    11-18-26) and holds the workshops; the **Analytics** dashboard is a
    panel of its own at the end of the page (phase 4).
 
-Today and Reminders sit side by side on a wide screen and stack on a narrow
-one. Every section fails quietly on its own, as the attention badges do today:
+**Two columns** (Doug, option A, 12-02-26; mockup
+https://claude.ai/artifact/XqeEdgwvncRxi6Vz4aF1Fq, approved). This replaces
+the rows of pairs, which left holes whenever one panel of a pair was short
+or hidden. The **main column** takes all the spare width and holds the work:
+Chapter News, Reminders, My clients, At the chapter, Analytics. The **side
+column**, 320 to 420 px, holds what is glanced at: Today, Upcoming events and
+Public pages, a compact list of name and short address. Each column stacks
+its own panels, so a hidden panel lets the next one move up. Below 1000 px
+the columns stack, Today first, then the main column, then the side column.
+In Reminders, the staff-queue and course rows sit two to a line on a wide
+panel, and the panel shows its count beside its title. Every section fails quietly on its own, as the attention badges do today:
 a failed read hides that section, never the page.
 
 ### 4.2 The Reminders list
@@ -479,6 +488,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.21 | 12-02-26 22:05 | § 4.1: two columns in place of rows of pairs (Doug, option A, mockup approved 12-02-26); Public pages compact; staff and course reminders two to a line; the Reminders count. v0.372.0. |
 | 1.20 | 12-02-26 18:14 | Panel titles made prominent, a style of their own in every panel (§ 5.2, Doug's choice of all panels); Needs you renamed Reminders (§§ 2, 4.1, 4.2). Rulings and the build history keep the old name. v0.370.0. |
 | 1.19 | 11-21-26 01:45 | Publishers' default team is Marketing Admin Team, in place of System Management Team (Doug, 11-21-26; v0.359.4). |
 | 1.18 | 11-20-26 18:59 | Big test run: header bar, phases 5 and 6 passed; stop 7 open (digest untested, option C); fixes v0.356.2 and v0.356.3. |

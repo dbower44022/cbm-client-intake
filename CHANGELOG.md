@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.372.0] — 2026-12-02
+
+**feat(home): two columns, no holes** (Doug, option A, mockup approved
+12-02-26). The home page was rows of paired panels, and a pair left a hole
+when one side was short or hidden: Upcoming events sat two-thirds wide with
+nothing beside it once At the chapter was hidden, and Today left a blank
+under it beside a long Reminders list. Now:
+- a **main column** (Chapter News, Reminders, My clients, At the chapter,
+  Analytics) takes all the spare width, and a **side column** of 320 to
+  420 px holds Today, Upcoming events and Public pages. Each column stacks
+  its own panels, so hiding one lets the next move up. Below 1000 px the
+  columns stack with Today first;
+- **Public pages** is a compact list, the name on the left and the short
+  address on the right;
+- in **Reminders** the staff-queue and course rows sit two to a line on a
+  wide panel, and the panel shows its count beside its title;
+- the way back to a hidden panel says "Hidden panels:".
+Checked locally with stand-in data at 1600 px (with and without Today) and
+700 px. Plan `prds/home-page-plan.md` 1.21, § 4.1.
+
 ## [0.371.0] — 2026-12-02
 
 **feat(servers): Server Administration sets itself up and teaches itself**

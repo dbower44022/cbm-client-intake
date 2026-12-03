@@ -117,25 +117,43 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__greet p { margin: 2px 0 0; font-size: 14px; color: var(--cbm-text-muted); }
 
 /* Today and Needs you side by side on a wide screen, stacked on a narrow one. */
-.home2__pair {
+/* Two columns (§ 4.1; Doug's option A, 12-02-26): the work in a wide main
+   column, what is glanced at in a side column of at most 420px, so on a
+   wide monitor the main column takes all the extra width. Each column is a
+   stack, so a short or hidden panel leaves no hole. Today is a box of its
+   own at the top of the side column; on a narrow screen the columns stack
+   and Today comes first. */
+.home2__cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  grid-template-areas: "main today" "main rail";
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
   align-items: start;
 }
-@media (max-width: 719px) { .home2__pair { grid-template-columns: minmax(0, 1fr); } }
-.home2__pair:empty { display: none; }
+.home2__col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.home2__col--main { grid-area: main; }
+.home2__col--today { grid-area: today; }
+.home2__col--rail { grid-area: rail; }
+/* The space under Today only while Today shows, so a hidden Today leaves
+   no gap at the top of the side column. */
+.home2__col--today:has(> .home2__frame:not([hidden])) { margin-bottom: 24px; }
+@media (max-width: 999px) {
+  .home2__cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "today" "main" "rail";
+    grid-template-rows: auto;
+  }
+  .home2__col--main:has(> .home2__frame:not([hidden])) { margin-bottom: 24px; }
+}
 
 .home2__frame[hidden] { display: none; }
 .home2__frame .cbm-panel__title { flex: 1 1 auto; }
 .home2__caret { display: inline-block; transition: transform .15s ease; }
 .cbm-panel--collapsed .home2__caret { transform: rotate(-90deg); }
 
-/* At the chapter (the analytics panel) and Upcoming events (the events
-   rail), moved in from today's page: two panels side by side, the numbers
-   wider (Doug, 11-18-26). */
-.home2__pair--chapter { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
-@media (max-width: 899px) { .home2__pair--chapter { grid-template-columns: minmax(0, 1fr); } }
+/* At the chapter (the analytics panel, main column) and Upcoming events
+   (the events rail, side column), moved in from today's page. */
 .home2__chapter { padding: 0 16px 12px; min-width: 0; }
 .home2__chapter > #analyticsSection,
 .home2__chapter > #eventsRail { min-width: 0; }
@@ -152,9 +170,26 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* The public pages: a plain list of links, each with its shortcut. */
-.home2__pages a { color: var(--cbm-navy); }
-.home2__pages .shortcut { margin-left: 6px; }
+/* The public pages: a compact list, the name on the left and its short
+   address on the right (Doug, 12-02-26). */
+.home2__pages { list-style: none; margin: 0; padding: 6px 0; }
+.home2__pages li {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; padding: 6px 16px; font-size: 14px;
+}
+.home2__pages a { color: var(--cbm-navy); min-width: 0; }
+.home2__pages .shortcut { flex: none; font-size: 13px; color: var(--cbm-text-muted); }
+
+/* Reminders: the staff-queue and course rows two to a line on a wide
+   panel (Doug, 12-02-26); one to a line on a narrow one. */
+.home2__needs--two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home2__needs--two > .cbm-row { min-width: 0; }
+@media (max-width: 719px) { .home2__needs--two { grid-template-columns: minmax(0, 1fr); } }
+/* A divider between the two lists, and none under the bottom pair. */
+.home2__needs + .home2__needs--two { border-top: 1px solid var(--cbm-panel-border); }
+@media (min-width: 720px) {
+  .home2__needs--two > .cbm-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+}
 
 /* Hidden sections, and the way back to each. */
 .home2__hidden {

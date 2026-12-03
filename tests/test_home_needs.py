@@ -551,3 +551,22 @@ def test_no_script_looks_for_a_panel_title_by_the_old_label_class():
         assert 'querySelector(".cbm-label")' not in js, path
     js = (ROOT / "portal/frontend/home.js").read_text()
     assert 'frames.news.querySelector(".cbm-panel__title")' in js
+
+
+def test_the_page_is_two_columns_with_today_first_on_a_narrow_screen():
+    """Doug's option A, 12-02-26 (plan § 4.1): the work in a main column,
+    Today, Upcoming events and Public pages in a side column; on a narrow
+    screen the columns stack with Today first. Staff and course reminders
+    sit two to a line, and Reminders shows its count."""
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    css = (ROOT / "portal/frontend/home.css").read_text()
+    for key, col in (("news", "main"), ("today", "today"), ("needs", "main"),
+                     ("clients", "main"), ("chapter", "main"), ("events", "rail"),
+                     ("pages", "rail"), ("analytics", "main")):
+        assert f'{{ key: "{key}", title: ' in js
+        line = js[js.index(f'{{ key: "{key}", title: '):].split("\n", 1)[0]
+        assert f'col: "{col}"' in line, key
+    assert "home2__pair" not in js and "home2__pair" not in css
+    assert 'grid-template-areas: "main today" "main rail";' in css
+    assert 'grid-template-areas: "today" "main" "rail";' in css
+    assert "home2__needs--two" in js and "home2__needscount" in js
