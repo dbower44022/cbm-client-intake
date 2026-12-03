@@ -839,3 +839,27 @@ def test_a_stale_copy_is_never_followed_by_a_snapshot():
     run(acts.advance(store, snap, now=T0 + timedelta(minutes=11)))
     assert snap.taken == [] and store.action_rows[a["id"]]["state"] == "failed"
     assert "more than 10 minutes old" in store.action_rows[a["id"]]["output"]
+
+
+# --- phase 5b: the Set up panel -------------------------------------------------------------
+
+
+def test_the_set_up_steps_in_order():
+    store = MemoryServerStore()
+    steps = service.setup_steps(Settings(), [])
+    assert [(s["key"], s["done"]) for s in steps] == [
+        ("read_token", False), ("snapshot_token", False), ("server", False)]
+    s, _ = run(service.add_server(store, "BMA CRM", "Ada"))
+    steps = service.setup_steps(Settings(do_api_token="r", do_snapshot_token="s"), run(store.list_servers()))
+    assert [(x["key"].split(":")[0], x["done"]) for x in steps] == [
+        ("read_token", True), ("snapshot_token", True), ("server", True), ("connect", False)]
+    assert "BMA CRM" in steps[-1]["text"]
+    # Not hosted at DigitalOcean: no token steps.
+    assert [x["key"] for x in service.setup_steps(Settings(digitalocean_in_use=False), [])] == ["server"]
+
+
+def test_the_page_carries_its_set_up(monkeypatch):
+    with TestClient(_app(monkeypatch, _MEMBER, SERVER_ADMIN="true", INTEGRATIONS_TAB="true")) as c:
+        body = c.get("/servers/api/servers").json()
+    assert body["setupLink"] == "/setup/#integrations/digitalocean/wizard"
+    assert [x["key"] for x in body["setup"]] == ["read_token", "snapshot_token", "server"]

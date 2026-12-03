@@ -261,6 +261,21 @@ INTEGRATIONS: tuple[Integration, ...] = (
         test_module="integrations.checks.youtube",
         doc_sites=("developers.google.com",),
     ),
+    # Server Administration's hosting account (prds/server-admin-plan.md
+    # phase 5a). Its switch is the read-only token being set: Server
+    # Administration itself works without DigitalOcean (the agent's readings),
+    # so it is listed, not blocking, and the nightly test covers only a
+    # deployment that has given a token.
+    Integration(
+        key="digitalocean", name="DigitalOcean", in_use_setting="digitalocean_in_use",
+        switches=(Switch("do_api_token"),),
+        used_by=(UsedBy("server_admin"),),
+        credentials=("do_api_token", "do_snapshot_token"),
+        runbooks=("server-administration.md",),
+        test_phase=3,
+        test_module="integrations.checks.digitalocean",
+        doc_sites=("docs.digitalocean.com",),
+    ),
 )
 
 BY_KEY: dict[str, Integration] = {i.key: i for i in INTEGRATIONS}

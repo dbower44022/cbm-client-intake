@@ -67,11 +67,12 @@ class FakeStore:
 
 # --- the registry ---------------------------------------------------------
 
-def test_the_integrations_are_the_ten_in_display_order():
+def test_the_integrations_are_the_eleven_in_display_order():
     # Phase 9: Zoom is split into Zoom Meetings and Zoom Webinars (EH1).
+    # DigitalOcean: Server Administration's hosting account (its plan, phase 5a).
     assert [i.name for i in INTEGRATIONS] == [
         "EspoCRM", "Google Workspace", "Zoom Meetings", "Zoom Webinars", "Fathom", "Constant Contact", "Lob",
-        "Twilio", "Anthropic", "YouTube",
+        "Twilio", "Anthropic", "YouTube", "DigitalOcean",
     ]
 
 

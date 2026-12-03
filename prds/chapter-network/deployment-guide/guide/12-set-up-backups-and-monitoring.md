@@ -1,7 +1,7 @@
 # Stage 12 — Set up backups and monitoring
 
-**Version:** 0.6  
-**Last Updated:** 11-13-26 10:30  
+**Version:** 0.7  
+**Last Updated:** 12-02-26 18:48  
 **Generated from** `steps/stage-12.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -28,6 +28,7 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 - 12.3 Restore from a backup once
 - 12.4 Confirm alerts reach a person
 - 12.5 Add the chapter to the list of systems being watched
+- 12.6 Watch the CRM server from the applications
 
 ---
 
@@ -265,10 +266,56 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 
 ---
 
+## 12.6 Watch the CRM server from the applications
+
+**Summary:** Server Administration, a page in the chapter's applications, watches the CRM server through a small agent installed on it: disk, the CRM's containers and scheduled jobs, the certificate, a nightly database copy, updates. It emails when something goes wrong, and a CRM administrator can run a fixed menu of maintenance actions from it, each taking a snapshot first. This step gives it the two DigitalOcean tokens and installs the agent. (Proposed 12-02-26 in prds/server-admin-plan.md phase 5a; its number and place await the Association's ruling.)
+
+**Who:** The Association — the Association, with a CRM administrator of the chapter's CRM
+
+**Finish first:**
+
+- step 9.1 Write down the versions to build with
+- step 11.15 Confirm outgoing mail
+- step 12.4 Confirm alerts reach a person
+
+> This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
+
+**Do this:**
+
+1. In System Settings, open the Integrations tab, then its DigitalOcean sub-tab, and follow its set-up wizard. It asks for a read-only token and a snapshot token from the chapter's DigitalOcean account and checks each permission with DigitalOcean.
+   *You should see:* The DigitalOcean sub-tab's Test Integration passes, the snapshot token check included.
+2. In System Settings, switch on Server Administration.
+3. Open Server Administration at APP-ADDRESS/servers/, type the server's name, such as SHORT-LABEL CRM, and click Add a server.
+   *You should see:* A one-line install command that lasts 30 minutes.
+4. On the CRM server, as root, paste and run that command.
+   *You should see:* The last line reads: The agent is installed and running.
+5. On Server Administration's Actions tab, run Take a snapshot once.
+   *You should see:* Its row reaches Done, with a snapshot named sa-… .
+
+**Done when all of these are true:**
+
+- The CRM server's card on Server Administration shows a reading from the last two minutes.
+- Take a snapshot has run once and reached Done.
+
+**How to check:**
+
+- Server Administration, Health tab: the server's card names its droplet and shows Last report within the last two minutes.
+- Server Administration, Actions tab: one Take a snapshot row reading Done.
+
+**If it didn't work:**
+
+- The card stays Not connected: on the server, journalctl -u cbm-agent -n 30 names the cause; an expired code needs Make a new code.
+- Take a snapshot fails with DigitalOcean refused: the snapshot token lacks droplet update or image create. Make a new one.
+
+**What usually goes wrong:** A snapshot token made with droplet update alone: DigitalOcean refuses every snapshot (HTTP 403), and every action that needs one is refused. Found on the Association's server on 12-02-26.
+
+---
+
 ## Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7 | 12-02-26 18:48 | Proposed: step 12.6, Watch the CRM server from the applications, appended so no step is renumbered, carrying the DigitalOcean set-up wizard (prds/server-admin-plan.md phase 5a). Its number and place await the Association's ruling. |
 | 0.6 | 11-13-26 10:30 | Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). The rendered guide does not change. |
 | 0.5 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". |
 | 0.4 | 09-23-26 20:40 | References to stage 9 follow its renumbering from twenty steps to nine (stage 9 version 0.11). |

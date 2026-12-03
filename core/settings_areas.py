@@ -190,6 +190,9 @@ AREAS: tuple[Area, ...] = (
            "anthropic_in_use anthropic_api_key integration_agent_model integration_agent_monthly_budget",
            lead="anthropic_in_use"),
         _h("YouTube", "youtube_in_use youtube_api_key", lead="youtube_in_use"),
+        _h("DigitalOcean",
+           "digitalocean_in_use do_api_token do_snapshot_token do_app_api_token",
+           lead="digitalocean_in_use"),
     )),
     Area(AREA_PLATFORM, (
         _h("Submissions and delivery",
@@ -211,7 +214,7 @@ AREAS: tuple[Area, ...] = (
            "setup_peer_url setup_peer_token setup_refresh_seconds membership_refresh_seconds",
            lead="setup_enabled"),
         _h("Server Administration",
-           "server_admin server_silence_minutes do_api_token do_app_api_token do_snapshot_token "
+           "server_admin server_silence_minutes "
            "server_disk_alert_percent server_cert_alert_days server_backup_alert_days "
            "server_update_alert_days",
            lead="server_admin"),

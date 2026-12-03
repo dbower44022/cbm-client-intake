@@ -71,3 +71,11 @@
 .sv__state--finished { color: #1D5E2B; font-weight: 600; }
 .sv__state--failed, .sv__state--refused { color: #8F1F15; font-weight: 600; }
 .sv__hist pre { margin: .3rem 0 0; max-height: 14rem; overflow: auto; white-space: pre-wrap; word-break: break-all; background: #F8FAFC; border: 1px solid #E3E8EF; border-radius: 6px; padding: .4rem; }
+/* Phase 5b: the Set up panel. */
+.sv__setup { margin: 1rem 0 .4rem; padding: .8rem 1rem; border: 1px solid #9DB7D5; border-left: 6px solid var(--cbm-navy, #00205B); border-radius: 8px; background: #F1F6FC; }
+.sv__setup[hidden] { display: none; }
+.sv__setup h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+.sv__setup ol { margin: .3rem 0 .4rem; padding-left: 1.4rem; }
+.sv__setup li { margin: .25rem 0; }
+.sv__setup li.is-done { color: var(--cbm-slate-700, #4B5563); text-decoration: line-through; }
+.sv__setup li.is-next { font-weight: 600; }

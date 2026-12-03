@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.371.0] — 2026-12-02
+
+**feat(servers): Server Administration sets itself up and teaches itself**
+(`prds/server-admin-plan.md` phase 5; Doug: "Plan and build while I am
+away").
+- **DigitalOcean on the Integrations tab** (5a): the eleventh integration,
+  with its in-use setting and the three tokens on its own sub-tab (and under
+  Connected services → DigitalOcean on the Settings tab). Its test reads each
+  permission the read-only token needs and names a missing one, finds this
+  application's own App Platform app, and checks the snapshot token can take
+  snapshots by asking for one of a droplet no chapter owns (nothing is made).
+  Its switch is the read-only token being set, so the nightly test runs only
+  where one is given. Its set-up wizard, ten screens, lives in the chapter
+  deployment guide's new step **12.6, Watch the CRM server from the
+  applications** — proposed, appended to stage 12 so no step is renumbered,
+  awaiting Doug's ruling.
+- **The Set up panel** (5b): while anything is missing, the page names each
+  step — the two tokens, a server added, each server's agent connected —
+  strikes through those done and links the next.
+- **A training course** (5c), `training/server-administration-course/`,
+  behind the page's new Training button: reading a card, its trends,
+  DigitalOcean's part and the security tab, the action menu and its history,
+  and an action refused for someone who is not an administrator. Draft 0.1;
+  it needs a *System Management* entry in Training sign-ins on the training
+  system.
+
 ## [0.370.1] — 2026-12-02
 
 **fix(home): every home page panel loads again.** v0.370.0 moved the panel

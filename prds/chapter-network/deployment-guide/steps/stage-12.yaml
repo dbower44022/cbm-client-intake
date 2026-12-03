@@ -1,7 +1,7 @@
 stage: 12
 name: Set up backups and monitoring
-version: "0.6"
-updated: "11-13-26 10:30"
+version: "0.7"
+updated: "12-02-26 18:48"
 why: >-
   This stage makes sure the chapter's records can be got back after a mistake or a
   failure, and that a person finds out when the system stops working. It comes
@@ -251,7 +251,145 @@ steps:
     status: not-yet-tried — the list does not exist yet.
     source: 6-Methods-Backups-Monitoring.md#12.5
 
+  - id: "12.6"
+    name: Watch the CRM server from the applications
+    summary: >-
+      Server Administration, a page in the chapter's applications, watches the
+      CRM server through a small agent installed on it: disk, the CRM's
+      containers and scheduled jobs, the certificate, a nightly database copy,
+      updates. It emails when something goes wrong, and a CRM administrator can
+      run a fixed menu of maintenance actions from it, each taking a snapshot
+      first. This step gives it the two DigitalOcean tokens and installs the
+      agent. (Proposed 12-02-26 in prds/server-admin-plan.md phase 5a; its
+      number and place await the Association's ruling.)
+    who: central — the Association, with a CRM administrator of the chapter's CRM
+    first: ["9.1", "11.15", "12.4"]
+    needs: [app_base_url, crm_base_url]
+    produces: []
+    mode: guided
+    integration: [digitalocean]
+    actions:
+      - do: "In System Settings, open the Integrations tab, then its DigitalOcean sub-tab, and follow its set-up wizard. It asks for a read-only token and a snapshot token from the chapter's DigitalOcean account and checks each permission with DigitalOcean."
+        see: "The DigitalOcean sub-tab's Test Integration passes, the snapshot token check included."
+      - do: "In System Settings, switch on Server Administration."
+      - do: "Open Server Administration at APP-ADDRESS/servers/, type the server's name, such as SHORT-LABEL CRM, and click Add a server."
+        see: A one-line install command that lasts 30 minutes.
+      - do: "On the CRM server, as root, paste and run that command."
+        see: "The last line reads: The agent is installed and running."
+      - do: "On Server Administration's Actions tab, run Take a snapshot once."
+        see: "Its row reaches Done, with a snapshot named sa-… ."
+    done_when:
+      - The CRM server's card on Server Administration shows a reading from the last two minutes.
+      - Take a snapshot has run once and reached Done.
+    check:
+      how:
+        - "Server Administration, Health tab: the server's card names its droplet and shows Last report within the last two minutes."
+        - "Server Administration, Actions tab: one Take a snapshot row reading Done."
+      probe: The DigitalOcean integration test, and the server's last report time.
+    if_not:
+      - "The card stays Not connected: on the server, journalctl -u cbm-agent -n 30 names the cause; an expired code needs Make a new code."
+      - "Take a snapshot fails with DigitalOcean refused: the snapshot token lacks droplet update or image create. Make a new one."
+    goes_wrong: >-
+      A snapshot token made with droplet update alone: DigitalOcean refuses every
+      snapshot (HTTP 403), and every action that needs one is refused. Found on
+      the Association's server on 12-02-26.
+    later: unchanged
+    status: not-yet-tried as a step — done by hand on the Business Mentors Association's server (12-02-26, stops 1 to 3) and on Cleveland's production.
+    source: ../server-admin-plan.md
+    wizard:
+      # The Integrations tab's wizard for DigitalOcean (server-admin-plan.md
+      # phase 5a). Not printed. Screens await Doug's approval at stop 5.
+      - id: do-use
+        title: Is the chapter's CRM server hosted at DigitalOcean?
+        what: DigitalOcean, the hosting account holding the chapter's CRM server.
+        why: Server Administration reads the server's backups, snapshots, firewall and spend there, and takes the snapshot before each maintenance action.
+        ask:
+          - answer: "Yes"
+            sets: {digitalocean_in_use: "true"}
+            then: next
+          - answer: "No"
+            sets: {digitalocean_in_use: "false"}
+            then: end
+        check: decided:digitalocean_in_use
+      - id: do-readonly-create
+        title: Make the read-only token
+        what: A DigitalOcean API token that can only read.
+        why: Server Administration reads the server's state with it; it can change nothing.
+        how: "In DigitalOcean, signed in to the chapter's account, open API, then Tokens, and click Generate New Token. Name it as below, set Expiration to 1 year, choose Custom Scopes and tick read only, in the rows droplet, image, snapshot, firewall, billing and app. Click Generate Token and copy it straight into the Operations vault in the chapter's Proton Pass, in an item titled DigitalOcean, labelled Read-only token. A custom token's permissions cannot be changed later."
+        copy: ["server-admin-readonly"]
+        see: The token, starting dop_v1_, in the Operations vault in the chapter's Proton Pass.
+      - id: do-readonly
+        title: Paste the read-only token
+        what: The read-only DigitalOcean token.
+        why: Every DigitalOcean reading on Server Administration uses it.
+        how: Paste the token in the box below and click Save.
+        enters: do_api_token
+        check: test:digitalocean/settings,droplets,images,snapshots,firewalls,billing
+        if_not: The check names the permission DigitalOcean refused. Make a new token with every read permission listed on the previous screen.
+      - id: do-same-account
+        title: Is this application hosted in the same DigitalOcean account?
+        what: The App Platform app running these applications.
+        why: Server Administration shows the application's own deployment too, and reads it from the account that hosts it.
+        ask:
+          - answer: "Yes"
+            then: do-hosting
+          - answer: "No"
+            then: next
+      - id: do-app-token
+        title: Paste the application account's read-only token
+        what: A read-only token, scope app read, from the DigitalOcean account hosting the applications.
+        why: The CRM server's token cannot see an application in another account.
+        how: "In that account, make a token as before, named server-admin-app-readonly, with read ticked in the row app only. Store it in the Operations vault in the chapter's Proton Pass, in the DigitalOcean item, labelled Application token. Paste it below and click Save."
+        enters: do_app_api_token
+        check: setting_set:do_app_api_token
+      - id: do-hosting
+        title: Find this application at DigitalOcean
+        what: The App Platform app serving this application's address.
+        why: Its deployment state and commit show above Server Administration's tabs.
+        how: Click Check below.
+        check: test:digitalocean/hosting
+        if_not: No app in the account serves this application's address. If the application is in another account, go back and answer No to the previous question.
+      - id: do-snapshot-create
+        title: Make the snapshot token
+        what: A second DigitalOcean token, used only to take the snapshot before a maintenance action.
+        why: It can also power off, resize and rebuild the server, so it is kept apart from the read-only token (ruling SA12).
+        how: "In DigitalOcean, Tokens, click Generate New Token. Name it as below, set Expiration to 1 year, choose Custom Scopes, tick update in the row droplet and create in the row image — a snapshot needs both. DigitalOcean ticks the read boxes it requires on its own. Click Generate Token and copy it into the DigitalOcean item in the Operations vault in the chapter's Proton Pass, labelled Snapshot token."
+        copy: ["server-admin-snapshot"]
+        see: The token, starting dop_v1_, in the Operations vault in the chapter's Proton Pass.
+      - id: do-snapshot
+        title: Paste the snapshot token
+        what: The snapshot token.
+        why: Without it, every action that can change data is refused.
+        how: Paste the token in the box below and click Save. The check asks DigitalOcean for a snapshot of a droplet that does not exist, so nothing is made.
+        enters: do_snapshot_token
+        check: test:digitalocean/snapshot_token
+        if_not: DigitalOcean refused it for a snapshot. Make a new one with droplet update and image create.
+      - id: do-switch-on
+        title: Switch on Server Administration?
+        what: The switch for the Server Administration page, the agent's reports and the alerts.
+        why: Until it is on, the agent cannot be installed.
+        ask:
+          - answer: "Yes"
+            sets: {server_admin: "true"}
+            then: next
+          - answer: "Not yet"
+            then: end
+      - id: do-add-server
+        title: Add the server and install the agent
+        what: The CRM server's card on Server Administration.
+        why: The agent on the server is what reads it and runs the actions.
+        how: "Open Server Administration at the address below, type the server's name and click Add a server. Copy the one-line command it shows and run it as root on the CRM server, over SSH or in DigitalOcean's web console for the droplet, within 30 minutes. Then, on the Actions tab, run Take a snapshot once. The staff guide is server-administration.md."
+        copy: ["{APP_BASE_URL}/servers/"]
+        see: "The server's card with a reading, and a Take a snapshot row reading Done."
+
 changes:
+  - version: "0.7"
+    date: "12-02-26 18:48"
+    change: >-
+      Proposed: step 12.6, Watch the CRM server from the applications, appended so
+      no step is renumbered, carrying the DigitalOcean set-up wizard
+      (prds/server-admin-plan.md phase 5a). Its number and place await the
+      Association's ruling.
   - version: "0.6"
     date: "11-13-26 10:30"
     change: >-

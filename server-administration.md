@@ -1,6 +1,6 @@
 # Server Administration — staff guide
 
-Last Updated: 12-02-26 18:26 · Revision 1.0 — change log at the end.
+Last Updated: 12-02-26 18:52 · Revision 1.1 — change log at the end.
 
 **For:** the System Management Team, who watch the chapter's CRM server, and
 the CRM administrators, who also look after it. Design record and rulings:
@@ -23,7 +23,20 @@ can …* in words.
 
 ## 1. Switching it on
 
-Everything is in System Settings, under Platform → **Server Administration**.
+**The quick way.** Open the page: while anything is missing, a **Set up**
+panel at the top names each step, strikes through the ones done, and links
+the next one — the DigitalOcean set-up, or the Add a server box. With the
+Integrations tab on, the DigitalOcean sub-tab of System Settings has a
+set-up wizard that asks for each token in turn and checks each permission
+with DigitalOcean (its **Test Integration** names any permission missing,
+and checks the snapshot token can take snapshots without making one). The
+**Training** button on the page opens the course *Server Administration —
+reading and looking after the CRM server*.
+
+The settings themselves are in System Settings: the switch and the alerts
+under Platform → **Server Administration**, the three tokens under
+Connected services → **DigitalOcean** (or on the Integrations tab's
+DigitalOcean sub-tab).
 
 | Setting | What it does |
 |---|---|
@@ -194,4 +207,5 @@ one email when it starts and one when it is resolved — never one a minute.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-02-26 18:52 | Claude (Claude Code) | § 1: the Set up panel, the DigitalOcean set-up wizard and the training course (plan phase 5). |
 | 1.0 | 12-02-26 18:26 | Claude (Claude Code) | First version, after stops 1 to 3 on the Business Mentors Association's server. |

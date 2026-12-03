@@ -870,6 +870,8 @@ SETTINGS: tuple[SettingSpec, ...] = (
        component="both", help=_IN_USE_HELP.format(name="Anthropic")),
     _s("youtube_in_use", GROUP_INTEGRATIONS, "YouTube in use", kind="bool",
        component="both", help=_IN_USE_HELP.format(name="YouTube")),
+    _s("digitalocean_in_use", GROUP_INTEGRATIONS, "DigitalOcean in use", kind="bool",
+       component="both", help=_IN_USE_HELP.format(name="DigitalOcean")),
 
     # --- Integrations ------------------------------------------------------
     _s("gdrive_identity", GROUP_INTEGRATIONS, "Drive identity", kind="choice",
@@ -1533,6 +1535,11 @@ INTEGRATION_TAGS: dict[str, tuple[str, str]] = {
     "youtube_in_use": ("youtube", ""),
     "youtube_api_key": ("youtube", ""),
     "youtube_playlist_id": ("youtube", ""),
+    # DigitalOcean: Server Administration's three tokens (phase 5a).
+    "digitalocean_in_use": ("digitalocean", ""),
+    "do_api_token": ("digitalocean", ""),
+    "do_app_api_token": ("digitalocean", ""),
+    "do_snapshot_token": ("digitalocean", ""),
 }
 
 SETTINGS = tuple(

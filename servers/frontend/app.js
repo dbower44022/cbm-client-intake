@@ -289,6 +289,39 @@
     return sec;
   }
 
+  function setupPanel(data) {
+    var box = $("setupPanel"); box.innerHTML = "";
+    var steps = data.setup || [];
+    var open = steps.filter(function (s) { return !s.done; });
+    if (!open.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.appendChild(el("h2", null, "Set up — " + open.length + " of " + steps.length + " still to do"));
+    box.appendChild(el("p", null, me.isAdmin
+      ? "Each step below is checked as it is done. The tokens are given, and checked with DigitalOcean, on System Settings' DigitalOcean set-up."
+      : "Only a CRM administrator can do these steps. Ask one to finish them; this panel goes away when they are done."));
+    var ol = el("ol");
+    var nextSeen = false;
+    steps.forEach(function (s) {
+      var li = el("li", s.done ? "is-done" : (!nextSeen ? "is-next" : ""));
+      li.appendChild(document.createTextNode(s.text + " "));
+      if (!s.done && !nextSeen) {
+        nextSeen = true;
+        if (s.where === "setup") {
+          var a = el("a", null, "Open the DigitalOcean set-up");
+          a.href = data.setupLink || "/setup/"; a.target = "cbm-setup";
+          li.appendChild(a);
+        } else if (s.where === "add") {
+          var b = el("button", "cbm-button cbm-button--secondary sv__sm", "Go to Add a server"); b.type = "button";
+          b.addEventListener("click", function () { $("addName").focus(); });
+          li.appendChild(b);
+        }
+      }
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    box.appendChild(el("p", null, "The staff guide, server-administration.md, explains each step; the Training button teaches the page."));
+  }
+
   function hostingStrip(data) {
     var h = $("hosting"); h.innerHTML = "";
     var host = data.hosting, acct = data.account;
@@ -371,6 +404,7 @@
     var sec = $("security"); sec.innerHTML = "";
     (data.servers || []).forEach(function (s) { sec.appendChild(securityCard(s)); });
     hostingStrip(data);
+    setupPanel(data);
     lastData = data;
     var ab = $("actionsBox"); ab.innerHTML = "";
     if (!data.snapshotTokenSet) ab.appendChild(el("p", "sv__warn", "No snapshot token is set, so only the actions that need no snapshot can run (restart a container, renew the certificate, fix the upload folder). An administrator sets it at System Settings, Server Administration — DigitalOcean snapshot token."));

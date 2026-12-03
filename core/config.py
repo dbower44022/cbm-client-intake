@@ -500,6 +500,9 @@ class Settings(BaseSettings):
     twilio_in_use: bool = True
     anthropic_in_use: bool = True
     youtube_in_use: bool = True
+    # DigitalOcean (Server Administration's tokens; prds/server-admin-plan.md
+    # phase 5a). Only the Integrations tab's guard and test read it.
+    digitalocean_in_use: bool = True
     system_management_allowed_teams: str = "System Management Team"
     integrity_crm_use_report: bool = False
     integrity_shared_accounts: str = ""

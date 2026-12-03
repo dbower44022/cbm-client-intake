@@ -1,0 +1,11 @@
+# Server Administration as a course served by the application
+# (prds/server-admin-plan.md phase 5c). The revision is read from the
+# Markdown's Last Updated line, never written here.
+id: server-administration
+title: Server Administration — reading and looking after the CRM server
+minutes: 30
+markdown: server-administration-course.md
+# The Server Administration page (TR3).
+applications: [servers]
+# The guides the help agent reads (TR11).
+guides: [server-administration.md, SYSTEM-ADMIN-TROUBLESHOOTING.md]

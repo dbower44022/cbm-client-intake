@@ -19,6 +19,8 @@
         <h1>Server Administration</h1>
         <p class="sv__sub">The CRM servers this application watches, read by the agent on each server once a minute.</p>
       </div>
+      <!-- The Training button's corner (training plan phase 2). -->
+      <span class="cbm-training-slot" data-training-slot></span>
       <div class="sv__header-user">
         <span class="sv__who">Signed in as <strong id="whoName"></strong></span>
         <button type="button" class="cbm-button cbm-button--secondary sv__sm" id="logoutBtn">Sign out</button>
@@ -31,6 +33,7 @@
     </section>
 
     <section id="pageView" hidden>
+      <section class="sv__setup" id="setupPanel" aria-label="Setting Server Administration up" hidden></section>
       <form class="sv__add" id="addForm" autocomplete="off">
         <label class="sv__f"><span>New server's name</span>
           <input type="text" id="addName" maxlength="120" placeholder="Cleveland production CRM" />
@@ -71,6 +74,7 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
   <script src="/shared/charts.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>

@@ -684,6 +684,11 @@ who reads it.
 Done when: the Association's list of systems includes this
 chapter's CRM and application.
 
+**12.6 Watch the CRM server from the applications.** *(Proposed 12-02-26,
+awaiting a ruling.)*
+Done when: the CRM server's card on Server Administration shows a reading
+from the last two minutes, and Take a snapshot has run once and reached Done.
+
 ---
 
 ## Stage 13 — Put the chapter's pages on its website

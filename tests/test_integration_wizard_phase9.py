@@ -35,7 +35,8 @@ def _clear():
 
 #: The screen counts Doug approved (Zoom's two from stopping point 1).
 COUNTS = {"espocrm": 9, "google_workspace": 44, "zoom_meetings": 18, "zoom": 16, "fathom": 7,
-          "constant_contact": 12, "lob": 11, "twilio": 15, "anthropic": 8, "youtube": 6}
+          "constant_contact": 12, "lob": 11, "twilio": 15, "anthropic": 8, "youtube": 6,
+          "digitalocean": 10}
 
 
 def test_every_integration_has_its_approved_screens_and_they_are_sound():

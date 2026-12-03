@@ -40,6 +40,14 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
   write failed (73 characters into 64) and the worker asked again every
   minute — 23 snapshots on the Association's droplet at stop 3 (v0.369.1).
   Any new step that calls DigitalOcean or the agent claims its state first.
+- **DigitalOcean is an integration** (phase 5a): `integrations/registry.py`
+  entry `digitalocean`, its test `integrations/checks/digitalocean.py`, its
+  set-up wizard in the deployment guide's step 12.6 (`wizard:` key, proposed
+  and awaiting Doug's ruling). The snapshot-token check asks for a snapshot
+  of droplet 1, which no chapter owns: refused for permission means the
+  token cannot take snapshots; 404 means it can and nothing was made.
+- **The Set up panel's steps are `service.setup_steps`**, worked out on the
+  server; the page only draws them.
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.

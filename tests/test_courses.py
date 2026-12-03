@@ -497,6 +497,7 @@ APP_PAGES = {
     "sponsorsessions": "sessions/frontend/index.html",
     "mentoradmin": "mentoradmin/frontend/index.html",
     "ambassador": "ambassador/frontend/index.html",
+    "servers": "servers/frontend/index.html",
 }
 
 

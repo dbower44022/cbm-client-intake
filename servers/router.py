@@ -126,7 +126,10 @@ async def servers(request: Request) -> dict:
             "agentVersion": latest, "account": cloud.get("account"),
             "hosting": cloud.get("hosting"), "tokenSet": bool((s.do_api_token or "").strip()),
             "snapshotTokenSet": bool((s.do_snapshot_token or "").strip()),
-            "menu": _actions.menu()}
+            "menu": _actions.menu(),
+            "setup": service.setup_steps(s, rows),
+            "setupLink": ("/setup/#integrations/digitalocean/wizard" if s.integrations_tab
+                          else "/setup/")}
 
 
 @router.get("/servers/{server_id}/trend")

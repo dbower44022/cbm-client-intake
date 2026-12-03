@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 18:46 · Revision 0.16 — change log at the end.
+Last Updated: 12-02-26 18:52 · Revision 0.17 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -371,6 +371,13 @@ chapters receive readings and actions together (SA4).
     action in words — which is itself a lesson.
   - **Stop 5**: Doug reviews 5a to 5c on the Association, and rules on
     step 12.6.
+  - Built 12-02-26 as v0.371.0, committed and not pushed. Owed before the
+    course can run: a *System Management* entry in Training sign-ins on
+    the Association — a training login in the System Management Team that
+    is not a CRM administrator. To be checked at stop 5: that DigitalOcean
+    answers 404, not 403, when a token WITH the snapshot permissions asks
+    for a snapshot of a droplet it does not own (the snapshot-token check
+    reads 404 as "can take snapshots").
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
 
@@ -449,6 +456,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-02-26 18:52 | Claude (Claude Code) | Phase 5 built (v0.371.0); what is owed before stop 5. |
 | 0.16 | 12-02-26 18:46 | Claude (Claude Code) | Phase 5 planned: setup on the Integrations tab, the page's Set up panel, a training course (Doug: plan and build). |
 | 0.15 | 12-02-26 18:30 | Claude (Claude Code) | SA13: Cleveland production, then Boston (Doug, option A). |
 | 0.14 | 12-02-26 18:26 | Claude (Claude Code) | Phase 4: the staff guide and the troubleshooting guide written. |

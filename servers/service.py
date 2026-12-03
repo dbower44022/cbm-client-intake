@@ -362,6 +362,35 @@ async def alert_check(store: Any, limits: Limits, latest_agent: str,
     return sent
 
 
+# --- the Set up panel (phase 5b) --------------------------------------------------------------
+
+
+def setup_steps(settings: Any, servers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What setting Server Administration up still needs, in order. Each:
+    ``key``, ``done``, ``text`` (in words) and ``where`` (``setup`` for the
+    DigitalOcean sub-tab, ``add`` for the Add a server box, ``server``)."""
+    in_use = bool(getattr(settings, "digitalocean_in_use", True))
+    read = bool((getattr(settings, "do_api_token", "") or "").strip())
+    snap = bool((getattr(settings, "do_snapshot_token", "") or "").strip())
+    steps = []
+    if in_use:
+        steps.append({"key": "read_token", "done": read, "where": "setup",
+                      "text": "Give the read-only DigitalOcean token, so the page can show the "
+                              "server's backups, snapshots, firewall and spend."})
+        steps.append({"key": "snapshot_token", "done": snap, "where": "setup",
+                      "text": "Give the DigitalOcean snapshot token, so the actions that can change "
+                              "data can take their snapshot first."})
+    steps.append({"key": "server", "done": bool(servers), "where": "add",
+                  "text": "Add the CRM server, and run the install command it gives as root on "
+                          "the server."})
+    for s in servers:
+        if not s.get("token_hash"):
+            steps.append({"key": f"connect:{s['id']}", "done": False, "where": "server",
+                          "text": f"Run the install command on {s['name']}: its agent has not "
+                                  "reported yet. Make a new code on its card if the last one expired."})
+    return steps
+
+
 # --- the worker's jobs -------------------------------------------------------------------------
 
 

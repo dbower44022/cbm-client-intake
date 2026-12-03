@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-02-26 01:35 · Revision 1.9 — see change log at the end.
+Last Updated: 12-02-26 18:52 · Revision 1.10 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -342,7 +342,8 @@ the application.
 
 An integration is an outside service this application calls with its own
 credentials: EspoCRM, Google Workspace, Zoom Meetings, Zoom Webinars,
-Fathom, Constant Contact, Lob, Twilio, Anthropic and YouTube. The
+Fathom, Constant Contact, Lob, Twilio, Anthropic, YouTube and DigitalOcean
+(Server Administration's hosting account; `server-administration.md`). The
 Integrations tab gives each one a sub-tab of its own. On that sub-tab an
 administrator sets the integration up in the setup dialog, tests it, and changes
 its settings. Built v0.321.0 to v0.335.0. Design and rulings:
@@ -565,7 +566,9 @@ The hour is set by `INTEGRATION_TEST_HOUR`, default 6. The time zone is set
 by `INTEGRATION_TEST_TZ`, default America/New_York. Both are in the
 Reliability group. The run covers EspoCRM always, plus each integration
 that is in use and has at least one feature switched on. YouTube has no
-switch, so it never runs at night. Claude is never called at night.
+switch, so it never runs at night. DigitalOcean's switch is its read-only
+token being set, so it runs at night only where one is given. Claude is
+never called at night.
 
 A few values are given to the web process only: the EspoCRM provisioning
 account, Lob's webhook secret, and Google's All Members group. Their checks
@@ -604,6 +607,7 @@ The two refusals in § 8.3 stay active with the switch off. With every
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.10 | 12-02-26 18:52 | Claude (Claude Code) | § 8: DigitalOcean is the eleventh integration (Server Administration plan phase 5a); its nightly test runs only where its read-only token is set. |
 | 1.9 | 12-02-26 01:35 | Claude (Claude Code) | § 8.3: a passing test reads *Set up* with Test Integration even when a step was left stopped in the setup dialog; the state *Setup not finished* is gone (v0.366.1, Doug's option A). |
 | 1.8 | 11-21-26 23:58 | Claude (Claude Code) | § 8.1: the exception with Settings page sub-tabs on (settings-page-areas plan Q8). |
 | 1.7 | 11-20-26 02:46 | Claude (Claude Code) | § 4: the Chapter News weekly digest and its day and hour (v0.356.0). |
