@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.373.1] — 2026-12-02
+
+**fix(servers): Server Administration never shows an old DigitalOcean read
+as current** (Doug, 12-02-26: "The screen should refresh when opened, or if
+it has to wait for the server, should not show out of date data"). Opening
+the page, and each 30-second refresh, reads DigitalOcean at once when the
+stored read is more than a minute old (`servers/cloud.refresh_if_stale`, at
+most once a minute per process, ten seconds at most). A read more than two
+minutes old reaches the page only as *Not current: last read …* — the
+droplet's figures, the deployment and the spend are withheld, and the card
+gains the reason *DigitalOcean's view is not current*. Found at stop 5,
+where the page showed a 23:24 read made with a replaced token after the new
+one had passed its test.
+
 ## [0.373.0] — 2026-12-02
 
 **feat(home): a quieter header and greeting** (Doug, 12-02-26).

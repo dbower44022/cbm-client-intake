@@ -118,8 +118,11 @@ async def servers(request: Request) -> dict:
     s = get_settings()
     latest = service.agent_version()
     store = _store()
+    from . import cloud as _cloud
+
+    await _cloud.refresh_if_stale(store, s)
     rows = await store.list_servers()
-    cloud = await store.cloud()
+    cloud = {k: _cloud.mark_stale(v) for k, v in (await store.cloud()).items()}
     limits = service.Limits(s)
     return {"servers": [service.public_server(r, limits, latest, cloud=_cloud_for(r, cloud))
                         for r in rows],

@@ -107,7 +107,9 @@
     if (!s.droplet_id) {
       box.appendChild(el("p", null, "Not linked to a droplet yet. It links itself within five minutes once the DigitalOcean token is set, or link it by hand below."));
     } else if (!c) {
-      box.appendChild(el("p", null, "Droplet " + s.droplet_id + ": not read yet. DigitalOcean is read every five minutes."));
+      box.appendChild(el("p", null, "Droplet " + s.droplet_id + ": not read yet. The page reads DigitalOcean when it opens."));
+    } else if (c.stale) {
+      box.appendChild(el("p", "sv__warn", "Not current: last read " + fmtDate(c.read_at) + " — DigitalOcean could not be read just now. The page tries again on its next refresh."));
     } else {
       var d = c.droplet || {};
       var dl = el("dl", "sv__facts");
@@ -329,6 +331,10 @@
       h.appendChild(el("span", null, "No DigitalOcean token is set, so backups, snapshots, the firewall, spend and this application's hosting are not shown. An administrator sets it at System Settings, Server Administration — DigitalOcean token."));
       return;
     }
+    if (host && host.stale) {
+      h.appendChild(el("span", "sv__warn", "This application's hosting and spend: not current (last read " + fmtDate(host.read_at) + "); DigitalOcean could not be read just now."));
+      host = null; acct = null;
+    }
     if (host) {
       var t = el("span");
       if (host.error) { t.className = "sv__warn"; t.textContent = "This application's hosting: " + host.error; }
@@ -339,6 +345,10 @@
           (host.in_progress ? " · a deployment is " + (host.in_progress.phase || "running").toLowerCase() : "")));
       }
       h.appendChild(t);
+    }
+    if (acct && acct.stale) {
+      h.appendChild(el("span", "sv__warn", "Spend: not current (last read " + fmtDate(acct.read_at) + ")."));
+      acct = null;
     }
     if (acct) {
       var a = el("span");

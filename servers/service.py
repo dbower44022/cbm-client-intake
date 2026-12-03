@@ -276,6 +276,10 @@ def conditions(server: dict[str, Any], limits: Limits, latest_agent: str = "",
     if latest_agent and server.get("agent_version") and server["agent_version"] != latest_agent:
         add("agent", "amber", f"The agent is version {server['agent_version']}; {latest_agent} is "
             "available. Run the install command again without a code to update it.")
+    if cloud is not None and cloud.get("stale"):
+        add("do-stale", "amber", f"DigitalOcean's view is not current: last read {_clock(cloud.get('read_at'))}, "
+            "and it could not be read just now.")
+        cloud = None
     if cloud is not None:
         errs = cloud.get("errors") or {}
         if errs:

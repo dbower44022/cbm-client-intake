@@ -870,3 +870,36 @@ def test_a_refused_digitalocean_read_is_a_reason():
     cloud = {"errors": {"droplet": "DigitalOcean refused /droplets/42 (401)", "backups": "x"}}
     j = service.judge(server, service.Limits(), "1.0.0", now=T0 + timedelta(minutes=1), cloud=cloud)
     assert j["level"] == "amber" and j["reasons"][0].startswith("DigitalOcean could not be read (backups, droplet)")
+
+
+# --- freshness: never show an old DigitalOcean read as current ------------------------------
+
+
+def test_the_page_reads_digitalocean_when_its_read_is_old_or_missing():
+    store = MemoryServerStore()
+    s = _connected(store)
+    store.servers[s["id"]]["droplet_id"] = "42"
+    calls = []
+
+    async def poller(st, settings):
+        calls.append(1)
+
+    tok = Settings(do_api_token="t")
+    assert run(cloud.refresh_if_stale(store, Settings(), now=T0, poller=poller)) is False  # no token
+    assert run(cloud.refresh_if_stale(store, tok, now=T0, poller=poller)) is True          # nothing stored
+    for key in ("account", "hosting", "droplet:42"):
+        run(store.put_cloud(key, {"x": 1}, now=T0))
+    assert run(cloud.refresh_if_stale(store, tok, now=T0 + timedelta(seconds=30), poller=poller)) is False
+    assert run(cloud.refresh_if_stale(store, tok, now=T0 + timedelta(seconds=61), poller=poller)) is True
+    assert len(calls) == 2
+
+
+def test_an_old_read_is_shown_as_not_current_never_as_fact():
+    fresh = {"droplet": {"backups_on": False}, "read_at": T0}
+    assert cloud.mark_stale(fresh, now=T0 + timedelta(seconds=100)) is fresh
+    old = cloud.mark_stale(fresh, now=T0 + timedelta(seconds=121))
+    assert old == {"stale": True, "read_at": T0}
+    server = _connected(MemoryServerStore())
+    reasons = service.judge(server, service.Limits(), "1.0.0", now=T0 + timedelta(minutes=1), cloud=old)["reasons"]
+    assert reasons[0].startswith("DigitalOcean's view is not current: last read 12-02-26 17:00 UTC")
+    assert not any("backups are switched off" in r for r in reasons)

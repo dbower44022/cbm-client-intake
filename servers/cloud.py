@@ -15,8 +15,9 @@ address the agent reported (``addresses`` in its reading).
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -25,6 +26,13 @@ from core.digitalocean import DigitalOceanClient, DOError, DOForbidden, public_i
 log = logging.getLogger("cbm_intake.servers")
 
 POLL_SECONDS = 300
+#: A page view reads DigitalOcean itself when the stored read is older than
+#: this, and shows a read older than STALE_SECONDS as not current, never as
+#: fact (Doug, 12-02-26: "The screen should refresh when opened, or if it has
+#: to wait for the server, should not show out of date data").
+FRESH_SECONDS = 60
+STALE_SECONDS = 120
+REFRESH_TIMEOUT = 10.0
 
 
 def _now() -> datetime:
@@ -108,6 +116,67 @@ def match_app(apps: list[dict[str, Any]], app_base_url: str) -> Optional[dict[st
         if host in hosts:
             return app
     return None
+
+
+def _read_at(entry: Any) -> Optional[datetime]:
+    when = (entry or {}).get("read_at") if isinstance(entry, dict) else None
+    if isinstance(when, str):
+        try:
+            when = datetime.fromisoformat(when.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if isinstance(when, datetime) and when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when
+
+
+def oldest_read(store_cloud: dict[str, Any], servers: list[dict[str, Any]]) -> Optional[datetime]:
+    """The oldest of the reads the page shows (each linked droplet, the
+    account, the hosting); None when any is missing."""
+    keys = ["account", "hosting"] + [f"droplet:{s['droplet_id']}" for s in servers if s.get("droplet_id")]
+    times = [_read_at(store_cloud.get(k)) for k in keys]
+    if any(t is None for t in times):
+        return None
+    return min(times) if times else None
+
+
+_locks: dict[int, asyncio.Lock] = {}
+
+
+async def refresh_if_stale(store: Any, settings: Any, now: Optional[datetime] = None,
+                           poller: Any = None) -> bool:
+    """Read DigitalOcean now when what is stored is older than FRESH_SECONDS
+    (or missing). One read at a time per process; a page refreshing every
+    30 seconds reads at most once a minute. Never raises; True when it read."""
+    if not (getattr(settings, "do_api_token", "") or "").strip():
+        return False
+    when = now or _now()
+    servers = await store.list_servers()
+    oldest = oldest_read(await store.cloud(), servers)
+    if oldest is not None and when - oldest < timedelta(seconds=FRESH_SECONDS):
+        return False
+    loop_id = id(asyncio.get_running_loop())
+    lock = _locks.setdefault(loop_id, asyncio.Lock())
+    if lock.locked():
+        return False
+    async with lock:
+        try:
+            await asyncio.wait_for((poller or poll)(store, settings), REFRESH_TIMEOUT)
+            return True
+        except Exception as exc:  # noqa: BLE001 — the page then shows the read as not current
+            log.warning("server administration: page-view DigitalOcean read failed: %s", exc)
+            return False
+
+
+def mark_stale(entry: Any, now: Optional[datetime] = None) -> Any:
+    """A stored read older than STALE_SECONDS, reduced to what the page may
+    say about it: not current, and when it was last read."""
+    if not isinstance(entry, dict):
+        return entry
+    when = _read_at(entry)
+    if when is not None and (now or _now()) - when <= timedelta(seconds=STALE_SECONDS):
+        return entry
+    return {"stale": True, "read_at": entry.get("read_at")}
 
 
 async def poll(store: Any, settings: Any, client: Optional[DigitalOceanClient] = None,

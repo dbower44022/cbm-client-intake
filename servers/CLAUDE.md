@@ -48,6 +48,11 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
   token cannot take snapshots; 404 means it can and nothing was made.
 - **The Set up panel's steps are `service.setup_steps`**, worked out on the
   server; the page only draws them.
+- **Never show an old DigitalOcean read as current** (Doug, 12-02-26). A page
+  view reads DigitalOcean itself when the stored read is over a minute old
+  (`cloud.refresh_if_stale`, once a minute per process at most), and a read
+  over two minutes old reaches the page only as "not current" with its time
+  (`cloud.mark_stale`) — the card adds a reason, the figures are withheld.
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.
