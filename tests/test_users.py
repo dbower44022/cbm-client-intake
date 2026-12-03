@@ -204,3 +204,138 @@ def test_the_page_follows_the_conventions():
     assert html.index("/shared/busy.js") < html.index("/shared/textsize.js") < html.index("app.js")
     assert '<meta name="cbm-org" content="{{org}}" />' in html
     assert "/shared/grid.js" in html
+
+
+# --- phase 2: create and edit ------------------------------------------------------
+
+
+class Writes(Fake):
+    def __init__(self, profiles=()):
+        super().__init__()
+        self.created, self.updated = [], []
+        self.profiles = list(profiles)
+
+    async def list(self, entity, **kw):
+        if entity == "CMentorProfile" and kw.get("where"):
+            wanted = kw["where"][0]["value"]
+            return {"list": [p for p in self.profiles if p["cbmEmail"].lower() in [w.lower() for w in wanted]]}
+        if entity == "CMentorProfile":
+            return {"list": self.profiles}
+        return await super().list(entity, **kw)
+
+    async def find_one(self, entity, field, value, select=None):
+        return next((u for u in self.users.values() if u.get(field) == value), None)
+
+    async def create(self, entity, payload):
+        self.created.append(payload)
+        self.users["new"] = {"id": "new", "name": "New Person", **payload}
+        return {"id": "new"}
+
+    async def update(self, entity, rid, payload):
+        self.updated.append((rid, payload))
+        self.users[rid] = {**self.users[rid], **payload}
+        return {}
+
+
+def test_the_payload_keeps_the_whitelist_and_never_a_secret():
+    out = service.clean_payload({
+        "userName": "New.Person@BMA.test ", "lastName": "Person", "password": "x",
+        "apiKey": "k", "secretKey": "s", "deleted": True, "isActive": 0,
+        "teamsIds": ["t1"], "teamsColumns": {"t1": {"role": " Lead "}},
+        "emailAddressData": [{"value": "a@x.org"}, {"value": "b@x.org", "primary": True}],
+    })
+    assert not {"password", "apiKey", "secretKey", "deleted"} & set(out)
+    assert out["userName"] == "new.person@bma.test" and out["isActive"] is False
+    assert out["teamsColumns"] == {"t1": {"role": "Lead"}}
+    assert out["emailAddress"] == "b@x.org"
+    with pytest.raises(service.Refused):
+        service.clean_payload({"type": "super-admin"})
+
+
+async def test_a_mentor_profiles_address_is_sent_to_mentor_administration():
+    f = Writes(profiles=[{"id": "m1", "name": "Jo Mentor", "cbmEmail": "Jo.Mentor@bma.test",
+                          "mentorStatus": "Approved"}])
+    with pytest.raises(service.Refused) as e:
+        await service.create_user(f, {"userName": "jo.mentor@bma.test", "lastName": "Mentor"},
+                                  send_access=False)
+    assert e.value.status == 409 and e.value.extra["mentorProfile"]["id"] == "m1"
+    assert "Mentor Administration" in e.value.detail and not f.created
+
+
+async def test_a_taken_user_name_and_a_missing_email_are_refused_before_any_write():
+    f = Writes()
+    with pytest.raises(service.Refused) as e:
+        await service.create_user(f, {"userName": "joe@bma.test", "lastName": "X"}, send_access=False)
+    assert e.value.status == 409
+    with pytest.raises(service.Refused):
+        await service.create_user(f, {"userName": "new@bma.test", "lastName": "X"}, send_access=True)
+    assert not f.created
+
+
+async def test_create_asks_the_crm_to_email_the_sign_in():
+    f = Writes()
+    out = await service.create_user(f, {"userName": "new@bma.test", "lastName": "Person",
+                                        "emailAddressData": [{"value": "new@bma.test"}]},
+                                    send_access=True)
+    sent = f.created[0]
+    assert sent["sendAccessInfo"] is True and "password" not in sent
+    assert sent["type"] == "regular" and sent["isActive"] is True
+    assert service.changes({}, out["after"])["userName"] == {"to": "new@bma.test"}
+
+
+async def test_an_administrator_cannot_lock_themselves_out():
+    f = Writes()
+    for change in ({"isActive": False}, {"type": "regular"}):
+        with pytest.raises(service.Refused):
+            await service.update_user(f, "u3", change, actor_id="u3")
+    assert not f.updated
+
+
+async def test_a_mentors_login_keeps_its_user_name():
+    f = Writes(profiles=[{"id": "m1", "name": "Joe Mentor", "cbmEmail": "joe@bma.test",
+                          "mentorStatus": "Active", "assignedUsersIds": ["u1"]}])
+    with pytest.raises(service.Refused) as e:
+        await service.update_user(f, "u1", {"userName": "joseph@bma.test"}, actor_id="u3")
+    assert "Mentor Administration" in e.value.detail and not f.updated
+
+
+async def test_teams_change_with_positions_and_the_log_names_them():
+    f = Writes()
+    out = await service.update_user(
+        f, "u1", {"teamsIds": ["t1", "t2"], "teamsColumns": {"t1": {"role": "Lead"}, "t2": {"role": ""}}},
+        actor_id="u3")
+    rid, sent = f.updated[0]
+    assert sent["teamsIds"] == ["t1", "t2"] and sent["teamsColumns"]["t2"] == {"role": None}
+    f.users["u1"]["teamsNames"] = {"t1": "Mentor Team", "t2": "Partner Management Team"}
+    moved = service.changes(out["before"], f.users["u1"])
+    assert moved["teams"]["to"] == ["Mentor Team (Lead)", "Partner Management Team"]
+
+
+def test_create_and_edit_are_for_administrators_only(monkeypatch):
+    with TestClient(_app(monkeypatch, _STAFF, USER_ADMIN="true")) as c:
+        assert c.post("/users/api/users", json={"fields": {}}).status_code == 403
+        assert c.put("/users/api/users/u1", json={"fields": {"title": "x"}}).status_code == 403
+        assert c.get("/users/api/options").status_code == 403
+
+
+def test_the_edit_form_is_loaded_before_the_page_script():
+    html = (ROOT / "users" / "frontend" / "index.html").read_text()
+    assert html.index("edit.js") < html.index("app.js")
+
+
+def test_a_change_is_logged_without_a_record_the_crm_would_refuse(monkeypatch):
+    calls = []
+
+    async def fake_log(**kw):
+        calls.append(kw)
+        return True
+
+    monkeypatch.setattr("core.action_log.log_action", fake_log)
+    f = Writes()
+    monkeypatch.setattr("users.router.client_for", lambda settings, u: f)
+    with TestClient(_app(monkeypatch, _ADMIN, USER_ADMIN="true")) as c:
+        monkeypatch.setattr("users.router.client_for", lambda settings, u: f)
+        r = c.put("/users/api/users/u1", json={"fields": {"title": "Chair"}})
+        assert r.status_code == 200 and r.json()["changed"] == ["title"]
+    assert calls[0]["parent_type"] == "" and calls[0]["details"]["userId"] == "u1"
+    assert calls[0]["details"]["fields"]["title"] == {"from": None, "to": "Chair"}

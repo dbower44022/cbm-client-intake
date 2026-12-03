@@ -39,6 +39,7 @@
           <input type="search" id="q" placeholder="User name, name, email or title" autocomplete="off" />
         </label>
         <p class="ua__count" id="count" role="status"></p>
+        <button type="button" class="cbm-button" id="newBtn">New account</button>
       </div>
       <div class="ua__gridwrap">
         <table class="ua__grid" id="grid">
@@ -54,7 +55,11 @@
     </section>
 
     <section id="userView" hidden>
-      <p><button type="button" class="cbm-button cbm-button--secondary ua__sm" id="backBtn">Back to the list</button></p>
+      <p class="ua__actions">
+        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="backBtn">Back to the list</button>
+        <button type="button" class="cbm-button ua__sm" id="editBtn">Edit</button>
+      </p>
+      <p class="ua__saved" id="savedNote" role="status" hidden></p>
       <h2 class="ua__name"><span id="uName"></span> <span class="ua__chip" id="uType"></span> <span class="ua__chip" id="uActive"></span></h2>
       <p class="ua__username" id="uUserName"></p>
       <nav class="ua__tabs" role="tablist">
@@ -79,6 +84,17 @@
       <p class="ua__gap">This page does not offer the CRM's <em>Log in</em> as another user (ruling U4). The <em>What this account may do</em> tab shows the same access the CRM's own Access dialog shows.</p>
     </section>
 
+    <section id="editView" hidden>
+      <h2 class="ua__name" id="editTitle"></h2>
+      <p class="ua__hint" id="editHint"></p>
+      <form id="editForm" autocomplete="off" novalidate></form>
+      <p class="form-error" id="editError" role="alert" hidden></p>
+      <p class="ua__actions">
+        <button type="button" class="cbm-button" id="saveBtn">Save</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="cancelBtn">Cancel</button>
+      </p>
+    </section>
+
     <footer class="cbm-footer">
       <p>&copy; <span data-cbm-year>2026</span> {{org}}.<span class="cbm-footer__version" data-cbm-version></span></p>
     </footer>
@@ -90,6 +106,7 @@
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
   <script src="/shared/grid.js"></script>
+  <script src="edit.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

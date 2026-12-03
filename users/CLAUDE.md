@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-03-26 10:55 · Revision 1.0
+Last Updated: 12-03-26 11:28 · Revision 1.1
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -27,11 +27,23 @@ edited and examined from the application. Plan and rulings:
 - **No "Log in as"** (U4). **Deactivate, not delete** (U2, phase 3).
   **A mentor's login is created in Mentor Administration** (U3, phase 2):
   the create here stops on an address that belongs to a mentor profile.
-- Every change (phase 2 on) is recorded through `core/action_log.py` with
-  old and new values (ruling Q5.4).
+- **Every change is recorded** through `core/action_log.log_action` with
+  old and new values (ruling Q5.4, `service.changes`), the account named in
+  `details.userId`, never as the row's record: `CActionLog.record` does not
+  list User, and a row naming an unlisted type is refused whole. No stream
+  note — a user's stream is what that person reads.
+- **`service.WRITABLE` is the whitelist** of create and edit
+  (`clean_payload`); the form is drawn from `form_options`. Save sends only
+  what changed (`edit.js`'s `diff`, key order ignored).
+- **A login on a mentor profile keeps its user name**, and an administrator
+  cannot deactivate their own account or drop its Admin type here
+  (`service._guard_self`).
+- **No password passes through.** A new account's sign-in is the CRM's own
+  `sendAccessInfo` email.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 (v0.376.0): create, edit, the action log, the whitelist. |
 | 1.0 | 12-03-26 10:55 | Claude (Claude Code) | Created with phase 1 (v0.375.0). |

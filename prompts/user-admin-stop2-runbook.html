@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Administration Stop 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>User Administration — stop 2: create and edit on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 11:29 · plan prds/user-administration-plan.md § 7, phase 2</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, and about 15 minutes. User Administration is already switched on there (stop 1).
+    <p class="why" style="margin:.5rem 0 0">This page creates one test account, zz.useradmin.test@bma.test, and changes only that account. It ends with the account deactivated; deleting it comes with phase 3. No email is sent: Email the sign-in is unticked. Result: you have created, edited and copied access, and seen the three refusals.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 11:29</strong> — First version. Owner: Doug Bower. Status: ready to follow.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In User Administration on the Association's system: create the test account", why: "An ordinary window, signed in as Admin.",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration page, or a sign-in page (then do the next step). On the page: Signed in as Admin at the top right, with a New account button beside the count above the grid.", fail: "If there is no New account button, reload with Ctrl+Shift+R; if it is still missing, stop and tell me the version in the footer." },
+   { head: "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.", entries: ["admin"], expect: "The User Administration page, Signed in as Admin at the top right. If no sign-in page appeared, tick this step.", fail: "If the top right names anyone else, stop and tell me the name." },
+   { head: "On the User Administration page, click New account.", expect: "A form headed New account, with the boxes Name and sign-in; Email addresses and phone numbers; Teams and Access Control (with a table of ten teams); and The person's sign-in. A Save and a Cancel button below.", fail: "If a red message appears instead, stop and tell me its words." },
+   { head: "In the New account form, box Name and sign-in, click in User name and type:", entries: ["zz.useradmin.test@bma.test"], expect: "The box shows the address.", fail: "If not, stop and tell me." },
+   { head: "In the same box, click in First name and type:", entries: ["Test"], expect: "First name shows Test.", fail: "If not, stop and tell me." },
+   { head: "In the same box, click in Last name and type:", entries: ["User Admin"], expect: "Last name shows User Admin.", fail: "If not, stop and tell me." },
+   { head: "In the box Email addresses and phone numbers, click in the first email address line and type:", entries: ["zz.useradmin.test@bma.test"], expect: "The line shows the address, with Primary ticked.", fail: "If no email line is there, click Add an email address first." },
+   { head: "In the box Teams and Access Control, in the teams table, on the row Mentor Team, tick Member.", expect: "The Mentor Team row is ticked.", fail: "If the table has no Mentor Team row, stop and tell me the team names shown." },
+   { head: "On the same row, click in Position in the team and type:", entries: ["Test position"], expect: "The row shows Test position.", fail: "If there is no box, stop and tell me." },
+   { head: "On the same row, click the Default team circle.", expect: "The circle is filled.", fail: "If not, stop and tell me." },
+   { head: "In the box The person's sign-in, untick Email the sign-in to the person.", expect: "The tick is gone. (No email goes to the test address.)", fail: "If the box is missing, stop and tell me." },
+   { head: "Click Save.", expect: "The form closes and the test account's user page opens: Test User Admin, Regular, Active. On the Details tab, under Teams and Access Control, Teams reads Mentor Team — position: Test position, and Default team reads Mentor Team.", fail: "If a red message appears under the form, stop and tell me its words.", warn: "Creates the account zz.useradmin.test@bma.test in the Association's CRM. Undo: section 4 deactivates it; phase 3 adds delete." }
+ ], report: "Send me: \"created\" — or the red words at the step that stopped." },
+
+ { title: "2. In User Administration: edit it, and copy access from another account", why: "Same window, on the test account's user page.",
+   steps: [
+   { head: "On the test account's user page, click Edit.", expect: "The form headed Edit Test User Admin, filled with the values from section 1.", fail: "If the values are empty, stop and tell me." },
+   { head: "In the Edit form, box Name and sign-in, click in Title and type:", entries: ["Stop 2 check"], expect: "Title shows Stop 2 check.", fail: "If not, stop and tell me." },
+   { head: "In the teams table, on the row Partner Management Team, tick Member.", expect: "Two teams ticked: Mentor Team and Partner Management Team.", fail: "If not, stop and tell me." },
+   { head: "Click Save.", expect: "The user page again, with a green line Saved: teams, title. Teams lists Mentor Team (position Test position) and Partner Management Team; Title reads Stop 2 check.", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account only. Undo: edit it back." },
+   { head: "Click Edit.", expect: "The Edit form, Mentor Team and Partner Management Team ticked.", fail: "If not, stop and tell me." },
+   { head: "In the box Teams and Access Control, click in Copy teams and roles from another account and type:", entries: ["angela"], expect: "A button angela.fournier@bma.test (angela.fournier@bma.test) appears below the box.", fail: "If no button appears, stop and tell me what the form shows." },
+   { head: "Click that button.", expect: "The line Copied from … Press Save to keep it. In the teams table only Mentor Team is ticked now, with no position, and it is the default team.", fail: "If the ticks did not change, stop and tell me." },
+   { head: "Click Save.", expect: "Saved: teams (and default team if it changed). Teams reads Mentor Team only, with no position.", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account only." },
+   { head: "Click the tab What this account may do.", expect: "Access comes from 1 role: Mentor Role (through the Mentor Team). — the same as Angela's at stop 1.", fail: "If it names other roles, tell me which." }
+ ], report: "Send me: the green Saved line from step 4 and from step 8." },
+
+ { title: "3. In User Administration: the three refusals", why: "Nothing is changed by this section: each Save should be refused in words.",
+   steps: [
+   { head: "On the test account's user page, click Back to the list.", expect: "The list of accounts.", fail: "If not, stop and tell me." },
+   { head: "Click New account.", expect: "An empty New account form.", fail: "If not, stop and tell me." },
+   { head: "In the box Name and sign-in, click in User name and type:", entries: ["angela.fournier@bma.test"], expect: "User name shows the address.", fail: "If not, stop and tell me." },
+   { head: "In the same box, click in Last name and type:", entries: ["Fournier"], expect: "Last name shows Fournier.", fail: "If not, stop and tell me." },
+   { head: "In the box The person's sign-in, untick Email the sign-in to the person.", expect: "The tick is gone.", fail: "If not, stop and tell me." },
+   { head: "Click Save.", expect: "In red under the form: angela.fournier@bma.test is the CBM email of the mentor profile Angela Fournier. A mentor's login is created in Mentor Administration… followed by a link Open Angela Fournier in Mentor Administration. No account is created.", fail: "If the form closes and an account page opens, stop at once and tell me." },
+   { head: "Click Cancel.", expect: "The list of accounts.", fail: "If not, stop and tell me." },
+   { head: "Click in the Search box and type:", entries: ["admin"], expect: "A row Admin, Type Administrator.", fail: "If not, stop and tell me." },
+   { head: "Click the row Admin.", expect: "Admin's user page.", fail: "If not, stop and tell me." },
+   { head: "Click Edit.", expect: "The form headed Edit Admin.", fail: "If not, stop and tell me." },
+   { head: "In the box Teams and Access Control, untick Active.", expect: "Active is unticked.", fail: "If not, stop and tell me." },
+   { head: "Click Save.", expect: "In red: You cannot deactivate your own account here. Ask another administrator.", fail: "If it saves, stop at once and tell me." },
+   { head: "Click Cancel.", expect: "Admin's user page, chip Active.", fail: "If it reads Inactive, stop at once and tell me." },
+   { head: "Click Back to the list. Then click in the Search box, select its text and type:", entries: ["angela"], expect: "One row, angela.fournier@bma.test.", fail: "If not, stop and tell me." },
+   { head: "Click that row.", expect: "Angela's user page.", fail: "If not, stop and tell me." },
+   { head: "Click Edit.", expect: "The form headed Edit angela.fournier@bma.test.", fail: "If not, stop and tell me." },
+   { head: "In the box Name and sign-in, select all of User name and type:", entries: ["angela.f@bma.test"], expect: "User name shows angela.f@bma.test.", fail: "If not, stop and tell me." },
+   { head: "Click Save.", expect: "In red: This login is on the mentor profile Angela Fournier, whose CBM email is its user name. Change it in Mentor Administration, not here.", fail: "If it saves, stop at once and tell me." },
+   { head: "Click Cancel.", expect: "Angela's user page, User name: angela.fournier@bma.test, unchanged.", fail: "If her user name changed, stop and tell me." }
+ ], report: "Send me: \"three refused\" — or which one was not." },
+
+ { title: "4. In User Administration: deactivate the test account", why: "Leaves the Association's CRM as it was, apart from one inactive test account.",
+   steps: [
+   { head: "Click Back to the list.", expect: "The list of accounts.", fail: "If not, stop and tell me." },
+   { head: "In the Show list, choose:", entries: ["All accounts"], expect: "The grid shows active and inactive accounts.", fail: "If not, stop and tell me." },
+   { head: "Click in the Search box, select its text and type:", entries: ["zz.useradmin"], expect: "One row, the test account.", fail: "If none, stop and tell me." },
+   { head: "Click that row.", expect: "The test account's user page.", fail: "If not, stop and tell me." },
+   { head: "Click Edit.", expect: "The form headed Edit Test User Admin.", fail: "If not, stop and tell me." },
+   { head: "In the box Teams and Access Control, untick Active.", expect: "Active is unticked.", fail: "If not, stop and tell me." },
+   { head: "Click Save.", expect: "Saved: isActive. The chips read Regular and Inactive.", fail: "If a red message appears, stop and tell me its words.", warn: "Deactivates the test account: it can no longer sign in. Undo: tick Active again." }
+ ], report: "Send me: \"deactivated\". I then read the action history myself for the changes." }
+];
+
+(function () {
+  var KEY = "user-admin-stop2-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

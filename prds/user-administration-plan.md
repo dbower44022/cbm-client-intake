@@ -1,12 +1,14 @@
 # User Administration — plan
 
-Last Updated: 12-03-26 10:54 · Revision 0.8 — change log at the end.
+Last Updated: 12-03-26 11:28 · Revision 0.10 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
 Phase 0 done 12-03-26 (§ 5); stop 0 passed 12-03-26 (Doug:
-"approved"). Phase 1 built as v0.375.0, dark behind `USER_ADMIN`; stop 1
-is next.**
+"approved"). Phase 1 built as v0.375.0, dark behind `USER_ADMIN`; **stop 1
+passed 12-03-26** on the Association's system (Doug: "all functions worked
+in the runbook"; switch on there, off elsewhere). Phase 2 built as
+v0.376.0; stop 2 is next.**
 
 ## 1. Purpose
 
@@ -296,6 +298,13 @@ non-administrator.
 team and position, roles, type, active, copy access (§ 6.3), the mentor
 check (U3), action-log rows with old and new values. **Stop 2.**
 
+Built 12-03-26 with two choices announced, not ruled: a login on a mentor
+profile keeps its user name (U3 applied to edits), and an administrator
+cannot deactivate their own account or drop its Admin type here. Each
+change is logged with the account named in the details, because the action
+log's `record` link does not list User on any CRM (read on the
+Association's 12-03-26); adding User there is a CRM change left for later.
+
 **Phase 3 — account actions.** Send access information, password-change
 link, reset two-factor authentication, API key generation, deactivate and
 the guarded delete (U2), the user's Preferences. **Stop 3.**
@@ -329,6 +338,8 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 built (v0.376.0), with its announced choices. |
+| 0.9 | 12-03-26 11:25 | Claude (Claude Code) | Stop 1 passed. |
 | 0.8 | 12-03-26 10:54 | Claude (Claude Code) | Stop 0 passed. Phase 1 built (v0.375.0); § 6.1's Drive grants moved to phase 4, with the reason. |
 | 0.7 | 12-03-26 10:45 | Claude (Claude Code) | Plan approved by Doug ("go"). Phase 0 done: § 5 replaced by the inventory read from the Association's CRM (10.0.12) and crm-test (9.3.10); § 5.1 what it changes. |
 | 0.6 | 12-03-26 10:41 | Claude (Claude Code) | U5 ruled by Doug: § 6.1–6.4 built, § 6.5–6.8 held. All decisions ruled. |

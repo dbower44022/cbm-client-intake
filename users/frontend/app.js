@@ -368,6 +368,7 @@
   }
 
   function openUser(id, noPush) {
+    $("savedNote").hidden = true; $("editView").hidden = true;
     if (!noPush) history.pushState({ user: id }, "", "?user=" + encodeURIComponent(id));
     loaded = {}; state.accessMain = null; state.accessCmp = null;
     $("accessBox").innerHTML = ""; $("personBox").innerHTML = "";
@@ -408,6 +409,24 @@
       state.page += 1; loadList();
     });
     $("backBtn").addEventListener("click", function () { showList(); });
+    $("newBtn").addEventListener("click", function () {
+      $("listView").hidden = true;
+      UAEdit.open(null, function (id) { if (id) { state.data = null; openUser(id); } else { showList(true); } });
+    });
+    $("editBtn").addEventListener("click", function () {
+      if (!state.user) return;
+      $("userView").hidden = true;
+      UAEdit.open(state.user, function (id, saved) {
+        $("userView").hidden = false;
+        if (saved) {
+          drawUser(saved.detail); loaded = {}; state.data = null;
+          var n = $("savedNote");
+          n.textContent = saved.changed.length ? "Saved: " + saved.changed.join(", ") + "." : "Saved; nothing had changed.";
+          n.hidden = false;
+          showTab("details");
+        }
+      });
+    });
     document.querySelectorAll(".ua__tab").forEach(function (b) {
       b.addEventListener("click", function () { showTab(b.dataset.tab); });
     });

@@ -44,3 +44,22 @@
 .ua__notes { margin-top: 1rem; border-color: #E8C27A; background: #FFFBF2; }
 .ua__gap { margin-top: 1.5rem; font-size: .85rem; color: var(--cbm-slate-700, #4B5563); }
 @media (max-width: 640px) { .ua { padding: 1rem; } .ua__sections { grid-template-columns: 1fr; } }
+/* Phase 2: the create and edit form. */
+.ua__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ua__saved { margin: .3rem 0; padding: .45rem .8rem; border-radius: 6px; background: #E3F4E7; color: #1D5E2B; }
+.ua__saved[hidden], #editError[hidden] { display: none; }
+#editForm { display: grid; grid-template-columns: repeat(auto-fill, minmax(34rem, 1fr)); gap: 1rem; align-items: start; }
+.ua__fs { margin: 0; }
+.ua__fs legend { font-weight: 600; padding: 0 .3rem; }
+.ua__fs[hidden] { display: none; }
+.ua__ef { display: flex; flex-direction: column; gap: .2rem; margin: 0 0 .6rem; }
+.ua__ef input[type=text], .ua__ef input[type=search], .ua__ef select, .ua__crow input[type=email], .ua__crow input[type=tel], .ua__crow select, .ua__tpos {
+  font: inherit; font-size: .92rem; padding: .35rem .5rem; border: 1px solid #C9D3DE; border-radius: 4px; background: #fff; }
+.ua__ef input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
+.ua__crow { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin: 0 0 .4rem; }
+.ua__crow .ua__cval { flex: 1 1 16rem; }
+.ua__tick { display: inline-flex; align-items: center; gap: .25rem; font-size: .88rem; }
+.ua__checks { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 0 .6rem; }
+.ua__teams td { vertical-align: middle; }
+.ua__tpos { width: 100%; }
+#editError a { margin-left: .3rem; }

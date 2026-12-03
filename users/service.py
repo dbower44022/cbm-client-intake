@@ -244,7 +244,26 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
         "isActive": bool(rec.get("isActive")), "sections": sections,
         "linkedContact": {"id": rec.get("cLinkedContactId"),
                           "name": rec.get("cLinkedContactName") or ""},
+        # The edit form's starting values (phase 2): the whitelisted fields
+        # as ids and raw values, never a secret.
+        "values": edit_values(rec),
     }
+
+
+def edit_values(rec: dict[str, Any]) -> dict[str, Any]:
+    cols = rec.get("teamsColumns") or {}
+    out: dict[str, Any] = {k: rec.get(k) for k in SCALAR_FIELDS}
+    out["isActive"] = bool(rec.get("isActive"))
+    for k in MULTI_FIELDS:
+        out[k] = list(rec.get(k) or [])
+    out["teamsColumns"] = {t: {"role": (cols.get(t) or {}).get("role") or ""}
+                           for t in out["teamsIds"]}
+    out["emailAddressData"] = [{"value": x["value"], "primary": x["primary"], "optOut": x["optOut"],
+                                "invalid": x["invalid"]} for x in _contacts(rec, "email")]
+    out["phoneNumberData"] = [{"value": x["value"], "type": x["type"], "primary": x["primary"],
+                               "optOut": x["optOut"], "invalid": x["invalid"]}
+                              for x in _contacts(rec, "phone")]
+    return out
 
 
 # --- effective access in words (§ 6.2) ----------------------------------------------------
@@ -459,3 +478,249 @@ async def person(client: Any, user_id: str, *, google: Any = None,
             or any(m.get("id") in mine for m in (f.get("mentors") or []))
         ]
     return out
+
+
+# --- phase 2: create and edit -------------------------------------------------------------
+
+#: The fields a create or an edit may send, and nothing else. Never a
+#: password, a key or a system field. The edit form is drawn from the same
+#: list (:func:`form_options`).
+SCALAR_FIELDS = ("userName", "salutationName", "firstName", "middleName", "lastName",
+                 "title", "gender", "type", "isActive", "defaultTeamId", "authMethod",
+                 "contactId", "workingTimeCalendarId", "layoutSetId", "dashboardTemplateId")
+MULTI_FIELDS = ("teamsIds", "rolesIds", "portalsIds", "portalRolesIds", "accountsIds")
+#: Every key :func:`clean_payload` lets through.
+WRITABLE = SCALAR_FIELDS + MULTI_FIELDS + ("teamsColumns", "emailAddressData", "phoneNumberData")
+
+
+class Refused(Exception):
+    """A change this page refuses before any write, with words for the person."""
+
+    def __init__(self, detail: str, status: int = 400, **extra: Any) -> None:
+        super().__init__(detail)
+        self.detail = detail
+        self.status = status
+        self.extra = extra
+
+
+async def _all(client: Any, entity: str, select: str = "id,name") -> list[dict[str, Any]]:
+    """Every record of a small administrative kind (teams, roles), paged at
+    the CRM's limit of 200."""
+    out: list[dict[str, Any]] = []
+    offset = 0
+    while True:
+        data = await client.list(entity, select=select, max_size=200, offset=offset,
+                                 order_by="name", order="asc")
+        rows = data.get("list", [])
+        out += [{"id": r["id"], "name": r.get("name") or r["id"]} for r in rows]
+        if len(rows) < 200:
+            return out
+        offset += 200
+
+
+async def form_options(client: Any) -> dict[str, Any]:
+    """What the create and edit form offers: the teams, the roles, the
+    choices of each list field, and the optional kinds only where the CRM has
+    them."""
+    fields = await client.metadata("entityDefs.User.fields") or {}
+    in_use = await _kinds_in_use(client)
+
+    def opts(name: str) -> list[str]:
+        return [o for o in ((fields.get(name) or {}).get("options") or []) if o != ""]
+
+    out: dict[str, Any] = {
+        "teams": await _all(client, "Team"),
+        "roles": await _all(client, "Role"),
+        "types": [{"value": t, "label": TYPE_WORDS[t]} for t in SETTABLE_TYPES],
+        "salutations": opts("salutationName"),
+        "genders": opts("gender"),
+        "phoneTypes": (fields.get("phoneNumber") or {}).get("typeList") or ["Mobile", "Office", "Home", "Other"],
+        "authMethods": [{"value": "ApiKey", "label": "API key"}, {"value": "Hmac", "label": "HMAC"}],
+        "inUse": in_use,
+    }
+    if in_use.get("portals"):
+        out["portals"] = await _all(client, "Portal")
+        out["portalRoles"] = await _all(client, "PortalRole")
+    for field, entity in (("workingTimeCalendar", "WorkingTimeCalendar"), ("layoutSet", "LayoutSet"),
+                          ("dashboardTemplate", "DashboardTemplate")):
+        if in_use.get(field):
+            out[field + "s"] = await _all(client, entity)
+    return out
+
+
+def _clean_contacts(rows: Any, kind: str) -> list[dict[str, Any]]:
+    """Email addresses or phone numbers as the CRM takes them, exactly one
+    primary when there is any."""
+    key = "emailAddress" if kind == "email" else "phoneNumber"
+    out: list[dict[str, Any]] = []
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        value = str(r.get("value") or r.get(key) or "").strip()
+        if not value:
+            continue
+        item = {key: value, "primary": bool(r.get("primary")),
+                "optOut": bool(r.get("optOut")), "invalid": bool(r.get("invalid"))}
+        if kind == "email":
+            item["lower"] = value.lower()
+        else:
+            item["type"] = str(r.get("type") or "Mobile")
+        out.append(item)
+    if out and sum(1 for r in out if r["primary"]) != 1:
+        for i, r in enumerate(out):
+            r["primary"] = i == 0
+    return out
+
+
+def clean_payload(raw: dict[str, Any]) -> dict[str, Any]:
+    """The whitelisted part of what the page sent, shaped for the CRM."""
+    out: dict[str, Any] = {}
+    for k in SCALAR_FIELDS:
+        if k in raw:
+            v = raw[k]
+            out[k] = bool(v) if k == "isActive" else (None if v in ("", None) else str(v).strip())
+    for k in MULTI_FIELDS:
+        if k in raw:
+            out[k] = [str(x) for x in (raw[k] or []) if x]
+    if "teamsColumns" in raw:
+        cols = raw["teamsColumns"] or {}
+        out["teamsColumns"] = {str(t): {"role": (str((c or {}).get("role") or "").strip() or None)}
+                               for t, c in cols.items()}
+    for k, kind in (("emailAddressData", "email"), ("phoneNumberData", "phone")):
+        if k in raw:
+            rows = _clean_contacts(raw[k], kind)
+            out[k] = rows
+            primary = next((r for r in rows if r["primary"]), None)
+            out["emailAddress" if kind == "email" else "phoneNumber"] = (
+                (primary or {}).get("emailAddress" if kind == "email" else "phoneNumber"))
+    if out.get("type") and out["type"] not in SETTABLE_TYPES:
+        raise Refused(f"The type {out['type']} cannot be chosen here; the CRM's own screen "
+                      "does not offer it either.")
+    if "userName" in out:
+        out["userName"] = (out["userName"] or "").lower() or None
+    return out
+
+
+async def mentor_profile_for(client: Any, addresses: list[str]) -> Optional[dict[str, Any]]:
+    """The mentor profile whose CBM email is one of ``addresses``, if any
+    (ruling U3: such a login is created in Mentor Administration)."""
+    from core.login_guard import same_address
+
+    wanted = [a for a in addresses if a and "@" in a]
+    if not wanted:
+        return None
+    data = await client.list("CMentorProfile", select="id,name,cbmEmail,mentorStatus",
+                             where=[{"type": "in", "attribute": "cbmEmail", "value": wanted}],
+                             max_size=5)
+    for p in data.get("list", []):
+        if any(same_address(p.get("cbmEmail"), a) for a in wanted):
+            return {"id": p["id"], "name": p.get("name") or "", "cbmEmail": p.get("cbmEmail") or "",
+                    "mentorStatus": p.get("mentorStatus") or ""}
+    return None
+
+
+def _snapshot(rec: dict[str, Any]) -> dict[str, Any]:
+    """What the action log records about an account: names, never ids, and
+    never a secret."""
+    teams = rec.get("teamsNames") or {}
+    cols = rec.get("teamsColumns") or {}
+    return {
+        "userName": rec.get("userName"), "name": rec.get("name"),
+        "salutationName": rec.get("salutationName"), "firstName": rec.get("firstName"),
+        "middleName": rec.get("middleName"), "lastName": rec.get("lastName"),
+        "title": rec.get("title"), "gender": rec.get("gender"),
+        "type": rec.get("type"), "isActive": rec.get("isActive"),
+        "defaultTeam": rec.get("defaultTeamName"),
+        "teams": sorted(f"{teams.get(i) or i}" + (f" ({(cols.get(i) or {}).get('role')})"
+                                                 if (cols.get(i) or {}).get("role") else "")
+                        for i in (rec.get("teamsIds") or [])),
+        "roles": sorted((rec.get("rolesNames") or {}).values()),
+        "emailAddresses": [r.get("emailAddress") for r in (rec.get("emailAddressData") or [])],
+        "phoneNumbers": [r.get("phoneNumber") for r in (rec.get("phoneNumberData") or [])],
+        "portals": sorted((rec.get("portalsNames") or {}).values()),
+        "portalRoles": sorted((rec.get("portalRolesNames") or {}).values()),
+        "authMethod": rec.get("authMethod"),
+    }
+
+
+def changes(before: dict[str, Any], after: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """``{field: {"from", "to"}}`` for what moved (ruling Q5.4)."""
+    b, a = _snapshot(before), _snapshot(after)
+    return {k: ({"from": b.get(k), "to": a.get(k)} if before else {"to": a.get(k)})
+            for k in a if b.get(k) != a.get(k)}
+
+
+def _guard_self(actor_id: str, user_id: str, payload: dict[str, Any]) -> None:
+    """An administrator may not lock themselves out from this page."""
+    if actor_id != user_id:
+        return
+    if payload.get("isActive") is False:
+        raise Refused("You cannot deactivate your own account here. Ask another administrator.")
+    if payload.get("type") and payload["type"] != "admin":
+        raise Refused("You cannot take away your own administrator type here. "
+                      "Ask another administrator.")
+
+
+async def create_user(client: Any, raw: dict[str, Any], *, send_access: bool) -> dict[str, Any]:
+    """Create an account (ruling U3: an address on a mentor profile is sent to
+    Mentor Administration). With ``send_access`` the CRM emails the person
+    their sign-in, with a password it makes; no password passes through here."""
+    payload = clean_payload(raw)
+    if not payload.get("userName"):
+        raise Refused("A user name is needed.")
+    if not payload.get("lastName"):
+        raise Refused("A last name is needed.")
+    if not payload.get("type"):
+        payload["type"] = "regular"
+    payload.setdefault("isActive", True)
+    emails = [r["emailAddress"] for r in payload.get("emailAddressData") or []]
+    found = await mentor_profile_for(client, [payload["userName"], *emails])
+    if found:
+        raise Refused(
+            f"{found['cbmEmail']} is the CBM email of the mentor profile {found['name']}. "
+            "A mentor's login is created in Mentor Administration, which also sets up the "
+            "mailbox, the link to the profile and the Mentor Team.",
+            status=409, mentorProfile=found)
+    existing = await client.find_one(ENTITY, "userName", payload["userName"], select="id,name")
+    if existing:
+        raise Refused(f"The user name {payload['userName']} is already taken by "
+                      f"{existing.get('name') or 'another account'}.", status=409,
+                      existingId=existing.get("id"))
+    if send_access:
+        if not payload.get("emailAddress"):
+            raise Refused("To email the sign-in to the person, give an email address, "
+                          "or untick Email the sign-in.")
+        if payload["type"] in ("regular", "admin", "portal"):
+            payload["sendAccessInfo"] = True
+    created = await client.create(ENTITY, payload)
+    after = await client.get(ENTITY, created["id"])
+    return {"id": created["id"], "after": after}
+
+
+async def update_user(client: Any, user_id: str, raw: dict[str, Any], *,
+                      actor_id: str) -> dict[str, Any]:
+    """Send the changed fields only. A login on a mentor profile keeps its
+    user name: that name is the profile's CBM email (U3)."""
+    payload = clean_payload(raw)
+    if not payload:
+        raise Refused("Nothing was changed.")
+    _guard_self(actor_id, user_id, payload)
+    before = await client.get(ENTITY, user_id)
+    if "userName" in payload and (payload["userName"] or "") != (before.get("userName") or "").lower():
+        from sessions.service import resolve_manager_profiles
+
+        on = await resolve_manager_profiles(client, user_id)
+        if on:
+            raise Refused(
+                f"This login is on the mentor profile {on[0]['name']}, whose CBM email is its "
+                "user name. Change it in Mentor Administration, not here.", status=409)
+        if not payload["userName"]:
+            raise Refused("A user name is needed.")
+    if "lastName" in payload and not payload["lastName"]:
+        raise Refused("A last name is needed.")
+    if "teamsIds" in payload and payload.get("defaultTeamId") is None and "defaultTeamId" not in payload:
+        if before.get("defaultTeamId") and before["defaultTeamId"] not in payload["teamsIds"]:
+            payload["defaultTeamId"] = None  # a default team must be one of its teams
+    await client.update(ENTITY, user_id, payload)
+    after = await client.get(ENTITY, user_id)
+    return {"before": before, "after": after}

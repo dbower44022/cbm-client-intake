@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.376.0] — 2026-12-03
+
+**feat(users): User Administration, phase 2 — create and edit**
+(`prds/user-administration-plan.md`; still dark behind `USER_ADMIN`, on at
+the Business Mentors Association only).
+- **Edit** on a user page and **New account** on the list open one form:
+  name, user name, title, gender; every email address and phone number
+  (primary, opted out, invalid); type and active; **teams with each team's
+  position and the default team**; the account's own roles; portal, API and
+  misc fields only where they apply. Save sends only what changed.
+- **Copy teams and roles from another account** (plan § 6.3) fills the
+  ticks from any account; nothing is saved until Save.
+- **A mentor's login is not made here** (ruling U3): a user name or email
+  that is a mentor profile's CBM email is refused with a link to the
+  profile in Mentor Administration, and a login on a mentor profile keeps
+  its user name.
+- **New accounts get their sign-in from the CRM**: with *Email the sign-in*
+  ticked the CRM makes a password and emails it; no password passes through
+  the application. A taken user name is refused before any write.
+- **An administrator cannot lock themselves out**: deactivating their own
+  account or dropping its Admin type is refused in words.
+- **Every create and edit is in the action history** with old and new
+  values (ruling Q5.4), the account named in the details: the action log's
+  `record` link does not list User on any CRM.
+- The System Settings switch has its own heading, User Administration, on
+  the Platform sub-tab (it was the last row under Access and security).
+
 ## [0.375.0] — 2026-12-03
 
 **feat(users): User Administration, phase 1 — the list and the user page,
