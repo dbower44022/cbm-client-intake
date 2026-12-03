@@ -1,10 +1,11 @@
 # User Administration — plan
 
-Last Updated: 12-03-26 10:41 · Revision 0.6 — change log at the end.
+Last Updated: 12-03-26 10:45 · Revision 0.7 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
-as recommended. Nothing is built. Awaiting Doug's approval of the plan as a
-whole before phase 0.**
+as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
+Phase 0 done 12-03-26 (§ 5); stop 0, Doug's review of the inventory, is
+next.**
 
 ## 1. Purpose
 
@@ -150,30 +151,68 @@ adds appears without a release. The CRM is the record of truth; the
 application stores nothing about a user account except its action-log
 rows.
 
-The two CRM versions differ: Cleveland runs EspoCRM 9.3.10, Boston and
-Lakeside 10.0.10. Every capability is feature-detected from metadata, and
-phase 0 reads both.
+The chapters run two EspoCRM major versions: Cleveland 9.3.10; Boston and
+Lakeside 10.0.10; the Association 10.0.12. Phase 0 found the same user
+screen on both majors (§ 5). Every capability is still feature-detected
+from metadata.
 
-## 5. Parity inventory (from memory — phase 0 confirms against the live CRMs)
+## 5. Parity inventory (confirmed in phase 0, 12-03-26)
 
-The CRM's Users screen, as best known before reading it live. Confidence:
-**inferred, not checked**; phase 0 replaces this table with what both CRM
-versions actually offer.
+Read 12-03-26 from the Business Mentors Association's CRM (EspoCRM
+10.0.12, through its administrator sign-in: metadata, layouts, settings
+and record counts) and from crm-test (EspoCRM 9.3.10, read over SSH from
+the server's files), plus the user-screen code each CRM serves to the
+browser. Confidence: **verified** on both, except where a line says
+otherwise. **The two versions offer the same user screen**: the screen's
+code is byte-for-byte the same size on both, and both carry the same
+layouts and the same custom link.
 
-| Area | What the CRM offers |
-|---|---|
-| List | Search, filters (active, administrators, portal users, API users), sortable columns, export, mass update |
-| Identity | Username, salutation, first, middle and last name, title, gender, avatar |
-| Contact details | Several email addresses and phone numbers, one primary |
-| Type and status | Regular, Admin, Portal, API; Active tick |
-| Teams | Teams, default team, position in each team |
-| Roles | Roles attached to the account directly |
-| Portal users | Portals, portal roles, linked Contact and Accounts |
-| API users | Authentication method (API key or HMAC), generate a new key |
-| Sign-in | Set password, generate password, send access information, password-change link, reset two-factor authentication |
-| Settings | Working time calendar, layout set, dashboard template, the user's Preferences |
-| Examination | Access (effective access), Action History, sign-in log, auth tokens, stream and followers |
-| Other | Log in as (U4), delete (U2) |
+| Area | What the CRM offers | API behind it |
+|---|---|---|
+| List | Columns: name, active, type, teams, username, email. Filters: active; only my team; and by teams, created, created by, email, title, type, active, position, portals, accounts, contact | `User` list, `User/layout/list`, `User/layout/filters` |
+| Mass actions | Mass update of teams, roles, default team, active; mass delete | `User/layout/massUpdate`; the mass-action endpoints |
+| Identity | Username (required), salutation, first, middle, last name (required), title, gender, avatar, avatar colour | `User` record |
+| Contact details | Several email addresses and phone numbers, one primary | `User` record |
+| Type and status | Type: Regular, Admin, Portal, API (System and Super-admin exist but cannot be set from the screen); Active | `User` record |
+| Teams and access | Teams with a position in each, default team, roles | `User` record; `teamRole` on the team link |
+| Portal users | Portals, portal roles, Contact, Accounts | `User` record |
+| API users | Authentication method (API key or HMAC); Generate New API Key; the HMAC secret is shown once | `UserSecurity/apiKey/generate` |
+| Password | Set on create or edit with confirm, generate, show; "Send access information" tick; Generate New Password (emails it); Send Password Change Link. The last two need an email address | `UserSecurity/password/generate`, `UserSecurity/password/recovery` |
+| Two-factor authentication | The Security dialog: see and reset it. Only the authenticator-app method (TOTP) is enabled | `UserSecurity/…` |
+| Access | The Access dialog: effective access per record type | `GET User/{id}/acl` |
+| Settings | Working time calendar, layout set, dashboard template | `User` record |
+| Header menu | Preferences (an administrator may edit another user's), Email Accounts, Calendar | `Preferences/{id}`, `EmailAccount` list |
+| Other actions | Duplicate; delete; Log in as | Log in as is a browser-only entry point that asks for the administrator's own password |
+| Administration screens about users | Sign-in log, active sign-ins (auth tokens), Action History | `AuthLogRecord`, `AuthToken`, `ActionHistoryRecord` |
+| This project's custom link | `cLinkedContact`: the user's own Contact (the login-integrity link), on the detail layout of both CRMs | `User` record |
+
+### 5.1 What phase 0 changes in the plan
+
+- **Effective access comes from the CRM itself.** `GET User/{id}/acl`
+  returns the same answer as the CRM's Access dialog, so § 6.2 translates
+  that answer into words. It does not recompute permissions from roles
+  and teams. This is simpler, and it cannot disagree with the CRM. It
+  still has to name which team or role each permission comes from, and
+  for that it reads the roles.
+- **U4 stands on firmer ground.** "Log in as" works only in the browser,
+  through a CRM entry point that asks for the administrator's own
+  password. A server-side application could not offer it without handling
+  that password.
+- **Features no chapter uses are shown only where the CRM has them.**
+  The Association's CRM holds no portals, portal roles, working time
+  calendars, layout sets or dashboard templates. The page shows those
+  fields only when the CRM has at least one record of that kind, so a
+  chapter that starts using them gets them with no release. (Decided and
+  announced; this follows from the feature-detection rule.)
+- **The sign-in log is large.** The Association's CRM holds 217,390
+  sign-in log records. § 6.7 and the health report's "last sign-in" must
+  read them filtered to one user, page by page, never in bulk.
+- **The two CRMs differ by one link.** The Association's User carries
+  `cChapterNewsReceipts` (Chapter News); crm-test does not. The page does
+  not use it.
+- **Not checked:** Cleveland's production and Boston's CRMs. Production
+  pins EspoCRM 9.3.10 and Boston 10.0.10, the same major versions as the
+  two that were read. Phase 1 reads each before it is switched on there.
 
 ## 6. Suggested additions
 
@@ -283,6 +322,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-03-26 10:45 | Claude (Claude Code) | Plan approved by Doug ("go"). Phase 0 done: § 5 replaced by the inventory read from the Association's CRM (10.0.12) and crm-test (9.3.10); § 5.1 what it changes. |
 | 0.6 | 12-03-26 10:41 | Claude (Claude Code) | U5 ruled by Doug: § 6.1–6.4 built, § 6.5–6.8 held. All decisions ruled. |
 | 0.5 | 12-03-26 10:40 | Claude (Claude Code) | U4 ruled by Doug: no "Log in as" in this application. |
 | 0.4 | 12-03-26 10:39 | Claude (Claude Code) | U3 ruled by Doug: mentor logins stay with Mentor Administration's provisioning. |
