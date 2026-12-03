@@ -1485,5 +1485,8 @@ the strength of it.
   `0057_server_cloud`. **v0.369.0–v0.369.1 (phase 3, the action menu) are
   pushed; stop 3 passed 12-02-26**: migration `0058_server_actions`, agent
   1.2.0, `DO_SNAPSHOT_TOKEN` (droplet:update + image:create), every action
-  run once on the Association. Phase 4 (documentation, roll-out) is next.
+  run once on the Association. **Cleveland production enrolled 12-02-26**
+  (switch on there, agent on `cbm-espocrm-prod`). **v0.371.0 (phase 5) is
+  pushed**: DigitalOcean on the Integrations tab, the Set up panel, a draft
+  course; stop 5 and the ruling on guide step 12.6 owed; Boston next.
 Everything else still owed is in `OPEN-ITEMS.md`.

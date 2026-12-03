@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 18:52 · Revision 0.17 — change log at the end.
+Last Updated: 12-02-26 22:48 · Revision 0.18 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -338,6 +338,11 @@ chapters receive readings and actions together (SA4).
 - **Phase 4 — documentation and roll-out.** A staff guide, an addition to
   `SYSTEM-ADMIN-TROUBLESHOOTING.md`, a step in the chapter deployment
   guide, and the install on crm-test, Cleveland production and Boston.
+  **Cleveland production enrolled 12-02-26** (Doug, runbook
+  `prompts/server-admin-stop4-cleveland-runbook.html` 1.1, "all steps
+  worked"): both tokens set, Server Administration on, the agent on
+  `cbm-espocrm-prod`, linked to its droplet, one Take a snapshot Done. Boston
+  is next.
   Documentation written 12-02-26: `server-administration.md` (revision
   1.0) and `SYSTEM-ADMIN-TROUBLESHOOTING.md` revision 1.1. The deployment
   guide's step waits for Doug's ruling, since its steps are numbered by
@@ -456,6 +461,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-02-26 22:48 | Claude (Claude Code) | Cleveland production enrolled (stop 4, first part). |
 | 0.17 | 12-02-26 18:52 | Claude (Claude Code) | Phase 5 built (v0.371.0); what is owed before stop 5. |
 | 0.16 | 12-02-26 18:46 | Claude (Claude Code) | Phase 5 planned: setup on the Integrations tab, the page's Set up panel, a training course (Doug: plan and build). |
 | 0.15 | 12-02-26 18:30 | Claude (Claude Code) | SA13: Cleveland production, then Boston (Doug, option A). |
