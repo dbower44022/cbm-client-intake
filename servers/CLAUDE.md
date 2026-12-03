@@ -51,3 +51,34 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.
+
+## Releasing to the chapters when this tool is finished (Doug, 12-02-26)
+
+Doug wants Boston on the latest build once Server Administration is finished
+(an out-of-turn release, as v0.368.0 was on 12-02-26 14:25). The session that
+closes the tool cuts it, in this order, and stops where marked:
+
+1. **Preflight.** `main` clean (`git status --porcelain --untracked-files=no`
+   empty: another session's uncommitted work blocks the cut). The full suite
+   passes on the commit to be cut, run in the separate worktree
+   `~/work/release-check` (`git -C ~/work/release-check checkout --detach
+   <commit>`, `uv sync`, `uv run pytest -q`), never in the shared checkout,
+   where other sessions' half-done edits mix in. One Alembic head
+   (`uv run alembic heads`). `./scripts/cut_release.sh --dry-run`.
+2. **Cut**: `./scripts/cut_release.sh` (stamp commit plus tag, local only).
+3. **Stop: Doug pushes** `git push origin main <tag> release`. That one push
+   deploys Boston's production and Lakeside.
+4. **Verify Boston** (`https://apps.bbmentors.org/healthz`: version and
+   releaseTag both the new tag; worker heartbeat; `database: ok`;
+   `overrideCount` 3). In Boston's web container (`doctl --context
+   boston-central apps console 4fab6656-0309-47d0-b339-b07a074bd37b web`, the
+   pty pipe in memory `do-app-console-scripting`): `alembic_version` at the
+   new head, its three overrides unchanged (public events page on, acronym
+   BBM, the colour file address). The worker log free of errors
+   (`doctl --context boston-central apps logs <app-id> delivery-worker
+   --tail 300`). Boston's EspoCRM integration test passes (run read-only from
+   the build computer with `~/.config/cbm-boston/boston.env`, parsed in
+   Python, never sourced). Lakeside: `scripts/promote.py
+   362feb29-5dcd-47cb-97d5-b44530ebc2dc --status`.
+5. **Report**, then put to Doug whether `SERVER_ADMIN` is switched on at
+   Boston: it ships off, and switching it on is a separate decision.
