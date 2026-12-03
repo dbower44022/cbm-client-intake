@@ -34,12 +34,15 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   color: var(--cbm-navy);
   white-space: nowrap;
 }
+/* flex-basis 0: the applications take the room that is left and never
+   push the bar onto a second line; what does not fit goes under More
+   (home.js priorityNav; Doug, option B, 12-02-26). */
 .home2__nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 .home2__app {
@@ -95,7 +98,8 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
     overflow-y: auto;
   }
   .home2__sep { width: auto; height: 1px; margin: 4px 0; }
-  .home2__me { order: 6; flex-basis: 100%; }
+  .home2__me { order: 3; }
+  .home2__more { display: none !important; }
 }
 
 /* --- The page body --------------------------------------------------------- */
@@ -115,6 +119,11 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   color: var(--cbm-navy);
 }
 .home2__greet p { margin: 2px 0 0; font-size: 14px; color: var(--cbm-text-muted); }
+/* Log an activity at the right end of the greeting row, level with the
+   greeting (Doug, 12-02-26). */
+.home2__greet { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+.home2__greet > h1, .home2__greet > p { grid-column: 1; }
+.home2__greet > .home2__ambassador { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
 
 /* Today and Needs you side by side on a wide screen, stacked on a narrow one. */
 /* Two columns (§ 4.1; Doug's option A, 12-02-26): the work in a wide main
@@ -286,8 +295,20 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   border-radius: var(--cbm-panel-radius);
 }
 .home2__dirmenu[hidden] { display: none; }
+/* The More menu and the member's own menu open leftward from the right end. */
+.home2__dirmenu--right, .home2__more .home2__dirmenu { left: auto; right: 0; }
+.home2__morehead {
+  padding: 8px 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cbm-text-muted);
+}
+.home2__app--sub { padding-left: 20px; }
+.home2__account .home2__dirmenu { min-width: 220px; gap: 4px; padding: 8px; }
+.home2__account .home2__textsize { padding: 4px 10px; font-size: 14px; color: var(--cbm-text-muted); }
+.home2__signout { margin: 4px 10px 2px; }
 @media (max-width: 719px) {
-  .home2__dirmenu { position: static; border: 0; padding: 0 0 0 16px; }
+  .home2__nav .home2__dirmenu { position: static; border: 0; padding: 0 0 0 16px; }
 }
 .home2__textsize { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .home2__textsize select {
@@ -309,4 +330,4 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__past[hidden] { display: none; }
 .home2__past { border-top: 1px solid var(--cbm-panel-border); }
 .home2__digest { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-height: 40px; font-size: 13px; color: var(--cbm-text-muted); }
-.home2__ambassador { margin-top: 10px; text-decoration: none; }
+.home2__ambassador { text-decoration: none; white-space: nowrap; }

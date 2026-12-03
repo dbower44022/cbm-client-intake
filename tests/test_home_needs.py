@@ -589,3 +589,20 @@ def test_the_bar_folds_the_marketing_applications_into_one_menu():
     assert '"cbm-action--second home2__ambassador"' in js
     assert '#analyticsSection > .portal__anahead { display: none; }' in css
     assert ".portal__fold[hidden] { display: none; }" in styles
+
+
+def test_the_bar_stays_on_one_row():
+    """Doug, option B, 12-02-26: the applications that do not fit move into a
+    More menu at the end of the row, re-measured on resize and on a new text
+    size; the member's own things (CRM, documentation, text size, Sign out)
+    sit in one menu under their name; Log an activity sits at the right end
+    of the greeting row."""
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    css = (ROOT / "portal/frontend/home.css").read_text()
+    assert 'dropShell("More", "home2More")' in js
+    assert "new ResizeObserver(function () { state.fitNav(); })" in js
+    assert "setTimeout(function () { if (state.fitNav) state.fitNav(); }, 0);" in js
+    assert "state.barObserver.disconnect()" in js
+    assert 'dropShell(data.user.name || data.user.userName, "home2Account")' in js
+    assert "flex: 1 1 0;" in css
+    assert ".home2__greet > .home2__ambassador { grid-column: 2;" in css

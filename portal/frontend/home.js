@@ -89,6 +89,18 @@
                         "/campaigns/", "/ops/"];
 
   function dropMenu(title, id, entries) {
+    var d = dropShell(title, id);
+    entries.forEach(function (e) {
+      var a = appLink(e);
+      a.addEventListener("click", function () { d.shut(); });
+      d.menu.appendChild(a);
+    });
+    return d.wrap;
+  }
+
+  // The button and the empty menu every drop-down shares; the caller fills
+  // `menu`. A click outside or Escape closes it.
+  function dropShell(title, id) {
     var wrap = el("div", "home2__dirs");
     var btn = el("button", "home2__app home2__dirbtn");
     btn.type = "button";
@@ -99,11 +111,6 @@
     var menu = el("div", "home2__dirmenu");
     menu.id = id;
     menu.hidden = true;
-    entries.forEach(function (d) {
-      var a = appLink(d);
-      a.addEventListener("click", function () { shut(); });
-      menu.appendChild(a);
-    });
     function shut() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }
     btn.addEventListener("click", function () {
       var open = menu.hidden;
@@ -116,7 +123,59 @@
     });
     wrap.appendChild(btn);
     wrap.appendChild(menu);
-    return wrap;
+    return { wrap: wrap, btn: btn, menu: menu, shut: shut };
+  }
+
+  // --- one row, always (Doug, option B, 12-02-26) ------------------------------
+  // The bar never wraps. On a wide screen the applications that do not fit
+  // on the row move, from the right, into a "More" menu at its end, and come
+  // back as the row widens; a menu (Marketing, Directories) moves whole and
+  // shows its applications under its name. Below 720px the Applications
+  // menu lists everything, as before. Re-measured when the bar changes size
+  // (a window resize or a new text size) and when the fonts arrive.
+  function priorityNav(nav, items, menuBtn) {
+    var more = dropShell("More", "home2More");
+    more.wrap.classList.add("home2__more");
+    more.wrap.style.display = "none";
+    nav.appendChild(more.wrap);
+    function visible() {
+      return Array.prototype.filter.call(nav.children, function (c) { return c.style.display !== "none"; });
+    }
+    function fits() {
+      var v = visible();
+      if (v.length < 2) return true;
+      var top = v[0].getBoundingClientRect().top;
+      return v.every(function (c) { return Math.abs(c.getBoundingClientRect().top - top) < 4; });
+    }
+    var busy = false;
+    function fit() {
+      if (busy || !nav.isConnected) return;
+      busy = true;
+      try {
+        items.forEach(function (i) { i.node.style.display = ""; });
+        more.wrap.style.display = "none";
+        more.shut();
+        more.menu.innerHTML = "";
+        if (getComputedStyle(menuBtn).display !== "none") return;   // narrow: the Applications menu
+        if (fits()) return;
+        more.wrap.style.display = "";
+        var moved = [];
+        for (var n = items.length - 1; n >= 0 && !fits(); n--) {
+          items[n].node.style.display = "none";
+          moved.unshift(items[n]);
+        }
+        moved.forEach(function (i) {
+          if (i.group) more.menu.appendChild(el("span", "home2__morehead", i.group));
+          i.entries.forEach(function (e) {
+            var a = appLink(e);
+            if (i.group) a.classList.add("home2__app--sub");
+            a.addEventListener("click", function () { more.shut(); });
+            more.menu.appendChild(a);
+          });
+        });
+      } finally { busy = false; }
+    }
+    return fit;
   }
 
   // The member's text size (Doug, 11-18-26, option A): /shared/textsize.js
@@ -136,6 +195,7 @@
     sel.value = ts.get();
     sel.addEventListener("change", function () {
       message("");
+      setTimeout(function () { if (state.fitNav) state.fitNav(); }, 0);
       ts.set(sel.value).catch(function (e) {
         message("Your text size applies on this screen but was not saved: " + e.message + ".");
       });
@@ -168,35 +228,51 @@
     var mkt = apps.filter(function (a) { return MARKETING_URLS.indexOf(a.url) >= 0; });
     var grouped = mkt.length >= 2;
     var placed = false;
+    var items = [];      // what the bar shows, in order, for the More menu
     apps.forEach(function (a) {
       if (grouped && MARKETING_URLS.indexOf(a.url) >= 0) {
         if (placed) return;
         placed = true;
         var sorted = mkt.slice().sort(function (x, y) { return x.title.localeCompare(y.title); });
-        nav.appendChild(dropMenu("Marketing", "home2Marketing", sorted));
+        var m = dropMenu("Marketing", "home2Marketing", sorted);
+        nav.appendChild(m);
+        items.push({ node: m, group: "Marketing", entries: sorted });
         return;
       }
-      nav.appendChild(appLink(a));
+      var link = appLink(a);
+      nav.appendChild(link);
+      items.push({ node: link, group: null, entries: [a] });
     });
-    if ((data.directories || []).length) nav.appendChild(directoriesMenu(data.directories));
+    if ((data.directories || []).length) {
+      var dm = directoriesMenu(data.directories);
+      nav.appendChild(dm);
+      items.push({ node: dm, group: "Directories", entries: data.directories });
+    }
     if (!nav.children.length) nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     bar.appendChild(nav);
+    state.fitNav = items.length ? priorityNav(nav, items, menu) : function () {};
 
+    // The member's own things in one menu under their name (Doug, option B,
+    // 12-02-26): the CRM and documentation links, the text size and Sign out.
     var me = el("div", "home2__me");
+    var acct = dropShell(data.user.name || data.user.userName, "home2Account");
+    acct.wrap.classList.add("home2__account");
+    acct.menu.classList.add("home2__dirmenu--right");
     function outLink(title, url) {
-      var a = el("a", null, title);
+      var a = el("a", "home2__app", title);
       a.href = url; a.target = "_blank"; a.rel = "noopener";
-      me.appendChild(a);
+      a.addEventListener("click", function () { acct.shut(); });
+      acct.menu.appendChild(a);
     }
     if (data.crmUrl) outLink("{{abbr}} CRM", data.crmUrl);
     if (data.docsUrl) outLink("{{abbr}} Documentation", data.docsUrl);
     var size = textSizeControl();
-    if (size) me.appendChild(size);
-    me.appendChild(el("span", "home2__who", data.user.name || data.user.userName));
-    var out = el("button", "cbm-action--second", "Sign out");
+    if (size) acct.menu.appendChild(size);
+    var out = el("button", "cbm-action--second home2__signout", "Sign out");
     out.type = "button";
     out.addEventListener("click", function () { state.hooks.signOut(); });
-    me.appendChild(out);
+    acct.menu.appendChild(out);
+    me.appendChild(acct.wrap);
     bar.appendChild(me);
     return bar;
   }
@@ -907,6 +983,15 @@
 
     var host = document.querySelector("main.portal");
     host.parentNode.insertBefore(bar, host);
+    if (state.fitNav) {
+      state.fitNav();
+      if (window.ResizeObserver) {
+        if (state.barObserver) state.barObserver.disconnect();
+        state.barObserver = new ResizeObserver(function () { state.fitNav(); });
+        state.barObserver.observe(bar);
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { state.fitNav(); });
+    }
     host.parentNode.insertBefore(view, host);
     document.body.classList.add("home2-on");
     state.view = view;
@@ -961,6 +1046,8 @@
     if (view) view.parentNode.removeChild(view);
     var bar = document.getElementById("home2Bar");
     if (bar) bar.parentNode.removeChild(bar);
+    if (state.barObserver) { state.barObserver.disconnect(); state.barObserver = null; }
+    state.fitNav = null;
     document.body.classList.remove("home2-on");
     state.view = null;
   }

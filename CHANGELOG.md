@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.374.0] — 2026-12-03
+
+**feat(home): the header bar is always one row** (Doug, option B,
+12-02-26, replacing phase 1's wrap-on-wide-screens ruling).
+- On a wide screen the applications that do not fit move, from the right,
+  into a **More ▾** menu at the end of the row, and come back as the row
+  widens. A menu (Marketing, Directories) moves whole and lists its
+  applications under its name. The bar re-measures itself when it changes
+  size, which covers a window resize and a new text size, and when the
+  fonts arrive. Below 720 px the Applications menu lists everything, as
+  before.
+- The CRM and documentation links, the text size and Sign out sit in one
+  menu under the member's name at the right end of the bar.
+- **Log an activity** sits at the right end of the greeting row, level with
+  the greeting.
+Checked locally at 2000, 1300, 800 and 600 px and at the Standard and
+Larger text sizes: one row every time. Plan 1.23, § 4.1.
+
 ## [0.373.1] — 2026-12-02
 
 **fix(servers): Server Administration never shows an old DigitalOcean read

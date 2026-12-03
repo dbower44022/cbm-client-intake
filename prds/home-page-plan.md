@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-02-26 23:16 · Revision 1.22 — change log at the end.
+Last Updated: 12-03-26 00:58 · Revision 1.23 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -109,7 +109,14 @@ its stable named tab. The marketing applications (Ambassador Activity,
 Ambassador Review, Chapter News, Event Administration, Marketing Management,
 Submission Admin) sit under one **Marketing** menu, sorted by title, when the
 member has two or more of them, as the directories sit under **Directories**
-(Doug, 12-02-26). Then a greeting with the date and a one-line count
+(Doug, 12-02-26). **The bar is always one row** (Doug, option B, 12-02-26,
+replacing phase 1's wrap-on-wide-screens): on a wide screen the applications
+that do not fit move, from the right, into a **More** menu at the end of the
+row, re-measured on every resize and text-size change; below 720 px the
+Applications menu lists everything, as before. The CRM and documentation
+links, the text size and Sign out sit in one menu under the member's name.
+Then a greeting, with **Log an activity** as a second button at the right end
+of the greeting row with the date and a one-line count
 ("2 sessions today · 5 items need you"). Then the sections, in this fixed
 order:
 
@@ -492,6 +499,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.23 | 12-03-26 00:58 | § 4.1: the bar is always one row (a More menu takes what does not fit; option B, replacing phase 1's wrapping); the member's own menu under their name; Log an activity at the right of the greeting (Doug, 12-02-26). v0.374.0. |
 | 1.22 | 12-02-26 23:16 | § 4.1: the Marketing menu in the header bar; Log an activity becomes a second button; the dashboard's repeated Analytics heading left out (Doug, 12-02-26). v0.373.0. |
 | 1.21 | 12-02-26 22:05 | § 4.1: two columns in place of rows of pairs (Doug, option A, mockup approved 12-02-26); Public pages compact; staff and course reminders two to a line; the Reminders count. v0.372.0. |
 | 1.20 | 12-02-26 18:14 | Panel titles made prominent, a style of their own in every panel (§ 5.2, Doug's choice of all panels); Needs you renamed Reminders (§§ 2, 4.1, 4.2). Rulings and the build history keep the old name. v0.370.0. |
