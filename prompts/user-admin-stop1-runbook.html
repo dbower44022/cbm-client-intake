@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>User Administration — stop 1: the read-only page on the Association's system</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 11:07 · plan prds/user-administration-plan.md § 7, phase 1</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-03-26 11:15 · plan prds/user-administration-plan.md § 7, phase 1</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 11:07</strong> — First version. Owner: Doug Bower. Status: ready to follow.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.1 · 12-03-26 11:15</strong> — Section 1, step 3: the filter shows several sections, and User Administration is the last row, under Platform, Access and security (Doug could not find it).</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-03-26 11:07</strong> — First version. Owner: Doug Bower. Status: ready to follow.</p></div>
 </div>
 
 <script>
@@ -75,7 +75,7 @@ var SECTIONS = [
    steps: [
    { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/setup/"], expect: "The System Settings page, on its Settings tab, with a box reading Filter settings… near the top. If a sign-in page appears instead, do section 1, step 2.", fail: "If neither appears, stop and tell me exactly what you see." },
    { head: "Only if a sign-in page appeared at section 1, step 1: in the Username box type the username below, type Admin's password in the Password box, and click Sign in.", entries: ["admin"], expect: "The System Settings page, on its Settings tab. If no sign-in page appeared, check the name at the top right reads Admin, tick this step and move on.", fail: "If the top right names anyone other than Admin, stop and tell me the name." },
-   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["User Administration"], expect: "One row named User Administration, showing Off.", fail: "If no row appears, stop and tell me: the deployment may not be on version 0.375.0." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["User Administration"], expect: "Several sections, because other settings mention users and administration. Scroll to the last one, Platform, heading Access and security: its row User Administration shows Off.", fail: "If the Platform section has no User Administration row, stop and tell me." },
    { head: "In the row User Administration, click the words User Administration.", expect: "A dialog titled Change setting, with a Value list, a Reason box and a Save button.", fail: "If not, stop and tell me exactly what you see." },
    { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices shown." },
    { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 1 of the User Administration plan"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on with the next step." },
