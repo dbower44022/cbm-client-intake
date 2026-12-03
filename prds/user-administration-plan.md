@@ -1,0 +1,291 @@
+# User Administration — plan
+
+Last Updated: 12-03-26 10:41 · Revision 0.6 — change log at the end.
+
+**Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
+as recommended. Nothing is built. Awaiting Doug's approval of the plan as a
+whole before phase 0.**
+
+## 1. Purpose
+
+A CRM administrator can create, edit, deactivate and examine EspoCRM user
+accounts from this application, with every capability of the CRM's own
+Users screen. The application then adds what the CRM's screen cannot do,
+because it does not know this chapter's mentor profiles, Google Workspace
+mailboxes, Drive folders or login rules.
+
+The second half is where the value is. A copy of the CRM's screen saves an
+administrator one browser tab. The additions in § 6 close the faults this
+project has actually had: a login moved onto the wrong mentor profile
+(10-16-26), mentors refused by the CRM because a team or role was missing,
+and departed members whose access stayed open.
+
+## 2. Terms
+
+**User account** — an EspoCRM `User` record: the sign-in a person uses for
+the CRM and for every application here.
+
+**CRM administrator** — a user account whose type is Admin. EspoCRM checks
+no access rules for it.
+
+**Provisioning service account** — the dedicated administrator account the
+application signs in as for user creation today (`ESPO_PROVISION_*`,
+`core/admin_client.py`).
+
+**Effective access** — what a user account may do, record type by record
+type: the union of the roles attached to its teams and the roles attached
+to the account itself.
+
+**Parity inventory** — the list of everything the CRM's own Users screen
+offers, read from the live CRM in phase 0 (§ 5).
+
+## 3. Decisions
+
+### U1. Who may use it, and whose sign-in does each change
+
+**Ruled by Doug 12-03-26: as recommended** — CRM administrators only, each
+change made with the administrator's own sign-in.
+
+Recommendation: **CRM administrators only, and every change made with the
+administrator's own sign-in** — the gate `/setup` and `/servers` already
+use (`user.get("isAdmin")`).
+
+The alternative is a team gate (for example the System Management Team)
+with the provisioning service account doing the writes. That would let a
+non-administrator create an Admin user account, which is a way to give
+oneself every permission in the CRM.
+
+What the recommendation does well: EspoCRM's own checks apply unchanged,
+the CRM's Action History names the real person, and no new privilege path
+is opened. What it costs: Mentor Administration staff who are not CRM
+administrators cannot use the page; they keep the provisioning they have
+today.
+
+### U2. Delete, or deactivate
+
+**Ruled by Doug 12-03-26: as recommended** — Deactivate is the normal
+action; Delete only for an account never signed in and assigned to no
+record.
+
+EspoCRM lets an administrator delete a user account. The records it was
+assigned to keep a dangling assignment, its stream history loses its
+author's name, and the login-integrity check (`integrity/`) loses the
+account it would report on.
+
+Recommendation: **Deactivate is the normal action. Delete is offered only
+for a user account that has never signed in and is assigned to no
+record**; otherwise the page refuses in words and offers Deactivate. Cost:
+an administrator who really wants a used account gone must do it in the
+CRM.
+
+### U3. Creating a mentor's login here
+
+**Ruled by Doug 12-03-26: as recommended** — the page creates any user
+account, but stops on an email address that belongs to a mentor profile
+and sends the administrator to Mentor Administration's provisioning.
+
+Mentor Administration already creates a mentor's login in two stages,
+with the Google Workspace mailbox, the mentor profile link and the team
+(ruling 2026-08-17). A second way to create that login would skip those
+steps and produce exactly the fault the integrity check reports.
+
+Recommendation: **this page creates any user account, but when the email
+address belongs to a mentor profile it stops and sends the administrator
+to Mentor Administration's provisioning, with the profile named.** Cost:
+two places create user accounts, and the page must explain why it sends
+one kind elsewhere.
+
+### U4. "Log in as" another user
+
+**Ruled by Doug 12-03-26: as recommended** — left out of this
+application; the effective-access view (§ 6.2) stands in, and the page
+names the gap.
+
+EspoCRM 9 and 10 let an administrator sign in as another user (to be
+confirmed in phase 0). It is the fastest way to see what a mentor sees,
+and the most dangerous capability on the page.
+
+Recommendation: **leave it out of this application**; offer the
+read-only effective-access view (§ 6.2) instead, and keep the real thing
+in the CRM. Cost: one parity gap, named on the page.
+
+### U5. Which additions to build (§ 6)
+
+**Ruled by Doug 12-03-26: as recommended** — § 6.1 to § 6.4 with the main
+build; § 6.5 to § 6.8 held.
+
+Recommendation: build § 6.1 to § 6.4 with the main build; hold § 6.5 to
+§ 6.8 until Doug has used the page. Doug may add, drop or reorder.
+
+### Decided and announced (no ruling needed)
+
+- Name **User Administration**, at `/users`, a tile on the portal shown to
+  CRM administrators.
+- Built dark behind `USER_ADMIN` (default off), read per request.
+- Tested on the Business Mentors Association's system first, then Boston,
+  then Cleveland's production.
+- Every change is recorded through `core/action_log.py` with old and new
+  values (ruling Q5.4), so the History tab and the activity page show it.
+- Follows the house standards: the shared grid, `busy.js` then
+  `textsize.js`, buttons never disabled, the `{{org}}` token, no width cap,
+  the shared sign-in box.
+- Passwords are never shown or stored. Setting one sends EspoCRM's own
+  access-information or password-change email.
+
+## 4. Architecture
+
+A new package `users/` in the usual shape:
+
+- `users/service.py` — the CRM logic and the field whitelist. One declared
+  field specification is both the form layout and the update whitelist,
+  with enum options and required flags read live from CRM metadata.
+- `users/router.py` — the endpoints, the administrator gate (U1) and the
+  `_crm_failure` mapping.
+- `users/frontend/` — the list page and the user page, vanilla JavaScript,
+  no build step.
+
+The page reads the CRM's own `User` layouts (`User/layout/list`,
+`User/layout/detail`), as the Workspace Directories do, so a field the CRM
+adds appears without a release. The CRM is the record of truth; the
+application stores nothing about a user account except its action-log
+rows.
+
+The two CRM versions differ: Cleveland runs EspoCRM 9.3.10, Boston and
+Lakeside 10.0.10. Every capability is feature-detected from metadata, and
+phase 0 reads both.
+
+## 5. Parity inventory (from memory — phase 0 confirms against the live CRMs)
+
+The CRM's Users screen, as best known before reading it live. Confidence:
+**inferred, not checked**; phase 0 replaces this table with what both CRM
+versions actually offer.
+
+| Area | What the CRM offers |
+|---|---|
+| List | Search, filters (active, administrators, portal users, API users), sortable columns, export, mass update |
+| Identity | Username, salutation, first, middle and last name, title, gender, avatar |
+| Contact details | Several email addresses and phone numbers, one primary |
+| Type and status | Regular, Admin, Portal, API; Active tick |
+| Teams | Teams, default team, position in each team |
+| Roles | Roles attached to the account directly |
+| Portal users | Portals, portal roles, linked Contact and Accounts |
+| API users | Authentication method (API key or HMAC), generate a new key |
+| Sign-in | Set password, generate password, send access information, password-change link, reset two-factor authentication |
+| Settings | Working time calendar, layout set, dashboard template, the user's Preferences |
+| Examination | Access (effective access), Action History, sign-in log, auth tokens, stream and followers |
+| Other | Log in as (U4), delete (U2) |
+
+## 6. Suggested additions
+
+### 6.1 The person, not just the account
+
+The user page shows what the account is tied to in this chapter: its
+mentor profile and Contact, its Google Workspace mailbox and whether that
+mailbox exists, its Drive folder grants, and any open login-integrity
+fault for it, with a link to the place that fixes each one.
+
+### 6.2 Effective access in plain words
+
+"What can this person do?" answered per record type in sentences ("reads
+every engagement in the Mentor Team; edits only their own sessions"), with
+the team or role each permission comes from. A second user may be chosen
+alongside to compare two accounts — the usual answer to "why can Joe see
+it and Sue cannot".
+
+### 6.3 Copy access from another user
+
+On create or edit: "give this account the same teams and roles as …".
+The commonest way a new staff member is set up, and the commonest source
+of a missed team.
+
+### 6.4 Account health report
+
+One page of standing problems, each with its fix:
+
+- Active user accounts with no team.
+- Every Admin account, with its last sign-in.
+- Active user accounts that have not signed in for 90 days.
+- Active user accounts whose mentor profile says departed.
+- Accounts created but never signed in after 14 days.
+
+### 6.5 Offboarding in one flow
+
+One step at a time, each checked before the next: deactivate the account,
+remove its teams, hand its engagements to another mentor through Client
+Administration's Reassign (the only path that changes a mentor), revoke
+its Drive grants, and suspend its Google Workspace mailbox.
+
+### 6.6 Bulk changes
+
+Add a team to, or remove a team from, many accounts at once; deactivate
+many at once. Each change still recorded per account.
+
+### 6.7 Sign-in history
+
+The account's sign-ins, failed attempts and locked-out periods from the
+CRM's sign-in log, readable without the CRM's administration screens.
+
+### 6.8 Across the chapter network
+
+The Association's administrator sees every chapter's administrators in one
+list. Held: it needs each chapter's consent and a credential per chapter.
+
+## 7. Phases and stopping points
+
+Work pauses for Doug at each stop; between stops it proceeds.
+
+**Phase 0 — read the live CRMs (read only).** Read the `User` metadata,
+layouts and available actions on the Association's CRM (EspoCRM 10) and on
+crm-test (EspoCRM 9.3.10). Replace § 5 with the confirmed inventory and
+name any difference between the versions. **Stop 0:** Doug reviews the
+inventory.
+
+**Phase 1 — list and user page, read only.** The grid with the CRM's
+columns and filters, the user page with every field, effective access
+(§ 6.2) and the person panel (§ 6.1). **Stop 1:** checked on the
+Association's system as an administrator and refused, in words, as a
+non-administrator.
+
+**Phase 2 — create and edit.** Every editable field, teams with default
+team and position, roles, type, active, copy access (§ 6.3), the mentor
+check (U3), action-log rows with old and new values. **Stop 2.**
+
+**Phase 3 — account actions.** Send access information, password-change
+link, reset two-factor authentication, API key generation, deactivate and
+the guarded delete (U2), the user's Preferences. **Stop 3.**
+
+**Phase 4 — the health report (§ 6.4)** and any held addition Doug
+releases. **Stop 4.**
+
+**Phase 5 — documentation.** A user guide, a CLAUDE.md for `users/`, a
+training course. **Stop 5:** the arc closes.
+
+## 8. Prerequisites
+
+- **The Association's baseline re-capture is still owed** (`OPEN-ITEMS.md`
+  #87). Testing creates user accounts there; Doug decides whether to
+  re-capture first.
+- A CRM administrator sign-in on the Association's system for the checks,
+  and a non-administrator one for the refusal.
+
+## 9. Risks
+
+- **An administrator page is a target.** It changes who can do anything.
+  Mitigation: the administrator gate on every endpoint, not only the page,
+  and every change recorded.
+- **Two CRM versions.** A field or action present on EspoCRM 10 and absent
+  on 9.3.10 must hide, not fail. Mitigation: feature detection, and phase 0
+  reads both.
+- **Drift from the CRM's own screen.** EspoCRM upgrades add fields.
+  Mitigation: layouts and metadata read live (§ 4).
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.6 | 12-03-26 10:41 | Claude (Claude Code) | U5 ruled by Doug: § 6.1–6.4 built, § 6.5–6.8 held. All decisions ruled. |
+| 0.5 | 12-03-26 10:40 | Claude (Claude Code) | U4 ruled by Doug: no "Log in as" in this application. |
+| 0.4 | 12-03-26 10:39 | Claude (Claude Code) | U3 ruled by Doug: mentor logins stay with Mentor Administration's provisioning. |
+| 0.3 | 12-03-26 10:39 | Claude (Claude Code) | U2 ruled by Doug: deactivate by default, guarded delete. |
+| 0.2 | 12-03-26 10:38 | Claude (Claude Code) | U1 ruled by Doug: CRM administrators only, their own sign-in. |
+| 0.1 | 12-03-26 10:36 | Claude (Claude Code) | First draft from Doug's request of 12-03-26: parity with the CRM's Users screen, suggestions, a plan to review. |
