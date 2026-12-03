@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston CRM Outgoing Mail</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Boston's CRM email: ask DigitalOcean to open the mail ports</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 18:02 · Doug's choice A, 12-03-26 · deployment guide stage 9, "owed"</p>
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+  <div class="box">
+    <strong>Before you start.</strong> Chrome on your desktop computer (host name doug-System-Product-Name), signed in to DigitalOcean as doug@dougbower.com. About 5 minutes, then a wait of usually one to three days for DigitalOcean's answer.
+    <p class="why" style="margin:.5rem 0 0">Read 12-03-26 12:41: EspoCRM on Boston's CRM has no mail server (its log: "SMTP is not configured"), and the server cannot reach smtp.gmail.com on port 465 or 587, which DigitalOcean blocks on new accounts. Read 18:00: the server is the droplet crm.bbmentors.org, ID 603193973, 209.97.157.6, region NYC3, in the team BBM CRM. Section 2, EspoCRM's mail settings, is added to this page once the ports are open and Boston's sending mailbox is chosen.</p>
+  </div>
+  <div id="steps"></div>
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 18:02</strong> — First version: the support ticket. Owner: Doug Bower.</p></div>
+</div>
+<script>
+var SECTIONS = [
+ { title: "1. In DigitalOcean (team BBM CRM): the support ticket", why: "DigitalOcean opens the mail ports only on request. The ticket says what the server sends and how little.",
+   steps: [
+   { head: "In Chrome, in an ordinary window, open a new tab with the address below. Sign in to DigitalOcean as doug@dougbower.com if asked.", entries: ["https://cloud.digitalocean.com/droplets"], expect: "The Droplets list, with crm.bbmentors.org in it.", fail: "If crm.bbmentors.org is not listed, check the team name at the top left reads BBM CRM; if it does not, switch to BBM CRM there. If it still is not listed, stop and tell me." },
+   { head: "Click the question-mark (Help) menu at the top right of DigitalOcean, then the item for contacting support or creating a ticket.", expect: "A support ticket form. (I have not seen this menu in this account; its wording may be Contact Support, Create a ticket or Support Center.)", fail: "If no such item is there, open the address https://cloud.digitalocean.com/support/tickets/new instead; if that does not give a form either, stop and tell me what you see." },
+   { head: "In the ticket form, if it asks for a category or topic, choose the one about Droplets, or networking, or account limits.", expect: "The form accepts the choice and shows a subject and a message box.", fail: "If none of those is offered, tell me the list of choices." },
+   { head: "In the ticket form, click in the subject box and type:", entries: ["Please open SMTP ports 465 and 587 for Droplet crm.bbmentors.org"], expect: "The subject box shows the sentence.", fail: "If there is no subject box, carry on." },
+   { head: "In the ticket form, if it asks which Droplet or resource, choose:", entries: ["crm.bbmentors.org"], expect: "crm.bbmentors.org is selected.", fail: "If it is not offered, carry on: the message names it." },
+   { head: "In the ticket form, click in the message box and paste the text below (Copy, then Ctrl+V).", entries: ["Hello. Please remove the outbound SMTP restriction on ports 465 and 587 for our Droplet crm.bbmentors.org (ID 603193973, IPv4 209.97.157.6, region NYC3, team BBM CRM). The Droplet runs EspoCRM, the contact management system of Boston Business Mentors, a nonprofit that pairs volunteer mentors with small businesses. It needs to send transactional email only: welcome messages with sign-in details for new volunteer mentors, and password reset messages. It sends through our own Google Workspace account (smtp.gmail.com, port 465, authenticated). No bulk or marketing email is sent from this server; we expect a few messages a week. Thank you."], expect: "The message box holds the whole text.", fail: "If the paste fails, tell me." },
+   { head: "Click the button that submits the ticket (Submit, Create ticket or Send).", expect: "A confirmation with a ticket number; DigitalOcean also emails it to doug@dougbower.com.", fail: "If a red message appears, stop and tell me its words.", warn: "Sends a support request from your DigitalOcean account. It cannot be unsent, but it can be closed from the ticket's page." }
+ ], report: "Send me: the ticket number. When DigitalOcean answers, send me its answer; I then check the ports from your desktop computer and add section 2." }
+];
+
+(function () {
+  var KEY = "boston-crm-mail-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

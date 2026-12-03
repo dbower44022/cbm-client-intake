@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston Google Key Block</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Google: lift the block on service account keys for Boston's project</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 11:30 · deployment guide step 10.2, actions 2 to 4</p>
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+  <div class="box">
+    <strong>Before you start.</strong> Chrome on your desktop computer (host name doug-System-Product-Name), signed in to Google Cloud as Boston's Google super administrator. A super administrator holds Organization Administrator, which can grant the role below; nobody else can. Boston's project: name BBM-apps, ID bbm-apps-516616.
+    <p class="why" style="margin:.5rem 0 0">Google blocks service account keys in every organization created since 2024 (policy iam.disableServiceAccountKeyCreation). The Association's had the same block on 11-08-26. These steps lift it for Boston's project only, then take the extra role back off.</p>
+  </div>
+  <div id="steps"></div>
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 11:30</strong> — First version, from guide step 10.2 (written from the Association's real screens, 11-08-26), with Boston's project filled in. Owner: Doug Bower.</p></div>
+</div>
+<script>
+var SECTIONS = [
+ { title: "1. In Google Cloud: give the super administrator the policy role", why: "Being a super administrator is not enough to change an organization policy; this role is.",
+   steps: [
+   { head: "In Chrome, on the Google Cloud console tab, click Close on the Service account key creation is disabled box.", expect: "The Keys tab of the service account bbm-apps, with no keys.", fail: "If not, carry on." },
+   { head: "Click the round picture at the top right of Google Cloud and check the account.", expect: "Boston's Google super administrator's address. If it is another account, choose the super administrator's from that menu.", fail: "If the super administrator's account is not in the menu, stop: the super administrator must sign in at this keyboard, or do these steps themselves." },
+   { head: "In the same tab, open the address below.", entries: ["https://console.cloud.google.com/cloud-resource-manager"], expect: "Manage resources, listing Boston's domain with a number beside it (the organization ID, about 12 digits), and BBM-apps under it.", fail: "If no domain is listed, only No organization, stop and tell me exactly what the list shows." },
+   { head: "In the address bar, type the address below, putting the organization ID from step 3 in place of ORGANIZATION-ID, and press Enter.", entries: ["https://console.cloud.google.com/iam-admin/iam?organizationId=ORGANIZATION-ID"], expect: "IAM for the organization (the domain's name at the top), with the super administrator's address in the list and Organization Administrator beside it.", fail: "If it says you need additional access, stop and tell me the account shown at the top right." },
+   { head: "On the organization's IAM page, click the pencil at the end of the super administrator's row.", expect: "A panel listing the account's roles, with Add another role.", fail: "If there is no pencil, stop and tell me." },
+   { head: "In the panel, click Add another role, click in Select a role, and type:", entries: ["Organization Policy Administrator"], expect: "Organization Policy Administrator offered in the list.", fail: "If it is not offered, stop and tell me what is." },
+   { head: "Click Organization Policy Administrator, then click Save.", expect: "The super administrator's row lists Organization Administrator and Organization Policy Administrator.", fail: "If a red message appears, stop and tell me its words.", warn: "Gives the super administrator the right to change organization policies. Section 3 takes it back off." }
+ ], report: "Send me: \"role added\"." },
+
+ { title: "2. In Google Cloud: switch the block off for Boston's project only", why: "An override on the project, never on the organization.",
+   steps: [
+   { head: "In the same tab, open the address below.", entries: ["https://console.cloud.google.com/iam-admin/orgpolicies/iam-managed-disableServiceAccountKeyCreation/edit?project=bbm-apps-516616"], expect: "Edit policy for Disable service account key creation. Applies to reads Project BBM-apps (not the organization).", fail: "If Applies to names the organization, stop and tell me. If it says you need additional access, wait two minutes, reload once, then stop and tell me." },
+   { head: "On the Edit policy page, under Policy source, choose Override parent's policy.", expect: "Override parent's policy is selected and a Rules part appears.", fail: "If not, stop and tell me." },
+   { head: "Under Rules, click Add a rule.", expect: "A new rule with Enforcement set to Off.", fail: "If Enforcement shows On, click it to set Off." },
+   { head: "In the new rule, click Done.", expect: "One rule listed, Enforcement Off.", fail: "If not, stop and tell me." },
+   { head: "Click Set policy. If Google asks Save and set policy changes without testing?, click Set policy.", expect: "The policy page shows Policy source Override parent's policy and Status Not enforced.", fail: "If a red message appears, stop and tell me its words.", warn: "Lets service account keys be created in BBM-apps only. Undo: the same page, Inherit parent's policy, Set policy." },
+   { head: "Open the address below to check Google's older rule for the same block.", entries: ["https://console.cloud.google.com/iam-admin/orgpolicies/iam-disableServiceAccountKeyCreation?project=bbm-apps-516616"], expect: "Status Not enforced (it was on the Association's).", fail: "If it reads Enforced, stop and tell me: it needs the same override." }
+ ], report: "Send me: the Status from section 2, steps 4 and 5." },
+
+ { title: "3. In Google Cloud: take the role back off, then make the key", why: "The extra role is only needed for the change just made.",
+   steps: [
+   { head: "Open the organization's IAM page again: the address from section 1, step 4, with the organization ID in it.", entries: ["https://console.cloud.google.com/iam-admin/iam?organizationId=ORGANIZATION-ID"], expect: "The organization's IAM list.", fail: "If not, stop and tell me." },
+   { head: "Click the pencil at the end of the super administrator's row, click the bin beside Organization Policy Administrator only, and click Save.", expect: "The row lists Organization Administrator, and not Organization Policy Administrator.", fail: "If another role disappeared, stop and tell me which." },
+   { head: "Open the Proton Pass Operations vault for Boston now: the key file downloads once and Google never shows it again.", expect: "The vault open in another window.", fail: "If it is not to hand, stop here; the key can wait." },
+   { head: "Open the address below: the service account bbm-apps, its Keys tab.", entries: ["https://console.cloud.google.com/iam-admin/serviceaccounts/details/107431131205852510097/keys?project=bbm-apps-516616"], expect: "The Keys tab of bbm-apps, no keys.", fail: "If not, stop and tell me." },
+   { head: "On the Keys tab, click Add key, then Create new key.", expect: "A box asking for the key type, JSON and P12.", fail: "If the block message appears again, wait five minutes and try once more; if it still appears, stop and tell me." },
+   { head: "In the key type box, choose JSON and click Create.", expect: "A JSON file downloads, and the Keys tab lists one key, Active.", fail: "If not, stop and tell me exactly what you see.", warn: "Creates the service account's key. Undo: the bin beside the key on the Keys tab." }
+ ], report: "Send me: \"key created\" and the first eight characters of the key ID on the Keys tab. Never the file." }
+];
+
+(function () {
+  var KEY = "boston-google-keyblock-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
