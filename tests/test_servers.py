@@ -863,3 +863,10 @@ def test_the_page_carries_its_set_up(monkeypatch):
         body = c.get("/servers/api/servers").json()
     assert body["setupLink"] == "/setup/#integrations/digitalocean/wizard"
     assert [x["key"] for x in body["setup"]] == ["read_token", "snapshot_token", "server"]
+
+
+def test_a_refused_digitalocean_read_is_a_reason():
+    server = _connected(MemoryServerStore())
+    cloud = {"errors": {"droplet": "DigitalOcean refused /droplets/42 (401)", "backups": "x"}}
+    j = service.judge(server, service.Limits(), "1.0.0", now=T0 + timedelta(minutes=1), cloud=cloud)
+    assert j["level"] == "amber" and j["reasons"][0].startswith("DigitalOcean could not be read (backups, droplet)")

@@ -277,6 +277,11 @@ def conditions(server: dict[str, Any], limits: Limits, latest_agent: str = "",
         add("agent", "amber", f"The agent is version {server['agent_version']}; {latest_agent} is "
             "available. Run the install command again without a code to update it.")
     if cloud is not None:
+        errs = cloud.get("errors") or {}
+        if errs:
+            add("do-unread", "amber", "DigitalOcean could not be read ("
+                + ", ".join(sorted(errs)) + "): its token is refused or lacks a permission. "
+                "Test the DigitalOcean integration in System Settings.")
         drop = cloud.get("droplet") or {}
         if drop and not drop.get("backups_on"):
             add("do-backups-off", "amber", "DigitalOcean's server backups are switched off for "

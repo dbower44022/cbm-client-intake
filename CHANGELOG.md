@@ -5,6 +5,16 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.372.2] — 2026-12-02
+
+**fix(servers): three things stop 5's screenshot showed.** A server's card
+read *Normal* while DigitalOcean refused every read: a refused read is now
+an amber reason, *DigitalOcean could not be read (…)*, pointing at the
+integration test. The strip said *Spend not shown: no billing permission*
+for a token DigitalOcean did not recognise at all (401); that wording is now
+kept for a refused billing permission (403). The Training button sits
+beside *Signed in as* instead of in the middle of the header.
+
 ## [0.372.1] — 2026-12-02
 
 **fix(servers): the DigitalOcean token's billing permission is optional.**
