@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Server Administration — stop 4: Cleveland production</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-02-26 18:32 · plan prds/server-admin-plan.md, phase 4 (v0.369.1), ruling SA13</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-02-26 22:18 · plan prds/server-admin-plan.md, phase 4 (v0.369.1), ruling SA13</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-02-26 18:32</strong> — First version. Owner: Doug Bower. Status: ready to follow. Read 12-02-26: cbm-espocrm-prod runs Ubuntu 24.04, Python 3.12, EspoCRM 9.3.10, the same five containers as the Association, reaches the application, has DigitalOcean backups on and no firewall; the Cleveland DigitalOcean account signs in as admin@cbmentors.org. Both tokens include what stop 3 found a snapshot needs (droplet update and image create).</p></div>
+  <div class="box"><p style="margin:0 0 8px"><strong>1.1 · 12-02-26 22:18</strong> — Sections 3 and 5: the tokens moved to the Integrations tab's DigitalOcean sub-tab with v0.371.0, which reached production at 22:18 while this page was being followed. Section 5 now opens the Settings tab again for the switch. Ticks in sections 3 and 5 may no longer line up: untick them.</p><p style="margin:0"><strong>1.0 · 12-02-26 18:32</strong> — First version. Owner: Doug Bower. Status: ready to follow. Read 12-02-26: cbm-espocrm-prod runs Ubuntu 24.04, Python 3.12, EspoCRM 9.3.10, the same five containers as the Association, reaches the application, has DigitalOcean backups on and no firewall; the Cleveland DigitalOcean account signs in as admin@cbmentors.org. Both tokens include what stop 3 found a snapshot needs (droplet update and image create).</p></div>
 </div>
 
 <script>
@@ -85,10 +85,16 @@ function tokenSteps(name, ticks, note) {
   steps.push({ head: "Click the copy button beside the " + name + " token that starts dop_v1_.", expect: "The token is on your clipboard; the next section pastes it. Do not paste it anywhere else.", fail: "If the token is no longer shown, delete " + name + " and make it again from step 2." });
   return steps;
 }
-function settingSteps(filter, rowLabel, valueStep, reason) {
+function settingSteps(filter, rowLabel, valueStep, reason, onIntegrations) {
+  var open = onIntegrations
+    ? { head: "In the same ordinary Chrome window, open a new tab with the address below. If a sign-in page appears, sign in as a CRM administrator of Cleveland's production CRM, such as the username below.", entries: ["https://apps.clevelandbusinessmentors.org/setup/#integrations/digitalocean", "admin@cbmentors.org"], expect: "System Settings on its Integrations tab, with the DigitalOcean sub-tab open, listing Server Administration — DigitalOcean token, Server Administration — DigitalOcean snapshot token and Server Administration — application's DigitalOcean token. (Since v0.371.0 the tokens live here, not on the Settings tab.)", fail: "If there is no DigitalOcean sub-tab, stop and tell me which sub-tabs the Integrations tab shows." }
+    : { head: "In the same ordinary Chrome window, open a new tab with the address below. If a sign-in page appears, sign in as a CRM administrator of Cleveland's production CRM, such as the username below.", entries: ["https://apps.clevelandbusinessmentors.org/setup/", "admin@cbmentors.org"], expect: "System Settings, Settings tab, naming the administrator you signed in as.", fail: "If it says you are not an administrator, stop and tell me its words." };
+  var find = onIntegrations
+    ? { head: "On the DigitalOcean sub-tab, find the row " + rowLabel + ".", expect: "The row, showing not set.", fail: "If the row is missing, stop and tell me." }
+    : { head: "On the System Settings page, Settings tab, click in the Filter settings… box, select anything in it, and type:", entries: [filter], expect: "The row " + rowLabel + ".", fail: "If the row is missing, stop and tell me." };
   return [
-   { head: "In the same ordinary Chrome window, open a new tab with the address below. If a sign-in page appears, sign in as a CRM administrator of Cleveland's production CRM, such as the username below.", entries: ["https://apps.clevelandbusinessmentors.org/setup/", "admin@cbmentors.org"], expect: "System Settings, Settings tab, naming the administrator you signed in as.", fail: "If it says you are not an administrator, stop and tell me its words." },
-   { head: "On the System Settings page, Settings tab, click in the Filter settings… box, select anything in it, and type:", entries: [filter], expect: "The row " + rowLabel + ".", fail: "If the row is missing, stop and tell me." },
+   open,
+   find,
    { head: "Click the words " + rowLabel + ".", expect: "The Change setting dialog, with a Value box or list, a Reason box and Save.", fail: "If not, stop and tell me." },
    valueStep,
    { head: "In the Change setting dialog, click in the Reason box and type:", entries: [reason], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on." },
@@ -108,17 +114,17 @@ var SECTIONS = [
    steps: tokenSteps("server-admin-readonly", [["droplet", "read"], ["image", "read"], ["snapshot", "read"], ["firewall", "read"], ["billing", "read"], ["app", "read", " No create, update or delete box is ticked anywhere."]])
  , report: "Send me: \"read-only token made\". Never the token." },
 
- { title: "3. In System Settings on Cleveland's production: save the read-only token", why: "Stored as a secret: it can be replaced but never read back.",
-   steps: settingSteps("DigitalOcean token", "Server Administration — DigitalOcean token", PASTE, REASON)
+ { title: "3. In System Settings on Cleveland's production: save the read-only token", why: "Stored as a secret: it can be replaced but never read back. Since v0.371.0 (12-02-26 22:18) the tokens live on the Integrations tab's DigitalOcean sub-tab.",
+   steps: settingSteps("DigitalOcean token", "Server Administration — DigitalOcean token", PASTE, REASON, true)
  , report: "Send me: \"read-only token saved\"." },
 
  { title: "4. In DigitalOcean (Cleveland's account): the snapshot token", why: "Ruling SA12: a second token, droplet update and image create, used only to take the snapshot before an action.",
    steps: tokenSteps("server-admin-snapshot", [["droplet", "update", " DigitalOcean ticks the read boxes it requires on its own; that is expected."], ["image", "create", " No other create box and no delete box is ticked anywhere."]])
  , report: "Send me: \"snapshot token made\". Never the token." },
 
- { title: "5. In System Settings on Cleveland's production: save the snapshot token and switch on", why: "The switch comes last, once both tokens are in place.",
-   steps: settingSteps("snapshot token", "Server Administration — DigitalOcean snapshot token", PASTE, REASON).concat(
-     settingSteps("Server Administration", "Server Administration", { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices." }, REASON).slice(1))
+ { title: "5. In System Settings on Cleveland's production: save the snapshot token and switch on", why: "The snapshot token is on the DigitalOcean sub-tab; the switch, Server Administration, stays on the Settings tab. The switch comes last, once both tokens are in place.",
+   steps: settingSteps("snapshot token", "Server Administration — DigitalOcean snapshot token", PASTE, REASON, true).concat(
+     settingSteps("Server Administration", "Server Administration", { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices." }, REASON))
  , report: "Send me: \"switched on\"." },
 
  { title: "6. In Server Administration on Cleveland's production: add the server", why: "The install command holds a one-time code that lasts 30 minutes; section 7 uses it, so carry straight on.",
