@@ -154,6 +154,9 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 
 /* At the chapter (the analytics panel, main column) and Upcoming events
    (the events rail, side column), moved in from today's page. */
+/* The dashboard's own "Analytics" heading and link repeat the panel's title
+   and its Open Analytics link, so they are left out here (Doug, 12-02-26). */
+.home2__chapter > #analyticsSection > .portal__anahead { display: none; }
 .home2__chapter { padding: 0 16px 12px; min-width: 0; }
 .home2__chapter > #analyticsSection,
 .home2__chapter > #eventsRail { min-width: 0; }
@@ -306,4 +309,4 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__past[hidden] { display: none; }
 .home2__past { border-top: 1px solid var(--cbm-panel-border); }
 .home2__digest { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-height: 40px; font-size: 13px; color: var(--cbm-text-muted); }
-.home2__ambassador { display: inline-block; margin-top: 0.5rem; text-decoration: none; }
+.home2__ambassador { margin-top: 10px; text-decoration: none; }

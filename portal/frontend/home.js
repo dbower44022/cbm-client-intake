@@ -38,7 +38,8 @@
       note: "There are no public pages on this deployment." },
     // The Analytics dashboard, at the end (phase 4, answer 5). It self-gates:
     // the frame is left out when the dashboard does not come up.
-    { key: "analytics", title: "Analytics", col: "main", note: "" },
+    { key: "analytics", title: "Analytics", col: "main", note: "",
+      link: { title: "Open Analytics", url: "/analytics/", target: "cbm-analytics" } },
   ];
 
   var state = { prefs: { collapsed: [], hidden: [] }, view: null, hooks: {}, newsBlocks: false,
@@ -75,21 +76,30 @@
     });
     return a;
   }
-  // The directories, as one "Directories" menu in the bar (Doug, 11-18-26:
-  // four links took too much room). On a narrow screen the menu opens in
-  // place inside the Applications list.
-  function directoriesMenu(dirs) {
+  // A drop-down menu in the bar: the directories as one "Directories" menu
+  // (Doug, 11-18-26: four links took too much room), and the marketing
+  // applications as one "Marketing" menu (Doug, 12-02-26). On a narrow
+  // screen a menu opens in place inside the Applications list.
+  function directoriesMenu(dirs) { return dropMenu("Directories", "home2Dirs", dirs); }
+
+  //: The marketing applications, shown as one "Marketing" menu in the bar,
+  //: sorted by title (Doug, 12-02-26). Matched by address, so a renamed
+  //: application stays in its menu.
+  var MARKETING_URLS = ["/ambassador/", "/ambassador/review/", "/news/", "/events/",
+                        "/campaigns/", "/ops/"];
+
+  function dropMenu(title, id, entries) {
     var wrap = el("div", "home2__dirs");
     var btn = el("button", "home2__app home2__dirbtn");
     btn.type = "button";
-    btn.appendChild(document.createTextNode("Directories "));
+    btn.appendChild(document.createTextNode(title + " "));
     btn.appendChild(el("span", "home2__caret", "▾")).setAttribute("aria-hidden", "true");
     btn.setAttribute("aria-expanded", "false");
-    btn.setAttribute("aria-controls", "home2Dirs");
+    btn.setAttribute("aria-controls", id);
     var menu = el("div", "home2__dirmenu");
-    menu.id = "home2Dirs";
+    menu.id = id;
     menu.hidden = true;
-    dirs.forEach(function (d) {
+    entries.forEach(function (d) {
       var a = appLink(d);
       a.addEventListener("click", function () { shut(); });
       menu.appendChild(a);
@@ -152,7 +162,22 @@
     var nav = el("nav", "home2__nav");
     nav.id = "home2Nav";
     nav.setAttribute("aria-label", "Applications");
-    (data.apps || []).forEach(function (a) { nav.appendChild(appLink(a)); });
+    // The marketing applications go into one menu, where the first of them
+    // stood, when the member has two or more; a single one stays a link.
+    var apps = data.apps || [];
+    var mkt = apps.filter(function (a) { return MARKETING_URLS.indexOf(a.url) >= 0; });
+    var grouped = mkt.length >= 2;
+    var placed = false;
+    apps.forEach(function (a) {
+      if (grouped && MARKETING_URLS.indexOf(a.url) >= 0) {
+        if (placed) return;
+        placed = true;
+        var sorted = mkt.slice().sort(function (x, y) { return x.title.localeCompare(y.title); });
+        nav.appendChild(dropMenu("Marketing", "home2Marketing", sorted));
+        return;
+      }
+      nav.appendChild(appLink(a));
+    });
     if ((data.directories || []).length) nav.appendChild(directoriesMenu(data.directories));
     if (!nav.children.length) nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     bar.appendChild(nav);
@@ -843,7 +868,9 @@
     // member's applications include the activity page.
     var amb = (data.apps || []).filter(function (a) { return a.url === "/ambassador/"; })[0];
     if (amb) {
-      var ambLink = el("a", "cbm-button home2__ambassador", "Log an activity");
+      // A second button, not the gold one: it is one quick way in, not the
+      // page's main action (Doug, 12-02-26).
+      var ambLink = el("a", "cbm-action--second home2__ambassador", "Log an activity");
       ambLink.href = amb.url;
       ambLink.target = amb.target || "cbm-ambassador";
       greet.appendChild(ambLink);

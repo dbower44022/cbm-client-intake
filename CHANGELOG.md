@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.373.0] — 2026-12-02
+
+**feat(home): a quieter header and greeting** (Doug, 12-02-26).
+- **A Marketing menu** in the header bar holds the six marketing
+  applications, sorted by title: Ambassador Activity, Ambassador Review,
+  Chapter News, Event Administration, Marketing Management and Submission
+  Admin. It stands where the first of them stood, and appears only when the
+  member has two or more of them; one stays a plain link. The bar fits on
+  one line at 1232 px for an administrator who has every application.
+- **Log an activity** is a white second button, no longer the gold one.
+- **Analytics** said its name twice: the dashboard's own heading and link
+  are left out of the panel, and **Open Analytics** sits in the panel's
+  title row, as Open Client Management does on My clients.
+- **fix(portal):** an empty dashed box showed under Upcoming events. The
+  "show more events" button's `display: block` beat its `hidden`
+  attribute; it now hides when there is nothing more to show (the old
+  home page's events rail too).
+
 ## [0.372.2] — 2026-12-02
 
 **fix(servers): three things stop 5's screenshot showed.** A server's card

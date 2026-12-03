@@ -284,4 +284,6 @@ def test_the_events_rail_has_its_own_frame_when_the_calendar_is_on(monkeypatch):
 
 def test_the_directories_are_one_menu_in_the_bar():
     js = (ROOT / "portal/frontend/home.js").read_text()
-    assert '"Directories "' in js and "directoriesMenu(data.directories)" in js
+    # One drop-down maker serves Directories and Marketing (12-02-26).
+    assert 'dropMenu("Directories", "home2Dirs", dirs)' in js
+    assert "directoriesMenu(data.directories)" in js

@@ -570,3 +570,22 @@ def test_the_page_is_two_columns_with_today_first_on_a_narrow_screen():
     assert 'grid-template-areas: "main today" "main rail";' in css
     assert 'grid-template-areas: "today" "main" "rail";' in css
     assert "home2__needs--two" in js and "home2__needscount" in js
+
+
+def test_the_bar_folds_the_marketing_applications_into_one_menu():
+    """Doug, 12-02-26: the six marketing applications sit under one
+    "Marketing" menu, sorted by title, when the member has two or more; the
+    Log an activity button is a second button, not the gold one; the
+    dashboard's own Analytics heading is left out of the panel; and the
+    events list's fold button honours its hidden attribute."""
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    css = (ROOT / "portal/frontend/home.css").read_text()
+    styles = (ROOT / "portal/frontend/styles.css").read_text()
+    for url in ("/ambassador/", "/ambassador/review/", "/news/", "/events/",
+                "/campaigns/", "/ops/"):
+        assert f'"{url}"' in js[js.index("MARKETING_URLS = "):js.index("function dropMenu")]
+    assert 'dropMenu("Marketing", "home2Marketing", sorted)' in js
+    assert "x.title.localeCompare(y.title)" in js and "mkt.length >= 2" in js
+    assert '"cbm-action--second home2__ambassador"' in js
+    assert '#analyticsSection > .portal__anahead { display: none; }' in css
+    assert ".portal__fold[hidden] { display: none; }" in styles

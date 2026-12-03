@@ -352,6 +352,9 @@ main.portal.cbm-container {
   text-align: left;
 }
 .portal__fold:hover { border-color: var(--cbm-blue); }
+/* display:block above beats the hidden attribute, which left an empty
+   dashed box under the events list when there was nothing to fold. */
+.portal__fold[hidden] { display: none; }
 .portal__events--later { margin-top: 0.4rem; }
 
 /* Phone: one column; the rail becomes a strip that expands on a tap (F5-5). */
