@@ -1489,4 +1489,11 @@ the strength of it.
   (switch on there, agent on `cbm-espocrm-prod`). **v0.371.0 (phase 5) is
   pushed**: DigitalOcean on the Integrations tab, the Set up panel, a draft
   course; stop 5 and the ruling on guide step 12.6 owed; Boston next.
+- **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
+  pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
+  tag, migrations at 0058, worker, EspoCRM test). **Boston's settings
+  12-03-26 00:09** (Doug, in his Chrome as Admin): the activity page, the History tab,
+  the new home page and the settings sub-tabs on; the two test courses
+  hidden (#92). The CRM-build features (Chapter News, Business Evaluation,
+  Ambassador, the events rail) wait for Boston's CRM builds.
 Everything else still owed is in `OPEN-ITEMS.md`.
