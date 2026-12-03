@@ -17,8 +17,8 @@ dry run unless ``--apply``:
    prompt, 11-20-26). No member or publisher role changes. Merge-only.
 
 **Only the Business Mentors Association's CRM** (Doug's authorization,
-11-20-26): the script refuses any other address, whatever the credential file
-says. Extending it to crm-test, Cleveland's production or a chapter needs
+11-20-26) **and Boston's** (Doug's ruling 12-03-26, ``ALLOWED_HOSTS``): the
+script refuses any other address, whatever the credential file says. Extending it to crm-test, Cleveland's production or a chapter needs
 Doug's ruling and an edit to ``ALLOWED`` below. Credentials come from
 ``--env-file``, read with a parser and never printed::
 
@@ -28,6 +28,8 @@ Doug's ruling and an edit to ``ALLOWED`` below. Credentials come from
 """
 
 from __future__ import annotations
+
+from urllib.parse import urlparse
 
 import argparse
 import asyncio
@@ -51,6 +53,9 @@ RECEIPT = "CChapterNewsReceipt"
 AUDIENCE = "audienceTeams"
 #: The CRMs this script may write to (by the training-system label).
 ALLOWED = ("Business Mentors Association",)
+#: Chapter CRMs, which are not training systems, by host (Doug's ruling
+#: 12-03-26: "Go ahead with data for events, chapter news" for Boston).
+ALLOWED_HOSTS = {"crm.bbmentors.org": "Boston Business Mentors"}
 API_ROLE = "CustomAppAPIRole"
 GRANTS: dict[str, dict[str, str]] = {
     NEWS: {"create": "yes", "read": "all", "edit": "all"},
@@ -61,6 +66,9 @@ LEVEL_RANK = {"no": 0, "not-set": 0, "own": 1, "team": 2, "all": 3, "yes": 3}
 
 def refusal_for(base: str) -> str | None:
     """Why this CRM may not be written to, or None when it may."""
+    host = (urlparse((base or "").strip()).hostname or "").lower()
+    if host in ALLOWED_HOSTS:
+        return None
     target = resolve(base)
     if target is None or target.label not in ALLOWED:
         return (f"REFUSING: {base or '(no CRM address)'!r} is not "
