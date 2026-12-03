@@ -161,6 +161,9 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # this page can reconfigure the platform, so the smallest audience wins.
     if settings.setup_active and user.get("isAdmin"):
         apps.append({"title": "System Settings", "url": "/setup/", "target": "cbm-setup"})
+    # User Administration — CRM administrators only (ruling U1). Read per request.
+    if settings.user_admin and user.get("isAdmin"):
+        apps.append({"title": "User Administration", "url": "/users/", "target": "cbm-users"})
     return apps
 
 

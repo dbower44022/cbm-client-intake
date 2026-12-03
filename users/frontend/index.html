@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — User Administration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="cbm-container ua">
+    <header class="ua__header">
+      <div>
+        <h1>User Administration</h1>
+        <p class="ua__sub">Every CRM user account: its teams, its roles, what it may do and the person behind it. For CRM administrators.</p>
+      </div>
+      <div class="ua__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <span class="ua__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="form-error" id="msgText" role="alert"></p>
+      <p><a href="/">Return to the sign-in page</a></p>
+    </section>
+
+    <section id="listView" hidden>
+      <div class="ua__bar">
+        <label class="ua__f"><span>Show</span>
+          <select id="filter"></select>
+        </label>
+        <label class="ua__f ua__f--grow"><span>Search</span>
+          <input type="search" id="q" placeholder="User name, name, email or title" autocomplete="off" />
+        </label>
+        <p class="ua__count" id="count" role="status"></p>
+      </div>
+      <div class="ua__gridwrap">
+        <table class="ua__grid" id="grid">
+          <thead><tr id="gridHead"></tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+      <div class="ua__pager">
+        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="prevBtn">Previous</button>
+        <span id="pageText"></span>
+        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <section id="userView" hidden>
+      <p><button type="button" class="cbm-button cbm-button--secondary ua__sm" id="backBtn">Back to the list</button></p>
+      <h2 class="ua__name"><span id="uName"></span> <span class="ua__chip" id="uType"></span> <span class="ua__chip" id="uActive"></span></h2>
+      <p class="ua__username" id="uUserName"></p>
+      <nav class="ua__tabs" role="tablist">
+        <button type="button" class="ua__tab is-active" data-tab="details" role="tab">Details</button>
+        <button type="button" class="ua__tab" data-tab="access" role="tab">What this account may do</button>
+        <button type="button" class="ua__tab" data-tab="person" role="tab">The person</button>
+      </nav>
+      <div id="tab-details" class="ua__sections"></div>
+      <div id="tab-access" hidden>
+        <div class="ua__compare">
+          <label class="ua__f ua__f--grow"><span>Compare with another account</span>
+            <input type="search" id="cmpQ" placeholder="Type two letters of a name or user name" autocomplete="off" />
+          </label>
+          <div class="ua__cmpList" id="cmpList"></div>
+          <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="cmpClear">Stop comparing</button>
+        </div>
+        <div id="accessBox"></div>
+      </div>
+      <div id="tab-person" hidden>
+        <div id="personBox"></div>
+      </div>
+      <p class="ua__gap">This page does not offer the CRM's <em>Log in</em> as another user (ruling U4). The <em>What this account may do</em> tab shows the same access the CRM's own Access dialog shows.</p>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

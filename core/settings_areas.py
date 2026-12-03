@@ -211,6 +211,7 @@ AREAS: tuple[Area, ...] = (
            "request_timeout_seconds crm_metadata_cache_seconds"),
         _h("Access and security",
            "setup_enabled settings_overrides session_secret session_cookie_secure allowed_origins "
+           "user_admin "
            "setup_peer_url setup_peer_token setup_refresh_seconds membership_refresh_seconds",
            lead="setup_enabled"),
         _h("Server Administration",

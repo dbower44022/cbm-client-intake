@@ -66,6 +66,7 @@ DIRECTORY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "directory" / 
 MYEMAIL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "myemail" / "frontend"
 ACTIVITY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "activity" / "frontend"
 SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "frontend"
+USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1135,6 +1136,11 @@ def create_app(
         from servers import api_router as servers_router
 
         app.include_router(servers_router)
+        # User Administration (prds/user-administration-plan.md). Always
+        # mounted; USER_ADMIN is read per request.
+        from users import api_router as users_router
+
+        app.include_router(users_router)
         # Chapter News (prds/home-page-plan.md § 6): the home page's News
         # section and the publishers' page. Always mounted; CHAPTER_NEWS and
         # HOME_V2 are read per request.
@@ -1484,6 +1490,12 @@ def create_app(
             "/servers",
             BrandedStaticFiles(directory=str(SERVERS_FRONTEND_DIR), html=True),
             name="servers-frontend",
+        )
+    if settings.assignments_active and USERS_FRONTEND_DIR.is_dir():
+        app.mount(
+            "/users",
+            BrandedStaticFiles(directory=str(USERS_FRONTEND_DIR), html=True),
+            name="users-frontend",
         )
     if settings.assignments_active and NEWS_FRONTEND_DIR.is_dir():
         app.mount(

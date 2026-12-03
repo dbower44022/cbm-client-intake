@@ -1,11 +1,12 @@
 # User Administration — plan
 
-Last Updated: 12-03-26 10:45 · Revision 0.7 — change log at the end.
+Last Updated: 12-03-26 10:54 · Revision 0.8 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
-Phase 0 done 12-03-26 (§ 5); stop 0, Doug's review of the inventory, is
-next.**
+Phase 0 done 12-03-26 (§ 5); stop 0 passed 12-03-26 (Doug:
+"approved"). Phase 1 built as v0.375.0, dark behind `USER_ADMIN`; stop 1
+is next.**
 
 ## 1. Purpose
 
@@ -223,6 +224,12 @@ mentor profile and Contact, its Google Workspace mailbox and whether that
 mailbox exists, its Drive folder grants, and any open login-integrity
 fault for it, with a link to the place that fixes each one.
 
+Phase 1 shows all of this except the Drive folder grants. Drive access is
+not recorded per person: a grant is reconciled from the CRM records a
+person is entitled to (`docs/grants.py`), so listing one person's folders
+means reading the permissions of every folder. It is left to phase 4,
+where the health report can carry the cost, and the page says so.
+
 ### 6.2 Effective access in plain words
 
 "What can this person do?" answered per record type in sentences ("reads
@@ -322,6 +329,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-03-26 10:54 | Claude (Claude Code) | Stop 0 passed. Phase 1 built (v0.375.0); § 6.1's Drive grants moved to phase 4, with the reason. |
 | 0.7 | 12-03-26 10:45 | Claude (Claude Code) | Plan approved by Doug ("go"). Phase 0 done: § 5 replaced by the inventory read from the Association's CRM (10.0.12) and crm-test (9.3.10); § 5.1 what it changes. |
 | 0.6 | 12-03-26 10:41 | Claude (Claude Code) | U5 ruled by Doug: § 6.1–6.4 built, § 6.5–6.8 held. All decisions ruled. |
 | 0.5 | 12-03-26 10:40 | Claude (Claude Code) | U4 ruled by Doug: no "Log in as" in this application. |

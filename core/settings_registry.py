@@ -646,6 +646,10 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A page listing every change by one person, or in a date range, across "
             "every record, with a CSV export. For the System Management Team; "
             "administrators always see it."),
+    _s("user_admin", GROUP_FEATURES, "User Administration", kind="bool",
+       help="A page for CRM administrators only: every CRM user account, its teams, roles "
+            "and what it may do in words, and the person behind it (mentor profile, "
+            "Contact, mailbox, login faults). Off, the page answers Not found."),
     _s("server_admin", GROUP_FEATURES, "Server Administration", kind="bool",
        component="both",
        help="A page for the System Management Team showing this chapter's CRM server, "

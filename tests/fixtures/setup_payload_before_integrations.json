@@ -1125,6 +1125,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "A page for CRM administrators only: every CRM user account, its teams, roles and what it may do in words, and the person behind it (mentor profile, Contact, mailbox, login faults). Off, the page answers Not found.",
+     "key": "user_admin",
+     "kind": "bool",
+     "label": "User Administration",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "both",
      "editable": true,
      "group": "Features",

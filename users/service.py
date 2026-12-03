@@ -1,0 +1,461 @@
+"""User Administration — the CRM logic (prds/user-administration-plan.md).
+
+Phase 1 is read only: the list of user accounts, one account's fields
+arranged as the CRM's own user screen arranges them, its effective access
+in words (§ 6.2), and the person behind the account (§ 6.1).
+
+Every read runs as the signed-in CRM administrator's own sign-in (ruling
+U1). The CRM is the record of truth; nothing about a user account is
+stored here.
+
+Two things are never sent to the browser: a password (the CRM never gives
+one) and an API user's key or secret (only whether one is set).
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Optional
+
+from core.espo import EspoError
+from directory.config import DirectoryConfig
+from directory.service import _Meta, _read_cell, columns, parse_sort
+
+log = logging.getLogger("cbm_intake.users")
+
+APP = "User Administration"
+ENTITY = "User"
+PAGE = 50
+
+#: The grid's columns come from the CRM's own User list layout.
+USER_GRID = DirectoryConfig(slug="users", title="Users", entity=ENTITY, editable=False)
+
+#: Types the CRM's own screen lets an administrator choose. ``system`` and
+#: ``super-admin`` exist but cannot be set there (phase 0, § 5).
+SETTABLE_TYPES = ("regular", "admin", "portal", "api")
+TYPE_WORDS = {
+    "regular": "Regular", "admin": "Administrator", "portal": "Portal user",
+    "api": "API user", "system": "System", "super-admin": "Super administrator",
+}
+
+#: The search box matches these, any of them (never ``apiKey``, which is a
+#: stored text field too).
+SEARCH_FIELDS = ("userName", "firstName", "lastName", "emailAddress", "title")
+
+#: The list's filters, by name: (label, where clauses).
+FILTERS: dict[str, tuple[str, list[dict[str, Any]]]] = {
+    "active": ("Active", [{"type": "isTrue", "attribute": "isActive"}]),
+    "inactive": ("Inactive", [{"type": "isFalse", "attribute": "isActive"}]),
+    "admin": ("Administrators", [{"type": "equals", "attribute": "type", "value": "admin"}]),
+    "regular": ("Regular", [{"type": "equals", "attribute": "type", "value": "regular"}]),
+    "portal": ("Portal users", [{"type": "equals", "attribute": "type", "value": "portal"}]),
+    "api": ("API users", [{"type": "equals", "attribute": "type", "value": "api"}]),
+}
+
+#: Record types shown only where the CRM holds at least one of them (§ 5.1).
+OPTIONAL_KINDS = {
+    "portals": "Portal", "workingTimeCalendar": "WorkingTimeCalendar",
+    "layoutSet": "LayoutSet", "dashboardTemplate": "DashboardTemplate",
+}
+
+
+# --- the list -----------------------------------------------------------------------------
+
+
+def _where(q: str, filt: str) -> list[dict[str, Any]]:
+    where: list[dict[str, Any]] = [
+        # The CRM's own list hides its internal System user; so does this one.
+        {"type": "notEquals", "attribute": "type", "value": "system"},
+    ]
+    q = (q or "").strip()
+    if len(q) >= 2:
+        where.append({"type": "or", "value": [
+            {"type": "contains", "attribute": f, "value": q} for f in SEARCH_FIELDS]})
+    if filt in FILTERS:
+        where.extend(FILTERS[filt][1])
+    return where
+
+
+async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
+                     sort: str = "") -> dict[str, Any]:
+    """One page of the user list: the CRM's own columns, plus last sign-in."""
+    cols = await columns(client, USER_GRID)
+    keys = parse_sort(sort, cols) or [("name", "asc")]
+    names = ["id", "name", "type", "isActive"]
+    for c in cols:
+        names += [c["key"], c["key"] + "Ids", c["key"] + "Names", c["key"] + "Id", c["key"] + "Name"]
+    page = max(1, page)
+    offset = (page - 1) * PAGE
+    data = await client.list(
+        ENTITY, select=",".join(dict.fromkeys(names)), where=_where(q, filt),
+        max_size=PAGE, offset=offset, order_by=keys[0][0], order=keys[0][1])
+    rows = []
+    for r in data.get("list", []):
+        row = {"id": r["id"]}
+        for c in cols:
+            names_ = r.get(c["key"] + "Names")
+            if isinstance(names_, dict):  # a linkMultiple, such as teams
+                ids = r.get(c["key"] + "Ids") or list(names_)
+                row[c["key"]] = [names_.get(i) or i for i in ids]
+            else:
+                row[c["key"]] = _read_cell(r, c["key"])
+        if "type" in row:
+            row["type"] = TYPE_WORDS.get(r.get("type") or "", r.get("type") or "")
+        rows.append(row)
+    total = data.get("total")
+    if not isinstance(total, int) or total < 0:
+        total = offset + len(rows)
+    return {
+        "columns": cols, "rows": rows, "total": total, "page": page, "pageSize": PAGE,
+        "hasMore": offset + len(rows) < total,
+        "sort": ",".join(f"{c}:{d}" for c, d in keys[:1]),
+        "filters": [{"key": k, "label": v[0]} for k, v in FILTERS.items()],
+    }
+
+
+# --- one account --------------------------------------------------------------------------
+
+
+def _field(label: str, value: Any, kind: str = "text", **extra: Any) -> dict[str, Any]:
+    return {"label": label, "value": value, "kind": kind, **extra}
+
+
+def _links(rec: dict[str, Any], name: str) -> list[dict[str, str]]:
+    ids = rec.get(name + "Ids") or []
+    names = rec.get(name + "Names") or {}
+    return [{"id": i, "name": names.get(i) or i} for i in ids]
+
+
+def _contacts(rec: dict[str, Any], kind: str) -> list[dict[str, Any]]:
+    """Every email address or phone number, the primary first."""
+    rows = rec.get("emailAddressData" if kind == "email" else "phoneNumberData") or []
+    out = []
+    for r in rows:
+        value = r.get("emailAddress") if kind == "email" else r.get("phoneNumber")
+        if not value:
+            continue
+        out.append({"value": value, "primary": bool(r.get("primary")),
+                    "type": r.get("type") or "",
+                    "optOut": bool(r.get("optOut")), "invalid": bool(r.get("invalid"))})
+    return sorted(out, key=lambda r: not r["primary"])
+
+
+async def _kinds_in_use(client: Any) -> dict[str, bool]:
+    """Whether the CRM holds any record of each optional kind. A failed read
+    counts as in use: a field must never vanish because of a hiccup."""
+    out: dict[str, bool] = {}
+    for field, entity in OPTIONAL_KINDS.items():
+        try:
+            data = await client.list(entity, select="id", max_size=1)
+            out[field] = bool(data.get("list")) or (data.get("total") or 0) > 0
+        except EspoError:
+            out[field] = True
+    return out
+
+
+async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
+    """One account, arranged in the CRM's own sections (§ 5)."""
+    rec = await client.get(ENTITY, user_id)
+    meta = _Meta(client, ENTITY)
+    in_use = await _kinds_in_use(client)
+    utype = rec.get("type") or ""
+
+    async def label(name: str) -> str:
+        return await meta.label(name)
+
+    # Overview: the CRM's own detail layout, field by field.
+    overview: list[dict[str, Any]] = []
+    try:
+        layout = await meta.layout("detail")
+    except EspoError:
+        layout = []
+    placed: list[str] = []
+    for panel in layout or []:
+        for row in panel.get("rows") or []:
+            for cell in row or []:
+                if isinstance(cell, dict) and cell.get("name"):
+                    placed.append(cell["name"])
+    for name in placed or ["userName", "name", "title", "emailAddress", "phoneNumber", "gender"]:
+        if name == "emailAddress":
+            overview.append(_field(await label(name), _contacts(rec, "email"), "emails"))
+        elif name == "phoneNumber":
+            overview.append(_field(await label(name), _contacts(rec, "phone"), "phones"))
+        elif name == "name":
+            overview.append(_field(await label(name), rec.get("name") or ""))
+            overview.append(_field("Salutation", rec.get("salutationName") or ""))
+            overview.append(_field("First name", rec.get("firstName") or ""))
+            overview.append(_field("Middle name", rec.get("middleName") or ""))
+            overview.append(_field("Last name", rec.get("lastName") or ""))
+        elif rec.get(name + "Id") is not None or (name + "Id") in rec:
+            overview.append(_field(await label(name), {"id": rec.get(name + "Id"),
+                                                       "name": rec.get(name + "Name") or ""},
+                                   "link", entity=name))
+        else:
+            overview.append(_field(await label(name), _read_cell(rec, name)))
+
+    teams = _links(rec, "teams")
+    columns_ = rec.get("teamsColumns") or {}
+    for t in teams:
+        t["position"] = (columns_.get(t["id"]) or {}).get("role") or ""
+    access = [
+        _field("Type", TYPE_WORDS.get(utype, utype)),
+        _field("Active", bool(rec.get("isActive")), "bool"),
+        _field("Teams", teams, "teams"),
+        _field("Default team", rec.get("defaultTeamName") or ""),
+        _field("Roles", _links(rec, "roles"), "list"),
+    ]
+
+    sections = [
+        {"key": "overview", "title": "Overview", "fields": overview},
+        {"key": "access", "title": "Teams and Access Control", "fields": access},
+    ]
+    if utype == "portal" or rec.get("portalsIds") or in_use.get("portals"):
+        sections.append({"key": "portal", "title": "Portal", "fields": [
+            _field("Portals", _links(rec, "portals"), "list"),
+            _field("Portal roles", _links(rec, "portalRoles"), "list"),
+            _field("Contact", rec.get("contactName") or ""),
+            _field("Accounts", _links(rec, "accounts"), "list"),
+        ]})
+    if utype == "api":
+        sections.append({"key": "api", "title": "API", "fields": [
+            _field("Authentication method",
+                   {"ApiKey": "API key", "Hmac": "HMAC"}.get(rec.get("authMethod") or "",
+                                                            rec.get("authMethod") or "")),
+            # Whether a key is set, never the key itself.
+            _field("API key", "Set" if rec.get("apiKey") else "Not set"),
+        ]})
+    misc = []
+    for field, words in (("workingTimeCalendar", "Working time calendar"),
+                         ("layoutSet", "Layout set"), ("dashboardTemplate", "Dashboard template")):
+        if rec.get(field + "Id") or in_use.get(field):
+            misc.append(_field(words, rec.get(field + "Name") or ""))
+    if misc:
+        sections.append({"key": "misc", "title": "Misc", "fields": misc})
+    sections.append({"key": "security", "title": "Sign-in and record", "fields": [
+        _field("Two-factor authentication", "On" if rec.get("auth2FA") else "Off"),
+        _field("Last access", rec.get("lastAccess") or "", "datetime"),
+        _field("Created", rec.get("createdAt") or "", "datetime",
+               by=rec.get("createdByName") or ""),
+        _field("Modified", rec.get("modifiedAt") or "", "datetime"),
+    ]})
+    return {
+        "id": rec["id"], "name": rec.get("name") or "", "userName": rec.get("userName") or "",
+        "type": utype, "typeWords": TYPE_WORDS.get(utype, utype),
+        "isActive": bool(rec.get("isActive")), "sections": sections,
+        "linkedContact": {"id": rec.get("cLinkedContactId"),
+                          "name": rec.get("cLinkedContactName") or ""},
+    }
+
+
+# --- effective access in words (§ 6.2) ----------------------------------------------------
+
+#: The CRM's access levels, highest first.
+LEVELS = ("all", "team", "own", "no")
+LEVEL_RANK = {lv: i for i, lv in enumerate(LEVELS)}
+ACTIONS = ("read", "edit", "create", "delete", "stream")
+ACTION_WORDS = {"read": "Read", "edit": "Edit", "create": "Create", "delete": "Delete",
+                "stream": "Stream"}
+LEVEL_WORDS = {"all": "every record", "team": "their teams' records", "own": "their own records",
+               "no": "none", "yes": "yes"}
+
+#: The non-record permissions, in the CRM's own order.
+PERMISSIONS = (
+    ("assignmentPermission", "Assign records to"),
+    ("userPermission", "See other users"),
+    ("userCalendarPermission", "See other users' calendars"),
+    ("messagePermission", "Post to other users' streams"),
+    ("mentionPermission", "Mention other users"),
+    ("portalPermission", "Portal"),
+    ("groupEmailAccountPermission", "Group email accounts"),
+    ("exportPermission", "Export"),
+    ("massUpdatePermission", "Mass update"),
+    ("auditPermission", "Audit log"),
+    ("followerManagementPermission", "Manage followers"),
+    ("dataPrivacyPermission", "Data privacy"),
+    ("lockPermission", "Lock records"),
+)
+PERMISSION_WORDS = {"all": "everyone", "team": "their teams", "own": "themselves only",
+                    "no": "no", "yes": "yes", "not-set": "not set"}
+
+
+def _scope_shown(name: str, scope_meta: Any) -> bool:
+    """A record type people work with: it has a tab in the CRM, or is custom."""
+    if not isinstance(scope_meta, dict):
+        return False
+    return bool(scope_meta.get("entity")) and bool(
+        scope_meta.get("tab") or scope_meta.get("isCustom") or scope_meta.get("customizable"))
+
+
+def _level(v: Any) -> str:
+    return v if isinstance(v, str) else ("yes" if v is True else "no")
+
+
+async def _role_sources(client: Any, rec: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each role that applies to the account: its own roles and its teams'
+    roles, each with where it comes from and its data."""
+    wanted: dict[str, str] = {}
+    for r in _links(rec, "roles"):
+        wanted[r["id"]] = "the account itself"
+    for t in _links(rec, "teams"):
+        try:
+            got = await client.list_related("Team", t["id"], "roles", select="id,name")
+        except EspoError as exc:
+            log.info("users: team %s roles unreadable: %s", t["id"], exc)
+            continue
+        for r in (got or {}).get("list", []):
+            wanted.setdefault(r["id"], f"the {t['name']}")
+    out = []
+    for role_id, via in wanted.items():
+        try:
+            role = await client.get("Role", role_id)
+        except EspoError as exc:
+            log.info("users: role %s unreadable: %s", role_id, exc)
+            continue
+        out.append({"id": role_id, "name": role.get("name") or role_id, "via": via,
+                    "data": role.get("data") or {}, "role": role})
+    return out
+
+
+def _sources_for(roles: list[dict[str, Any]], scope: str, action: str, level: str) -> list[str]:
+    """The roles granting exactly this level, as "Mentor Role (through the Mentor Team)"."""
+    names = []
+    for r in roles:
+        v = (r["data"] or {}).get(scope)
+        got = _level(v.get(action)) if isinstance(v, dict) else (_level(v) if v is not None else None)
+        if got == level:
+            names.append(f"{r['name']} (through {r['via']})")
+    return names
+
+
+async def access_in_words(client: Any, user_id: str) -> dict[str, Any]:
+    """The CRM's own answer for this account (``GET User/{id}/acl``, exactly
+    what its Access dialog shows), put into words, each grant with the role
+    it comes from."""
+    rec = await client.get(ENTITY, user_id, select="id,name,type,isActive,teamsIds,teamsNames,rolesIds,rolesNames")
+    utype = rec.get("type") or ""
+    base = {"id": user_id, "name": rec.get("name") or "", "type": utype}
+    if utype == "admin":
+        return {**base, "administrator": True,
+                "summary": "An administrator: the CRM checks no access rules for this account. "
+                           "It can read, change and delete every record."}
+    acl = await client.get(ENTITY, f"{user_id}/acl")
+    scopes = await client.metadata("scopes") or {}
+    labels: dict[str, str] = {}
+    try:
+        g = await client.i18n("Global")
+        g = g.get("Global", g) if isinstance(g, dict) else {}
+        labels = g.get("scopeNamesPlural") or g.get("scopeNames") or {}
+    except EspoError:
+        pass
+    roles = await _role_sources(client, rec)
+    rows, none = [], []
+    for scope, value in sorted((acl.get("table") or {}).items(),
+                               key=lambda kv: (labels.get(kv[0]) or kv[0]).lower()):
+        if not _scope_shown(scope, scopes.get(scope)):
+            continue
+        label = labels.get(scope) or scope
+        if not isinstance(value, dict):
+            if _level(value) == "yes":
+                rows.append({"scope": scope, "label": label, "actions": [
+                    {"action": "access", "words": "Allowed", "level": "yes",
+                     "from": _sources_for(roles, scope, "access", "yes")}]})
+            else:
+                none.append(label)
+            continue
+        if _level(value.get("read")) == "no" and _level(value.get("create")) in ("no", ""):
+            none.append(label)
+            continue
+        acts = []
+        for action in ACTIONS:
+            if action not in value:
+                continue
+            lv = _level(value[action])
+            acts.append({"action": action, "level": lv,
+                         "words": f"{ACTION_WORDS[action]}: {LEVEL_WORDS.get(lv, lv)}",
+                         "from": _sources_for(roles, scope, action, lv) if lv != "no" else []})
+        rows.append({"scope": scope, "label": label, "actions": acts})
+    perms = []
+    for key, words in PERMISSIONS:
+        if key not in acl:
+            continue
+        lv = _level(acl.get(key))
+        src = [f"{r['name']} (through {r['via']})" for r in roles
+               if _level(r["role"].get(key)) == lv] if lv not in ("no", "not-set") else []
+        perms.append({"key": key, "label": words, "level": lv,
+                      "words": PERMISSION_WORDS.get(lv, lv), "from": src})
+    return {**base, "administrator": False, "scopes": rows, "noAccess": none,
+            "permissions": perms,
+            "roles": [{"name": r["name"], "via": r["via"]} for r in roles],
+            "summary": ("This account has no role at all, so it can do nothing in the CRM."
+                        if not roles else
+                        f"Access comes from {len(roles)} role{'s' if len(roles) != 1 else ''}: "
+                        + "; ".join(f"{r['name']} (through {r['via']})" for r in roles) + ".")}
+
+
+# --- the person behind the account (§ 6.1) ------------------------------------------------
+
+
+async def person(client: Any, user_id: str, *, google: Any = None,
+                 faults: Optional[list[dict[str, Any]]] = None,
+                 mentor_url=None) -> dict[str, Any]:
+    """What this account is tied to in the chapter: its own Contact, its
+    mentor profiles, its Google Workspace mailbox and its open login faults.
+    Each part keeps its own error, so one failure never blanks the rest."""
+    from core.login_guard import same_address
+    from sessions.service import resolve_manager_profiles
+
+    rec = await client.get(ENTITY, user_id, select="id,userName,cLinkedContactId,cLinkedContactName,type")
+    user_name = rec.get("userName") or ""
+    out: dict[str, Any] = {"userName": user_name, "notes": []}
+
+    cid = rec.get("cLinkedContactId")
+    out["contact"] = ({"id": cid, "name": rec.get("cLinkedContactName") or "",
+                       "url": f"/directory/contacts/record/{cid}"} if cid else None)
+
+    try:
+        profiles = await resolve_manager_profiles(client, user_id)
+        for p in profiles:
+            p["matchesLogin"] = same_address(p.get("cbmEmail"), user_name)
+            p["url"] = mentor_url(p["id"]) if mentor_url else ""
+        out["mentorProfiles"] = profiles
+        if len(profiles) > 1:
+            out["notes"].append(f"This login is on {len(profiles)} mentor profiles; "
+                                "one login belongs on one profile.")
+        for p in profiles:
+            if not p["matchesLogin"]:
+                out["notes"].append(f"{p['name']}'s CBM email is {p.get('cbmEmail') or 'blank'}, "
+                                    f"but this login is {user_name}.")
+    except EspoError as exc:
+        out["mentorProfiles"] = None
+        out["mentorError"] = f"The mentor profiles could not be read: {exc}"
+
+    if google is None:
+        out["mailbox"] = {"state": "not-connected",
+                          "words": "Google Workspace is not connected on this deployment."}
+    elif "@" not in user_name:
+        out["mailbox"] = {"state": "not-an-address",
+                          "words": "The user name is not an email address."}
+    else:
+        try:
+            status = await google.mailbox_status(user_name)
+            state = getattr(status, "value", str(status)).lower()
+        except Exception as exc:  # noqa: BLE001 — one part, its own error
+            log.info("users: mailbox check failed for %s: %s", user_id, exc)
+            state = "unknown"
+        out["mailbox"] = {"state": state, "words": {
+            "exists": f"A Google Workspace mailbox {user_name} exists.",
+            "missing": f"There is no Google Workspace mailbox {user_name}.",
+        }.get(state, "Google Workspace did not answer; the mailbox could not be checked.")}
+
+    if faults is None:
+        out["faults"] = None
+    else:
+        mine = {p["id"] for p in (out.get("mentorProfiles") or [])}
+        out["faults"] = [
+            {"summary": f.get("summary") or "", "firstSeen": f.get("first_seen"),
+             "acknowledged": bool(f.get("ack_at"))}
+            for f in faults
+            if ((f.get("login") or {}).get("id") == user_id)
+            or any(m.get("id") in mine for m in (f.get("mentors") or []))
+        ]
+    return out

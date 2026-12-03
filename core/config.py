@@ -466,6 +466,10 @@ class Settings(BaseSettings):
     # the agent's report endpoint and the worker's silence alarm and roll-up.
     # Off: all of it answers 404 and the worker skips it. Read per request.
     server_admin: bool = False
+    # User Administration (prds/user-administration-plan.md): the page at
+    # /users/, for CRM administrators only (ruling U1). Off: the page and its
+    # API answer 404. Read per request.
+    user_admin: bool = False
     # Minutes without a report before a server's silence alarm (SA2).
     server_silence_minutes: int = 5
     # The DigitalOcean API tokens (SA9): the server's hosting account, and the

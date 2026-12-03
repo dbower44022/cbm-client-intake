@@ -5,6 +5,35 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.375.0] — 2026-12-03
+
+**feat(users): User Administration, phase 1 — the list and the user page,
+read only** (`prds/user-administration-plan.md`, rulings U1 to U5, Doug
+12-03-26). Dark behind `USER_ADMIN` (off; on the Features group at
+`/setup`), at `/users/`, a portal tile for CRM administrators only.
+- **CRM administrators only, with their own sign-in** (U1): every endpoint
+  refuses anyone else in words, whatever their team.
+- **The list** uses the CRM's own User list layout (name, active, type,
+  teams, user name, email), searches user name, name, email and title (never
+  the API key), and filters active, inactive, administrators, regular,
+  portal and API users. The CRM's System user is hidden, as the CRM hides it.
+- **The user page** shows every field in the CRM's own sections: the detail
+  layout, then teams with each team's position, default team, roles, type
+  and active; Portal, API and Misc only where the account or the CRM uses
+  them; two-factor authentication, last access, created and modified. An API
+  user's key is never sent to the browser, only whether one is set.
+- **What this account may do** (plan § 6.2): the CRM's own answer
+  (`GET User/{id}/acl`, what its Access dialog shows) in words per record
+  type, each grant naming the role and the team it comes through, the
+  record types with no access, and the other permissions. A second account
+  can be compared side by side, the differing rows highlighted.
+- **The person** (plan § 6.1): the login's own Contact, its mentor profiles
+  (a CBM email that differs from the login is flagged), its Google
+  Workspace mailbox, and its open login faults when the daily check is on.
+  Drive folder grants are not shown: they are not recorded per person.
+- Checked read-only against the Business Mentors Association's CRM: 21
+  accounts listed, a Mentor Team member's access traced to the Mentor Role.
+
 ## [0.374.1] — 2026-12-03
 
 **feat(home): Directories stays put; Client Management moves last**

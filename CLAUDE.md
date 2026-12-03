@@ -16,7 +16,7 @@ size or it costs every future session. The rule that keeps it small:
   and rulings that govern future work, the traps, the conventions.
 - **Detail about one application belongs in that application's folder**, in
   its own `CLAUDE.md` (`assignments/`, `mentoradmin/`, `sessions/`, `setup/`,
-  `campaigns/`, `events/`, `docs/`, `ops/`, `training/` so far). Claude Code
+  `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/` so far). Claude Code
   loads it only when a session works in that folder, so a rule another package
   depends on stays here, with a pointer. This file was moved under that rule on
   10-20-26, when it reached 182,447 characters against Claude Code's 150,000
@@ -582,6 +582,13 @@ it (`prds/server-admin-plan.md`), dark behind `SERVER_ADMIN`. System
 Management Team sees; only CRM administrators change anything. **Detail:
 `servers/CLAUDE.md`.** The agent only ever connects outward and runs only
 named actions, never a command.
+
+### User Administration — `/users`
+
+CRM user accounts examined (phase 1, read only) and, from phase 2, created
+and edited from the application (`prds/user-administration-plan.md`),
+dark behind `USER_ADMIN`. **CRM administrators only, with their own
+sign-in** (ruling U1). **Detail: `users/CLAUDE.md`.**
 
 ### Workspace Directories — `/directory`
 
