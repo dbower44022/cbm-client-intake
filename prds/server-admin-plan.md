@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-02-26 22:48 · Revision 0.18 — change log at the end.
+Last Updated: 12-02-26 23:37 · Revision 0.19 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -376,6 +376,15 @@ chapters receive readings and actions together (SA4).
     action in words — which is itself a lesson.
   - **Stop 5**: Doug reviews 5a to 5c on the Association, and rules on
     step 12.6.
+  - **Stop 5, sections 1 and 2 passed 12-02-26 23:37** (Doug: "I did all stage 5
+    steps and they now work"): the DigitalOcean test (all eight checks —
+    the snapshot-token check's 404 reading confirmed), the set-up screens,
+    no Set up panel where nothing is missing, the Training button and the
+    course list. Found on the way and fixed: billing optional for a
+    Member's token (v0.372.1); an unreadable DigitalOcean is a reason, the
+    spend wording, the button's place (v0.372.2); an old DigitalOcean read
+    never shown as current (v0.373.1). **Not yet done:** the course itself
+    (section 3; Doug, other work first) and the ruling on step 12.6.
   - Built 12-02-26 as v0.371.0, committed and not pushed. Owed before the
     course can run: a *System Management* entry in Training sign-ins on
     the Association — a training login in the System Management Team that
@@ -461,6 +470,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-02-26 23:37 | Claude (Claude Code) | Stop 5 sections 1 and 2 passed; the course and the 12.6 ruling still owed. |
 | 0.18 | 12-02-26 22:48 | Claude (Claude Code) | Cleveland production enrolled (stop 4, first part). |
 | 0.17 | 12-02-26 18:52 | Claude (Claude Code) | Phase 5 built (v0.371.0); what is owed before stop 5. |
 | 0.16 | 12-02-26 18:46 | Claude (Claude Code) | Phase 5 planned: setup on the Integrations tab, the page's Set up panel, a training course (Doug: plan and build). |
