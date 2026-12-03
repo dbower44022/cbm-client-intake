@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Administration Stop 1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>User Administration — stop 1: the read-only page on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 11:07 · plan prds/user-administration-plan.md § 7, phase 1</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), the password of Admin (username admin) and of Doug Bower (username doug.bower@mentorsassociation.org) on the Association's system, and about 15 minutes. Nothing on this page changes a user account: phase 1 only reads. The one change is switching the page on.
+    <p class="why" style="margin:.5rem 0 0">Read before writing: version 0.375.0 deployed to the Association's application; the page's reads were run against the Association's CRM as its administrator on 12-03-26 (21 accounts; a Mentor Team member's access traced to the Mentor Role; an API user's key shown only as Set). Result: you have seen the page work as an administrator, and seen it refuse a non-administrator.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 11:07</strong> — First version. Owner: Doug Bower. Status: ready to follow.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In System Settings on the Association's system: switch the page on", why: "User Administration ships switched off. This section switches it on for the Association's system only.",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/setup/"], expect: "The System Settings page, on its Settings tab, with a box reading Filter settings… near the top. If a sign-in page appears instead, do section 1, step 2.", fail: "If neither appears, stop and tell me exactly what you see." },
+   { head: "Only if a sign-in page appeared at section 1, step 1: in the Username box type the username below, type Admin's password in the Password box, and click Sign in.", entries: ["admin"], expect: "The System Settings page, on its Settings tab. If no sign-in page appeared, check the name at the top right reads Admin, tick this step and move on.", fail: "If the top right names anyone other than Admin, stop and tell me the name." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box and type:", entries: ["User Administration"], expect: "One row named User Administration, showing Off.", fail: "If no row appears, stop and tell me: the deployment may not be on version 0.375.0." },
+   { head: "In the row User Administration, click the words User Administration.", expect: "A dialog titled Change setting, with a Value list, a Reason box and a Save button.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices shown." },
+   { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 1 of the User Administration plan"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on with the next step." },
+   { head: "In the Change setting dialog, click Save.", expect: "The dialog closes and the User Administration row shows On.", fail: "If a red message appears in the dialog, stop and tell me its words.", warn: "Switches User Administration on for the Association's system. Undo: the same dialog, Value Off, Save." }
+ ], report: "Send me: \"switched on\" — or what you saw at the step that stopped." },
+
+ { title: "2. In User Administration on the Association's system, as Admin", why: "The same ordinary window, still signed in as Admin from section 1.",
+   steps: [
+   { head: "In the same Chrome window, open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "A page headed User Administration, Signed in as Admin at the top right, a Show list reading Active, a Search box, and a grid with the CRM's own columns (name, active, type, teams, user name, email), and a count such as 18 accounts above it.", fail: "If the page says User Administration is not switched on, wait one minute and reload; if it still says so, or anything else appears, stop and tell me its words." },
+   { head: "On the User Administration page, in the Show list, choose:", entries: ["Administrators"], expect: "The grid shows only accounts whose Type reads Administrator, Admin among them.", fail: "If other types appear, stop and tell me which." },
+   { head: "On the User Administration page, in the Show list, choose:", entries: ["Active"], expect: "The grid shows the active accounts again.", fail: "If not, stop and tell me what the grid shows." },
+   { head: "On the User Administration page, click in the Search box and type:", entries: ["angela"], expect: "After a moment the grid shows one row: angela.fournier@bma.test, Type Regular, Teams Mentor Team.", fail: "If no row or several appear, stop and tell me what the grid shows." },
+   { head: "On the User Administration page, click the row angela.fournier@bma.test.", expect: "Her user page: her name with the chips Regular and Active, a Back to the list button, and three tabs — Details, What this account may do, The person. The Details tab shows the boxes Overview, Teams and Access Control, and Sign-in and record; under Teams it reads Mentor Team.", fail: "If a red message appears, or a box is missing, stop and tell me exactly what you see." },
+   { head: "On Angela's user page, click the tab What this account may do.", expect: "The line Access comes from 1 role: Mentor Role (through the Mentor Team). Below it a table with the columns Record type, What it may do and Granted by, each row granted by Mentor Role (through the Mentor Team); then No access, listing record types; then Other permissions.", fail: "If the table is empty or a red message appears, stop and tell me its words." },
+   { head: "On Angela's user page, tab What this account may do, click in the Compare with another account box and type:", entries: ["admin"], expect: "A button for Admin (admin) appears below the box.", fail: "If no button appears, stop and tell me what the page shows." },
+   { head: "Click the button Admin (admin).", expect: "A second line: Compared with Admin: An administrator: the CRM checks no access rules for this account. The table now has three columns — Record type, angela.fournier@bma.test and Admin — with the rows that differ shaded.", fail: "If not, stop and tell me exactly what you see." },
+   { head: "On Angela's user page, click the tab The person.", expect: "A box Who this account belongs to, with Own Contact (No Contact is linked to this login, read from the CRM on 12-03-26), Mentor profile (Angela Fournier — Active, CBM email angela.fournier@bma.test, with no Differs from the login chip), Google Workspace mailbox, Login faults and Drive folders (Not shown yet…).", fail: "If a line reads Could not be read, or a red message appears, stop and tell me its words." },
+   { head: "On Angela's user page, click Back to the list, then click in the Search box, select its text and type:", entries: ["traininghelp"], expect: "One row, Type API user.", fail: "If no row appears, choose All accounts in the Show list and look again; if it is still missing, tell me." },
+   { head: "Click the row traininghelp.", expect: "Its user page has a box titled API with Authentication method API key and API key Set. No key itself appears anywhere on the page.", fail: "If a long string of letters and digits appears beside API key, stop at once and tell me." }
+ ], report: "Send me: the count shown at section 2, step 1, and the line under Google Workspace mailbox and under Login faults at step 9 — or what you saw at the step that stopped." },
+
+ { title: "3. In a private window, as Doug Bower (not an administrator)", why: "A private window keeps this sign-in apart from Admin's in the ordinary window.",
+   steps: [
+   { head: "In Chrome, open a private window by pressing Ctrl+Shift+N.", expect: "A dark window that says You've gone Incognito.", fail: "If not, stop and tell me." },
+   { head: "In the private window, open the address below.", entries: ["https://apps.businessmentorsassociation.org/"], expect: "The sign-in page.", fail: "If you are already signed in, stop and tell me whose name shows." },
+   { head: "On the sign-in page, in the Username box type the username below, type Doug Bower's password in the Password box, and click Sign in.", entries: ["doug.bower@mentorsassociation.org"], expect: "The home page, signed in as Doug Bower, with no User Administration among the applications.", fail: "If User Administration is listed, stop and tell me." },
+   { head: "In the private window, open the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration heading and, in red, User Administration is for CRM administrators only. Ask an administrator if an account needs changing. No list of accounts.", fail: "If a list of accounts appears, stop at once and tell me." },
+   { head: "Close the private window.", expect: "Only the ordinary window remains.", fail: "Nothing can go wrong here." }
+ ], report: "Send me: \"refused\" with the red words from section 3, step 4 — or what you saw." }
+];
+
+(function () {
+  var KEY = "user-admin-stop1-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
