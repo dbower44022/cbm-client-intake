@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-02-26 18:52 · Revision 1.10 — see change log at the end.
+Last Updated: 12-03-26 01:45 · Revision 1.11 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -603,10 +603,53 @@ on again.
 The two refusals in § 8.3 stay active with the switch off. With every
 *in use* setting at its default of Yes they refuse nothing.
 
+
+### 8.9 Before you open the setup
+
+The setup dialog checks every step, but it cannot give you a sign-in or a
+key you do not have. Have these ready before you press **Setup**, or the
+dialog stops part way.
+
+**Google Workspace** (about an hour; the deployment guide's stage 10):
+
+- **The chapter's Google Workspace**, with its shared operations mailbox
+  (for example `info@` on the chapter's domain), already created (stage 4).
+- **A sign-in that can create a Google Cloud project** in the chapter's
+  Google account, for the service account — the account made for a program
+  rather than a person that the applications sign in to Google as.
+- **The chapter's Google super administrator, at the keyboard** for the
+  permission grant (domain-wide delegation). Only a super administrator can
+  grant it; book the hour with them.
+- **The Operations vault in the chapter's Proton Pass, open**: the
+  service account's key is saved there the moment it is created, and is
+  shown only once.
+- If the Integrations tab is switched on before the setup is finished, the
+  nightly test (06:00 New York time by default) sends one *Google Workspace
+  failed* email to Alert recipients, and one *recovered* email the night
+  after the setup passes. Tell the alert's readers to expect it.
+
+**DigitalOcean** (about 30 minutes, plus a few minutes for the first
+snapshot; Server Administration, `server-administration.md`):
+
+- **The DigitalOcean sign-in that is the team's Owner** for the team holding
+  the CRM server (check at Settings → Team in DigitalOcean). A personal access
+  token belongs to the sign-in that makes it, and a Member is not offered the
+  billing permission (12-02-26, the Business Mentors Association: two sign-ins
+  in one team, the tokens visible only to the Owner).
+- **The team's name**, read at the top left of DigitalOcean before each token
+  is made: a token covers only the team selected when it is made.
+- **The Operations vault in the chapter's Proton Pass, open**, for the two
+  tokens (read-only, and the snapshot token), each shown only once.
+- **Root access to the CRM server** for the agent's install command at the
+  end: the SSH key, or DigitalOcean's web console for the droplet.
+- A snapshot is stored, and charged for each month, until someone deletes it
+  in DigitalOcean; the setup's last step takes one.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.11 | 12-03-26 01:45 | Claude (Claude Code) | § 8.9 Before you open the setup: what Google Workspace and DigitalOcean each need in hand (Doug, 12-03-26). |
 | 1.10 | 12-02-26 18:52 | Claude (Claude Code) | § 8: DigitalOcean is the eleventh integration (Server Administration plan phase 5a); its nightly test runs only where its read-only token is set. |
 | 1.9 | 12-02-26 01:35 | Claude (Claude Code) | § 8.3: a passing test reads *Set up* with Test Integration even when a step was left stopped in the setup dialog; the state *Setup not finished* is gone (v0.366.1, Doug's option A). |
 | 1.8 | 11-21-26 23:58 | Claude (Claude Code) | § 8.1: the exception with Settings page sub-tabs on (settings-page-areas plan Q8). |
