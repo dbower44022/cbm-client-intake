@@ -342,7 +342,8 @@
     }
     if (acct) {
       var a = el("span");
-      if (acct.error) { a.className = "sv__warn"; a.textContent = "Spend: " + acct.error; }
+      if (acct.error && /lacks the permission|\(40[13]\)/.test(acct.error)) { a.textContent = "Spend not shown: the DigitalOcean token has no billing permission."; }
+      else if (acct.error) { a.className = "sv__warn"; a.textContent = "Spend: " + acct.error; }
       else { a.appendChild(el("strong", null, "Spend this month ")); a.appendChild(document.createTextNode("$" + acct.month_to_date_usage)); }
       h.appendChild(a);
     }

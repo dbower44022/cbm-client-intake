@@ -315,7 +315,7 @@ steps:
         title: Make the read-only token
         what: A DigitalOcean API token that can only read.
         why: Server Administration reads the server's state with it; it can change nothing.
-        how: "In DigitalOcean, signed in to the chapter's account, open API, then Tokens, and click Generate New Token. Name it as below, set Expiration to 1 year, choose Custom Scopes and tick read only, in the rows droplet, image, snapshot, firewall, billing and app. Click Generate Token and copy it straight into the Operations vault in the chapter's Proton Pass, in an item titled DigitalOcean, labelled Read-only token. A custom token's permissions cannot be changed later."
+        how: "In DigitalOcean, signed in to the chapter's account, open API, then Tokens, and click Generate New Token. Name it as below, set Expiration to 1 year, choose Custom Scopes and tick read only, in the rows droplet, image, snapshot, firewall and app, and billing if DigitalOcean offers it (it only shows this month's spend). Click Generate Token and copy it straight into the Operations vault in the chapter's Proton Pass, in an item titled DigitalOcean, labelled Read-only token. A custom token's permissions cannot be changed later."
         copy: ["server-admin-readonly"]
         see: The token, starting dop_v1_, in the Operations vault in the chapter's Proton Pass.
       - id: do-readonly

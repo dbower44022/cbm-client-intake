@@ -659,9 +659,10 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("do_api_token", GROUP_FEATURES, "Server Administration — DigitalOcean token",
        component="both",
        help="A read-only DigitalOcean API token for the account that holds the CRM server, "
-            "with the scopes droplet:read, image:read, snapshot:read, firewall:read, "
-            "billing:read and app:read. Server Administration reads the server's backups, "
-            "snapshots, firewall and this month's spend with it. Empty, those are not shown."),
+            "with the scopes droplet:read, image:read, snapshot:read, firewall:read and "
+            "app:read, and billing:read if DigitalOcean offers it (it only shows the spend). "
+            "Server Administration reads the server's backups, snapshots, firewall and this "
+            "month's spend with it. Empty, those are not shown."),
     _s("do_app_api_token", GROUP_FEATURES, "Server Administration — application's DigitalOcean token",
        component="both",
        help="Only when this application is hosted in a different DigitalOcean account from "

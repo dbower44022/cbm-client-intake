@@ -13,7 +13,10 @@ permission, and a refusal names the permission missing. Checks, in order:
    images, which is where server backups live.
 4. **Snapshots** (``snapshot:read``) — one page of droplet snapshots.
 5. **Firewalls** (``firewall:read``).
-6. **Spend** (``billing:read``) — this month's spend, a fact.
+6. **Spend** (``billing:read``) — this month's spend, a fact. Optional: a
+   token without it reads *skipped* — DigitalOcean's token form did not offer
+   billing to the Association's team member on 12-02-26 — and the page then
+   shows no spend.
 7. **This application's hosting** (``app:read``) — the App Platform app
    serving ``APP_BASE_URL``, read with the application's own token when set.
 8. **Snapshot token** — skipped when not set (actions needing a snapshot are
@@ -124,10 +127,15 @@ async def _firewalls(ctx: Context) -> tuple[str, str]:
 
 
 async def _billing(ctx: Context) -> tuple[str, str]:
+    from core.digitalocean import DOForbidden
+
     try:
         b = await _client(ctx).balance()
     except Blocked:
         raise
+    except DOForbidden:
+        return SKIPPED, ("Spend not shown: the token has no billing permission, which DigitalOcean "
+                         "does not offer to every team member. Nothing else needs it.")
     except Exception as exc:  # noqa: BLE001
         return _refused(exc, "billing:read")
     if b.get("month_to_date_usage") is not None:

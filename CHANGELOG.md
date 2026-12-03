@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.372.1] — 2026-12-02
+
+**fix(servers): the DigitalOcean token's billing permission is optional.**
+Found at stop 5 on the Association, 12-02-26: DigitalOcean's token form did
+not offer billing to the team member making the replacement read-only
+token. The integration test's Spend check now reads *skipped* ("Spend not
+shown") for a token without it, so the setup dialog's paste screen passes;
+Server Administration's strip says *Spend not shown* quietly instead of in
+red; the setting's help, the set-up screen and the staff guide say billing
+is ticked only where offered.
+
 ## [0.372.0] — 2026-12-02
 
 **feat(home): two columns, no holes** (Doug, option A, mockup approved

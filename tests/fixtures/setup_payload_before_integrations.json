@@ -1156,7 +1156,7 @@
      "component": "both",
      "editable": true,
      "group": "Features",
-     "help": "A read-only DigitalOcean API token for the account that holds the CRM server, with the scopes droplet:read, image:read, snapshot:read, firewall:read, billing:read and app:read. Server Administration reads the server's backups, snapshots, firewall and this month's spend with it. Empty, those are not shown.",
+     "help": "A read-only DigitalOcean API token for the account that holds the CRM server, with the scopes droplet:read, image:read, snapshot:read, firewall:read and app:read, and billing:read if DigitalOcean offers it (it only shows the spend). Server Administration reads the server's backups, snapshots, firewall and this month's spend with it. Empty, those are not shown.",
      "key": "do_api_token",
      "kind": "text",
      "label": "Server Administration \u2014 DigitalOcean token",

@@ -42,7 +42,7 @@ DigitalOcean sub-tab).
 |---|---|
 | **Server Administration** | The switch. Off, the page, the agent's reports and the worker's checks are all off. |
 | **Silence alarm** | Minutes without a report before the alert says the server may be down. Default 5. |
-| **DigitalOcean token** | A **read-only** token for the account holding the CRM server: `droplet:read`, `image:read`, `snapshot:read`, `firewall:read`, `billing:read`, `app:read`. Without it, backups, snapshots, the firewall, spend and this application's hosting are not shown. |
+| **DigitalOcean token** | A **read-only** token for the account holding the CRM server: `droplet:read`, `image:read`, `snapshot:read`, `firewall:read`, `app:read`, and `billing:read` where DigitalOcean offers it (only the spend needs it; it was not offered to the Association's team member). Without it, backups, snapshots, the firewall, spend and this application's hosting are not shown. |
 | **Application's DigitalOcean token** | Only when this application is in a different DigitalOcean account from the CRM server: `app:read` there. Usually empty. |
 | **DigitalOcean snapshot token** | A **second** token, `droplet:update` and `image:create`, used only to take the snapshot before an action. It can also power off, resize and rebuild the droplet, so it is kept apart. Without it, every action that needs a snapshot is refused. |
 | **Disk, certificate, backup and updates alerts** | The thresholds for the alert emails (85 %, 14 days, 2 days, 7 days). |

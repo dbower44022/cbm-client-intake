@@ -90,7 +90,8 @@ def test_a_missing_permission_is_named():
     result = _run(_settings(), {"read": FakeDO(forbid={"images", "balance"})})
     checks = _by_key(result)
     assert checks["images"][0] == "failed" and "image:read" in checks["images"][1]
-    assert checks["billing"][0] == "failed" and "billing:read" in checks["billing"][1]
+    # Billing is optional: DigitalOcean did not offer it to every team member.
+    assert checks["billing"][0] == "skipped" and "Spend not shown" in checks["billing"][1]
     assert checks["droplets"][0] == "ok"
 
 
