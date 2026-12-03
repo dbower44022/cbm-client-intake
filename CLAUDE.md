@@ -1494,6 +1494,7 @@ the strength of it.
   tag, migrations at 0058, worker, EspoCRM test). **Boston's settings
   12-03-26 00:09** (Doug, in his Chrome as Admin): the activity page, the History tab,
   the new home page and the settings sub-tabs on; the two test courses
-  hidden (#92). The CRM-build features (Chapter News, Business Evaluation,
-  Ambassador, the events rail) wait for Boston's CRM builds.
+  hidden (#92). **12-03-26 00:20: the events audience fields and Chapter News built on
+  Boston's CRM; Chapter News and the events rail switched on** (#89).
+  Business Evaluation and Ambassador still wait for Boston's CRM builds.
 Everything else still owed is in `OPEN-ITEMS.md`.
