@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/charts.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -33,36 +34,71 @@
     </section>
 
     <section id="pageView" hidden>
-      <section class="sv__setup" id="setupPanel" aria-label="Setting Server Administration up" hidden></section>
-      <form class="sv__add" id="addForm" autocomplete="off">
-        <label class="sv__f"><span>New server's name</span>
-          <input type="text" id="addName" maxlength="120" placeholder="Cleveland production CRM" />
-        </label>
-        <button type="submit" class="cbm-button" id="addBtn">Add a server</button>
-        <p class="sv__hint">Adding a server gives a one-time command to run on it as root. Only a CRM administrator can add or remove a server.</p>
-      </form>
-      <div class="sv__code" id="codeBox" hidden>
-        <p id="codeText"></p>
-        <pre class="sv__cmd" id="codeCmd"></pre>
-        <button type="button" class="cbm-button cbm-button--secondary sv__sm" id="copyBtn">Copy the command</button>
-      </div>
       <p class="sv__notice" id="notice" role="status" hidden></p>
-      <section class="sv__hosting" id="hosting" aria-label="The application's hosting"></section>
-      <nav class="sv__tabs" role="tablist">
-        <button type="button" class="sv__tab is-active" data-tab="health" role="tab">Health</button>
-        <button type="button" class="sv__tab" data-tab="actions" role="tab">Actions</button>
-        <button type="button" class="sv__tab" data-tab="logs" role="tab">Logs and security</button>
-      </nav>
-      <div id="tab-health">
-        <div class="sv__grid" id="servers"></div>
-        <p class="sv__empty" id="empty" hidden>No server is listed yet. Add one above.</p>
-      </div>
-      <div id="tab-actions" hidden>
-        <div id="actionsBox"></div>
-      </div>
-      <div id="tab-logs" hidden>
-        <div class="sv__grid" id="security"></div>
-      </div>
+      <!-- The list of servers (plan phase 6a). -->
+      <section id="listView" hidden>
+        <section class="sv__setup" id="setupPanel" aria-label="Setting Server Administration up" hidden></section>
+        <section class="sv__hosting" id="hosting" aria-label="The application's hosting"></section>
+        <div class="sv__bar">
+          <p class="sv__count" id="count" role="status"></p>
+          <span class="sv__spacer"></span>
+          <button type="button" class="cbm-button" id="addBtn">Add Server</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="viewBtn">View Server</button>
+          <div class="sv__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary" id="listMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+            <ul class="sv__menu" id="listMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+        <div class="sv__gridwrap">
+          <table class="sv__list-grid" id="grid">
+            <thead><tr>
+              <th data-col="name">Server</th>
+              <th data-col="status">Status</th>
+              <th data-col="reason">First reason</th>
+              <th data-col="report">Last report</th>
+              <th data-col="disk">Disk</th>
+              <th data-col="cert">Certificate days left</th>
+              <th data-col="copy">Database copy</th>
+              <th data-col="agent">Agent version</th>
+              <th data-col="droplet">Droplet</th>
+            </tr></thead>
+            <tbody id="gridBody"></tbody>
+          </table>
+        </div>
+        <p class="sv__empty" id="empty" hidden>No server is listed yet. Click Add Server.</p>
+        <p class="sv__hint">Click a row to choose it; click a server's name, or double-click its row, to open it.</p>
+      </section>
+
+      <!-- One server (plan phase 6b). -->
+      <section id="serverView" hidden>
+        <div class="sv__bar">
+          <button type="button" class="cbm-button cbm-button--secondary" id="backBtn">Back to the list</button>
+          <h2 class="sv__title" id="srvTitle"></h2>
+          <span class="sv__spacer"></span>
+          <div class="sv__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary" id="srvMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+            <ul class="sv__menu" id="srvMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+        <nav class="sv__tabs" role="tablist">
+          <button type="button" class="sv__tab is-active" data-tab="details" role="tab">Details</button>
+          <button type="button" class="sv__tab" data-tab="performance" role="tab">Performance</button>
+          <button type="button" class="sv__tab" data-tab="actions" role="tab">Actions</button>
+          <button type="button" class="sv__tab" data-tab="logs" role="tab">Logs and security</button>
+        </nav>
+        <div id="tab-details"></div>
+        <div id="tab-performance" hidden>
+          <div class="sv__range" role="group" aria-label="The period every chart shows">
+            <span>Show:</span>
+            <button type="button" class="sv__rangebtn is-on" data-span="24h">Last 24 hours</button>
+            <button type="button" class="sv__rangebtn" data-span="30d">Last 30 days</button>
+            <span class="sv__hint" id="perfNote"></span>
+          </div>
+          <div id="perfCharts"></div>
+        </div>
+        <div id="tab-actions" hidden></div>
+        <div id="tab-logs" hidden></div>
+      </section>
     </section>
 
     <footer class="cbm-footer">

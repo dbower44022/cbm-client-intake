@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.382.0] — 2026-12-04
+
+**feat(servers): Server Administration's new layout and agent 1.3.0**
+(`prds/server-admin-plan.md` phase 6; Doug 12-03-26, stop 6.1 approved
+12-04-26; no switch, it replaces the cards).
+- **The list**: every server in the shared grid (resizable columns,
+  alternating rows, multi-column sorting) — status, first reason, last
+  report, fullest disk, certificate days left, database copy, agent version
+  (amber when old), droplet. A click chooses a row; the name or a
+  double-click opens it. **Add Server**, **View Server** and **Other Actions
+  ▾** (Make a new code, Link to a droplet, Remove this server) on the right.
+- **A page per server** (`/servers/?server=<id>`): **Details** (status and
+  every reason, the server, the CRM, containers, DigitalOcean, in panels),
+  **Performance**, **Actions** (one **Run an action ▾** button and the
+  history in the shared grid) and **Logs and security**.
+- **Every action opens a pop-up window**, the refusal in red inside it;
+  drop-down lists carry no descriptions.
+- **Performance**: four wide charts — processor, memory, each disk, network
+  in and out — with one Last 24 hours / Last 30 days choice for all
+  (`CBMCharts.renderLines`, new and additive).
+- **Agent 1.3.0** reads network traffic (megabits per second) from the
+  default route's card only; the hourly roll-up keeps each disk and the
+  network. Each server needs the agent reinstalled to collect it; until
+  then its chart says so. No migration.
+- Documents: the staff guide (2.0), the course (0.2, still a draft), step
+  12.6 of the deployment guide, the troubleshooting guide's step 3a.
+
 ## [0.381.0] — 2026-12-04
 
 **feat(mysettings): My settings, phase 3 — my details** (ruling MS2,

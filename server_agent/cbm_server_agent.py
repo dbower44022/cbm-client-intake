@@ -41,7 +41,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-AGENT_VERSION = "1.2.0"
+AGENT_VERSION = "1.3.0"
 
 CONFIG_PATH = os.environ.get("CBM_AGENT_CONFIG", "/etc/cbm-agent/agent.json")
 ACTIONS_CONF = os.environ.get("CBM_AGENT_ACTIONS", "/etc/cbm-agent/actions.conf")
@@ -158,6 +158,54 @@ def disks() -> list[dict]:
             out.append({"mount": mount, "total_gb": round(u.total / 1e9, 1),
                         "used_gb": round(u.used / 1e9, 1),
                         "percent": round(100.0 * u.used / u.total, 1) if u.total else 0.0})
+    return out
+
+
+def default_interface() -> str | None:
+    """The network card the default route leaves by (/proc/net/route), so a
+    reading counts the server's own traffic and not Docker's internal
+    bridges, which would count every request twice."""
+    try:
+        with open("/proc/net/route", encoding="ascii") as fh:
+            next(fh, None)
+            for line in fh:
+                f = line.split()
+                if len(f) > 3 and f[1] == "00000000" and int(f[3], 16) & 2:
+                    return f[0]
+    except OSError:
+        return None
+    return None
+
+
+def net_counters(iface: str | None) -> tuple[int, int] | None:
+    """Bytes received and sent by ``iface`` since boot (/proc/net/dev)."""
+    if not iface:
+        return None
+    try:
+        with open("/proc/net/dev", encoding="ascii") as fh:
+            for line in fh:
+                name, _, rest = line.partition(":")
+                if name.strip() == iface:
+                    f = rest.split()
+                    return int(f[0]), int(f[8])
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def net_rate(prev: tuple[float, tuple[int, int]] | None, now: tuple[float, tuple[int, int]] | None,
+             iface: str | None) -> dict | None:
+    """Megabits per second in and out since the previous sample. A counter
+    that went backwards (a reboot, a reset card) gives no figures."""
+    if not now:
+        return None
+    out: dict = {"interface": iface, "in_mbps": None, "out_mbps": None}
+    if prev:
+        secs = now[0] - prev[0]
+        rx, tx = now[1][0] - prev[1][0], now[1][1] - prev[1][1]
+        if secs > 0 and rx >= 0 and tx >= 0:
+            out["in_mbps"] = round(rx * 8 / secs / 1e6, 3)
+            out["out_mbps"] = round(tx * 8 / secs / 1e6, 3)
     return out
 
 
@@ -445,6 +493,7 @@ class Collector:
 
     def __init__(self) -> None:
         self.prev_cpu: tuple[int, int] | None = None
+        self.prev_net: tuple[float, tuple[int, int]] | None = None
         self.cache: dict[str, tuple[float, object]] = {}
         self.cdir = compose_dir()
         self.data_dir = mount_source(CRM_CONTAINER, "/var/www/html/data")
@@ -463,12 +512,16 @@ class Collector:
 
     def reading(self, state: dict) -> dict:
         now_cpu = cpu_times()
+        iface = default_interface()
+        counters = net_counters(iface)
+        now_net = (time.monotonic(), counters) if counters else None
         r: dict = {
             "taken_at": iso(utcnow()),
             "host": host(),
             "cpu_percent": cpu_percent(self.prev_cpu, now_cpu),
             "memory": memory(),
             "disks": disks(),
+            "network": net_rate(self.prev_net, now_net, iface),
             "containers": containers(),
             "jobs": self._slow("jobs", jobs),
             "certificate": self._slow("certificate", lambda: certificate(self.cdir)),
@@ -483,6 +536,7 @@ class Collector:
             "agent": {"version": AGENT_VERSION, "started_at": self.started_at},
         }
         self.prev_cpu = now_cpu
+        self.prev_net = now_net
         errors = self._slow("errors", lambda: error_lines(self.data_dir))
         digest = hashlib.sha256(json.dumps(errors).encode()).hexdigest()[:16]
         r["errors"] = {"hash": digest}

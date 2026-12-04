@@ -556,6 +556,44 @@ def test_the_trends_average_readings_into_buckets(monkeypatch):
         assert c.get(f"/servers/api/servers/{s['id']}/trend?range=7d").status_code == 400
 
 
+def test_the_agent_measures_network_traffic_in_megabits():
+    # 1,250,000 bytes in and 125,000 out over 10 seconds: 1 and 0.1 Mbit/s.
+    r = agent.net_rate((100.0, (1_000_000, 500_000)), (110.0, (2_250_000, 625_000)), "eth0")
+    assert r == {"interface": "eth0", "in_mbps": 1.0, "out_mbps": 0.1}
+    # The first sample has nothing to compare with; a counter going backwards
+    # (a reboot) gives no figures rather than a negative rate.
+    assert agent.net_rate(None, (1.0, (5, 5)), "eth0")["in_mbps"] is None
+    assert agent.net_rate((1.0, (9, 9)), (2.0, (5, 5)), "eth0")["in_mbps"] is None
+    assert agent.net_rate(None, None, None) is None
+    assert agent.AGENT_VERSION == "1.3.0"
+
+
+def test_the_trend_carries_each_disk_and_the_network(monkeypatch):
+    store = MemoryServerStore()
+    s = _connected(store)
+    disks = [{"mount": "/", "percent": 40.0}, {"mount": "/mnt/data", "percent": 70.0}]
+    for minute, net in ((1, {"in_mbps": 2.0, "out_mbps": 1.0}), (2, {"in_mbps": 4.0, "out_mbps": 3.0})):
+        run(store.record_report(s["id"], _reading(disks=disks, network=net), "1.3.0",
+                                now=T0 + timedelta(minutes=minute)))
+    t = run(service.trend(store, s["id"], "24h", now=T0 + timedelta(minutes=30)))
+    assert t["networkCollected"] is True and t["labels"] == ["17:00"]
+    assert t["series"]["net_in"]["points"][0]["value"] == 3.0
+    assert sorted(t["series"]["disks"]) == ["/", "/mnt/data"]
+    assert t["series"]["disks"]["/mnt/data"]["points"][0]["value"] == 70.0
+    run(service.roll_up(store, now=T0 + timedelta(hours=2)))
+    t30 = run(service.trend(store, s["id"], "30d", now=T0 + timedelta(hours=2)))
+    assert t30["series"]["net_out"]["points"][0]["value"] == 2.0
+    assert t30["series"]["disks"]["/mnt/data"]["points"][0]["value"] == 70.0
+
+
+def test_an_older_agent_says_the_network_is_not_collected():
+    store = MemoryServerStore()
+    s = _connected(store)
+    run(store.record_report(s["id"], _reading(), "1.2.0", now=T0 + timedelta(minutes=1)))
+    t = run(service.trend(store, s["id"], "24h", now=T0 + timedelta(minutes=30)))
+    assert t["networkCollected"] is False and t["series"]["net_in"] == {"points": []}
+
+
 def test_the_agent_reads_ports_and_addresses(monkeypatch):
     ss = ('LISTEN 0 4096 0.0.0.0:8080 0.0.0.0:* users:(("docker-proxy",pid=1,fd=8))\n'
           'LISTEN 0 4096 127.0.0.53%lo:53 0.0.0.0:* users:(("systemd-resolve",pid=2,fd=1))\n'

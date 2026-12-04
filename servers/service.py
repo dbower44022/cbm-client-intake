@@ -427,9 +427,17 @@ async def silence_check(store: Any, silence_minutes: int,
     return sent
 
 
+def _net(r: dict[str, Any], key: str) -> Optional[float]:
+    v = (r.get("network") or {}).get(key)
+    return float(v) if v is not None else None
+
+
 def _figures(readings: list[dict[str, Any]]) -> dict[str, Any]:
     def avg(xs: list[float]) -> Optional[float]:
         return round(sum(xs) / len(xs), 1) if xs else None
+
+    def avg3(xs: list[float]) -> Optional[float]:
+        return round(sum(xs) / len(xs), 3) if xs else None
 
     cpu = [float(r["cpu_percent"]) for r in readings if r.get("cpu_percent") is not None]
     mem = [float((r.get("memory") or {}).get("used_mb") or 0) for r in readings if r.get("memory")]
@@ -437,36 +445,69 @@ def _figures(readings: list[dict[str, Any]]) -> dict[str, Any]:
     disk = [max([float(d.get("percent") or 0) for d in r.get("disks") or []] or [0]) for r in readings]
     memp = [100.0 * float(r["memory"]["used_mb"]) / float(r["memory"]["total_mb"])
             for r in readings if (r.get("memory") or {}).get("total_mb")]
+    per_disk: dict[str, float] = {}
+    for r in readings:
+        for d in r.get("disks") or []:
+            m = str(d.get("mount") or "")
+            if m:
+                per_disk[m] = max(per_disk.get(m, 0.0), float(d.get("percent") or 0))
+    n_in = [v for v in (_net(r, "in_mbps") for r in readings) if v is not None]
+    n_out = [v for v in (_net(r, "out_mbps") for r in readings) if v is not None]
     return {"count": len(readings), "cpu_avg": avg(cpu), "cpu_max": max(cpu) if cpu else None,
             "mem_used_avg_mb": avg(mem), "mem_used_max_mb": max(mem) if mem else None,
             "load1_avg": avg(load), "disk_max_percent": max(disk) if disk else None,
-            "mem_used_percent": avg(memp)}
+            "mem_used_percent": avg(memp), "disks": per_disk,
+            "net_in_avg": avg3(n_in), "net_in_max": max(n_in) if n_in else None,
+            "net_out_avg": avg3(n_out), "net_out_max": max(n_out) if n_out else None}
 
 
 def _bucketed(rows: list[tuple[datetime, dict[str, Any]]], width: timedelta,
-              label_fmt: str) -> dict[str, dict[str, Any]]:
-    """Average figures into buckets of ``width``; one chart series per figure."""
+              label_fmt: str, labels: Optional[list[str]] = None) -> dict[str, dict[str, Any]]:
+    """Average figures into buckets of ``width``; one chart series per figure
+    key met in any row (``disk:/`` and the like included)."""
     buckets: dict[datetime, list[dict[str, Any]]] = {}
     epoch = datetime(2000, 1, 1, tzinfo=timezone.utc)
     for when, fig in rows:
         start = epoch + ((when - epoch) // width) * width
         buckets.setdefault(start, []).append(fig)
-    series: dict[str, list[dict[str, Any]]] = {"cpu": [], "memory": [], "disk": []}
-    for start in sorted(buckets):
+    names: list[str] = ["cpu", "memory", "disk"]
+    for _, fig in rows:
+        names += [k for k in fig if k not in names]
+    series: dict[str, list[dict[str, Any]]] = {n: [] for n in names}
+    for index, start in enumerate(sorted(buckets)):
         figs = buckets[start]
         label = start.strftime(label_fmt)
+        if labels is not None:
+            labels.append(label)
         for name in series:
             vals = [f[name] for f in figs if f.get(name) is not None]
             if vals:
-                series[name].append({"label": label, "value": round(sum(vals) / len(vals), 1)})
+                digits = 3 if name.startswith("net_") else 1
+                # ``i`` places the point on ``labels``: a label alone repeats at
+                # the ends of a 24-hour range (05:00 yesterday and today).
+                series[name].append({"label": label, "value": round(sum(vals) / len(vals), digits),
+                                     "i": index})
     return {name: {"points": pts} for name, pts in series.items()}
+
+
+def _shape_trend(span: str, flat: dict[str, dict[str, Any]], labels: list[str]) -> dict[str, Any]:
+    """The trend as the Performance tab draws it: processor, memory, one line
+    per disk (``disks``), network in and out; ``networkCollected`` says
+    whether any reading in the range carried network figures (agent 1.3.0)."""
+    series = {k: v for k, v in flat.items() if not k.startswith("disk:")}
+    series["disks"] = {k[5:]: v for k, v in flat.items() if k.startswith("disk:")}
+    series.setdefault("net_in", {"points": []})
+    series.setdefault("net_out", {"points": []})
+    return {"span": span, "unit": "%", "series": series, "labels": labels,
+            "networkCollected": bool(series["net_in"]["points"] or series["net_out"]["points"])}
 
 
 async def trend(store: Any, server_id: str, span: str,
                 now: Optional[datetime] = None) -> dict[str, Any]:
-    """Processor %, memory % and fullest disk % for the last 24 hours (from
-    minute readings, in 15-minute averages) or 30 days (from the hourly
-    roll-up, in 6-hour averages). Times are UTC."""
+    """Processor %, memory %, each disk's % full and network in and out
+    (megabits per second) for the last 24 hours (from minute readings, in
+    15-minute averages) or 30 days (from the hourly roll-up, in 6-hour
+    averages). Times are UTC."""
     when = now or _now()
     rows: list[tuple[datetime, dict[str, Any]]] = []
     if span == "24h":
@@ -476,22 +517,32 @@ async def trend(store: Any, server_id: str, span: str,
                 continue
             mem = r.get("memory") or {}
             disks = [float(d.get("percent") or 0) for d in r.get("disks") or []]
-            rows.append((taken, {
+            fig: dict[str, Any] = {
                 "cpu": r.get("cpu_percent"),
                 "memory": round(100.0 * mem["used_mb"] / mem["total_mb"], 1)
                 if mem.get("total_mb") else None,
-                "disk": max(disks) if disks else None}))
-        return {"span": span, "unit": "%", "series": _bucketed(rows, timedelta(minutes=15), "%H:%M")}
-    total = None
+                "disk": max(disks) if disks else None,
+                "net_in": _net(r, "in_mbps"), "net_out": _net(r, "out_mbps")}
+            for d in r.get("disks") or []:
+                if d.get("mount"):
+                    fig["disk:" + str(d["mount"])] = float(d.get("percent") or 0)
+            rows.append((taken, fig))
+        labels: list[str] = []
+        flat = _bucketed(rows, timedelta(minutes=15), "%H:%M", labels)
+        return _shape_trend(span, flat, labels)
     for row in await store.hours(server_id, when - timedelta(days=30)):
         f, hour = row["figures"], _parse(row["hour"])
         if not hour:
             continue
-        total = total or f.get("mem_total_mb")
-        rows.append((hour, {"cpu": f.get("cpu_avg"),
-                            "memory": f.get("mem_used_percent"),
-                            "disk": f.get("disk_max_percent")}))
-    return {"span": span, "unit": "%", "series": _bucketed(rows, timedelta(hours=6), "%m-%d %H:00")}
+        fig = {"cpu": f.get("cpu_avg"), "memory": f.get("mem_used_percent"),
+               "disk": f.get("disk_max_percent"),
+               "net_in": f.get("net_in_avg"), "net_out": f.get("net_out_avg")}
+        for m, v in (f.get("disks") or {}).items():
+            fig["disk:" + m] = v
+        rows.append((hour, fig))
+    labels = []
+    flat = _bucketed(rows, timedelta(hours=6), "%m-%d %H:00", labels)
+    return _shape_trend(span, flat, labels)
 
 
 async def roll_up(store: Any, now: Optional[datetime] = None) -> int:

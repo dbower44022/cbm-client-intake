@@ -234,6 +234,93 @@
     }
   }
 
+  // --- several lines on one time axis (Server Administration's Performance tab)
+  /* renderLines(host, { labels: ["17:00", …], series: [{ name, points: [{label, value}] }],
+   *   max: 100 (optional; else the data's own), unit: "%" }) — one coloured
+   * line per series, placed by its points' labels on the shared label axis,
+   * a gap where a series has no point; y gridlines at quarters; a legend
+   * naming each line with its latest value. */
+  function renderLines(host, data) {
+    clear(host);
+    var labels = (data && data.labels) || [];
+    var series = ((data && data.series) || []).filter(function (s) { return (s.points || []).length; });
+    if (!labels.length || !series.length) {
+      host.appendChild(el("p", "anc-empty", "No data in this range."));
+      return;
+    }
+    var unit = data.unit || "";
+    var W = 1200, H = 300, padL = 60, padR = 16, padT = 14, padB = 34;
+    var innerW = W - padL - padR, innerH = H - padT - padB;
+    var max = data.max;
+    if (!max) {
+      max = 0;
+      series.forEach(function (s) { s.points.forEach(function (p) { if (p.value > max) max = p.value; }); });
+      max = max <= 0 ? 1 : max * 1.1;
+    }
+    var pos = {};
+    labels.forEach(function (l, i) { pos[l] = i; });
+    var stepX = labels.length > 1 ? innerW / (labels.length - 1) : 0;
+    function x(i) { return padL + stepX * i; }
+    function y(v) { return padT + innerH - (Math.min(v, max) / max) * innerH; }
+    // The axis carries the number (and %); the unit of anything else is in
+    // the legend and the chart's title, so a long unit never clips the axis.
+    function num(v) {
+      var digits = max < 1 ? 3 : max < 10 ? 2 : 1;
+      var n = Math.round(Number(v) * Math.pow(10, digits)) / Math.pow(10, digits);
+      return n.toLocaleString() + (unit === "%" ? "%" : "");
+    }
+    function fmt(v) { return num(v) + (unit && unit !== "%" ? " " + unit : ""); }
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "anc-svg anc-svg--lines",
+      preserveAspectRatio: "xMidYMid meet", role: "img" });
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+      var v = max * f;
+      svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: y(v), y2: y(v), class: "anc-grid" }));
+      svg.appendChild(svgEl("text", { x: padL - 8, y: y(v) + 4, class: "anc-axis anc-axis--y" })).textContent = num(v);
+    });
+    var ticks = Math.min(labels.length, 8);
+    for (var t = 0; t < ticks; t++) {
+      var i = ticks === 1 ? 0 : Math.round(t * (labels.length - 1) / (ticks - 1));
+      var anchor = i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle";
+      svg.appendChild(svgEl("text", { x: x(i), y: H - 12, class: "anc-axis anc-axis--x",
+        style: "text-anchor:" + anchor })).textContent = labels[i];
+    }
+    series.forEach(function (s, si) {
+      var colour = s.colour || PALETTE[si % PALETTE.length];
+      var run = [];
+      function flush() {
+        if (run.length > 1) svg.appendChild(svgEl("polyline", { points: run.join(" "), fill: "none",
+          stroke: colour, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+        else if (run.length === 1) { var xy = run[0].split(","); svg.appendChild(svgEl("circle", { cx: xy[0], cy: xy[1], r: 2.5, fill: colour })); }
+        run = [];
+      }
+      var last = -2;
+      s.points.forEach(function (p) {
+        var i = p.i != null ? p.i : pos[p.label];
+        if (i == null || p.value == null) return;
+        if (i !== last + 1) flush();
+        run.push(x(i) + "," + y(p.value));
+        var hit = svgEl("circle", { cx: x(i), cy: y(p.value), r: 6, fill: "transparent" });
+        var tt = svgEl("title", {}); tt.textContent = s.name + ", " + p.label + ": " + fmt(p.value);
+        hit.appendChild(tt); svg.appendChild(hit);
+        last = i;
+      });
+      flush();
+    });
+    host.appendChild(svg);
+    var legend = el("div", "anc-legend anc-legend--row");
+    series.forEach(function (s, si) {
+      var li = el("div", "anc-legend__item");
+      var dot = el("span", "anc-legend__dot");
+      dot.style.background = s.colour || PALETTE[si % PALETTE.length];
+      li.appendChild(dot);
+      li.appendChild(el("span", "anc-legend__label", s.name));
+      var lastPt = s.points[s.points.length - 1];
+      li.appendChild(el("span", "anc-legend__val", "latest " + fmt(lastPt.value)));
+      legend.appendChild(li);
+    });
+    host.appendChild(legend);
+  }
+
   // --- dispatch --------------------------------------------------------------
   function renderPanel(host, panel, ctx) {
     clear(host);
@@ -250,5 +337,5 @@
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
   }
 
-  window.CBMCharts = { renderPanel: renderPanel, PALETTE: PALETTE };
+  window.CBMCharts = { renderPanel: renderPanel, renderLines: renderLines, PALETTE: PALETTE };
 })();

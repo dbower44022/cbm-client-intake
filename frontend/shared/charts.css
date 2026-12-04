@@ -97,3 +97,8 @@
   .an__grid { grid-template-columns: 1fr; }
   .an-panel { grid-column: 1 / -1; }
 }
+
+/* renderLines: the legend in a row under a wide chart (Server Administration). */
+.anc-legend--row { flex-direction: row; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 0.3rem; }
+.anc-legend--row .anc-legend__label { flex: 0 0 auto; }
+.anc-legend--row .anc-legend__val { font-weight: 400; color: var(--cbm-slate-700, #4B5563); }

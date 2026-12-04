@@ -1,7 +1,7 @@
 # Stage 12 — Set up backups and monitoring
 
-**Version:** 0.8  
-**Last Updated:** 12-03-26 23:09  
+**Version:** 0.9  
+**Last Updated:** 12-04-26 00:58  
 **Generated from** `steps/stage-12.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -283,26 +283,26 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 1. In System Settings, open the Integrations tab, then its DigitalOcean sub-tab, and follow its set-up wizard. It asks for a read-only token and a snapshot token from the chapter's DigitalOcean account and checks each permission with DigitalOcean.
    *You should see:* The DigitalOcean sub-tab's Test Integration passes, the snapshot token check included.
 2. In System Settings, switch on Server Administration.
-3. Open Server Administration at APP-ADDRESS/servers/, type the server's name, such as SHORT-LABEL CRM, and click Add a server.
-   *You should see:* A one-line install command that lasts 30 minutes.
+3. Open Server Administration at APP-ADDRESS/servers/, click Add Server, type the server's name, such as SHORT-LABEL CRM, and click Add this server.
+   *You should see:* A window with a one-line install command that lasts 30 minutes.
 4. On the CRM server, as root, paste and run that command.
    *You should see:* The last line reads: The agent is installed and running.
-5. On Server Administration's Actions tab, run Take a snapshot once.
+5. On Server Administration, open the server, then on its Actions tab choose Run an action, Take a snapshot, type the server's name and click Run it now.
    *You should see:* Its row reaches Done, with a snapshot named sa-… .
 
 **Done when all of these are true:**
 
-- The CRM server's card on Server Administration shows a reading from the last two minutes.
+- The CRM server's row on Server Administration shows a Last report from the last two minutes.
 - Take a snapshot has run once and reached Done.
 
 **How to check:**
 
-- Server Administration, Health tab: the server's card names its droplet and shows Last report within the last two minutes.
+- Server Administration, the list: the server's row names its droplet and shows a Last report within the last two minutes.
 - Server Administration, Actions tab: one Take a snapshot row reading Done.
 
 **If it didn't work:**
 
-- The card stays Not connected: on the server, journalctl -u cbm-agent -n 30 names the cause; an expired code needs Make a new code.
+- The server stays Not connected: on the server, journalctl -u cbm-agent -n 30 names the cause; an expired code needs Make a new code.
 - Take a snapshot fails with DigitalOcean refused: the snapshot token lacks droplet update or image create. Make a new one.
 
 **What usually goes wrong:** A snapshot token made with droplet update alone: DigitalOcean refuses every snapshot (HTTP 403), and every action that needs one is refused. Found on the Association's server on 12-02-26.
@@ -313,6 +313,7 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 
 | Version | Date | Change |
 |---|---|---|
+| 0.9 | 12-04-26 00:58 | Step 12.6's words follow Server Administration's new layout (plan phase 6): Add Server opens a window, the server's row on the list, Run an action on the server's Actions tab. |
 | 0.8 | 12-03-26 23:09 | Step 12.6 ruled: it stays the last step of stage 12, numbered 12.6 (Doug, 12-03-26). Boston followed it on 12-03-26 and nothing differed, so it is marked done for real and its proposal wording is removed. |
 | 0.7 | 12-02-26 18:48 | Proposed: step 12.6, Watch the CRM server from the applications, appended so no step is renumbered, carrying the DigitalOcean set-up wizard (prds/server-admin-plan.md phase 5a). Its number and place await the Association's ruling. |
 | 0.6 | 11-13-26 10:30 | Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). The rendered guide does not change. |

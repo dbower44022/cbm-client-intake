@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-03-26 23:09 · Revision 0.22 — change log at the end.
+Last Updated: 12-04-26 00:59 · Revision 0.24 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -231,6 +231,8 @@ this month; for the application, the active deployment and its commit.
 
 ### 5.2 Screens
 
+**Replaced by phase 6** (12-03-26): a grid of servers and a page per server. What follows is the first layout, kept as the record.
+
 One page, three tabs, wide and dense (no width cap):
 
 - **Health** — one card per server and one for the application, each
@@ -397,6 +399,18 @@ chapters receive readings and actions together (SA4).
     answers 404, not 403, when a token WITH the snapshot permissions asks
     for a snapshot of a droplet it does not own (the snapshot-token check
     reads 404 as "can take snapshots").
+- **Phase 6 — the server list and the server page** (Doug, 12-03-26: "I do not like the UI design with the cards for each server"). Approved by Doug 12-03-26 23:38. Doug's decisions: networking charts built now, the agent to 1.3.0 and reinstalled on each server (A); the new layout replaces the cards outright, no switch (A), rollback a revert.
+  - **Stop 6.1 passed 12-04-26** (Doug: "approved"), after three changes he asked for: Run an action ▾ on the right; no descriptions in any drop-down list (each action's window says what it does); every action in a pop-up window, never drawn above the grid (Add Server and its install command, Make a new code, Link to a droplet, Remove, the nine server actions); the list's buttons on the right. A click on a row chooses it; its name or a double-click opens it (kept, as Workspace Directories do). Built as v0.382.0.
+  - **6a. The list page.** The Set up panel and the hosting strip stay; under them a grid of every server in the shared grid (`frontend/shared/grid.js`: resizable columns, alternating rows, multi-column sorting). Columns: Server, Status (Normal, Needs attention, Problem, Not connected), First reason, Last report, Disk, Certificate days left, Database copy, Agent version, Droplet. A row click opens the server's page; three buttons above the grid: **Add Server** (the name box and the install command, as today), **View Server** (the selected row; with none selected it says so) and **Other Actions ▾** (Make a new code, Link to a droplet, Remove this server, each refused in words for someone who is not a CRM administrator, and acting on the selected row).
+  - **6b. The server page.** Opened at `/servers/?server=<id>` so it can be bookmarked and Back returns to the list. A header with the server's name, its status and a Back to the list button; four tabs: **Details** (the card's reasons, figures, containers and DigitalOcean part, in labelled panels), **Performance**, **Actions**, **Logs and security** (today's content for this one server).
+  - **6c. The Performance tab.** Four full-width charts from the shared `charts.js`: Processor % busy, Memory % used, Disk % full (each disk its own line), Network in and out (megabits per second, two lines). One choice above them, Last 24 hours or Last 30 days, sets every chart. A chart the agent does not feed says *Not collected by this agent (version N); reinstall it to collect this*.
+  - **6d. The Actions tab.** The history as today, in the shared grid; the nine actions in one **Run an action ▾** button. The confirmation (typing the server's name), the snapshot first (SA10) and the refusal in words for a non-administrator (SA5) are unchanged.
+  - **6e. Agent 1.3.0.** Network traffic per minute from `/proc/net/dev`, counting only the interface of the default route (`/proc/net/route`), so Docker's internal traffic is not counted twice; a counter that goes backwards (a reboot) gives no reading for that minute. The hourly roll-up gains the average and maximum in and out; the roll-up is JSON, so no migration. Standard library only, as before.
+  - **6f. Documents.** `server-administration.md` (the staff guide), `servers/CLAUDE.md`, § 5.2 here, `CHANGELOG.md`, and the course rewritten for the new page (`training/server-administration-course/`, a significant revision: its steps change).
+  - **Stop 6.1 — the look.** Doug reviews the list and the server page in a local preview fed with a copy of the Association's real page data (read once from its application, read only), before anything is committed. His changes are made, then the build is committed.
+  - **Stop 6.2 — live on the Association.** Doug pushes (the Association and Cleveland's production deploy). Doug checks the page there, then reinstalls the agent on the Association's server (a runbook); its network chart starts filling.
+  - **Stop 6.3 — the other servers.** The agent reinstalled on Cleveland's production server (`cbm-espocrm-prod`). Boston's server only after a release carries agent 1.3.0 to Boston's application, since the install command is served by the chapter's own application; until then Boston's page says *Not collected by this agent*.
+  - **Stop 6.4 — the course.** Doug takes the rewritten course on the Association as Doug Bower; then stop 5 closes with it.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
 
@@ -475,6 +489,8 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.24 | 12-04-26 00:59 | Claude (Claude Code) | Stop 6.1 passed; Doug's three changes; built as v0.382.0. |
+| 0.23 | 12-03-26 23:35 | Claude (Claude Code) | Phase 6 drafted: the server list and the server page, networking charts and agent 1.3.0 (Doug's decisions A and A); awaiting approval. |
 | 0.22 | 12-03-26 23:09 | Claude (Claude Code) | Step 12.6 ruled: stays at the end of stage 12. |
 | 0.21 | 12-03-26 22:57 | Claude (Claude Code) | Boston enrolled; phase 4's roll-out to Cleveland and Boston done. |
 | 0.20 | 12-03-26 22:54 | Claude (Claude Code) | Session closed; what is owed points to #96. |

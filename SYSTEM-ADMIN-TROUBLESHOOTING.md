@@ -1,6 +1,6 @@
 # System Admin Troubleshooting & Verification Guide
 
-Last Updated: 12-02-26 18:26 · Revision 1.1 — change log at the end.
+Last Updated: 12-04-26 00:58 · Revision 1.2 — change log at the end.
 
 **For:** a CBM System Administrator with **EspoCRM Admin rights** and a
 **DigitalOcean console login**, who needs to confirm the CRM and the custom apps
@@ -315,10 +315,10 @@ Sign in to **https://crm.clevelandbusinessmentors.org** as an Admin and check:
 
 ### Step 3a — the CRM server, if Server Administration is on
 
-Open **`/servers/`** (System Management Team). The CRM server's card says
-**Normal**, **Needs attention** or **Problem**, with every reason in words:
-disk, containers, the CRM's scheduled jobs, the certificate, the database
-copies, updates. Each reason and what to do about it:
+Open **`/servers/`** (System Management Team). The CRM server's row says
+**Normal**, **Needs attention** or **Problem** with its first reason; open the
+server for every reason in words on its Details tab: disk, containers, the
+CRM's scheduled jobs, the certificate, the database copies, updates. Each reason and what to do about it:
 `server-administration.md` § 3.
 
 ### Step 4 — did anything alert?
@@ -945,5 +945,6 @@ receipt — it will tell you the status.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-04-26 00:58 | Claude (Claude Code) | Step 3a: Server Administration's new layout (a row per server, the Details tab). |
 | 1.1 | 12-02-26 18:26 | Claude (Claude Code) | Server Administration: health-check step 3a, toolkit § 5.12, two alert rows, the related-documents row. Revision header and this log added. |
 | 1.0 | — | — | The guide as it stood before revision control. |

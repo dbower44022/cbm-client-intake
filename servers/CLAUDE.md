@@ -42,10 +42,23 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
   Any new step that calls DigitalOcean or the agent claims its state first.
 - **DigitalOcean is an integration** (phase 5a): `integrations/registry.py`
   entry `digitalocean`, its test `integrations/checks/digitalocean.py`, its
-  set-up wizard in the deployment guide's step 12.6 (`wizard:` key, proposed
-  and awaiting Doug's ruling). The snapshot-token check asks for a snapshot
+  set-up wizard in the deployment guide's step 12.6 (`wizard:` key; ruled
+  12-03-26: it stays the last step of stage 12). The snapshot-token check asks for a snapshot
   of droplet 1, which no chapter owns: refused for permission means the
   token cannot take snapshots; 404 means it can and nothing was made.
+- **The page is a list and a page per server** (plan phase 6, Doug 12-03-26
+  and 12-04-26): the servers in the shared grid (a click chooses a row, the
+  name or a double-click opens it, `?server=<id>`), and a server's page with
+  Details, Performance, Actions, Logs and security. **Every action opens a
+  pop-up window** (`modal()` in `app.js`), never a form drawn on the page;
+  buttons sit on the right; drop-down lists carry no descriptions (the
+  window says what an action does). The Performance charts are
+  `CBMCharts.renderLines`; the trend's points carry `i`, their place on
+  `labels`, because a 24-hour range repeats its end label.
+- **Agent 1.3.0 reads network traffic** from the default route's card only
+  (`/proc/net/route`, then `/proc/net/dev`): Docker's bridges would count
+  every request twice. The hourly roll-up keeps each disk and the network
+  in its JSON, so no migration.
 - **The Set up panel's steps are `service.setup_steps`**, worked out on the
   server; the page only draws them.
 - **Never show an old DigitalOcean read as current** (Doug, 12-02-26). A page

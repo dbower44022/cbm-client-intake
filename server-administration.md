@@ -1,6 +1,6 @@
 # Server Administration — staff guide
 
-Last Updated: 12-02-26 18:52 · Revision 1.1 — change log at the end.
+Last Updated: 12-04-26 00:58 · Revision 2.0 — change log at the end.
 
 **For:** the System Management Team, who watch the chapter's CRM server, and
 the CRM administrators, who also look after it. Design record and rulings:
@@ -55,26 +55,19 @@ Alerts go to the same place as every other alert from this application:
 
 ## 2. Adding, updating and removing a server
 
+**The page in two parts.** The first screen lists every server in a grid: its status, the first reason, the last report, the fullest disk, the certificate's days left, the newest database copy, the agent's version and its droplet. Click a row to choose it; click a server's name, or double-click its row, to open the server's own page. The buttons are on the right above the grid: **Add Server**, **View Server** (opens the chosen row) and **Other Actions ▾** (Make a new code, Link to a droplet, Remove this server, for the chosen row). A server's own page has **Back to the list**, the same **Other Actions ▾**, and four tabs: Details, Performance, Actions, Logs and security. Every action opens a pop-up window; a refusal is shown in red in that window.
+
 **Adding a server** (CRM administrator):
 
-1. On the page, type the server's name, such as *Cleveland production CRM*,
-   and press **Add a server**.
-2. Copy the one-line command the green box shows. It holds a one-time code
-   that lasts **30 minutes**.
-3. Run it as root on the server — over SSH, or in DigitalOcean's web console
-   for the droplet. It installs the agent as the system service `cbm-agent`
-   and prints *The agent is installed and running.*
+1. On the list, click **Add Server**, type the server's name, such as *Cleveland production CRM*, and click **Add this server**.
+2. The same window shows a one-line command. Click **Copy the command**. It holds a one-time code that lasts **30 minutes**.
+3. Run it as root on the server — over SSH, or in DigitalOcean's web console for the droplet. It installs the agent as the system service `cbm-agent` and prints *The agent is installed and running.*
 
-The card turns from *Not connected* to its first reading within two minutes.
-With the DigitalOcean token set, the server links itself to its droplet within
-five minutes, by the public address the agent reports. If it cannot (two
-droplets share an address, or the token is missing), an administrator links
-it with **Link to a droplet** on its card.
+The server's Status turns from *Not connected* to its first reading within two minutes. With the DigitalOcean token set, the server links itself to its droplet within five minutes, by the public address the agent reports. If it cannot (two droplets share an address, or the token is missing), an administrator links it with **Other Actions ▾ → Link to a droplet**.
 
-If the 30 minutes pass first, press **Make a new code** on the card.
+If the 30 minutes pass first, choose **Other Actions ▾ → Make a new code**.
 
-**Updating the agent.** When the card says *The agent is version … ; … is
-available*, run the same command without a code, as root on the server:
+**Updating the agent.** When the server's reasons say *The agent is version … ; … is available* (its version is also amber in the grid), run the same command without a code, as root on the server. Agent 1.3.0 is the first to read network traffic; until a server runs it, its Network chart says so.
 
 ```
 curl -fsSL https://<this application's address>/servers/api/agent/install.sh | bash
@@ -83,8 +76,7 @@ curl -fsSL https://<this application's address>/servers/api/agent/install.sh | b
 The enrollment is kept. The install script refuses a program that does not
 match its checksum.
 
-**Removing a server.** Press **Remove this server** on its card, then press it
-again to confirm. Its agent is refused from then on and stops itself. To take
+**Removing a server.** Choose **Other Actions ▾ → Remove this server**, then click **Remove** in the window. Its agent is refused from then on and stops itself. To take
 the agent off the server too, as root:
 
 ```
@@ -95,17 +87,13 @@ rm -rf /opt/cbm-agent /etc/cbm-agent /var/lib/cbm-agent /etc/systemd/system/cbm-
 The database copies in `/var/backups/cbm-crm` are left for you to keep or
 delete.
 
-## 3. The Health tab
+## 3. The list and the Details tab
 
-Above the tabs: this application's own deployment (its state and commit) and
-the DigitalOcean account's spend this month.
+Above the grid: this application's own deployment (its state and commit) and the DigitalOcean account's spend this month.
 
-Each server has a card marked **Normal**, **Needs attention** or **Problem**,
-with every reason in words, worst first. Below the reasons: the server's
-figures, trend lines (last 24 hours or 30 days: processor, memory, fullest
-disk) and what DigitalOcean says about the droplet.
+Each server is marked **Normal**, **Needs attention**, **Problem** or **Not connected**. The grid shows its first reason; the server's **Details** tab shows every reason in words, worst first, then its panels: *The server* (name, system, processor, memory, each disk, network), *The CRM* (scheduled jobs, certificate, database copy, updates), *Containers*, and *DigitalOcean* (the droplet, its backups and snapshots).
 
-| Reason on the card | What it means | What to do |
+| Reason | What it means | What to do |
 |---|---|---|
 | *Silent: no report since …* | The agent has not reported for the silence alarm's minutes. The server, its agent or its connection may be down. | Open the CRM. If the CRM is down too, the server is: see DigitalOcean's droplet page. If the CRM is up, the agent stopped: on the server, `systemctl restart cbm-agent`. |
 | *Rebooting: reports are expected again by …* | A Reboot action is under way. The silence alarm waits 10 minutes. | Nothing. |
@@ -123,11 +111,13 @@ disk) and what DigitalOcean says about the droplet.
 | *The CRM's upload folder belongs to user …* | Uploads will fail (this follows a restore). | Actions → **Fix upload folder ownership**. |
 | *The agent is version …; … is available* | A newer agent exists. | Run the install command again without a code (§2). |
 
+## 3a. The Performance tab
+
+Four wide charts for the server open: **Processor % busy**, **Memory % used**, **Disk % full** (one line per disk) and **Network, megabits per second** (in and out). One choice above them, **Last 24 hours** or **Last 30 days**, sets every chart; the 24-hour charts show 15-minute averages, the 30-day ones 6-hour averages, in UTC. Hold the mouse over a point to read its value. A disk line climbing steadily is the warning to clean up before the alert fires. The network is read from the server's main network card only (Docker's internal traffic is not counted); an agent older than 1.3.0 does not read it, and the chart says so.
+
 ## 4. The Logs and security tab
 
-For each server: failed SSH sign-ins in the last hour, the ports open to the
-internet, the DigitalOcean firewall's rules, the CRM's administrator accounts
-and the newest error lines from the CRM, PHP and the web server.
+For the server open: failed SSH sign-ins in the last hour, the ports open to the internet, the DigitalOcean firewall's rules, the CRM's administrator accounts and the newest error lines from the CRM, PHP and the web server.
 
 **A port served by `docker-proxy` is reachable from the internet even if the
 server's own firewall does not allow it**: Docker sets its own rules. A port
@@ -135,10 +125,7 @@ on that list that should not be public is a finding to escalate.
 
 ## 5. The Actions tab
 
-Every action is named; none is a command anyone types. Only a CRM
-administrator runs one, after typing the server's name to confirm. One action
-runs at a time per server. Every action, its snapshot and its output are in
-the history below the menu, and in the CRM's action log.
+Every action is named; none is a command anyone types. Choose one from **Run an action ▾** on the right: a window opens with what the action does, anything it needs (a container, a release, which updates), and a box for the server's name. Only a CRM administrator runs one, after typing the server's name to confirm; anyone else is told so when they choose it. One action runs at a time per server. Every action, its snapshot and its output are in the history below, in the shared grid, and in the CRM's action log.
 
 | Action | Snapshot first | What it does |
 |---|---|---|
@@ -171,7 +158,7 @@ and the action.
 
 **Switching an action off on the server itself (ruling SA8).** The file
 `/etc/cbm-agent/actions.conf` on the server lists the actions it allows, one
-per line. Put `#` before a line to switch that action off: its button then
+per line. Put `#` before a line to switch that action off: its line in the menu then
 reads *(off on this server)*, and the application cannot override it. Take
 the `#` off to switch it back on. Take a snapshot cannot be switched off
 here: it changes nothing on the server.
@@ -193,11 +180,11 @@ one email when it starts and one when it is resolved — never one a minute.
 
 ## 7. When something goes wrong
 
-- **The card stays *Not connected* after the install.** Run, as root on the
+- **The server stays *Not connected* after the install.** Run, as root on the
   server, `journalctl -u cbm-agent -n 30`: an expired code says so (make a
   new one); an address the server cannot reach shows as a connection error.
 - **Nothing from DigitalOcean shows.** The read-only token is missing, expired
-  or lacks a permission; the card names the refused part. DigitalOcean is read
+  or lacks a permission; the Details tab names the refused part. DigitalOcean is read
   every 5 minutes.
 - **An action is refused with *switched off on … itself*.** Its line in
   `actions.conf` starts with `#` (§5).
@@ -207,5 +194,6 @@ one email when it starts and one when it is resolved — never one a minute.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.0 | 12-04-26 00:58 | Claude (Claude Code) | The new layout (plan phase 6, Doug 12-03-26): the list of servers in the shared grid and a page per server with Details, Performance, Actions and Logs and security; every action in a pop-up window; the Performance tab and agent 1.3.0's network chart. |
 | 1.1 | 12-02-26 18:52 | Claude (Claude Code) | § 1: the Set up panel, the DigitalOcean set-up wizard and the training course (plan phase 5). |
 | 1.0 | 12-02-26 18:26 | Claude (Claude Code) | First version, after stops 1 to 3 on the Business Mentors Association's server. |

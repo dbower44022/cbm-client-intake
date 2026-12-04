@@ -1,7 +1,7 @@
 stage: 12
 name: Set up backups and monitoring
-version: "0.8"
-updated: "12-03-26 23:09"
+version: "0.9"
+updated: "12-04-26 00:58"
 why: >-
   This stage makes sure the chapter's records can be got back after a mistake or a
   failure, and that a person finds out when the system stops working. It comes
@@ -271,22 +271,22 @@ steps:
       - do: "In System Settings, open the Integrations tab, then its DigitalOcean sub-tab, and follow its set-up wizard. It asks for a read-only token and a snapshot token from the chapter's DigitalOcean account and checks each permission with DigitalOcean."
         see: "The DigitalOcean sub-tab's Test Integration passes, the snapshot token check included."
       - do: "In System Settings, switch on Server Administration."
-      - do: "Open Server Administration at APP-ADDRESS/servers/, type the server's name, such as SHORT-LABEL CRM, and click Add a server."
-        see: A one-line install command that lasts 30 minutes.
+      - do: "Open Server Administration at APP-ADDRESS/servers/, click Add Server, type the server's name, such as SHORT-LABEL CRM, and click Add this server."
+        see: A window with a one-line install command that lasts 30 minutes.
       - do: "On the CRM server, as root, paste and run that command."
         see: "The last line reads: The agent is installed and running."
-      - do: "On Server Administration's Actions tab, run Take a snapshot once."
+      - do: "On Server Administration, open the server, then on its Actions tab choose Run an action, Take a snapshot, type the server's name and click Run it now."
         see: "Its row reaches Done, with a snapshot named sa-… ."
     done_when:
-      - The CRM server's card on Server Administration shows a reading from the last two minutes.
+      - The CRM server's row on Server Administration shows a Last report from the last two minutes.
       - Take a snapshot has run once and reached Done.
     check:
       how:
-        - "Server Administration, Health tab: the server's card names its droplet and shows Last report within the last two minutes."
+        - "Server Administration, the list: the server's row names its droplet and shows a Last report within the last two minutes."
         - "Server Administration, Actions tab: one Take a snapshot row reading Done."
       probe: The DigitalOcean integration test, and the server's last report time.
     if_not:
-      - "The card stays Not connected: on the server, journalctl -u cbm-agent -n 30 names the cause; an expired code needs Make a new code."
+      - "The server stays Not connected: on the server, journalctl -u cbm-agent -n 30 names the cause; an expired code needs Make a new code."
       - "Take a snapshot fails with DigitalOcean refused: the snapshot token lacks droplet update or image create. Make a new one."
     goes_wrong: >-
       A snapshot token made with droplet update alone: DigitalOcean refuses every
@@ -375,13 +375,19 @@ steps:
             then: end
       - id: do-add-server
         title: Add the server and install the agent
-        what: The CRM server's card on Server Administration.
+        what: The CRM server's row on Server Administration.
         why: The agent on the server is what reads it and runs the actions.
         how: "Open Server Administration at the address below, type the server's name and click Add a server. Copy the one-line command it shows and run it as root on the CRM server, over SSH or in DigitalOcean's web console for the droplet, within 30 minutes. Then, on the Actions tab, run Take a snapshot once. The staff guide is server-administration.md."
         copy: ["{APP_BASE_URL}/servers/"]
-        see: "The server's card with a reading, and a Take a snapshot row reading Done."
+        see: "The server's row with a Last report, and a Take a snapshot row reading Done on its Actions tab."
 
 changes:
+  - version: "0.9"
+    date: "12-04-26 00:58"
+    change: >-
+      Step 12.6's words follow Server Administration's new layout (plan phase 6):
+      Add Server opens a window, the server's row on the list, Run an action on
+      the server's Actions tab.
   - version: "0.8"
     date: "12-03-26 23:09"
     change: >-
