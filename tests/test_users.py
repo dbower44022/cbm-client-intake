@@ -339,3 +339,207 @@ def test_a_change_is_logged_without_a_record_the_crm_would_refuse(monkeypatch):
         assert r.status_code == 200 and r.json()["changed"] == ["title"]
     assert calls[0]["parent_type"] == "" and calls[0]["details"]["userId"] == "u1"
     assert calls[0]["details"]["fields"]["title"] == {"from": None, "to": "Chair"}
+
+
+# --- phase 3: account actions and Preferences ---------------------------------------
+
+
+class Acts(Writes):
+    """Answers the CRM's user-security endpoints as read from its source on
+    crm-test 12-03-26."""
+
+    def __init__(self, two_fa=False, signed_in=False, assigned=()):
+        super().__init__()
+        self.users["u1"]["emailAddress"] = "joe@bma.test"
+        self.users["u2"]["authMethod"] = "Hmac"
+        self.calls, self.deleted = [], []
+        self.two_fa, self.signed_in, self.assigned = two_fa, signed_in, set(assigned)
+        self.prefs = {"u1": {"id": "u1", "timeZone": None, "receiveMentionEmailNotifications": True,
+                             "signature": "<p>Joe</p>", "autoFollowEntityTypeList": []}}
+
+    async def action(self, method, path, payload=None):
+        self.calls.append((method, path, payload))
+        if path.startswith("UserSecurity/") and method == "GET":
+            return {"auth2FA": self.two_fa, "auth2FAMethod": "Totp" if self.two_fa else None}
+        if path == "UserSecurity/apiKey/generate":
+            return {"id": payload["id"], "apiKey": "NEW-KEY", "secretKey": "NEW-SECRET",
+                    "authMethod": "Hmac"}
+        if path == "Settings":
+            return {"currencyList": ["USD"]}
+        return True
+
+    async def get(self, entity, rid, select=None):
+        if entity == "Preferences":
+            return dict(self.prefs[rid])
+        return await super().get(entity, rid, select)
+
+    async def update(self, entity, rid, payload):
+        if entity == "Preferences":
+            self.prefs[rid].update(payload)
+            self.updated.append((entity, rid, payload))
+            return {}
+        return await super().update(entity, rid, payload)
+
+    async def delete(self, entity, rid):
+        self.deleted.append((entity, rid))
+
+    async def list(self, entity, **kw):
+        if entity == "AuthLogRecord":
+            return {"total": 1 if self.signed_in else 0, "list": [{"id": "a"}] if self.signed_in else []}
+        if entity in ("Contact", "CEngagement"):
+            hit = entity in self.assigned
+            return {"total": 1 if hit else 0, "list": [{"id": "x"}] if hit else []}
+        return await super().list(entity, **kw)
+
+    async def metadata(self, key):
+        if key == "scopes":
+            return {"Contact": {"entity": True, "tab": True}, "CEngagement": {"entity": True, "tab": True},
+                    "Note": {"entity": True}}
+        if key in ("entityDefs.Contact.fields", "entityDefs.CEngagement.fields"):
+            return {"assignedUser": {}, "assignedUsers": {}}
+        if key == "entityDefs.Note.fields":
+            return {}
+        if key == "entityDefs.Preferences.fields":
+            return {"timeZone": {"type": "enum"}, "receiveMentionEmailNotifications": {"type": "bool"},
+                    "signature": {"type": "wysiwyg"}, "tabList": {"type": "array"},
+                    "autoFollowEntityTypeList": {"type": "multiEnum"}}
+        if key == "entityDefs.Settings.fields":
+            return {"timeZone": {"options": ["", "UTC", "America/New_York"]}}
+        if key in ("app.dateTime", "app.language", "themes"):
+            return {}
+        return await super().metadata(key)
+
+    async def layout(self, entity, name="list"):
+        if entity == "Preferences":
+            return [{"tabLabel": "$label:Locale", "rows": [[{"name": "timeZone"}, False]]},
+                    {"tabLabel": "$label:General", "rows": [[{"name": "signature"}],
+                                                          [{"name": "autoFollowEntityTypeList"}]]},
+                    {"rows": [[{"name": "tabList"}]]},
+                    {"tabLabel": "$label:Notifications",
+                     "rows": [[{"name": "receiveMentionEmailNotifications"}]]}]
+        return await super().layout(entity, name)
+
+
+async def test_password_actions_call_the_crm_and_never_carry_a_password():
+    f = Acts()
+    await service.send_password_link(f, "u1")
+    await service.generate_password(f, "u1", actor_id="u3")
+    posts = [c for c in f.calls if c[0] == "POST"]
+    assert posts == [("POST", "UserSecurity/password/recovery", {"id": "u1"}),
+                     ("POST", "UserSecurity/password/generate", {"id": "u1"})]
+
+
+async def test_password_actions_refuse_in_words_before_any_call():
+    f = Acts()
+    f.users["u1"]["emailAddress"] = ""
+    with pytest.raises(service.Refused) as e:
+        await service.send_password_link(f, "u1")
+    assert "no email address" in e.value.detail
+    with pytest.raises(service.Refused):
+        await service.generate_password(f, "u2", actor_id="u3")  # an API user
+    with pytest.raises(service.Refused):
+        await service.generate_password(f, "u3", actor_id="u3")  # one's own
+    assert not [c for c in f.calls if c[0] == "POST"]
+
+
+async def test_two_factor_resets_only_where_it_is_on():
+    f = Acts(two_fa=False)
+    with pytest.raises(service.Refused) as e:
+        await service.reset_two_factor(f, "u1", actor_id="u3")
+    assert "already off" in e.value.detail
+    f.two_fa = True
+    await service.reset_two_factor(f, "u1", actor_id="u3")
+    assert ("PUT", "UserSecurity/u1", {"auth2FA": False, "password": "-"}) in f.calls
+    with pytest.raises(service.Refused):
+        await service.reset_two_factor(f, "u3", actor_id="u3")
+
+
+async def test_an_api_key_only_for_an_api_user():
+    f = Acts()
+    with pytest.raises(service.Refused):
+        await service.generate_api_key(f, "u1")
+    out = await service.generate_api_key(f, "u2")
+    assert out["apiKey"] == "NEW-KEY" and out["secretKey"] == "NEW-SECRET"
+
+
+def test_the_new_key_reaches_the_page_once_and_never_the_log(monkeypatch):
+    calls = []
+
+    async def fake_log(**kw):
+        calls.append(kw)
+        return True
+
+    monkeypatch.setattr("core.action_log.log_action", fake_log)
+    f = Acts()
+    with TestClient(_app(monkeypatch, _ADMIN, USER_ADMIN="true")) as c:
+        monkeypatch.setattr("users.router.client_for", lambda settings, u: f)
+        r = c.post("/users/api/users/u2/api-key")
+        assert r.status_code == 200 and r.json()["apiKey"] == "NEW-KEY"
+        assert r.headers["cache-control"] == "no-store"
+    assert "NEW-KEY" not in repr(calls) and "NEW-SECRET" not in repr(calls)
+    assert calls[0]["action"] == "Generate API key"
+
+
+async def test_delete_refuses_a_used_or_assigned_account_and_fails_closed():
+    f = Acts(signed_in=True, assigned=("CEngagement",))
+    check = await service.delete_check(f, "u1", actor_id="u3")
+    assert not check["allowed"]
+    assert any("signed in" in r for r in check["reasons"])
+    assert any(r.startswith("Records are assigned to it") for r in check["reasons"])
+    with pytest.raises(service.Refused) as e:
+        await service.delete_user(f, "u1", actor_id="u3")
+    assert "Deactivate" in e.value.detail and not f.deleted
+
+
+async def test_delete_goes_ahead_for_an_unused_account():
+    f = Acts()
+    out = await service.delete_user(f, "u1", actor_id="u3")
+    assert f.deleted == [("User", "u1")] and out["before"]["userName"] == "joe@bma.test"
+    with pytest.raises(service.Refused):
+        await service.delete_user(Acts(), "u3", actor_id="u3")
+
+
+async def test_deactivate_goes_through_the_self_guard():
+    f = Acts()
+    with pytest.raises(service.Refused):
+        await service.set_active(f, "u3", False, actor_id="u3")
+    out = await service.set_active(f, "u1", False, actor_id="u3")
+    assert out["after"]["isActive"] is False
+
+
+async def test_preferences_follow_the_crms_layout_and_save_only_changes():
+    f = Acts()
+    form = await service.preferences_form(f, "u1")
+    names = [x["name"] for s in form["sections"] for x in s["fields"]]
+    assert names == ["timeZone", "signature", "autoFollowEntityTypeList",
+                     "receiveMentionEmailNotifications"]
+    tz = form["sections"][0]["fields"][0]
+    assert [o["value"] for o in tz["options"]] == ["UTC", "America/New_York"]
+    assert form["crmOnly"] == ["tabList"]
+    out = await service.save_preferences(f, "u1", {
+        "timeZone": "UTC", "receiveMentionEmailNotifications": True,
+        "signature": "<p>Joe M.</p><script>x()</script>", "tabList": ["Lead"], "dashboardLayout": []})
+    entity, rid, sent = f.updated[0]
+    assert set(sent) == {"timeZone", "signature"} and "<script" not in sent["signature"]
+    assert out["changed"]["timeZone"] == {"from": None, "to": "UTC"}
+    with pytest.raises(service.Refused):
+        await service.save_preferences(f, "u1", {"timeZone": "Mars/Base"})
+
+
+def test_phase_three_is_for_administrators_only(monkeypatch):
+    with TestClient(_app(monkeypatch, _STAFF, USER_ADMIN="true")) as c:
+        for method, path in (("post", "/users/api/users/u1/password/link"),
+                             ("post", "/users/api/users/u1/password/generate"),
+                             ("post", "/users/api/users/u1/two-factor/reset"),
+                             ("post", "/users/api/users/u2/api-key"),
+                             ("get", "/users/api/users/u1/delete-check"),
+                             ("delete", "/users/api/users/u1"),
+                             ("get", "/users/api/users/u1/preferences"),
+                             ("get", "/users/api/users/u1/actions")):
+            assert getattr(c, method)(path).status_code == 403, path
+
+
+def test_the_actions_and_the_rich_editor_load_before_the_page_script():
+    html = (ROOT / "users" / "frontend" / "index.html").read_text()
+    assert html.index("richtext.js") < html.index("actions.js") < html.index("app.js")
+    assert "jodit.min.js" in html

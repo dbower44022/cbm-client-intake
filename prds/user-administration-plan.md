@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-03-26 22:36 · Revision 0.11 — change log at the end.
+Last Updated: 12-03-26 23:18 · Revision 0.12 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -10,7 +10,7 @@ passed 12-03-26** on the Association's system (Doug: "all functions worked
 in the runbook"; switch on there, off elsewhere). Phase 2 built as
 v0.376.0; **stop 2 passed 12-03-26** (Doug: the runbook completed
 successfully), with one change: the access tab is renamed Permissions
-(v0.376.1). Phase 3 is next.**
+(v0.376.1). Phase 3 built as v0.377.0; stop 3 is next.**
 
 ## 1. Purpose
 
@@ -311,6 +311,14 @@ Association's 12-03-26); adding User there is a CRM change left for later.
 link, reset two-factor authentication, API key generation, deactivate and
 the guarded delete (U2), the user's Preferences. **Stop 3.**
 
+Built 12-03-26. Doug ruled one question (option A): a new API key is shown
+once on the page, never stored or logged. Settled and announced: the CRM
+has no "send access information" for an existing account, so its
+equivalent is *Email a new password* (the CRM's own "Generate new
+password"); two-factor reset is offered only where it is on; Delete fails
+closed when a record type cannot be checked; Preferences follow the CRM's
+own layout, and the fields this page cannot edit are named.
+
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
@@ -340,6 +348,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 built (v0.377.0); the API-key ruling (option A) and the announced choices. |
 | 0.11 | 12-03-26 22:36 | Claude (Claude Code) | Stop 2 passed; the access tab renamed Permissions (v0.376.1). |
 | 0.10 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 built (v0.376.0), with its announced choices. |
 | 0.9 | 12-03-26 11:25 | Claude (Claude Code) | Stop 1 passed. |

@@ -724,3 +724,373 @@ async def update_user(client: Any, user_id: str, raw: dict[str, Any], *,
     await client.update(ENTITY, user_id, payload)
     after = await client.get(ENTITY, user_id)
     return {"before": before, "after": after}
+
+
+# --- phase 3: account actions -------------------------------------------------------------
+#
+# Each action calls the CRM's own endpoint as the signed-in administrator
+# (ruling U1), read from the CRM's source on crm-test 12-03-26:
+#   POST UserSecurity/password/generate  {id} — a new password, emailed
+#   POST UserSecurity/password/recovery  {id} — a password-change link, emailed
+#   POST UserSecurity/apiKey/generate    {id} — a new key (and HMAC secret)
+#   GET/PUT UserSecurity/{id}            — two-factor authentication
+# The CRM has no "send access information" for an existing account; it is
+# offered only on create. Its equivalent is the generated password.
+
+
+async def actions_state(client: Any, user_id: str) -> dict[str, Any]:
+    """What the Actions box needs: the account's type, status, email and
+    two-factor state. Every button is drawn; a refusal is given in words when
+    it is pressed (buttons never disabled)."""
+    rec = await client.get(ENTITY, user_id,
+                           select="id,name,userName,type,isActive,emailAddress,authMethod,apiKey")
+    utype = rec.get("type") or ""
+    two_fa: Optional[bool] = None
+    if utype in ("regular", "admin"):
+        try:
+            sec = await client.action("GET", f"UserSecurity/{user_id}") or {}
+            two_fa = bool(sec.get("auth2FA"))
+        except EspoError as exc:
+            log.info("users: two-factor state unreadable for %s: %s", user_id, exc)
+    return {
+        "id": user_id, "name": rec.get("name") or "", "userName": rec.get("userName") or "",
+        "type": utype, "isActive": bool(rec.get("isActive")),
+        "emailAddress": rec.get("emailAddress") or "",
+        "authMethod": rec.get("authMethod") or "", "apiKeySet": bool(rec.get("apiKey")),
+        "twoFactor": two_fa,
+    }
+
+
+def _person_kind(utype: str) -> bool:
+    return utype in ("regular", "admin", "portal")
+
+
+async def generate_password(client: Any, user_id: str, *, actor_id: str) -> dict[str, Any]:
+    """The CRM makes a new password and emails it; the old one stops working.
+    No password passes through here."""
+    st = await actions_state(client, user_id)
+    if not _person_kind(st["type"]):
+        raise Refused("An API user signs in with a key, not a password. Use Generate a new API key.")
+    if not st["isActive"]:
+        raise Refused("This account is inactive. Activate it first; an inactive account cannot sign in.")
+    if not st["emailAddress"]:
+        raise Refused("This account has no email address, so the CRM has nowhere to send the "
+                      "password. Add one with Edit first.")
+    if actor_id == user_id:
+        raise Refused("Change your own password in the CRM's own Preferences, not here.")
+    await client.action("POST", "UserSecurity/password/generate", {"id": user_id})
+    return st
+
+
+async def send_password_link(client: Any, user_id: str) -> dict[str, Any]:
+    """The CRM emails a link to choose a new password; the current one keeps
+    working until it is used."""
+    st = await actions_state(client, user_id)
+    if not _person_kind(st["type"]):
+        raise Refused("An API user signs in with a key, not a password. Use Generate a new API key.")
+    if not st["isActive"]:
+        raise Refused("This account is inactive. The CRM sends no link to an inactive account; "
+                      "activate it first.")
+    if not st["emailAddress"]:
+        raise Refused("This account has no email address, so the CRM has nowhere to send the "
+                      "link. Add one with Edit first.")
+    await client.action("POST", "UserSecurity/password/recovery", {"id": user_id})
+    return st
+
+
+async def reset_two_factor(client: Any, user_id: str, *, actor_id: str) -> dict[str, Any]:
+    """Switch two-factor authentication off for the account, so its owner
+    sets it up again at the next sign-in. The CRM's endpoint demands a
+    password field but checks it only when the account is the caller's own,
+    which this page refuses; the value sent is never compared."""
+    if actor_id == user_id:
+        raise Refused("Reset your own two-factor authentication in the CRM's own Security "
+                      "dialog, which asks for your password.")
+    st = await actions_state(client, user_id)
+    if st["type"] not in ("regular", "admin"):
+        raise Refused("Two-factor authentication applies only to regular and administrator accounts.")
+    if st["twoFactor"] is None:
+        raise Refused("The CRM did not say whether two-factor authentication is on for this account.")
+    if not st["twoFactor"]:
+        raise Refused("Two-factor authentication is already off for this account; there is "
+                      "nothing to reset.")
+    await client.action("PUT", f"UserSecurity/{user_id}", {"auth2FA": False, "password": "-"})
+    return st
+
+
+async def generate_api_key(client: Any, user_id: str) -> dict[str, Any]:
+    """A new key for an API user (ruling 12-03-26, option A: shown once).
+    The answer carries the key, and the HMAC secret where the account signs
+    in by HMAC; the caller passes them to the page once and never stores or
+    logs them."""
+    st = await actions_state(client, user_id)
+    if st["type"] != "api":
+        raise Refused("Only an API user has an API key. This account signs in with a password.")
+    rec = await client.action("POST", "UserSecurity/apiKey/generate", {"id": user_id}) or {}
+    return {"state": st, "apiKey": rec.get("apiKey") or "",
+            "secretKey": rec.get("secretKey") or "",
+            "authMethod": rec.get("authMethod") or st["authMethod"]}
+
+
+async def set_active(client: Any, user_id: str, active: bool, *, actor_id: str) -> dict[str, Any]:
+    """Deactivate or activate (ruling U2: deactivate is the normal way an
+    account ends). Goes through :func:`update_user`, so the self-guard and
+    the action log apply."""
+    return await update_user(client, user_id, {"isActive": bool(active)}, actor_id=actor_id)
+
+
+async def _assigned_anywhere(client: Any, user_id: str) -> tuple[list[str], list[str]]:
+    """Record types holding at least one record assigned to the account, and
+    the types that could not be checked. Each type is one list call of one
+    row; the Association's CRM has 44 types with an assignment field."""
+    import asyncio
+
+    scopes = await client.metadata("scopes") or {}
+    names = [n for n, s in scopes.items() if isinstance(s, dict) and s.get("entity")]
+    found: list[str] = []
+    unchecked: list[str] = []
+    sem = asyncio.Semaphore(6)
+
+    async def one(name: str) -> None:
+        async with sem:
+            try:
+                fields = await client.metadata(f"entityDefs.{name}.fields") or {}
+            except EspoError:
+                unchecked.append(name)
+                return
+            checks = []
+            if "assignedUser" in fields:
+                checks.append([{"type": "equals", "attribute": "assignedUserId", "value": user_id}])
+            if "assignedUsers" in fields:
+                checks.append([{"type": "linkedWith", "attribute": "assignedUsers", "value": [user_id]}])
+            for where in checks:
+                try:
+                    data = await client.list(name, select="id", where=where, max_size=1)
+                except EspoError as exc:
+                    log.info("users: assignment check on %s failed: %s", name, exc)
+                    unchecked.append(name)
+                    return
+                if data.get("list") or (data.get("total") or 0) > 0:
+                    found.append(name)
+                    return
+
+    await asyncio.gather(*(one(n) for n in names))
+    return sorted(found), sorted(set(unchecked))
+
+
+async def delete_check(client: Any, user_id: str, *, actor_id: str) -> dict[str, Any]:
+    """Whether the account may be deleted (ruling U2): never signed in, and
+    assigned to no record. Fails closed: a type that cannot be checked
+    refuses the delete."""
+    rec = await client.get(ENTITY, user_id, select="id,name,userName,type,lastAccess")
+    reasons: list[str] = []
+    if actor_id == user_id:
+        reasons.append("This is your own account.")
+    signed_in = bool(rec.get("lastAccess"))
+    if not signed_in:
+        try:
+            log_rows = await client.list("AuthLogRecord", select="id", max_size=1, where=[
+                {"type": "equals", "attribute": "userId", "value": user_id},
+                {"type": "isFalse", "attribute": "isDenied"}])
+            signed_in = bool(log_rows.get("list")) or (log_rows.get("total") or 0) > 0
+        except EspoError as exc:
+            log.info("users: sign-in log unreadable for %s: %s", user_id, exc)
+            reasons.append("The CRM's sign-in log could not be read, so it is not known whether "
+                           "this account has signed in.")
+    if signed_in:
+        reasons.append("This account has signed in before.")
+    labels: dict[str, str] = {}
+    try:
+        g = await client.i18n("Global")
+        g = g.get("Global", g) if isinstance(g, dict) else {}
+        labels = g.get("scopeNamesPlural") or {}
+    except EspoError:
+        pass
+    found, unchecked = await _assigned_anywhere(client, user_id)
+    if found:
+        reasons.append("Records are assigned to it: " + ", ".join(labels.get(n) or n for n in found) + ".")
+    if unchecked:
+        reasons.append("These record types could not be checked: "
+                       + ", ".join(labels.get(n) or n for n in unchecked) + ".")
+    return {"id": user_id, "name": rec.get("name") or "", "userName": rec.get("userName") or "",
+            "allowed": not reasons, "reasons": reasons}
+
+
+async def delete_user(client: Any, user_id: str, *, actor_id: str) -> dict[str, Any]:
+    """Delete, only when :func:`delete_check` allows it; otherwise refused
+    with its reasons, and Deactivate offered."""
+    check = await delete_check(client, user_id, actor_id=actor_id)
+    if not check["allowed"]:
+        raise Refused("This account cannot be deleted here. " + " ".join(check["reasons"])
+                      + " Deactivate it instead.", status=409, reasons=check["reasons"])
+    before = await client.get(ENTITY, user_id)
+    await client.delete(ENTITY, user_id)
+    return {"before": before, "check": check}
+
+
+# --- phase 3: the account's Preferences ---------------------------------------------------
+
+#: Kinds of Preferences field this page cannot edit; the CRM's own screen
+#: keeps them (the tab list, the dashboard, the default reminders).
+PREF_CRM_ONLY_TYPES = ("array", "jsonArray", "jsonObject", "map", "link", "linkMultiple", "foreign")
+#: The longest value the action log keeps for one Preferences field.
+PREF_LOG_CHARS = 500
+
+
+async def _pref_option_sources(client: Any) -> dict[str, list[str]]:
+    """Options the CRM's own screen computes in the browser rather than
+    stating in the field's metadata (read on the Association's 12-03-26)."""
+    out: dict[str, list[str]] = {}
+    sfields = await client.metadata("entityDefs.Settings.fields") or {}
+    out["timeZone"] = [o for o in ((sfields.get("timeZone") or {}).get("options") or []) if o]
+    dt = await client.metadata("app.dateTime") or {}
+    out["dateFormat"] = list(dt.get("dateFormatList") or [])
+    out["timeFormat"] = list(dt.get("timeFormatList") or [])
+    lang = await client.metadata("app.language") or {}
+    out["language"] = list(lang.get("list") or [])
+    out["theme"] = sorted((await client.metadata("themes") or {}).keys())
+    try:
+        settings = await client.action("GET", "Settings") or {}
+        out["defaultCurrency"] = list(settings.get("currencyList") or [])
+    except EspoError:
+        out["defaultCurrency"] = []
+    return out
+
+
+async def preferences_form(client: Any, user_id: str) -> dict[str, Any]:
+    """The account's Preferences, arranged as the CRM's own Preferences
+    screen arranges them (``Preferences/layout/detail``), with each field's
+    choices. A field this page cannot edit is named, not hidden."""
+    pref = await client.get("Preferences", user_id)
+    fields = await client.metadata("entityDefs.Preferences.fields") or {}
+    layout = await client.layout("Preferences", "detail") or []
+    try:
+        i18n = await client.i18n("Preferences")
+        i18n = i18n.get("Preferences", i18n) if isinstance(i18n, dict) else {}
+    except EspoError:
+        i18n = {}
+    flabels = i18n.get("fields") or {}
+    olabels = i18n.get("options") or {}
+    sources = await _pref_option_sources(client)
+    scopes = await client.metadata("scopes") or {}
+    try:
+        g = await client.i18n("Global")
+        g = g.get("Global", g) if isinstance(g, dict) else {}
+        snames = g.get("scopeNamesPlural") or {}
+    except EspoError:
+        snames = {}
+    entity_types = sorted((n for n, s in scopes.items() if _scope_shown(n, s)),
+                          key=lambda n: (snames.get(n) or n).lower())
+
+    def option_label(name: str, value: Any, i: int) -> str:
+        lab = olabels.get(name)
+        if isinstance(lab, dict) and str(value) in lab:
+            return str(lab[str(value)]) or "Normal"
+        if isinstance(lab, list) and isinstance(value, int) and 0 <= value < len(lab):
+            return str(lab[value])
+        return str(value) if value not in ("", None) else "Normal"
+
+    sections: list[dict[str, Any]] = []
+    crm_only: list[str] = []
+    current: Optional[dict[str, Any]] = None
+    for panel in layout:
+        tab = str(panel.get("tabLabel") or "").replace("$label:", "")
+        if current is None or tab:
+            current = {"title": tab or "General", "fields": []}
+            sections.append(current)
+        for row in panel.get("rows") or []:
+            for cell in row or []:
+                if not isinstance(cell, dict) or not cell.get("name"):
+                    continue
+                name = cell["name"]
+                fd = fields.get(name) or {}
+                ftype = fd.get("type") or ""
+                label = flabels.get(name) or name
+                if ftype in PREF_CRM_ONLY_TYPES or not ftype:
+                    crm_only.append(label)
+                    continue
+                spec: dict[str, Any] = {"name": name, "label": label, "value": pref.get(name)}
+                if ftype == "bool":
+                    spec["kind"] = "bool"
+                    if spec["value"] is None:
+                        spec["value"] = bool(fd.get("default"))
+                elif ftype in ("multiEnum", "checklist") and name.endswith("EntityTypeList"):
+                    spec["kind"] = "multi"
+                    spec["options"] = [{"value": n, "label": snames.get(n) or n} for n in entity_types]
+                    spec["value"] = list(spec["value"] or [])
+                elif ftype in ("enum", "enumInt", "varchar") and (name in sources or fd.get("options")):
+                    opts = sources.get(name) or list(fd.get("options") or [])
+                    spec["kind"] = "int" if ftype == "enumInt" else "enum"
+                    spec["options"] = [{"value": o, "label": option_label(name, o, i)}
+                                       for i, o in enumerate(opts) if o not in ("", None)]
+                    if not spec["options"]:
+                        crm_only.append(label)
+                        continue
+                    if spec["value"] in (-1, ""):
+                        spec["value"] = None
+                elif ftype == "wysiwyg":
+                    spec["kind"] = "html"
+                    spec["value"] = spec["value"] or ""
+                elif ftype in ("varchar", "text"):
+                    spec["kind"] = "text"
+                    spec["value"] = spec["value"] or ""
+                else:
+                    crm_only.append(label)
+                    continue
+                current["fields"].append(spec)
+    return {"sections": [s for s in sections if s["fields"]], "crmOnly": crm_only}
+
+
+def _pref_coerce(spec: dict[str, Any], value: Any) -> Any:
+    kind = spec["kind"]
+    if kind == "bool":
+        return bool(value)
+    if kind == "multi":
+        allowed = {o["value"] for o in spec["options"]}
+        return [str(v) for v in (value or []) if str(v) in allowed]
+    if kind in ("enum", "int"):
+        if value in ("", None):
+            return None
+        allowed = {str(o["value"]): o["value"] for o in spec["options"]}
+        if str(value) not in allowed:
+            raise Refused(f"{value} is not a choice for {spec['label']}.")
+        return allowed[str(value)]
+    if kind == "html":
+        from comms.templates import sanitize_template_html
+
+        return sanitize_template_html(str(value or ""))
+    return str(value or "").strip()
+
+
+def _pref_same(a: Any, b: Any) -> bool:
+    if isinstance(a, list) or isinstance(b, list):
+        return sorted(a or []) == sorted(b or [])
+    return (a if a not in ("", None) else None) == (b if b not in ("", None) else None)
+
+
+def _pref_log_value(v: Any) -> Any:
+    if isinstance(v, str) and len(v) > PREF_LOG_CHARS:
+        return v[:PREF_LOG_CHARS] + "…"
+    return v
+
+
+async def save_preferences(client: Any, user_id: str, raw: dict[str, Any]) -> dict[str, Any]:
+    """Save the changed Preferences fields, and only fields the form offers
+    (the form is the whitelist, read fresh from the CRM)."""
+    form = await preferences_form(client, user_id)
+    specs = {f["name"]: f for s in form["sections"] for f in s["fields"]}
+    payload: dict[str, Any] = {}
+    moved: dict[str, dict[str, Any]] = {}
+    for name, value in (raw or {}).items():
+        spec = specs.get(name)
+        if not spec:
+            continue
+        new = _pref_coerce(spec, value)
+        if _pref_same(new, spec["value"]):
+            continue
+        payload[name] = new
+        moved[spec["label"]] = {"from": _pref_log_value(spec["value"]), "to": _pref_log_value(new)}
+    if not payload:
+        raise Refused("Nothing was changed.")
+    await client.update("Preferences", user_id, payload)
+    return {"changed": moved}

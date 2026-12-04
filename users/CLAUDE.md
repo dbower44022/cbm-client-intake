@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-03-26 11:28 · Revision 1.1
+Last Updated: 12-03-26 23:18 · Revision 1.2
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -15,9 +15,12 @@ edited and examined from the application. Plan and rulings:
 - **The CRM is the record of truth.** Nothing about a user account is stored
   here; columns come from `User/layout/list`, the Overview from
   `User/layout/detail`.
-- **Never send a secret to the browser.** No password exists to send; an API
-  user's `apiKey` and `secretKey` reach the page only as "Set" or "Not set".
-  The search never matches `apiKey` (`service.SEARCH_FIELDS`).
+- **Never send a secret to the browser, with one exception.** No password
+  exists to send; an API user's `apiKey` and `secretKey` reach the page only
+  as "Set" or "Not set". The search never matches `apiKey`
+  (`service.SEARCH_FIELDS`). **The exception** (Doug's ruling 12-03-26,
+  option A): a key just made by *Generate a new API key* is returned once,
+  `no-store`, and never stored, logged or put in an action-log row.
 - **Effective access is the CRM's own answer**, `GET User/{id}/acl`, put
   into words. Never recompute permissions from roles; roles are read only to
   name the source of each grant.
@@ -39,11 +42,25 @@ edited and examined from the application. Plan and rulings:
   cannot deactivate their own account or drop its Admin type here
   (`service._guard_self`).
 - **No password passes through.** A new account's sign-in is the CRM's own
-  `sendAccessInfo` email.
+  `sendAccessInfo` email; for an existing account the CRM has no such
+  email, so *Email a new password* (`UserSecurity/password/generate`) and
+  *Email a password-change link* (`…/password/recovery`) stand in.
+- **The account actions are the CRM's own endpoints** (phase 3), called
+  through `EspoClient.action` as the administrator. Two-factor reset sends
+  a placeholder password the CRM never compares for another user's
+  account; one's own is refused here. **Delete fails closed** (ruling U2):
+  signed in before, a record assigned in any type, or a type that cannot
+  be checked, and it refuses and offers Deactivate.
+- **Preferences are drawn from the CRM's own layout**
+  (`Preferences/layout/detail`); the form is the whitelist, re-read on save.
+  Options the CRM computes in the browser come from
+  `service._pref_option_sources`. The signature is sanitized as the mentor
+  profile's is, and takes no uploaded image.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 (v0.377.0): account actions, the API-key exception, Preferences. |
 | 1.1 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 (v0.376.0): create, edit, the action log, the whitelist. |
 | 1.0 | 12-03-26 10:55 | Claude (Claude Code) | Created with phase 1 (v0.375.0). |

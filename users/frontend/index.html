@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -66,6 +67,8 @@
         <button type="button" class="ua__tab is-active" data-tab="details" role="tab">Details</button>
         <button type="button" class="ua__tab" data-tab="access" role="tab">Permissions</button>
         <button type="button" class="ua__tab" data-tab="person" role="tab">The person</button>
+        <button type="button" class="ua__tab" data-tab="actions" role="tab">Account actions</button>
+        <button type="button" class="ua__tab" data-tab="prefs" role="tab">Preferences</button>
       </nav>
       <div id="tab-details" class="ua__sections"></div>
       <div id="tab-access" hidden>
@@ -81,6 +84,8 @@
       <div id="tab-person" hidden>
         <div id="personBox"></div>
       </div>
+      <div id="tab-actions" hidden></div>
+      <div id="tab-prefs" hidden></div>
       <p class="ua__gap">This page does not offer the CRM's <em>Log in</em> as another user (ruling U4). The <em>Permissions</em> tab shows the same access the CRM's own Access dialog shows.</p>
     </section>
 
@@ -106,7 +111,10 @@
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
   <script src="/shared/grid.js"></script>
+  <script src="/shared/vendor/jodit/jodit.min.js"></script>
+  <script src="/shared/richtext.js"></script>
   <script src="edit.js"></script>
+  <script src="actions.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

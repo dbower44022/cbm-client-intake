@@ -962,6 +962,24 @@ class EspoClient:
             )
         return resp.json()
 
+    async def action(self, method: str, path: str, payload: Any = None) -> Any:
+        """One call to a CRM endpoint that is not a record, such as
+        ``POST UserSecurity/password/recovery`` (User Administration). The
+        answer is parsed JSON, or None for an empty body. A write is never
+        retried (``_send``)."""
+        resp = await self._request(
+            method.upper(), f"{self._base}/{path.lstrip('/')}",
+            op=f"{method.lower()} {path}", json_body=payload,
+        )
+        if resp.status_code >= 400:
+            raise EspoError(f"{method.lower()} {path} failed: {http_error_detail(resp)}")
+        if not (resp.text or "").strip():
+            return None
+        try:
+            return resp.json()
+        except ValueError:
+            return None
+
 
 class DryRunEspoClient:
     """No-op client for local development; never contacts EspoCRM."""

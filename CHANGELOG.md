@@ -5,6 +5,28 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.377.0] — 2026-12-03
+
+**feat(users): User Administration, phase 3 — account actions and Preferences**
+(`prds/user-administration-plan.md`; still dark behind `USER_ADMIN`, on at
+the Business Mentors Association only). Two new tabs on a user page:
+- **Account actions**: *Email a password-change link*; *Email a new
+  password* (the CRM's "Generate new password": the old one stops working);
+  *Reset two-factor authentication* where it is on; *Generate a new API key*
+  for an API user, **shown once** with Copy buttons, sent `no-store`, never
+  stored or logged (Doug's ruling 12-03-26, option A); *Deactivate* and
+  *Activate*; and *Delete*, only for an account that has never signed in and
+  has no record assigned to it in any record type, failing closed (ruling
+  U2). Each runs the CRM's own endpoint (`UserSecurity/…`, read from its
+  source on crm-test 12-03-26) as the administrator, asks first where it
+  cannot be undone, and is recorded in the action log.
+- **Preferences**: the account's CRM Preferences in the CRM's own layout,
+  with each field's choices read from the CRM; the signature in the shared
+  rich-text editor with the Insert-logo button. The tab list, dashboard and
+  default reminders are named as changed only in the CRM.
+- `core/espo.EspoClient.action`: one call to a CRM endpoint that is not a
+  record.
+
 ## [0.376.1] — 2026-12-03
 
 **fix(users): the user page's access tab is called Permissions**

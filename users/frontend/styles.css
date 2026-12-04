@@ -63,3 +63,23 @@
 .ua__teams td { vertical-align: middle; }
 .ua__tpos { width: 100%; }
 #editError a { margin-left: .3rem; }
+/* Phase 3: account actions and Preferences. */
+.ua__acts { margin-top: 1rem; }
+.ua__act { border-top: 1px solid #E3E8EF; padding: .6rem 0; }
+.ua__act:first-of-type { border-top: 0; }
+.ua__act-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.ua__act-head .cbm-button { min-width: 16rem; }
+.ua__act-what { color: var(--cbm-slate-700, #4B5563); font-size: .9rem; }
+.ua__act-out { margin: .5rem 0 0; }
+.ua__act-out[hidden] { display: none; }
+.ua__act--danger .cbm-button { border-color: #B42318; color: #B42318; }
+.ua__confirm { padding: .6rem .8rem; border-radius: 6px; background: #FFF6E5; border: 1px solid #E8C27A; }
+.ua__confirm p { margin: 0 0 .5rem; }
+.ua__confirm .cbm-button { margin-right: .5rem; }
+.ua__secretbox { padding: .6rem .8rem; border-radius: 6px; background: #F3F7FB; border: 1px solid #C9D3DE; }
+.ua__secret { margin: .4rem 0; }
+.ua__secret-line { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.ua__secret-line code { font-size: 1rem; padding: .3rem .5rem; background: #fff; border: 1px solid #C9D3DE; border-radius: 4px; word-break: break-all; user-select: all; }
+.ua__prefs { display: grid; grid-template-columns: repeat(auto-fill, minmax(34rem, 1fr)); gap: 1rem; align-items: start; }
+.ua__ef--wide { grid-column: 1 / -1; }
+.ua__prefs .ua__tick { margin: 0 0 .5rem; }

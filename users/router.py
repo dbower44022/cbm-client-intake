@@ -7,7 +7,9 @@ with that administrator's own sign-in, so the CRM's own checks apply and its
 Action History names the real person. A non-administrator is told so in
 words.
 
-Phase 1 is read only.
+Phase 1 reads, phase 2 creates and edits, phase 3 adds the account actions
+and Preferences. A new API key is shown once and never stored or logged
+(Doug's ruling 12-03-26, option A).
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from assignments.auth import clear_session, current_user, session_expired
 from assignments.espo_user import client_for
@@ -222,3 +225,143 @@ async def update(user_id: str, request: Request) -> dict:
                    f"Changed {', '.join(sorted(moved))} on {out['after'].get('userName')}", moved)
     return {"changed": sorted(moved),
             "detail": await service.user_detail(client, user_id)}
+
+
+# --- phase 3: account actions and Preferences -----------------------------------------
+
+
+async def _do(request: Request, message: str, coro):
+    """Run one service call, mapping a refusal and a CRM failure to words."""
+    try:
+        return await coro
+    except service.Refused as exc:
+        raise _refused(exc)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, message)
+
+
+@router.get("/users/{user_id}/actions")
+async def actions(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    return await _do(request, "Could not read the account",
+                     service.actions_state(client, user_id))
+
+
+@router.post("/users/{user_id}/password/generate")
+async def password_generate(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    st = await _do(request, "The CRM did not send a new password",
+                   service.generate_password(client, user_id, actor_id=user.get("userId") or ""))
+    await _log(user, "Generate password", user_id,
+               f"Had the CRM email a new password to {st['userName']} ({st['emailAddress']})",
+               {"password": {"to": "generated and emailed"}})
+    return {"message": f"The CRM emailed a new password to {st['emailAddress']}. "
+                       "The old password no longer works."}
+
+
+@router.post("/users/{user_id}/password/link")
+async def password_link(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    st = await _do(request, "The CRM did not send the link",
+                   service.send_password_link(client, user_id))
+    await _log(user, "Send password link", user_id,
+               f"Had the CRM email a password-change link to {st['userName']} ({st['emailAddress']})",
+               {})
+    return {"message": f"The CRM emailed a password-change link to {st['emailAddress']}. "
+                       "The current password keeps working until the link is used."}
+
+
+@router.post("/users/{user_id}/two-factor/reset")
+async def two_factor_reset(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    st = await _do(request, "The CRM did not reset two-factor authentication",
+                   service.reset_two_factor(client, user_id, actor_id=user.get("userId") or ""))
+    await _log(user, "Reset two-factor", user_id,
+               f"Switched off two-factor authentication for {st['userName']}",
+               {"twoFactor": {"from": True, "to": False}})
+    return {"message": "Two-factor authentication is off for this account. Its owner can set it "
+                       "up again from their own Preferences in the CRM."}
+
+
+@router.post("/users/{user_id}/api-key")
+async def api_key(user_id: str, request: Request) -> JSONResponse:
+    """The new key reaches the page once, with ``no-store``; it is never
+    written to the log, the database or the action history."""
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    out = await _do(request, "The CRM did not make a new API key",
+                    service.generate_api_key(client, user_id))
+    st = out["state"]
+    await _log(user, "Generate API key", user_id,
+               f"Made a new API key for {st['userName']}; the old key no longer works",
+               {"apiKey": {"to": "new key generated (not recorded)"}})
+    return JSONResponse(
+        {"apiKey": out["apiKey"], "secretKey": out["secretKey"],
+         "authMethod": out["authMethod"]},
+        headers={"Cache-Control": "no-store"})
+
+
+@router.post("/users/{user_id}/active")
+async def set_active(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    body = await request.json()
+    active = bool(body.get("active"))
+    client = client_for(get_settings(), user)
+    out = await _do(request, "Could not change whether the account is active",
+                    service.set_active(client, user_id, active, actor_id=user.get("userId") or ""))
+    moved = service.changes(out["before"], out["after"])
+    if moved:
+        await _log(user, "Activate user" if active else "Deactivate user", user_id,
+                   f"{'Activated' if active else 'Deactivated'} {out['after'].get('userName')}", moved)
+    return {"changed": sorted(moved), "detail": await service.user_detail(client, user_id)}
+
+
+@router.get("/users/{user_id}/delete-check")
+async def delete_check(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    return await _do(request, "Could not check whether the account can be deleted",
+                     service.delete_check(client, user_id, actor_id=user.get("userId") or ""))
+
+
+@router.delete("/users/{user_id}")
+async def delete(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    client = client_for(get_settings(), user)
+    out = await _do(request, "Could not delete the account",
+                    service.delete_user(client, user_id, actor_id=user.get("userId") or ""))
+    before = out["before"]
+    await _log(user, "Delete user", user_id,
+               f"Deleted the account {before.get('userName')} ({before.get('name') or ''}), "
+               "never signed in and assigned to no record",
+               {k: {"from": v["to"]} for k, v in service.changes({}, before).items()})
+    return {"message": f"The account {before.get('userName')} is deleted."}
+
+
+@router.get("/users/{user_id}/preferences")
+async def preferences(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    settings = get_settings()
+    client = client_for(settings, user)
+    form = await _do(request, "Could not read the account's Preferences",
+                     service.preferences_form(client, user_id))
+    form["logoUrl"] = settings.organization_logo_url or ""
+    form["logoAlt"] = f"{settings.organization_name} logo"
+    return form
+
+
+@router.put("/users/{user_id}/preferences")
+async def preferences_save(user_id: str, request: Request) -> dict:
+    user = _require_admin(request)
+    body = await request.json()
+    client = client_for(get_settings(), user)
+    out = await _do(request, "Could not save the account's Preferences",
+                    service.save_preferences(client, user_id, body.get("fields") or {}))
+    moved = out["changed"]
+    await _log(user, "Edit preferences", user_id,
+               f"Changed the Preferences {', '.join(sorted(moved))}", moved)
+    return {"changed": sorted(moved)}
