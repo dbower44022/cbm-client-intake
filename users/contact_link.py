@@ -234,8 +234,17 @@ def copy_payload(diffs: list[dict[str, str]], contact: dict[str, Any]) -> dict[s
     return {d["field"]: (_text(contact.get(d["field"])) or None) for d in diffs}
 
 
+def copyable(user: dict[str, Any], contact: dict[str, Any]) -> list[dict[str, str]]:
+    """The differences that may be copied. A field the Contact read did not
+    return is skipped (a field rule that hides it would otherwise read as
+    blank and erase the login's value), and a blank last name is never
+    sent: a login must keep one."""
+    return [d for d in differences(user, contact)
+            if d["field"] in contact and not (d["field"] == "lastName" and not d["contact"])]
+
+
 async def _copy_one(writer: Any, user: dict[str, Any], contact: dict[str, Any]) -> Optional[dict[str, Any]]:
-    diffs = differences(user, contact)
+    diffs = copyable(user, contact)
     if not diffs:
         return None
     entry: dict[str, Any] = {
@@ -294,8 +303,18 @@ async def copy_on_save(contact_id: str) -> list[str]:
                            [{"type": "equals", "attribute": LINK + "Id", "value": contact_id}])
         if not users:
             return []
+        # Only a login whose chain still agrees (the same rule as the nightly
+        # pass): a stale or hand-set link to this Contact is never written.
+        profiles = await _all(reader, MENTOR_PROFILE, _PROFILE_SELECT)
+        def agrees(u: dict[str, Any]) -> bool:
+            row = classify(u, [p for p in profiles if u["id"] in login_ids(p)])
+            return row["state"] == "linked" and row.get("contactId") == contact_id
+
+        users = [u for u in users if agrees(u)]
+        if not users:
+            return []
         contact = await reader.get(CONTACT, contact_id, select=_CONTACT_SELECT)
-        pending = [u for u in users if differences(u, contact)]
+        pending = [u for u in users if copyable(u, contact)]
         if not pending:
             return []
         factory = admin_client_factory(settings)

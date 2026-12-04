@@ -33,7 +33,10 @@ behind a second switch, `USER_CONTACT_COPY`, which needs
   pass), *Run the check now*, and **at once** when My Mentor Profile or
   Mentor Administration saves one of the four on the Contact
   (`contact_link.copy_on_save`, as the administrator account; best-effort,
-  a failed copy is a note on the save, never a failed save).
+  a failed copy is a note on the save, never a failed save). The save's
+  copy, like the nightly one, writes only a login whose chain still agrees.
+- **Never erases**: a field the Contact read did not return (a field rule
+  can hide it) is skipped, and a blank last name is never sent.
 - **Every copy is recorded** (*Copy from Contact*) with old and new values.
 - **User Administration's edit form** shows the four as the Contact's, with
   *Edit on the Contact*; the server refuses them (409) while copying is on.

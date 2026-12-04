@@ -413,3 +413,25 @@ def test_run_now_copies_when_copying_is_on(monkeypatch):
 def test_the_copy_setting_is_on_the_setup_page_and_off_by_default():
     assert Settings().user_contact_copy is False
     assert "user_contact_copy" in {x.key for x in SETTINGS}
+
+
+def test_copy_on_save_skips_a_link_whose_chain_no_longer_agrees(monkeypatch):
+    crm = CRM()
+    crm.contacts["c5"]["lastName"] = "Married"
+    crm.profiles[2]["cbmEmail"] = "someone.else@bma.test"  # the chain now disagrees
+
+    async def factory():
+        raise AssertionError("must not sign in to write")
+
+    _copy_settings(monkeypatch)
+    monkeypatch.setattr("assignments.stamps.system_client", lambda s: crm)
+    monkeypatch.setattr("core.admin_client.admin_client_factory", lambda s: factory)
+    assert _run(contact_link.copy_on_save("c5")) == []
+
+
+def test_a_hidden_or_blank_value_never_erases_the_logins():
+    login = {"firstName": "Ann", "lastName": "Linked", "phoneNumber": "+12165550000"}
+    hidden = {"id": "c", "firstName": "Ann", "lastName": "Linked"}  # phone not returned
+    assert contact_link.copyable(login, hidden) == []
+    blank = {"id": "c", "firstName": "Ann", "lastName": "", "phoneNumber": "+12165550000"}
+    assert contact_link.copyable(login, blank) == []
