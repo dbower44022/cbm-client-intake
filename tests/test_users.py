@@ -595,3 +595,22 @@ def test_the_search_matches_the_type_column_words():
     assert {"type": "in", "attribute": "type", "value": ["admin"]} in ors
     ors = [w for w in service._where("joe", "") if w["type"] == "or"][0]["value"]
     assert all(o["attribute"] != "type" for o in ors)
+
+
+async def test_the_contact_on_a_user_page_links_to_its_record_page():
+    """Doug, 12-04-26: the Contact field opens the contact's record page."""
+    class Linked(Fake):
+        async def metadata(self, key):
+            if key == "entityDefs.User.links":
+                return {"cLinkedContact": {"type": "belongsTo", "entity": "Contact"}}
+            return await super().metadata(key)
+
+        async def layout(self, entity, name="list"):
+            if name == "detail":
+                return [{"rows": [[{"name": "userName"}, {"name": "cLinkedContact"}]]}]
+            return await super().layout(entity, name)
+
+    out = await service.user_detail(Linked(), "u1")
+    f = [x for x in out["sections"][0]["fields"] if x["kind"] == "link"][0]
+    assert f["value"] == {"id": "c1", "name": "Joe Mentor", "url": "/directory/contacts/record/c1"}
+    assert service.record_url("CMentorProfile", "m1") == ""

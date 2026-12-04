@@ -193,6 +193,10 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
         layout = await meta.layout("detail")
     except EspoError:
         layout = []
+    try:
+        links = await client.metadata("entityDefs.User.links") or {}
+    except EspoError:
+        links = {}
     placed: list[str] = []
     for panel in layout or []:
         for row in panel.get("rows") or []:
@@ -214,9 +218,10 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
             # U6: an empty link says why, never a bare dash.
             overview.append(_field(await label(name), await _why_no_contact(client, rec)))
         elif rec.get(name + "Id") is not None or (name + "Id") in rec:
-            overview.append(_field(await label(name), {"id": rec.get(name + "Id"),
-                                                       "name": rec.get(name + "Name") or ""},
-                                   "link", entity=name))
+            foreign = (links.get(name) or {}).get("entity") or ""
+            overview.append(_field(await label(name), {
+                "id": rec.get(name + "Id"), "name": rec.get(name + "Name") or "",
+                "url": record_url(foreign, rec.get(name + "Id"))}, "link", entity=name))
         else:
             overview.append(_field(await label(name), _read_cell(rec, name)))
 
@@ -240,7 +245,8 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
         sections.append({"key": "portal", "title": "Portal", "fields": [
             _field("Portals", _links(rec, "portals"), "list"),
             _field("Portal roles", _links(rec, "portalRoles"), "list"),
-            _field("Contact", rec.get("contactName") or ""),
+            _field("Contact", {"id": rec.get("contactId"), "name": rec.get("contactName") or "",
+                               "url": record_url("Contact", rec.get("contactId"))}, "link"),
             _field("Accounts", _links(rec, "accounts"), "list"),
         ]})
     if utype == "api":
@@ -275,6 +281,18 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
         # as ids and raw values, never a secret.
         "values": edit_values(rec),
     }
+
+
+#: Where a linked record opens in the applications (Doug, 12-04-26: the
+#: Contact on a user page is a link to the contact's record page).
+RECORD_PAGES = {"Contact": "/directory/contacts/record/{id}",
+                "Account": "/directory/companies/record/{id}"}
+
+
+def record_url(entity: str, record_id: Any) -> str:
+    """The application page of a linked record, or "" where there is none."""
+    page = RECORD_PAGES.get(entity or "")
+    return page.format(id=record_id) if page and record_id else ""
 
 
 def edit_values(rec: dict[str, Any]) -> dict[str, Any]:

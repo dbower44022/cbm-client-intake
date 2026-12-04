@@ -5,6 +5,16 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.385.2] — 2026-12-04
+
+**feat(users): the Contact on a user page opens the contact's record**
+(Doug, 12-04-26). On the Details tab, a field linking the account to a
+Contact (the login's own Contact, and a portal user's Contact) is a link to
+`/directory/contacts/record/{id}`, opened in the same named tab the
+Directories use; a Company opens its record page the same way
+(`service.RECORD_PAGES`). Checked read-only on the Association: Angela
+Fournier's user page links to her contact.
+
 ## [0.385.1] — 2026-12-04
 
 **fix(users): the search matches the Type column's words** (Doug, 12-04-26,

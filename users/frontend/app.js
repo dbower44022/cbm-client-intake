@@ -141,7 +141,16 @@
     } else if (f.kind === "list") {
       box.textContent = v && v.length ? v.map(function (x) { return x.name; }).join(", ") : "—";
     } else if (f.kind === "link") {
-      box.textContent = (v && v.name) || "—";
+      if (v && v.url && v.id) {
+        // Opens the record page in the same named tab the Directories use,
+        // so a second click reuses it.
+        var a = el("a", "ua__reclink", v.name || "Open the record");
+        a.href = v.url; a.rel = "noopener";
+        a.target = (v.url.indexOf("/contacts/") >= 0 ? "cbm-contact-" : "cbm-company-") + v.id;
+        box.appendChild(a);
+      } else {
+        box.textContent = (v && v.name) || "—";
+      }
     } else if (f.kind === "bool") {
       box.textContent = v ? "Yes" : "No";
     } else if (f.kind === "datetime") {
