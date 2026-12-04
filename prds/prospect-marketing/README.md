@@ -1,6 +1,6 @@
 # Prospect marketing and Campaign Management
 
-Last Updated: 10-23-26 01:15 · Revision 1.18 — change log at the end.
+Last Updated: 12-04-26 11:09 · Revision 1.19 — change log at the end.
 
 **Read this first if you are working on prospects or campaigns.** This
 directory is the whole arc: the rulings, the build plan, and the record of
@@ -19,8 +19,8 @@ business climbs a funnel from prospect to client. Around that sit the
 Campaign Management application (marketing users create campaigns of five
 kinds and the links that carry a campaign into the public forms), two import
 doors, a call screen, an SMS consent tick, and the reporting that reads the
-funnel. **Nothing of it is built. No CRM is changed. No vendor account
-exists.**
+funnel. **It is built and live on production since 11-03-26**; the
+State section below says what is switched on and what is owed.
 
 ## The documents, and what each one binds
 
@@ -42,7 +42,28 @@ and the code: the `campaigns/` package, `core/postal.py`, `core/qr.py`,
 `forms/prospect_response/` and `frontend/shared/campaign-link.js` (**Phase 1
 built 10-15-26, v0.258.0, dark behind `CAMPAIGNS_ENABLED`**).
 
-## State, as of 10-23-26 01:15
+## State, as of 12-04-26 11:09
+
+- **The Marketing Management redesign is built, live-passed on crm-test,
+  and live on production.** Steps M1 to M11 are built (v0.279.0 to
+  v0.303.4) and each passed its live pass on crm-test between 10-24-26 and
+  11-04-26; rulings 117 to 133 were settled on the way. Production's CRM
+  carries the redesign since 11-03-26. **On at production's `/setup`:**
+  Marketing Management, calls and the Calls tab's side panel, lists, the
+  list screens, lists-only campaigns, the qualification ladder, import
+  templates, lead fit scores and web checks, Promote this event, and
+  personal outreach to leads (11-04-26, ruling 133). **Off on production:**
+  campaign texts (no text-message vendor, build plan § 9), the postcard
+  landing page (`OPEN-ITEMS.md` #59), the AI research, and everything
+  Constant Contact (the opens fields of
+  `coutreach-touch-opens-crm-handoff.md` are not on production's CRM).
+  The last code on the arc is v0.317.1 (11-07-26). **Owed**
+  (`OPEN-ITEMS.md` #57 and #61): the roles standard updated for the
+  redesign's grants; Doug's decision on the build plan § 6 removals of
+  the old options; the close-date backfill question; lead code step D2
+  (a form filled from the lead's code); partner and funder associations
+  on production; and Boston, which has none of the arc's CRM changes.
+  The bullets below are the record up to 10-23-26.
 
 - **The Marketing Management redesign is ruled and planned, not built**
   (10-22-26 22:13 to 10-23-26 01:10, DETAIL mode). Rulings 79–116 cover
@@ -228,14 +249,15 @@ import contract starts from).
 | Field | Value |
 |---|---|
 | Document | Prospect marketing — directory README |
-| Version | 1.18 |
-| Last Updated | 10-23-26 01:15 |
+| Version | 1.19 |
+| Last Updated | 12-04-26 11:09 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 
 ### Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.19 | 12-04-26 11:09 | Claude (Claude Code) | State brought up to date: M1 to M11 built, live-passed and live on production; what is switched on, what is off and what is owed. "Nothing of it is built" removed from *What the arc is*. |
 | 1.18 | 10-23-26 01:15 | Claude (Claude Code) | State: the Marketing Management redesign ruled (79–116) and planned (build plan § 7e), not built; next is the § 7e.12 Drafts, then M1. Revision table brought up to date (read 1.16). |
 | 1.17 | 10-22-26 12:10 | Claude (Claude Code) | State: campaign lists L1 and L2 built and live-passed on crm-test; rulings 58–70; production and Boston wait for one slot. |
 | 1.16 | 10-19-26 23:44 | Claude (Claude Code) | State: the lead model live-passed on crm-test; production's slot is next. |
