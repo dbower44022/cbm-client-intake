@@ -199,6 +199,15 @@ FEATURES: tuple[Feature, ...] = (
              "connection; the members group is skipped unless an address is set.",
     ),
     Feature(
+        key="contact_link", name="Logins linked to their Contacts", flag="user_contact_link",
+        component="worker", requires=("espo_provision_username", "espo_provision_password"),
+        crm_fields=(("User", "cLinkedContact"),),
+        note="User Administration phase 3a. The worker links each person's login to "
+             "the Contact of the mentor profile it is on. Only a CRM administrator may "
+             "change another person's login, so the worker needs the administrator "
+             "sign-in: enter it on this page so both components have it.",
+    ),
+    Feature(
         key="async", name="Asynchronous delivery", flag="async_delivery",
         component="both", needs_database=True,
     ),

@@ -392,3 +392,46 @@ async def preferences_save(user_id: str, request: Request) -> dict:
     await _log(user, "Edit preferences", user_id,
                f"Changed the Preferences {', '.join(sorted(moved))}", moved)
     return {"changed": sorted(moved)}
+
+
+# --- phase 3a: a login's link to its Contact (U6, U7) ------------------------------
+
+
+def _require_contact_link(request: Request) -> dict[str, Any]:
+    user = _require_admin(request)
+    if not get_settings().user_contact_link:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return user
+
+
+@router.get("/contact-links")
+async def contact_links(request: Request) -> dict:
+    """Every login, its Contact or why there is none, and where the Contact's
+    four fields differ. Reads only, as the administrator."""
+    from .contact_link import build_report
+
+    user = _require_contact_link(request)
+    try:
+        return await build_report(client_for(get_settings(), user))
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not check the logins against their Contacts")
+
+
+@router.post("/contact-links/run")
+async def contact_links_run(request: Request) -> dict:
+    """Run the check now: link every login whose link is empty, as the
+    administrator's own sign-in (U1), each link recorded; then the report."""
+    from .contact_link import build_report, fill_links, record
+
+    user = _require_contact_link(request)
+    client = client_for(get_settings(), user)
+    try:
+        report = await build_report(client)
+        done = await fill_links(client, report)
+        await record(done, actor_id=user.get("userId") or "", actor_name=_actor(user))
+        if done:
+            report = await build_report(client)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not link the logins to their Contacts")
+    return {"linked": sum(1 for d in done if d["ok"]),
+            "failed": [d for d in done if not d["ok"]], "report": report}

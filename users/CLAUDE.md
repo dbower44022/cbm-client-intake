@@ -1,10 +1,10 @@
 # users/ — User Administration
 
-Last Updated: 12-04-26 01:25 · Revision 1.4
+Last Updated: 12-04-26 01:36 · Revision 1.5
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
-`prds/user-administration-plan.md` (U1 to U5 are binding).
+`prds/user-administration-plan.md` (U1 to U7 are binding).
 
 - **CRM administrators only, with their own sign-in** (U1). Every endpoint
   calls `router._require_admin`, never a team gate, and builds its client
@@ -63,11 +63,23 @@ edited and examined from the application. Plan and rulings:
   "Default" (Doug, 12-03-26). **Not shown:** the User Interface and
   Notifications tabs and the auto-follow panel (`PREF_HIDDEN_TABS`,
   `PREF_HIDDEN_FIELDS`); members use none of them.
+- **A login's link to its Contact** (U6, U7; `contact_link.py`, behind
+  `USER_CONTACT_LINK`). The link is **derived from the chain, never
+  guessed**: login → the one mentor profile it is on → `contactRecord`,
+  written to `User.cLinkedContact`; a disagreeing chain is reported, never
+  written, and a set link is never replaced. **The Contact owns four
+  fields** — salutation, first name, last name, primary phone; never email
+  (the login's is the mailbox) and never title (not stored on a Contact).
+  Compare with `differences` (as a reader would), never a bare `!=`.
+  **Writing someone else's login needs a CRM administrator**: the page as
+  the administrator's own sign-in (U1), the worker as the provisioning
+  administrator (U7). Part 1 links and reports only; copying is part 2.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-04-26 01:36 | Claude (Claude Code) | v0.384.0: phase 3a part 1, a login's link to its Contact. |
 | 1.4 | 12-04-26 01:25 | Claude (Claude Code) | v0.383.0: the Other actions menu and its pop-ups. |
 | 1.3 | 12-04-26 00:02 | Claude (Claude Code) | v0.379.0: fixed list columns; Preferences show the CRM's values, three panels hidden. |
 | 1.2 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 (v0.377.0): account actions, the API-key exception, Preferences. |

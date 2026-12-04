@@ -1,0 +1,255 @@
+"""User Administration phase 3a, part 1: a login's link to its Contact
+(prds/user-administration-plan.md, U6 and U7)."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from core.app import create_app
+from core.config import Settings, get_settings
+from core.espo import EspoError
+from core.settings_registry import SETTINGS
+from forms import info_request
+from users import contact_link, service
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(autouse=True)
+def _clear():
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+class CRM:
+    """Users, mentor profiles and Contacts, answering like the CRM."""
+
+    def __init__(self, *, field=True):
+        self.field = field
+        self.updated = []
+        self.users = {
+            "u1": {"id": "u1", "name": "Joe Mentor", "userName": "joe@bma.test", "type": "regular",
+                   "isActive": True, "firstName": "Joe", "lastName": "Mentor",
+                   "phoneNumber": "+12165551212"},
+            "u2": {"id": "u2", "name": "API", "userName": "api", "type": "api", "isActive": True},
+            "u3": {"id": "u3", "name": "Admin", "userName": "admin", "type": "admin", "isActive": True},
+            "u4": {"id": "u4", "name": "Peggy Two", "userName": "peg@bma.test", "type": "regular",
+                   "isActive": True, "firstName": "Peggy", "lastName": "Two"},
+            "u5": {"id": "u5", "name": "Ann Linked", "userName": "ann@bma.test", "type": "regular",
+                   "isActive": True, "firstName": "Ann", "lastName": "Linked",
+                   "cLinkedContactId": "c5", "cLinkedContactName": "Ann Linked"},
+        }
+        self.profiles = [
+            {"id": "p1", "name": "Joe Mentor", "cbmEmail": "JOE@bma.test", "assignedUserId": "u1",
+             "contactRecordId": "c1"},
+            {"id": "p4", "name": "Peggy Two", "cbmEmail": "peg@bma.test",
+             "assignedUsersIds": ["u4"], "contactRecordId": "c4"},
+            {"id": "p5", "name": "Ann Linked", "cbmEmail": "ann@bma.test", "assignedUserId": "u5",
+             "contactRecordId": "c5"},
+        ]
+        self.contacts = {
+            "c1": {"id": "c1", "name": "Joe Mentor", "firstName": "Joe", "lastName": "Mentor ",
+                   "phoneNumber": "(216) 555-1212"},
+            "c4": {"id": "c4", "name": "Margaret Two", "firstName": "Margaret", "lastName": "Two"},
+            "c5": {"id": "c5", "name": "Ann Linked", "firstName": "Ann", "lastName": "Linked",
+                   "salutationName": "Ms."},
+        }
+
+    async def metadata(self, key):
+        assert key == "entityDefs.User.fields"
+        return {"userName": {}, **({"cLinkedContact": {}} if self.field else {})}
+
+    async def list(self, entity, *, select=None, max_size=50, offset=0, where=None, **kw):
+        assert max_size <= 200
+        if entity == "User":
+            rows = list(self.users.values())
+        elif entity == "CMentorProfile":
+            rows = list(self.profiles)
+        elif entity == "Contact":
+            ids = where[0]["value"]
+            rows = [self.contacts[i] for i in ids if i in self.contacts]
+        else:
+            raise AssertionError(entity)
+        return {"list": rows[offset:offset + max_size]}
+
+    async def update(self, entity, rid, payload):
+        assert entity == "User"
+        self.updated.append((rid, payload))
+        self.users[rid] = {**self.users[rid], **payload}
+        return {}
+
+
+def _run(coro):
+    return asyncio.run(coro)
+
+
+def _rows(report):
+    return {r["id"]: r for r in report["rows"]}
+
+
+def test_the_chain_names_the_contact_or_says_why():
+    rows = _rows(_run(contact_link.build_report(CRM())))
+    assert rows["u1"]["state"] == "to_link" and rows["u1"]["contactId"] == "c1"
+    assert rows["u2"]["state"] == "not_person"
+    assert rows["u3"]["state"] == "no_profile"  # admin and shared accounts
+    assert rows["u5"]["state"] == "linked"
+    assert rows["u2"]["reason"] == "Not a person's login"
+
+
+def test_reader_differences_only():
+    rows = _rows(_run(contact_link.build_report(CRM())))
+    # Spacing and phone format are not differences; email is never compared.
+    assert rows["u1"]["differences"] == []
+    assert [d["field"] for d in rows["u4"]["differences"]] == ["firstName"]
+    assert rows["u4"]["differences"][0] == {"field": "firstName", "label": "First name",
+                                            "login": "Peggy", "contact": "Margaret"}
+    assert [d["field"] for d in rows["u5"]["differences"]] == ["salutationName"]
+
+
+def test_a_disagreeing_chain_writes_nothing():
+    crm = CRM()
+    crm.profiles.append({"id": "p9", "name": "Other", "cbmEmail": "joe@bma.test",
+                         "assignedUserId": "u1", "contactRecordId": "c9"})
+    crm.profiles[1]["cbmEmail"] = "someone.else@bma.test"
+    crm.users["u5"]["cLinkedContactId"] = "c-other"
+    report = _run(contact_link.build_report(crm))
+    rows = _rows(report)
+    assert rows["u1"]["state"] == "two_profiles"
+    assert rows["u4"]["state"] == "email_differs"
+    assert rows["u5"]["state"] == "link_differs"
+    assert _run(contact_link.fill_links(crm, report)) == []
+    assert crm.updated == []
+
+
+def test_fill_links_writes_only_empty_links():
+    crm = CRM()
+    report = _run(contact_link.build_report(crm))
+    done = _run(contact_link.fill_links(crm, report))
+    assert sorted(crm.updated) == [("u1", {"cLinkedContactId": "c1"}),
+                                   ("u4", {"cLinkedContactId": "c4"})]
+    assert all(d["ok"] for d in done)
+    # Part 1 never touches a name or a phone.
+    assert all(set(p) == {"cLinkedContactId"} for _, p in crm.updated)
+
+
+def test_a_crm_without_the_field_is_said():
+    report = _run(contact_link.build_report(CRM(field=False)))
+    assert report == {"field": False, "rows": [], "counts": {}}
+
+
+def test_a_refused_link_is_reported_not_raised():
+    class Refuses(CRM):
+        async def update(self, entity, rid, payload):
+            raise EspoError("403 forbidden")
+
+    crm = Refuses()
+    done = _run(contact_link.fill_links(crm, _run(contact_link.build_report(crm))))
+    assert done and not any(d["ok"] for d in done)
+
+
+def test_the_nightly_pass_needs_the_switch_and_says_when_it_lacks_the_admin(monkeypatch, caplog):
+    off = Settings(espo_dry_run=False, espo_api_key="k")
+    assert _run(contact_link.run_nightly(off)) is None
+    on = Settings(espo_dry_run=False, espo_api_key="k", user_contact_link=True,
+                  espo_provision_username="", espo_provision_password="")
+    crm = CRM()
+    monkeypatch.setattr("assignments.stamps.system_client", lambda s: crm)
+    summary = _run(contact_link.run_nightly(on))
+    assert summary["toLink"] == 2 and summary["linked"] == 0 and summary["errors"] == 2
+    assert crm.updated == []
+    assert "no administrator sign-in" in caplog.text
+
+
+def test_the_nightly_pass_links_as_the_administrator(monkeypatch):
+    crm, admin = CRM(), CRM()
+    logged = []
+
+    async def factory():
+        return admin
+
+    async def log_action(**kw):
+        logged.append(kw)
+
+    monkeypatch.setattr("assignments.stamps.system_client", lambda s: crm)
+    monkeypatch.setattr("core.admin_client.admin_client_factory", lambda s: factory)
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    on = Settings(espo_dry_run=False, espo_api_key="k", user_contact_link=True)
+    summary = _run(contact_link.run_nightly(on))
+    assert summary["linked"] == 2 and crm.updated == [] and len(admin.updated) == 2
+    assert {r["details"]["userId"] for r in logged} == {"u1", "u4"}
+    assert logged[0]["details"]["fields"]["cLinkedContact"]["old"] is None
+
+
+def test_the_setting_is_on_the_setup_page_and_off_by_default():
+    assert Settings().user_contact_link is False
+    spec = next(x for x in SETTINGS if x.key == "user_contact_link")
+    assert spec.component == "both"
+
+
+def test_the_user_page_says_why_there_is_no_contact():
+    crm = CRM()
+    assert _run(service._why_no_contact(crm, crm.users["u2"])) == "Not a person's login"
+    assert "No mentor profile" in _run(service._why_no_contact(crm, crm.users["u3"]))
+    assert "Not linked yet" in _run(service._why_no_contact(crm, crm.users["u1"]))
+
+    class Broken:
+        async def metadata(self, key):
+            raise RuntimeError("boom")
+
+    assert _run(service._why_no_contact(Broken(), {"id": "x"})) == ""
+
+
+_ADMIN = {"userId": "u9", "userName": "s", "name": "S", "isAdmin": True, "token": "t"}
+
+
+def _app(monkeypatch, user, crm, **env):
+    monkeypatch.setenv("SESSION_SECRET", "test-secret")
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    get_settings.cache_clear()
+    monkeypatch.setattr("users.router.current_user", lambda request, key=None: user)
+    monkeypatch.setattr("users.router.client_for", lambda settings, u: crm)
+    return create_app([info_request.SPEC])
+
+
+def test_the_report_needs_both_switches_and_an_administrator(monkeypatch):
+    crm = CRM()
+    with TestClient(_app(monkeypatch, _ADMIN, crm, USER_ADMIN="true")) as c:
+        assert c.get("/users/api/contact-links").status_code == 404
+    get_settings.cache_clear()
+    with TestClient(_app(monkeypatch, {**_ADMIN, "isAdmin": False}, crm,
+                         USER_ADMIN="true", USER_CONTACT_LINK="true")) as c:
+        assert c.get("/users/api/contact-links").status_code == 403
+        assert c.post("/users/api/contact-links/run").status_code == 403
+    assert crm.updated == []
+
+
+def test_run_now_links_as_the_administrator_and_records_it(monkeypatch):
+    crm, logged = CRM(), []
+
+    async def log_action(**kw):
+        logged.append(kw)
+
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    with TestClient(_app(monkeypatch, _ADMIN, crm,
+                         USER_ADMIN="true", USER_CONTACT_LINK="true")) as c:
+        r = c.post("/users/api/contact-links/run")
+        assert r.status_code == 200
+        body = r.json()
+    assert body["linked"] == 2 and body["failed"] == []
+    assert _rows(body["report"])["u1"]["state"] == "linked"
+    assert {x["actor_name"] for x in logged} == {"S"}
+
+
+def test_the_page_follows_the_conventions():
+    html = (ROOT / "users" / "frontend" / "contact-links.html").read_text()
+    assert html.index("/shared/busy.js") < html.index("/shared/textsize.js") < html.index("contact-links.js")
+    assert '<meta name="cbm-org" content="{{org}}" />' in html
+    assert "/shared/grid.js" in html
+    index = (ROOT / "users" / "frontend" / "index.html").read_text()
+    assert 'id="contactLinksItem"' in index

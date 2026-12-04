@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — Logins and their Contacts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="cbm-container ua">
+    <header class="ua__header">
+      <div>
+        <h1>Logins and their Contacts</h1>
+        <p class="ua__sub">Each person's login and the Contact of the mentor profile it is on. Where the login's name or phone differs from the Contact's, the Contact will win once copying is switched on, so correct the Contact first wherever the login holds the better value. For CRM administrators.</p>
+      </div>
+      <div class="ua__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <span class="ua__who">Signed in as <strong id="whoName"></strong></span>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="form-error" id="msgText" role="alert"></p>
+      <p><a href="/users/">Return to User Administration</a></p>
+    </section>
+
+    <section id="mainView" hidden>
+      <div class="ua__bar">
+        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="backBtn">Back to the list</button>
+        <label class="ua__f"><span>Show</span>
+          <select id="show">
+            <option value="differs">Logins that differ from their Contact</option>
+            <option value="unlinked">Logins with no Contact</option>
+            <option value="all">Every login</option>
+          </select>
+        </label>
+        <p class="ua__count" id="count" role="status"></p>
+        <button type="button" class="cbm-button" id="runBtn">Run the check now</button>
+      </div>
+      <p class="ua__saved" id="runNote" role="status" hidden></p>
+      <div class="ua__gridwrap">
+        <table class="ua__grid" id="grid">
+          <thead><tr>
+            <th>Name</th><th>User name</th><th>Type</th><th>Contact</th><th>Link</th><th>Differences (login, then Contact)</th>
+          </tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="contact-links.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

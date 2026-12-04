@@ -470,6 +470,11 @@ class Settings(BaseSettings):
     # /users/, for CRM administrators only (ruling U1). Off: the page and its
     # API answer 404. Read per request.
     user_admin: bool = False
+    # A login's link to its Contact (prds/user-administration-plan.md U6/U7,
+    # phase 3a): the worker's nightly pass fills User.cLinkedContact from the
+    # login's mentor profile and the report lists where the Contact's four
+    # fields differ. Part 1 never changes those fields. Read per run.
+    user_contact_link: bool = False
     # My settings (prds/member-settings-plan.md): the member's own settings
     # page at /mysettings/, for every signed-in member. Off: the page and its
     # API answer 404. Read per request.

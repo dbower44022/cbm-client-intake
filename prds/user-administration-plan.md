@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 01:24 · Revision 0.16 — change log at the end.
+Last Updated: 12-04-26 01:36 · Revision 0.17 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -390,6 +390,13 @@ Administration copy on save, the edit form shows the four fields with
 Mentor Profile reaching the login at once and one changed in the CRM's
 own screen reverting the next night.
 
+Part 1 built 12-04-26 as v0.384.0, dark behind `USER_CONTACT_LINK`,
+with three choices announced, not ruled: a link already set to a
+different Contact is reported, never replaced; the list is a page of its
+own, `/users/contact-links.html`, reached from a new Other actions ▾ on the
+list; the nightly pass runs once a day, the first ten minutes after the
+worker starts. Stop 3a-1 runbook: `prompts/user-admin-stop3a1-runbook.html`.
+
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
@@ -419,6 +426,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-04-26 01:36 | Claude (Claude Code) | Phase 3a approved by Doug ("build 3a"); part 1 built (v0.384.0), its announced choices; stop 3a-1 next. |
 | 0.16 | 12-04-26 01:24 | Claude (Claude Code) | U7 ruled by Doug (option A): the worker holds the administrator sign-in. Phase 3a and its two stops added to § 7, awaiting Doug's approval. |
 | 0.15 | 12-04-26 01:16 | Claude (Claude Code) | U6 ruled by Doug (option A): the login's link to its Contact, and the Contact owning four fields copied to the login. |
 | 0.14 | 12-04-26 00:05 | Claude (Claude Code) | Doug's list and Preferences changes (v0.379.0). |

@@ -159,6 +159,17 @@ async def _kinds_in_use(client: Any) -> dict[str, bool]:
     return out
 
 
+async def _why_no_contact(client: Any, rec: dict[str, Any]) -> str:
+    """Why this login has no linked Contact (U6), or empty when unknown."""
+    from .contact_link import explain
+
+    try:
+        return await explain(client, rec)
+    except Exception as exc:  # noqa: BLE001 — a reason is a nicety, never a failure
+        log.info("users: no Contact reason for %s: %s", rec.get("id"), exc)
+        return ""
+
+
 async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
     """One account, arranged in the CRM's own sections (§ 5)."""
     rec = await client.get(ENTITY, user_id)
@@ -192,6 +203,9 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
             overview.append(_field("First name", rec.get("firstName") or ""))
             overview.append(_field("Middle name", rec.get("middleName") or ""))
             overview.append(_field("Last name", rec.get("lastName") or ""))
+        elif name == "cLinkedContact" and not rec.get(name + "Id"):
+            # U6: an empty link says why, never a bare dash.
+            overview.append(_field(await label(name), await _why_no_contact(client, rec)))
         elif rec.get(name + "Id") is not None or (name + "Id") in rec:
             overview.append(_field(await label(name), {"id": rec.get(name + "Id"),
                                                        "name": rec.get(name + "Name") or ""},

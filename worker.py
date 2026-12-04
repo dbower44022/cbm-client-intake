@@ -337,6 +337,9 @@ async def main() -> None:
     # nightly merge-only self-heal of mentor/co-mentor assignedUsers stamps on
     # engagement client records. Inert in dry-run / without an API key.
     next_stamps = datetime.now(timezone.utc)
+    # A login's link to its Contact (User Administration U6/U7, phase 3a):
+    # once a day, the first pass ten minutes after start.
+    next_contact_link = datetime.now(timezone.utc) + timedelta(seconds=600)
     # Server Administration (prds/server-admin-plan.md): the silence alarm
     # each minute (SA2) and the hourly roll-up of readings (SA6).
     next_server_silence = datetime.now(timezone.utc)
@@ -889,6 +892,14 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("assignment stamp reconciliation failed: %s", exc)
             next_stamps = now + timedelta(seconds=settings.assignment_reconcile_seconds)
+        if settings.user_contact_link and now >= next_contact_link:
+            try:
+                from users.contact_link import run_nightly as _contact_link
+
+                await _contact_link(settings)
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("contact link pass failed: %s", exc)
+            next_contact_link = now + timedelta(seconds=86400)
         if settings.store_enabled:
             # The survey engine (ruling BE23): a submitted survey its purpose
             # refused at the time is handed on again, with backoff. Each purpose

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Administration Stop 3a-1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>User Administration — stop 3a-1: each login linked to its Contact, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 01:36 · plan prds/user-administration-plan.md § 7, phase 3a (rulings U6, U7)</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, and about 20 minutes. v0.384.0 must be pushed and live on the Association first; step 1.1 checks its footer.
+    <p class="why" style="margin:.5rem 0 0">This stop changes one thing on the CRM: it fills the Contact link on each person's login, found through the mentor profile the login is on. No name, phone or email on any login changes; the list shows where they differ from the Contact, for you to judge. Copying is part 2, after this stop.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 01:36</strong> — First version, for v0.384.0 (phase 3a part 1). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. On the Association's System Settings: switch on the Contact link", why: "An ordinary Chrome window, signed in as Admin (username admin). The switch is read per run, so no restart is needed.",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below. If a sign-in page appears, sign in as Admin, with the username below and the Association's Admin password.", entries: ["https://apps.businessmentorsassociation.org/setup/", "admin"], expect: "System Settings, Settings tab, naming Admin as the signed-in administrator. At the foot of the page the version reads v0.384.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box, select anything already in it, and type:", entries: ["link each login"], expect: "One row, User Administration — link each login to its Contact, showing Off.", fail: "If the row is missing, or already shows On, stop and tell me." },
+   { head: "Click the words User Administration — link each login to its Contact.", expect: "The Change setting dialog, with a Value list, a Reason box and Save.", fail: "If not, stop and tell me." },
+   { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices." },
+   { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 3a-1: link each login to its Contact"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on." },
+   { head: "In the Change setting dialog, click Save.", expect: "The dialog closes and the row shows On.", fail: "If a red message appears, stop and tell me its words.", warn: "Switches on the nightly linking on the Association's system. Undo: the same dialog, Value Off, Save. Links already written stay; they are harmless." },
+   { head: "On the System Settings page, click the tab Feature readiness, then find the card Logins linked to their Contacts.", expect: "The card shows its switch On. Its two settings, espo_provision_username and espo_provision_password, read set, and the CRM field User.cLinkedContact is found.", fail: "If either setting reads not set, carry on, but tell me: the nightly pass cannot link without it (the Run the check now button in section 2 still can). If the field is not found, stop and tell me." }
+ ], report: "Send me: what the Logins linked to their Contacts card says for its two settings and its CRM field." },
+
+ { title: "2. In User Administration: the list of logins and their Contacts", why: "Same window. Run the check now links, as Admin, every login whose link is empty; it changes nothing else.",
+   steps: [
+   { head: "Open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration list. Beside New account, a second button, Other actions ▾.", fail: "If Other actions ▾ is missing, reload with Ctrl+Shift+R; if still, stop and tell me the footer version." },
+   { head: "On the User Administration list, click Other actions ▾, then Logins and their Contacts.", expect: "A page headed Logins and their Contacts, Signed in as Admin, with a Back to the list button, a Show list, a count line and a Run the check now button.", fail: "If it says the linking is not switched on, go back to step 1.6. If any other red message appears, stop and tell me its words." },
+   { head: "On the Logins and their Contacts page, in the Show list, choose:", entries: ["Every login"], expect: "Every login on the Association's CRM, one row each: Name, User name, Type, Contact, Link, Differences. The count line reads N logins · N linked · N to link · N differ from their Contact.", fail: "If the grid is empty, stop and tell me the count line." },
+   { head: "Copy the count line into a note. Then click Run the check now.", expect: "A green line, N logins linked to their Contacts, where N matches the count line's to link. Rows that read Not linked yet now read Linked, and their Contact column names the Contact.", fail: "If the green line names logins the CRM refused, stop and send me that line.", warn: "Writes the Contact link on each person's login whose link was empty, as Admin, each recorded in the action history. Undo: on the CRM's own user screen, clear the Contact field of that login." },
+   { head: "In the Show list, choose:", entries: ["Logins with no Contact"], expect: "Only logins with no linked Contact, each with its reason in the Link column: Not a person's login (API and system accounts), No mentor profile carries this login, Its mentor profile has no Contact, or a login-integrity fault.", fail: "If a person you know has a mentor profile is listed as No mentor profile, note the name for the report." },
+   { head: "In the Show list, choose:", entries: ["Logins that differ from their Contact"], expect: "Each login whose salutation, first name, last name or phone differs from its Contact, each difference written login → Contact.", fail: "If this list is empty, note that for the report." },
+   { head: "For each row in that list, decide which value is right. Do not change anything yet.", expect: "A list, for your report, of the rows where the login holds the better value. Those Contacts are fixed before copying is switched on (part 2), because then the Contact wins.", fail: "If a difference is not one of the four fields, stop and tell me." }
+ ], report: "Send me: the count line from step 2.4 before and after, the names step 2.5 surprised you with, and the rows from step 2.7 where the login holds the better value." },
+
+ { title: "3. In User Administration: the Contact field on a user page", why: "Same window. The Details tab's Contact field now names the Contact or says why there is none.",
+   steps: [
+   { head: "On the Logins and their Contacts page, in the Show list, choose Every login, then click the name of any row whose Link column reads Linked.", expect: "That login's user page. On the Details tab, the Contact field names the same Contact as the list did.", fail: "If it reads — or another name, stop and tell me the login's user name." },
+   { head: "Click Back to the list. In the Show list choose All accounts, and in the Search box type:", entries: ["api"], expect: "The API account rows.", fail: "If none, carry on with any account whose Type is API user." },
+   { head: "Click an API user's row.", expect: "On the Details tab, the Contact field reads Not a person's login.", fail: "If it reads —, stop and tell me." }
+ ], report: "Send me: \"section 3 done\", or what a Contact field read instead." }
+];
+
+(function () {
+  var KEY = "user-admin-stop3a1-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

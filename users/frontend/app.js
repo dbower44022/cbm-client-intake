@@ -435,6 +435,16 @@
       state.page += 1; loadList();
     });
     $("backBtn").addEventListener("click", function () { showList(); });
+    $("listOtherBtn").addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var open = $("listOtherMenu").hidden;
+      $("listOtherMenu").hidden = !open;
+      $("listOtherBtn").setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    // Phase 3a (U6): each person's login and its Contact, on a page of its own.
+    $("contactLinksItem").addEventListener("click", function () {
+      location.href = "/users/contact-links.html";
+    });
     $("newBtn").addEventListener("click", function () {
       $("listView").hidden = true;
       UAEdit.open(null, function (id) { if (id) { state.data = null; openUser(id); } else { showList(true); } });

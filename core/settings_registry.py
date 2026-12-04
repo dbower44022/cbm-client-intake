@@ -650,6 +650,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A page for CRM administrators only: every CRM user account, its teams, roles "
             "and what it may do in words, and the person behind it (mentor profile, "
             "Contact, mailbox, login faults). Off, the page answers Not found."),
+    _s("user_contact_link", GROUP_FEATURES, "User Administration — link each login to its Contact",
+       kind="bool", component="both",
+       help="Each night, every person's login is linked to their own Contact, found through "
+            "the mentor profile the login is on, and User Administration lists where the "
+            "login's name or phone differs from the Contact's. Nothing else on the login is "
+            "changed yet. The nightly pass needs the administrator sign-in. Off, nothing is "
+            "linked and the list answers Not found."),
     _s("server_admin", GROUP_FEATURES, "Server Administration", kind="bool",
        component="both",
        help="A page for the System Management Team showing this chapter's CRM server, "

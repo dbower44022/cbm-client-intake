@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.384.0] — 2026-12-04
+
+**feat(users): each login linked to its Contact — phase 3a, part 1**
+(`prds/user-administration-plan.md` U6 and U7, Doug 12-04-26; dark behind
+`USER_CONTACT_LINK`).
+- **The link is derived, never guessed** (`users/contact_link.py`): the
+  login, the one mentor profile it is on, that profile's `contactRecord`,
+  written to `User.cLinkedContact`. A login on two profiles, a CBM email
+  that is not the user name, or a link already set to another Contact is
+  reported and left alone.
+- **Logins and their Contacts** (`/users/contact-links.html`, from the
+  list's new **Other actions ▾**): every login, its Contact or why there is
+  none, and where the salutation, first name, last name or primary phone
+  differs from the Contact (as a reader would: spacing and phone format are
+  not differences; email is never compared). **Run the check now** links
+  every empty link as the administrator.
+- **The worker links nightly** as the provisioning administrator (U7), the
+  first pass ten minutes after start; without that sign-in it says so in
+  the log. Every link is recorded with old and new values (Q5.4).
+- **The user page's Contact field says why it is empty** — Not a person's
+  login, no mentor profile, and so on — never a bare dash.
+- **No name, phone or email on a login changes** in this part; copying is
+  part 2, after stop 3a-1. Feature readiness has a *Logins linked to their
+  Contacts* card. Runbook: `prompts/user-admin-stop3a1-runbook.html`.
+
 ## [0.383.0] — 2026-12-04
 
 **feat(users): Edit and Other actions at the right of a user page; each
