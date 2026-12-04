@@ -13,13 +13,17 @@
     all: "All time",
   };
   var SHAPE_BY_KIND = { count: "scalar", sum: "scalar", avg: "scalar",
-    group_by: "breakdown", bucket: "series", list: "rows" };
+    group_by: "breakdown", bucket: "series", list: "rows", rank: "breakdown" };
   var KIND_OPTS = [["count", "Count of records"], ["sum", "Sum of a field"],
     ["avg", "Average of a field"], ["group_by", "Group by a field"],
-    ["bucket", "Over time (monthly)"], ["list", "List of records"]];
+    ["bucket", "Over time (monthly)"], ["list", "List of records"],
+    ["rank", "Ranking (highest first)"]];
   var VIZ_BY_SHAPE = { scalar: [["stat", "Number"]],
     series: [["line", "Line"], ["area", "Area"], ["bar", "Bars"]],
-    breakdown: [["bar", "Bars"], ["pie", "Pie"]], rows: [["table", "Table"]] };
+    breakdown: [["bar", "Bars"], ["pie", "Pie"], ["rank", "Ranked list"]], rows: [["table", "Table"]] };
+  // A ranking offers its own two displays, the ranked list first.
+  var VIZ_BY_KIND = { rank: [["rank", "Ranked list"], ["bar", "Bars"]] };
+  var RANK_TOP_DEFAULT = 10;
   var OPERATORS = [["equals", "="], ["notEquals", "≠"], ["in", "in (comma list)"],
     ["greaterThan", ">"], ["lessThan", "<"],
     ["relativeAfter", "in the last…"], ["relativeBefore", "older than…"],
@@ -27,7 +31,7 @@
   var REL_OPS = { relativeAfter: 1, relativeBefore: 1 };
   var DATE_UNITS = [["day", "days"], ["week", "weeks"], ["month", "months"]];
   // The metric library's shapes, in the words the page shows.
-  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List" };
+  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List", ranking: "Ranking" };
   var SOURCE_LABELS = { yours: "Yours", builtin: "Built-in", changed: "Built-in (changed)" };
   var NO_ENTITY = "_none";
   var NO_ENTITY_LABEL = "Built-in calculation";
@@ -185,16 +189,17 @@
       var entity = m.entity || NO_ENTITY;
       var entityText = m.entity ? (typeLabel[m.entity] || m.entity) : NO_ENTITY_LABEL;
       var used = m.usedBy || [];
+      var shapeKey = ((m.definition || {}).aggregation || {}).kind === "rank" ? "ranking" : m.result_shape;
       var tr = h("tr", {},
         h("td", {}, nameCell), h("td", { class: "an__mono" }, m.key),
         h("td", {}, entityText),
-        h("td", {}, SHAPE_LABELS[m.result_shape] || m.result_shape || "—"),
+        h("td", {}, SHAPE_LABELS[shapeKey] || shapeKey || "—"),
         h("td", {}, used.join(", ") || "—"),
         h("td", { class: "an__row-actions" }, actions));
       tr._mf = {
         text: [m.name, m.key, entityText].join(" ").toLowerCase(),
         entity: entity, applies: m.applies_to || ["system"], source: source,
-        used: used.length ? "yes" : "no", shape: m.result_shape || "",
+        used: used.length ? "yes" : "no", shape: shapeKey || "",
       };
       rows.push(tr);
       return tr;
@@ -276,7 +281,7 @@
     fillSelect("mfApplies", "Anywhere", appliesPairs);
     fillSelect("mfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
     fillSelect("mfUsed", "Used or not", [["yes", "Used on a page"], ["no", "Not on any page"]]);
-    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows"].filter(function (k) { return shapes[k]; })
+    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows", "ranking"].filter(function (k) { return shapes[k]; })
       .map(function (k) { return [k, SHAPE_LABELS[k]]; }));
     var search = $("mfSearch"); if (search) search.value = (state.metricFilter || {}).search || "";
   }
@@ -377,6 +382,47 @@
     var ctxWrap = h("div", { class: "an__field-row" }, h("label", { class: "an__field-label" }, "Record link field"),
       h("span", { class: "an__hint" }, "The field that equals the record's id (for record-scoped metrics)."), ctxInput, ctxList);
     var previewHost = h("div", { class: "an__preview" });
+    // Ranking (prds/ranking-metrics-plan.md): who is ranked, by what, over
+    // which date, and how many places.
+    var rankBySel = h("select", {});
+    var rankMeasureSel = h("select", {}, opt("count", "Number of records", !agg.field), opt("sum", "Total of a numeric field", !!agg.field));
+    var rankFieldSel = h("select", {});
+    var rankFieldRow = labeled("Numeric field to total", rankFieldSel);
+    var rankDateSel = h("select", {});
+    var rankTopInput = h("input", { type: "number", min: "1", step: "1", placeholder: "Everyone",
+      value: agg.kind === "rank" ? (agg.topN ? String(agg.topN) : "") : String(RANK_TOP_DEFAULT) });
+    var rankWrap = h("div", { class: "an__form an__rank" },
+      labeled("Rank by", rankBySel),
+      labeled("Ranked on", rankMeasureSel),
+      rankFieldRow,
+      labeled("Date that sets the period", rankDateSel),
+      h("span", { class: "an__hint" }, "With a date, the ranking covers the date range chosen at the top of the dashboard. Without one, it covers all time."),
+      labeled("Show the top", rankTopInput),
+      h("span", { class: "an__hint" }, "Places to show. People tied at the last place are all shown. Leave it empty to show everyone."));
+
+    function refreshRank() {
+      var isRank = kindSel.value === "rank";
+      show(rankWrap, isRank);
+      if (!isRank) return;
+      var ent = entitySel.value;
+      var flds = fieldsCache[ent] || [];
+      var curBy = rankBySel.value || (Array.isArray(agg.by) ? agg.by[0] : agg.by);
+      rankBySel.innerHTML = "";
+      (linksCache[ent] || []).forEach(function (ln) {
+        rankBySel.appendChild(opt(ln.name, ln.label + " (" + ln.foreign + ")", ln.name === curBy));
+      });
+      if (!rankBySel.options.length) rankBySel.appendChild(opt("", "This record type has no one to rank by", true));
+      var curField = rankFieldSel.value || agg.field;
+      rankFieldSel.innerHTML = "";
+      flds.filter(function (f) { return f.numeric; }).forEach(function (f) { rankFieldSel.appendChild(opt(f.name, f.label, f.name === curField)); });
+      show(rankFieldRow, rankMeasureSel.value === "sum");
+      var curDate = rankDateSel.dataset.touched ? rankDateSel.value : (agg.kind === "rank" ? (agg.time_field || "") : "");
+      rankDateSel.innerHTML = "";
+      rankDateSel.appendChild(opt("", "No date: all time", !curDate));
+      flds.filter(function (f) { return f.date; }).forEach(function (f) { rankDateSel.appendChild(opt(f.name, f.label, f.name === curDate)); });
+    }
+    rankMeasureSel.onchange = refreshRank;
+    rankDateSel.onchange = function () { rankDateSel.dataset.touched = "1"; };
 
     function chosenApplies() {
       var out = [];
@@ -404,7 +450,7 @@
     function refreshViz() {
       var shape = SHAPE_BY_KIND[kindSel.value];
       vizSel.innerHTML = "";
-      (VIZ_BY_SHAPE[shape] || []).forEach(function (v) { vizSel.appendChild(opt(v[0], v[1], (metric && metric.default_viz) === v[0])); });
+      (VIZ_BY_KIND[kindSel.value] || VIZ_BY_SHAPE[shape] || []).forEach(function (v) { vizSel.appendChild(opt(v[0], v[1], (metric && metric.default_viz) === v[0])); });
     }
     async function loadFields() {
       var ent = entitySel.value;
@@ -415,6 +461,7 @@
         } catch (e) { fieldsCache[ent] = []; linksCache[ent] = []; notice(e.message); }
       }
       refreshFieldSel();
+      refreshRank();
       // context-param datalist (belongsTo link ids)
       ctxList.innerHTML = "";
       (linksCache[ent] || []).forEach(function (ln) { ctxList.appendChild(opt(ln.param, ln.label + " → " + ln.foreign)); });
@@ -469,6 +516,17 @@
       if (["sum", "avg", "group_by"].indexOf(kind) >= 0) aggregation.field = fieldSel.value;
       var definition = { filters: filters, aggregation: aggregation };
       if (kind === "bucket") definition.time_field = fieldSel.value || "createdAt";
+      if (kind === "rank") {
+        var top = parseInt(rankTopInput.value, 10);
+        aggregation.by = [rankBySel.value];
+        if (rankMeasureSel.value === "sum" && rankFieldSel.value) aggregation.field = rankFieldSel.value;
+        aggregation.topN = top > 0 ? top : 0;
+        if (rankDateSel.value) {
+          var df = (fieldsCache[entitySel.value] || []).filter(function (f) { return f.name === rankDateSel.value; })[0];
+          aggregation.time_field = rankDateSel.value;
+          aggregation.time_field_type = df && df.type === "date" ? "date" : "datetime";
+        }
+      }
       return definition;
     }
     function payload() {
@@ -478,6 +536,7 @@
     }
 
     async function preview() {
+      if (rankProblem()) { previewHost.innerHTML = ""; previewHost.appendChild(h("p", { class: "anc-err" }, rankProblem())); return; }
       previewHost.innerHTML = "Computing…";
       try {
         var out = await api("/admin/preview", jsonBody({ entity: entitySel.value, definition: collectDefinition() }));
@@ -485,9 +544,16 @@
         CBMCharts.renderPanel(previewHost, { viz: vizSel.value, result: out.result }, { crmUrl: state.crmUrl });
       } catch (e) { previewHost.innerHTML = ""; previewHost.appendChild(h("p", { class: "anc-err" }, e.message)); }
     }
+    function rankProblem() {
+      if (kindSel.value !== "rank") return "";
+      if (!rankBySel.value) return "Choose who the ranking ranks by. This record type has no one to rank by; pick another record type.";
+      if (rankMeasureSel.value === "sum" && !rankFieldSel.value) return "Choose the numeric field to total, or rank on the number of records.";
+      return "";
+    }
     async function save() {
       var p = payload();
       if (!p.name) { notice("Give the metric a name."); return; }
+      if (rankProblem()) { notice(rankProblem()); return; }
       try {
         await api(editing ? "/admin/metrics/" + metric.id : "/admin/metrics", editing ? { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) } : jsonBody(p));
         closeModal(); loadMetrics();
@@ -501,6 +567,7 @@
     fieldWrap.appendChild(h("label", { class: "an__field-label" }, "Field"));
     fieldWrap.appendChild(fieldSel);
     form.appendChild(fieldWrap);
+    form.appendChild(rankWrap);
     var filtersBox = h("div", {}, h("div", { class: "an__form-label" }, "Filters"), filtersHost,
       h("button", { class: "an__link-btn", onClick: function () { filtersHost.appendChild(filterRow()); } }, "+ Add filter"));
     form.appendChild(filtersBox);
@@ -512,7 +579,7 @@
     form.appendChild(h("div", { class: "an__form-label" }, "Preview"));
     form.appendChild(previewHost);
 
-    kindSel.onchange = function () { refreshFieldSel(); refreshViz(); };
+    kindSel.onchange = function () { refreshFieldSel(); refreshRank(); refreshViz(); };
     entitySel.onchange = loadFields;
 
     // load entities, build the applies-to checkboxes, then fields + filters
@@ -531,7 +598,7 @@
       return loadFields();
     }).then(function () {
       (def.filters || []).forEach(function (cl) { filtersHost.appendChild(filterRow(cl)); });
-      refreshFieldSel(); refreshViz();
+      refreshFieldSel(); refreshRank(); refreshViz();
     });
 
     openModal(editing ? "Edit metric" : "New metric", form, [

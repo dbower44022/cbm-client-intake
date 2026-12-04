@@ -31,7 +31,8 @@ from . import dashboard  # noqa: F401 — importing registers the metrics + seed
 from .builder import (
     AGG_KINDS,
     builder_spec,
-    default_viz_for_shape,
+    default_viz_for_kind,
+    is_time_aware,
     shape_for_kind,
 )
 from .registry import (
@@ -508,7 +509,7 @@ async def admin_fields(request: Request, entity: str = Query(...)) -> dict:
         link_defs = await espo.metadata(f"entityDefs.{entity}.links")
         for name, spec in (link_defs or {}).items():
             if (spec or {}).get("type") == "belongsTo":
-                links.append({"param": name + "Id", "label": _humanize(name),
+                links.append({"param": name + "Id", "name": name, "label": _humanize(name),
                               "foreign": (spec or {}).get("entity")})
     except EspoError:
         pass
@@ -541,10 +542,12 @@ def _metric_values_from(body: MetricIn) -> dict:
         )
     if kind in ("sum", "avg", "group_by") and not agg.get("field"):
         raise HTTPException(status_code=422, detail=f"A {kind} metric needs a field.")
+    if kind == "rank":
+        _validate_rank(agg)
     shape = shape_for_kind(kind)
-    viz = body.default_viz or default_viz_for_shape(shape)
+    viz = body.default_viz or default_viz_for_kind(kind)
     if viz not in COMPATIBLE_VIZ.get(shape, ()):
-        viz = default_viz_for_shape(shape)
+        viz = default_viz_for_kind(kind)
     if body.cache_mode not in ("live", "cached"):
         raise HTTPException(status_code=422, detail="cache_mode must be 'live' or 'cached'.")
     applies = [a for a in (body.applies_to or ["system"]) if a] or ["system"]
@@ -571,8 +574,25 @@ def _metric_values_from(body: MetricIn) -> dict:
         "context_param": ctx_param or None,
         "cache_mode": body.cache_mode,
         "refresh_seconds": 0,
-        "time_aware": kind == "bucket",
+        "time_aware": is_time_aware(agg),
     }
+
+
+def _validate_rank(agg: dict) -> None:
+    """A ranking names who it ranks by (RK3), and its place count and date
+    are well formed. Read-only checks: the CRM is not asked."""
+    by = agg.get("by")
+    if isinstance(by, str):
+        by = [by]
+    if not by or not all(isinstance(b, str) and b for b in by):
+        raise HTTPException(status_code=422, detail="A ranking needs someone to rank by.")
+    if len(by) > 1:
+        raise HTTPException(status_code=422, detail="A ranking follows one link only.")
+    top = agg.get("topN")
+    if top is not None and (not isinstance(top, int) or isinstance(top, bool) or top < 0):
+        raise HTTPException(status_code=422, detail="Show the top must be a whole number, or blank for everyone.")
+    if agg.get("time_field_type") not in (None, "", "date", "datetime", "datetimeOptional"):
+        raise HTTPException(status_code=422, detail="The ranking's date must be a date field.")
 
 
 async def _metric_usage(store) -> dict[str, list[str]]:
@@ -708,14 +728,16 @@ async def admin_preview(body: PreviewIn, request: Request) -> dict:
     kind = agg.get("kind")
     if kind not in AGG_KINDS:
         raise HTTPException(status_code=422, detail=f"Aggregation kind must be one of: {', '.join(AGG_KINDS)}.")
+    if kind == "rank":
+        _validate_rank(agg)
     shape = shape_for_kind(kind)
     settings = get_settings()
     row = {
         "key": "__preview__", "name": "Preview", "entity": body.entity,
         "definition": body.definition or {}, "result_shape": shape,
-        "default_viz": default_viz_for_shape(shape), "source": "crm",
+        "default_viz": default_viz_for_kind(kind), "source": "crm",
         "applies_to": ["system"], "context_param": body.context_param,
-        "cache_mode": "live", "refresh_seconds": 0, "time_aware": kind == "bucket",
+        "cache_mode": "live", "refresh_seconds": 0, "time_aware": is_time_aware(agg),
     }
     spec = builder_spec(row)
     espo = _system_client(settings)

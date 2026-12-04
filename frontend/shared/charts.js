@@ -176,10 +176,52 @@
     host.appendChild(wrap);
   }
 
+  // --- ranked list (a breakdown as places: 1, 2, 2, 4) -----------------------
+  // A ranking metric sends each item's place; any other breakdown shown this
+  // way is placed here the same way, ties sharing a place.
+  function places(items) {
+    var place = 0, prev = null;
+    return items.map(function (it, i) {
+      if (it.rank != null) return it.rank;
+      if (it.value !== prev) { place = i + 1; prev = it.value; }
+      return place;
+    });
+  }
+
+  function renderRanked(host, items, format) {
+    var ranks = places(items);
+    var table = el("table", "anc-table anc-rank");
+    var thead = el("thead"), htr = el("tr");
+    [["place", "anc-rank__place", "Place"], ["name", null, "Name"], ["total", "is-right", "Total"]].forEach(function (c) {
+      var th = el("th", c[1], c[2]);
+      th.setAttribute("data-col", c[0]);
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr); table.appendChild(thead);
+    var tbody = el("tbody");
+    items.forEach(function (it, i) {
+      var tr = el("tr", ranks[i] <= 3 ? "anc-rank--top" : null);
+      var tied = (ranks[i - 1] === ranks[i]) || (ranks[i + 1] === ranks[i]);
+      var td = el("td", "anc-rank__place", (tied ? "=" : "") + ranks[i]);
+      td.setAttribute("data-sort", String(ranks[i]));
+      tr.appendChild(td);
+      tr.appendChild(el("td", null, it.label == null ? "" : String(it.label)));
+      tr.appendChild(el("td", "is-right", fmtVal(it.value, format)));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    host.appendChild(table);
+    // The shared grid, as every grid has (Doug's ruling 10-27-26).
+    if (window.CBMGrid) {
+      try { window.CBMGrid.enhance(table, { key: "analytics.rank" }); } catch (_) { /* the plain table stays */ }
+    }
+  }
+
   function renderBreakdown(host, data, viz) {
     var items = (data && data.items) || [];
     if (!items.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
     if (viz === "pie") renderPie(host, items, data.format);
+    else if (viz === "rank") renderRanked(host, items, data.format);
     else renderBars(host, items, data.format);
   }
 

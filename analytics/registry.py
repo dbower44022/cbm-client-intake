@@ -34,12 +34,13 @@ VIZ_AREA = "area"
 VIZ_BAR = "bar"
 VIZ_PIE = "pie"
 VIZ_TABLE = "table"
+VIZ_RANK = "rank"      # a breakdown drawn as a numbered list: place, name, value
 
 # Which viz types each result shape may be rendered with (composer + validation).
 COMPATIBLE_VIZ: dict[str, tuple[str, ...]] = {
     SHAPE_SCALAR: (VIZ_STAT,),
     SHAPE_SERIES: (VIZ_LINE, VIZ_AREA, VIZ_BAR),
-    SHAPE_BREAKDOWN: (VIZ_BAR, VIZ_PIE),
+    SHAPE_BREAKDOWN: (VIZ_BAR, VIZ_PIE, VIZ_RANK),
     SHAPE_ROWS: (VIZ_TABLE,),
 }
 

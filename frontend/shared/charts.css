@@ -102,3 +102,9 @@
 .anc-legend--row { flex-direction: row; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 0.3rem; }
 .anc-legend--row .anc-legend__label { flex: 0 0 auto; }
 .anc-legend--row .anc-legend__val { font-weight: 400; color: var(--cbm-slate-700, #4B5563); }
+
+/* Ranked list: a breakdown shown as places (ranking metrics). */
+.anc-rank .anc-rank__place { width: 3.5rem; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--cbm-slate-700, #556); }
+.anc-rank td.is-right { font-variant-numeric: tabular-nums; }
+.anc-rank tr.anc-rank--top td { font-weight: 600; }
+.anc-rank tr.anc-rank--top .anc-rank__place { color: var(--cbm-navy, #00205B); }

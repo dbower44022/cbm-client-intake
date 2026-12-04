@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.386.0] — 2026-12-04
+
+**feat(analytics): ranking metrics — stop 1, a ranking by a direct link**
+(`prds/ranking-metrics-plan.md`, rulings RK1 to RK4, Doug 12-04-26; no
+feature switch — nothing shows until an author builds one).
+- **A new builder measure, "Ranking (highest first)"**: pick who to rank
+  by (any single link on the record, such as Created by or Assigned user),
+  rank on the number of records or the total of a numeric field, an
+  optional date that sets the period, and how many places to show
+  (default 10, empty for everyone).
+- **It follows the dashboard's date range** (RK2): with a date chosen, the
+  page's range becomes a filter on that date; without one it is all time.
+- **Ties share a place** (1, 2, 2, 4) and everyone tied at the last place
+  shown stays. People with nothing counted are not listed, nor are records
+  with no one to credit. Ambassador Contact sessions are never counted.
+- **A "Ranked list" display** (place, name, total; the top three in bold;
+  the shared grid) in `frontend/shared/charts.js`, offered for every
+  breakdown. The metric library reads such a metric as Shape *Ranking*.
+- Ranking through one more link (Engagement → Mentor) is stop 2;
+  co-mentor credit is stop 3.
+
 ## [0.385.2] — 2026-12-04
 
 **feat(users): the Contact on a user page opens the contact's record**

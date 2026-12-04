@@ -6,9 +6,15 @@ reference it by key exactly like a code-registered metric. The definition JSON:
 
     {
       "filters": [{"type","attribute","value"}, ...],   # EspoCRM where clauses
-      "aggregation": {"kind": "count|sum|avg|group_by|bucket|list", ...},
+      "aggregation": {"kind": "count|sum|avg|group_by|bucket|list|rank", ...},
       "time_field": "createdAt"                          # for bucket / range filter
     }
+
+A ``rank`` aggregation (prds/ranking-metrics-plan.md, rulings RK1 to RK4) is a
+stack ranking: ``{"kind": "rank", "by": ["mentorProfile"], "field": <numeric
+field to sum, or absent to count>, "topN": 10, "time_field": <date field, or
+absent for all time>, "time_field_type": "date|datetime"}``. Its result is a
+breakdown, highest first, each item carrying its place (ties share one).
 
 The aggregation ``kind`` determines the result shape (validated on save).
 """
@@ -27,6 +33,7 @@ from .registry import (
     SHAPE_SERIES,
     VIZ_BAR,
     VIZ_LINE,
+    VIZ_RANK,
     VIZ_STAT,
     VIZ_TABLE,
     MetricContext,
@@ -39,12 +46,16 @@ from .registry import (
     unavailable,
 )
 
-AGG_KINDS = ("count", "sum", "avg", "group_by", "bucket", "list")
+AGG_KINDS = ("count", "sum", "avg", "group_by", "bucket", "list", "rank")
 
 _SHAPE_FOR_KIND = {
     "count": SHAPE_SCALAR, "sum": SHAPE_SCALAR, "avg": SHAPE_SCALAR,
     "group_by": SHAPE_BREAKDOWN, "bucket": SHAPE_SERIES, "list": SHAPE_ROWS,
+    "rank": SHAPE_BREAKDOWN,
 }
+# Kinds that compute over the page's date range (the rest use their filters).
+TIME_AWARE_KINDS = ("bucket", "rank")
+RANK_TOP_DEFAULT = 10
 _DEFAULT_VIZ = {
     SHAPE_SCALAR: VIZ_STAT, SHAPE_SERIES: VIZ_LINE,
     SHAPE_BREAKDOWN: VIZ_BAR, SHAPE_ROWS: VIZ_TABLE,
@@ -100,6 +111,98 @@ def shape_for_kind(kind: str) -> Optional[str]:
 
 def default_viz_for_shape(shape: str) -> str:
     return _DEFAULT_VIZ.get(shape, VIZ_STAT)
+
+
+def default_viz_for_kind(kind: str) -> str:
+    """A ranking opens as a ranked list; every other kind by its shape."""
+    return VIZ_RANK if kind == "rank" else default_viz_for_shape(shape_for_kind(kind) or SHAPE_SCALAR)
+
+
+def is_time_aware(agg: dict[str, Any]) -> bool:
+    """Whether a builder metric follows the page's date range: "Over time"
+    always; a ranking when its author picked a date (RK2)."""
+    kind = agg.get("kind")
+    if kind == "rank":
+        return bool(agg.get("time_field"))
+    return kind in TIME_AWARE_KINDS
+
+
+def _range_filters(attribute: str, field_type: str, tr) -> list[dict[str, Any]]:
+    """The page's date range as CRM filters on one date field (RK2). A
+    ``date`` field compares by day; a ``datetime`` by the stored UTC stamp."""
+    if tr is None:
+        return []
+    fmt = "%Y-%m-%d" if field_type == "date" else "%Y-%m-%d %H:%M:%S"
+    out: list[dict[str, Any]] = []
+    if tr.start is not None:
+        out.append({"type": "greaterThanOrEquals", "attribute": attribute,
+                    "value": tr.start.astimezone(timezone.utc).strftime(fmt)})
+    if tr.end is not None:
+        out.append({"type": "lessThanOrEquals", "attribute": attribute,
+                    "value": tr.end.astimezone(timezone.utc).strftime(fmt)})
+    return out
+
+
+def rank_items(totals: dict[str, float], names: dict[str, str],
+               top_n: Optional[int]) -> list[dict[str, Any]]:
+    """Totals per person -> ranked breakdown items, highest first.
+
+    Ties share a place and the next place skips (1, 2, 2, 4). ``top_n`` keeps
+    the places up to N, so a tie at the last place keeps everyone in it.
+    Names break ties in the order shown, never in the place."""
+    ordered = sorted(totals.items(), key=lambda kv: (-kv[1], (names.get(kv[0]) or "").lower()))
+    items: list[dict[str, Any]] = []
+    place = 0
+    prev = None
+    for i, (pid, value) in enumerate(ordered, start=1):
+        if value != prev:
+            place, prev = i, value
+        if top_n and place > top_n:
+            break
+        value = int(value) if float(value).is_integer() else round(value, 2)
+        items.append({"label": names.get(pid) or pid, "value": value, "rank": place, "id": pid})
+    return items
+
+
+async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str, Any]],
+                        ctx: MetricContext) -> MetricResult:
+    """A stack ranking by one link on the record (RK3, stop 1: a direct link)."""
+    by = agg.get("by") or []
+    if isinstance(by, str):
+        by = [by]
+    if len(by) != 1 or not by[0]:
+        return unavailable(SHAPE_BREAKDOWN, "This ranking needs someone to rank by.")
+    link = by[0]
+    field = agg.get("field") or None
+    tf = agg.get("time_field") or None
+    where = list(filters)
+    if tf:
+        where += _range_filters(tf, agg.get("time_field_type") or "datetime", ctx.time_range)
+    if entity == "CSession":
+        # Ambassador contacts are never mentoring, so no ranking counts them.
+        from core.session_kinds import where_mentoring
+        where.append(where_mentoring())
+    select = [link + "Id", link + "Name", "id"] + ([field] if field else [])
+    recs = await crm.sweep(ctx.espo, entity, ",".join(dict.fromkeys(select)), where=where)
+    totals: dict[str, float] = {}
+    names: dict[str, str] = {}
+    for r in recs:
+        pid = r.get(link + "Id")
+        if not pid:
+            continue  # a record with no one to credit is left out of a ranking
+        if field:
+            try:
+                add = float(r.get(field) or 0)
+            except (TypeError, ValueError):
+                continue
+        else:
+            add = 1
+        totals[pid] = totals.get(pid, 0) + add
+        if r.get(link + "Name"):
+            names[pid] = r[link + "Name"]
+    top = agg.get("topN", RANK_TOP_DEFAULT)
+    top = top if isinstance(top, int) and top > 0 else None
+    return breakdown(rank_items(totals, names, top))
 
 
 async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
@@ -158,6 +261,9 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
                 head.append({"label": "Other", "value": rest})
             items = head
         return breakdown(items)
+
+    if kind == "rank":
+        return await _execute_rank(entity, agg, filters, ctx)
 
     if kind == "bucket":
         tf = row.get("time_field") or defn.get("time_field") or "createdAt"
