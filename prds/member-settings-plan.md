@@ -1,0 +1,105 @@
+# My settings — the member settings screen
+
+Last Updated: 12-03-26 23:04 · Revision 0.1 (draft for Doug's review)
+
+A screen where any signed-in member changes their own settings and account
+details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
+until Doug approves this plan; approving it approves the stopping points in § 5.
+
+## 1. Rulings (Doug, 12-03-26)
+
+- **MS1 — Settings that matter here, plus the account basics (option B).**
+  Every setting on the screen visibly changes something in these applications.
+  The CRM's own screen preferences (dashboard layout, tab list, its theme, its
+  page width) are not copied; one link reads "More settings in the CRM".
+- **MS2 — Name, phone and photo have one edit place (option B).** A member
+  with a mentor profile sees them read-only, with a link to My Mentor Profile,
+  which already edits the Contact and the photo. A member without a mentor
+  profile edits their CRM sign-in's own name, phone and picture here.
+- **MS3 — No theme in the first release (option B).** Themes (light, dark,
+  high contrast) are a later phase of their own: 49 stylesheets hold 1,923
+  hard-coded colours that must become colour tokens first (counted 12-03-26).
+- **MS4 — No two-step verification in this arc (option C).** Our sign-in
+  cannot complete the CRM's second step; the risk is `OPEN-ITEMS.md` #98.
+- **MS5 — Password: change in place, with the reset email beside it
+  (option C).**
+- **MS6 — No time zone setting (option A).** Screens keep the browser's clock.
+- **MS7 — Notifications: only what the applications send (option A).** The
+  Chapter News digest on or off, and the training reminders the member turned
+  off, each with "Remind me again". The CRM's own email notifications are not
+  offered.
+
+## 2. Routine choices, announced
+
+- **Where it opens:** *My settings* in the account menu under the member's
+  name on the home page header bar, above Sign out. The page is `/settings/`.
+- **Who:** every signed-in member. No team gate.
+- **Switch:** `MEMBER_SETTINGS`, off by default, read per request; off answers
+  404 as an unmounted page would. Checked on the Business Mentors
+  Association's system first.
+- **Text size stays in the account menu too.** Both controls write the same
+  preference (`ui.textSize`), so nothing is removed.
+- **Reset my home page:** one button that clears `home.sections`, so a hidden
+  section comes back.
+- **My access, read only:** the teams the member is in, and the applications
+  each one opens, from the same membership the portal already reads. It
+  answers "why can't I see X?" without a support call.
+- **The password change is recorded** in the action log as "changed own
+  password", never the password itself. Preference changes are not recorded.
+- The page follows every project convention: `busy.js` first, `textsize.js`
+  after it, `{{org}}` and `{{abbr}}` tokens, the shared panel style, buttons
+  never disabled, no page-width cap.
+
+## 3. What is verified
+
+- **Password change in place exists** on both EspoCRM versions we run
+  (9.3.10 at Cleveland, 10.0.10 at Boston and Lakeside): `PUT
+  UserSecurity/password` with `password` and `currentPassword`, as the
+  signed-in user. Read from EspoCRM's source at those two tags, 12-03-26.
+- **The reset email** is the existing `POST /api/portal/forgot-password`.
+- **The preference store** (`/api/portal/preferences/{key}`) is a whitelist
+  in `portal/router.py`; `news.digest`, `home.sections` and `ui.textSize`
+  are already in it.
+
+## 4. What is not yet verified (checked at the start of the phase that needs it)
+
+- Whether a password change ends the member's other CRM sessions, or the
+  token in our own session cookie. Phase 2 checks it live; if the token dies,
+  the member is signed in again with the new password, never sent to the
+  sign-in screen with no explanation.
+- Whether a member's own role lets them edit their CRM sign-in's name, phone
+  and picture. Phase 3 checks it as a real non-administrator; if refused, the
+  details become read-only with a message, not a new CRM grant.
+- How the CRM's password rules (length, letters, digits) are read, so the
+  screen can show them before the member types.
+
+## 5. Phases and stopping points
+
+Each phase ends at a stop: Doug checks it on the Business Mentors
+Association's system, and the next phase waits for his go-ahead.
+
+1. **The page.** The switch, the account-menu link, the page frame, and the
+   sections that use what already exists: Text size, Notifications (digest
+   and "Remind me again"), Reset my home page, My access, and the link to the
+   CRM's own settings. **Stop 1.**
+2. **Password.** Change in place, the CRM's refusals in plain words, and
+   "Email me a reset link instead". Checked live with a training sign-in.
+   **Stop 2.**
+3. **My details.** Read-only with a link for a member with a mentor profile;
+   editable name, phone and picture for one without. Checked as a real
+   non-administrator of each kind. **Stop 3.**
+4. **Documentation.** A member guide, `settings/CLAUDE.md`, the
+   `CHANGELOG.md` entries, and a line in the root `CLAUDE.md`. **Stop 4.**
+
+## 6. Later, by ruling
+
+- Themes (MS3), after the colour-token conversion.
+- Two-step verification (MS4, `OPEN-ITEMS.md` #98).
+- The CRM's own email notifications, if members report unwanted CRM emails
+  (MS7).
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-03-26 23:04 | Claude (Claude Code) | Drafted from Doug's rulings MS1 to MS7 of 12-03-26. |
