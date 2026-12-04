@@ -13,9 +13,12 @@ reference it by key exactly like a code-registered metric. The definition JSON:
 A ``rank`` aggregation (prds/ranking-metrics-plan.md, rulings RK1 to RK4) is a
 stack ranking: ``{"kind": "rank", "by": ["mentorProfile"], "field": <numeric
 field to sum, or absent to count>, "topN": 10, "time_field": <date field, or
-absent for all time>, "time_field_type": "date|datetime"}``. ``by`` may name
+absent for all time>, "time_field_type": "date|datetime", "credit_comentors":
+false}``. ``by`` may name
 two links, ``["engagement", "mentorProfile"]``, with ``"via_entity":
-"CEngagement"``, the record type the first one reaches (one step only). Its result is a
+"CEngagement"``, the record type the first one reaches (one step only).
+``credit_comentors`` (RK4) applies only when the ranking credits an
+engagement's mentor. Its result is a
 breakdown, highest first, each item carrying its place (ties share one).
 
 The aggregation ``kind`` determines the result shape (validated on save).
@@ -187,6 +190,65 @@ async def _second_link(espo, via_entity: str, link: str,
     return out
 
 
+ENGAGEMENT = "CEngagement"
+MENTOR_LINK = "mentorProfile"       # CEngagement's lead mentor
+COMENTOR_LINK = "additionalMentors"  # CEngagement's co-mentors (a relationship)
+# Mentors whose co-mentored engagements are read at once (RK4).
+COMENTOR_READS_AT_ONCE = 5
+
+
+def ranks_engagement_mentor(entity: str, by: list[str], via: Optional[str]) -> bool:
+    """Whether a ranking credits an engagement's mentor: engagements ranked
+    by their mentor, or records reaching it through their engagement. Only
+    then does "Credit co-mentors too" apply (RK4)."""
+    if len(by) == 1:
+        return entity == ENGAGEMENT and by[0] == MENTOR_LINK
+    return len(by) == 2 and via == ENGAGEMENT and by[1] == MENTOR_LINK
+
+
+async def _comentors_by_engagement(espo) -> dict[str, list[tuple[str, str]]]:
+    """Engagement id -> its co-mentors (id, name), read from each mentor's
+    side: one relationship read per mentor, never one per engagement (RK4).
+
+    ``additionalMentors`` is a relationship, so it cannot ride a list read;
+    its reverse link on the mentor is read from the CRM's metadata. A mentor
+    whose read fails is skipped and logged, so one refusal costs that
+    mentor's co-mentor credit, never the ranking."""
+    import asyncio
+    import logging
+
+    log = logging.getLogger("cbm_intake.analytics.builder")
+    try:
+        spec = await espo.metadata(f"entityDefs.{ENGAGEMENT}.links.{COMENTOR_LINK}")
+    except Exception as exc:  # noqa: BLE001 — co-mentor credit is best-effort
+        log.warning("ranking: co-mentor link not readable: %s", exc)
+        return {}
+    reverse = spec.get("foreign") if isinstance(spec, dict) else None
+    mentor_entity = (spec.get("entity") if isinstance(spec, dict) else None) or "CMentorProfile"
+    if not reverse:
+        log.warning("ranking: %s.%s has no reverse link; co-mentors get no credit", ENGAGEMENT, COMENTOR_LINK)
+        return {}
+    mentors = await crm.sweep(espo, mentor_entity, "id,name")
+    out: dict[str, list[tuple[str, str]]] = {}
+    gate = asyncio.Semaphore(COMENTOR_READS_AT_ONCE)
+
+    async def one(m: dict[str, Any]) -> None:
+        # One page of 200 (the CRM's limit): no mentor co-mentors more.
+        async with gate:
+            try:
+                env = await espo.list_related(mentor_entity, m["id"], reverse, select="id",
+                                              max_size=crm.SWEEP_PAGE)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("ranking: co-mentored engagements of %s not readable: %s", m["id"], exc)
+                return
+            for e in (env or {}).get("list") or []:
+                if e.get("id"):
+                    out.setdefault(e["id"], []).append((m["id"], m.get("name") or ""))
+
+    await asyncio.gather(*(one(m) for m in mentors if m.get("id")))
+    return out
+
+
 async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str, Any]],
                         ctx: MetricContext) -> MetricResult:
     """A stack ranking by a link on the record, or one step further (RK3)."""
@@ -222,10 +284,21 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
             if r.get(link + "Id"):
                 credit[r[link + "Id"]] = [(r[link + "Id"], r.get(link + "Name") or "")]
 
+    # RK4: an engagement's co-mentors share its credit in full, when asked.
+    # The engagement is the record itself (engagements ranked by mentor) or
+    # the record's first link (sessions through their engagement).
+    eng_of = None
+    if agg.get("credit_comentors") and ranks_engagement_mentor(entity, by, via):
+        eng_of = (lambda r: r.get("id")) if len(by) == 1 else (lambda r: r.get(link + "Id"))
+        comentors = await _comentors_by_engagement(ctx.espo)
+
     totals: dict[str, float] = {}
     names: dict[str, str] = {}
     for r in recs:
-        people = credit.get(r.get(link + "Id") or "")
+        people = list(credit.get(r.get(link + "Id") or "") or [])
+        if eng_of is not None:
+            seen = {pid for pid, _ in people}
+            people += [p for p in comentors.get(eng_of(r) or "", []) if p[0] not in seen]
         if not people:
             continue  # a record with no one to credit is left out of a ranking
         if field:

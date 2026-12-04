@@ -33,6 +33,7 @@ from .builder import (
     builder_spec,
     default_viz_for_kind,
     is_time_aware,
+    ranks_engagement_mentor,
     shape_for_kind,
 )
 from .registry import (
@@ -567,7 +568,7 @@ def _metric_values_from(body: MetricIn) -> dict:
     if kind in ("sum", "avg", "group_by") and not agg.get("field"):
         raise HTTPException(status_code=422, detail=f"A {kind} metric needs a field.")
     if kind == "rank":
-        _validate_rank(agg)
+        _validate_rank(agg, body.entity)
     shape = shape_for_kind(kind)
     viz = body.default_viz or default_viz_for_kind(kind)
     if viz not in COMPATIBLE_VIZ.get(shape, ()):
@@ -602,7 +603,7 @@ def _metric_values_from(body: MetricIn) -> dict:
     }
 
 
-def _validate_rank(agg: dict) -> None:
+def _validate_rank(agg: dict, entity: str) -> None:
     """A ranking names who it ranks by (RK3), and its place count and date
     are well formed. Read-only checks: the CRM is not asked."""
     by = agg.get("by")
@@ -619,6 +620,9 @@ def _validate_rank(agg: dict) -> None:
         raise HTTPException(status_code=422, detail="Show the top must be a whole number, or blank for everyone.")
     if agg.get("time_field_type") not in (None, "", "date", "datetime", "datetimeOptional"):
         raise HTTPException(status_code=422, detail="The ranking's date must be a date field.")
+    if agg.get("credit_comentors") and not ranks_engagement_mentor(entity, by, agg.get("via_entity")):
+        raise HTTPException(status_code=422, detail="Co-mentor credit applies only to a ranking "
+                            "by an engagement's mentor (RK4).")
 
 
 async def _metric_usage(store) -> dict[str, list[str]]:
@@ -755,7 +759,7 @@ async def admin_preview(body: PreviewIn, request: Request) -> dict:
     if kind not in AGG_KINDS:
         raise HTTPException(status_code=422, detail=f"Aggregation kind must be one of: {', '.join(AGG_KINDS)}.")
     if kind == "rank":
-        _validate_rank(agg)
+        _validate_rank(agg, body.entity)
     shape = shape_for_kind(kind)
     settings = get_settings()
     row = {

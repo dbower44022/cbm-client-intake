@@ -393,10 +393,16 @@
     var rankFieldSel = h("select", {});
     var rankFieldRow = labeled("Numeric field to total", rankFieldSel);
     var rankDateSel = h("select", {});
+    var rankCoBox = h("input", { type: "checkbox" });
+    if (agg.kind === "rank" && agg.credit_comentors) rankCoBox.checked = true;
+    var rankCoRow = h("div", { class: "an__field-row" },
+      h("label", { class: "an__chk" }, rankCoBox, h("span", {}, "Credit co-mentors too")),
+      h("span", { class: "an__hint" }, "Each engagement counts in full for its lead mentor and in full for each co-mentor, so the totals can add up to more than the records counted."));
     var rankTopInput = h("input", { type: "number", min: "1", step: "1", placeholder: "Everyone",
       value: agg.kind === "rank" ? (agg.topN ? String(agg.topN) : "") : String(RANK_TOP_DEFAULT) });
     var rankWrap = h("div", { class: "an__form an__rank" },
       labeled("Rank by", rankBySel),
+      rankCoRow,
       labeled("Ranked on", rankMeasureSel),
       rankFieldRow,
       labeled("Date that sets the period", rankDateSel),
@@ -421,12 +427,21 @@
       rankFieldSel.innerHTML = "";
       flds.filter(function (f) { return f.numeric; }).forEach(function (f) { rankFieldSel.appendChild(opt(f.name, f.label, f.name === curField)); });
       show(rankFieldRow, rankMeasureSel.value === "sum");
+      show(rankCoRow, ranksEngagementMentor());
       var curDate = rankDateSel.dataset.touched ? rankDateSel.value : (agg.kind === "rank" ? (agg.time_field || "") : "");
       rankDateSel.innerHTML = "";
       rankDateSel.appendChild(opt("", "No date: all time", !curDate));
       flds.filter(function (f) { return f.date; }).forEach(function (f) { rankDateSel.appendChild(opt(f.name, f.label, f.name === curDate)); });
     }
+    // Co-mentor credit applies only when the ranking credits an engagement's
+    // mentor (RK4), the same rule as the server's ranks_engagement_mentor.
+    function ranksEngagementMentor() {
+      var v = rankBySel.value || "";
+      if (entitySel.value === "CEngagement" && v === "mentorProfile|") return true;
+      return /^[^>|]+>mentorProfile\|CEngagement$/.test(v);
+    }
     rankMeasureSel.onchange = refreshRank;
+    rankBySel.onchange = function () { show(rankCoRow, ranksEngagementMentor()); };
     rankDateSel.onchange = function () { rankDateSel.dataset.touched = "1"; };
 
     function chosenApplies() {
@@ -526,6 +541,7 @@
         var parts = rankBySel.value.split("|");
         aggregation.by = parts[0].split(">");
         if (parts[1]) aggregation.via_entity = parts[1];
+        if (ranksEngagementMentor() && rankCoBox.checked) aggregation.credit_comentors = true;
         if (rankMeasureSel.value === "sum" && rankFieldSel.value) aggregation.field = rankFieldSel.value;
         aggregation.topN = top > 0 ? top : 0;
         if (rankDateSel.value) {

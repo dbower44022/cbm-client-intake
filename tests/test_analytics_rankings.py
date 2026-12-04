@@ -194,3 +194,71 @@ def test_previewing_a_ranking(monkeypatch):
         }).json()
     assert r["shape"] == "breakdown" and r["viz"] == "rank"
     assert [i["label"] for i in r["result"]["data"]["items"]] == ["Ana"]
+
+
+# --- stop 3: co-mentor credit (RK4) -------------------------------------------
+class CoEspo(RankEspo):
+    """Mia leads e1 and Noor e2; Noor co-mentors e1, and Mia co-mentors her
+    own e1 too (credited once). Ola's read is refused."""
+
+    def __init__(self):
+        super().__init__()
+        self.data["CMentorProfile"] = [
+            {"id": "m1", "name": "Mia"}, {"id": "m2", "name": "Noor"}, {"id": "m3", "name": "Ola"},
+        ]
+        self.related = {"m1": ["e1"], "m2": ["e1"], "m3": None}
+        self.related_calls = []
+
+    async def metadata(self, key):
+        if key == "entityDefs.CEngagement.links.additionalMentors":
+            return {"type": "hasMany", "entity": "CMentorProfile", "foreign": "comentorEngagements"}
+        return await super().metadata(key)
+
+    async def list_related(self, entity, record_id, link, *, select=None, max_size=200):
+        self.related_calls.append((entity, record_id, link))
+        ids = self.related.get(record_id)
+        if ids is None:
+            from core.espo import EspoError
+            raise EspoError("403")
+        return {"list": [{"id": i} for i in ids]}
+
+
+def test_comentors_share_the_credit_in_full():
+    agg = {"kind": "rank", "by": ["engagement", "mentorProfile"], "via_entity": "CEngagement",
+           "credit_comentors": True}
+    result, espo = _run(agg, espo=CoEspo())
+    # e1 holds s1: Mia (lead) 1, Noor (co-mentor) +1; e2 holds s2, s3: Noor 2.
+    assert [(i["label"], i["value"]) for i in result.data["items"]] == [("Noor", 3), ("Mia", 1)]
+    assert {c[2] for c in espo.related_calls} == {"comentorEngagements"}
+    assert len(espo.related_calls) == 3                     # one read per mentor
+
+
+def test_comentor_box_off_or_not_applicable_changes_nothing():
+    off, espo = _run({"kind": "rank", "by": ["engagement", "mentorProfile"], "via_entity": "CEngagement"},
+                     espo=CoEspo())
+    assert [(i["label"], i["value"]) for i in off.data["items"]] == [("Noor", 2), ("Mia", 1)]
+    assert espo.related_calls == []
+    other, espo2 = _run({"kind": "rank", "by": ["createdBy"], "credit_comentors": True}, espo=CoEspo())
+    assert espo2.related_calls == [] and other.data["items"][0]["label"] == "Ana"
+
+
+def test_engagements_ranked_by_mentor_credit_comentors():
+    espo = CoEspo()
+    ctx = MetricContext(settings=get_settings(), espo=espo, store=None, time_range=None)
+    row = {"key": "k", "entity": "CEngagement", "result_shape": SHAPE_BREAKDOWN,
+           "definition": {"filters": [], "aggregation": {"kind": "rank", "by": ["mentorProfile"],
+                                                         "credit_comentors": True}}}
+    result = asyncio.run(execute(row, ctx))
+    # Noor leads e2 and co-mentors e1 = 2; Mia leads e1 and is listed as its
+    # co-mentor too, credited once = 1; e3 has no mentor at all.
+    assert [(i["label"], i["value"], i["rank"]) for i in result.data["items"]] == [("Noor", 2, 1), ("Mia", 1, 2)]
+
+
+def test_saving_comentor_credit_only_where_it_applies(monkeypatch):
+    _authed(monkeypatch)
+    with TestClient(_app(monkeypatch, store=MemoryAnalyticsStore(), fake=CoEspo())) as c:
+        ok = c.post("/analytics/api/admin/metrics", json=_rank_metric(
+            by=["engagement", "mentorProfile"], via_entity="CEngagement", credit_comentors=True))
+        wrong = c.post("/analytics/api/admin/metrics", json={**_rank_metric(
+            by=["createdBy"], credit_comentors=True), "name": "w"})
+    assert ok.status_code == 200 and wrong.status_code == 422

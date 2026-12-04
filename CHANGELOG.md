@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.389.0] — 2026-12-04
+
+**feat(analytics): ranking metrics — stop 3, co-mentor credit**
+(`prds/ranking-metrics-plan.md`, RK4).
+- **A "Credit co-mentors too" box**, off by default, shown only when the
+  ranking credits an engagement's mentor (engagements ranked by Mentor
+  Profile, or Engagement → Mentor Profile). Ticked, each engagement's
+  records count in full for its lead mentor and in full for each
+  co-mentor; a mentor listed as both is credited once. The server refuses
+  the box on any other ranking.
+- **Co-mentors are read from each mentor's side**: the reverse link of
+  `CEngagement.additionalMentors`, read from the CRM's metadata, one read
+  per mentor, five at a time. A mentor whose read is refused is logged and
+  loses only their co-mentor credit, never the ranking.
+
 ## [0.388.0] — 2026-12-04
 
 **feat(users): the Contact's name and phone copied to its login — phase 3a, part 2**
