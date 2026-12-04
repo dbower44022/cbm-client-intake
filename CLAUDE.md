@@ -1488,9 +1488,9 @@ the strength of it.
   migrations 0056 to 0058; plan `prds/server-admin-plan.md`, rulings SA1 to
   SA13). Stops 1 to 4 passed; stop 5 passed but for the course. **Enrolled:**
   the Association's CRM server and Cleveland's production
-  (`cbm-espocrm-prod`), both with their two DigitalOcean tokens. Owed (#96):
-  the ruling on guide step 12.6, the course run, a System Management
-  training sign-in, Boston (`prompts/boston-install-kickoff.md`). Resume:
+  (`cbm-espocrm-prod`), both with their two DigitalOcean tokens, and
+  Boston's `crm.bbmentors.org` (12-03-26, Doug). Owed (#96): the ruling on
+  guide step 12.6, the course run, a System Management training sign-in. Resume:
   `prompts/server-admin-resume-prompt.md`.
 - **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
   pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
