@@ -1,6 +1,6 @@
 # Resume prompt — Server Administration
 
-Last Updated: 12-03-26 23:06 · Revision 1.3 — change log at the end.
+Last Updated: 12-03-26 23:10 · Revision 1.4 — change log at the end.
 
 Operating mode: DETAIL.
 
@@ -21,21 +21,14 @@ stop 5 passed except the course (its section 3). Boston is enrolled too
 (12-03-26, Doug: "Boston is done. It went well!").
 
 Start by asking Doug, one question at a time, in this order:
-1. His ruling on deployment-guide step 12.6 (keep it at the end of stage 12,
-   or where it belongs). Boston was the first real chapter to do it
-   (12-03-26), and no difference was recorded: ask Doug whether anything in
-   Boston's install differed from the step's text before ruling. Whatever
-   the ruling, the step's line "This step has not yet been done on a real
-   chapter" is now false and goes (`steps/stage-12.yaml`, then
-   `scripts/render_deployment_guide.py`).
-2. The course (stop 5, section 3) — in this order:
-   a. **The *System Management* training sign-in first** (#96 item 4). The
-      course's section 5.3 needs a sign-in that is NOT a CRM administrator
-      and tells the trainee to stop if it is one, so the course cannot be
-      run as Doug Bower if Doug Bower is an administrator (check, do not
-      assume). Read the Association's CRM for an existing login first; the
-      entry then goes in Training sign-ins at the Association's `/setup`.
-   b. Then whether to run the course now.
+1. ~~His ruling on deployment-guide step 12.6~~ ruled 12-03-26 (A): it stays
+   the last step of stage 12, marked done for real on Boston.
+2. The course (stop 5, section 3): whether to run it now. Doug Bower
+   (`doug.bower@mentorsassociation.org`) can take it: read 12-03-26, he is
+   a regular user (not a CRM administrator) and a member of the System
+   Management Team, so section 5.3's refusal shows as written. The
+   *System Management* entry in Training sign-ins (#96 item 4) is for real
+   trainees and does not block this run.
 3. #96 items 6 and 7: deleting the old `server-admin-readonly` token from the
    Association's Owner sign-in, and the Association server's findings in
    #94. #94 also says the same checks are owed on Cleveland production and
@@ -57,6 +50,7 @@ with its `cd` step, each section that uses a terminal opening its own.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-03-26 23:10 | Claude (Claude Code) | Corrected: Doug Bower is a regular user in the System Management Team (read from the Association's CRM), so he can take the course; the training sign-in no longer blocks it. Step 12.6 ruled (A). |
 | 1.3 | 12-03-26 23:06 | Claude (Claude Code) | Reviewed (Doug's choice A): the training sign-in moved ahead of the course, which halts at 5.3 for an administrator; 12.6's "not yet done on a real chapter" line flagged; #96 items 6–7 and #94 on the two newly enrolled servers added as question 3; the website guide's limit stated; the parallel-session warning. |
 | 1.2 | 12-03-26 22:57 | Claude (Claude Code) | Boston enrolled. |
 | 1.1 | 12-03-26 22:54 | Claude (Claude Code) | Everything pushed; Boston moved to its own session; the questions to ask now. |
