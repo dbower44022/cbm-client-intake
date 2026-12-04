@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.383.0] — 2026-12-04
+
+**feat(users): Edit and Other actions at the right of a user page; each
+action in a pop-up** (Doug, 12-04-26). The Account actions tab is gone. Its
+actions sit in an **Other actions** menu beside **Edit**, read afresh for
+the account each time it opens. Each opens a pop-up that says when to use
+the action and what it does, lists what matters for this account (the
+address an email goes to, whether two-factor is on), warns where something
+cannot be taken back, and offers the action or Cancel; the answer shows in
+the same pop-up, with Close. A new API key is shown in its pop-up and
+cleared when it closes. Delete checks first and, when refused, lists the
+reasons and offers *Deactivate instead*.
+
 ## [0.382.0] — 2026-12-04
 
 **feat(servers): Server Administration's new layout and agent 1.3.0**

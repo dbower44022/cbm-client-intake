@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-04-26 00:02 · Revision 1.3
+Last Updated: 12-04-26 01:25 · Revision 1.4
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -46,7 +46,9 @@ edited and examined from the application. Plan and rulings:
   `sendAccessInfo` email; for an existing account the CRM has no such
   email, so *Email a new password* (`UserSecurity/password/generate`) and
   *Email a password-change link* (`…/password/recovery`) stand in.
-- **The account actions are the CRM's own endpoints** (phase 3), called
+- **The account actions sit in the Other actions menu beside Edit**, each in
+  a pop-up that explains it and offers it or Cancel (Doug, 12-04-26;
+  `actions.js`). **They are the CRM's own endpoints** (phase 3), called
   through `EspoClient.action` as the administrator. Two-factor reset sends
   a placeholder password the CRM never compares for another user's
   account; one's own is refused here. **Delete fails closed** (ruling U2):
@@ -66,6 +68,7 @@ edited and examined from the application. Plan and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-04-26 01:25 | Claude (Claude Code) | v0.383.0: the Other actions menu and its pop-ups. |
 | 1.3 | 12-04-26 00:02 | Claude (Claude Code) | v0.379.0: fixed list columns; Preferences show the CRM's values, three panels hidden. |
 | 1.2 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 (v0.377.0): account actions, the API-key exception, Preferences. |
 | 1.1 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 (v0.376.0): create, edit, the action log, the whitelist. |

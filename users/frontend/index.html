@@ -58,16 +58,25 @@
     <section id="userView" hidden>
       <p class="ua__actions">
         <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="backBtn">Back to the list</button>
-        <button type="button" class="cbm-button ua__sm" id="editBtn">Edit</button>
       </p>
       <p class="ua__saved" id="savedNote" role="status" hidden></p>
-      <h2 class="ua__name"><span id="uName"></span> <span class="ua__chip" id="uType"></span> <span class="ua__chip" id="uActive"></span></h2>
-      <p class="ua__username" id="uUserName"></p>
+      <div class="ua__userhead">
+        <div>
+          <h2 class="ua__name"><span id="uName"></span> <span class="ua__chip" id="uType"></span> <span class="ua__chip" id="uActive"></span></h2>
+          <p class="ua__username" id="uUserName"></p>
+        </div>
+        <div class="ua__userbtns">
+          <button type="button" class="cbm-button" id="editBtn">Edit</button>
+          <div class="ua__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary ua__menubtn" id="otherBtn" aria-haspopup="menu" aria-expanded="false">Other actions ▾</button>
+            <ul class="ua__menu" id="otherMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+      </div>
       <nav class="ua__tabs" role="tablist">
         <button type="button" class="ua__tab is-active" data-tab="details" role="tab">Details</button>
         <button type="button" class="ua__tab" data-tab="access" role="tab">Permissions</button>
         <button type="button" class="ua__tab" data-tab="person" role="tab">The person</button>
-        <button type="button" class="ua__tab" data-tab="actions" role="tab">Account actions</button>
         <button type="button" class="ua__tab" data-tab="prefs" role="tab">Preferences</button>
       </nav>
       <div id="tab-details" class="ua__sections"></div>
@@ -84,7 +93,6 @@
       <div id="tab-person" hidden>
         <div id="personBox"></div>
       </div>
-      <div id="tab-actions" hidden></div>
       <div id="tab-prefs" hidden></div>
       <p class="ua__gap">This page does not offer the CRM's <em>Log in</em> as another user (ruling U4). The <em>Permissions</em> tab shows the same access the CRM's own Access dialog shows.</p>
     </section>

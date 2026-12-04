@@ -354,36 +354,41 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(box, req);
   }
 
-  // --- account actions and Preferences (phase 3, actions.js) --------------------------
+  // --- Other actions and Preferences (phase 3, actions.js) ----------------------------
 
-  function loadActions() {
-    UAActions.load($("tab-actions"), state.user.id, {
-      refresh: function () { loadActions(); },
-      changed: function (detail) {
-        drawUser(detail); state.data = null;
+  var actionsCtx = {
+    refresh: function () {
+      if (!state.user) return;
+      api("/users/" + encodeURIComponent(state.user.id)).then(function (u) {
+        drawUser(u); state.data = null;
         loaded.access = false; loaded.person = false;
         $("accessBox").innerHTML = ""; $("personBox").innerHTML = "";
-        loadActions();
-      },
-      deleted: function (message) {
-        state.data = {}; showList();  // a placeholder, so showList does not load too
-        loadList().then(function () { $("count").textContent = message; });
-      },
-    });
-  }
+      }).catch(failed);
+    },
+    changed: function (detail) {
+      drawUser(detail); state.data = null;
+      loaded.access = false; loaded.person = false;
+      $("accessBox").innerHTML = ""; $("personBox").innerHTML = "";
+    },
+    deleted: function (message) {
+      state.data = {};  // a placeholder, so showList does not load too
+      showList();
+      loadList().then(function () { $("count").textContent = message; });
+    },
+  };
 
   // --- navigation -----------------------------------------------------------------------
 
   var loaded = {};
 
   function showTab(name) {
+    UAActions.wireMenu($("otherBtn"), $("otherMenu"), function () { return state.user && state.user.id; }, actionsCtx);
     document.querySelectorAll(".ua__tab").forEach(function (b) {
       b.classList.toggle("is-active", b.dataset.tab === name);
     });
-    ["details", "access", "person", "actions", "prefs"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
+    ["details", "access", "person", "prefs"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
     if (name === "access" && !loaded.access) { loaded.access = true; loadAccess(); }
     if (name === "person" && !loaded.person) { loaded.person = true; loadPerson(); }
-    if (name === "actions" && !loaded.actions) { loaded.actions = true; loadActions(); }
     if (name === "prefs" && !loaded.prefs) { loaded.prefs = true; UAActions.loadPrefs($("tab-prefs"), state.user.id); }
   }
 
@@ -392,7 +397,7 @@
     if (!noPush) history.pushState({ user: id }, "", "?user=" + encodeURIComponent(id));
     loaded = {}; state.accessMain = null; state.accessCmp = null;
     $("accessBox").innerHTML = ""; $("personBox").innerHTML = "";
-    $("tab-actions").innerHTML = ""; $("tab-prefs").innerHTML = "";
+    $("tab-prefs").innerHTML = "";
     $("listView").hidden = true; $("userView").hidden = false;
     showTab("details");
     var req = api("/users/" + encodeURIComponent(id)).then(drawUser).catch(failed);

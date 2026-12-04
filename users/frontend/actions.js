@@ -1,5 +1,6 @@
 /* User Administration, phase 3 (prds/user-administration-plan.md): the
- * Account actions tab and the Preferences tab of a user page.
+ * Other actions menu of a user page (each action in a pop-up) and its
+ * Preferences tab.
  *
  * Every action is the CRM's own, run with the administrator's sign-in
  * (ruling U1). Buttons are never disabled; a refusal comes back in words.
@@ -49,46 +50,71 @@
     box.hidden = false;
   }
 
-  // --- Account actions ------------------------------------------------------------------
+  // --- Other actions: a menu beside Edit, each action in its own pop-up ----------------
+  //
+  // Doug, 12-04-26: the user page carries two buttons at its right, Edit and
+  // Other actions. Other actions lists the account actions; each opens a
+  // pop-up that says how the action works and offers it, or Cancel.
 
-  /* One action: a button, a sentence saying what it does, and a place for
-   * its confirmation and its answer. `confirm` (words) asks first. */
-  function actionRow(list, spec) {
-    var row = el("div", "ua__act");
-    var head = el("div", "ua__act-head");
-    var btn = button(spec.label, !spec.primary);
-    head.appendChild(btn);
-    head.appendChild(el("span", "ua__act-what", spec.what));
-    row.appendChild(head);
-    var out = el("div", "ua__act-out");
-    out.hidden = true;
-    row.appendChild(out);
-    list.appendChild(row);
+  function modal(title) {
+    var dlg = el("dialog", "ua__dlg");
+    dlg.appendChild(el("h2", "ua__dlg-title", title));
+    var body = el("div", "ua__dlg-body"); dlg.appendChild(body);
+    var msg = el("div", "ua__dlg-msg"); msg.hidden = true; dlg.appendChild(msg);
+    var foot = el("div", "ua__dlg-foot"); dlg.appendChild(foot);
+    function close() { if (dlg.open) dlg.close(); dlg.remove(); }
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    var m = {
+      dlg: dlg, body: body, foot: foot, close: close,
+      p: function (text, cls) { return body.appendChild(el("p", cls || null, text)); },
+      list: function (items) {
+        var ul = el("ul", "ua__dlg-list");
+        items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+        return body.appendChild(ul);
+      },
+      say: function (text, bad) {
+        msg.innerHTML = "";
+        if (text) msg.appendChild(el("p", bad ? "form-error" : "ua__saved", text));
+        msg.hidden = !text;
+      },
+      button: function (label, primary, fn) {
+        var b = el("button", "cbm-button" + (primary ? "" : " cbm-button--secondary"), label);
+        b.type = "button"; b.addEventListener("click", fn); foot.appendChild(b); return b;
+      },
+      /* After the action: only a Close button, which refreshes the page. */
+      finish: function (onClose) {
+        foot.innerHTML = "";
+        var c = m.button("Close", true, function () { close(); if (onClose) onClose(); });
+        c.focus();
+      },
+    };
+    return m;
+  }
 
-    function run() {
-      out.innerHTML = ""; out.hidden = true;
-      var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
-      Promise.resolve(spec.run(out)).then(function (msg) {
-        if (msg) note(out, msg, false);
+  /* An action pop-up: the instructions, then the action button and Cancel.
+   * `go(m)` runs the action and returns the words to show, or null when it
+   * drew its own answer. */
+  function actionDialog(spec, ctx) {
+    var m = modal(spec.title);
+    spec.help.forEach(function (t) { m.p(t); });
+    if (spec.facts && spec.facts.length) m.list(spec.facts);
+    if (spec.warn) m.p(spec.warn, "ua__dlg-warn");
+    var go = m.button(spec.goLabel, true, function () {
+      m.say("");
+      var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
+      Promise.resolve(spec.go(m)).then(function (words) {
+        if (words) m.say(words, false);
+        m.finish(spec.changes ? ctx.refresh : null);
       }).catch(function (err) {
         if (err.status === 401) { location.href = "/?next=" + encodeURIComponent(location.pathname + location.search); return; }
-        note(out, err.message, true);
+        m.say(err.message, true);
       }).finally(done);
-    }
-
-    btn.addEventListener("click", function () {
-      if (!spec.confirm) { run(); return; }
-      out.innerHTML = "";
-      var p = el("div", "ua__confirm");
-      p.appendChild(el("p", null, spec.confirm));
-      var yes = button(spec.confirmLabel || "Yes, go ahead", false);
-      var no = button("Cancel", true);
-      yes.addEventListener("click", run);
-      no.addEventListener("click", function () { out.innerHTML = ""; out.hidden = true; });
-      p.appendChild(yes); p.appendChild(no);
-      out.appendChild(p); out.hidden = false;
     });
-    return { row: row, out: out };
+    m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+    go.focus();
+    return m;
   }
 
   function copyBox(label, value) {
@@ -108,145 +134,177 @@
     return wrap;
   }
 
-  function drawActions(box, st, ctx) {
-    box.innerHTML = "";
-    var facts = el("section", "ua__section");
-    facts.appendChild(el("h3", null, "This account now"));
-    var f = el("div", "ua__fields");
-    function fact(k, v) {
-      f.appendChild(el("div", "ua__k", k)); f.appendChild(el("div", "ua__v", v));
-    }
-    fact("Status", st.isActive ? "Active: it can sign in" : "Inactive: it cannot sign in");
-    if (st.type === "api") {
-      fact("Signs in with", (st.authMethod === "Hmac" ? "an HMAC key and secret" : "an API key")
-        + (st.apiKeySet ? "" : " (none set yet)"));
-    } else {
-      fact("Email address", st.emailAddress || "None: the CRM cannot email this account");
-      if (st.twoFactor !== null && st.twoFactor !== undefined) {
-        fact("Two-factor authentication", st.twoFactor ? "On" : "Off");
-      }
-    }
-    facts.appendChild(f);
-    box.appendChild(facts);
-
-    var list = el("section", "ua__section ua__acts");
-    list.appendChild(el("h3", null, "Account actions"));
+  /* The menu's items for this account, each opening its pop-up. */
+  function items(st, ctx) {
     var who = st.name || st.userName;
-
+    var out = [];
+    var email = st.emailAddress || "no email address";
     if (st.type !== "api") {
-      actionRow(list, {
-        label: "Email a password-change link",
-        what: "The CRM emails a link to choose a new password. The current password keeps working until the link is used.",
-        run: function () {
-          return call("POST", "/users/" + st.id + "/password/link").then(function (r) { return r.message; });
-        },
-      });
-      actionRow(list, {
-        label: "Email a new password",
-        what: "The CRM makes a new password and emails it. The old password stops working at once.",
-        confirm: "Email " + who + " a new password? Their current password stops working at once.",
-        confirmLabel: "Yes, email a new password",
-        run: function () {
-          return call("POST", "/users/" + st.id + "/password/generate").then(function (r) { return r.message; });
-        },
-      });
+      out.push({ label: "Email a password-change link", run: function () {
+        actionDialog({
+          title: "Email a password-change link to " + who,
+          help: ["Use this when someone has forgotten their password. The CRM emails them a link; they open it and choose a new password themselves.",
+                 "Their current password keeps working until they use the link. Nothing else about the account changes."],
+          facts: ["The link goes to: " + email, "The account is " + (st.isActive ? "active." : "inactive: the CRM sends no link until it is activated.")],
+          goLabel: "Email the link",
+          go: function () { return call("POST", "/users/" + st.id + "/password/link").then(function (r) { return r.message; }); },
+        }, ctx);
+      } });
+      out.push({ label: "Email a new password", run: function () {
+        actionDialog({
+          title: "Email a new password to " + who,
+          help: ["Use this when someone needs a password at once and cannot use a link. The CRM makes a new password and emails it to them; this page never sees it.",
+                 "Prefer Email a password-change link where it will do: it lets the person choose their own."],
+          facts: ["The password goes to: " + email],
+          warn: "Their current password stops working as soon as the email is sent.",
+          goLabel: "Email a new password",
+          go: function () { return call("POST", "/users/" + st.id + "/password/generate").then(function (r) { return r.message; }); },
+        }, ctx);
+      } });
       if (st.type !== "portal") {
-        actionRow(list, {
-          label: "Reset two-factor authentication",
-          what: "Switches two-factor authentication off, for someone who has lost their phone. They set it up again themselves.",
-          confirm: "Switch off two-factor authentication for " + who + "? Until they set it up again, their password alone signs them in.",
-          confirmLabel: "Yes, switch it off",
-          run: function () {
-            return call("POST", "/users/" + st.id + "/two-factor/reset").then(function (r) {
-              ctx.refresh(); return r.message;
+        out.push({ label: "Reset two-factor authentication", run: function () {
+          actionDialog({
+            title: "Reset two-factor authentication for " + who,
+            help: ["Use this when someone has lost the phone that makes their sign-in codes. It switches two-factor authentication off for the account; they set it up again from their own Preferences in the CRM.",
+                   "Until they do, their password alone signs them in."],
+            facts: ["Two-factor authentication is " + (st.twoFactor ? "on" : (st.twoFactor === false ? "off: there is nothing to reset" : "in an unknown state")) + " for this account."],
+            goLabel: "Switch it off",
+            changes: true,
+            go: function () { return call("POST", "/users/" + st.id + "/two-factor/reset").then(function (r) { return r.message; }); },
+          }, ctx);
+        } });
+      }
+    } else {
+      out.push({ label: "Generate a new API key", run: function () {
+        actionDialog({
+          title: "Generate a new API key for " + who,
+          help: ["Use this when the key may have leaked, or an integration needs a fresh one. The CRM makes a new key and this pop-up shows it once.",
+                 "Copy it into the integration that signs in as this account before you close the pop-up."],
+          facts: ["This account signs in with " + (st.authMethod === "Hmac" ? "an HMAC key and secret." : "an API key.")],
+          warn: "The old key stops working at once. The new key is not kept anywhere: closing this pop-up clears it.",
+          goLabel: "Make a new key",
+          go: function (m) {
+            return call("POST", "/users/" + st.id + "/api-key").then(function (r) {
+              m.body.innerHTML = "";
+              m.p("Copy it now. It is shown once: it is not kept anywhere, and closing this pop-up clears it.", "ua__dlg-warn");
+              m.body.appendChild(copyBox("API key", r.apiKey));
+              if (r.secretKey) m.body.appendChild(copyBox("HMAC secret", r.secretKey));
+              return null;
             });
           },
-        });
-      }
-    } else {
-      actionRow(list, {
-        label: "Generate a new API key",
-        what: "The CRM makes a new key. The old key stops working at once, so every integration using it must get the new one.",
-        confirm: "Make a new API key for " + who + "? The old key stops working at once. The new key is shown once, here.",
-        confirmLabel: "Yes, make a new key",
-        run: function (out) {
-          return call("POST", "/users/" + st.id + "/api-key").then(function (r) {
-            out.innerHTML = "";
-            var b = el("div", "ua__secretbox");
-            b.appendChild(el("p", "ua__warn", "Copy it now. This page shows it once: it is not kept anywhere, and leaving or reloading this page clears it."));
-            b.appendChild(copyBox("API key", r.apiKey));
-            if (r.secretKey) b.appendChild(copyBox("HMAC secret", r.secretKey));
-            out.appendChild(b); out.hidden = false;
-            return null;
-          });
-        },
-      });
+        }, ctx);
+      } });
     }
-
-    actionRow(list, st.isActive ? {
-      label: "Deactivate",
-      what: "The normal way an account ends: it can no longer sign in to the CRM or any application. Its records and history stay.",
-      confirm: "Deactivate " + who + "? They can no longer sign in to the CRM or any application. Activate undoes it.",
-      confirmLabel: "Yes, deactivate",
-      run: function () {
-        return call("POST", "/users/" + st.id + "/active", { active: false }).then(function (r) {
-          ctx.changed(r.detail); return "Deactivated. Activate undoes it.";
-        });
-      },
-    } : {
-      label: "Activate",
-      what: "Lets the account sign in again, with the teams and roles it had.",
-      run: function () {
-        return call("POST", "/users/" + st.id + "/active", { active: true }).then(function (r) {
-          ctx.changed(r.detail); return "Activated. It can sign in again.";
-        });
-      },
-    });
-
-    var del = actionRow(list, {
-      label: "Delete",
-      what: "Only for an account that has never signed in and has no record assigned to it. Any other account is deactivated instead.",
-      run: function (out) {
-        out.innerHTML = ""; out.hidden = false;
-        out.appendChild(el("p", "ua__hint", "Checking the sign-in log and every record type…"));
-        return call("GET", "/users/" + st.id + "/delete-check").then(function (c) {
-          out.innerHTML = "";
-          if (!c.allowed) {
-            var p = el("div", "form-error");
-            p.appendChild(el("p", null, "This account cannot be deleted here:"));
-            var ul = el("ul");
-            c.reasons.forEach(function (r) { ul.appendChild(el("li", null, r)); });
-            p.appendChild(ul);
-            p.appendChild(el("p", null, st.isActive ? "Use Deactivate instead." : "It is already inactive, which is how a used account ends."));
-            out.appendChild(p);
-            return null;
-          }
-          var conf = el("div", "ua__confirm");
-          conf.appendChild(el("p", null, "Delete " + who + " for good? It has never signed in and no record is assigned to it. This cannot be undone."));
-          var yes = button("Yes, delete it", false), no = button("Cancel", true);
-          yes.addEventListener("click", function () {
-            var done = window.CBMBusy ? CBMBusy.start(yes) : function () {};
-            call("DELETE", "/users/" + st.id).then(function (r) {
-              ctx.deleted(r.message);
-            }).catch(function (err) { note(out, err.message, true); }).finally(done);
-          });
-          no.addEventListener("click", function () { out.innerHTML = ""; out.hidden = true; });
-          conf.appendChild(yes); conf.appendChild(no);
-          out.appendChild(conf);
-          return null;
-        });
-      },
-    });
-    del.row.classList.add("ua__act--danger");
-    box.appendChild(list);
+    if (st.isActive) {
+      out.push({ label: "Deactivate", run: function () {
+        actionDialog({
+          title: "Deactivate " + who,
+          help: ["This is the normal way an account ends. The person can no longer sign in to the CRM or to any of the applications.",
+                 "Their records, their history and the account's teams and roles stay. Activate undoes it."],
+          goLabel: "Deactivate",
+          changes: true,
+          go: function () {
+            return call("POST", "/users/" + st.id + "/active", { active: false }).then(function (r) {
+              ctx.changed(r.detail); return "Deactivated. Activate, in Other actions, undoes it.";
+            });
+          },
+        }, ctx);
+      } });
+    } else {
+      out.push({ label: "Activate", run: function () {
+        actionDialog({
+          title: "Activate " + who,
+          help: ["The account can sign in again, with the teams and roles it had when it was deactivated.",
+                 "If the person needs a password, use Email a password-change link afterwards."],
+          goLabel: "Activate",
+          changes: true,
+          go: function () {
+            return call("POST", "/users/" + st.id + "/active", { active: true }).then(function (r) {
+              ctx.changed(r.detail); return "Activated. The account can sign in again.";
+            });
+          },
+        }, ctx);
+      } });
+    }
+    out.push({ label: "Delete", run: function () { deleteDialog(st, ctx); } });
+    return out;
   }
 
-  function loadActions(box, userId, ctx) {
-    var req = call("GET", "/users/" + userId + "/actions").then(function (st) {
-      drawActions(box, st, ctx);
-    }).catch(function (err) { note(box, err.message, true); });
-    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(box, req);
-    return req;
+  /* Delete checks first (ruling U2), then either asks or explains. */
+  function deleteDialog(st, ctx) {
+    var who = st.name || st.userName;
+    var m = modal("Delete " + who);
+    m.p("Delete is only for an account made by mistake: one that has never signed in and has no record assigned to it. Any other account is deactivated instead, so its history keeps its name.");
+    var wait = m.p("Checking the sign-in log and every record type…", "ua__hint");
+    var cancel = m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+    call("GET", "/users/" + st.id + "/delete-check").then(function (c) {
+      wait.remove();
+      if (!c.allowed) {
+        m.p("This account cannot be deleted:");
+        m.list(c.reasons);
+        m.foot.innerHTML = "";
+        if (st.isActive) {
+          m.button("Deactivate instead", true, function () {
+            m.close();
+            var d = items(st, ctx).filter(function (i) { return i.label === "Deactivate"; })[0];
+            if (d) d.run();
+          });
+          m.button("Cancel", false, m.close);
+        } else {
+          m.p("It is already inactive, which is how a used account ends.");
+          m.button("Close", true, m.close);
+        }
+        return;
+      }
+      m.p("It has never signed in and no record is assigned to it.");
+      m.p("This cannot be undone.", "ua__dlg-warn");
+      m.foot.innerHTML = "";
+      var go = m.button("Delete it for good", true, function () {
+        m.say("");
+        var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
+        call("DELETE", "/users/" + st.id).then(function (r) {
+          m.close(); ctx.deleted(r.message);
+        }).catch(function (err) { m.say(err.message, true); }).finally(done);
+      });
+      m.button("Cancel", false, m.close);
+    }).catch(function (err) {
+      wait.remove(); m.say(err.message, true);
+      cancel.focus();
+    });
+  }
+
+  function closeMenus() {
+    document.querySelectorAll(".ua__menu").forEach(function (u) { u.hidden = true; });
+    document.querySelectorAll(".ua__menubtn").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+  }
+  document.addEventListener("click", closeMenus);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeMenus(); });
+
+  /* Wire the Other actions button: each press reads the account's state
+   * afresh, so the menu fits it (type, active, two-factor). */
+  function wireMenu(btn, ul, userId, ctx) {
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var opening = ul.hidden;
+      closeMenus();
+      if (!opening || !userId()) return;
+      var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
+      call("GET", "/users/" + userId() + "/actions").then(function (st) {
+        ul.innerHTML = "";
+        items(st, ctx).forEach(function (it) {
+          var li = el("li"); li.setAttribute("role", "none");
+          var b = el("button", null, it.label); b.type = "button"; b.setAttribute("role", "menuitem");
+          b.addEventListener("click", function () { closeMenus(); it.run(); });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        ul.hidden = false; btn.setAttribute("aria-expanded", "true");
+        var first = ul.querySelector("button"); if (first) first.focus();
+      }).catch(function (err) {
+        if (err.status === 401) { location.href = "/?next=" + encodeURIComponent(location.pathname + location.search); return; }
+        var m = modal("Other actions"); m.say(err.message, true); m.button("Close", true, m.close); m.dlg.showModal();
+      }).finally(done);
+    });
   }
 
   // --- Preferences ----------------------------------------------------------------------
@@ -371,5 +429,5 @@
     return req;
   }
 
-  window.UAActions = { load: loadActions, loadPrefs: loadPrefs };
+  window.UAActions = { wireMenu: wireMenu, loadPrefs: loadPrefs };
 })();
