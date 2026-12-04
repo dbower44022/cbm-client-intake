@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My settings Stop 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>My settings — stop 2: the password, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 00:18 · plan prds/member-settings-plan.md § 5, phase 2</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need your desktop computer (host name doug-System-Product-Name), Chrome, Doug Bower's password on the Association's system (username doug.bower@mentorsassociation.org), and about 15 minutes. Think of a temporary password before section 3: it is used once and then changed back. No password is ever typed into a copy box on this page.
+    <p class="why" style="margin:.5rem 0 0">Read before writing, 12-04-26 00:15: the Association's application runs v0.379.0, which already carries v0.378.2 (text size out of the name menu); v0.380.0 waits to be pushed. EspoCRM's own source (9.3.10 and 10.0.10) shows the password change checks the current password and the rules, and removes no sign-in; section 3 confirms that live. The full test suite passed (4,663 tests), and the panel was tried in Chrome with stubbed answers. The Association's CRM cannot send mail today (OPEN-ITEMS #76), so the reset link in section 4 is expected to report that. Result: you have changed Doug Bower's password in My settings and back, and seen each refusal in words.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 00:18</strong> — First version. Owner: Doug Bower. Status: ready to follow.</p></div>
+</div>
+
+<script>
+var B = "https://apps.businessmentorsassociation.org";
+var SECTIONS = [
+ { title: "1. On your desktop computer: push the new version", why: "This push deploys v0.380.0 to every application that follows main. My settings is switched on at the Association only.",
+   steps: [
+   { head: "On your desktop computer (host name doug-System-Product-Name), open a terminal: press Ctrl+Alt+T.", expect: "A terminal window whose prompt ends in $.", fail: "If no terminal opens, stop and tell me." },
+   { head: "In that terminal, type the line below and press Enter.", entries: ["cd ~/Dropbox/Projects/cbm-client-intake"], expect: "The prompt now ends in cbm-client-intake$.", fail: "If it says No such file or directory, stop and tell me." },
+   { head: "In the same terminal, type the line below and press Enter.", entries: ["git push origin main"], expect: "A few lines ending with main -> main.", fail: "If it says rejected, or anything in red, stop and paste the last lines shown.", warn: "Publishes v0.380.0 to every application that follows main, production included, where My settings is off. Undo: not by un-pushing; a new commit reverses a change." },
+   { head: "In Chrome, open a new tab with the address below. Reload it every minute until the version changes; it takes about 8 minutes.", entries: [B + "/healthz"], expect: "A line of text containing \"version\":\"0.380.0\" (or a higher number, if another session pushed after).", fail: "If it still reads 0.379.0 after 15 minutes, stop and tell me." }
+ ], report: "Send me: \"pushed\" and the version shown, or what you saw at the step that stopped." },
+
+ { title: "2. In a private window, as Doug Bower: the name menu and the Password panel", why: "A private window, so no other sign-in is mixed in. Doug Bower is a regular user.",
+   steps: [
+   { head: "In Chrome, open a private window by pressing Ctrl+Shift+N.", expect: "A dark window that says You've gone Incognito.", fail: "If not, stop and tell me." },
+   { head: "In the private window, open the address below.", entries: [B + "/"], expect: "The sign-in page.", fail: "If you are already signed in, stop and tell me whose name shows." },
+   { head: "On the sign-in page, in the Username box type the username below, type Doug Bower's password in the Password box, and click Sign in.", entries: ["doug.bower@mentorsassociation.org"], expect: "The home page, with Doug Bower at the right end of the header bar.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "On the home page, in the header bar, click Doug Bower at the right end.", expect: "A menu with the CRM and documentation links, My settings and Sign out. There is no Text size line any more.", fail: "If Text size is still there, reload the page (F5) and look again; if it is still there, stop and tell me." },
+   { head: "In that menu, click My settings.", expect: "A new tab, My settings, with a Password panel beside Text size: boxes Current password, New password and New password again; a line starting The CRM asks for… (or The CRM sets no rules…); a box Show the passwords; a button Change my password; and below, Email me a reset link instead.", fail: "If there is no Password panel, reload the tab (F5); if still missing, stop and tell me exactly what you see." }
+ ], report: "Send me: the line under the three boxes that starts The CRM…, word for word." },
+
+ { title: "3. In My settings, Password panel: refusals, then a real change and back", why: "Still the private window, signed in as Doug Bower, on the My settings tab. Every step names what to type; no password goes in a copy box.",
+   steps: [
+   { head: "In the Password panel, type a deliberately wrong password in Current password, your temporary password in both New password boxes, and click Change my password.", expect: "In red under the button: Your current password is not right. Nothing was changed.", fail: "If anything else appears, stop and tell me its words." },
+   { head: "Empty the three boxes. Type Doug Bower's real password in Current password, your temporary password in New password, something different in New password again, and click Change my password.", expect: "In red: The two new passwords are not the same. Type the new one again in both boxes.", fail: "If anything else appears, stop and tell me its words." },
+   { head: "Empty the three boxes. Type Doug Bower's real password in Current password, the single letter a in both New password boxes, and click Change my password.", expect: "If the line from section 2 named rules: in red, The new password does not meet the CRM's rules: … Nothing was changed. If it said there are no rules: Your password is changed — then do step 3.4 with a as the current password, and tell me.", fail: "If anything else appears, stop and tell me its words." },
+   { head: "Empty the three boxes. Type Doug Bower's real password in Current password, your temporary password in both New password boxes, and click Change my password.", expect: "Under the button: Your password is changed. Use the new one the next time you sign in, here and in the CRM. The three boxes are now empty. If Chrome offers to save or update a password, click its No thanks or Never choice (the change is undone below).", fail: "If a red message appears, stop and tell me its words.", warn: "Changes Doug Bower's password on the Association's CRM to the temporary one. Undo: step 3.6." },
+   { head: "Reload the My settings tab (press F5).", expect: "The page loads again, still Signed in as Doug Bower. The change did not sign you out.", fail: "If the sign-in page appears instead, stop and tell me: this is the check plan § 4 asked for." },
+   { head: "Type the temporary password in Current password, Doug Bower's real password in both New password boxes, and click Change my password.", expect: "Your password is changed… again, and the three boxes empty. Doug Bower's password is back to the real one.", fail: "If a red message appears, stop and tell me its words; until it is fixed, Doug Bower's password is the temporary one.", warn: "Changes Doug Bower's password back to the real one." },
+   { head: "Switch to the home page tab of the private window, click Doug Bower at the right of the header bar, and click Sign out. Then sign in again with the username below and Doug Bower's real password.", entries: ["doug.bower@mentorsassociation.org"], expect: "The home page, signed in as Doug Bower: the real password works.", fail: "If the real password is refused, try the temporary one and tell me which worked." }
+ ], report: "Send me: \"changed and back\", and whether step 3.5 kept you signed in, or the step that stopped and its words." },
+
+ { title: "4. In My settings: the reset link", why: "Same private window, signed in as Doug Bower. Open My settings again from the menu under the name if its tab was closed.",
+   steps: [
+   { head: "In the My settings tab, Password panel, click Email me a reset link instead.", expect: "Within about 20 seconds, one of: A reset link is on its way to doug.bower@mentorsassociation.org…; or, in red, a message that the CRM did not answer in time and probably cannot reach its mail server, or that the email could not be sent. The second is expected today, because the Association's CRM cannot send mail (OPEN-ITEMS #76).", fail: "If the page shows only a number such as Request failed (504), stop and tell me." },
+   { head: "Close the private window.", expect: "Only your ordinary windows remain.", fail: "Nothing can go wrong here." }
+ ], report: "Send me: \"stop 2 passed\" and the words shown at step 4.1, or the step number and what you saw." }
+];
+
+(function () {
+  var KEY = "member-settings-stop2-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
