@@ -53,86 +53,89 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </style>
 </head><body>
 <div class="wrap">
-  <h1>User Administration — stop 3: account actions and Preferences on the Association's system</h1>
-  <p class="meta">Runbook · version 1.2 · last updated 12-04-26 00:05 · plan prds/user-administration-plan.md § 7, phase 3</p>
+  <h1>User Administration — stop 3: other actions and Preferences on the Association's system</h1>
+  <p class="meta">Runbook · version 2.0 · last updated 12-04-26 01:35 · plan prds/user-administration-plan.md § 7, phase 3</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
   <div class="box">
-    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, and about 20 minutes. Wait until the Association's footer reads v0.377.0 or later (section 1, step 1 checks it).
-    <p class="why" style="margin:.5rem 0 0">This page works on the test account from stop 2, zz.useradmin.test@bma.test, and on one new API test account, zz.useradmin.api, which section 3 creates and deletes. The two emails it sends go to the invented bma.test address, which no one reads. Angela and Admin are only refused; nothing about them changes. Result: every account action pressed once, the Preferences saved once, the new key shown once, one delete allowed and two refused.</p>
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, and about 20 minutes. Wait until the Association's footer reads v0.383.0 or later (step 1.1 checks it).
+    <p class="why" style="margin:.5rem 0 0">No step changes anyone's password: Email a new password is opened and cancelled only. This page works on the stop 2 test account, zz.useradmin.test@bma.test, which starts Active, and on one throwaway API account, zz.useradmin.api, which section 3 creates and deletes. The Association's CRM cannot send mail yet (open item 76), so the one email step ends in red words. Angela is only refused; nothing about her changes. Keep the address bar on https://apps.businessmentorsassociation.org/users/ throughout.</p>
   </div>
 
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.2 · 12-04-26 00:05</strong> — Doug's changes of 12-03-26 (v0.379.0): the list's columns in his order with Status; Preferences show the CRM's values and only Locale and General. Steps 1.4 and 2.1 to 2.6 follow them.</p><p style="margin:.4rem 0 0"><strong>1.1 · 12-03-26 23:45</strong> — Steps 1.9 and 1.11 expect the CRM's mail failure in words (v0.378.1): the Association's CRM cannot send mail yet (open item 76). Doug chose to carry on.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-03-26 23:30</strong> — First version. Owner: Doug Bower. Status: ready to follow once v0.377.0 is live on the Association's system.</p></div>
+  <div class="box"><p style="margin:0"><strong>2.0 · 12-04-26 01:35</strong> — Rewritten for v0.383.0: the account actions are in the Other actions menu beside Edit, each in a pop-up. No step changes a password (Doug, 12-04-26). The test account starts Active. Status: ready once v0.383.0 is live.</p><p style="margin:.4rem 0 0"><strong>1.0 to 1.2 · 12-03-26 to 12-04-26</strong> — The Account actions tab version. Owner: Doug Bower.</p></div>
 </div>
 
 <script>
 var SECTIONS = [
- { title: "1. In User Administration on the Association's system: the test account's actions", why: "An ordinary window, signed in as Admin (username admin).",
+ { title: "1. In User Administration on the Association's system: the test account's Other actions", why: "An ordinary Chrome window, signed in as Admin (username admin).",
    steps: [
-   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration page, or a sign-in page (then do the next step). At the foot of the page the version reads v0.377.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration page, or a sign-in page (then do the next step). At the foot of the page the version reads v0.383.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
    { head: "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.", entries: ["admin"], expect: "The User Administration page, Signed in as Admin at the top right. If no sign-in page appeared, tick this step.", fail: "If the top right names anyone else, stop and tell me the name." },
-   { head: "On the User Administration page, in the Show list, choose:", entries: ["All accounts"], expect: "The grid shows active and inactive accounts.", fail: "If not, stop and tell me." },
-   { head: "Click in the Search box and type:", entries: ["zz.useradmin"], expect: "One row, the test account Test User Admin. The grid's columns read, left to right: Name, User name, Email, Status, Type, Teams; its Status reads Inactive.", fail: "If none, stop and tell me. If the columns differ, reload with Ctrl+Shift+R and tell me the footer version." },
-   { head: "Click that row.", expect: "Test User Admin's user page, chips Regular and Inactive, with five tabs: Details, Permissions, The person, Account actions, Preferences.", fail: "If there are only three tabs, reload with Ctrl+Shift+R; if still three, stop and tell me." },
-   { head: "On the test account's user page, click the tab Account actions.", expect: "A box This account now (Status: Inactive: it cannot sign in; Email address: zz.useradmin.test@bma.test; Two-factor authentication: Off), and a box Account actions with five buttons: Email a password-change link, Email a new password, Reset two-factor authentication, Activate, Delete. Each has a sentence beside it.", fail: "If a red message appears instead, stop and tell me its words." },
-   { head: "On the Account actions tab, click Email a password-change link.", expect: "In red under the button: This account is inactive. The CRM sends no link to an inactive account; activate it first. Nothing is sent.", fail: "If a green line appears instead, stop and tell me." },
-   { head: "On the Account actions tab, click Activate.", expect: "A green line: Activated. It can sign in again. The chips at the top read Regular and Active, and the box This account now says Active, and the button now reads Deactivate.", fail: "If a red message appears, stop and tell me its words.", warn: "Activates the test account. Undo: section 5 deactivates it again." },
-   { head: "Click Email a password-change link.", expect: "The Association's CRM cannot send mail yet (open item 76): after about 20 seconds, in red: The CRM did not send the link: the CRM did not answer within 20 seconds… (or …could not reach its mail server). If you already saw Request failed (504) here, tick this step.", fail: "If a green line appears instead, tell me: the CRM's mail works." },
-   { head: "Click Email a new password.", expect: "A yellow box asking: Email Test User Admin a new password? Their current password stops working at once. With the buttons Yes, email a new password and Cancel.", fail: "If it sends at once with no question, stop and tell me." },
-   { head: "Click Yes, email a new password.", expect: "After about 20 seconds, in red: The CRM did not send a new password: the CRM did not answer within 20 seconds… (or …could not reach its mail server. The password was not changed.). The CRM cannot send mail yet.", fail: "If a green line appears instead, tell me: the CRM's mail works. If it reads Request failed, reload with Ctrl+Shift+R and tell me the footer version." },
-   { head: "Click Reset two-factor authentication, then click Yes, switch it off.", expect: "In red: Two-factor authentication is already off for this account; there is nothing to reset.", fail: "If a green line appears, stop and tell me." }
- ], report: "Send me: the red words from step 11, or the words at the step that stopped." },
+   { head: "On the User Administration page, in the Show list, choose:", entries: ["All accounts"], expect: "The grid shows active and inactive accounts. Its columns read, left to right: Name, User name, Email, Status, Type, Teams.", fail: "If the columns differ, reload with Ctrl+Shift+R and tell me the footer version." },
+   { head: "Click in the Search box and type:", entries: ["zz.useradmin"], expect: "One row, Test User Admin, Status Active.", fail: "If none, or more than one, stop and tell me." },
+   { head: "Click that row.", expect: "Test User Admin's user page: chips Regular and Active; at the right of the name two buttons, Edit and Other actions ▾; four tabs, Details, Permissions, The person, Preferences.", fail: "If the buttons are missing or an Account actions tab shows, reload with Ctrl+Shift+R; if still, stop and tell me." },
+   { head: "On the test account's user page, click Other actions ▾.", expect: "A list opens under it: Email a password-change link, Email a new password, Reset two-factor authentication, Deactivate, Delete.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "In that list, click Email a new password.", expect: "A pop-up headed Email a new password to Test User Admin, with two paragraphs on when to use it, The password goes to: zz.useradmin.test@bma.test, a yellow line that the current password stops working, and two buttons: Email a new password and Cancel.", fail: "If nothing opens, stop and tell me." },
+   { head: "In the pop-up, click Cancel. (Not Email a new password.)", expect: "The pop-up closes. Nothing is sent and no password changes.", fail: "If a green or red line appears instead, tell me its words." },
+   { head: "Click Other actions ▾ again, then Email a password-change link.", expect: "A pop-up headed Email a password-change link to Test User Admin: when to use it, The link goes to: zz.useradmin.test@bma.test, The account is active, and the buttons Email the link and Cancel. This does not change any password.", fail: "If nothing opens, stop and tell me." },
+   { head: "In the pop-up, click Email the link.", expect: "After about 20 seconds, in red inside the pop-up: The CRM did not send the link: the CRM did not answer within 20 seconds… (or …could not reach its mail server). The CRM cannot send mail yet.", fail: "If a green line appears, tell me: the CRM's mail works. If it reads Request failed, tell me the footer version." },
+   { head: "In the pop-up, click Cancel.", expect: "The pop-up closes.", fail: "If not, press Esc and tell me." },
+   { head: "Click Other actions ▾, then Reset two-factor authentication.", expect: "A pop-up: when to use it, and Two-factor authentication is off: there is nothing to reset for this account. Buttons Switch it off and Cancel.", fail: "If it says on, stop and tell me." },
+   { head: "In the pop-up, click Switch it off.", expect: "In red inside the pop-up: Two-factor authentication is already off for this account; there is nothing to reset.", fail: "If a green line appears, stop and tell me." },
+   { head: "In the pop-up, click Cancel.", expect: "The pop-up closes.", fail: "If not, press Esc and tell me." }
+ ], report: "Send me: the red words from step 10, and \"section 1 done\"." },
 
  { title: "2. In User Administration: the test account's Preferences", why: "Same window, on the test account's user page.",
    steps: [
-   { head: "On the test account's user page, click the tab Preferences.", expect: "Two boxes only, Locale and General; no User Interface, no Notifications, and no follow ticks. In Locale every list shows a real value (such as a time zone), never Default. In General an Email Signature editor with a toolbar. A Save Preferences button below.", fail: "If a list reads Default or Not set, or a User Interface or Notifications box appears, stop and tell me which." },
+   { head: "On the test account's user page, click the tab Preferences.", expect: "Two boxes only, Locale and General. In Locale every list shows a real value (such as a time zone), never Default. In General an Email Signature editor with a toolbar. A Save Preferences button below.", fail: "If a list reads Default or Not set, or a User Interface or Notifications box appears, stop and tell me which." },
    { head: "In the Locale box, in the Time Zone list, choose:", entries: ["America/New_York"], expect: "Time Zone shows America/New_York.", fail: "If the list has no such choice, stop and tell me the first few choices." },
    { head: "In the Locale box, in the Date Format list, choose:", entries: ["YYYY-MM-DD"], expect: "Date Format shows YYYY-MM-DD.", fail: "If the list has no such choice, stop and tell me its choices." },
    { head: "In the General box, click in the Email Signature editor and type:", entries: ["Stop 3 signature"], expect: "The editor shows Stop 3 signature.", fail: "If you cannot type in it, stop and tell me." },
-   { head: "Click Save Preferences.", expect: "A green line: Saved: followed by three names — Date Format, Email Signature, Time Zone.", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account's own Preferences. Undo: set them back and save." },
+   { head: "Click Save Preferences.", expect: "A green line: Saved: followed by names that include Date Format and Email Signature (and Time Zone, unless the CRM's own setting already was America/New_York).", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account's own Preferences. Undo: set them back and save." },
    { head: "Press Ctrl+Shift+R to reload, then click the tab Preferences again.", expect: "Time Zone reads America/New_York, Date Format reads YYYY-MM-DD, and the signature reads Stop 3 signature.", fail: "If any of the three went back, stop and tell me which." },
    { head: "Click Save Preferences without changing anything.", expect: "In red: Nothing was changed.", fail: "If it says Saved, stop and tell me what it names." }
  ], report: "Send me: the green Saved line from step 5." },
 
  { title: "3. In User Administration: an API account, its key shown once, and a delete", why: "Creates a throwaway API account, makes its key, then deletes the account.",
    steps: [
-   { head: "On the user page, click Back to the list, then click New account.", expect: "An empty New account form.", fail: "If not, stop and tell me." },
+   { head: "Click Back to the list, then click New account.", expect: "An empty New account form.", fail: "If not, stop and tell me." },
    { head: "In the box Name and sign-in, click in User name and type:", entries: ["zz.useradmin.api"], expect: "User name shows zz.useradmin.api.", fail: "If not, stop and tell me." },
    { head: "In the same box, click in Last name and type:", entries: ["API Test"], expect: "Last name shows API Test.", fail: "If not, stop and tell me." },
-   { head: "In the box Teams and Access Control, in the Type list, choose:", entries: ["API user"], expect: "Type shows API user, and a box API appears with Authentication method: API key, and the hint A new key is made on the Account actions tab….", fail: "If no API box appears, stop and tell me." },
+   { head: "In the box Teams and Access Control, in the Type list, choose:", entries: ["API user"], expect: "Type shows API user, and a box API appears with Authentication method: API key.", fail: "If no API box appears, stop and tell me." },
    { head: "In the box The person's sign-in, untick Email the sign-in to the person.", expect: "The tick is gone.", fail: "If not, stop and tell me." },
-   { head: "Click Save.", expect: "The user page of API Test, chips API user and Active.", fail: "If a red message appears, stop and tell me its words.", warn: "Creates the account zz.useradmin.api. Undo: this section deletes it at step 11." },
-   { head: "Click the tab Account actions.", expect: "This account now: Status Active; Signs in with an API key (the CRM may already have made one, or it says none set yet). Buttons: Generate a new API key, Deactivate, Delete. No password buttons.", fail: "If password buttons appear, stop and tell me." },
-   { head: "Click Generate a new API key, then click Yes, make a new key.", expect: "A box with the warning Copy it now. This page shows it once… and below it API key with a long string of letters and digits and a Copy button.", fail: "If a red message appears, stop and tell me its words.", warn: "Sets a key on the throwaway account only." },
-   { head: "Click the Copy button beside the key.", expect: "The button reads Copied for a moment. (Do not paste the key anywhere; it is deleted with the account.)", fail: "If it reads Select and copy it by hand, tell me; the key is still fine." },
-   { head: "Press Ctrl+Shift+R to reload, then click the tab Account actions again.", expect: "No key anywhere on the page. This account now reads Signs in with an API key, without (none set yet).", fail: "If the key is still shown, stop at once and tell me." },
-   { head: "Click Delete.", expect: "Briefly Checking the sign-in log and every record type…, then a yellow box: Delete API Test for good? It has never signed in and no record is assigned to it. This cannot be undone. With Yes, delete it and Cancel.", fail: "If a red list of reasons appears instead, stop and tell me the reasons." },
-   { head: "Click Yes, delete it.", expect: "The list of accounts, with the count line reading The account zz.useradmin.api is deleted.", fail: "If a red message appears, stop and tell me its words.", warn: "Deletes the throwaway API account. Cannot be undone, and nothing depends on it." }
+   { head: "Click Save.", expect: "The user page of API Test, chips API user and Active, with Edit and Other actions ▾ at the right.", fail: "If a red message appears, stop and tell me its words.", warn: "Creates the account zz.useradmin.api. Undo: this section deletes it at step 13." },
+   { head: "Click Other actions ▾.", expect: "The list: Generate a new API key, Deactivate, Delete. No password items.", fail: "If password items appear, stop and tell me." },
+   { head: "Click Generate a new API key.", expect: "A pop-up: when to use it, This account signs in with an API key., a yellow line that the old key stops working and the new one is not kept, and the buttons Make a new key and Cancel.", fail: "If nothing opens, stop and tell me." },
+   { head: "In the pop-up, click Make a new key.", expect: "The pop-up now shows a yellow line Copy it now…, then API key with a long string of letters and digits and a Copy button; a single Close button below.", fail: "If a red message appears, stop and tell me its words.", warn: "Sets a key on the throwaway account only." },
+   { head: "In the pop-up, click Copy beside the key.", expect: "The button reads Copied for a moment. (Do not paste the key anywhere; it goes with the account.)", fail: "If it reads Select and copy it by hand, tell me; the key is still fine." },
+   { head: "In the pop-up, click Close.", expect: "The pop-up closes; the key is nowhere on the page.", fail: "If the key is still shown anywhere, stop at once and tell me." },
+   { head: "Click Other actions ▾, then Delete.", expect: "A pop-up headed Delete API Test: briefly Checking the sign-in log and every record type…, then It has never signed in and no record is assigned to it., a yellow This cannot be undone., and the buttons Delete it for good and Cancel.", fail: "If a list of reasons appears instead, stop and tell me the reasons." },
+   { head: "In the pop-up, click Delete it for good.", expect: "The pop-up closes and the list of accounts shows, its count line reading The account zz.useradmin.api is deleted.", fail: "If a red message appears, stop and tell me its words.", warn: "Deletes the throwaway API account. Cannot be undone, and nothing depends on it." }
  ], report: "Send me: \"key shown once, deleted\" — or the step that stopped." },
 
- { title: "4. In User Administration: two refusals", why: "Nothing is changed by this section.",
+ { title: "4. In User Administration: a delete that is refused", why: "Nothing is changed by this section.",
    steps: [
    { head: "On the list, click in the Search box, select its text and type:", entries: ["angela"], expect: "One row, angela.fournier@bma.test.", fail: "If not, stop and tell me." },
-   { head: "Click that row, then click the tab Account actions.", expect: "Angela's Account actions, with Deactivate and Delete among the buttons.", fail: "If not, stop and tell me." },
-   { head: "Click Delete.", expect: "After the check, in red: This account cannot be deleted here: with a list that includes This account has signed in before. and/or Records are assigned to it: … naming record types, then Use Deactivate instead. No question to confirm.", fail: "If a yellow Delete … for good? box appears instead, click Cancel at once and tell me." },
-   { head: "Click Back to the list. Click in the Search box, select its text and type:", entries: ["admin"], expect: "A row Admin, Type Administrator.", fail: "If not, stop and tell me." },
-   { head: "Click the row Admin, then the tab Account actions, then Email a new password, then Yes, email a new password.", expect: "In red: Change your own password in the CRM's own Preferences, not here. Nothing is sent.", fail: "If a green line appears, stop at once and tell me: Admin's password would have been replaced." }
- ], report: "Send me: \"two refused\" — or which one was not." },
+   { head: "Click that row, then Other actions ▾, then Delete.", expect: "After the check, a pop-up: This account cannot be deleted: and a list that includes This account has signed in before. and/or Records are assigned to it: …; buttons Deactivate instead and Cancel. No Delete button.", fail: "If a Delete it for good button appears, click Cancel at once and tell me." },
+   { head: "In the pop-up, click Cancel.", expect: "The pop-up closes; Angela's chips still read Active.", fail: "If her status changed, stop and tell me." }
+ ], report: "Send me: \"delete refused\" — or what appeared instead." },
 
- { title: "5. In User Administration: deactivate the test account again", why: "Leaves the Association's CRM as stop 2 left it, apart from the test account's Preferences.",
+ { title: "5. In User Administration: deactivate the test account", why: "Leaves the test account inactive, as stop 2 left it.",
    steps: [
    { head: "Click Back to the list. Click in the Search box, select its text and type:", entries: ["zz.useradmin"], expect: "One row, Test User Admin (the API account is gone).", fail: "If zz.useradmin.api is still listed, stop and tell me." },
-   { head: "Click that row, then the tab Account actions, then Deactivate.", expect: "A yellow box: Deactivate Test User Admin? They can no longer sign in… with Yes, deactivate and Cancel.", fail: "If it deactivates with no question, tell me." },
-   { head: "Click Yes, deactivate.", expect: "A green line: Deactivated. Activate undoes it. The chips read Regular and Inactive.", fail: "If a red message appears, stop and tell me its words.", warn: "Deactivates the test account. Undo: Activate." }
- ], report: "Send me: \"deactivated\". I then read the action log myself for the nine recorded actions, and check that no key is in it." }
+   { head: "Click that row, then Other actions ▾, then Deactivate.", expect: "A pop-up headed Deactivate Test User Admin: the normal way an account ends, what stays, and that Activate undoes it; buttons Deactivate and Cancel.", fail: "If nothing opens, stop and tell me." },
+   { head: "In the pop-up, click Deactivate.", expect: "A green line in the pop-up: Deactivated. Activate, in Other actions, undoes it. Behind it the chips read Regular and Inactive. A single Close button.", fail: "If a red message appears, stop and tell me its words.", warn: "Deactivates the test account. Undo: Other actions, Activate." },
+   { head: "In the pop-up, click Close, then click Other actions ▾.", expect: "The list now offers Activate in place of Deactivate.", fail: "If it still offers Deactivate, tell me." },
+   { head: "Press Esc to close the list.", expect: "The list closes.", fail: "If not, click anywhere else on the page." }
+ ], report: "Send me: \"deactivated\". I then read the CRM and the action log myself, section by section." }
 ];
 
 (function () {
-  var KEY = "user-admin-stop3-v1";
+  var KEY = "user-admin-stop3-v2";
   var done = {};
   try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
