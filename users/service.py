@@ -768,6 +768,8 @@ def _person_kind(utype: str) -> bool:
 async def generate_password(client: Any, user_id: str, *, actor_id: str) -> dict[str, Any]:
     """The CRM makes a new password and emails it; the old one stops working.
     No password passes through here."""
+    if actor_id == user_id:
+        raise Refused("Change your own password in the CRM's own Preferences, not here.")
     st = await actions_state(client, user_id)
     if not _person_kind(st["type"]):
         raise Refused("An API user signs in with a key, not a password. Use Generate a new API key.")
@@ -776,8 +778,6 @@ async def generate_password(client: Any, user_id: str, *, actor_id: str) -> dict
     if not st["emailAddress"]:
         raise Refused("This account has no email address, so the CRM has nowhere to send the "
                       "password. Add one with Edit first.")
-    if actor_id == user_id:
-        raise Refused("Change your own password in the CRM's own Preferences, not here.")
     await client.action("POST", "UserSecurity/password/generate", {"id": user_id})
     return st
 

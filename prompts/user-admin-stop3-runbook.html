@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Administration Stop 3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>User Administration — stop 3: account actions and Preferences on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 23:30 · plan prds/user-administration-plan.md § 7, phase 3</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, and about 20 minutes. Wait until the Association's footer reads v0.377.0 or later (section 1, step 1 checks it).
+    <p class="why" style="margin:.5rem 0 0">This page works on the test account from stop 2, zz.useradmin.test@bma.test, and on one new API test account, zz.useradmin.api, which section 3 creates and deletes. The two emails it sends go to the invented bma.test address, which no one reads. Angela and Admin are only refused; nothing about them changes. Result: every account action pressed once, the Preferences saved once, the new key shown once, one delete allowed and two refused.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 23:30</strong> — First version. Owner: Doug Bower. Status: ready to follow once v0.377.0 is live on the Association's system.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In User Administration on the Association's system: the test account's actions", why: "An ordinary window, signed in as Admin (username admin).",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration page, or a sign-in page (then do the next step). At the foot of the page the version reads v0.377.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+   { head: "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.", entries: ["admin"], expect: "The User Administration page, Signed in as Admin at the top right. If no sign-in page appeared, tick this step.", fail: "If the top right names anyone else, stop and tell me the name." },
+   { head: "On the User Administration page, in the Show list, choose:", entries: ["All accounts"], expect: "The grid shows active and inactive accounts.", fail: "If not, stop and tell me." },
+   { head: "Click in the Search box and type:", entries: ["zz.useradmin"], expect: "One row, the test account Test User Admin.", fail: "If none, stop and tell me." },
+   { head: "Click that row.", expect: "Test User Admin's user page, chips Regular and Inactive, with five tabs: Details, Permissions, The person, Account actions, Preferences.", fail: "If there are only three tabs, reload with Ctrl+Shift+R; if still three, stop and tell me." },
+   { head: "On the test account's user page, click the tab Account actions.", expect: "A box This account now (Status: Inactive: it cannot sign in; Email address: zz.useradmin.test@bma.test; Two-factor authentication: Off), and a box Account actions with five buttons: Email a password-change link, Email a new password, Reset two-factor authentication, Activate, Delete. Each has a sentence beside it.", fail: "If a red message appears instead, stop and tell me its words." },
+   { head: "On the Account actions tab, click Email a password-change link.", expect: "In red under the button: This account is inactive. The CRM sends no link to an inactive account; activate it first. Nothing is sent.", fail: "If a green line appears instead, stop and tell me." },
+   { head: "On the Account actions tab, click Activate.", expect: "A green line: Activated. It can sign in again. The chips at the top read Regular and Active, and the box This account now says Active, and the button now reads Deactivate.", fail: "If a red message appears, stop and tell me its words.", warn: "Activates the test account. Undo: section 5 deactivates it again." },
+   { head: "Click Email a password-change link.", expect: "A green line: The CRM emailed a password-change link to zz.useradmin.test@bma.test. The current password keeps working until the link is used.", fail: "If a red message appears, stop and tell me its words exactly.", warn: "The CRM sends one email to the invented address zz.useradmin.test@bma.test. Nothing to undo." },
+   { head: "Click Email a new password.", expect: "A yellow box asking: Email Test User Admin a new password? Their current password stops working at once. With the buttons Yes, email a new password and Cancel.", fail: "If it sends at once with no question, stop and tell me." },
+   { head: "Click Yes, email a new password.", expect: "A green line: The CRM emailed a new password to zz.useradmin.test@bma.test. The old password no longer works.", fail: "If a red line appears, stop and tell me its words exactly (if it mentions SMTP, the Association's CRM cannot send mail, which is worth knowing).", warn: "Replaces the test account's password; no one knows it. Nothing to undo." },
+   { head: "Click Reset two-factor authentication, then click Yes, switch it off.", expect: "In red: Two-factor authentication is already off for this account; there is nothing to reset.", fail: "If a green line appears, stop and tell me." }
+ ], report: "Send me: the green line from step 9 and from step 11, or the red words at the step that stopped." },
+
+ { title: "2. In User Administration: the test account's Preferences", why: "Same window, on the test account's user page.",
+   steps: [
+   { head: "On the test account's user page, click the tab Preferences.", expect: "Boxes headed Locale, General, User Interface and Notifications. In General an Email Signature editor with a toolbar. Below the boxes the line Changed only in the CRM's own Preferences screen: … naming the tab list, the dashboard and the default reminders, and a Save Preferences button.", fail: "If a red message appears instead, stop and tell me its words." },
+   { head: "In the Locale box, in the Time Zone list, choose:", entries: ["America/New_York"], expect: "Time Zone shows America/New_York.", fail: "If the list has no such choice, stop and tell me the first few choices." },
+   { head: "In the Notifications box, untick the first tick box (Receive email notifications about assignments, or the nearest wording).", expect: "That box is unticked.", fail: "If the Notifications box has no tick boxes, stop and tell me." },
+   { head: "In the General box, click in the Email Signature editor and type:", entries: ["Stop 3 signature"], expect: "The editor shows Stop 3 signature.", fail: "If you cannot type in it, stop and tell me." },
+   { head: "Click Save Preferences.", expect: "A green line: Saved: followed by three names — Email Signature, the notification you unticked, and Time Zone.", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account's own Preferences. Undo: set them back and save." },
+   { head: "Press Ctrl+Shift+R to reload, then click the tab Preferences again.", expect: "Time Zone reads America/New_York, the notification box is still unticked, and the signature reads Stop 3 signature.", fail: "If any of the three went back, stop and tell me which." },
+   { head: "Click Save Preferences without changing anything.", expect: "In red: Nothing was changed.", fail: "If it says Saved, stop and tell me what it names." }
+ ], report: "Send me: the green Saved line from step 5." },
+
+ { title: "3. In User Administration: an API account, its key shown once, and a delete", why: "Creates a throwaway API account, makes its key, then deletes the account.",
+   steps: [
+   { head: "On the user page, click Back to the list, then click New account.", expect: "An empty New account form.", fail: "If not, stop and tell me." },
+   { head: "In the box Name and sign-in, click in User name and type:", entries: ["zz.useradmin.api"], expect: "User name shows zz.useradmin.api.", fail: "If not, stop and tell me." },
+   { head: "In the same box, click in Last name and type:", entries: ["API Test"], expect: "Last name shows API Test.", fail: "If not, stop and tell me." },
+   { head: "In the box Teams and Access Control, in the Type list, choose:", entries: ["API user"], expect: "Type shows API user, and a box API appears with Authentication method: API key, and the hint A new key is made on the Account actions tab….", fail: "If no API box appears, stop and tell me." },
+   { head: "In the box The person's sign-in, untick Email the sign-in to the person.", expect: "The tick is gone.", fail: "If not, stop and tell me." },
+   { head: "Click Save.", expect: "The user page of API Test, chips API user and Active.", fail: "If a red message appears, stop and tell me its words.", warn: "Creates the account zz.useradmin.api. Undo: this section deletes it at step 11." },
+   { head: "Click the tab Account actions.", expect: "This account now: Status Active; Signs in with an API key (the CRM may already have made one, or it says none set yet). Buttons: Generate a new API key, Deactivate, Delete. No password buttons.", fail: "If password buttons appear, stop and tell me." },
+   { head: "Click Generate a new API key, then click Yes, make a new key.", expect: "A box with the warning Copy it now. This page shows it once… and below it API key with a long string of letters and digits and a Copy button.", fail: "If a red message appears, stop and tell me its words.", warn: "Sets a key on the throwaway account only." },
+   { head: "Click the Copy button beside the key.", expect: "The button reads Copied for a moment. (Do not paste the key anywhere; it is deleted with the account.)", fail: "If it reads Select and copy it by hand, tell me; the key is still fine." },
+   { head: "Press Ctrl+Shift+R to reload, then click the tab Account actions again.", expect: "No key anywhere on the page. This account now reads Signs in with an API key, without (none set yet).", fail: "If the key is still shown, stop at once and tell me." },
+   { head: "Click Delete.", expect: "Briefly Checking the sign-in log and every record type…, then a yellow box: Delete API Test for good? It has never signed in and no record is assigned to it. This cannot be undone. With Yes, delete it and Cancel.", fail: "If a red list of reasons appears instead, stop and tell me the reasons." },
+   { head: "Click Yes, delete it.", expect: "The list of accounts, with the count line reading The account zz.useradmin.api is deleted.", fail: "If a red message appears, stop and tell me its words.", warn: "Deletes the throwaway API account. Cannot be undone, and nothing depends on it." }
+ ], report: "Send me: \"key shown once, deleted\" — or the step that stopped." },
+
+ { title: "4. In User Administration: two refusals", why: "Nothing is changed by this section.",
+   steps: [
+   { head: "On the list, click in the Search box, select its text and type:", entries: ["angela"], expect: "One row, angela.fournier@bma.test.", fail: "If not, stop and tell me." },
+   { head: "Click that row, then click the tab Account actions.", expect: "Angela's Account actions, with Deactivate and Delete among the buttons.", fail: "If not, stop and tell me." },
+   { head: "Click Delete.", expect: "After the check, in red: This account cannot be deleted here: with a list that includes This account has signed in before. and/or Records are assigned to it: … naming record types, then Use Deactivate instead. No question to confirm.", fail: "If a yellow Delete … for good? box appears instead, click Cancel at once and tell me." },
+   { head: "Click Back to the list. Click in the Search box, select its text and type:", entries: ["admin"], expect: "A row Admin, Type Administrator.", fail: "If not, stop and tell me." },
+   { head: "Click the row Admin, then the tab Account actions, then Email a new password, then Yes, email a new password.", expect: "In red: Change your own password in the CRM's own Preferences, not here. Nothing is sent.", fail: "If a green line appears, stop at once and tell me: Admin's password would have been replaced." }
+ ], report: "Send me: \"two refused\" — or which one was not." },
+
+ { title: "5. In User Administration: deactivate the test account again", why: "Leaves the Association's CRM as stop 2 left it, apart from the test account's Preferences.",
+   steps: [
+   { head: "Click Back to the list. Click in the Search box, select its text and type:", entries: ["zz.useradmin"], expect: "One row, Test User Admin (the API account is gone).", fail: "If zz.useradmin.api is still listed, stop and tell me." },
+   { head: "Click that row, then the tab Account actions, then Deactivate.", expect: "A yellow box: Deactivate Test User Admin? They can no longer sign in… with Yes, deactivate and Cancel.", fail: "If it deactivates with no question, tell me." },
+   { head: "Click Yes, deactivate.", expect: "A green line: Deactivated. Activate undoes it. The chips read Regular and Inactive.", fail: "If a red message appears, stop and tell me its words.", warn: "Deactivates the test account. Undo: Activate." }
+ ], report: "Send me: \"deactivated\". I then read the action log myself for the nine recorded actions, and check that no key is in it." }
+];
+
+(function () {
+  var KEY = "user-admin-stop3-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

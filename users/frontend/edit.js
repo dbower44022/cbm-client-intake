@@ -264,7 +264,7 @@
     }
     var api_ = box("API"); api_.dataset.only = "api";
     api_.appendChild(field("Authentication method", select("authMethod", options.authMethods, v.authMethod || "ApiKey")));
-    api_.appendChild(el("p", "ua__hint", "A new key is made with Generate a new API key, in phase 3; this page never shows a key."));
+    api_.appendChild(el("p", "ua__hint", "A new key is made on the Account actions tab with Generate a new API key, which shows it once."));
     form.appendChild(api_);
     var misc = box("Misc"); var any = false;
     [["workingTimeCalendar", "Working time calendar"], ["layoutSet", "Layout set"], ["dashboardTemplate", "Dashboard template"]]
