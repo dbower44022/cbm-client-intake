@@ -16,7 +16,8 @@ size or it costs every future session. The rule that keeps it small:
   and rulings that govern future work, the traps, the conventions.
 - **Detail about one application belongs in that application's folder**, in
   its own `CLAUDE.md` (`assignments/`, `mentoradmin/`, `sessions/`, `setup/`,
-  `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/` so far). Claude Code
+  `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/`, `mysettings/`
+  so far). Claude Code
   loads it only when a session works in that folder, so a rule another package
   depends on stays here, with a pointer. This file was moved under that rule on
   10-20-26, when it reached 182,447 characters against Claude Code's 150,000
@@ -589,6 +590,15 @@ CRM user accounts examined (phase 1, read only) and, from phase 2, created
 and edited from the application (`prds/user-administration-plan.md`),
 dark behind `USER_ADMIN`. **CRM administrators only, with their own
 sign-in** (ruling U1). **Detail: `users/CLAUDE.md`.**
+
+### My settings — `/mysettings`
+
+Every signed-in member's own settings (`prds/member-settings-plan.md`,
+rulings MS1 to MS7), dark behind `MEMBER_SETTINGS`; opened from the menu
+under the member's name. **Detail: `mysettings/CLAUDE.md`.** Each setting
+is saved by the endpoint that owns it; name, phone and photo have one edit
+place (My Mentor Profile for a mentor); the CRM decides who may edit their
+own sign-in; a password is never logged, stored or echoed.
 
 ### Workspace Directories — `/directory`
 
@@ -1173,6 +1183,7 @@ publishing refused.
 | `prds/v2/` | The V2 reliability platform specs (requirements, technical design, operations guide) |
 | `email-executive-summary.md` | Published to the docs site as the Email Guide — **keep the two in sync** |
 | `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). **Published to the docs site** as *Training Courses → Training courses — user guide* — keep the two in sync. How a course is written: `training/CLAUDE.md` |
+| `my-settings.md` | **My settings** member and administrator guide; draft, to be published to the docs site after Doug's review |
 | `business-evaluation-guide.md` | The staff user guide to Business Evaluation and feedback surveys, the whole journey; draft, to be published to the docs site after Doug's review. Its course is `training/evaluation-staff-course/` |
 
 The formal PRDs cover the **client-intake** form and process only; every other

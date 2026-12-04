@@ -1,6 +1,6 @@
 # My settings — the member settings screen
 
-Last Updated: 12-04-26 01:13 · Revision 0.7
+Last Updated: 12-04-26 01:23 · Revision 0.8
 
 A screen where any signed-in member changes their own settings and account
 details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
@@ -121,6 +121,7 @@ Association's system, and the next phase waits for his go-ahead.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-04-26 01:23 | Claude (Claude Code) | Phase 4 written: `my-settings.md` (draft 0.1), `mysettings/CLAUDE.md`, the root `CLAUDE.md` entry, `OPEN-ITEMS.md` #99. Stop 4, Doug's review of the guide, is owed; Doug closed the session. |
 | 0.7 | 12-04-26 01:13 | Claude (Claude Code) | Stop 3 passed on the Association's system (Doug): Joe Mentor sent to My Mentor Profile, Mentor Admin's details changed and put back, Mark Marketing offered editable fields. |
 | 0.6 | 12-04-26 00:56 | Claude (Claude Code) | Phase 3 built as v0.381.0. § 4's second check answered. |
 | 0.5 | 12-04-26 00:43 | Claude (Claude Code) | Stop 2 passed on the Association's system (Doug): refusals, a change and back, still signed in after it, the reset link. |
