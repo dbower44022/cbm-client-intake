@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.378.2] — 2026-12-03
+
+**fix(portal): text size leaves the name menu while My settings is on**
+(Doug, after stop 1 of `prds/member-settings-plan.md` passed on the
+Business Mentors Association's system). The menu under the member's name
+on the new home page no longer offers Text size when `MEMBER_SETTINGS` is
+on; My settings is the one place to choose it. Where My settings is off,
+the menu keeps it, so a member always has somewhere to set it.
+
 ## [0.378.1] — 2026-12-03
 
 **fix(users): a CRM that cannot send mail is said in words**

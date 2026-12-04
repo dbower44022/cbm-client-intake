@@ -1,6 +1,6 @@
 # My settings — the member settings screen
 
-Last Updated: 12-03-26 23:21 · Revision 0.2
+Last Updated: 12-03-26 23:50 · Revision 0.3
 
 A screen where any signed-in member changes their own settings and account
 details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
@@ -39,8 +39,9 @@ until Doug approves this plan; approving it approves the stopping points in § 5
 - **Switch:** `MEMBER_SETTINGS`, off by default, read per request; off answers
   404 as an unmounted page would. Checked on the Business Mentors
   Association's system first.
-- **Text size stays in the account menu too.** Both controls write the same
-  preference (`ui.textSize`), so nothing is removed.
+- **Text size moves out of the account menu while My settings is on**
+  (Doug, 12-03-26, after stop 1; v0.378.2). Where My settings is off, the
+  menu keeps it, so a member always has one place to choose it.
 - **Reset my home page:** one button that clears `home.sections`, so a hidden
   section comes back.
 - **My access, read only:** the teams the member is in, and the applications
@@ -106,5 +107,6 @@ Association's system, and the next phase waits for his go-ahead.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-03-26 23:50 | Claude (Claude Code) | Stop 1 passed (Doug). Text size leaves the account menu while My settings is on (v0.378.2). |
 | 0.2 | 12-03-26 23:21 | Claude (Claude Code) | Approved by Doug (option 1). Phase 1 built as v0.378.0: the page is `/mysettings/`; My access lists what is open to the member rather than which team opens each. |
 | 0.1 | 12-03-26 23:04 | Claude (Claude Code) | Drafted from Doug's rulings MS1 to MS7 of 12-03-26. |

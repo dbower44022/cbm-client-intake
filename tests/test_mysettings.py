@@ -124,6 +124,8 @@ def test_the_home_page_offers_the_link_only_while_on(monkeypatch):
         assert payload["home"]["memberSettings"] is on
     js = (ROOT / "portal/frontend/home.js").read_text()
     assert 'data.home.memberSettings' in js and '"/mysettings/"' in js
+    # Text size leaves the menu while My settings is on (Doug, 12-03-26).
+    assert "(data.home && data.home.memberSettings) ? null : textSizeControl()" in js
 
 
 def test_the_setting_is_on_the_setup_page_and_off_by_default():

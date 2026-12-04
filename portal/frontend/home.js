@@ -257,7 +257,8 @@
     if ((data.directories || []).length) nav.appendChild(directoriesMenu(data.directories));
 
     // The member's own things in one menu under their name (Doug, option B,
-    // 12-02-26): the CRM and documentation links, the text size and Sign out.
+    // 12-02-26): the CRM and documentation links, the text size (or My
+    // settings, while it is on) and Sign out.
     var me = el("div", "home2__me");
     var acct = dropShell(data.user.name || data.user.userName, "home2Account");
     acct.wrap.classList.add("home2__account");
@@ -270,7 +271,10 @@
     }
     if (data.crmUrl) outLink("{{abbr}} CRM", data.crmUrl);
     if (data.docsUrl) outLink("{{abbr}} Documentation", data.docsUrl);
-    var size = textSizeControl();
+    // Text size lives in My settings while that page is on (Doug, 12-03-26,
+    // after stop 1); the menu keeps it only where My settings is off, so a
+    // member always has one place to choose it.
+    var size = (data.home && data.home.memberSettings) ? null : textSizeControl();
     if (size) acct.menu.appendChild(size);
     // My settings (prds/member-settings-plan.md), above Sign out, only while
     // MEMBER_SETTINGS is on. Opened in its own named tab, as every app is.
