@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>User Administration — stop 3: account actions and Preferences on the Association's system</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-03-26 23:30 · plan prds/user-administration-plan.md § 7, phase 3</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-03-26 23:45 · plan prds/user-administration-plan.md § 7, phase 3</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-03-26 23:30</strong> — First version. Owner: Doug Bower. Status: ready to follow once v0.377.0 is live on the Association's system.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.1 · 12-03-26 23:45</strong> — Steps 1.9 and 1.11 expect the CRM's mail failure in words (v0.378.1): the Association's CRM cannot send mail yet (open item 76). Doug chose to carry on.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-03-26 23:30</strong> — First version. Owner: Doug Bower. Status: ready to follow once v0.377.0 is live on the Association's system.</p></div>
 </div>
 
 <script>
@@ -81,11 +81,11 @@ var SECTIONS = [
    { head: "On the test account's user page, click the tab Account actions.", expect: "A box This account now (Status: Inactive: it cannot sign in; Email address: zz.useradmin.test@bma.test; Two-factor authentication: Off), and a box Account actions with five buttons: Email a password-change link, Email a new password, Reset two-factor authentication, Activate, Delete. Each has a sentence beside it.", fail: "If a red message appears instead, stop and tell me its words." },
    { head: "On the Account actions tab, click Email a password-change link.", expect: "In red under the button: This account is inactive. The CRM sends no link to an inactive account; activate it first. Nothing is sent.", fail: "If a green line appears instead, stop and tell me." },
    { head: "On the Account actions tab, click Activate.", expect: "A green line: Activated. It can sign in again. The chips at the top read Regular and Active, and the box This account now says Active, and the button now reads Deactivate.", fail: "If a red message appears, stop and tell me its words.", warn: "Activates the test account. Undo: section 5 deactivates it again." },
-   { head: "Click Email a password-change link.", expect: "A green line: The CRM emailed a password-change link to zz.useradmin.test@bma.test. The current password keeps working until the link is used.", fail: "If a red message appears, stop and tell me its words exactly.", warn: "The CRM sends one email to the invented address zz.useradmin.test@bma.test. Nothing to undo." },
+   { head: "Click Email a password-change link.", expect: "The Association's CRM cannot send mail yet (open item 76): after about 20 seconds, in red: The CRM did not send the link: the CRM did not answer within 20 seconds… (or …could not reach its mail server). If you already saw Request failed (504) here, tick this step.", fail: "If a green line appears instead, tell me: the CRM's mail works." },
    { head: "Click Email a new password.", expect: "A yellow box asking: Email Test User Admin a new password? Their current password stops working at once. With the buttons Yes, email a new password and Cancel.", fail: "If it sends at once with no question, stop and tell me." },
-   { head: "Click Yes, email a new password.", expect: "A green line: The CRM emailed a new password to zz.useradmin.test@bma.test. The old password no longer works.", fail: "If a red line appears, stop and tell me its words exactly (if it mentions SMTP, the Association's CRM cannot send mail, which is worth knowing).", warn: "Replaces the test account's password; no one knows it. Nothing to undo." },
+   { head: "Click Yes, email a new password.", expect: "After about 20 seconds, in red: The CRM did not send a new password: the CRM did not answer within 20 seconds… (or …could not reach its mail server. The password was not changed.). The CRM cannot send mail yet.", fail: "If a green line appears instead, tell me: the CRM's mail works. If it reads Request failed, reload with Ctrl+Shift+R and tell me the footer version." },
    { head: "Click Reset two-factor authentication, then click Yes, switch it off.", expect: "In red: Two-factor authentication is already off for this account; there is nothing to reset.", fail: "If a green line appears, stop and tell me." }
- ], report: "Send me: the green line from step 9 and from step 11, or the red words at the step that stopped." },
+ ], report: "Send me: the red words from step 11, or the words at the step that stopped." },
 
  { title: "2. In User Administration: the test account's Preferences", why: "Same window, on the test account's user page.",
    steps: [
