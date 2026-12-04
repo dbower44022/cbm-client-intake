@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-03-26 22:57 · Revision 0.21 — change log at the end.
+Last Updated: 12-03-26 23:09 · Revision 0.22 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -384,7 +384,9 @@ chapters receive readings and actions together (SA4).
     Member's token (v0.372.1); an unreadable DigitalOcean is a reason, the
     spend wording, the button's place (v0.372.2); an old DigitalOcean read
     never shown as current (v0.373.1). **Not yet done:** the course itself
-    (section 3; Doug, other work first) and the ruling on step 12.6.
+    (section 3; Doug, other work first). **Step 12.6 ruled 12-03-26** (Doug,
+    option A): it stays the last step of stage 12; Boston followed it and
+    nothing differed, so it is marked done for real (stage 12 version 0.8).
   - **Session closed 12-03-26 22:54.** Everything is pushed and live (v0.373.1 also on
     Boston and Lakeside). What is owed is `OPEN-ITEMS.md` #96; Boston's
     install has its own kickoff prompt, `prompts/boston-install-kickoff.md`.
@@ -473,6 +475,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.22 | 12-03-26 23:09 | Claude (Claude Code) | Step 12.6 ruled: stays at the end of stage 12. |
 | 0.21 | 12-03-26 22:57 | Claude (Claude Code) | Boston enrolled; phase 4's roll-out to Cleveland and Boston done. |
 | 0.20 | 12-03-26 22:54 | Claude (Claude Code) | Session closed; what is owed points to #96. |
 | 0.19 | 12-02-26 23:37 | Claude (Claude Code) | Stop 5 sections 1 and 2 passed; the course and the 12.6 ruling still owed. |

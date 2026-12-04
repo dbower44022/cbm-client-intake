@@ -1,10 +1,10 @@
 # New Chapter Deployment Guide — The Step List
 
 **Document:** The bare list of steps, with no methods yet
-**Version:** 0.30
+**Version:** 0.31
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 11-16-26 23:58
+**Last Updated:** 12-03-26 23:09
 
 ---
 
@@ -684,8 +684,7 @@ who reads it.
 Done when: the Association's list of systems includes this
 chapter's CRM and application.
 
-**12.6 Watch the CRM server from the applications.** *(Proposed 12-02-26,
-awaiting a ruling.)*
+**12.6 Watch the CRM server from the applications.**
 Done when: the CRM server's card on Server Administration shows a reading
 from the last two minutes, and Take a snapshot has run once and reached Done.
 
@@ -925,6 +924,7 @@ Done when: a date is booked to review how the first months have gone.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.31 | 12-03-26 23:09 | Step 12.6 ruled: it stays the last step of stage 12 (Doug, 12-03-26); its proposal note removed. |
 | 0.30 | 11-16-26 23:58 | Step 6.9 added, Keep the server cache off the key pages (OPEN-ITEMS.md item 86): the Cloudways server cache kept the Association's key pages for about a week. |
 | 0.29 | 11-13-26 10:30 | Nine steps added for the outside services the applications use and no step set up: 5.13 Fathom, 5.14 Lob, 5.15 and 5.16 Twilio and its carrier registration, 5.17 Anthropic, 10.6 YouTube, and 11.19 to 11.21 for connecting Constant Contact, Lob's delivery webhook and the Twilio number's replies. They feed the setup checklist on System Settings' Integrations tab (mapping approved by Doug 11-13-26). No existing step number changed. |
 | 0.28 | 11-09-26 22:32 | Step 5.8: the tokens are entered in CRMBuilder's deploy wizard at step 9.3, not at 5.8 (CRMBuilder PI-600, handoff of 11-09-26). |

@@ -1,7 +1,7 @@
 # Stage 12 — Set up backups and monitoring
 
-**Version:** 0.7  
-**Last Updated:** 12-02-26 18:48  
+**Version:** 0.8  
+**Last Updated:** 12-03-26 23:09  
 **Generated from** `steps/stage-12.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -268,7 +268,7 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 
 ## 12.6 Watch the CRM server from the applications
 
-**Summary:** Server Administration, a page in the chapter's applications, watches the CRM server through a small agent installed on it: disk, the CRM's containers and scheduled jobs, the certificate, a nightly database copy, updates. It emails when something goes wrong, and a CRM administrator can run a fixed menu of maintenance actions from it, each taking a snapshot first. This step gives it the two DigitalOcean tokens and installs the agent. (Proposed 12-02-26 in prds/server-admin-plan.md phase 5a; its number and place await the Association's ruling.)
+**Summary:** Server Administration, a page in the chapter's applications, watches the CRM server through a small agent installed on it: disk, the CRM's containers and scheduled jobs, the certificate, a nightly database copy, updates. It emails when something goes wrong, and a CRM administrator can run a fixed menu of maintenance actions from it, each taking a snapshot first. This step gives it the two DigitalOcean tokens and installs the agent. (Placed here by Doug's ruling, 12-03-26.)
 
 **Who:** The Association — the Association, with a CRM administrator of the chapter's CRM
 
@@ -277,8 +277,6 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 - step 9.1 Write down the versions to build with
 - step 11.15 Confirm outgoing mail
 - step 12.4 Confirm alerts reach a person
-
-> This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 
 **Do this:**
 
@@ -315,6 +313,7 @@ This stage makes sure the chapter's records can be got back after a mistake or a
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8 | 12-03-26 23:09 | Step 12.6 ruled: it stays the last step of stage 12, numbered 12.6 (Doug, 12-03-26). Boston followed it on 12-03-26 and nothing differed, so it is marked done for real and its proposal wording is removed. |
 | 0.7 | 12-02-26 18:48 | Proposed: step 12.6, Watch the CRM server from the applications, appended so no step is renumbered, carrying the DigitalOcean set-up wizard (prds/server-admin-plan.md phase 5a). Its number and place await the Association's ruling. |
 | 0.6 | 11-13-26 10:30 | Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). The rendered guide does not change. |
 | 0.5 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". |

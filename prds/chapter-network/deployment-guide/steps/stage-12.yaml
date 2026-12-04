@@ -1,7 +1,7 @@
 stage: 12
 name: Set up backups and monitoring
-version: "0.7"
-updated: "12-02-26 18:48"
+version: "0.8"
+updated: "12-03-26 23:09"
 why: >-
   This stage makes sure the chapter's records can be got back after a mistake or a
   failure, and that a person finds out when the system stops working. It comes
@@ -260,8 +260,7 @@ steps:
       updates. It emails when something goes wrong, and a CRM administrator can
       run a fixed menu of maintenance actions from it, each taking a snapshot
       first. This step gives it the two DigitalOcean tokens and installs the
-      agent. (Proposed 12-02-26 in prds/server-admin-plan.md phase 5a; its
-      number and place await the Association's ruling.)
+      agent. (Placed here by Doug's ruling, 12-03-26.)
     who: central — the Association, with a CRM administrator of the chapter's CRM
     first: ["9.1", "11.15", "12.4"]
     needs: [app_base_url, crm_base_url]
@@ -294,7 +293,7 @@ steps:
       snapshot (HTTP 403), and every action that needs one is refused. Found on
       the Association's server on 12-02-26.
     later: unchanged
-    status: not-yet-tried as a step — done by hand on the Business Mentors Association's server (12-02-26, stops 1 to 3) and on Cleveland's production.
+    status: done-for-real Boston 12-03-26 — the first chapter to follow this step; nothing differed (Doug). Done before by hand on the Business Mentors Association's server (12-02-26, stops 1 to 3) and on Cleveland's production.
     source: ../server-admin-plan.md
     wizard:
       # The Integrations tab's wizard for DigitalOcean (server-admin-plan.md
@@ -383,6 +382,12 @@ steps:
         see: "The server's card with a reading, and a Take a snapshot row reading Done."
 
 changes:
+  - version: "0.8"
+    date: "12-03-26 23:09"
+    change: >-
+      Step 12.6 ruled: it stays the last step of stage 12, numbered 12.6 (Doug,
+      12-03-26). Boston followed it on 12-03-26 and nothing differed, so it is
+      marked done for real and its proposal wording is removed.
   - version: "0.7"
     date: "12-02-26 18:48"
     change: >-
