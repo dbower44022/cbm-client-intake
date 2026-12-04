@@ -451,6 +451,10 @@
       $("listOtherBtn").setAttribute("aria-expanded", open ? "true" : "false");
     });
     // Phase 3a (U6): each person's login and its Contact, on a page of its own.
+    // Phase 4 (§ 6.4): standing problems with the accounts, on a page of its own.
+    $("healthItem").addEventListener("click", function () {
+      location.href = "/users/health.html";
+    });
     $("contactLinksItem").addEventListener("click", function () {
       location.href = "/users/contact-links.html";
     });

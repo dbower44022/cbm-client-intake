@@ -1,9 +1,9 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 15:21 · Revision 0.19 — change log at the end.
+Last Updated: 12-04-26 15:35 · Revision 0.20 — change log at the end.
 
-**Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
-as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
+**Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
+recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
 Phase 0 done 12-03-26 (§ 5); stop 0 passed 12-03-26 (Doug:
 "approved"). Phase 1 built as v0.375.0, dark behind `USER_ADMIN`; **stop 1
 passed 12-03-26** on the Association's system (Doug: "all functions worked
@@ -12,8 +12,9 @@ v0.376.0; **stop 2 passed 12-03-26** (Doug: the runbook completed
 successfully), with one change: the access tab is renamed Permissions
 (v0.376.1). Phase 3 built as v0.377.0. Phase 3a (U6, U7: each login
 linked to its Contact, and the Contact's name and phone copied to it) built
-as v0.384.0 and v0.388.0; **stops 3a-1 and 3a-2 closed by Doug 12-04-26**;
-both switches on at the Association only. What is owed:
+as v0.384.0 and v0.388.0; **stops 3a-1 and 3a-2 closed by Doug 12-04-26**; stop 3 closed by Doug
+12-04-26; phase 4 built as v0.390.0, stop 4 next. Phase 3a's two
+switches are on at the Association only; what it still owes is
 `OPEN-ITEMS.md` #100.**
 
 ## 1. Purpose
@@ -360,6 +361,10 @@ Association's 12-03-26); adding User there is a CRM change left for later.
 link, reset two-factor authentication, API key generation, deactivate and
 the guarded delete (U2), the user's Preferences. **Stop 3.**
 
+**Stop 3 closed by Doug 12-04-26** ("stop 3 is closed"). The two email
+actions' real send is still owed when the Association's mail ports open
+(`OPEN-ITEMS.md` #76 (6)).
+
 Built 12-03-26. Doug ruled one question (option A): a new API key is shown
 once on the page, never stored or logged. Settled and announced: the CRM
 has no "send access information" for an existing account, so its
@@ -419,6 +424,15 @@ Boston, a live phone check — is `OPEN-ITEMS.md` #100.
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
+Built 12-04-26 as v0.390.0, behind `USER_ADMIN` with no switch of its own
+(it only reads). Announced, not ruled: the report is a page of its own,
+`/users/health.html`, from the list's Other actions ▾; each fix is done on
+the account's page, so the report has no buttons that change anything;
+"has left" is a mentor profile status of Resigned, Retired, Terminated or
+Declined, or a departure date on or before today; an administrator with no
+team is not listed (administrators pass every check). No held addition was
+released. Stop 4 runbook: `prompts/user-admin-stop4-runbook.html`.
+
 **Phase 5 — documentation.** A user guide, a CLAUDE.md for `users/`, a
 training course. **Stop 5:** the arc closes.
 
@@ -445,6 +459,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.20 | 12-04-26 15:35 | Claude (Claude Code) | Stop 3 closed by Doug; phase 4 built (v0.390.0) with its announced choices; stop 4 next. |
 | 0.19 | 12-04-26 15:21 | Claude (Claude Code) | Stop 3a-2 closed by Doug; phase 3a closed; the review's two fixes; owed items moved to OPEN-ITEMS #100. |
 | 0.18 | 12-04-26 11:23 | Claude (Claude Code) | Stop 3a-1 passed; part 2 built (v0.388.0) with its own switch; stop 3a-2 next. |
 | 0.17 | 12-04-26 01:36 | Claude (Claude Code) | Phase 3a approved by Doug ("build 3a"); part 1 built (v0.384.0), its announced choices; stop 3a-1 next. |

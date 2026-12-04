@@ -444,3 +444,19 @@ async def contact_links_run(request: Request) -> dict:
             "copied": sum(1 for d in copied if d["ok"]),
             "copying": copying(get_settings()),
             "failed": [d for d in done + copied if not d["ok"]], "report": report}
+
+
+# --- phase 4: the account health report (§ 6.4) -----------------------------------
+
+
+@router.get("/health")
+async def health(request: Request) -> dict:
+    """Standing problems with the CRM's user accounts, each with its fix.
+    Reads only, as the administrator."""
+    from .health import report
+
+    user = _require_admin(request)
+    try:
+        return await report(client_for(get_settings(), user))
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not check the user accounts")

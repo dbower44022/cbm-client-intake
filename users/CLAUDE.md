@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-04-26 11:23 · Revision 1.6
+Last Updated: 12-04-26 15:35 · Revision 1.7
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -78,11 +78,18 @@ edited and examined from the application. Plan and rulings:
   My Mentor Profile and Mentor Administration (`copy_on_save`, never fails
   their save). While it is on, the edit form shows the four as the
   Contact's and `update_user` refuses them (409, `contact_owns`).
+- **The account health report** (§ 6.4, `health.py`) reads only; every fix
+  is done on the account's own page (bulk changes are § 6.6, held). **A
+  last sign-in is `lastAccess`, else the newest successful `AuthLogRecord`**
+  — the CRM purges its tokens, so an empty `lastAccess` is not "never" —
+  and a sign-in the CRM could not report is never listed as never signed
+  in. Administrators are not a no-team problem: they pass every check.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-04-26 15:35 | Claude (Claude Code) | v0.390.0: phase 4, the account health report. |
 | 1.6 | 12-04-26 11:23 | Claude (Claude Code) | v0.388.0: phase 3a part 2, copying behind USER_CONTACT_COPY. |
 | 1.5 | 12-04-26 01:36 | Claude (Claude Code) | v0.384.0: phase 3a part 1, a login's link to its Contact. |
 | 1.4 | 12-04-26 01:25 | Claude (Claude Code) | v0.383.0: the Other actions menu and its pop-ups. |

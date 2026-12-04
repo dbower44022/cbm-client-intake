@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — Account health</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="cbm-container ua">
+    <header class="ua__header">
+      <div>
+        <h1>Account health</h1>
+        <p class="ua__sub">Standing problems with the CRM's user accounts, each with its fix. Click a name to open the account. For CRM administrators.</p>
+      </div>
+      <div class="ua__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <span class="ua__who">Signed in as <strong id="whoName"></strong></span>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="form-error" id="msgText" role="alert"></p>
+      <p><a href="/users/">Return to User Administration</a></p>
+    </section>
+
+    <section id="mainView" hidden>
+      <div class="ua__bar">
+        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="backBtn">Back to the list</button>
+        <p class="ua__count" id="count" role="status"></p>
+        <button type="button" class="cbm-button" id="refreshBtn">Check again</button>
+      </div>
+      <div id="notes"></div>
+      <div id="sections"></div>
+    </section>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="health.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

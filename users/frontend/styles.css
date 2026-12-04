@@ -89,3 +89,7 @@
 .ua__prefs { display: grid; grid-template-columns: repeat(auto-fill, minmax(34rem, 1fr)); gap: 1rem; align-items: start; }
 .ua__ef--wide { grid-column: 1 / -1; }
 .ua__prefs .ua__tick { margin: 0 0 .5rem; }
+
+/* Account health (phase 4): one section per problem. */
+.ua__health { margin: 1.4rem 0; }
+.ua__h2 { font-size: 1.15rem; margin: 0 0 .25rem; }

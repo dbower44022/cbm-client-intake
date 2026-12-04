@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.390.0] — 2026-12-04
+
+**feat(users): the account health report — phase 4**
+(`prds/user-administration-plan.md` § 6.4; behind `USER_ADMIN`, no new
+switch; reads only).
+- **Account health** (`/users/health.html`, from the list's *Other actions
+  ▾*): five sections, each naming its fix — active regular accounts with no
+  team; every administrator account with its last sign-in; active accounts
+  not signed in for 90 days; active accounts whose mentor profile says the
+  member has left (Resigned, Retired, Terminated or Declined, or a
+  departure date on or before today); accounts never signed in 14 days
+  after they were made. Each name opens the account, where its fix is.
+- **Last sign-in** is the CRM's `lastAccess`, else the newest successful
+  row of its sign-in log (`AuthLogRecord`), because the CRM purges its
+  tokens. A sign-in the CRM could not report is never called "never".
+- Only person accounts are judged (API, system and portal accounts are
+  left out); `users/health.py`. Runbook:
+  `prompts/user-admin-stop4-runbook.html`.
+
 ## [0.389.2] — 2026-12-04
 
 **fix(users): Delete could never go ahead** (stop 3, on the Business Mentors
