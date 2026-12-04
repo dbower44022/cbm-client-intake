@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>User Administration — stop 3a-1: each login linked to its Contact, on the Association's system</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 01:36 · plan prds/user-administration-plan.md § 7, phase 3a (rulings U6, U7)</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-04-26 01:56 · plan prds/user-administration-plan.md § 7, phase 3a (rulings U6, U7)</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 01:36</strong> — First version, for v0.384.0 (phase 3a part 1). Owner: Doug Bower.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.1 · 12-04-26 01:56</strong> — Step 3.2 split in three: it sent you back from a page with no Search box (Doug, 12-04-26). It now opens the User Administration list by its address.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-04-26 01:36</strong> — First version, for v0.384.0 (phase 3a part 1). Owner: Doug Bower.</p></div>
 </div>
 
 <script>
@@ -96,7 +96,9 @@ var SECTIONS = [
  { title: "3. In User Administration: the Contact field on a user page", why: "Same window. The Details tab's Contact field now names the Contact or says why there is none.",
    steps: [
    { head: "On the Logins and their Contacts page, in the Show list, choose Every login, then click the name of any row whose Link column reads Linked.", expect: "That login's user page. On the Details tab, the Contact field names the same Contact as the list did.", fail: "If it reads — or another name, stop and tell me the login's user name." },
-   { head: "Click Back to the list. In the Show list choose All accounts, and in the Search box type:", entries: ["api"], expect: "The API account rows.", fail: "If none, carry on with any account whose Type is API user." },
+   { head: "In the same tab, open the address below. (It is the User Administration list, which has the Search box; the Logins and their Contacts page has none.)", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration list, with a Show list and a Search box above the grid.", fail: "If a sign-in page appears, sign in as Admin and open the address again." },
+   { head: "On the User Administration list, in the Show list, choose:", entries: ["All accounts"], expect: "The grid shows active and inactive accounts.", fail: "If All accounts is not offered, stop and tell me the choices." },
+   { head: "On the User Administration list, click in the Search box and type:", entries: ["api"], expect: "The API account rows, Type API user.", fail: "If none, clear the Search box and carry on with any row whose Type is API user." },
    { head: "Click an API user's row.", expect: "On the Details tab, the Contact field reads Not a person's login.", fail: "If it reads —, stop and tell me." }
  ], report: "Send me: \"section 3 done\", or what a Contact field read instead." }
 ];
