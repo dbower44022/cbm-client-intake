@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-04-26 11:15 · Revision 1.55 — change log at the end.
+Last Updated: 12-04-26 11:26 · Revision 1.56 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1444,6 +1444,20 @@ a list is and how it behaves.
      application code reads or writes any of them. Standing cost: one CRM
      change and one container dry run per CRM; a removed option strands any
      record still holding it, hence the zero count first. (12-04-26)
+
+136. **The engagements closed before the stamp get their close date from
+     the CRM's history** (Doug's "a", 12-04-26; the later question left
+     open by ruling 70). A script finds each engagement in Completed,
+     Inactive or Abandoned with no Close date and writes the date of the
+     status-change note that moved it into its closed status. It never
+     overwrites a date, leaves the field empty where no such note exists,
+     and is a dry run by default. crm-test first, then production; Boston
+     with its release. Where no note exists, ruling 25's created-date
+     fallback stays. Read from `prds/action-history-plan.md`, not checked
+     live: the engagement's status is audited, so the notes exist; how far
+     back they go is read by the dry run. Standing cost: one script and a
+     container run per CRM; engagements closed before auditing began keep
+     the fallback. (12-04-26)
      (12-04-26)
 
 ---
@@ -1566,8 +1580,8 @@ other source consumes a service before mentoring.
 | Field | Value |
 |---|---|
 | Document | Prospect Marketing — rulings |
-| Version | 1.55 |
-| Last Updated | 12-04-26 11:15 |
+| Version | 1.56 |
+| Last Updated | 12-04-26 11:26 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 | Source | `history/prospect-marketing-plan.md` v0.6 (10-14-26 21:55), sections *Doug's rulings (2026-08-11)*, *Doug's rulings (2026-10-13 and 2026-10-14)*, *The ladder as it stands*, *The walk, source by source*, *Doug's requirements (10-14-26)* |
 
@@ -1575,6 +1589,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.56 | 12-04-26 11:26 | Claude (Claude Code) | Ruling 136 appended: closed engagements are backfilled with their close date from the CRM's status-change notes (Doug's "a"). |
 | 1.55 | 12-04-26 11:15 | Claude (Claude Code) | Ruling 135 appended: the retired lead-model options and fields are removed from each CRM after a zero count (Doug's "a"). Revision table brought up to date (read 1.52). |
 | 1.54 | 12-04-26 10:45 | Claude (Claude Code) | Ruling 134 appended: New code moves into an Other actions menu on the contact's record page, in a pop-up (Doug's "a"). |
 | 1.53 | 11-04-26 12:36 | Claude (Claude Code) | Ruling 133 appended: personal outreach is for staff with a real chapter mailbox; the switch goes on with the ruling-120 fallback untested (Doug's "1", after the M5 live pass). |
