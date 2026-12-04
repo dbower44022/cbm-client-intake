@@ -62,6 +62,16 @@
           <h2>Metric library</h2>
           <button type="button" class="cbm-button" id="newMetricBtn">+ New metric</button>
         </div>
+        <div class="an__mfilter" id="metricFilter" role="search" aria-label="Search and filter the metric library">
+          <input type="search" id="mfSearch" placeholder="Search name, key or record type…" autocomplete="off" aria-label="Search metrics" />
+          <label class="an__mf"><span>Record type</span><select id="mfEntity"></select></label>
+          <label class="an__mf"><span>Applies to</span><select id="mfApplies"></select></label>
+          <label class="an__mf"><span>Source</span><select id="mfSource"></select></label>
+          <label class="an__mf"><span>On a page</span><select id="mfUsed"></select></label>
+          <label class="an__mf"><span>Shape</span><select id="mfShape"></select></label>
+          <button type="button" class="cbm-button cbm-button--secondary" id="mfClear">Clear</button>
+          <span class="an__hint" id="mfCount" role="status"></span>
+        </div>
         <div id="metricList"></div>
       </div>
 

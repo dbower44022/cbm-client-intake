@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.385.0] — 2026-12-04
+
+**feat(analytics): search and filter the metric library** (Doug 12-04-26:
+"There is no way to search or filter the metric library"; no feature switch,
+by the approved plan).
+- **A toolbar above Manage → Metrics**: a search box (name, key or record
+  type, every word must match) and five filters — Record type, Applies to,
+  Source (Yours / Built-in / Built-in (changed)), On a page (Used / Not on
+  any page) and Shape — with a "12 of 52 metrics" count and Clear. It runs
+  in the browser over the list already read; the choices survive the list's
+  reload after a save or a delete, and the grid keeps its sort.
+- **The list gains a Record type column**, and Shape reads Number, Trend
+  over time, Breakdown or List rather than the internal word. A built-in
+  computed in code reads *Built-in calculation*.
+- **Fix: an untouched built-in always showed "—" under Used by**, even on
+  the System Analytics dashboard. `GET /analytics/api/admin/metrics` now
+  reads the pages once and names every page a metric is on — stored pages
+  and the built-in pages no stored copy replaces — for built-ins too, with
+  their record type and freshness. A metric placed twice on one page is
+  named once.
+
 ## [0.384.0] — 2026-12-04
 
 **feat(users): each login linked to its Contact — phase 3a, part 1**

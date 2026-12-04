@@ -37,6 +37,7 @@ from .builder import (
 from .registry import (
     COMPATIBLE_VIZ,
     METRIC_REGISTRY,
+    page_switched_off,
     switched_off,
     PAGE_REGISTRY,
     MetricSpec,
@@ -574,6 +575,26 @@ def _metric_values_from(body: MetricIn) -> dict:
     }
 
 
+async def _metric_usage(store) -> dict[str, list[str]]:
+    """Metric key -> the keys of the pages that place it: the stored pages,
+    plus each built-in page no stored copy replaces and whose switch is on.
+    One read of the pages for the whole library, not one per metric."""
+    out: dict[str, list[str]] = {}
+    pages = await store.list_pages()
+    db_keys = {p["key"] for p in pages}
+    settings = get_settings()
+    placed = [(p["key"], [pan.get("metric_key") for pan in (p.get("panels") or [])])
+              for p in pages]
+    placed += [(p.key, [pan.metric_key for pan in p.panels])
+               for p in PAGE_REGISTRY.values()
+               if p.key not in db_keys
+               and not page_switched_off(p, settings)]
+    for page_key, keys in placed:
+        for k in dict.fromkeys(k for k in keys if k):
+            out.setdefault(k, []).append(page_key)
+    return out
+
+
 @router.get("/admin/metrics")
 async def admin_list_metrics(request: Request) -> dict:
     _admin(request)
@@ -582,10 +603,11 @@ async def admin_list_metrics(request: Request) -> dict:
     suppressed = {r["key"] for r in rows if r.get("source") == SUPPRESSED}
     metrics = [r for r in rows if r.get("source") != SUPPRESSED]
     db_keys = {m["key"] for m in metrics}
-    # Annotate each with how many pages use it, and whether it overrides a
+    used_by = await _metric_usage(store)
+    # Annotate each with the pages that use it, and whether it overrides a
     # built-in (so the UI can offer a "Reset to default" alongside Edit/Delete).
     for m in metrics:
-        m["usedBy"] = await store.metric_key_in_use(m["key"])
+        m["usedBy"] = used_by.get(m["key"], [])
         m["overridesBuiltin"] = m["key"] in METRIC_REGISTRY
     # Built-in metrics behave like user metrics: `editable` (fits the builder)
     # and always deletable. A `customized`/suppressed built-in is represented by
@@ -595,7 +617,13 @@ async def admin_list_metrics(request: Request) -> dict:
          "default_viz": s.default_viz, "applies_to": list(s.applies_to),
          "source": "code", "builtin": True,
          "editable": s.builder_definition is not None,
-         "customized": s.key in db_keys}
+         "customized": s.key in db_keys,
+         # The record type a built-in measures, where its definition says so
+         # (a calculation in code names none), and the pages it is on — so
+         # the library's search and filters treat built-ins like the rest.
+         "entity": (s.builder_definition or {}).get("entity"),
+         "cache_mode": s.cache_mode,
+         "usedBy": used_by.get(s.key, [])}
         for s in METRIC_REGISTRY.values()
         if s.key not in db_keys and s.key not in suppressed
         and not switched_off(s.key, get_settings())

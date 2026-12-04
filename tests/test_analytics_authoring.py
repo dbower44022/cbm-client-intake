@@ -182,6 +182,35 @@ def test_delete_metric_in_use_blocked(monkeypatch):
     assert "My Page".lower().replace(" ", "_") in blocked.json()["detail"] or "my_page" in blocked.json()["detail"]
 
 
+def test_library_lists_record_type_and_usage_for_every_metric(monkeypatch):
+    """The library's search and filters read the record type and the pages
+    of every metric, built-ins included: an untouched built-in on the seeded
+    dashboard used to show no page at all."""
+    from analytics.registry import PAGE_REGISTRY
+    _authed(monkeypatch)
+    store = MemoryAnalyticsStore()
+    with TestClient(_app(monkeypatch, store=store, fake=FakeEspo())) as c:
+        m = c.post("/analytics/api/admin/metrics", json=_count_metric()).json()["metric"]
+        c.post("/analytics/api/admin/pages", json={
+            "title": "My Page",
+            "panels": [{"title": "Mentors", "metric_key": m["key"], "viz": "stat"},
+                       {"title": "Again", "metric_key": m["key"], "viz": "stat"}],
+        })
+        lib = c.get("/analytics/api/admin/metrics").json()
+    mine = next(x for x in lib["metrics"] if x["key"] == m["key"])
+    assert mine["entity"] == "CMentorProfile"
+    assert mine["usedBy"] == ["my_page"]                 # once, though placed twice
+    builtins = {b["key"]: b for b in lib["builtins"]}
+    active = builtins["active_mentors"]
+    assert active["entity"] == "CMentorProfile"          # from its builder definition
+    on_pages = [p.key for p in PAGE_REGISTRY.values()
+                if any(pan.metric_key == "active_mentors" for pan in p.panels)]
+    assert on_pages and set(on_pages) <= set(active["usedBy"])
+    code_only = [b for b in lib["builtins"] if not b["editable"]]
+    assert code_only and all(b["entity"] is None for b in code_only)
+    assert all("usedBy" in b and "cache_mode" in b for b in lib["builtins"])
+
+
 def test_preview(monkeypatch):
     _authed(monkeypatch)
     with TestClient(_app(monkeypatch, store=MemoryAnalyticsStore(), fake=FakeEspo())) as c:

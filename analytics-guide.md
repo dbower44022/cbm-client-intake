@@ -1,5 +1,7 @@
 # Analytics — User Guide
 
+Last Updated: 12-04-26 01:54 · Revision 1.1 — see the change log at the end.
+
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
 and the record-level analytics that appear on a mentor's record.
@@ -171,6 +173,17 @@ built-ins that read the app's own operational data — submissions per month, th
 submission queue, contributions per month — can be deleted/restored but can't be
 re-defined in the visual builder, so they show "reads app data" instead of Edit.)
 
+**Finding a metric:** the library has a search box and five filters above the list.
+
+- **Search** matches the metric's name, its key and its record type. Type several words and a metric must match every one.
+- **Record type** shows the metrics that measure one kind of record. A built-in that is calculated in code, not in the builder, is listed as **Built-in calculation**.
+- **Applies to** shows the metrics you can place in one location: the system dashboards, or one record type's Analytics tab.
+- **Source** separates **Yours** (built in the builder), **Built-in**, and **Built-in (changed)** (a built-in you edited).
+- **On a page** shows the metrics that are on a page, or the ones on no page at all. The **Used by** column names the pages, built-in pages included.
+- **Shape** picks Number, Trend over time, Breakdown or List.
+
+The count beside the filters says how many metrics are shown, for example "12 of 52 metrics". **Clear** empties the search and every filter. Your choices stay in place while you edit or delete a metric, and the column sort still applies.
+
 ### 5.2 Composing a page
 
 Click **Pages → + New page**. Fill in:
@@ -274,3 +287,10 @@ dashboard. It's marked "Show on portal home" by whoever built the page.
 
 *Related: the deployment/activation runbook is `ANALYTICS-SETUP.md`. The design and
 build record is `prds/analytics-app-plan.md`.*
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-04-26 01:54 | Claude (Claude Code) | §5.1: finding a metric — the library's search box and five filters (v0.385.0). Revision header and this change log added. |
+| 1.0 | — | — | The guide before revision control. |

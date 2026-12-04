@@ -26,6 +26,11 @@
     ["isNull", "is empty"], ["isNotNull", "is not empty"]];
   var REL_OPS = { relativeAfter: 1, relativeBefore: 1 };
   var DATE_UNITS = [["day", "days"], ["week", "weeks"], ["month", "months"]];
+  // The metric library's shapes, in the words the page shows.
+  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List" };
+  var SOURCE_LABELS = { yours: "Yours", builtin: "Built-in", changed: "Built-in (changed)" };
+  var NO_ENTITY = "_none";
+  var NO_ENTITY_LABEL = "Built-in calculation";
 
   var $ = function (id) { return document.getElementById(id); };
   var state = { crmUrl: null, pages: [], pageKey: null, range: null,
@@ -167,10 +172,33 @@
     (data.metrics || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] }); });
     state.recordTypes = data.recordTypes || [];
     host.innerHTML = "";
+    var typeLabel = {};
+    state.recordTypes.forEach(function (rt) { typeLabel[rt.entity] = rt.label; });
     var table = h("table", { class: "an__mtable" }, h("thead", {}, h("tr", {},
-      h("th", { "data-col": "name" }, "Name"), h("th", { "data-col": "key" }, "Key"), h("th", { "data-col": "shape" }, "Shape"),
+      h("th", { "data-col": "name" }, "Name"), h("th", { "data-col": "key" }, "Key"),
+      h("th", { "data-col": "entity" }, "Record type"), h("th", { "data-col": "shape" }, "Shape"),
       h("th", { "data-col": "usedBy" }, "Used by"), h("th", { "data-col": "actions" }, ""))));
     var tb = h("tbody");
+    var rows = [];
+    // One row of the library, carrying what the search and filters read.
+    function libRow(m, source, nameCell, actions) {
+      var entity = m.entity || NO_ENTITY;
+      var entityText = m.entity ? (typeLabel[m.entity] || m.entity) : NO_ENTITY_LABEL;
+      var used = m.usedBy || [];
+      var tr = h("tr", {},
+        h("td", {}, nameCell), h("td", { class: "an__mono" }, m.key),
+        h("td", {}, entityText),
+        h("td", {}, SHAPE_LABELS[m.result_shape] || m.result_shape || "—"),
+        h("td", {}, used.join(", ") || "—"),
+        h("td", { class: "an__row-actions" }, actions));
+      tr._mf = {
+        text: [m.name, m.key, entityText].join(" ").toLowerCase(),
+        entity: entity, applies: m.applies_to || ["system"], source: source,
+        used: used.length ? "yes" : "no", shape: m.result_shape || "",
+      };
+      rows.push(tr);
+      return tr;
+    }
     // Authored + customized-built-in metrics: Edit + Delete (a customized
     // built-in also offers "Reset to default").
     (data.metrics || []).forEach(function (m) {
@@ -182,10 +210,7 @@
       } else {
         actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { deleteMetric(m); } }, "Delete"));
       }
-      tb.appendChild(h("tr", {},
-        h("td", {}, name), h("td", { class: "an__mono" }, m.key), h("td", {}, m.result_shape),
-        h("td", {}, (m.usedBy || []).join(", ") || "—"),
-        h("td", { class: "an__row-actions" }, actions)));
+      tb.appendChild(libRow(m, m.overridesBuiltin ? "changed" : "yours", name, actions));
     });
     // Built-in metrics behave like the rest: Edit (if it fits the builder) +
     // Delete. A built-in that reads the app's operational data can't be redefined
@@ -195,13 +220,15 @@
       if (m.editable) actions.push(h("button", { class: "an__link-btn", onClick: function () { customizeMetric(m); } }, "Edit"));
       else actions.push(h("span", { class: "an__hint" }, "reads app data"));
       actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { suppressBuiltin(m.key, m.name); } }, "Delete"));
-      tb.appendChild(h("tr", {},
-        h("td", {}, h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in"))),
-        h("td", { class: "an__mono" }, m.key), h("td", {}, m.result_shape),
-        h("td", {}, "—"), h("td", { class: "an__row-actions" }, actions)));
+      tb.appendChild(libRow(m, "builtin",
+        h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")), actions));
     });
     table.appendChild(tb); host.appendChild(table);
-    fitGrid(table, "analytics.metrics");
+    state.metricRows = rows;
+    state.metricTable = table;
+    state.metricGrid = fitGrid(table, "analytics.metrics");
+    fillMetricFilter(rows, typeLabel);
+    applyMetricFilter();
     // Restore deleted built-ins.
     var hidden = data.hiddenBuiltins || [];
     if (hidden.length) {
@@ -211,6 +238,93 @@
       });
       host.appendChild(box);
     }
+  }
+
+  // --- the library's search and filters ---------------------------------------
+  // The whole library is read at once, so searching and filtering run in the
+  // browser. The choices last until Clear or leaving the page, and survive the
+  // list's reload after a save or a delete.
+  var MF_SELECTS = ["mfEntity", "mfApplies", "mfSource", "mfUsed", "mfShape"];
+
+  function fillSelect(id, anyLabel, pairs) {
+    var sel = $(id); if (!sel) return;
+    var cur = (state.metricFilter || {})[id] || "";
+    sel.innerHTML = "";
+    sel.appendChild(opt("", anyLabel, !cur));
+    var found = false;
+    pairs.forEach(function (p) { if (p[0] === cur) found = true; sel.appendChild(opt(p[0], p[1], p[0] === cur)); });
+    // A choice that no longer matches any metric stays shown, so the empty
+    // result explains itself rather than silently resetting.
+    if (cur && !found) sel.appendChild(opt(cur, cur, true));
+  }
+
+  function fillMetricFilter(rows, typeLabel) {
+    var ents = {}, applies = {}, shapes = {};
+    rows.forEach(function (tr) {
+      ents[tr._mf.entity] = 1; shapes[tr._mf.shape] = 1;
+      tr._mf.applies.forEach(function (a) { applies[a] = 1; });
+    });
+    function scopeLabel(a) { return a === "system" ? "System (org-wide)" : (typeLabel[a] || a); }
+    function byLabel(a, b) { return a[1].localeCompare(b[1]); }
+    var entPairs = Object.keys(ents).filter(function (e) { return e !== NO_ENTITY; })
+      .map(function (e) { return [e, typeLabel[e] || e]; }).sort(byLabel);
+    if (ents[NO_ENTITY]) entPairs.push([NO_ENTITY, NO_ENTITY_LABEL]);
+    var appliesPairs = Object.keys(applies).map(function (a) { return [a, scopeLabel(a)]; }).sort(function (a, b) {
+      return a[0] === "system" ? -1 : b[0] === "system" ? 1 : byLabel(a, b);
+    });
+    fillSelect("mfEntity", "All record types", entPairs);
+    fillSelect("mfApplies", "Anywhere", appliesPairs);
+    fillSelect("mfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
+    fillSelect("mfUsed", "Used or not", [["yes", "Used on a page"], ["no", "Not on any page"]]);
+    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows"].filter(function (k) { return shapes[k]; })
+      .map(function (k) { return [k, SHAPE_LABELS[k]]; }));
+    var search = $("mfSearch"); if (search) search.value = (state.metricFilter || {}).search || "";
+  }
+
+  function readMetricFilter() {
+    var f = { search: ($("mfSearch").value || "").trim().toLowerCase() };
+    MF_SELECTS.forEach(function (id) { f[id] = $(id).value; });
+    state.metricFilter = f;
+    return f;
+  }
+
+  function applyMetricFilter() {
+    var rows = state.metricRows || [], table = state.metricTable;
+    if (!table) return;
+    var f = readMetricFilter();
+    var words = f.search ? f.search.split(/\s+/) : [];
+    var shown = rows.filter(function (tr) {
+      var d = tr._mf;
+      if (words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
+      if (f.mfEntity && d.entity !== f.mfEntity) return false;
+      if (f.mfApplies && d.applies.indexOf(f.mfApplies) < 0) return false;
+      if (f.mfSource && d.source !== f.mfSource) return false;
+      if (f.mfUsed && d.used !== f.mfUsed) return false;
+      if (f.mfShape && d.shape !== f.mfShape) return false;
+      return true;
+    });
+    // Rows that do not match are taken out, not hidden, so the grid's
+    // alternating colours and its sort stay right.
+    var tb = table.tBodies[0];
+    while (tb.firstChild) tb.removeChild(tb.firstChild);
+    shown.forEach(function (tr) { tb.appendChild(tr); });
+    if (state.metricGrid) state.metricGrid.refresh();
+    MF_SELECTS.forEach(function (id) { $(id).classList.toggle("is-set", !!f[id]); });
+    var filtered = !!f.search || MF_SELECTS.some(function (id) { return !!f[id]; });
+    var empty = $("metricEmpty");
+    if (!shown.length && rows.length) {
+      if (!empty) { empty = h("p", { class: "an__empty", id: "metricEmpty" }, "No metric matches. Change the search or the filters, or click Clear."); table.parentNode.insertBefore(empty, table.nextSibling); }
+    } else if (empty) empty.remove();
+    $("mfCount").textContent = filtered
+      ? shown.length + " of " + rows.length + " metrics"
+      : rows.length + " metric" + (rows.length === 1 ? "" : "s");
+  }
+
+  function clearMetricFilter() {
+    $("mfSearch").value = "";
+    MF_SELECTS.forEach(function (id) { $(id).value = ""; });
+    applyMetricFilter();
+    $("mfSearch").focus();
   }
 
   async function deleteMetric(m) {
@@ -620,6 +734,9 @@
     $("backToView").onclick = showViewer;
     document.querySelectorAll(".an__mtab").forEach(function (b) { b.onclick = function () { switchMTab(b.dataset.mtab); }; });
     $("newMetricBtn").onclick = function () { openMetricEditor(null); };
+    $("mfSearch").addEventListener("input", applyMetricFilter);
+    MF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyMetricFilter); });
+    $("mfClear").onclick = clearMetricFilter;
     $("newPageBtn").onclick = function () { openPageEditor(null); };
     $("editorBackdrop").onclick = closeModal;
     $("editorClose").onclick = closeModal;
