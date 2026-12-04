@@ -543,3 +543,33 @@ def test_the_actions_and_the_rich_editor_load_before_the_page_script():
     html = (ROOT / "users" / "frontend" / "index.html").read_text()
     assert html.index("richtext.js") < html.index("actions.js") < html.index("app.js")
     assert "jodit.min.js" in html
+
+
+def test_a_crm_that_cannot_send_mail_is_said_in_words(monkeypatch):
+    """Stop 3, 12-03-26: the Association's CRM could not reach its mail
+    server; the page showed only "Request failed (504)"."""
+    from core.espo import EspoError, EspoTransportError
+
+    class NoMail(Acts):
+        def __init__(self, exc):
+            super().__init__()
+            self.exc = exc
+
+        async def action(self, method, path, payload=None):
+            if path.startswith("UserSecurity/password/"):
+                raise self.exc
+            return await super().action(method, path, payload)
+
+    cases = (
+        (EspoError("post UserSecurity/password/generate failed: HTTP 500 [Email sending error.]"),
+         "/password/generate", "could not reach its mail server. The password was not changed."),
+        (EspoTransportError("post UserSecurity/password/recovery failed: could not reach the CRM "
+                            "(crm.example.org): ReadTimeout: "),
+         "/password/link", "did not answer within 20 seconds"),
+    )
+    for exc, path, words in cases:
+        f = NoMail(exc)
+        with TestClient(_app(monkeypatch, _ADMIN, USER_ADMIN="true")) as c:
+            monkeypatch.setattr("users.router.client_for", lambda settings, u: f)
+            r = c.post("/users/api/users/u1" + path)
+        assert r.status_code == 400 and words in r.json()["detail"], r.json()

@@ -23,7 +23,8 @@ from fastapi.responses import JSONResponse
 from assignments.auth import clear_session, current_user, session_expired
 from assignments.espo_user import client_for
 from core.config import get_settings
-from core.espo import EspoError, forbidden_hint, is_forbidden, is_not_found, validation_message
+from core.espo import (EspoError, EspoTransportError, forbidden_hint, is_forbidden, is_not_found,
+                       validation_message)
 
 from . import service
 
@@ -230,13 +231,37 @@ async def update(user_id: str, request: Request) -> dict:
 # --- phase 3: account actions and Preferences -----------------------------------------
 
 
-async def _do(request: Request, message: str, coro):
-    """Run one service call, mapping a refusal and a CRM failure to words."""
+#: What the page says when the CRM cannot send an email (stop 3, 12-03-26:
+#: the Association's CRM timed out reaching smtp.gmail.com, took a minute to
+#: say so, and the page showed only "Request failed (504)").
+MAIL_FAILED = ("{message}: the CRM could not send the email, because it could not reach "
+               "its mail server. {state} A CRM administrator must fix the CRM's outgoing "
+               "mail; the CRM's own log names the reason.")
+MAIL_TIMEOUT = ("{message}: the CRM did not answer within 20 seconds, so it is not known "
+                "whether the email went. This usually means the CRM cannot reach its mail "
+                "server; the CRM's own log names the reason.")
+
+
+async def _do(request: Request, message: str, coro, *, mail: str = ""):
+    """Run one service call, mapping a refusal and a CRM failure to words.
+    ``mail`` marks an action that makes the CRM send an email, and says what
+    a failed send leaves behind."""
     try:
         return await coro
     except service.Refused as exc:
         raise _refused(exc)
+    except EspoTransportError as exc:
+        if mail and "timeout" in str(exc).lower():
+            log.warning("%s (user=%s): %s", message,
+                        (current_user(request) or {}).get("userName", "?"), exc)
+            raise HTTPException(status_code=400, detail=MAIL_TIMEOUT.format(message=message))
+        raise _crm_failure(request, exc, message)
     except EspoError as exc:
+        if mail and "email sending error" in str(exc).lower():
+            log.warning("%s (user=%s): %s", message,
+                        (current_user(request) or {}).get("userName", "?"), exc)
+            raise HTTPException(status_code=400,
+                                detail=MAIL_FAILED.format(message=message, state=mail))
         raise _crm_failure(request, exc, message)
 
 
@@ -253,7 +278,8 @@ async def password_generate(user_id: str, request: Request) -> dict:
     user = _require_admin(request)
     client = client_for(get_settings(), user)
     st = await _do(request, "The CRM did not send a new password",
-                   service.generate_password(client, user_id, actor_id=user.get("userId") or ""))
+                   service.generate_password(client, user_id, actor_id=user.get("userId") or ""),
+                   mail="The password was not changed.")
     await _log(user, "Generate password", user_id,
                f"Had the CRM email a new password to {st['userName']} ({st['emailAddress']})",
                {"password": {"to": "generated and emailed"}})
@@ -266,7 +292,8 @@ async def password_link(user_id: str, request: Request) -> dict:
     user = _require_admin(request)
     client = client_for(get_settings(), user)
     st = await _do(request, "The CRM did not send the link",
-                   service.send_password_link(client, user_id))
+                   service.send_password_link(client, user_id),
+                   mail="The current password still works.")
     await _log(user, "Send password link", user_id,
                f"Had the CRM email a password-change link to {st['userName']} ({st['emailAddress']})",
                {})

@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.378.1] — 2026-12-03
+
+**fix(users): a CRM that cannot send mail is said in words**
+(User Administration stop 3, step 1.9, on the Business Mentors
+Association's system). *Email a password-change link* showed only
+"Request failed (504)": the CRM tried to send through smtp.gmail.com:465,
+the connection timed out after about a minute, and the application had
+stopped waiting at 20 seconds. Both email actions now say what happened:
+a CRM "Email sending error" names the mail server and what was left
+unchanged (a new password is not saved when its email fails, per the
+CRM's source); a 20-second timeout says it is not known whether the email
+went. Both point to the CRM's own log.
+
 ## [0.378.0] — 2026-12-03
 
 **feat(mysettings): My settings, phase 1 — every member's own settings page**
