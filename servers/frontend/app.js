@@ -223,7 +223,6 @@
       cell(tr, a, s.name.toLowerCase());
       var l = level(s);
       cell(tr, pill(s), LEVEL_RANK[l]);
-      cell(tr, ((s.state && s.state.reasons) || [])[0] || "");
       cell(tr, s.last_report_at ? when(s.last_report_at) : "never", s.last_report_at || "");
       var d = fullestDisk(s);
       cell(tr, d ? d.percent + "% (" + d.mount + ")" : "", d ? d.percent : "");
@@ -235,6 +234,9 @@
       cell(tr, v, null, v && data.agentVersion && older(v, data.agentVersion) ? "sv__old" : null)
         .title = v && data.agentVersion && older(v, data.agentVersion) ? "Older than " + data.agentVersion + ": reinstall it with Make a new code." : "";
       cell(tr, dropletName(s));
+      // Last, so the short columns read first (Doug, 12-04-26): the worst of
+      // the server's reasons, the one that sets its Status.
+      cell(tr, ((s.state && s.state.reasons) || [])[0] || "");
       tr.addEventListener("click", function () { choose(s.id); });
       tr.addEventListener("dblclick", function () { openServer(s.id); });
       body.appendChild(tr);

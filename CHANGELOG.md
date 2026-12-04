@@ -5,6 +5,12 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.386.1] — 2026-12-04
+
+**fix(servers): First reason is the grid's last column** (Doug, 12-04-26), so
+the short columns read first. It is the worst of the server's reasons, the
+one that sets its Status; every reason is on the server's Details tab.
+
 ## [0.386.0] — 2026-12-04
 
 **feat(analytics): ranking metrics — stop 1, a ranking by a direct link**
