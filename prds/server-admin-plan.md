@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-04-26 09:44 · Revision 0.25 — change log at the end.
+Last Updated: 12-04-26 18:55 · Revision 0.26 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -410,6 +410,7 @@ chapters receive readings and actions together (SA4).
   - **Stop 6.1 — the look.** Doug reviews the list and the server page in a local preview fed with a copy of the Association's real page data (read once from its application, read only), before anything is committed. His changes are made, then the build is committed.
   - **v0.382.0 live 12-04-26** (the Association and Cleveland's production read v0.385.0 at 09:43; the Association offers agent 1.3.0, its server still runs 1.2.0). Stop 6.2's runbook: https://claude.ai/artifact/PLXAxYesKd5wjpFdtioLNX (`prompts/server-admin-stop6-2-runbook.html`).
   - **Stop 6.2 — live on the Association.** Doug pushes (the Association and Cleveland's production deploy). Doug checks the page there, then reinstalls the agent on the Association's server (a runbook); its network chart starts filling.
+  - **Stop 6.2 passed 12-04-26** (read 18:54: the Association's server on agent 1.3.0, network on eth0, 37 network points in its 24-hour chart). Stop 6.3's runbook: https://claude.ai/artifact/Kbi7FmP4CH1qrEM5ZeJBRm (`prompts/server-admin-stop6-3-runbook.html`).
   - **Stop 6.3 — the other servers.** The agent reinstalled on Cleveland's production server (`cbm-espocrm-prod`). Boston's server only after a release carries agent 1.3.0 to Boston's application, since the install command is served by the chapter's own application; until then Boston's page says *Not collected by this agent*.
   - **Stop 6.4 — the course.** Doug takes the rewritten course on the Association as Doug Bower; then stop 5 closes with it.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
@@ -490,6 +491,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.26 | 12-04-26 18:55 | Claude (Claude Code) | Stop 6.2 passed; stop 6.3's runbook. |
 | 0.25 | 12-04-26 09:44 | Claude (Claude Code) | v0.382.0 live; stop 6.2's runbook. |
 | 0.24 | 12-04-26 00:59 | Claude (Claude Code) | Stop 6.1 passed; Doug's three changes; built as v0.382.0. |
 | 0.23 | 12-03-26 23:35 | Claude (Claude Code) | Phase 6 drafted: the server list and the server page, networking charts and agent 1.3.0 (Doug's decisions A and A); awaiting approval. |
