@@ -1,6 +1,6 @@
 # Server Administration — reading and looking after the CRM server
 
-Last Updated: 12-04-26 00:59 · Revision 0.2 — see change log at the end.
+Last Updated: 12-04-26 11:02 · Revision 0.3 — see change log at the end.
 
 A tour of the Server Administration page for the System Management Team: what the list of servers and a server's Details tab say, what the Performance charts, the DigitalOcean panel and the security tab show, what each maintenance action does and when it is the fix, and the safeguards around them. It runs on the Business Mentors Association's training system and takes about 30 minutes. Every screen is explained in the staff guide, *Server Administration — staff guide*.
 
@@ -51,10 +51,10 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 ### 2.1 Read the server's status on the list
 
 - **Where:** the private window, Server Administration, the grid of servers, the server's row.
-- **Action:** read the **Status** column and the **First reason** column.
-- **You should see:** **Normal**, **Needs attention**, **Problem** or **Not connected**, and one reason in words. Problem means something is down now; Needs attention means something will go wrong if nobody acts.
+- **Action:** read the **Status** column and the **Why this status** column, the last one on the right.
+- **You should see:** **Normal**, **Needs attention**, **Problem** or **Not connected**, and, under Why this status, the most serious thing found, in words. Problem means something is down now; Needs attention means something will go wrong if nobody acts.
 - **If not:** if the row says *Not connected*, the server's agent has not reported yet: tell the trainer.
-- **What it does:** the status is the worst of the server's reasons; the grid shows the first of them.
+- **What it does:** the status is the worst of the server's reasons; the grid shows the most serious of them.
 
 ### 2.2 Open the server and read its reasons
 
@@ -80,7 +80,7 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 - **If not:** *No data in this range* means the server joined less than an hour ago. A Network chart saying *Not collected by this agent* means the server's agent is older than 1.3.0.
 - **What it does:** a disk line climbing steadily is the warning to clean up before the alert fires.
 
-**Checkpoint:** type the server's status and its first reason, word for word.
+**Checkpoint:** type the server's status and its Why this status, word for word.
 
 ## 3. What DigitalOcean says
 
@@ -169,5 +169,6 @@ Each action that can change data takes a snapshot first, and **each snapshot cos
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-04-26 11:02 | Claude (Claude Code) | Step 2.1: the column Why this status, last on the right (was First reason). |
 | 0.2 | 12-04-26 00:59 | Claude (Claude Code) | Rewritten for the new layout (plan phase 6): the list of servers, a server's own page and its four tabs, the Performance charts, Run an action ▾. Step numbers unchanged. Still a draft. |
 | 0.1 | 12-02-26 18:50 | Claude (Claude Code) | Created (prds/server-admin-plan.md phase 5c): reading a card, its trends, DigitalOcean's part and the security tab, the action menu and its history, and an action refused for someone who is not an administrator. Draft. |

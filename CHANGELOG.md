@@ -20,9 +20,10 @@ unchanged.
 
 ## [0.386.1] — 2026-12-04
 
-**fix(servers): First reason is the grid's last column** (Doug, 12-04-26), so
-the short columns read first. It is the worst of the server's reasons, the
-one that sets its Status; every reason is on the server's Details tab.
+**fix(servers): the grid's reason column is last, and renamed Why this
+status** (Doug, 12-04-26: was First reason), so the short columns read
+first. It is the most serious of the server's reasons, the one that sets
+its Status; every reason is on the server's Details tab.
 
 ## [0.386.0] — 2026-12-04
 

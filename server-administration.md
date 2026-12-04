@@ -1,6 +1,6 @@
 # Server Administration — staff guide
 
-Last Updated: 12-04-26 00:58 · Revision 2.0 — change log at the end.
+Last Updated: 12-04-26 11:02 · Revision 2.1 — change log at the end.
 
 **For:** the System Management Team, who watch the chapter's CRM server, and
 the CRM administrators, who also look after it. Design record and rulings:
@@ -55,7 +55,7 @@ Alerts go to the same place as every other alert from this application:
 
 ## 2. Adding, updating and removing a server
 
-**The page in two parts.** The first screen lists every server in a grid: its status, the first reason, the last report, the fullest disk, the certificate's days left, the newest database copy, the agent's version and its droplet. Click a row to choose it; click a server's name, or double-click its row, to open the server's own page. The buttons are on the right above the grid: **Add Server**, **View Server** (opens the chosen row) and **Other Actions ▾** (Make a new code, Link to a droplet, Remove this server, for the chosen row). A server's own page has **Back to the list**, the same **Other Actions ▾**, and four tabs: Details, Performance, Actions, Logs and security. Every action opens a pop-up window; a refusal is shown in red in that window.
+**The page in two parts.** The first screen lists every server in a grid: its status, the last report, the fullest disk, the certificate's days left, the newest database copy, the agent's version, its droplet and, last, **Why this status**: the most serious thing found on the server. Click a row to choose it; click a server's name, or double-click its row, to open the server's own page. The buttons are on the right above the grid: **Add Server**, **View Server** (opens the chosen row) and **Other Actions ▾** (Make a new code, Link to a droplet, Remove this server, for the chosen row). A server's own page has **Back to the list**, the same **Other Actions ▾**, and four tabs: Details, Performance, Actions, Logs and security. Every action opens a pop-up window; a refusal is shown in red in that window.
 
 **Adding a server** (CRM administrator):
 
@@ -91,7 +91,7 @@ delete.
 
 Above the grid: this application's own deployment (its state and commit) and the DigitalOcean account's spend this month.
 
-Each server is marked **Normal**, **Needs attention**, **Problem** or **Not connected**. The grid shows its first reason; the server's **Details** tab shows every reason in words, worst first, then its panels: *The server* (name, system, processor, memory, each disk, network), *The CRM* (scheduled jobs, certificate, database copy, updates), *Containers*, and *DigitalOcean* (the droplet, its backups and snapshots).
+Each server is marked **Normal**, **Needs attention**, **Problem** or **Not connected**. The grid's last column, **Why this status**, shows the most serious reason; the server's **Details** tab shows every reason in words, worst first, then its panels: *The server* (name, system, processor, memory, each disk, network), *The CRM* (scheduled jobs, certificate, database copy, updates), *Containers*, and *DigitalOcean* (the droplet, its backups and snapshots).
 
 | Reason | What it means | What to do |
 |---|---|---|
@@ -194,6 +194,7 @@ one email when it starts and one when it is resolved — never one a minute.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-04-26 11:02 | Claude (Claude Code) | The grid's reason column: last, and named Why this status (Doug). |
 | 2.0 | 12-04-26 00:58 | Claude (Claude Code) | The new layout (plan phase 6, Doug 12-03-26): the list of servers in the shared grid and a page per server with Details, Performance, Actions and Logs and security; every action in a pop-up window; the Performance tab and agent 1.3.0's network chart. |
 | 1.1 | 12-02-26 18:52 | Claude (Claude Code) | § 1: the Set up panel, the DigitalOcean set-up wizard and the training course (plan phase 5). |
 | 1.0 | 12-02-26 18:26 | Claude (Claude Code) | First version, after stops 1 to 3 on the Business Mentors Association's server. |
