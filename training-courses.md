@@ -236,7 +236,7 @@ tab, under Features unless named otherwise.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 1.2 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders. Not yet republished to the documentation site. |
+| 1.2 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders. Republished to the documentation site 12-03-26 (Doug's OK). |
 | 1.1 | 12-02-26 12:33 | Claude (Claude Code) | Published to the documentation site (Doug's OK, 12-02-26). |
 | 1.0 | 12-02-26 12:31 | Claude (Claude Code) | Approved by Doug at stop 6. |
 | 0.1 | 12-02-26 12:21 | Claude (Claude Code) | Created (training application phase 6), on the outline Doug approved at stop 6a. |
