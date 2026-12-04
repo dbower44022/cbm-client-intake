@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 00:05 · Revision 0.14 — change log at the end.
+Last Updated: 12-04-26 01:16 · Revision 0.15 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -122,6 +122,45 @@ build; § 6.5 to § 6.8 held.
 
 Recommendation: build § 6.1 to § 6.4 with the main build; hold § 6.5 to
 § 6.8 until Doug has used the page. Doug may add, drop or reorder.
+
+### U6. A login's link to its Contact, and keeping the two in step
+
+**Ruled by Doug 12-04-26: option A** ("A is approved"), after he found the
+user page's Contact field reading "-" for every account. The field is
+`User.cLinkedContact`; nothing in this application wrote it.
+
+- **The link is filled** nightly from the chain that already exists: the
+  login, the mentor profile it is assigned to, that profile's
+  `contactRecord`. Not a person's login (API users, `admin`, shared
+  accounts): the page says so. A person's login with no mentor profile:
+  left empty, the page says why. A chain that disagrees: a login-integrity
+  fault, nothing written.
+- **The Contact owns four fields**: first name, last name, salutation and
+  the primary phone only (a login is readable by every CRM user; the
+  Contact's other numbers are not). The login carries copies. **Email is
+  never copied** either way: the login's is the member's mailbox and user
+  name, the Contact's is personal. **Title is not copied**: a Contact's
+  title is not stored (it is read from the Company role).
+- **Application saves copy at once**: My Mentor Profile and Mentor
+  Administration write the login in the same request when one of the four
+  changes. Best-effort: a refused login write never fails the Contact
+  save; the response says so and the nightly pass repairs it.
+- **A nightly pass catches the rest** (edits in the CRM's own screens,
+  failed copies): compares as a reader would, copies Contact to login,
+  names every person and field changed, and records old and new values
+  (ruling Q5.4).
+- **A login edited in the CRM's own screens is overwritten** by the next
+  pass and reported. In this application's edit form the four fields show
+  the value with an "Edit on the Contact" link.
+- **The first run on each CRM reports only**: it fills the links and lists
+  every difference it would change, for Doug to read and correct on the
+  Contacts first. Copying starts after that.
+- **Built dark behind its own switch**; the Association, then Cleveland's
+  production, then Boston. Off stops the copying; copied values stay.
+
+Owed before the build: which component holds the administrator sign-in
+for the nightly pass (only an administrator may change another person's
+login, and the administrator credentials are on the web component only).
 
 ### Decided and announced (no ruling needed)
 
@@ -360,6 +399,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.15 | 12-04-26 01:16 | Claude (Claude Code) | U6 ruled by Doug (option A): the login's link to its Contact, and the Contact owning four fields copied to the login. |
 | 0.14 | 12-04-26 00:05 | Claude (Claude Code) | Doug's list and Preferences changes (v0.379.0). |
 | 0.13 | 12-03-26 23:45 | Claude (Claude Code) | Stop 3: the CRM cannot send mail; v0.378.1; Doug chose A. |
 | 0.12 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 built (v0.377.0); the API-key ruling (option A) and the announced choices. |
