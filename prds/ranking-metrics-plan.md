@@ -1,8 +1,8 @@
 # Ranking metrics — plan
 
-Last Updated: 12-04-26 11:30 · Revision 0.4 — see the change log at the end.
+Last Updated: 12-04-26 14:56 · Revision 0.5 — see the change log at the end.
 
-Status: approved by Doug 12-04-26. Stop 1 approved 12-04-26. Stop 2 approved 12-04-26. Stop 3 built (v0.389.0), awaiting his review.
+Status: approved by Doug 12-04-26. Stop 1 approved 12-04-26. Stop 2 approved 12-04-26. Stop 3 approved 12-04-26. Stop 4: guide written and pushed; the live check on the Association's system is Doug's.
 
 ## 1. What is wanted
 
@@ -53,6 +53,7 @@ The builder's other measures (Count, Group by and the rest) over Sessions do not
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-04-26 14:56 | Claude (Claude Code) | Stop 3 approved; stop 4's guide section written (`analytics-guide.md` 1.2). |
 | 0.4 | 12-04-26 11:30 | Claude (Claude Code) | Stop 2 approved; stop 3 built as v0.389.0. |
 | 0.3 | 12-04-26 11:11 | Claude (Claude Code) | Stop 1 approved; stop 2 built as v0.387.0. |
 | 0.2 | 12-04-26 10:39 | Claude (Claude Code) | Approved by Doug; stop 1 built as v0.386.0. |

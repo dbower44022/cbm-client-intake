@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-04-26 01:54 · Revision 1.1 — see the change log at the end.
+Last Updated: 12-04-26 14:56 · Revision 1.2 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -135,6 +135,7 @@ Click **Metrics → + New metric**. Fill in:
    - **Group by a field** → a breakdown (bars or pie).
    - **Over time (monthly)** → a trend line, bucketed by month.
    - **List of records** → a table.
+   - **Ranking (highest first)** → a numbered list of people, for recognition programs. See *Building a ranking* below.
 4. **Filters** (optional) — narrow the records: pick a field, an operator, and a
    value. Operators: `=`, `≠`, `in` (comma-separated list), `>`, `<`, is empty,
    is not empty, and two **relative-date** operators — **"in the last…"** and
@@ -183,6 +184,21 @@ re-defined in the visual builder, so they show "reads app data" instead of Edit.
 - **Shape** picks Number, Trend over time, Breakdown or List.
 
 The count beside the filters says how many metrics are shown, for example "12 of 52 metrics". **Clear** empties the search and every filter. Your choices stay in place while you edit or delete a metric, and the column sort still applies.
+
+**Building a ranking:** a ranking lists people highest first, such as the mentors with the most sessions this year. Choose **Ranking (highest first)** as the measure, and these fields appear:
+
+- **Rank by** is who gets the credit. It lists each link on the record, such as *Created By (User)*, and each link followed one step, such as *Engagement → Mentor Profile (CMentorProfile)*. A session reaches its mentor only through its engagement, so sessions per mentor is *Sessions*, ranked by *Engagement → Mentor Profile*.
+- **Credit co-mentors too** appears only when the ranking credits an engagement's mentor. Ticked, each engagement's records count in full for its lead mentor and in full for each co-mentor, so the totals can add up to more than the records counted. It is off unless you tick it.
+- **Ranked on** is *Number of records*, or *Total of a numeric field* with the field to total.
+- **Date that sets the period** makes the ranking follow the date range chosen at the top of the dashboard, measured on that date. With *No date: all time* it counts everything.
+- **Show the top** is how many places to show, 10 unless you change it. People tied at the last place are all shown. Leave it empty to show everyone.
+
+Choose **Ranked list** under **Show as** for the numbered list (place, name, total, the top three in bold), or **Bars**. Ties share a place and show as "=2". People with nothing counted in the period are not listed, nor are records with no one to credit, and Ambassador Contact sessions never count. A ranking reads many records, so keep **Data freshness** at **Cached**.
+
+Two rankings to start from:
+
+- **Sessions per mentor:** record type *Sessions*, rank by *Engagement → Mentor Profile*, ranked on *Number of records*, date *Date Start*.
+- **New clients per mentor:** record type *Client Engagements*, rank by *Mentor Profile*, ranked on *Number of records*, date *Created At*.
 
 ### 5.2 Composing a page
 
@@ -292,5 +308,6 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-04-26 14:56 | Claude (Claude Code) | §5.1: the Ranking measure and *Building a ranking* (v0.386.0 to v0.389.0, `prds/ranking-metrics-plan.md`). |
 | 1.1 | 12-04-26 01:54 | Claude (Claude Code) | §5.1: finding a metric — the library's search box and five filters (v0.385.0). Revision header and this change log added. |
 | 1.0 | — | — | The guide before revision control. |
