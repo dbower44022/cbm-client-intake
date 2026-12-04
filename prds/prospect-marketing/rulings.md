@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-04-26 10:45 · Revision 1.54 — change log at the end.
+Last Updated: 12-04-26 11:15 · Revision 1.55 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1430,6 +1430,20 @@ a list is and how it behaves.
      by a session outside this arc, with Doug's approval. Standing cost: a
      marketer looks for it in a menu rather than on the Overview; the lead's
      record in Marketing Management keeps its own button as it is.
+
+135. **The retired lead-model words are removed from each CRM** (Doug's
+     "a", 12-04-26, on `coutreach-lead-model-crm-handoff.md` § 6). Removed:
+     the options *Unverified*, *Qualified*, *Lead* and *Warm Lead* of
+     `cFunnelStage` and `cEntryStage` on Contact and Account, and *Already
+     known* and *Unqualified* of `CProspect.sideExit`; the fields
+     `funnelStage`, `entryStage` and `entryDoor` on `CProspect`. One CRM at
+     a time, crm-test first, then production at a Sunday slot; each only
+     after `scripts/migrate_lead_model_values.py`'s dry run on that CRM
+     reads zero records on an old value. Boston takes the arc's CRM changes
+     with them already removed. Verified before the question: no
+     application code reads or writes any of them. Standing cost: one CRM
+     change and one container dry run per CRM; a removed option strands any
+     record still holding it, hence the zero count first. (12-04-26)
      (12-04-26)
 
 ---
@@ -1552,8 +1566,8 @@ other source consumes a service before mentoring.
 | Field | Value |
 |---|---|
 | Document | Prospect Marketing — rulings |
-| Version | 1.52 |
-| Last Updated | 10-27-26 19:15 |
+| Version | 1.55 |
+| Last Updated | 12-04-26 11:15 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 | Source | `history/prospect-marketing-plan.md` v0.6 (10-14-26 21:55), sections *Doug's rulings (2026-08-11)*, *Doug's rulings (2026-10-13 and 2026-10-14)*, *The ladder as it stands*, *The walk, source by source*, *Doug's requirements (10-14-26)* |
 
@@ -1561,6 +1575,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.55 | 12-04-26 11:15 | Claude (Claude Code) | Ruling 135 appended: the retired lead-model options and fields are removed from each CRM after a zero count (Doug's "a"). Revision table brought up to date (read 1.52). |
 | 1.54 | 12-04-26 10:45 | Claude (Claude Code) | Ruling 134 appended: New code moves into an Other actions menu on the contact's record page, in a pop-up (Doug's "a"). |
 | 1.53 | 11-04-26 12:36 | Claude (Claude Code) | Ruling 133 appended: personal outreach is for staff with a real chapter mailbox; the switch goes on with the ruling-120 fallback untested (Doug's "1", after the M5 live pass). |
 | 1.52 | 10-27-26 19:15 | Claude (Claude Code) | Rulings 129–132 appended: the Lists tab redesigned as a list view with preview, with Edit and View as separate screens (replaces ruling 98); View in its own browser tab (amends ruling 89); dynamic list counts kept current; the four screens approved as drawn (Doug, 10-27-26). The revision-control table's version corrected from 1.48. |

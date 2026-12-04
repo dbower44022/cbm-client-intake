@@ -322,7 +322,8 @@ found; move resolved items to the bottom with the resolution date.
     texts, the postcard landing page
     (#59), the AI research, everything Constant Contact. Still owed: the
     roles standard updated for these grants; the § 6 removals of the old
-    options (Doug decides); the close-date backfill question; Boston. Doug ruled the whole redesign 10-22/23-26 (rulings
+    options (**ruled 12-04-26, ruling 135: remove, after a zero count per
+    CRM; the handoff is owed**); the close-date backfill question; Boston. Doug ruled the whole redesign 10-22/23-26 (rulings
     79–116, `prds/prospect-marketing/rulings.md` v1.47). The build is
     `prds/prospect-marketing/build-plan.md` § 7e: ten steps (M1 one page
     with six tabs; M2 the qualification ladder and Leads tab; M3 Review as

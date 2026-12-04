@@ -1,6 +1,6 @@
 # CRM handoff — the lead model (prospect marketing rulings 41–50)
 
-Last Updated: 10-19-26 11:47 · Revision 1.2 — change log at the end.
+Last Updated: 12-04-26 11:15 · Revision 1.3 — change log at the end.
 
 **What this changes.** Every record from an outside source is now a **lead**
 with a **lead status** (Unqualified · Qualified · Disqualified · Converted) and
@@ -133,6 +133,8 @@ scripts/prospect_crm_test.sh leadmove
 
 ## 6. Proposed removals — Doug decides, after the code release
 
+**Decided 12-04-26: remove (ruling 135).** The handoff for the removal is still to be written.
+
 Removing an option orphans any record still holding it, and deleting a field is
 metadata-only (the column and its data stay). Both wait until the value move has
 run on that CRM and its dry run reads zero records on an old value.
@@ -175,14 +177,15 @@ scripts/prospect_crm_test.sh leadlayouts
 | Field | Value |
 |---|---|
 | Document | CRM handoff — the lead model |
-| Version | 1.2 |
-| Last Updated | 10-19-26 11:47 |
+| Version | 1.3 |
+| Last Updated | 12-04-26 11:15 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 
 ### Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-04-26 11:15 | Claude (Claude Code) | § 6 decided: remove (ruling 135); the removal handoff is owed. |
 | 1.2 | 10-19-26 11:47 | Claude (Claude Code) | The code session: § 3a (the touch positions plan, fingerprint `6c2e1d42af30`), § 5 extended to touches and to ruling 42's Qualified rule, § 7 written as `scripts/apply_lead_layouts.py`; the three steps are the `touchpos`, `leadmove` and `leadlayouts` words. |
 | 1.1 | 10-19-26 11:03 | Claude (Claude Code) | § 2a: §§ 3 and 4 applied on crm-test and verified, including as a non-admin. |
 | 1.0 | 10-19-26 10:54 | Claude (Claude Code) | First version: the state read on crm-test, the additive plan (fingerprint `6e228dbb7d33`), the relabel, the value move, the proposed removals and the layouts, each staged against the code release. |
