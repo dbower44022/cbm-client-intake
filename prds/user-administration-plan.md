@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 11:23 · Revision 0.18 — change log at the end.
+Last Updated: 12-04-26 15:21 · Revision 0.19 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -10,7 +10,11 @@ passed 12-03-26** on the Association's system (Doug: "all functions worked
 in the runbook"; switch on there, off elsewhere). Phase 2 built as
 v0.376.0; **stop 2 passed 12-03-26** (Doug: the runbook completed
 successfully), with one change: the access tab is renamed Permissions
-(v0.376.1). Phase 3 built as v0.377.0; stop 3 is next.**
+(v0.376.1). Phase 3 built as v0.377.0. Phase 3a (U6, U7: each login
+linked to its Contact, and the Contact's name and phone copied to it) built
+as v0.384.0 and v0.388.0; **stops 3a-1 and 3a-2 closed by Doug 12-04-26**;
+both switches on at the Association only. What is owed:
+`OPEN-ITEMS.md` #100.**
 
 ## 1. Purpose
 
@@ -405,6 +409,13 @@ nothing until it is switched on; *Run the check now* copies too, so stop
 Contact's record page in the directory. Stop 3a-2 runbook:
 `prompts/user-admin-stop3a2-runbook.html`.
 
+**Stop 3a-2 closed by Doug 12-04-26** ("update docs and close"); phase 3a
+is closed. Before the push, a release review found two faults, fixed in
+v0.388.0: the copy on save now checks the chain as the nightly pass does,
+and a Contact field the read did not return, or a blank last name, is never
+copied. What is owed — the worker's administrator sign-in, production and
+Boston, a live phone check — is `OPEN-ITEMS.md` #100.
+
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
@@ -434,6 +445,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-04-26 15:21 | Claude (Claude Code) | Stop 3a-2 closed by Doug; phase 3a closed; the review's two fixes; owed items moved to OPEN-ITEMS #100. |
 | 0.18 | 12-04-26 11:23 | Claude (Claude Code) | Stop 3a-1 passed; part 2 built (v0.388.0) with its own switch; stop 3a-2 next. |
 | 0.17 | 12-04-26 01:36 | Claude (Claude Code) | Phase 3a approved by Doug ("build 3a"); part 1 built (v0.384.0), its announced choices; stop 3a-1 next. |
 | 0.16 | 12-04-26 01:24 | Claude (Claude Code) | U7 ruled by Doug (option A): the worker holds the administrator sign-in. Phase 3a and its two stops added to § 7, awaiting Doug's approval. |
