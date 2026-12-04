@@ -1483,20 +1483,15 @@ the strength of it.
   `training-courses.md` and `training/CLAUDE.md` 2.0; the evaluation demo's
   Claude page deleted. Stop 6 passed 12-02-26; the arc is closed.
   The guide is published to the docs site (12-02-26).
-- **v0.367.0 (2026-12-02) is pushed; stop 1 passed on the Association
-  12-02-26**: Server Administration phase 1 (`SERVER_ADMIN`, off in
-  production, on at the Association; migration `0056_server_admin`;
-  `servers/`, `server_agent/`). The agent runs on the Association's CRM
-  server. **v0.368.0 (phase 2) is pushed; stop 2 passed 12-02-26**: the
-  full page, DigitalOcean (`DO_API_TOKEN`, read-only, set on the
-  Association), the alerts on readings, agent 1.1.0; migration
-  `0057_server_cloud`. **v0.369.0–v0.369.1 (phase 3, the action menu) are
-  pushed; stop 3 passed 12-02-26**: migration `0058_server_actions`, agent
-  1.2.0, `DO_SNAPSHOT_TOKEN` (droplet:update + image:create), every action
-  run once on the Association. **Cleveland production enrolled 12-02-26**
-  (switch on there, agent on `cbm-espocrm-prod`). **v0.371.0 (phase 5) is
-  pushed**: DigitalOcean on the Integrations tab, the Set up panel, a draft
-  course; stop 5 and the ruling on guide step 12.6 owed; Boston next.
+- **Server Administration, v0.367.0 to v0.373.1 (2026-12-02/03), all pushed
+  and live everywhere** (`SERVER_ADMIN`; `servers/`, `server_agent/`,
+  migrations 0056 to 0058; plan `prds/server-admin-plan.md`, rulings SA1 to
+  SA13). Stops 1 to 4 passed; stop 5 passed but for the course. **Enrolled:**
+  the Association's CRM server and Cleveland's production
+  (`cbm-espocrm-prod`), both with their two DigitalOcean tokens. Owed (#96):
+  the ruling on guide step 12.6, the course run, a System Management
+  training sign-in, Boston (`prompts/boston-install-kickoff.md`). Resume:
+  `prompts/server-admin-resume-prompt.md`.
 - **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
   pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
   tag, migrations at 0058, worker, EspoCRM test). **Boston's settings
