@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 11-04-26 12:36 · Revision 1.53 — change log at the end.
+Last Updated: 12-04-26 10:45 · Revision 1.54 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1417,6 +1417,20 @@ a list is and how it behaves.
      resolution. Standing cost: the refusal comes at Send rather than
      before the composer opens, and the log noise; refusing up front is a
      later build if anyone meets it. (11-04-26)
+134. **New code moves into an Other actions menu on the contact's record
+     page** (Doug's "a", 12-04-26, raised from User Administration, which
+     links a user's Contact to that page). Doug: "Shouldn't it be on the
+     right side of the screen along with any other appropriate actions."
+     The button leaves the top of the Overview; an *Other actions ▾* menu
+     at the right of the page's tab row holds it, and choosing it opens a
+     pop-up that says what the code is, when to replace it and what an old
+     link does afterwards, with *Make a new code* or *Cancel*. The press-
+     twice confirmation is replaced by the pop-up. Who may use it, the
+     endpoint and the action log are unchanged (build plan § 7d.1). Built
+     by a session outside this arc, with Doug's approval. Standing cost: a
+     marketer looks for it in a menu rather than on the Overview; the lead's
+     record in Marketing Management keeps its own button as it is.
+     (12-04-26)
 
 ---
 
@@ -1547,6 +1561,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.54 | 12-04-26 10:45 | Claude (Claude Code) | Ruling 134 appended: New code moves into an Other actions menu on the contact's record page, in a pop-up (Doug's "a"). |
 | 1.53 | 11-04-26 12:36 | Claude (Claude Code) | Ruling 133 appended: personal outreach is for staff with a real chapter mailbox; the switch goes on with the ruling-120 fallback untested (Doug's "1", after the M5 live pass). |
 | 1.52 | 10-27-26 19:15 | Claude (Claude Code) | Rulings 129–132 appended: the Lists tab redesigned as a list view with preview, with Edit and View as separate screens (replaces ruling 98); View in its own browser tab (amends ruling 89); dynamic list counts kept current; the four screens approved as drawn (Doug, 10-27-26). The revision-control table's version corrected from 1.48. |
 | 1.51 | 10-25-26 23:20 | Claude (Claude Code) | Ruling 128 appended: the lead's page gets the full email composer, shared with the session tools (Doug's "Full email composer", M5 plan approval). |

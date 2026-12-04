@@ -337,35 +337,98 @@
   function renderOverview() {
     var body = $("crOverviewBody");
     body.innerHTML = "";
-    if (session && session.leadCodeAdmin) body.appendChild(newCodeRow());
     R.panelsInto(body, detail.panels);
     if (!body.children.length) body.appendChild(el("p", "dir__restricted", "No details to show."));
   }
 
-  // New code (prospect marketing): a fresh personal-link code for this
-  // contact. The old one stops resolving at once, so the button asks twice —
-  // a second press within ten seconds confirms; no browser dialog.
-  function newCodeRow() {
-    var row = el("div", "cr__actions");
-    var btn = el("button", "cbm-button cbm-button--secondary dir__sm", "New code"); btn.type = "button";
-    btn.title = "Mint a new code for this person's personal links. A link already sent with the old code opens the campaign with no person on it from then on.";
-    var armed = null;
-    btn.addEventListener("click", async function () {
-      if (!armed) {
-        armed = setTimeout(function () { armed = null; btn.textContent = "New code"; }, 10000);
-        btn.textContent = "Press again to replace the code";
-        return;
-      }
-      clearTimeout(armed); armed = null; btn.textContent = "New code";
+  // ---- Other actions: a menu at the right, each action in a pop-up ---------
+  // Doug, 12-04-26: New code moved off the Overview into this menu, with a
+  // pop-up that explains it and offers it or Cancel (prospect marketing
+  // ruling 134). New code itself is build plan § 7d.1.
+
+  function crModal(title) {
+    var dlg = el("dialog", "cr__dlg");
+    dlg.appendChild(el("h2", "cr__dlg-title", title));
+    var body = el("div", "cr__dlg-body"); dlg.appendChild(body);
+    var msg = el("div", "cr__dlg-msg"); msg.hidden = true; dlg.appendChild(msg);
+    var foot = el("div", "cr__dlg-foot"); dlg.appendChild(foot);
+    function close() { if (dlg.open) dlg.close(); dlg.remove(); }
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    var m = {
+      dlg: dlg, body: body, foot: foot, close: close,
+      p: function (text, cls) { return body.appendChild(el("p", cls || null, text)); },
+      say: function (text, bad) {
+        msg.innerHTML = "";
+        if (text) msg.appendChild(el("p", bad ? "form-error" : "cr__dlg-ok", text));
+        msg.hidden = !text;
+      },
+      button: function (label, primary, fn) {
+        var b = el("button", "cbm-button" + (primary ? "" : " cbm-button--secondary"), label);
+        b.type = "button"; b.addEventListener("click", fn); foot.appendChild(b); return b;
+      },
+    };
+    return m;
+  }
+
+  function newCodeDialog() {
+    var who = (detail && detail.name) || "this contact";
+    var m = crModal("New code for " + who);
+    m.p("Every contact has a short personal code. Campaign links carry it, so a form opened from a personal link knows who is filling it in.");
+    m.p("Use this when a personal link has reached the wrong person, or has been passed on. The contact gets a new code, and every link sent from now on carries it.");
+    m.p("Every link already sent with the old code stops naming this person at once: it still opens the campaign, but with no one on it. A mailing already handed to the mailing service carries the old code until its next update.", "cr__dlg-warn");
+    var go = m.button("Make a new code", true, async function () {
+      m.say("");
+      var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
       try {
         var res = await api("/records/" + encodeURIComponent(RECORD_ID) + "/leadcode", { method: "POST" });
-        var n = $("crNotice"); n.textContent = (res.replaced ? "Code replaced." : "Code minted.") + " New links for this person end in " + res.code + "."; n.className = "dir__notice dir__notice--ok"; show(n);
+        m.say((res.replaced ? "Code replaced." : "Code made.") + " New links for this person end in " + res.code + ".", false);
+        m.foot.innerHTML = "";
+        m.button("Close", true, m.close).focus();
       } catch (e) {
-        var m = $("crNotice"); m.textContent = e.message; m.className = "dir__notice dir__notice--error"; show(m);
-      }
+        m.say(e.message, true);
+      } finally { done(); }
     });
-    row.appendChild(btn);
-    return row;
+    m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+    go.focus();
+  }
+
+  function otherItems() {
+    var out = [];
+    if (KIND === "contacts" && session && session.leadCodeAdmin) {
+      out.push({ label: "New code", run: newCodeDialog });
+    }
+    return out;
+  }
+
+  function closeCrMenu() {
+    var ul = $("crOtherMenu"), b = $("crOtherBtn");
+    if (ul) ul.hidden = true;
+    if (b) b.setAttribute("aria-expanded", "false");
+  }
+
+  function wireOtherActions() {
+    var items = otherItems(), wrap = $("crMenuWrap"), btn = $("crOtherBtn"), ul = $("crOtherMenu");
+    if (!wrap || !items.length) return;
+    wrap.hidden = false;
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var opening = ul.hidden;
+      closeCrMenu();
+      if (!opening) return;
+      ul.innerHTML = "";
+      items.forEach(function (it) {
+        var li = el("li"); li.setAttribute("role", "none");
+        var b = el("button", null, it.label); b.type = "button"; b.setAttribute("role", "menuitem");
+        b.addEventListener("click", function () { closeCrMenu(); it.run(); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      ul.hidden = false; btn.setAttribute("aria-expanded", "true");
+      ul.querySelector("button").focus();
+    });
+    document.addEventListener("click", closeCrMenu);
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeCrMenu(); });
   }
 
   // ---- Contacts tab (Company record page) ---------------------------------
@@ -1712,6 +1775,7 @@
       $("crWhoName").textContent = session.name || session.userName;
       contactEmails = collectContactEmails();
       renderOverview();
+      wireOtherActions();
       wire();
       show($("crMainView"));
     } catch (e) { fail(e); }

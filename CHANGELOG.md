@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.386.2] — 2026-12-04
+
+**feat(directory): New code moves into an Other actions menu on the
+contact's record page** (prospect marketing ruling 134, Doug's "a",
+12-04-26). The button leaves the top of the Overview. An *Other actions ▾*
+menu at the right of the tab row holds it, shown only to Marketing
+Management members as before, and New code opens a pop-up: what a personal
+code is, when to replace it, what an old link does afterwards (it still
+opens the campaign, with no one on it), and *Make a new code* or *Cancel*;
+the answer, "New links for this person end in …", shows in the pop-up with
+Close. Replaces the press-twice confirmation. Endpoint, gate and action log
+unchanged.
+
 ## [0.386.1] — 2026-12-04
 
 **fix(servers): First reason is the grid's last column** (Doug, 12-04-26), so

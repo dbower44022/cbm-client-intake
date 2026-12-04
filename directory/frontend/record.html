@@ -41,6 +41,12 @@
     </section>
 
     <section id="crMainView" hidden>
+      <!-- Other actions (Doug, 12-04-26): the record's lesser actions at the
+           right, each in a pop-up. Shown only when it holds an action. -->
+      <div class="cr__menuwrap" id="crMenuWrap" hidden>
+        <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="crOtherBtn" aria-haspopup="menu" aria-expanded="false">Other actions ▾</button>
+        <ul class="cr__menu" id="crOtherMenu" role="menu" hidden></ul>
+      </div>
       <nav class="cr__tabs" id="crTabs">
         <button type="button" class="cr__tab is-active" data-crtab="overview">Overview</button>
         <button type="button" class="cr__tab" data-crtab="contacts" id="crContactsTab" hidden>Contacts</button>
