@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 01:16 · Revision 0.15 — change log at the end.
+Last Updated: 12-04-26 01:24 · Revision 0.16 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -158,9 +158,15 @@ user page's Contact field reading "-" for every account. The field is
 - **Built dark behind its own switch**; the Association, then Cleveland's
   production, then Boston. Off stops the copying; copied values stay.
 
-Owed before the build: which component holds the administrator sign-in
-for the nightly pass (only an administrator may change another person's
-login, and the administrator credentials are on the web component only).
+**U7, ruled by Doug 12-04-26: option A** — the worker holds the
+administrator sign-in, and the nightly pass reads and fixes in one place.
+Only an administrator may change another person's login. The worker
+already reads the settings System Settings stores, so credentials entered
+at `/setup` reach it with no spec change; credentials only in the web
+component's environment do not, and the readiness card says so (inferred
+from the code 12-04-26, not checked on the live specs). The immediate
+copies run on the web component, as the administrator account, never as
+the member.
 
 ### Decided and announced (no ruling needed)
 
@@ -370,6 +376,20 @@ Type, Teams; Preferences show the value the CRM uses, never "Default", and
 leave out the User Interface and Notifications tabs and the auto-follow
 panel.
 
+**Phase 3a — a login's link to its Contact (U6, U7).** Behind its own
+switch, off by default. The nightly pass in the worker fills
+`cLinkedContact` and, in report-only mode, lists every login whose four
+fields differ from its Contact; the list shows in User Administration; the
+user page's Contact field reads the linked Contact or says why there is
+none. **Stop 3a-1:** Doug reads the Association's report and corrects
+Contacts where the login holds the better value. Then copying: the
+nightly pass copies Contact to login, My Mentor Profile and Mentor
+Administration copy on save, the edit form shows the four fields with
+"Edit on the Contact", every change logged with old and new values.
+**Stop 3a-2:** checked on the Association's system, a name changed in My
+Mentor Profile reaching the login at once and one changed in the CRM's
+own screen reverting the next night.
+
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
@@ -399,6 +419,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-04-26 01:24 | Claude (Claude Code) | U7 ruled by Doug (option A): the worker holds the administrator sign-in. Phase 3a and its two stops added to § 7, awaiting Doug's approval. |
 | 0.15 | 12-04-26 01:16 | Claude (Claude Code) | U6 ruled by Doug (option A): the login's link to its Contact, and the Contact owning four fields copied to the login. |
 | 0.14 | 12-04-26 00:05 | Claude (Claude Code) | Doug's list and Preferences changes (v0.379.0). |
 | 0.13 | 12-03-26 23:45 | Claude (Claude Code) | Stop 3: the CRM cannot send mail; v0.378.1; Doug chose A. |
