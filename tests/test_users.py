@@ -614,3 +614,19 @@ async def test_the_contact_on_a_user_page_links_to_its_record_page():
     f = [x for x in out["sections"][0]["fields"] if x["kind"] == "link"][0]
     assert f["value"] == {"id": "c1", "name": "Joe Mentor", "url": "/directory/contacts/record/c1"}
     assert service.record_url("CMentorProfile", "m1") == ""
+
+
+async def test_a_type_with_several_assigned_users_is_asked_by_them_only():
+    """Stop 3, 12-04-26: the CRM refuses a filter on the single assigned user
+    of a type that has several, so every delete failed closed."""
+    class Strict(Acts):
+        async def list(self, entity, **kw):
+            where = kw.get("where") or []
+            if entity in ("Contact", "CEngagement") and any(
+                    w.get("attribute") == "assignedUserId" for w in where):
+                from core.espo import EspoError
+                raise EspoError(f"list {entity} failed: HTTP 500")
+            return await super().list(entity, **kw)
+
+    check = await service.delete_check(Strict(), "u1", actor_id="u3")
+    assert check["allowed"], check["reasons"]

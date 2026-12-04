@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.389.2] — 2026-12-04
+
+**fix(users): Delete could never go ahead** (stop 3, on the Business Mentors
+Association's system). The check asks every record type whether a record is
+assigned to the account. For the 11 types that hold several assigned users
+(Companies, Contacts, Engagements, Sessions and others) it also filtered on
+the single assigned user, which the CRM switches off for such a type and
+refuses; each refusal counted as "could not be checked", and Delete fails
+closed, so it was refused for every account. Such a type is now asked by
+its several assigned users only. Checked read-only on the Association: the
+throwaway `zz.useradmin.api` may be deleted; Angela Fournier is still
+refused, with Contacts and CBM Members assigned to her.
+
 ## [0.389.1] — 2026-12-04
 
 **feat(scripts): closed engagements' close dates from the CRM's history**

@@ -924,11 +924,16 @@ async def _assigned_anywhere(client: Any, user_id: str) -> tuple[list[str], list
             except EspoError:
                 unchecked.append(name)
                 return
-            checks = []
-            if "assignedUser" in fields:
-                checks.append([{"type": "equals", "attribute": "assignedUserId", "value": user_id}])
+            # A type with several assigned users has its single assigned user
+            # switched off, and the CRM refuses a filter on it: that refusal
+            # made 11 types "could not be checked" and every delete fail
+            # (stop 3, 12-04-26). Ask such a type by its several users only.
             if "assignedUsers" in fields:
-                checks.append([{"type": "linkedWith", "attribute": "assignedUsers", "value": [user_id]}])
+                checks = [[{"type": "linkedWith", "attribute": "assignedUsers", "value": [user_id]}]]
+            elif "assignedUser" in fields:
+                checks = [[{"type": "equals", "attribute": "assignedUserId", "value": user_id}]]
+            else:
+                checks = []
             for where in checks:
                 try:
                     data = await client.list(name, select="id", where=where, max_size=1)
