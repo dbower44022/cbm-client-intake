@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>User Administration — stop 3: account actions and Preferences on the Association's system</h1>
-  <p class="meta">Runbook · version 1.1 · last updated 12-03-26 23:45 · plan prds/user-administration-plan.md § 7, phase 3</p>
+  <p class="meta">Runbook · version 1.2 · last updated 12-04-26 00:05 · plan prds/user-administration-plan.md § 7, phase 3</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.1 · 12-03-26 23:45</strong> — Steps 1.9 and 1.11 expect the CRM's mail failure in words (v0.378.1): the Association's CRM cannot send mail yet (open item 76). Doug chose to carry on.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-03-26 23:30</strong> — First version. Owner: Doug Bower. Status: ready to follow once v0.377.0 is live on the Association's system.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.2 · 12-04-26 00:05</strong> — Doug's changes of 12-03-26 (v0.379.0): the list's columns in his order with Status; Preferences show the CRM's values and only Locale and General. Steps 1.4 and 2.1 to 2.6 follow them.</p><p style="margin:.4rem 0 0"><strong>1.1 · 12-03-26 23:45</strong> — Steps 1.9 and 1.11 expect the CRM's mail failure in words (v0.378.1): the Association's CRM cannot send mail yet (open item 76). Doug chose to carry on.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-03-26 23:30</strong> — First version. Owner: Doug Bower. Status: ready to follow once v0.377.0 is live on the Association's system.</p></div>
 </div>
 
 <script>
@@ -76,7 +76,7 @@ var SECTIONS = [
    { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "The User Administration page, or a sign-in page (then do the next step). At the foot of the page the version reads v0.377.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
    { head: "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.", entries: ["admin"], expect: "The User Administration page, Signed in as Admin at the top right. If no sign-in page appeared, tick this step.", fail: "If the top right names anyone else, stop and tell me the name." },
    { head: "On the User Administration page, in the Show list, choose:", entries: ["All accounts"], expect: "The grid shows active and inactive accounts.", fail: "If not, stop and tell me." },
-   { head: "Click in the Search box and type:", entries: ["zz.useradmin"], expect: "One row, the test account Test User Admin.", fail: "If none, stop and tell me." },
+   { head: "Click in the Search box and type:", entries: ["zz.useradmin"], expect: "One row, the test account Test User Admin. The grid's columns read, left to right: Name, User name, Email, Status, Type, Teams; its Status reads Inactive.", fail: "If none, stop and tell me. If the columns differ, reload with Ctrl+Shift+R and tell me the footer version." },
    { head: "Click that row.", expect: "Test User Admin's user page, chips Regular and Inactive, with five tabs: Details, Permissions, The person, Account actions, Preferences.", fail: "If there are only three tabs, reload with Ctrl+Shift+R; if still three, stop and tell me." },
    { head: "On the test account's user page, click the tab Account actions.", expect: "A box This account now (Status: Inactive: it cannot sign in; Email address: zz.useradmin.test@bma.test; Two-factor authentication: Off), and a box Account actions with five buttons: Email a password-change link, Email a new password, Reset two-factor authentication, Activate, Delete. Each has a sentence beside it.", fail: "If a red message appears instead, stop and tell me its words." },
    { head: "On the Account actions tab, click Email a password-change link.", expect: "In red under the button: This account is inactive. The CRM sends no link to an inactive account; activate it first. Nothing is sent.", fail: "If a green line appears instead, stop and tell me." },
@@ -89,12 +89,12 @@ var SECTIONS = [
 
  { title: "2. In User Administration: the test account's Preferences", why: "Same window, on the test account's user page.",
    steps: [
-   { head: "On the test account's user page, click the tab Preferences.", expect: "Boxes headed Locale, General, User Interface and Notifications. In General an Email Signature editor with a toolbar. Below the boxes the line Changed only in the CRM's own Preferences screen: … naming the tab list, the dashboard and the default reminders, and a Save Preferences button.", fail: "If a red message appears instead, stop and tell me its words." },
+   { head: "On the test account's user page, click the tab Preferences.", expect: "Two boxes only, Locale and General; no User Interface, no Notifications, and no follow ticks. In Locale every list shows a real value (such as a time zone), never Default. In General an Email Signature editor with a toolbar. A Save Preferences button below.", fail: "If a list reads Default or Not set, or a User Interface or Notifications box appears, stop and tell me which." },
    { head: "In the Locale box, in the Time Zone list, choose:", entries: ["America/New_York"], expect: "Time Zone shows America/New_York.", fail: "If the list has no such choice, stop and tell me the first few choices." },
-   { head: "In the Notifications box, untick the first tick box (Receive email notifications about assignments, or the nearest wording).", expect: "That box is unticked.", fail: "If the Notifications box has no tick boxes, stop and tell me." },
+   { head: "In the Locale box, in the Date Format list, choose:", entries: ["YYYY-MM-DD"], expect: "Date Format shows YYYY-MM-DD.", fail: "If the list has no such choice, stop and tell me its choices." },
    { head: "In the General box, click in the Email Signature editor and type:", entries: ["Stop 3 signature"], expect: "The editor shows Stop 3 signature.", fail: "If you cannot type in it, stop and tell me." },
-   { head: "Click Save Preferences.", expect: "A green line: Saved: followed by three names — Email Signature, the notification you unticked, and Time Zone.", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account's own Preferences. Undo: set them back and save." },
-   { head: "Press Ctrl+Shift+R to reload, then click the tab Preferences again.", expect: "Time Zone reads America/New_York, the notification box is still unticked, and the signature reads Stop 3 signature.", fail: "If any of the three went back, stop and tell me which." },
+   { head: "Click Save Preferences.", expect: "A green line: Saved: followed by three names — Date Format, Email Signature, Time Zone.", fail: "If a red message appears, stop and tell me its words.", warn: "Changes the test account's own Preferences. Undo: set them back and save." },
+   { head: "Press Ctrl+Shift+R to reload, then click the tab Preferences again.", expect: "Time Zone reads America/New_York, Date Format reads YYYY-MM-DD, and the signature reads Stop 3 signature.", fail: "If any of the three went back, stop and tell me which." },
    { head: "Click Save Preferences without changing anything.", expect: "In red: Nothing was changed.", fail: "If it says Saved, stop and tell me what it names." }
  ], report: "Send me: the green Saved line from step 5." },
 

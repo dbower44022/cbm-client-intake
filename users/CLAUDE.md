@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-03-26 23:18 · Revision 1.2
+Last Updated: 12-04-26 00:02 · Revision 1.3
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -13,8 +13,9 @@ edited and examined from the application. Plan and rulings:
 - **Behind `USER_ADMIN`**, read per request; off answers 404 as an
   unmounted page would.
 - **The CRM is the record of truth.** Nothing about a user account is stored
-  here; columns come from `User/layout/list`, the Overview from
-  `User/layout/detail`.
+  here; the Overview comes from `User/layout/detail`. **The list's columns
+  are fixed** (Doug, 12-03-26): Name, User name, Email, Status (Active or
+  Inactive), Type, Teams, in `service.LIST_COLUMNS`, teams at the far right.
 - **Never send a secret to the browser, with one exception.** No password
   exists to send; an API user's `apiKey` and `secretKey` reach the page only
   as "Set" or "Not set". The search never matches `apiKey`
@@ -55,12 +56,17 @@ edited and examined from the application. Plan and rulings:
   (`Preferences/layout/detail`); the form is the whitelist, re-read on save.
   Options the CRM computes in the browser come from
   `service._pref_option_sources`. The signature is sanitized as the mentor
-  profile's is, and takes no uploaded image.
+  profile's is, and takes no uploaded image. **A choice shows the value the
+  CRM uses** — the account's own, else the CRM's system setting — never
+  "Default" (Doug, 12-03-26). **Not shown:** the User Interface and
+  Notifications tabs and the auto-follow panel (`PREF_HIDDEN_TABS`,
+  `PREF_HIDDEN_FIELDS`); members use none of them.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-04-26 00:02 | Claude (Claude Code) | v0.379.0: fixed list columns; Preferences show the CRM's values, three panels hidden. |
 | 1.2 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 (v0.377.0): account actions, the API-key exception, Preferences. |
 | 1.1 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 (v0.376.0): create, edit, the action log, the whitelist. |
 | 1.0 | 12-03-26 10:55 | Claude (Claude Code) | Created with phase 1 (v0.375.0). |

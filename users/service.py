@@ -18,8 +18,7 @@ import logging
 from typing import Any, Optional
 
 from core.espo import EspoError
-from directory.config import DirectoryConfig
-from directory.service import _Meta, _read_cell, columns, parse_sort
+from directory.service import _Meta, _read_cell, parse_sort
 
 log = logging.getLogger("cbm_intake.users")
 
@@ -27,8 +26,17 @@ APP = "User Administration"
 ENTITY = "User"
 PAGE = 50
 
-#: The grid's columns come from the CRM's own User list layout.
-USER_GRID = DirectoryConfig(slug="users", title="Users", entity=ENTITY, editable=False)
+#: The grid's columns, in Doug's order (12-03-26): name, user name, email,
+#: status, type, teams. Fixed here rather than read from the CRM's User list
+#: layout, so the teams column stays at the far right.
+LIST_COLUMNS: tuple[dict[str, Any], ...] = (
+    {"key": "name", "label": "Name", "link": True, "sortable": True},
+    {"key": "userName", "label": "User name", "link": False, "sortable": True},
+    {"key": "emailAddress", "label": "Email", "link": False, "sortable": True},
+    {"key": "isActive", "label": "Status", "link": False, "sortable": True},
+    {"key": "type", "label": "Type", "link": False, "sortable": True},
+    {"key": "teams", "label": "Teams", "link": False, "sortable": False},
+)
 
 #: Types the CRM's own screen lets an administrator choose. ``system`` and
 #: ``super-admin`` exist but cannot be set there (phase 0, § 5).
@@ -78,12 +86,10 @@ def _where(q: str, filt: str) -> list[dict[str, Any]]:
 
 async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
                      sort: str = "") -> dict[str, Any]:
-    """One page of the user list: the CRM's own columns, plus last sign-in."""
-    cols = await columns(client, USER_GRID)
+    """One page of the user list, in the columns of :data:`LIST_COLUMNS`."""
+    cols = [dict(c) for c in LIST_COLUMNS]
     keys = parse_sort(sort, cols) or [("name", "asc")]
-    names = ["id", "name", "type", "isActive"]
-    for c in cols:
-        names += [c["key"], c["key"] + "Ids", c["key"] + "Names", c["key"] + "Id", c["key"] + "Name"]
+    names = ["id", "name", "userName", "emailAddress", "type", "isActive", "teamsIds", "teamsNames"]
     page = max(1, page)
     offset = (page - 1) * PAGE
     data = await client.list(
@@ -99,8 +105,8 @@ async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
                 row[c["key"]] = [names_.get(i) or i for i in ids]
             else:
                 row[c["key"]] = _read_cell(r, c["key"])
-        if "type" in row:
-            row["type"] = TYPE_WORDS.get(r.get("type") or "", r.get("type") or "")
+        row["type"] = TYPE_WORDS.get(r.get("type") or "", r.get("type") or "")
+        row["isActive"] = "Active" if r.get("isActive") else "Inactive"
         rows.append(row)
     total = data.get("total")
     if not isinstance(total, int) or total < 0:
@@ -935,9 +941,18 @@ async def delete_user(client: Any, user_id: str, *, actor_id: str) -> dict[str, 
 PREF_CRM_ONLY_TYPES = ("array", "jsonArray", "jsonObject", "map", "link", "linkMultiple", "foreign")
 #: The longest value the action log keeps for one Preferences field.
 PREF_LOG_CHARS = 500
+#: Preferences tabs not shown (Doug, 12-03-26): User Interface applies only
+#: to the CRM's own screens, which members do not use; Notifications are not
+#: used either.
+PREF_HIDDEN_TABS = ("User Interface", "Notifications")
+#: Preferences fields not shown (Doug, 12-03-26): the auto-follow panel.
+PREF_HIDDEN_FIELDS = frozenset({
+    "followEntityOnStreamPost", "autoFollowEntityTypeList", "followCreatedEntities",
+    "followCreatedEntityTypeList", "followAsCollaborator",
+})
 
 
-async def _pref_option_sources(client: Any) -> dict[str, list[str]]:
+async def _pref_option_sources(client: Any, settings: dict[str, Any]) -> dict[str, list[str]]:
     """Options the CRM's own screen computes in the browser rather than
     stating in the field's metadata (read on the Association's 12-03-26)."""
     out: dict[str, list[str]] = {}
@@ -949,11 +964,7 @@ async def _pref_option_sources(client: Any) -> dict[str, list[str]]:
     lang = await client.metadata("app.language") or {}
     out["language"] = list(lang.get("list") or [])
     out["theme"] = sorted((await client.metadata("themes") or {}).keys())
-    try:
-        settings = await client.action("GET", "Settings") or {}
-        out["defaultCurrency"] = list(settings.get("currencyList") or [])
-    except EspoError:
-        out["defaultCurrency"] = []
+    out["defaultCurrency"] = list(settings.get("currencyList") or [])
     return out
 
 
@@ -971,7 +982,11 @@ async def preferences_form(client: Any, user_id: str) -> dict[str, Any]:
         i18n = {}
     flabels = i18n.get("fields") or {}
     olabels = i18n.get("options") or {}
-    sources = await _pref_option_sources(client)
+    try:
+        settings = await client.action("GET", "Settings") or {}
+    except EspoError:
+        settings = {}
+    sources = await _pref_option_sources(client, settings)
     scopes = await client.metadata("scopes") or {}
     try:
         g = await client.i18n("Global")
@@ -993,16 +1008,22 @@ async def preferences_form(client: Any, user_id: str) -> dict[str, Any]:
     sections: list[dict[str, Any]] = []
     crm_only: list[str] = []
     current: Optional[dict[str, Any]] = None
+    hidden_tab = False
     for panel in layout:
         tab = str(panel.get("tabLabel") or "").replace("$label:", "")
         if current is None or tab:
+            hidden_tab = tab in PREF_HIDDEN_TABS
             current = {"title": tab or "General", "fields": []}
             sections.append(current)
+        if hidden_tab:
+            continue
         for row in panel.get("rows") or []:
             for cell in row or []:
                 if not isinstance(cell, dict) or not cell.get("name"):
                     continue
                 name = cell["name"]
+                if name in PREF_HIDDEN_FIELDS:
+                    continue
                 fd = fields.get(name) or {}
                 ftype = fd.get("type") or ""
                 label = flabels.get(name) or name
@@ -1026,8 +1047,13 @@ async def preferences_form(client: Any, user_id: str) -> dict[str, Any]:
                     if not spec["options"]:
                         crm_only.append(label)
                         continue
-                    if spec["value"] in (-1, ""):
-                        spec["value"] = None
+                    if spec["value"] in (-1, "", None):
+                        # Unset here means the CRM uses its system setting;
+                        # show that value, so the page shows what the CRM
+                        # does (Doug, 12-03-26).
+                        spec["value"] = settings.get(name)
+                        if spec["value"] in (-1, ""):
+                            spec["value"] = None
                 elif ftype == "wysiwyg":
                     spec["kind"] = "html"
                     spec["value"] = spec["value"] or ""

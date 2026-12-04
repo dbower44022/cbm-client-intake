@@ -262,7 +262,9 @@
       get = function () { return cb.checked; };
     } else if (f.kind === "enum" || f.kind === "int") {
       var sel = el("select");
-      sel.appendChild(new Option("Default (the CRM's own setting)", ""));
+      // The value shown is the one the CRM uses: the account's own, else the
+      // CRM's system setting. "Not set" appears only when it has neither.
+      if (f.value == null) sel.appendChild(new Option("Not set", ""));
       f.options.forEach(function (o) { sel.appendChild(new Option(o.label, String(o.value))); });
       sel.value = f.value == null ? "" : String(f.value);
       wrap.appendChild(sel);

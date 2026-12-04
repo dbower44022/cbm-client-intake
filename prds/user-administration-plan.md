@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-03-26 23:45 · Revision 0.13 — change log at the end.
+Last Updated: 12-04-26 00:05 · Revision 0.14 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -325,6 +325,12 @@ page showed only "Request failed (504)". v0.378.1 says it in words. Doug
 chose A: stop 3 carries on without mail; a successful send from both email
 actions is owed when the ports open.
 
+Doug's changes during stop 3 (12-03-26), built as v0.379.0: the list's
+columns are fixed as Name, User name, Email, Status (Active or Inactive),
+Type, Teams; Preferences show the value the CRM uses, never "Default", and
+leave out the User Interface and Notifications tabs and the auto-follow
+panel.
+
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
@@ -354,6 +360,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 12-04-26 00:05 | Claude (Claude Code) | Doug's list and Preferences changes (v0.379.0). |
 | 0.13 | 12-03-26 23:45 | Claude (Claude Code) | Stop 3: the CRM cannot send mail; v0.378.1; Doug chose A. |
 | 0.12 | 12-03-26 23:18 | Claude (Claude Code) | Phase 3 built (v0.377.0); the API-key ruling (option A) and the announced choices. |
 | 0.11 | 12-03-26 22:36 | Claude (Claude Code) | Stop 2 passed; the access tab renamed Permissions (v0.376.1). |

@@ -99,6 +99,14 @@ class Fake:
         return {}
 
 
+async def test_the_list_columns_are_in_dougs_order_with_status_in_words():
+    out = await service.list_users(Fake())
+    assert [c["key"] for c in out["columns"]] == ["name", "userName", "emailAddress", "isActive",
+                                                  "type", "teams"]
+    assert [c["label"] for c in out["columns"]][3] == "Status"
+    assert out["rows"][0]["isActive"] == "Active" and out["rows"][0]["type"] == "Regular"
+
+
 async def test_the_list_hides_the_system_user_and_never_searches_the_api_key():
     f = Fake()
     out = await service.list_users(f, q="jo", filt="active")
@@ -365,7 +373,7 @@ class Acts(Writes):
             return {"id": payload["id"], "apiKey": "NEW-KEY", "secretKey": "NEW-SECRET",
                     "authMethod": "Hmac"}
         if path == "Settings":
-            return {"currencyList": ["USD"]}
+            return {"currencyList": ["USD"], "timeZone": "America/New_York"}
         return True
 
     async def get(self, entity, rid, select=None):
@@ -511,17 +519,20 @@ async def test_preferences_follow_the_crms_layout_and_save_only_changes():
     f = Acts()
     form = await service.preferences_form(f, "u1")
     names = [x["name"] for s in form["sections"] for x in s["fields"]]
-    assert names == ["timeZone", "signature", "autoFollowEntityTypeList",
-                     "receiveMentionEmailNotifications"]
+    # Notifications and the auto-follow panel are not shown (Doug, 12-03-26).
+    assert names == ["timeZone", "signature"]
     tz = form["sections"][0]["fields"][0]
     assert [o["value"] for o in tz["options"]] == ["UTC", "America/New_York"]
+    # Unset on the account: the CRM's system setting is what it uses, and shows.
+    assert tz["value"] == "America/New_York"
     assert form["crmOnly"] == ["tabList"]
     out = await service.save_preferences(f, "u1", {
         "timeZone": "UTC", "receiveMentionEmailNotifications": True,
         "signature": "<p>Joe M.</p><script>x()</script>", "tabList": ["Lead"], "dashboardLayout": []})
     entity, rid, sent = f.updated[0]
     assert set(sent) == {"timeZone", "signature"} and "<script" not in sent["signature"]
-    assert out["changed"]["timeZone"] == {"from": None, "to": "UTC"}
+    assert out["changed"]["Time Zone" if "Time Zone" in out["changed"] else "timeZone"] == {
+        "from": "America/New_York", "to": "UTC"}
     with pytest.raises(service.Refused):
         await service.save_preferences(f, "u1", {"timeZone": "Mars/Base"})
 

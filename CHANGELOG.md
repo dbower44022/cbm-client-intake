@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.379.0] — 2026-12-04
+
+**feat(users): the list's columns and a shorter Preferences tab** (Doug,
+12-03-26, during User Administration stop 3).
+- **The list** shows Name, User name, Email, Status, Type and Teams, in that
+  order, the teams at the far right. *Is active* is now **Status**, reading
+  Active or Inactive. The columns are fixed in `service.LIST_COLUMNS`, no
+  longer read from the CRM's User list layout.
+- **Preferences** shows the value the CRM uses: where the account has none
+  of its own (time zone, date format, currency…), the CRM's system setting,
+  never "Default". A change is written to the account in the CRM. The User
+  Interface and Notifications tabs and the auto-follow panel are not shown
+  (`PREF_HIDDEN_TABS`, `PREF_HIDDEN_FIELDS`), and cannot be saved here.
+
 ## [0.378.2] — 2026-12-03
 
 **fix(portal): text size leaves the name menu while My settings is on**
