@@ -60,7 +60,7 @@ built 10-15-26, v0.258.0, dark behind `CAMPAIGNS_ENABLED`**).
   The last code on the arc is v0.386.2 (12-04-26, ruling 134, from User Administration). **Owed**
   (`OPEN-ITEMS.md` #57 and #61): the roles standard updated for the
   redesign's grants; the handoff removing the retired options and
-  fields (ruling 135, 12-04-26); the close-date backfill script (ruling 136, 12-04-26); lead code step D2
+  fields (ruling 135, 12-04-26); the close-date backfill on Boston (ruling 136; production done 12-04-26); lead code step D2
   (a form filled from the lead's code); partner and funder associations
   on production; and Boston, which has none of the arc's CRM changes.
   The bullets below are the record up to 10-23-26.
