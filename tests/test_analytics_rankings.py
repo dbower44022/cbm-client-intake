@@ -1,5 +1,5 @@
-"""Ranking metrics, stop 1 — a builder ranking by a direct link
-(prds/ranking-metrics-plan.md, rulings RK1 to RK4)."""
+"""Ranking metrics — a builder ranking by a direct link (stop 1) and one
+step further (stop 2) (prds/ranking-metrics-plan.md, rulings RK1 to RK4)."""
 
 from __future__ import annotations
 
@@ -30,12 +30,17 @@ class RankEspo:
     def __init__(self):
         self.calls = []
         self.data = {
+            "CEngagement": [
+                {"id": "e1", "mentorProfileId": "m1", "mentorProfileName": "Mia"},
+                {"id": "e2", "mentorProfileId": "m2", "mentorProfileName": "Noor"},
+                {"id": "e3", "mentorProfileId": None},
+            ],
             "CSession": [
-                {"id": "s1", "createdById": "u1", "createdByName": "Ana", "hours": 2, "dateStart": "2026-03-01 10:00:00"},
-                {"id": "s2", "createdById": "u1", "createdByName": "Ana", "hours": 1, "dateStart": "2026-03-02 10:00:00"},
-                {"id": "s3", "createdById": "u2", "createdByName": "Ben", "hours": 5, "dateStart": "2026-03-03 10:00:00"},
+                {"id": "s1", "engagementId": "e1", "createdById": "u1", "createdByName": "Ana", "hours": 2, "dateStart": "2026-03-01 10:00:00"},
+                {"id": "s2", "engagementId": "e2", "createdById": "u1", "createdByName": "Ana", "hours": 1, "dateStart": "2026-03-02 10:00:00"},
+                {"id": "s3", "engagementId": "e2", "createdById": "u2", "createdByName": "Ben", "hours": 5, "dateStart": "2026-03-03 10:00:00"},
                 {"id": "s4", "createdById": "u3", "createdByName": "Cy", "hours": 1, "dateStart": "2025-01-01 10:00:00"},
-                {"id": "s5", "createdById": None, "createdByName": None, "hours": 9, "dateStart": "2026-03-04 10:00:00"},
+                {"id": "s5", "engagementId": "e3", "createdById": None, "createdByName": None, "hours": 9, "dateStart": "2026-03-04 10:00:00"},
                 {"id": "s6", "createdById": "u3", "createdByName": "Cy", "hours": 1, "dateStart": "2026-03-05 10:00:00",
                  "sessionType": "Ambassador Contact"},
             ],
@@ -50,11 +55,16 @@ class RankEspo:
                 rows = [r for r in rows if (r.get(a) or "") >= v]
             elif t == "lessThanOrEquals":
                 rows = [r for r in rows if (r.get(a) or "") <= v]
+            elif t == "in":
+                rows = [r for r in rows if r.get(a) in set(v)]
             elif t == "or":  # where_mentoring(): not an ambassador contact
                 rows = [r for r in rows if r.get("sessionType") != "Ambassador Contact"]
         return {"total": len(rows), "list": rows[offset:offset + max_size]}
 
     async def metadata(self, key):
+        if key == "entityDefs.CEngagement.links":
+            return {"mentorProfile": {"type": "belongsTo", "entity": "CMentorProfile"},
+                    "assignedUsers": {"type": "hasMany", "entity": "User"}}
         if key.endswith(".links"):
             return {"createdBy": {"type": "belongsTo", "entity": "User"},
                     "engagement": {"type": "belongsTo", "entity": "CEngagement"},
@@ -129,7 +139,7 @@ def test_saving_a_ranking(monkeypatch):
         all_time = c.post("/analytics/api/admin/metrics",
                           json={**_rank_metric(by=["createdBy"]), "name": "All-time sessions"})
         nobody = c.post("/analytics/api/admin/metrics", json={**_rank_metric(), "name": "x"})
-        two = c.post("/analytics/api/admin/metrics", json={**_rank_metric(by=["a", "b"]), "name": "y"})
+        two = c.post("/analytics/api/admin/metrics", json={**_rank_metric(by=["a", "b"]), "name": "y"})   # no via
         bad_top = c.post("/analytics/api/admin/metrics", json={**_rank_metric(by=["createdBy"], topN=-1), "name": "z"})
         links = c.get("/analytics/api/admin/fields?entity=CSession").json()["links"]
     assert ok.status_code == 200
@@ -138,6 +148,42 @@ def test_saving_a_ranking(monkeypatch):
     assert all_time.json()["metric"]["time_aware"] is False
     assert nobody.status_code == 422 and two.status_code == 422 and bad_top.status_code == 422
     assert {ln["name"] for ln in links} == {"createdBy", "engagement"}   # belongsTo only
+
+
+def test_one_step_further_credits_the_engagements_mentor():
+    """Sessions per mentor: a session reaches its mentor through its engagement."""
+    result, espo = _run({"kind": "rank", "by": ["engagement", "mentorProfile"], "via_entity": "CEngagement"})
+    # s1 -> e1 -> Mia; s2, s3 -> e2 -> Noor; s5 -> e3 (no mentor) left out;
+    # s4 has no engagement; s6 is an ambassador contact.
+    assert [(i["label"], i["value"], i["rank"]) for i in result.data["items"]] == [("Noor", 2, 1), ("Mia", 1, 2)]
+    hop = [c for c in espo.calls if c["entity"] == "CEngagement"]
+    assert len(hop) == 1 and hop[0]["where"][0]["type"] == "in"
+    assert set(hop[0]["where"][0]["value"]) == {"e1", "e2", "e3"}
+
+
+def test_one_step_further_reads_in_batches(monkeypatch):
+    monkeypatch.setattr("analytics.builder.RANK_VIA_BATCH", 2)
+    result, espo = _run({"kind": "rank", "by": ["engagement", "mentorProfile"], "via_entity": "CEngagement"})
+    assert len([c for c in espo.calls if c["entity"] == "CEngagement"]) == 2
+    assert [i["label"] for i in result.data["items"]] == ["Noor", "Mia"]
+
+
+def test_rank_by_offers_one_step_further(monkeypatch):
+    _authed(monkeypatch)
+    with TestClient(_app(monkeypatch, store=MemoryAnalyticsStore(), fake=RankEspo())) as c:
+        paths = c.get("/analytics/api/admin/fields?entity=CSession").json()["rankPaths"]
+        ok = c.post("/analytics/api/admin/metrics", json=_rank_metric(
+            by=["engagement", "mentorProfile"], via_entity="CEngagement"))
+        no_via = c.post("/analytics/api/admin/metrics", json={**_rank_metric(by=["engagement", "mentorProfile"]), "name": "n"})
+        three = c.post("/analytics/api/admin/metrics", json={**_rank_metric(
+            by=["a", "b", "c"], via_entity="CEngagement"), "name": "t"})
+    got = {tuple(p["by"]): p for p in paths}
+    assert ("createdBy",) in got and ("engagement",) in got
+    two = got[("engagement", "mentorProfile")]
+    assert two["via_entity"] == "CEngagement" and two["foreign"] == "CMentorProfile"
+    assert two["label"] == "Engagement → Mentor Profile (CMentorProfile)"
+    assert not any(p["by"][0] == "createdBy" and len(p["by"]) == 2 for p in paths)   # User is not a builder record type
+    assert ok.status_code == 200 and no_via.status_code == 422 and three.status_code == 422
 
 
 def test_previewing_a_ranking(monkeypatch):

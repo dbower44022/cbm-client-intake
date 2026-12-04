@@ -1,8 +1,8 @@
 # Ranking metrics — plan
 
-Last Updated: 12-04-26 10:39 · Revision 0.2 — see the change log at the end.
+Last Updated: 12-04-26 11:11 · Revision 0.3 — see the change log at the end.
 
-Status: approved by Doug 12-04-26. Stop 1 built (v0.386.0), awaiting his review.
+Status: approved by Doug 12-04-26. Stop 1 approved 12-04-26. Stop 2 built (v0.387.0), awaiting his review.
 
 ## 1. What is wanted
 
@@ -53,5 +53,6 @@ The builder's other measures (Count, Group by and the rest) over Sessions do not
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-04-26 11:11 | Claude (Claude Code) | Stop 1 approved; stop 2 built as v0.387.0. |
 | 0.2 | 12-04-26 10:39 | Claude (Claude Code) | Approved by Doug; stop 1 built as v0.386.0. |
 | 0.1 | 12-04-26 09:58 | Claude (Claude Code) | First draft: rulings RK1 to RK4 from Doug's answers of 12-04-26, the defaults, the build and four stopping points. |

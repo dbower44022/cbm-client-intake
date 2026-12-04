@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.387.0] — 2026-12-04
+
+**feat(analytics): ranking metrics — stop 2, one step further**
+(`prds/ranking-metrics-plan.md`, RK3).
+- **"Rank by" offers each link followed one step**, onto a record type the
+  builder knows: *Engagement → Mentor Profile* ranks sessions per mentor,
+  since a session reaches its mentor only through its engagement. Never
+  longer chains (`/admin/fields` returns them as `rankPaths`).
+- **The second link is read in batches of 40 ids** (`RANK_VIA_BATCH`): the
+  where clause rides in the request line, about 55 characters an id.
+- A record whose first link reaches no one (an engagement with no mentor)
+  is left out, as in stop 1. Co-mentor credit is stop 3.
+
 ## [0.386.2] — 2026-12-04
 
 **feat(directory): New code moves into an Other actions menu on the

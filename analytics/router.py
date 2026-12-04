@@ -514,7 +514,31 @@ async def admin_fields(request: Request, entity: str = Query(...)) -> dict:
     except EspoError:
         pass
     links.sort(key=lambda ln: ln["label"])
-    return {"entity": entity, "fields": fields, "links": links}
+    return {"entity": entity, "fields": fields, "links": links,
+            "rankPaths": await _rank_paths(espo, links)}
+
+
+async def _rank_paths(espo, links: list[dict]) -> list[dict]:
+    """Who a ranking can rank by (RK3): each link on the record, then each
+    link one step further on a record type the builder knows. Best-effort:
+    a record type whose links cannot be read offers its direct link only."""
+    paths = [{"by": [ln["name"]], "label": f"{ln['label']} ({ln['foreign']})",
+              "foreign": ln["foreign"]} for ln in links]
+    for ln in links:
+        via = ln.get("foreign")
+        if via not in _BUILDER_ENTITY_SET:
+            continue
+        try:
+            far = await espo.metadata(f"entityDefs.{via}.links")
+        except EspoError:
+            continue
+        hops = sorted(
+            (name, (spec or {}).get("entity")) for name, spec in (far or {}).items()
+            if (spec or {}).get("type") == "belongsTo")
+        for name, foreign in hops:
+            paths.append({"by": [ln["name"], name], "via_entity": via, "foreign": foreign,
+                          "label": f"{ln['label']} → {_humanize(name)} ({foreign})"})
+    return paths
 
 
 class MetricIn(BaseModel):
@@ -586,8 +610,10 @@ def _validate_rank(agg: dict) -> None:
         by = [by]
     if not by or not all(isinstance(b, str) and b for b in by):
         raise HTTPException(status_code=422, detail="A ranking needs someone to rank by.")
-    if len(by) > 1:
-        raise HTTPException(status_code=422, detail="A ranking follows one link only.")
+    if len(by) > 2:
+        raise HTTPException(status_code=422, detail="A ranking follows a link and at most one more (RK3).")
+    if len(by) == 2 and agg.get("via_entity") not in _BUILDER_ENTITY_SET:
+        raise HTTPException(status_code=422, detail="A ranking through two links must name a record type the first one reaches.")
     top = agg.get("topN")
     if top is not None and (not isinstance(top, int) or isinstance(top, bool) or top < 0):
         raise HTTPException(status_code=422, detail="Show the top must be a whole number, or blank for everyone.")

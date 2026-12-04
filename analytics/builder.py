@@ -13,7 +13,9 @@ reference it by key exactly like a code-registered metric. The definition JSON:
 A ``rank`` aggregation (prds/ranking-metrics-plan.md, rulings RK1 to RK4) is a
 stack ranking: ``{"kind": "rank", "by": ["mentorProfile"], "field": <numeric
 field to sum, or absent to count>, "topN": 10, "time_field": <date field, or
-absent for all time>, "time_field_type": "date|datetime"}``. Its result is a
+absent for all time>, "time_field_type": "date|datetime"}``. ``by`` may name
+two links, ``["engagement", "mentorProfile"]``, with ``"via_entity":
+"CEngagement"``, the record type the first one reaches (one step only). Its result is a
 breakdown, highest first, each item carrying its place (ties share one).
 
 The aggregation ``kind`` determines the result shape (validated on save).
@@ -164,14 +166,38 @@ def rank_items(totals: dict[str, float], names: dict[str, str],
     return items
 
 
+# Ids per read when a ranking follows a second link (RK3). The where clause
+# rides in the GET query string, about 55 characters an id once encoded, and
+# a web server refuses a request line over 8 KB: 40 ids is about 2.2 KB.
+RANK_VIA_BATCH = 40
+
+
+async def _second_link(espo, via_entity: str, link: str,
+                       ids: list[str]) -> dict[str, tuple[str, str]]:
+    """First-link record id -> (person id, name) through ``link`` on
+    ``via_entity``, read in batches of ids (RK3, one step only)."""
+    out: dict[str, tuple[str, str]] = {}
+    for i in range(0, len(ids), RANK_VIA_BATCH):
+        chunk = ids[i:i + RANK_VIA_BATCH]
+        recs = await crm.sweep(espo, via_entity, f"id,{link}Id,{link}Name",
+                               where=[{"type": "in", "attribute": "id", "value": chunk}])
+        for r in recs:
+            if r.get("id") and r.get(link + "Id"):
+                out[r["id"]] = (r[link + "Id"], r.get(link + "Name") or "")
+    return out
+
+
 async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str, Any]],
                         ctx: MetricContext) -> MetricResult:
-    """A stack ranking by one link on the record (RK3, stop 1: a direct link)."""
+    """A stack ranking by a link on the record, or one step further (RK3)."""
     by = agg.get("by") or []
     if isinstance(by, str):
         by = [by]
-    if len(by) != 1 or not by[0]:
+    if not by or len(by) > 2 or not all(by):
         return unavailable(SHAPE_BREAKDOWN, "This ranking needs someone to rank by.")
+    via = agg.get("via_entity") or None
+    if len(by) == 2 and not via:
+        return unavailable(SHAPE_BREAKDOWN, "This ranking does not say which record its first link reaches.")
     link = by[0]
     field = agg.get("field") or None
     tf = agg.get("time_field") or None
@@ -184,11 +210,23 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
         where.append(where_mentoring())
     select = [link + "Id", link + "Name", "id"] + ([field] if field else [])
     recs = await crm.sweep(ctx.espo, entity, ",".join(dict.fromkeys(select)), where=where)
+
+    # Who each record credits: its own link, or that link's record's link.
+    if len(by) == 2:
+        first_ids = list(dict.fromkeys(r[link + "Id"] for r in recs if r.get(link + "Id")))
+        hop = await _second_link(ctx.espo, via, by[1], first_ids)
+        credit = {fid: [p] for fid, p in hop.items()}
+    else:
+        credit = {}
+        for r in recs:
+            if r.get(link + "Id"):
+                credit[r[link + "Id"]] = [(r[link + "Id"], r.get(link + "Name") or "")]
+
     totals: dict[str, float] = {}
     names: dict[str, str] = {}
     for r in recs:
-        pid = r.get(link + "Id")
-        if not pid:
+        people = credit.get(r.get(link + "Id") or "")
+        if not people:
             continue  # a record with no one to credit is left out of a ranking
         if field:
             try:
@@ -197,9 +235,10 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
                 continue
         else:
             add = 1
-        totals[pid] = totals.get(pid, 0) + add
-        if r.get(link + "Name"):
-            names[pid] = r[link + "Name"]
+        for pid, name in people:
+            totals[pid] = totals.get(pid, 0) + add
+            if name:
+                names[pid] = name
     top = agg.get("topN", RANK_TOP_DEFAULT)
     top = top if isinstance(top, int) and top > 0 else None
     return breakdown(rank_items(totals, names, top))

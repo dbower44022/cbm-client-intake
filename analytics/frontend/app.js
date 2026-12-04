@@ -376,6 +376,10 @@
     var vizSel = h("select", {});
     var cacheSel = h("select", {}, opt("cached", "Cached (refreshed hourly)", (metric && metric.cache_mode) !== "live"), opt("live", "Live (every view)", (metric && metric.cache_mode) === "live"));
     var linksCache = {};
+    var pathsCache = {};
+    // A "Rank by" choice is one link, or a link and one more (RK3): its value
+    // is "link>link|via record type".
+    function pathValue(by, via) { return (Array.isArray(by) ? by : [by]).join(">") + "|" + (via || ""); }
     var appliesHost = h("div", { class: "an__applies" });
     var ctxInput = h("input", { type: "text", list: "anCtxList", value: (metric && metric.context_param) || "", placeholder: "e.g. mentorProfileId" });
     var ctxList = h("datalist", { id: "anCtxList" });
@@ -406,10 +410,11 @@
       if (!isRank) return;
       var ent = entitySel.value;
       var flds = fieldsCache[ent] || [];
-      var curBy = rankBySel.value || (Array.isArray(agg.by) ? agg.by[0] : agg.by);
+      var curBy = rankBySel.value || (agg.by ? pathValue(agg.by, agg.via_entity) : "");
       rankBySel.innerHTML = "";
-      (linksCache[ent] || []).forEach(function (ln) {
-        rankBySel.appendChild(opt(ln.name, ln.label + " (" + ln.foreign + ")", ln.name === curBy));
+      (pathsCache[ent] || []).forEach(function (p) {
+        var v = pathValue(p.by, p.via_entity);
+        rankBySel.appendChild(opt(v, p.label, v === curBy));
       });
       if (!rankBySel.options.length) rankBySel.appendChild(opt("", "This record type has no one to rank by", true));
       var curField = rankFieldSel.value || agg.field;
@@ -457,8 +462,8 @@
       if (!fieldsCache[ent]) {
         try {
           var resp = await api("/admin/fields?entity=" + encodeURIComponent(ent));
-          fieldsCache[ent] = resp.fields || []; linksCache[ent] = resp.links || [];
-        } catch (e) { fieldsCache[ent] = []; linksCache[ent] = []; notice(e.message); }
+          fieldsCache[ent] = resp.fields || []; linksCache[ent] = resp.links || []; pathsCache[ent] = resp.rankPaths || [];
+        } catch (e) { fieldsCache[ent] = []; linksCache[ent] = []; pathsCache[ent] = []; notice(e.message); }
       }
       refreshFieldSel();
       refreshRank();
@@ -518,7 +523,9 @@
       if (kind === "bucket") definition.time_field = fieldSel.value || "createdAt";
       if (kind === "rank") {
         var top = parseInt(rankTopInput.value, 10);
-        aggregation.by = [rankBySel.value];
+        var parts = rankBySel.value.split("|");
+        aggregation.by = parts[0].split(">");
+        if (parts[1]) aggregation.via_entity = parts[1];
         if (rankMeasureSel.value === "sum" && rankFieldSel.value) aggregation.field = rankFieldSel.value;
         aggregation.topN = top > 0 ? top : 0;
         if (rankDateSel.value) {
