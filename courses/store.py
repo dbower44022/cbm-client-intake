@@ -225,6 +225,16 @@ class CourseStore:
                     training_dismissal.c.major == major)))).mappings().first()
         return dict(got)
 
+    async def undismiss(self, user_id: str, course_id: str, major: int) -> int:
+        """Remove one person's dismissal at significant revision ``major``;
+        the number of rows removed (0 or 1)."""
+        async with self._engine.begin() as conn:
+            res = await conn.execute(delete(training_dismissal).where(and_(
+                training_dismissal.c.user_id == user_id,
+                training_dismissal.c.course_id == course_id,
+                training_dismissal.c.major == major)))
+        return int(res.rowcount or 0)
+
     async def course_records(self, course_id: str) -> dict[str, list[dict[str, Any]]]:
         """Everyone's progress, completions and dismissals in one course: the
         training report's read (TR5, phase 3)."""

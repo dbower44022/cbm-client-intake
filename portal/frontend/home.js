@@ -272,6 +272,14 @@
     if (data.docsUrl) outLink("{{abbr}} Documentation", data.docsUrl);
     var size = textSizeControl();
     if (size) acct.menu.appendChild(size);
+    // My settings (prds/member-settings-plan.md), above Sign out, only while
+    // MEMBER_SETTINGS is on. Opened in its own named tab, as every app is.
+    if (data.home && data.home.memberSettings) {
+      var mine = el("a", "home2__app", "My settings");
+      mine.href = "/mysettings/"; mine.target = "cbm-mysettings";
+      mine.addEventListener("click", function () { acct.shut(); });
+      acct.menu.appendChild(mine);
+    }
     var out = el("button", "cbm-action--second home2__signout", "Sign out");
     out.type = "button";
     out.addEventListener("click", function () { state.hooks.signOut(); });

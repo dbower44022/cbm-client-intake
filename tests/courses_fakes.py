@@ -76,6 +76,12 @@ class MemoryCourseStore:
         self.dismissed.append(row)
         return dict(row)
 
+    async def undismiss(self, user_id: str, course_id: str, major: int) -> int:
+        before = len(self.dismissed)
+        self.dismissed = [r for r in self.dismissed
+                          if (r["user_id"], r["course_id"], r["major"]) != (user_id, course_id, major)]
+        return before - len(self.dismissed)
+
     async def course_records(self, course_id: str) -> dict[str, list[dict[str, Any]]]:
         return {"progress": [dict(r) for r in self.rows if r["course_id"] == course_id],
                 "completions": sorted((dict(r) for r in self.done if r["course_id"] == course_id),

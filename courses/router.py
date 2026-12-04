@@ -124,6 +124,9 @@ async def mine(request: Request, app: str = "") -> dict:
         row = {**service.summary(course, settings),
                "status": service.status(course, progress.get(course.id, []), completions),
                "reminder": service.due(course, completions, dismissals),
+               # Don't remind me again was pressed at this revision: My
+               # settings lists these with Remind me again.
+               "dismissed": service.dismissed(course, dismissals),
                "forApp": bool(app) and app in course.applications}
         (first if row["forApp"] else rest).append(row)
     return {"user": {"id": _uid(user), "name": _name(user)},
@@ -461,3 +464,20 @@ async def dismiss(course_id: str, request: Request, body: Optional[CompleteIn] =
     await store.dismiss(_uid(user), course.id, course.major)
     log.info("courses: %s dismissed %s at %s", _uid(user), course.id, course.major)
     return {"dismissed": True, "course": course.id, "revision": course.revision}
+
+
+@router.post("/{course_id}/remind")
+async def remind(course_id: str, request: Request) -> dict:
+    """Remind me again (My settings, prds/member-settings-plan.md, MS7): the
+    member's dismissal at the course's current revision is removed, so the
+    reminder shows again wherever it is due. Earlier revisions' dismissals
+    stay, because they are what makes the course read "due again". No
+    same-person check: the settings page names no course owner, and the
+    change is only ever to the signed-in member's own reminder."""
+    user, settings = _member(request)
+    store = _store(settings)
+    course = _course(course_id, user, settings)
+    removed = await store.undismiss(_uid(user), course.id, course.major)
+    log.info("courses: %s asked to be reminded of %s again (%s removed)",
+             _uid(user), course.id, removed)
+    return {"dismissed": False, "course": course.id, "removed": removed}

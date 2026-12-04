@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.378.0] — 2026-12-03
+
+**feat(mysettings): My settings, phase 1 — every member's own settings page**
+(`prds/member-settings-plan.md`, rulings MS1 to MS7; dark behind
+`MEMBER_SETTINGS`, off by default, read per request).
+- **`/mysettings/`**, opened from *My settings* in the menu under the
+  member's name on the new home page (shown only while the switch is on).
+  Every signed-in member may open it; no team gate. Off, the page and its
+  API answer 404.
+- **Text size**: Standard, Large, Larger, saved to the same preference as
+  the home page's menu (`ui.textSize`), which keeps its own control.
+- **Notifications**: the Chapter News weekly digest (while the digest is
+  on), and **Training reminders you turned off**, each with *Remind me
+  again* — new endpoint `POST /api/courses/{id}/remind`, which removes the
+  member's dismissal at the course's current revision only; `GET
+  /api/courses/mine` now carries `dismissed` per course.
+- **Home page**: *Reset my home page* shows and opens every section again.
+- **My access**: the member's teams (read fresh from the CRM), the
+  applications and directories open to them, and what to do when one is
+  missing; a CRM administrator is told every application is open.
+- **More settings in the CRM**: a link to the member's own CRM Preferences
+  screen, for the CRM's own screen choices (MS1).
+- New package `mysettings/`; the setting is on System Settings under *Staff
+  and mentor tools*.
+
 ## [0.377.0] — 2026-12-03
 
 **feat(users): User Administration, phase 3 — account actions and Preferences**

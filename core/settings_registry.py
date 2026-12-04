@@ -712,6 +712,10 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "a greeting, and sections that can be collapsed and hidden. Off shows "
             "today's home page. Phase 1 builds the frame; the sections fill in later "
             "releases."),
+    _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
+       help="Every signed-in member's own settings page, opened from the menu under "
+            "their name on the new home page: text size, notifications, resetting the "
+            "home page and what their teams open. Off, the page answers Not found."),
     _s("home_no_contact_days", GROUP_FEATURES, "No-contact threshold", kind="int",
        unit="days",
        help="On the new home page, a client with no contact for longer than this "

@@ -470,6 +470,10 @@ class Settings(BaseSettings):
     # /users/, for CRM administrators only (ruling U1). Off: the page and its
     # API answer 404. Read per request.
     user_admin: bool = False
+    # My settings (prds/member-settings-plan.md): the member's own settings
+    # page at /mysettings/, for every signed-in member. Off: the page and its
+    # API answer 404. Read per request.
+    member_settings: bool = False
     # Minutes without a report before a server's silence alarm (SA2).
     server_silence_minutes: int = 5
     # The DigitalOcean API tokens (SA9): the server's hosting account, and the

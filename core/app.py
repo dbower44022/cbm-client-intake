@@ -67,6 +67,7 @@ MYEMAIL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "myemail" / "fro
 ACTIVITY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "activity" / "frontend"
 SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "frontend"
 USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
+MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1141,6 +1142,11 @@ def create_app(
         from users import api_router as users_router
 
         app.include_router(users_router)
+        # My settings (prds/member-settings-plan.md). Always mounted;
+        # MEMBER_SETTINGS is read per request.
+        from mysettings import api_router as mysettings_router
+
+        app.include_router(mysettings_router)
         # Chapter News (prds/home-page-plan.md § 6): the home page's News
         # section and the publishers' page. Always mounted; CHAPTER_NEWS and
         # HOME_V2 are read per request.
@@ -1496,6 +1502,27 @@ def create_app(
             "/users",
             BrandedStaticFiles(directory=str(USERS_FRONTEND_DIR), html=True),
             name="users-frontend",
+        )
+    if settings.assignments_active and MYSETTINGS_FRONTEND_DIR.is_dir():
+        # My settings: the page itself answers 404 while MEMBER_SETTINGS is
+        # off (read per request), as an unmounted page would; its assets are
+        # served either way. The routes are registered before the mount so
+        # the static files do not shadow them.
+        @app.get("/mysettings", include_in_schema=False)
+        @app.get("/mysettings/", include_in_schema=False)
+        @app.get("/mysettings/index.html", include_in_schema=False)
+        async def mysettings_shell() -> HTMLResponse:
+            live = get_settings()
+            if not live.member_settings:
+                raise HTTPException(status_code=404, detail="Not found.")
+            html = render_branding(
+                (MYSETTINGS_FRONTEND_DIR / "index.html").read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+        app.mount(
+            "/mysettings",
+            BrandedStaticFiles(directory=str(MYSETTINGS_FRONTEND_DIR), html=True),
+            name="mysettings-frontend",
         )
     if settings.assignments_active and NEWS_FRONTEND_DIR.is_dir():
         app.mount(

@@ -1,0 +1,31 @@
+/* My settings (prds/member-settings-plan.md). Full width (the
+   no-page-width-caps ruling): the panels pack across the window. Panels are
+   /shared/panel.css; tokens from /shared/tokens.css. */
+.ms { padding: 1.2rem 1.6rem 2rem; max-width: none; }
+.ms__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.ms__header h1 { margin: 0; }
+.ms__sub { margin: .2rem 0 0; color: var(--cbm-slate-700, #4B5563); }
+.ms__header-user { display: inline-flex; align-items: center; gap: .8rem; white-space: nowrap; }
+.ms__home { color: var(--cbm-blue-700, #1F5C99); font-weight: 500; }
+.ms__who { color: var(--cbm-slate-700, #4B5563); font-size: .9rem; }
+.ms__sm { padding: .35rem .7rem; font-size: .85rem; }
+.ms__panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1rem; align-items: start; }
+.ms__panel--wide { grid-column: 1 / -1; }
+.ms__body { padding: .8rem 1rem 1rem; }
+.ms__lead { margin: 0 0 .7rem; color: var(--cbm-slate-700, #4B5563); }
+.ms__note { margin: .6rem 0 0; min-height: 1.2em; color: var(--cbm-slate-700, #4B5563); }
+.ms__note--bad { color: #A12C2C; }
+.ms__choices { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ms__choice { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: .3rem .9rem; border: 1px solid #C9D3DE; border-radius: 6px; background: #fff; cursor: pointer; }
+.ms__choice.is-on { border-color: var(--cbm-blue-700, #1F5C99); background: #EEF4FA; font-weight: 600; }
+.ms__choice[data-size="large"] { font-size: 1.15em; }
+.ms__choice[data-size="larger"] { font-size: 1.3em; }
+.ms__check { display: flex; align-items: center; gap: .5rem; min-height: 40px; }
+.ms__h3 { margin: 1rem 0 .4rem; font-size: 1rem; }
+.ms__h3:first-child { margin-top: 0; }
+.ms__rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cbm-panel-border, #E3E8EF); }
+.ms__rows li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--cbm-panel-border, #E3E8EF); }
+.ms__access { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: .4rem 2rem; }
+.ms__chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.ms__chip { display: inline-block; padding: .2rem .7rem; border-radius: 999px; background: #E6EEF7; color: #1F3B5C; font-size: .9rem; }
+.ms__muted { color: var(--cbm-slate-700, #4B5563); }

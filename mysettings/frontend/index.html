@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — My settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="cbm-page">
+  <main class="cbm-container ms">
+    <header class="ms__header">
+      <div>
+        <h1>My settings</h1>
+        <p class="ms__sub">Your own choices in the {{org}} applications.</p>
+      </div>
+      <div class="ms__header-user">
+        <a class="ms__home" href="/">Home</a>
+        <span class="ms__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary ms__sm" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="form-error" id="msgText" role="alert"></p>
+      <p><a href="/">Return to the home page</a></p>
+    </section>
+
+    <div id="mainView" class="ms__panels" hidden>
+      <section class="cbm-panel ms__panel" aria-labelledby="hText">
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hText">Text size</h2></div>
+        <div class="ms__body">
+          <p class="ms__lead">Makes every page of the applications larger. It follows you to any computer you sign in on.</p>
+          <div class="ms__choices" id="textSizes" role="radiogroup" aria-labelledby="hText"></div>
+          <p class="ms__note" id="textMsg" role="status"></p>
+        </div>
+      </section>
+
+      <section class="cbm-panel ms__panel" aria-labelledby="hNotify">
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hNotify">Notifications</h2></div>
+        <div class="ms__body" id="notifyBody"></div>
+      </section>
+
+      <section class="cbm-panel ms__panel" aria-labelledby="hHome" id="homePanel" hidden>
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hHome">Home page</h2></div>
+        <div class="ms__body">
+          <p class="ms__lead">Shows and opens every section of your home page again, including any you hid or closed.</p>
+          <button type="button" class="cbm-button cbm-button--secondary" id="resetHomeBtn">Reset my home page</button>
+          <p class="ms__note" id="homeMsg" role="status"></p>
+        </div>
+      </section>
+
+      <section class="cbm-panel ms__panel ms__panel--wide" aria-labelledby="hAccess">
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hAccess">My access</h2></div>
+        <div class="ms__body" id="accessBody"></div>
+      </section>
+
+      <section class="cbm-panel ms__panel ms__panel--wide" aria-labelledby="hCrm" id="crmPanel" hidden>
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hCrm">More settings in the CRM</h2></div>
+        <div class="ms__body">
+          <p class="ms__lead">The CRM keeps its own choices for its own screens, such as its dashboard, its tab list and its colours. They do not change these applications.</p>
+          <a class="cbm-button cbm-button--secondary" id="crmLink" target="_blank" rel="noopener">Open my CRM preferences</a>
+        </div>
+      </section>
+    </div>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

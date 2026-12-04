@@ -257,6 +257,9 @@ def _home_payload(user: dict[str, Any], request: Request, settings: Settings) ->
             # The News section offers the digest opt-out only while the
             # weekly digest is on (phase 7).
             "newsDigest": bool(settings.chapter_news and settings.news_digest),
+            # My settings in the menu under the member's name
+            # (prds/member-settings-plan.md). Read per request.
+            "memberSettings": bool(settings.member_settings),
         }
     return payload
 

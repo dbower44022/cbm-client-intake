@@ -474,6 +474,34 @@ def test_a_significant_revision_brings_it_back_with_its_change(monkeypatch, tmp_
     assert _due(c)["small"]["again"] is True
 
 
+def test_remind_me_again_undoes_the_dismissal_at_this_revision_only(monkeypatch, tmp_path, store):
+    """My settings (prds/member-settings-plan.md, MS7): the list of reminders
+    the member turned off, and Remind me again."""
+    c = _client(monkeypatch, tmp_path, user=KITTY)
+    c.post("/api/courses/small/dismiss", json=AS)
+    mine = {x["id"]: x for x in c.get("/api/courses/mine").json()["courses"]}
+    assert mine["small"]["dismissed"] is True
+    # An earlier revision's dismissal is kept: it is what makes "due again".
+    store.dismissed.append({"id": "old", "user_id": "u-kitty", "course_id": "small",
+                            "major": 0, "dismissed_at": None})
+    r = c.post("/api/courses/small/remind")
+    assert r.status_code == 200 and r.json() == {"dismissed": False, "course": "small", "removed": 1}
+    assert [d["major"] for d in store.dismissed] == [0]
+    assert _due(c)["small"]["due"] is True
+    assert c.get("/api/courses/mine").json()["courses"][0]["dismissed"] is False
+    # Twice is harmless; another person's dismissal is never touched.
+    store.dismissed.append({"id": "joe", "user_id": "u-joe", "course_id": "small",
+                            "major": 1, "dismissed_at": None})
+    assert c.post("/api/courses/small/remind").json()["removed"] == 0
+    assert any(d["user_id"] == "u-joe" for d in store.dismissed)
+
+
+def test_remind_me_again_is_gated_like_the_course(monkeypatch, tmp_path, store):
+    assert _client(monkeypatch, tmp_path, user=JOE).post("/api/courses/small/remind").status_code == 404
+    off = _client(monkeypatch, tmp_path, on=False, user=KITTY)
+    assert off.post("/api/courses/small/remind").status_code == 404
+
+
 def test_a_dismissal_for_another_person_is_refused(monkeypatch, tmp_path, store):
     c = _client(monkeypatch, tmp_path, user={**JOE, "isAdmin": True})
     assert c.post("/api/courses/small/dismiss", json=AS).status_code == 409
