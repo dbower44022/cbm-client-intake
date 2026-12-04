@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Ranking metrics — stop 4: Sessions per mentor and New clients per mentor, on the Association's system</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 15:30 · plan prds/ranking-metrics-plan.md (rulings RK1 to RK4)</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-04-26 18:53 · plan prds/ranking-metrics-plan.md (rulings RK1 to RK4)</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 15:30</strong> — First version, for v0.386.0 to v0.389.0. Owner: Doug Bower.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.1 · 12-04-26 18:53</strong> — The Manage button moves beside Refresh in v0.391.0 (Doug, 12-04-26); the sign-in steps name both places.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-04-26 15:30</strong> — First version, for v0.386.0 to v0.389.0. Owner: Doug Bower.</p></div>
 </div>
 
 <script>
@@ -93,7 +93,7 @@ var SECTIONS = [
     "entries": [
      "admin"
     ],
-    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button: at the right end of the Time range row (from v0.391.0), or at the top right beside Sign out (before it).",
     "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
    },
    {
@@ -234,7 +234,7 @@ var SECTIONS = [
     "entries": [
      "admin"
     ],
-    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button: at the right end of the Time range row (from v0.391.0), or at the top right beside Sign out (before it).",
     "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
    },
    {
@@ -365,7 +365,7 @@ var SECTIONS = [
     "entries": [
      "admin"
     ],
-    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button: at the right end of the Time range row (from v0.391.0), or at the top right beside Sign out (before it).",
     "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
    },
    {
@@ -561,7 +561,7 @@ var SECTIONS = [
     "entries": [
      "admin"
     ],
-    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button: at the right end of the Time range row (from v0.391.0), or at the top right beside Sign out (before it).",
     "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
    },
    {

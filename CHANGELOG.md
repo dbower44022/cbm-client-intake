@@ -5,6 +5,14 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.391.0] — 2026-12-04
+
+**feat(analytics): the Manage button sits with the dashboard's controls**
+(Doug, 12-04-26). It moves from the top bar to the right end of the
+Time range row, beside Refresh, and is hidden in the Manage view, where
+Back to dashboards is the way out. The top bar keeps Signed in as and
+Sign out. `analytics-guide.md` 1.3.
+
 ## [0.390.0] — 2026-12-04
 
 **feat(users): the account health report — phase 4**

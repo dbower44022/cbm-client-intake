@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-04-26 14:56 · Revision 1.2 — see the change log at the end.
+Last Updated: 12-04-26 18:53 · Revision 1.3 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -116,8 +116,7 @@ record screen in the app to hang one on.
 
 ## 5. Building your own analytics (the Manage view)
 
-If you're on the Analytics Admin Team, you'll see a **Manage** button in the top
-bar. It has two sections: **Metrics** and **Pages**.
+If you're on the Analytics Admin Team, you'll see a **Manage** button at the right end of the row above the panels, beside **Refresh**. It has two sections: **Metrics** and **Pages**.
 
 ### 5.1 Building a metric
 
@@ -308,6 +307,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-04-26 18:53 | Claude (Claude Code) | §5: the Manage button sits beside Refresh, no longer in the top bar (v0.391.0). |
 | 1.2 | 12-04-26 14:56 | Claude (Claude Code) | §5.1: the Ranking measure and *Building a ranking* (v0.386.0 to v0.389.0, `prds/ranking-metrics-plan.md`). |
 | 1.1 | 12-04-26 01:54 | Claude (Claude Code) | §5.1: finding a metric — the library's search box and five filters (v0.385.0). Revision header and this change log added. |
 | 1.0 | — | — | The guide before revision control. |

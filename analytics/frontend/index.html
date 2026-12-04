@@ -19,7 +19,6 @@
         <p class="an__sub" id="pageSubtitle"></p>
       </div>
       <div class="an__usercorner" id="userCorner" hidden>
-        <button type="button" class="cbm-button cbm-button--secondary" id="manageBtn" hidden>Manage</button>
         <span class="an__who">Signed in as <strong id="whoName"></strong></span>
         <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
       </div>
@@ -39,6 +38,9 @@
         <select id="rangeSelect" aria-label="Time range"></select>
         <span class="an__spacer"></span>
         <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
+        <!-- Manage sits with the dashboard's own controls, not in the header
+             (Doug, 12-04-26); the Manage view hides it with this row. -->
+        <button type="button" class="cbm-button cbm-button--secondary" id="manageBtn" hidden>Manage</button>
       </div>
 
       <p class="an__notice" id="notice" role="status" hidden></p>
