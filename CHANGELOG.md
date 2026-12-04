@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.389.1] — 2026-12-04
+
+**feat(scripts): closed engagements' close dates from the CRM's history**
+(ruling 136, `prds/prospect-marketing/rulings.md`). Stop 1 of 3.
+- **`scripts/backfill_close_dates.py`**: lists every Completed, Inactive or
+  Abandoned engagement with no Close date, reads its stream, and writes the
+  UTC date of the move into the closed statuses that was never undone.
+  Never overwrites a date (read again before each write); refuses to write
+  while Close date is Read-only; dry run by default. The dry run reports
+  how many have a status-change note, how many do not (they keep ruling
+  25's created-date fallback, listed by name), and the oldest note read.
+  No action-log row. Scripts only: nothing changes for a user.
+- Owed: stop 2, the dry runs inside crm-test's and production's
+  containers; stop 3, the apply on crm-test, then production on Doug's go.
+
 ## [0.389.0] — 2026-12-04
 
 **feat(analytics): ranking metrics — stop 3, co-mentor credit**
