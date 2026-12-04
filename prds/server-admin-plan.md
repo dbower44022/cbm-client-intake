@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-03-26 23:05 · Revision 0.21 — change log at the end.
+Last Updated: 12-03-26 22:57 · Revision 0.21 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -473,7 +473,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.21 | 12-03-26 23:05 | Claude (Claude Code) | Boston enrolled; phase 4's roll-out to Cleveland and Boston done. |
+| 0.21 | 12-03-26 22:57 | Claude (Claude Code) | Boston enrolled; phase 4's roll-out to Cleveland and Boston done. |
 | 0.20 | 12-03-26 22:54 | Claude (Claude Code) | Session closed; what is owed points to #96. |
 | 0.19 | 12-02-26 23:37 | Claude (Claude Code) | Stop 5 sections 1 and 2 passed; the course and the 12.6 ruling still owed. |
 | 0.18 | 12-02-26 22:48 | Claude (Claude Code) | Cleveland production enrolled (stop 4, first part). |

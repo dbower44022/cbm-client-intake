@@ -1,6 +1,6 @@
 # Resume prompt — Server Administration
 
-Last Updated: 12-03-26 23:05 · Revision 1.2 — change log at the end.
+Last Updated: 12-03-26 22:57 · Revision 1.2 — change log at the end.
 
 Operating mode: DETAIL.
 
@@ -33,6 +33,6 @@ with its `cd` step, each section that uses a terminal opening its own.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 1.2 | 12-03-26 23:05 | Claude (Claude Code) | Boston enrolled. |
+| 1.2 | 12-03-26 22:57 | Claude (Claude Code) | Boston enrolled. |
 | 1.1 | 12-03-26 22:54 | Claude (Claude Code) | Everything pushed; Boston moved to its own session; the questions to ask now. |
 | 1.0 | 12-02-26 23:37 | Claude (Claude Code) | First version, at the close of the 12-02-26 session. |
