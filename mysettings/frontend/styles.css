@@ -34,3 +34,9 @@
 .ms__field input { box-sizing: border-box; font: inherit; font-size: 1rem; padding: .5rem .6rem; min-height: 40px; border: 1px solid #C9D3DE; border-radius: 4px; background: #fff; color: #111827; width: 100%; }
 .ms__rules { margin: 0; }
 .ms__reset { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--cbm-panel-border, #E3E8EF); }
+.ms__pic { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; flex-wrap: wrap; }
+.ms__pic img, .ms__pic .ms__nopic { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: #E6EEF7; }
+.ms__nopic { display: inline-flex; align-items: center; justify-content: center; color: #1F3B5C; font-size: .8rem; text-align: center; }
+.ms__row { display: flex; gap: .6rem; flex-wrap: wrap; align-self: stretch; }
+.ms__row .ms__field { flex: 1 1 12rem; width: auto; }
+.ms__field input[readonly] { background: #F3F7FB; }

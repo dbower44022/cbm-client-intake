@@ -269,3 +269,220 @@ async def reset_link(request: Request) -> dict:
         raise HTTPException(status_code=400, detail=said)
     return {"sent": True, "message": (
         f"A reset link is on its way to {email}. Follow it to choose a new password.")}
+
+
+# --- phase 3: my details (MS2) --------------------------------------------------
+#
+# A member whose details live in My Mentor Profile (a mentor profile on their
+# login, and the team that opens that page) sees them there: one edit place
+# (ruling MS2). Everyone else edits their own CRM sign-in's name, phone and
+# picture here, when the CRM lets them edit their own User record — the CRM's
+# own answer (App/user's acl), never a permission recomputed here.
+
+#: The User fields this page writes, and nothing else (the whitelist).
+DETAIL_FIELDS = ("firstName", "lastName", "phoneNumber")
+#: The sign-in picture: the User record's own avatar.
+AVATAR_FIELD = "avatar"
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+MAX_PICTURE_B64_CHARS = 7_000_000
+
+NOT_EDITABLE = ("The CRM does not let your sign-in change its own details. Ask a "
+                "{abbr} administrator if your name or phone needs changing.")
+IN_MENTOR_PROFILE = ("Your name, phone and photo are kept in My Mentor Profile, where "
+                     "clients, fellow members and the website read them.")
+
+
+async def _in_mentor_profile(settings: Settings, user: dict[str, Any], client) -> bool:
+    """True when the member edits their details in My Mentor Profile: they
+    may open it, and a mentor profile is on their login."""
+    from assignments.auth import is_member
+
+    if not is_member(user, settings.mentor_profile_allowed_teams_list):
+        return False
+    from sessions.service import resolve_manager_profile
+
+    # A failed read is raised, never read as "no profile": that would offer a
+    # mentor a second place to edit their details (MS2).
+    return bool(await resolve_manager_profile(client, user.get("userId") or ""))
+
+
+async def _may_edit_own_user(client, user: dict[str, Any]) -> bool:
+    """The CRM's own answer: may this sign-in edit its own User record?"""
+    if user.get("isAdmin"):
+        return True
+    data = await client.action("GET", "App/user")
+    table = ((data or {}).get("acl") or {}).get("table") or {}
+    level = (table.get("User") or {}).get("edit") if isinstance(table.get("User"), dict) else None
+    return level in ("own", "team", "all", "yes")
+
+
+def _detail_failure(request: Request, exc: EspoError, message: str) -> HTTPException:
+    if session_expired(exc):
+        clear_session(request)
+        return HTTPException(status_code=401, detail="Your session has expired — please sign in again.")
+    from core.espo import is_forbidden, validation_message
+
+    log.warning("my settings: %s for %s: %s", message, (current_user(request) or {}).get("userName"), exc)
+    friendly = validation_message(exc)
+    if friendly:
+        return HTTPException(status_code=400, detail=f"{message}: {friendly}")
+    if is_forbidden(exc):
+        return HTTPException(status_code=403, detail=f"{message}: the CRM refused. "
+                             + NOT_EDITABLE.format(abbr=abbr()))
+    return HTTPException(status_code=502, detail=f"{message}: the CRM could not be reached. Try again in a minute.")
+
+
+async def _details_state(request: Request) -> tuple[dict[str, Any], Settings, Any, str, bool]:
+    """(user, settings, client, mode, editable). Mode is ``mentor`` or ``own``."""
+    user = _require_member(request)
+    settings = get_settings()
+    client = client_for(settings, user)
+    try:
+        if await _in_mentor_profile(settings, user, client):
+            return user, settings, client, "mentor", False
+        editable = await _may_edit_own_user(client, user)
+    except EspoError as exc:
+        raise _detail_failure(request, exc, "Your details could not be read")
+    return user, settings, client, "own", editable
+
+
+@router.get("/details")
+async def details(request: Request) -> dict:
+    user, settings, client, mode, editable = await _details_state(request)
+    if mode == "mentor":
+        return {"mode": "mentor", "editable": False, "message": IN_MENTOR_PROFILE,
+                "link": "/mentorprofile/"}
+    try:
+        rec = await client.get("User", user.get("userId") or "",
+                               select="firstName,lastName,phoneNumber,avatarId")
+    except EspoError as exc:
+        raise _detail_failure(request, exc, "Your details could not be read")
+    return {"mode": "own", "editable": editable,
+            "message": "" if editable else NOT_EDITABLE.format(abbr=abbr()),
+            "values": {k: rec.get(k) or "" for k in DETAIL_FIELDS},
+            "hasPicture": bool(rec.get("avatarId"))}
+
+
+class DetailsIn(BaseModel):
+    firstName: Optional[str] = None
+    lastName: Optional[str] = None
+    phoneNumber: Optional[str] = None
+
+
+async def _require_own_editable(request: Request) -> tuple[dict[str, Any], Any]:
+    user, _settings, client, mode, editable = await _details_state(request)
+    if mode == "mentor":
+        raise HTTPException(status_code=409, detail=IN_MENTOR_PROFILE + " Change them there.")
+    if not editable:
+        raise HTTPException(status_code=403, detail=NOT_EDITABLE.format(abbr=abbr()))
+    return user, client
+
+
+@router.put("/details")
+async def details_update(body: DetailsIn, request: Request) -> dict:
+    """Save the member's own name and phone (MS2). Sends only what changed."""
+    user, client = await _require_own_editable(request)
+    uid = user.get("userId") or ""
+    asked = {k: (getattr(body, k) or "").strip() for k in DETAIL_FIELDS if getattr(body, k) is not None}
+    if "lastName" in asked and not asked["lastName"] and not asked.get("firstName"):
+        raise HTTPException(status_code=400, detail="Type at least a first or a last name.")
+    if asked.get("phoneNumber"):
+        from core.phone import e164_or_none
+
+        phone = e164_or_none(asked["phoneNumber"])
+        if not phone:
+            raise HTTPException(status_code=400, detail=(
+                "That phone number does not look complete. Type it with its area code."))
+        asked["phoneNumber"] = phone
+    try:
+        before = await client.get("User", uid, select=",".join(DETAIL_FIELDS))
+        changes = {k: v for k, v in asked.items() if (before.get(k) or "") != v}
+        if not changes:
+            return {"saved": False, "message": "Nothing had changed.", "values": {
+                k: before.get(k) or "" for k in DETAIL_FIELDS}}
+        await client.update("User", uid, {k: (v or None) for k, v in changes.items()})
+        after = await client.get("User", uid, select=",".join(DETAIL_FIELDS))
+    except EspoError as exc:
+        raise _detail_failure(request, exc, "Your details were not saved")
+    # A field rule can drop a write with HTTP 200: read back and say so.
+    dropped = [k for k, v in changes.items() if (after.get(k) or "") != v]
+    fields = {k: {"old": before.get(k) or "", "new": after.get(k) or ""}
+              for k in changes if k not in dropped}
+    if fields:
+        await action_log.log_action(
+            app=APP, category="Users", action="Own details changed", parent_type="", parent_id="",
+            summary=f"{user.get('name') or user.get('userName')} changed their own details in My settings",
+            actor_id=uid, actor_name=user.get("name") or user.get("userName") or "",
+            details={"userId": uid, "fields": fields})
+    values = {k: after.get(k) or "" for k in DETAIL_FIELDS}
+    if dropped:
+        names = {"firstName": "first name", "lastName": "last name", "phoneNumber": "phone"}
+        return {"saved": bool(fields), "values": values, "message": (
+            "The CRM did not keep your " + " and ".join(names[k] for k in dropped)
+            + ". Ask a " + abbr() + " administrator to check your sign-in's field rules.")}
+    return {"saved": True, "values": values, "message": "Saved."}
+
+
+class PictureIn(BaseModel):
+    filename: str = "picture"
+    contentType: str
+    dataBase64: str
+
+
+@router.post("/details/picture")
+async def picture_upload(body: PictureIn, request: Request) -> dict:
+    user, client = await _require_own_editable(request)
+    if body.contentType not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="Choose a JPEG, PNG, WebP or GIF image.")
+    if len(body.dataBase64) > MAX_PICTURE_B64_CHARS:
+        raise HTTPException(status_code=400, detail="That image is too large. Use one under 5 MB.")
+    uid = user.get("userId") or ""
+    try:
+        attachment_id = await client.upload_attachment(
+            filename=body.filename or "picture", content_type=body.contentType,
+            data_base64=body.dataBase64, related_type="User", field=AVATAR_FIELD)
+        await client.update("User", uid, {f"{AVATAR_FIELD}Id": attachment_id})
+    except EspoError as exc:
+        raise _detail_failure(request, exc, "Your picture was not saved")
+    await action_log.log_action(
+        app=APP, category="Users", action="Own picture changed", parent_type="", parent_id="",
+        summary=f"{user.get('name') or user.get('userName')} changed their own picture in My settings",
+        actor_id=uid, actor_name=user.get("name") or user.get("userName") or "",
+        details={"userId": uid})
+    return {"saved": True}
+
+
+@router.delete("/details/picture")
+async def picture_delete(request: Request) -> dict:
+    user, client = await _require_own_editable(request)
+    uid = user.get("userId") or ""
+    try:
+        await client.update("User", uid, {f"{AVATAR_FIELD}Id": None})
+    except EspoError as exc:
+        raise _detail_failure(request, exc, "Your picture was not removed")
+    await action_log.log_action(
+        app=APP, category="Users", action="Own picture removed", parent_type="", parent_id="",
+        summary=f"{user.get('name') or user.get('userName')} removed their own picture in My settings",
+        actor_id=uid, actor_name=user.get("name") or user.get("userName") or "",
+        details={"userId": uid})
+    return {"saved": True}
+
+
+@router.get("/details/picture")
+async def picture(request: Request):
+    """The member's own sign-in picture, through the application (the
+    browser cannot reach the CRM). 404 when there is none."""
+    from fastapi import Response
+
+    user = _require_member(request)
+    client = client_for(get_settings(), user)
+    try:
+        rec = await client.get("User", user.get("userId") or "", select="avatarId")
+        aid = rec.get("avatarId")
+        if not aid:
+            raise HTTPException(status_code=404, detail="No picture.")
+        data, content_type = await client.download_attachment(aid)
+    except EspoError as exc:
+        raise _detail_failure(request, exc, "Your picture could not be read")
+    return Response(content=data, media_type=content_type,
+                    headers={"Cache-Control": "private, no-store"})

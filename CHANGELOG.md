@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.381.0] — 2026-12-04
+
+**feat(mysettings): My settings, phase 3 — my details** (ruling MS2,
+`prds/member-settings-plan.md`; still behind `MEMBER_SETTINGS`).
+- **A member whose details live in My Mentor Profile** (a mentor profile on
+  their login, and a team that opens that page) sees one sentence and *Open
+  My Mentor Profile*; the details endpoints refuse them (409), so there is
+  one edit place. A failed read of the profile is an error, never "no
+  profile".
+- **Everyone else** edits their own CRM sign-in's first name, last name and
+  phone (E.164, as everywhere), and its picture (the User record's own
+  avatar, shown through the application). Whether the sign-in may edit
+  itself is the CRM's own answer (`App/user`'s permissions): read on the
+  Association's CRM 12-04-26, the Mentor, Client Assignment and Mentor
+  Administration roles allow it, the others do not say, and a refusal shows
+  the details read-only with words.
+- Save sends only what changed, reads the record back and names any field
+  the CRM did not keep; the action log records old and new values
+  (*Own details changed*, *Own picture changed*, *Own picture removed*).
+
 ## [0.380.0] — 2026-12-04
 
 **feat(mysettings): My settings, phase 2 — the password** (ruling MS5,

@@ -311,3 +311,160 @@ def test_the_password_panel_follows_the_conventions():
     assert "console.log" not in js
     # The boxes are emptied after a change.
     assert 'cur.value = ""; nw.value = ""; again.value = "";' in js
+
+
+# --- phase 3: my details (MS2) -----------------------------------------------------
+
+
+class DetailsFake:
+    """The member's own CRM calls for My details."""
+
+    def __init__(self, edit="own", strip=(), profile=None, values=None):
+        self.edit, self.strip, self.profile = edit, set(strip), profile
+        self.user = {"firstName": "Joe", "lastName": "Mentor", "phoneNumber": "+12165550100",
+                     "avatarId": None, **(values or {})}
+        self.updates, self.uploads = [], []
+
+    async def action(self, method, path, payload=None):
+        if path == "App/user":
+            return {"user": {"emailAddress": "joe@bma.test"},
+                    "acl": {"table": {"User": {"read": "own", "edit": self.edit}}}}
+        raise AssertionError(path)
+
+    async def get(self, entity, rid, select=None):
+        assert entity == "User"
+        return dict(self.user)
+
+    async def update(self, entity, rid, payload):
+        assert entity == "User"
+        self.updates.append(payload)
+        for k, v in payload.items():
+            if k not in self.strip:  # a field rule drops it with HTTP 200
+                self.user[k] = v
+        return dict(self.user)
+
+    async def upload_attachment(self, **kw):
+        self.uploads.append(kw)
+        return "att1"
+
+    async def download_attachment(self, aid):
+        return b"PNG", "image/png"
+
+
+def _details_app(monkeypatch, fake, user=JOE, profile=None):
+    logged = []
+    monkeypatch.setattr("mysettings.router.client_for", lambda settings, u: fake)
+
+    async def _log(**kw):
+        logged.append(kw)
+        return True
+
+    async def _profile(client, uid):
+        return profile
+
+    monkeypatch.setattr("mysettings.router.action_log.log_action", _log)
+    monkeypatch.setattr("sessions.service.resolve_manager_profile", _profile)
+    return _app(monkeypatch, user, MEMBER_SETTINGS="true"), logged
+
+
+STAFF = {**JOE, "teams": ["Client Administration Team"]}
+
+
+def test_a_member_with_a_mentor_profile_is_sent_to_my_mentor_profile(monkeypatch):
+    fake = DetailsFake()
+    app, _ = _details_app(monkeypatch, fake, user=JOE, profile="mp1")
+    with TestClient(app) as c:
+        d = c.get("/mysettings/api/details").json()
+        assert d["mode"] == "mentor" and d["link"] == "/mentorprofile/"
+        r = c.put("/mysettings/api/details", json={"firstName": "X"})
+        assert r.status_code == 409 and "My Mentor Profile" in r.json()["detail"]
+        assert c.post("/mysettings/api/details/picture",
+                      json={"contentType": "image/png", "dataBase64": "AA"}).status_code == 409
+    assert fake.updates == [] and fake.uploads == []
+
+
+def test_a_profile_without_the_mentor_team_edits_the_sign_in(monkeypatch):
+    """A partner manager's mentor profile is not theirs to open in My Mentor
+    Profile, so the details are edited here (MS2's one edit place)."""
+    app, _ = _details_app(monkeypatch, DetailsFake(), user=STAFF, profile="mp1")
+    with TestClient(app) as c:
+        d = c.get("/mysettings/api/details").json()
+    assert d["mode"] == "own" and d["editable"] is True
+    assert d["values"] == {"firstName": "Joe", "lastName": "Mentor", "phoneNumber": "+12165550100"}
+
+
+def test_the_crm_decides_whether_the_sign_in_may_edit_itself(monkeypatch):
+    fake = DetailsFake(edit="no")
+    app, _ = _details_app(monkeypatch, fake, user=STAFF)
+    with TestClient(app) as c:
+        d = c.get("/mysettings/api/details").json()
+        assert d["mode"] == "own" and d["editable"] is False and "administrator" in d["message"]
+        assert c.put("/mysettings/api/details", json={"firstName": "X"}).status_code == 403
+    assert fake.updates == []
+
+
+def test_a_save_sends_only_what_changed_and_records_old_and_new(monkeypatch):
+    fake = DetailsFake()
+    app, logged = _details_app(monkeypatch, fake, user=STAFF)
+    with TestClient(app) as c:
+        r = c.put("/mysettings/api/details",
+                  json={"firstName": "Joe", "lastName": "Mentor-Smith", "phoneNumber": "(216) 555-0199"})
+    assert r.status_code == 200 and r.json()["saved"] is True
+    assert fake.updates == [{"lastName": "Mentor-Smith", "phoneNumber": "+12165550199"}]
+    assert logged[0]["details"]["fields"] == {
+        "lastName": {"old": "Mentor", "new": "Mentor-Smith"},
+        "phoneNumber": {"old": "+12165550100", "new": "+12165550199"}}
+
+
+def test_nothing_changed_writes_nothing(monkeypatch):
+    fake = DetailsFake()
+    app, logged = _details_app(monkeypatch, fake, user=STAFF)
+    with TestClient(app) as c:
+        r = c.put("/mysettings/api/details", json={"firstName": "Joe", "lastName": "Mentor"})
+    assert r.json()["saved"] is False and fake.updates == [] and logged == []
+
+
+def test_a_field_the_crm_drops_is_said(monkeypatch):
+    fake = DetailsFake(strip={"phoneNumber"})
+    app, logged = _details_app(monkeypatch, fake, user=STAFF)
+    with TestClient(app) as c:
+        r = c.put("/mysettings/api/details", json={"firstName": "Jo", "phoneNumber": "2165550199"})
+    body = r.json()
+    assert "did not keep your phone" in body["message"]
+    assert logged[0]["details"]["fields"] == {"firstName": {"old": "Joe", "new": "Jo"}}
+
+
+def test_bad_input_is_refused_in_words(monkeypatch):
+    app, _ = _details_app(monkeypatch, DetailsFake(), user=STAFF)
+    with TestClient(app) as c:
+        assert "area code" in c.put("/mysettings/api/details",
+                                    json={"phoneNumber": "555"}).json()["detail"]
+        assert "first or a last name" in c.put("/mysettings/api/details",
+                                               json={"firstName": "", "lastName": ""}).json()["detail"]
+        r = c.post("/mysettings/api/details/picture",
+                   json={"contentType": "application/pdf", "dataBase64": "AA"})
+        assert r.status_code == 400 and "JPEG" in r.json()["detail"]
+
+
+def test_the_picture_is_the_sign_ins_avatar(monkeypatch):
+    fake = DetailsFake()
+    app, logged = _details_app(monkeypatch, fake, user=STAFF)
+    with TestClient(app) as c:
+        assert c.get("/mysettings/api/details/picture").status_code == 404
+        r = c.post("/mysettings/api/details/picture",
+                   json={"filename": "me.png", "contentType": "image/png", "dataBase64": "AAAA"})
+        assert r.status_code == 200
+        assert fake.uploads[0]["related_type"] == "User" and fake.uploads[0]["field"] == "avatar"
+        assert fake.updates[-1] == {"avatarId": "att1"}
+        img = c.get("/mysettings/api/details/picture")
+        assert img.status_code == 200 and img.content == b"PNG"
+        assert c.delete("/mysettings/api/details/picture").status_code == 200
+        assert fake.updates[-1] == {"avatarId": None}
+    assert [x["action"] for x in logged] == ["Own picture changed", "Own picture removed"]
+
+
+def test_details_are_off_with_the_switch(monkeypatch):
+    monkeypatch.setattr("mysettings.router.client_for", lambda settings, u: DetailsFake())
+    with TestClient(_app(monkeypatch, STAFF)) as c:
+        assert c.get("/mysettings/api/details").status_code == 404
+        assert c.put("/mysettings/api/details", json={}).status_code == 404

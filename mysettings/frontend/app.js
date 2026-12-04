@@ -11,7 +11,10 @@
  *   password      PUT /mysettings/api/password (phase 2, MS5), or
  *                 POST /mysettings/api/password/reset-link
  * A password never stays in the page after a change, and is never logged.
- * Buttons are never disabled; a failure is said in words beside the control. */
+ *   my details    /mysettings/api/details (phase 3, MS2): read-only with a
+ *                 link for a member whose details live in My Mentor Profile
+ * Buttons are never disabled; a failure is said in words beside the control.
+ */
 (function () {
   "use strict";
 
@@ -147,6 +150,127 @@
           say(msg, e.message, true);
         }).then(done);
     });
+  }
+
+  // --- my details (phase 3, MS2) -------------------------------------------------
+  var LABELS = { firstName: "First name", lastName: "Last name", phoneNumber: "Phone" };
+
+  function drawDetails() {
+    var body = $("detailsBody");
+    var read = request(API + "/details").then(function (d) {
+      body.replaceChildren();
+      if (d.mode === "mentor") {
+        body.appendChild(el("p", "ms__lead", d.message));
+        var go = el("a", "cbm-button cbm-button--secondary", "Open My Mentor Profile");
+        go.href = d.link; go.target = "cbm-mentorprofile";
+        body.appendChild(go);
+        return;
+      }
+      body.appendChild(drawPicture(d));
+      var form = el("form", "ms__form");
+      form.noValidate = true;
+      var row = el("div", "ms__row"), inputs = {};
+      ["firstName", "lastName"].forEach(function (k) { row.appendChild(field(k)); });
+      form.appendChild(row);
+      form.appendChild(field("phoneNumber"));
+      function field(k) {
+        var lab = el("label", "ms__field");
+        lab.appendChild(el("span", null, LABELS[k]));
+        var inp = el("input");
+        inp.type = k === "phoneNumber" ? "tel" : "text";
+        inp.autocomplete = { firstName: "given-name", lastName: "family-name", phoneNumber: "tel" }[k];
+        inp.value = d.values[k] || "";
+        inp.readOnly = !d.editable;
+        inputs[k] = inp;
+        lab.appendChild(inp);
+        return lab;
+      }
+      var msg = el("p", "ms__note"); msg.setAttribute("role", "status");
+      if (!d.editable) {
+        form.appendChild(el("p", "ms__muted", d.message));
+        body.appendChild(form);
+        return;
+      }
+      var save = el("button", "cbm-button", "Save my details");
+      save.type = "submit";
+      form.appendChild(save);
+      form.appendChild(msg);
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        say(msg, "");
+        var done = window.CBMBusy ? CBMBusy.start(save) : function () {};
+        var out = {};
+        Object.keys(inputs).forEach(function (k) { out[k] = inputs[k].value; });
+        request(API + "/details", { method: "PUT", body: out }).then(function (r) {
+          Object.keys(inputs).forEach(function (k) { inputs[k].value = r.values[k] || ""; });
+          say(msg, r.message, r.saved === false && r.message !== "Nothing had changed.");
+        }, function (e) {
+          if (e.status === 401) { showLogin(); return; }
+          say(msg, e.message, true);
+        }).then(done);
+      });
+      body.appendChild(form);
+    }).catch(function (e) {
+      if (e.status === 401) { showLogin(); return; }
+      body.replaceChildren(el("p", "ms__note ms__note--bad",
+        "Your details could not be read just now: " + e.message + ". Reload the page to try again."));
+    });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
+  }
+
+  function drawPicture(d) {
+    var box = el("div", "ms__pic");
+    var holder = el("span");
+    var msg = el("span", "ms__note"); msg.setAttribute("role", "status");
+    function show(has) {
+      holder.replaceChildren();
+      if (has) {
+        var img = el("img");
+        img.alt = "Your picture";
+        img.src = API + "/details/picture?t=" + Date.now();
+        img.addEventListener("error", function () { show(false); });
+        holder.appendChild(img);
+      } else {
+        holder.appendChild(el("span", "ms__nopic", "No picture"));
+      }
+    }
+    show(d.hasPicture);
+    box.appendChild(holder);
+    if (d.editable) {
+      var file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp,image/gif";
+      file.hidden = true;
+      var pick = el("button", "cbm-button cbm-button--secondary ms__sm", "Choose a picture");
+      pick.type = "button";
+      pick.addEventListener("click", function () { file.click(); });
+      var drop = el("button", "cbm-button cbm-button--secondary ms__sm", "Remove the picture");
+      drop.type = "button";
+      file.addEventListener("change", function () {
+        var f = file.files && file.files[0];
+        if (!f) return;
+        say(msg, "");
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data = String(reader.result || "").split(",")[1] || "";
+          var done = window.CBMBusy ? CBMBusy.start(pick) : function () {};
+          request(API + "/details/picture", { method: "POST",
+            body: { filename: f.name, contentType: f.type, dataBase64: data } })
+            .then(function () { show(true); say(msg, "Saved."); },
+                  function (e) { say(msg, e.message, true); })
+            .then(function () { done(); file.value = ""; });
+        };
+        reader.readAsDataURL(f);
+      });
+      drop.addEventListener("click", function () {
+        say(msg, "");
+        var done = window.CBMBusy ? CBMBusy.start(drop) : function () {};
+        request(API + "/details/picture", { method: "DELETE" })
+          .then(function () { show(false); say(msg, "Removed."); },
+                function (e) { say(msg, e.message, true); }).then(done);
+      });
+      box.appendChild(pick); box.appendChild(drop); box.appendChild(file);
+    }
+    box.appendChild(msg);
+    return box;
   }
 
   // --- notifications ----------------------------------------------------------
@@ -305,6 +429,7 @@
       }
       drawTextSize();
       drawPassword(data.user);
+      drawDetails();
       drawNotifications(data.sections);
       if (data.sections.homePage) { $("homePanel").hidden = false; wireHomeReset(); }
       drawAccess(data);
