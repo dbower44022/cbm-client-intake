@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking Metrics Stop 4</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Ranking metrics — stop 4: Sessions per mentor and New clients per mentor, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 15:30 · plan prds/ranking-metrics-plan.md (rulings RK1 to RK4)</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), the Association's Admin password (username admin) in your password manager, and about 25 minutes. v0.389.0 is pushed and live on the Association (its /healthz read 0.389.0 at 15:19). Keep this page in an ordinary window; every section signs in again in a private window.
+    <p class="why" style="margin:.5rem 0 0">This check builds two ranking metrics and a page on the Association's Analytics. Nothing else changes, and the Association's CRM is only read.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 15:30</strong> — First version, for v0.386.0 to v0.389.0. Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ {
+  "title": "1. In Analytics: build Sessions per mentor",
+  "why": "A private window signed in as Admin (username admin). Sessions reach their mentor through their engagement, so this one proves the two-step Rank by (stop 2) and the co-mentor box (stop 3).",
+  "steps": [
+   {
+    "head": "In Chrome, press Ctrl+Shift+N to open a new private window.",
+    "expect": "A dark Chrome window that says You've gone Incognito.",
+    "fail": "If an ordinary window opens instead, close it and press Ctrl+Shift+N again."
+   },
+   {
+    "head": "In the private window, click in the address bar, paste the address below and press Enter.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/analytics/"
+    ],
+    "expect": "The Business Mentors Association sign-in page.",
+    "fail": "If the Analytics page opens already signed in, read the name at the top right: if it is not Admin, click Sign out, then paste the address again."
+   },
+   {
+    "head": "On the sign-in page, click in the Username box and type the username below. Click in the Password box and type the Association's Admin password from your password manager. Click Sign in.",
+    "entries": [
+     "admin"
+    ],
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
+   },
+   {
+    "head": "On the Analytics page, click Manage.",
+    "expect": "The Manage view: a Back to dashboards button and two tabs, Metrics and Pages, with Metrics selected and the Metric library below.",
+    "fail": "If not, stop and tell me what you see."
+   },
+   {
+    "head": "On the Metrics tab, click + New metric.",
+    "expect": "A New metric window with Name, Record type and Measure at the top.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, click in the Name box and type:",
+    "entries": [
+     "Sessions per mentor"
+    ],
+    "expect": "The Name box shows the name.",
+    "fail": "If there is no Name box, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, in the Record type list, choose:",
+    "entries": [
+     "Sessions"
+    ],
+    "expect": "The Record type list shows Sessions.",
+    "fail": "If Sessions is not offered, stop and tell me the choices."
+   },
+   {
+    "head": "In the New metric window, in the Measure list, choose:",
+    "entries": [
+     "Ranking (highest first)"
+    ],
+    "expect": "New fields appear under Measure: Rank by, Ranked on, Date that sets the period and Show the top, each with a line of explanation where it has one.",
+    "fail": "If Ranking (highest first) is missing, reload the page with Ctrl+Shift+R and start this section again from step 1; if it is still missing, stop and tell me the footer's version."
+   },
+   {
+    "head": "In the New metric window, in the Rank by list, choose:",
+    "entries": [
+     "Engagement → Mentor Profile (CMentorProfile)"
+    ],
+    "expect": "The Rank by list shows Engagement → Mentor Profile (CMentorProfile).",
+    "fail": "If it is not offered, stop and send me every choice the Rank by list offers."
+   },
+   {
+    "head": "In the New metric window, look at the Credit co-mentors too box under Rank by. Leave it unticked.",
+    "expect": "A Credit co-mentors too box, unticked, with a line saying each engagement counts in full for its lead mentor and for each co-mentor.",
+    "fail": "If the box is not shown, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, in the Ranked on list, choose:",
+    "entries": [
+     "Number of records"
+    ],
+    "expect": "Ranked on shows Number of records, and no field to total appears.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, in the Date that sets the period list, choose:",
+    "entries": [
+     "Date Start"
+    ],
+    "expect": "The list shows Date Start.",
+    "fail": "If Date Start is not offered, stop and send me the choices."
+   },
+   {
+    "head": "In the New metric window, click in the Show the top box, select what is in it and type:",
+    "entries": [
+     "10"
+    ],
+    "expect": "The box shows 10.",
+    "fail": "If there is no Show the top box, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, scroll down. In the Show as list, choose:",
+    "entries": [
+     "Ranked list"
+    ],
+    "expect": "Show as shows Ranked list.",
+    "fail": "If Ranked list is not offered, stop and send me the choices."
+   },
+   {
+    "head": "In the New metric window, in the Data freshness list, choose:",
+    "entries": [
+     "Cached (refreshed hourly)"
+    ],
+    "expect": "Data freshness shows Cached (refreshed hourly).",
+    "fail": "If not offered, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, under Applies to, tick System (org-wide) and leave every other box unticked.",
+    "expect": "Only System (org-wide) is ticked, and no Record link field box is shown.",
+    "fail": "If a Record link field box shows, untick the other boxes."
+   },
+   {
+    "head": "At the foot of the New metric window, click Preview.",
+    "expect": "Under Preview, after a few seconds: a table with the columns Place, Name and Total, at most 10 places, highest total first, the top three in bold, ties shown as =2 and so on. It covers the last 12 months.",
+    "fail": "If a red message appears, stop and send me its words exactly. If the table is empty (No data.), stop and tell me."
+   },
+   {
+    "head": "Copy the preview's names and totals into a note. Then, in the New metric window, tick Credit co-mentors too and click Preview again.",
+    "expect": "The same kind of table. Each mentor's total is the same as before or higher, and mentors who only co-mentor may now appear.",
+    "fail": "If every total is the same, carry on, but tell me: either no engagement on the Association has a co-mentor, or the co-mentor link was not found. If a red message appears, stop and send me its words."
+   },
+   {
+    "head": "In the New metric window, untick Credit co-mentors too.",
+    "expect": "The box is unticked.",
+    "fail": "If it cannot be unticked, stop and tell me."
+   },
+   {
+    "head": "At the foot of the New metric window, click Save metric.",
+    "expect": "The window closes. Sessions per mentor is in the Metric library, Record type Sessions, Shape Ranking.",
+    "fail": "If a red message appears, stop and send me its words.",
+    "warn": "Adds a metric to the Association's Analytics. Undo: its Delete link in the Metric library."
+   }
+  ],
+  "report": "Send me: the first preview's top three, whether ticking Credit co-mentors too changed any total, and any message you saw."
+ },
+ {
+  "title": "2. In Analytics: build New clients per mentor",
+  "why": "A fresh private window signed in as Admin (username admin). Engagements name their mentor directly, so this is the one-link ranking (stop 1).",
+  "steps": [
+   {
+    "head": "In Chrome, press Ctrl+Shift+N to open a new private window.",
+    "expect": "A dark Chrome window that says You've gone Incognito.",
+    "fail": "If an ordinary window opens instead, close it and press Ctrl+Shift+N again."
+   },
+   {
+    "head": "In the private window, click in the address bar, paste the address below and press Enter.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/analytics/"
+    ],
+    "expect": "The Business Mentors Association sign-in page.",
+    "fail": "If the Analytics page opens already signed in, read the name at the top right: if it is not Admin, click Sign out, then paste the address again."
+   },
+   {
+    "head": "On the sign-in page, click in the Username box and type the username below. Click in the Password box and type the Association's Admin password from your password manager. Click Sign in.",
+    "entries": [
+     "admin"
+    ],
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
+   },
+   {
+    "head": "On the Analytics page, click Manage.",
+    "expect": "The Manage view: a Back to dashboards button and two tabs, Metrics and Pages, with Metrics selected and the Metric library below.",
+    "fail": "If not, stop and tell me what you see."
+   },
+   {
+    "head": "On the Metrics tab, click + New metric.",
+    "expect": "A New metric window with Name, Record type and Measure at the top.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, click in the Name box and type:",
+    "entries": [
+     "New clients per mentor"
+    ],
+    "expect": "The Name box shows the name.",
+    "fail": "If there is no Name box, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, in the Record type list, choose:",
+    "entries": [
+     "Client Engagements"
+    ],
+    "expect": "The Record type list shows Client Engagements.",
+    "fail": "If Client Engagements is not offered, stop and tell me the choices."
+   },
+   {
+    "head": "In the New metric window, in the Measure list, choose:",
+    "entries": [
+     "Ranking (highest first)"
+    ],
+    "expect": "New fields appear under Measure: Rank by, Ranked on, Date that sets the period and Show the top, each with a line of explanation where it has one.",
+    "fail": "If Ranking (highest first) is missing, reload the page with Ctrl+Shift+R and start this section again from step 1; if it is still missing, stop and tell me the footer's version."
+   },
+   {
+    "head": "In the New metric window, in the Rank by list, choose:",
+    "entries": [
+     "Mentor Profile (CMentorProfile)"
+    ],
+    "expect": "The Rank by list shows Mentor Profile (CMentorProfile).",
+    "fail": "If it is not offered, stop and send me every choice the Rank by list offers."
+   },
+   {
+    "head": "In the New metric window, leave Credit co-mentors too unticked.",
+    "expect": "The Credit co-mentors too box is shown, unticked.",
+    "fail": "If the box is not shown, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, in the Ranked on list, choose:",
+    "entries": [
+     "Number of records"
+    ],
+    "expect": "Ranked on shows Number of records, and no field to total appears.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, in the Date that sets the period list, choose:",
+    "entries": [
+     "Created At"
+    ],
+    "expect": "The list shows Created At.",
+    "fail": "If Created At is not offered, stop and send me the choices."
+   },
+   {
+    "head": "In the New metric window, click in the Show the top box, select what is in it and type:",
+    "entries": [
+     "10"
+    ],
+    "expect": "The box shows 10.",
+    "fail": "If there is no Show the top box, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, scroll down. In the Show as list, choose:",
+    "entries": [
+     "Ranked list"
+    ],
+    "expect": "Show as shows Ranked list.",
+    "fail": "If Ranked list is not offered, stop and send me the choices."
+   },
+   {
+    "head": "In the New metric window, in the Data freshness list, choose:",
+    "entries": [
+     "Cached (refreshed hourly)"
+    ],
+    "expect": "Data freshness shows Cached (refreshed hourly).",
+    "fail": "If not offered, stop and tell me."
+   },
+   {
+    "head": "In the New metric window, under Applies to, tick System (org-wide) and leave every other box unticked.",
+    "expect": "Only System (org-wide) is ticked, and no Record link field box is shown.",
+    "fail": "If a Record link field box shows, untick the other boxes."
+   },
+   {
+    "head": "At the foot of the New metric window, click Preview.",
+    "expect": "Under Preview, after a few seconds: a table with the columns Place, Name and Total, at most 10 places, highest total first, the top three in bold, ties shown as =2 and so on. It covers the last 12 months.",
+    "fail": "If a red message appears, stop and send me its words exactly. If the table is empty (No data.), stop and tell me."
+   },
+   {
+    "head": "At the foot of the New metric window, click Save metric.",
+    "expect": "The window closes. New clients per mentor is in the Metric library, Record type Client Engagements, Shape Ranking.",
+    "fail": "If a red message appears, stop and send me its words.",
+    "warn": "Adds a metric to the Association's Analytics. Undo: its Delete link in the Metric library."
+   }
+  ],
+  "report": "Send me: the preview's top three, and any message you saw."
+ },
+ {
+  "title": "3. In Analytics: put both on a Mentor recognition page",
+  "why": "A fresh private window signed in as Admin (username admin). The page's date range selector decides each ranking's period.",
+  "steps": [
+   {
+    "head": "In Chrome, press Ctrl+Shift+N to open a new private window.",
+    "expect": "A dark Chrome window that says You've gone Incognito.",
+    "fail": "If an ordinary window opens instead, close it and press Ctrl+Shift+N again."
+   },
+   {
+    "head": "In the private window, click in the address bar, paste the address below and press Enter.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/analytics/"
+    ],
+    "expect": "The Business Mentors Association sign-in page.",
+    "fail": "If the Analytics page opens already signed in, read the name at the top right: if it is not Admin, click Sign out, then paste the address again."
+   },
+   {
+    "head": "On the sign-in page, click in the Username box and type the username below. Click in the Password box and type the Association's Admin password from your password manager. Click Sign in.",
+    "entries": [
+     "admin"
+    ],
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
+   },
+   {
+    "head": "On the Analytics page, click Manage.",
+    "expect": "The Manage view with the tabs Metrics and Pages.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the Manage view, click the Pages tab.",
+    "expect": "A Pages list with a + New page button.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "On the Pages tab, click + New page.",
+    "expect": "A New page window with Title, Subtitle, Where it appears, Default time range, Who can view and + Add panel.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New page window, click in the Title box and type:",
+    "entries": [
+     "Mentor recognition"
+    ],
+    "expect": "The Title box shows Mentor recognition.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New page window, click in the Subtitle box and type:",
+    "entries": [
+     "Stack rankings for recognition programs"
+    ],
+    "expect": "The Subtitle box shows the sentence.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the New page window, in the Where it appears list, choose:",
+    "entries": [
+     "System (org-wide dashboard)"
+    ],
+    "expect": "Where it appears shows System (org-wide dashboard), and a box Show this dashboard on the portal home page appears. Leave that box unticked.",
+    "fail": "If not offered, stop and tell me the choices."
+   },
+   {
+    "head": "In the New page window, in the Default time range list, choose:",
+    "entries": [
+     "Year to date"
+    ],
+    "expect": "Default time range shows Year to date.",
+    "fail": "If not offered, stop and tell me the choices."
+   },
+   {
+    "head": "In the New page window, leave the Who can view box empty.",
+    "expect": "Who can view is empty, so the page follows Analytics' usual viewers.",
+    "fail": "If it holds text, select it and delete it."
+   },
+   {
+    "head": "In the New page window, click + Add panel.",
+    "expect": "A Panel box with Metric, Title, Show as, Width and Visible to.",
+    "fail": "If a message says to create a metric first, stop and tell me."
+   },
+   {
+    "head": "In the first Panel box, in the Metric list, choose:",
+    "entries": [
+     "Sessions per mentor"
+    ],
+    "expect": "Metric shows Sessions per mentor.",
+    "fail": "If it is not offered, stop and tell me."
+   },
+   {
+    "head": "In the first Panel box, click in the Title box and type:",
+    "entries": [
+     "Sessions per mentor"
+    ],
+    "expect": "Title shows Sessions per mentor.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the first Panel box, in the Show as list, choose:",
+    "entries": [
+     "Ranked list"
+    ],
+    "expect": "Show as shows Ranked list.",
+    "fail": "If not offered, stop and send me the choices."
+   },
+   {
+    "head": "In the first Panel box, click in the Width box, select what is in it and type:",
+    "entries": [
+     "6"
+    ],
+    "expect": "Width shows 6.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the first Panel box, leave the Visible to box empty.",
+    "expect": "Visible to is empty.",
+    "fail": "If it holds text, select it and delete it."
+   },
+   {
+    "head": "In the New page window, click + Add panel again.",
+    "expect": "A second Panel box below the first.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the second Panel box, in the Metric list, choose:",
+    "entries": [
+     "New clients per mentor"
+    ],
+    "expect": "Metric shows New clients per mentor.",
+    "fail": "If it is not offered, stop and tell me."
+   },
+   {
+    "head": "In the second Panel box, click in the Title box and type:",
+    "entries": [
+     "New clients per mentor"
+    ],
+    "expect": "Title shows New clients per mentor.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the second Panel box, in the Show as list, choose:",
+    "entries": [
+     "Ranked list"
+    ],
+    "expect": "Show as shows Ranked list.",
+    "fail": "If not offered, stop and send me the choices."
+   },
+   {
+    "head": "In the second Panel box, click in the Width box, select what is in it and type:",
+    "entries": [
+     "6"
+    ],
+    "expect": "Width shows 6.",
+    "fail": "If not, stop and tell me."
+   },
+   {
+    "head": "In the second Panel box, leave the Visible to box empty.",
+    "expect": "Visible to is empty.",
+    "fail": "If it holds text, select it and delete it."
+   },
+   {
+    "head": "At the foot of the New page window, click Save page.",
+    "expect": "The window closes. Mentor recognition is in the Pages list.",
+    "fail": "If a red message appears, stop and send me its words.",
+    "warn": "Adds a page to the Association's Analytics, seen by its usual viewers. Undo: the page's Delete link in the Pages list."
+   },
+   {
+    "head": "In the Manage view, click Back to dashboards.",
+    "expect": "The dashboards view, with a tab for each page across the top, Mentor recognition among them.",
+    "fail": "If Mentor recognition has no tab, stop and tell me."
+   },
+   {
+    "head": "On the dashboards view, click the Mentor recognition tab.",
+    "expect": "Two panels side by side, Sessions per mentor and New clients per mentor, each a Place, Name, Total table. The time range list at the top reads Year to date. The first view may take some seconds.",
+    "fail": "If a panel shows a red message, stop and send me its words."
+   },
+   {
+    "head": "On the Mentor recognition page, in the time range list at the top, choose:",
+    "entries": [
+     "All time"
+    ],
+    "expect": "Both rankings redraw. Totals are the same as Year to date or higher.",
+    "fail": "If nothing changes and you know of older sessions or engagements, tell me. If a red message appears, stop and send me its words."
+   },
+   {
+    "head": "On the Mentor recognition page, in the time range list, choose:",
+    "entries": [
+     "Last 30 days"
+    ],
+    "expect": "Both rankings redraw with smaller totals, or No data. if nothing happened in the last 30 days.",
+    "fail": "If a red message appears, stop and send me its words."
+   }
+  ],
+  "report": "Send me: \"section 3 done\" with the top three of each ranking under Year to date, or what you saw instead."
+ },
+ {
+  "title": "4. In Analytics: find the rankings in the Metric library",
+  "why": "A fresh private window signed in as Admin (username admin). Checks the library's search and filters from v0.385.0 and the Ranking shape.",
+  "steps": [
+   {
+    "head": "In Chrome, press Ctrl+Shift+N to open a new private window.",
+    "expect": "A dark Chrome window that says You've gone Incognito.",
+    "fail": "If an ordinary window opens instead, close it and press Ctrl+Shift+N again."
+   },
+   {
+    "head": "In the private window, click in the address bar, paste the address below and press Enter.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/analytics/"
+    ],
+    "expect": "The Business Mentors Association sign-in page.",
+    "fail": "If the Analytics page opens already signed in, read the name at the top right: if it is not Admin, click Sign out, then paste the address again."
+   },
+   {
+    "head": "On the sign-in page, click in the Username box and type the username below. Click in the Password box and type the Association's Admin password from your password manager. Click Sign in.",
+    "entries": [
+     "admin"
+    ],
+    "expect": "The Analytics page, Signed in as Admin at the top right, with a Manage button beside it.",
+    "fail": "If Manage is missing, stop and tell me: Admin is not allowed to build metrics there. If a red message appears, stop and tell me its words."
+   },
+   {
+    "head": "On the Analytics page, click Manage.",
+    "expect": "The Manage view, Metrics tab, with a search box and the filters Record type, Applies to, Source, On a page and Shape above the Metric library.",
+    "fail": "If the search box is missing, reload with Ctrl+Shift+R; if still, stop and tell me the footer's version."
+   },
+   {
+    "head": "Above the Metric library, in the Shape list, choose:",
+    "entries": [
+     "Ranking"
+    ],
+    "expect": "Only Sessions per mentor and New clients per mentor, and the count reads 2 of N metrics.",
+    "fail": "If other metrics are listed or Ranking is not offered, stop and tell me."
+   },
+   {
+    "head": "Above the Metric library, in the On a page list, choose:",
+    "entries": [
+     "Used on a page"
+    ],
+    "expect": "Both rankings still listed, each with mentor_recognition under Used by.",
+    "fail": "If Used by is empty for either, stop and tell me."
+   },
+   {
+    "head": "Above the Metric library, click Clear.",
+    "expect": "Every filter is empty and the whole library is listed.",
+    "fail": "If not, stop and tell me."
+   }
+  ],
+  "report": "Send me: \"section 4 done\", or what the library showed instead."
+ }
+];
+
+(function () {
+  var KEY = "ranking-metrics-stop4-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

@@ -2,7 +2,7 @@
 
 Last Updated: 12-04-26 14:56 · Revision 0.5 — see the change log at the end.
 
-Status: approved by Doug 12-04-26. Stop 1 approved 12-04-26. Stop 2 approved 12-04-26. Stop 3 approved 12-04-26. Stop 4: guide written and pushed; the live check on the Association's system is Doug's.
+Status: approved by Doug 12-04-26. Stop 1 approved 12-04-26. Stop 2 approved 12-04-26. Stop 3 approved 12-04-26. Stop 4: guide written and pushed 12-04-26; the live check on the Association's system is Doug's, runbook `prompts/ranking-metrics-stop4-runbook.html`.
 
 ## 1. What is wanted
 
