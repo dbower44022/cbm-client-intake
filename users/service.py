@@ -77,8 +77,15 @@ def _where(q: str, filt: str) -> list[dict[str, Any]]:
     ]
     q = (q or "").strip()
     if len(q) >= 2:
-        where.append({"type": "or", "value": [
-            {"type": "contains", "attribute": f, "value": q} for f in SEARCH_FIELDS]})
+        anyof: list[dict[str, Any]] = [
+            {"type": "contains", "attribute": f, "value": q} for f in SEARCH_FIELDS]
+        # The Type column's words match too: "API" finds the API users, whose
+        # names rarely say so (Doug, 12-04-26, stop 3).
+        kinds = [k for k, w in TYPE_WORDS.items()
+                 if k in SETTABLE_TYPES and (q.lower() in w.lower() or q.lower() in k)]
+        if kinds:
+            anyof.append({"type": "in", "attribute": "type", "value": kinds})
+        where.append({"type": "or", "value": anyof})
     if filt in FILTERS:
         where.extend(FILTERS[filt][1])
     return where

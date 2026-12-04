@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.385.1] — 2026-12-04
+
+**fix(users): the search matches the Type column's words** (Doug, 12-04-26,
+stop 3). Typing *API* in User Administration's search box found nothing:
+the Association's two API users are named `customapps` and `traininghelp`,
+and the search looked only at user name, name, email and title. It now also
+matches the account types (API user, Administrator, Regular, Portal user),
+so *API* lists both. Checked read-only against the Association's CRM.
+
 ## [0.385.0] — 2026-12-04
 
 **feat(analytics): search and filter the metric library** (Doug 12-04-26:

@@ -584,3 +584,14 @@ def test_a_crm_that_cannot_send_mail_is_said_in_words(monkeypatch):
             monkeypatch.setattr("users.router.client_for", lambda settings, u: f)
             r = c.post("/users/api/users/u1" + path)
         assert r.status_code == 400 and words in r.json()["detail"], r.json()
+
+
+def test_the_search_matches_the_type_column_words():
+    """Stop 3, 12-04-26: "API" found nothing, because the API users are
+    named customapps and traininghelp."""
+    ors = [w for w in service._where("API", "") if w["type"] == "or"][0]["value"]
+    assert {"type": "in", "attribute": "type", "value": ["api"]} in ors
+    ors = [w for w in service._where("admin", "") if w["type"] == "or"][0]["value"]
+    assert {"type": "in", "attribute": "type", "value": ["admin"]} in ors
+    ors = [w for w in service._where("joe", "") if w["type"] == "or"][0]["value"]
+    assert all(o["attribute"] != "type" for o in ors)
