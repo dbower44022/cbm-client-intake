@@ -5,6 +5,13 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.376.1] — 2026-12-03
+
+**fix(users): the user page's access tab is called Permissions**
+(Doug, after stops 1 and 2 passed on the Business Mentors Association's
+system 12-03-26). The tab was "What this account may do"; the page's note
+about "Log in as" names it the same way. Wording only.
+
 ## [0.376.0] — 2026-12-03
 
 **feat(users): User Administration, phase 2 — create and edit**

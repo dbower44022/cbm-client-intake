@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-03-26 11:28 · Revision 0.10 — change log at the end.
+Last Updated: 12-03-26 22:36 · Revision 0.11 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -8,7 +8,9 @@ Phase 0 done 12-03-26 (§ 5); stop 0 passed 12-03-26 (Doug:
 "approved"). Phase 1 built as v0.375.0, dark behind `USER_ADMIN`; **stop 1
 passed 12-03-26** on the Association's system (Doug: "all functions worked
 in the runbook"; switch on there, off elsewhere). Phase 2 built as
-v0.376.0; stop 2 is next.**
+v0.376.0; **stop 2 passed 12-03-26** (Doug: the runbook completed
+successfully), with one change: the access tab is renamed Permissions
+(v0.376.1). Phase 3 is next.**
 
 ## 1. Purpose
 
@@ -338,6 +340,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-03-26 22:36 | Claude (Claude Code) | Stop 2 passed; the access tab renamed Permissions (v0.376.1). |
 | 0.10 | 12-03-26 11:28 | Claude (Claude Code) | Phase 2 built (v0.376.0), with its announced choices. |
 | 0.9 | 12-03-26 11:25 | Claude (Claude Code) | Stop 1 passed. |
 | 0.8 | 12-03-26 10:54 | Claude (Claude Code) | Stop 0 passed. Phase 1 built (v0.375.0); § 6.1's Drive grants moved to phase 4, with the reason. |
