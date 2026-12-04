@@ -1,6 +1,6 @@
 # My settings — the member settings screen
 
-Last Updated: 12-03-26 23:04 · Revision 0.1 (draft for Doug's review)
+Last Updated: 12-03-26 23:21 · Revision 0.2
 
 A screen where any signed-in member changes their own settings and account
 details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
@@ -32,7 +32,9 @@ until Doug approves this plan; approving it approves the stopping points in § 5
 ## 2. Routine choices, announced
 
 - **Where it opens:** *My settings* in the account menu under the member's
-  name on the home page header bar, above Sign out. The page is `/settings/`.
+  name on the home page header bar, above Sign out. The page is `/mysettings/`
+  (not `/settings/`, so it is never confused with System Settings at
+  `/setup/`); the package is `mysettings/`.
 - **Who:** every signed-in member. No team gate.
 - **Switch:** `MEMBER_SETTINGS`, off by default, read per request; off answers
   404 as an unmounted page would. Checked on the Business Mentors
@@ -42,8 +44,10 @@ until Doug approves this plan; approving it approves the stopping points in § 5
 - **Reset my home page:** one button that clears `home.sections`, so a hidden
   section comes back.
 - **My access, read only:** the teams the member is in, and the applications
-  each one opens, from the same membership the portal already reads. It
-  answers "why can't I see X?" without a support call.
+  and directories open to them, by the portal's own rules
+  (`portal.router._apps_for`), with the membership read fresh. Which team
+  opens which application is not shown: that would be a second copy of the
+  portal's gates. It answers "why can't I see X?" without a support call.
 - **The password change is recorded** in the action log as "changed own
   password", never the password itself. Preference changes are not recorded.
 - The page follows every project convention: `busy.js` first, `textsize.js`
@@ -88,7 +92,7 @@ Association's system, and the next phase waits for his go-ahead.
 3. **My details.** Read-only with a link for a member with a mentor profile;
    editable name, phone and picture for one without. Checked as a real
    non-administrator of each kind. **Stop 3.**
-4. **Documentation.** A member guide, `settings/CLAUDE.md`, the
+4. **Documentation.** A member guide, `mysettings/CLAUDE.md`, the
    `CHANGELOG.md` entries, and a line in the root `CLAUDE.md`. **Stop 4.**
 
 ## 6. Later, by ruling
@@ -102,4 +106,5 @@ Association's system, and the next phase waits for his go-ahead.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-03-26 23:21 | Claude (Claude Code) | Approved by Doug (option 1). Phase 1 built as v0.378.0: the page is `/mysettings/`; My access lists what is open to the member rather than which team opens each. |
 | 0.1 | 12-03-26 23:04 | Claude (Claude Code) | Drafted from Doug's rulings MS1 to MS7 of 12-03-26. |
