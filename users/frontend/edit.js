@@ -221,16 +221,48 @@
 
   // --- the form ---------------------------------------------------------------------------
 
+  /* Phase 3a (U6): while copying is on, a linked login's salutation, first
+   * name, last name and phone are the Contact's, shown here as values with a
+   * button to the Contact, and never sent from this form. */
+  var owned = null;
+  function ownedValue(label, value) {
+    var w = el("div", "ua__ef");
+    w.appendChild(el("span", "ua__k", label));
+    w.appendChild(el("span", null, value || "—"));
+    return w;
+  }
+  function editOnContact() {
+    var p = el("p", "ua__hint");
+    p.appendChild(document.createTextNode("Salutation, first name, last name and phone come from "
+      + (owned.name || "the Contact") + " and are copied here. Change them on the Contact. "));
+    var b = el("button", "cbm-button cbm-button--secondary ua__sm", "Edit on the Contact");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      window.open("/directory/contacts/record/" + encodeURIComponent(owned.id), "_blank");
+    });
+    p.appendChild(b);
+    return p;
+  }
+
   function build(v, creating) {
     var form = $("editForm"); form.innerHTML = "";
+    owned = (!creating && v.contactOwns && v.contactOwns.id) ? v.contactOwns : null;
     var who = box("Name and sign-in");
     who.appendChild(field("User name", text("userName", v.userName),
       creating ? "Usually the person's email address. Lower case; it is how they sign in."
                : "Changing it changes how the person signs in."));
-    who.appendChild(field("Salutation", select("salutationName", options.salutations, v.salutationName, "—")));
-    who.appendChild(field("First name", text("firstName", v.firstName)));
-    who.appendChild(field("Middle name", text("middleName", v.middleName)));
-    who.appendChild(field("Last name", text("lastName", v.lastName), "Needed."));
+    if (owned) {
+      who.appendChild(editOnContact());
+      who.appendChild(ownedValue("Salutation", v.salutationName));
+      who.appendChild(ownedValue("First name", v.firstName));
+      who.appendChild(field("Middle name", text("middleName", v.middleName)));
+      who.appendChild(ownedValue("Last name", v.lastName));
+    } else {
+      who.appendChild(field("Salutation", select("salutationName", options.salutations, v.salutationName, "—")));
+      who.appendChild(field("First name", text("firstName", v.firstName)));
+      who.appendChild(field("Middle name", text("middleName", v.middleName)));
+      who.appendChild(field("Last name", text("lastName", v.lastName), "Needed."));
+    }
     who.appendChild(field("Title", text("title", v.title)));
     who.appendChild(field("Gender", select("gender", options.genders, v.gender, "—")));
     form.appendChild(who);
@@ -239,7 +271,12 @@
     reach.appendChild(el("p", "ua__k", "Email addresses"));
     reach.appendChild(contactRows("email", v.emailAddressData));
     reach.appendChild(el("p", "ua__k", "Phone numbers"));
-    reach.appendChild(contactRows("phone", v.phoneNumberData));
+    if (owned) {
+      reach.appendChild(ownedValue("Primary phone, from the Contact",
+        ((v.phoneNumberData || []).filter(function (x) { return x.primary; })[0] || {}).value));
+    } else {
+      reach.appendChild(contactRows("phone", v.phoneNumberData));
+    }
     form.appendChild(reach);
 
     var acc = box("Teams and Access Control");
@@ -300,7 +337,7 @@
     out.rolesIds = readChecks("rolesIds");
     ["portalsIds", "portalRolesIds"].forEach(function (n) { var c = readChecks(n); if (c) out[n] = c; });
     out.emailAddressData = readContacts("email");
-    out.phoneNumberData = readContacts("phone");
+    if (!owned) out.phoneNumberData = readContacts("phone");
     return out;
   }
 
@@ -335,7 +372,7 @@
 
   function problem(now, creating) {
     if (!now.userName) return "Give a user name.";
-    if (!now.lastName) return "Give a last name.";
+    if (!owned && !now.lastName) return "Give a last name.";
     if (now.defaultTeamId && now.teamsIds.indexOf(now.defaultTeamId) < 0) return "The default team must be one of the ticked teams.";
     if (creating && $("sendAccess").checked && !now.emailAddressData.length)
       return "To email the sign-in, give an email address, or untick Email the sign-in to the person.";

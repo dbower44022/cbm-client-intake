@@ -68,6 +68,10 @@ class CRM:
         assert max_size <= 200
         if entity == "User":
             rows = list(self.users.values())
+            if where:  # copy_on_save: the logins linked to one Contact
+                w = where[0]
+                assert w["type"] == "equals" and w["attribute"] == "cLinkedContactId"
+                rows = [u for u in rows if u.get("cLinkedContactId") == w["value"]]
         elif entity == "CMentorProfile":
             rows = list(self.profiles)
         elif entity == "Contact":
@@ -76,6 +80,9 @@ class CRM:
         else:
             raise AssertionError(entity)
         return {"list": rows[offset:offset + max_size]}
+
+    async def get(self, entity, rid, select=None):
+        return dict((self.users if entity == "User" else self.contacts)[rid])
 
     async def update(self, entity, rid, payload):
         assert entity == "User"
@@ -253,3 +260,156 @@ def test_the_page_follows_the_conventions():
     assert "/shared/grid.js" in html
     index = (ROOT / "users" / "frontend" / "index.html").read_text()
     assert 'id="contactLinksItem"' in index
+
+
+# --- part 2: copying (USER_CONTACT_COPY) ------------------------------------------
+
+
+def _copy_settings(monkeypatch, **extra):
+    env = {"ESPO_DRY_RUN": "false", "ESPO_API_KEY": "k", "USER_CONTACT_LINK": "true",
+           "USER_CONTACT_COPY": "true", **extra}
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    get_settings.cache_clear()
+
+
+def test_copy_needs_both_switches():
+    assert not contact_link.copying(Settings(user_contact_copy=True))
+    assert not contact_link.copying(Settings(user_contact_link=True))
+    assert contact_link.copying(Settings(user_contact_link=True, user_contact_copy=True))
+
+
+def test_copy_writes_only_linked_logins_and_only_what_differs():
+    crm = CRM()
+    done = _run(contact_link.copy_to_logins(crm, crm))
+    # u5 is the only linked login; u1 and u4 are not linked yet, so untouched.
+    assert crm.updated == [("u5", {"salutationName": "Ms."})]
+    assert done[0]["fields"] == {"salutationName": {"old": None, "new": "Ms."}}
+    assert done[0]["ok"]
+
+
+def test_copy_sends_blank_as_none_and_phone_as_the_primary():
+    contact = {"id": "c", "name": "X", "firstName": "Ann", "lastName": "", "phoneNumber": "+12165550000"}
+    diffs = contact_link.differences({"firstName": "Ann", "lastName": "Old", "phoneNumber": "2165551111"},
+                                     contact)
+    assert contact_link.copy_payload(diffs, contact) == {"lastName": None, "phoneNumber": "+12165550000"}
+
+
+def test_the_nightly_pass_links_then_copies(monkeypatch):
+    crm = CRM()
+
+    async def factory():
+        return crm
+
+    async def log_action(**kw):
+        pass
+
+    monkeypatch.setattr("assignments.stamps.system_client", lambda s: crm)
+    monkeypatch.setattr("core.admin_client.admin_client_factory", lambda s: factory)
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    on = Settings(espo_dry_run=False, espo_api_key="k", user_contact_link=True, user_contact_copy=True)
+    summary = _run(contact_link.run_nightly(on))
+    assert summary["linked"] == 2 and summary["copied"] == 2
+    assert crm.users["u4"]["firstName"] == "Margaret"  # linked, then copied, in one pass
+    assert crm.users["u5"]["salutationName"] == "Ms."
+    assert crm.users["u1"]["phoneNumber"] == "+12165551212"  # same number, other format: left
+
+
+def test_copy_on_save_copies_at_once_as_the_administrator(monkeypatch):
+    crm, admin, logged = CRM(), CRM(), []
+    crm.contacts["c5"]["lastName"] = "Married"
+
+    async def factory():
+        return admin
+
+    async def log_action(**kw):
+        logged.append(kw)
+
+    _copy_settings(monkeypatch)
+    monkeypatch.setattr("assignments.stamps.system_client", lambda s: crm)
+    monkeypatch.setattr("core.admin_client.admin_client_factory", lambda s: factory)
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    assert _run(contact_link.copy_on_save("c5")) == []
+    assert admin.updated == [("u5", {"salutationName": "Ms.", "lastName": "Married"})]
+    assert logged[0]["action"] == "Copy from Contact"
+    assert logged[0]["details"]["fields"]["lastName"] == {"old": "Linked", "new": "Married"}
+    # A Contact no login is linked to: nothing to do.
+    assert _run(contact_link.copy_on_save("c1")) == []
+
+
+def test_copy_on_save_never_fails_the_save(monkeypatch):
+    crm = CRM()
+    _copy_settings(monkeypatch)
+    monkeypatch.setattr("assignments.stamps.system_client", lambda s: crm)
+    monkeypatch.setattr("core.admin_client.admin_client_factory", lambda s: None)
+    words = _run(contact_link.copy_on_save("c5"))
+    assert words and "was not copied" in words[0]
+
+    def broken(s):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr("assignments.stamps.system_client", broken)
+    assert "was not copied" in _run(contact_link.copy_on_save("c5"))[0]
+    get_settings.cache_clear()
+    monkeypatch.setenv("USER_CONTACT_COPY", "false")
+    get_settings.cache_clear()
+    assert _run(contact_link.copy_on_save("c5")) == []
+
+
+def test_the_mentor_screens_copy_when_they_save_a_name_or_phone(monkeypatch):
+    from mentorprofile import service as mp
+    from tests.test_mentorprofile import FakeClient
+
+    calls = []
+
+    async def copy_on_save(cid):
+        calls.append(cid)
+        return ["copy note"]
+
+    monkeypatch.setattr("users.contact_link.copy_on_save", copy_on_save)
+    client = FakeClient()
+    out = _run(mp.update_own_profile(client, "u1", {"phoneNumber": "(216) 555-1234"}))
+    assert calls == ["c1"] and "copy note" in out["warnings"]
+    _run(mp.update_own_profile(client, "u1", {"cLinkedInProfile": "https://linkedin.com/in/x"}))
+    assert calls == ["c1"]  # not one of the four: no copy
+
+
+def test_the_edit_form_leaves_the_contacts_fields_alone(monkeypatch):
+    _copy_settings(monkeypatch)
+    rec = {"id": "u5", "cLinkedContactId": "c5", "cLinkedContactName": "Ann Linked"}
+    assert service.contact_owns(rec) == {"id": "c5", "name": "Ann Linked"}
+    assert service.contact_owns({"id": "u1"}) is None
+
+    class Users:
+        async def get(self, entity, rid, select=None):
+            return dict(rec)
+
+        async def update(self, *a):
+            raise AssertionError("must not write")
+
+    with pytest.raises(service.Refused) as exc:
+        _run(service.update_user(Users(), "u5", {"firstName": "Annie"}, actor_id="u9"))
+    assert exc.value.status == 409 and "Change them on the Contact" in exc.value.detail
+    monkeypatch.setenv("USER_CONTACT_COPY", "false")
+    get_settings.cache_clear()
+    assert service.contact_owns(rec) is None
+
+
+def test_run_now_copies_when_copying_is_on(monkeypatch):
+    crm = CRM()
+
+    async def log_action(**kw):
+        pass
+
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    with TestClient(_app(monkeypatch, _ADMIN, crm, USER_ADMIN="true", USER_CONTACT_LINK="true",
+                         USER_CONTACT_COPY="true")) as c:
+        body = c.post("/users/api/contact-links/run").json()
+        assert c.get("/users/api/contact-links").json()["copying"] is True
+    assert body["linked"] == 2 and body["copied"] == 2 and body["copying"] is True
+    assert not any(r.get("differences") for r in body["report"]["rows"])
+
+
+def test_the_copy_setting_is_on_the_setup_page_and_off_by_default():
+    assert Settings().user_contact_copy is False
+    assert "user_contact_copy" in {x.key for x in SETTINGS}

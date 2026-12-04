@@ -354,6 +354,11 @@ async def update_own_profile(
         await client.update(MENTOR_PROFILE, profile_id, payload)
     if contact_payload:
         await client.update(CONTACT_ENTITY, contact_id, contact_payload)
+        # User Administration U6: the Contact owns the login's name and phone.
+        from users.contact_link import FIELDS as _OWNED, copy_on_save
+
+        if any(f in contact_payload for f, _ in _OWNED):
+            warnings += await copy_on_save(contact_id)
 
     result = await get_own_profile(client, user_id)
     if warnings:

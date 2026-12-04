@@ -12,8 +12,12 @@ primary phone. Email is never compared or copied: the login's is the
 member's mailbox and user name, the Contact's is personal. A Contact's title
 is not stored, so it is not one of them.
 
-Part 1 (this module today) fills the links and REPORTS where the four fields
-differ; it never changes them. Copying is part 2, after stop 3a-1.
+Part 1 fills the links and reports where the four fields differ. Part 2
+copies them, Contact to login, behind its own switch (``USER_CONTACT_COPY``,
+which needs ``USER_CONTACT_LINK``): the nightly pass and Run the check now
+copy every difference, and My Mentor Profile and Mentor Administration copy
+at once when they save one of the four (``copy_on_save``). Only a linked
+login is ever written: the link is the proof the chain agreed.
 
 The report is read with whatever client the caller passes (the
 administrator's own sign-in on the page, the application's key in the
@@ -47,6 +51,10 @@ FIELDS: tuple[tuple[str, str], ...] = (
     ("lastName", "Last name"),
     ("phoneNumber", "Phone"),
 )
+
+#: What the User Administration edit form may not change on a login whose
+#: Contact owns these fields (phones travel as phoneNumberData there).
+OWNED_KEYS = {"salutationName", "firstName", "lastName", "phoneNumber", "phoneNumberData"}
 
 #: Logins that never belong to a person.
 NOT_PERSON_TYPES = {"api", "system", "portal", "super-admin"}
@@ -214,6 +222,96 @@ async def fill_links(writer: Any, report: dict[str, Any]) -> list[dict[str, Any]
     return done
 
 
+def copying(settings: Settings) -> bool:
+    """Part 2's switch, which needs part 1's."""
+    return bool(settings.user_contact_link and settings.user_contact_copy)
+
+
+def copy_payload(diffs: list[dict[str, str]], contact: dict[str, Any]) -> dict[str, Any]:
+    """The Contact's value for each differing field; blank is sent as None.
+    The phone is written as ``phoneNumber``, which the CRM makes the login's
+    primary number, leaving any other number on the login alone."""
+    return {d["field"]: (_text(contact.get(d["field"])) or None) for d in diffs}
+
+
+async def _copy_one(writer: Any, user: dict[str, Any], contact: dict[str, Any]) -> Optional[dict[str, Any]]:
+    diffs = differences(user, contact)
+    if not diffs:
+        return None
+    entry: dict[str, Any] = {
+        "userId": user["id"], "userName": user.get("userName") or "",
+        "contactName": contact.get("name") or "",
+        "fields": {d["field"]: {"old": d["login"] or None, "new": d["contact"] or None} for d in diffs},
+    }
+    try:
+        await writer.update(USER, user["id"], copy_payload(diffs, contact))
+        entry["ok"] = True
+    except EspoError as exc:
+        log.warning("contact link: could not copy %s's Contact to the login: %s",
+                    entry["userName"], exc)
+        entry["ok"], entry["error"] = False, str(exc)
+    return entry
+
+
+async def copy_to_logins(reader: Any, writer: Any) -> list[dict[str, Any]]:
+    """Copy the four fields from each linked login's Contact wherever they
+    differ (the nightly pass and Run the check now). Reads afresh, so a login
+    linked a moment ago is copied in the same pass."""
+    report = await build_report(reader)
+    users = {u["id"]: u for u in await _all(reader, USER, _USER_SELECT)}
+    wanted = sorted({r["contactId"] for r in report["rows"]
+                     if r["state"] == "linked" and r.get("differences")})
+    contacts = await _contacts(reader, wanted) if wanted else {}
+    done = []
+    for r in report["rows"]:
+        c = contacts.get(r.get("contactId") or "")
+        if r["state"] != "linked" or c is None or r["id"] not in users:
+            continue
+        entry = await _copy_one(writer, users[r["id"]], c)
+        if entry:
+            done.append(entry)
+    return done
+
+
+async def copy_on_save(contact_id: str) -> list[str]:
+    """After an application screen saved a Contact (U6): copy its four fields
+    to every login linked to it, at once, as the administrator account.
+    Best-effort: never raises; returns the words to show when a copy failed,
+    so the Contact save still succeeds and says so. Empty when copying is
+    off or nothing differed."""
+    from assignments.stamps import system_client
+    from core.admin_client import admin_client_factory
+    from core.config import get_settings
+
+    settings = get_settings()
+    if not copying(settings) or settings.espo_dry_run or not settings.espo_api_key or not contact_id:
+        return []
+    failed = ("The Contact was saved, but its name or phone was not copied to the person's "
+              "login; tonight's check copies it.")
+    try:
+        reader = system_client(settings)
+        users = await _all(reader, USER, _USER_SELECT,
+                           [{"type": "equals", "attribute": LINK + "Id", "value": contact_id}])
+        if not users:
+            return []
+        contact = await reader.get(CONTACT, contact_id, select=_CONTACT_SELECT)
+        pending = [u for u in users if differences(u, contact)]
+        if not pending:
+            return []
+        factory = admin_client_factory(settings)
+        if factory is None:
+            log.warning("contact link: no administrator sign-in on this component; "
+                        "Contact %s not copied to its login", contact_id)
+            return [failed]
+        writer = await factory()
+        done = [e for e in [await _copy_one(writer, u, contact) for u in pending] if e]
+        await record(done, actor_id="", actor_name="System: copied from the Contact on save")
+        return [failed] if any(not d["ok"] for d in done) else []
+    except Exception as exc:  # noqa: BLE001 — a side effect never fails the user's save
+        log.warning("contact link: copy on save failed for Contact %s: %s", contact_id, exc)
+        return [failed]
+
+
 def reason_for(row: dict[str, Any]) -> str:
     return REASONS.get(row.get("state") or "", "")
 
@@ -265,8 +363,19 @@ async def run_nightly(settings: Settings) -> Optional[dict[str, int]]:
             await record(done, actor_id="", actor_name="System: nightly Contact link")
             summary["linked"] = sum(1 for d in done if d["ok"])
             summary["errors"] = sum(1 for d in done if not d["ok"])
-    log.info("contact link: %(logins)d logins, %(linked)d linked, %(errors)d errors, "
-             "%(differs)d differ from their Contact (report only)", summary)
+    summary["copied"] = 0
+    if copying(settings) and summary["differs"]:
+        factory = admin_client_factory(settings)
+        if factory is None:
+            log.warning("contact link: %d login(s) differ from their Contact, but the worker "
+                        "has no administrator sign-in to copy them", summary["differs"])
+        else:
+            copied = await copy_to_logins(system_client(settings), await factory())
+            await record(copied, actor_id="", actor_name="System: nightly copy from the Contact")
+            summary["copied"] = sum(1 for d in copied if d["ok"])
+            summary["errors"] += sum(1 for d in copied if not d["ok"])
+    log.info("contact link: %(logins)d logins, %(linked)d linked, %(copied)d copied from their "
+             "Contact, %(errors)d errors, %(differs)d differed", summary)
     return summary
 
 
@@ -279,9 +388,16 @@ async def record(done: list[dict[str, Any]], *, actor_id: str, actor_name: str) 
     for d in done:
         if not d.get("ok"):
             continue
-        await log_action(app=APP, category="Users", action="Link Contact",
-                         parent_type="", parent_id="",
-                         summary=f"Linked {d['userName']} to the Contact {d['contactName']}",
+        if "fields" in d:  # a copy from the Contact
+            names = ", ".join(w for f, w in FIELDS if f in d["fields"])
+            action, summary = ("Copy from Contact",
+                               f"Copied {names} from the Contact {d['contactName']} to {d['userName']}")
+            fields = d["fields"]
+        else:  # a link
+            action, summary = ("Link Contact",
+                               f"Linked {d['userName']} to the Contact {d['contactName']}")
+            fields = {LINK: {"old": None, "new": d["contactName"] or d["contactId"]}}
+        await log_action(app=APP, category="Users", action=action,
+                         parent_type="", parent_id="", summary=summary,
                          actor_id=actor_id, actor_name=actor_name,
-                         details={"userId": d["userId"], "fields": {
-                             LINK: {"old": None, "new": d["contactName"] or d["contactId"]}}})
+                         details={"userId": d["userId"], "fields": fields})

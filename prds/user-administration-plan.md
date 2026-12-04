@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 01:36 · Revision 0.17 — change log at the end.
+Last Updated: 12-04-26 11:23 · Revision 0.18 — change log at the end.
 
 **Status: all five decisions (U1 to U5, § 3) ruled by Doug 12-03-26, each
 as recommended. Nothing is built. Plan approved by Doug 12-03-26 ("go").
@@ -397,6 +397,14 @@ own, `/users/contact-links.html`, reached from a new Other actions ▾ on the
 list; the nightly pass runs once a day, the first ten minutes after the
 worker starts. Stop 3a-1 runbook: `prompts/user-admin-stop3a1-runbook.html`.
 
+**Stop 3a-1 passed 12-04-26** (Doug: "3a is done"). Part 2 built
+12-04-26 as v0.388.0, announced, not ruled: copying has **its own switch**,
+`USER_CONTACT_COPY` (needs the link switch), so deploying it overwrites
+nothing until it is switched on; *Run the check now* copies too, so stop
+3a-2 needs no night; the edit form's *Edit on the Contact* opens the
+Contact's record page in the directory. Stop 3a-2 runbook:
+`prompts/user-admin-stop3a2-runbook.html`.
+
 **Phase 4 — the health report (§ 6.4)** and any held addition Doug
 releases. **Stop 4.**
 
@@ -426,6 +434,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-04-26 11:23 | Claude (Claude Code) | Stop 3a-1 passed; part 2 built (v0.388.0) with its own switch; stop 3a-2 next. |
 | 0.17 | 12-04-26 01:36 | Claude (Claude Code) | Phase 3a approved by Doug ("build 3a"); part 1 built (v0.384.0), its announced choices; stop 3a-1 next. |
 | 0.16 | 12-04-26 01:24 | Claude (Claude Code) | U7 ruled by Doug (option A): the worker holds the administrator sign-in. Phase 3a and its two stops added to § 7, awaiting Doug's approval. |
 | 0.15 | 12-04-26 01:16 | Claude (Claude Code) | U6 ruled by Doug (option A): the login's link to its Contact, and the Contact owning four fields copied to the login. |

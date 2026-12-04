@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.388.0] — 2026-12-04
+
+**feat(users): the Contact's name and phone copied to its login — phase 3a, part 2**
+(`prds/user-administration-plan.md` U6; stop 3a-1 passed 12-04-26; dark
+behind a second switch, `USER_CONTACT_COPY`, which needs
+`USER_CONTACT_LINK`).
+- **The Contact owns four fields**: salutation, first name, last name and
+  the primary phone (written as `phoneNumber`, so any other number on the
+  login stays). Only a linked login is ever written.
+- **Three ways it copies**: the nightly pass (after linking, in the same
+  pass), *Run the check now*, and **at once** when My Mentor Profile or
+  Mentor Administration saves one of the four on the Contact
+  (`contact_link.copy_on_save`, as the administrator account; best-effort,
+  a failed copy is a note on the save, never a failed save).
+- **Every copy is recorded** (*Copy from Contact*) with old and new values.
+- **User Administration's edit form** shows the four as the Contact's, with
+  *Edit on the Contact*; the server refuses them (409) while copying is on.
+- **Logins and their Contacts** says whether copying is on, and *Run the
+  check now* reports how many logins it gave the Contact's values.
+  Runbook: `prompts/user-admin-stop3a2-runbook.html`.
+
 ## [0.387.0] — 2026-12-04
 
 **feat(analytics): ranking metrics — stop 2, one step further**

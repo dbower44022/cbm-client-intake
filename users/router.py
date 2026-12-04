@@ -411,27 +411,36 @@ async def contact_links(request: Request) -> dict:
     from .contact_link import build_report
 
     user = _require_contact_link(request)
+    from .contact_link import copying
+
     try:
-        return await build_report(client_for(get_settings(), user))
+        report = await build_report(client_for(get_settings(), user))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not check the logins against their Contacts")
+    return {**report, "copying": copying(get_settings())}
 
 
 @router.post("/contact-links/run")
 async def contact_links_run(request: Request) -> dict:
     """Run the check now: link every login whose link is empty, as the
     administrator's own sign-in (U1), each link recorded; then the report."""
-    from .contact_link import build_report, fill_links, record
+    from .contact_link import build_report, copy_to_logins, copying, fill_links, record
 
     user = _require_contact_link(request)
     client = client_for(get_settings(), user)
+    copied: list[dict[str, Any]] = []
     try:
         report = await build_report(client)
         done = await fill_links(client, report)
         await record(done, actor_id=user.get("userId") or "", actor_name=_actor(user))
-        if done:
+        if copying(get_settings()):
+            copied = await copy_to_logins(client, client)
+            await record(copied, actor_id=user.get("userId") or "", actor_name=_actor(user))
+        if done or copied:
             report = await build_report(client)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not link the logins to their Contacts")
     return {"linked": sum(1 for d in done if d["ok"]),
-            "failed": [d for d in done if not d["ok"]], "report": report}
+            "copied": sum(1 for d in copied if d["ok"]),
+            "copying": copying(get_settings()),
+            "failed": [d for d in done + copied if not d["ok"]], "report": report}

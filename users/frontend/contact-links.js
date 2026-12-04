@@ -88,6 +88,9 @@
       var tr = el("tr"); var td = el("td", "ua__empty", "No login to show.");
       td.colSpan = 6; tr.appendChild(td); body.appendChild(tr);
     }
+    $("modeNote").textContent = report.copying
+      ? "Copying is on: each night, and when you click Run the check now, every difference below is copied from the Contact to the login."
+      : "Copying is off: nothing below is copied. Once it is on, the Contact wins, so correct the Contact first wherever the login holds the better value.";
     var n = report.counts || {};
     $("count").textContent = report.rows.length + " logins · " + (n.linked || 0) + " linked · "
       + (n.to_link || 0) + " to link · " + (n.differs || 0) + " differ from their Contact";
@@ -106,8 +109,9 @@
   function run() {
     $("runNote").hidden = true;
     var req = api("/contact-links/run", "POST").then(function (data) {
-      report = data.report; draw();
+      report = data.report; report.copying = data.copying; draw();
       var said = data.linked === 1 ? "1 login linked to its Contact." : data.linked + " logins linked to their Contacts.";
+      if (data.copying) said += " " + data.copied + (data.copied === 1 ? " login" : " logins") + " given the Contact's values.";
       if (data.failed && data.failed.length) {
         said += " The CRM refused " + data.failed.length + ": " + data.failed.map(function (f) {
           return f.userName + " (" + f.error + ")"; }).join("; ");

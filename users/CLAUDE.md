@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-04-26 01:36 · Revision 1.5
+Last Updated: 12-04-26 11:23 · Revision 1.6
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -73,12 +73,17 @@ edited and examined from the application. Plan and rulings:
   Compare with `differences` (as a reader would), never a bare `!=`.
   **Writing someone else's login needs a CRM administrator**: the page as
   the administrator's own sign-in (U1), the worker as the provisioning
-  administrator (U7). Part 1 links and reports only; copying is part 2.
+  administrator (U7). **Copying is part 2, behind `USER_CONTACT_COPY`**
+  (needs the link switch): nightly, Run the check now, and at once from
+  My Mentor Profile and Mentor Administration (`copy_on_save`, never fails
+  their save). While it is on, the edit form shows the four as the
+  Contact's and `update_user` refuses them (409, `contact_owns`).
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-04-26 11:23 | Claude (Claude Code) | v0.388.0: phase 3a part 2, copying behind USER_CONTACT_COPY. |
 | 1.5 | 12-04-26 01:36 | Claude (Claude Code) | v0.384.0: phase 3a part 1, a login's link to its Contact. |
 | 1.4 | 12-04-26 01:25 | Claude (Claude Code) | v0.383.0: the Other actions menu and its pop-ups. |
 | 1.3 | 12-04-26 00:02 | Claude (Claude Code) | v0.379.0: fixed list columns; Preferences show the CRM's values, three panels hidden. |

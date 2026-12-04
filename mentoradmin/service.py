@@ -532,6 +532,11 @@ async def update_mentor(
         await client.update(MENTOR_PROFILE, mentor_id, payload)
     if contact_payload:
         await client.update(CONTACT_ENTITY, contact_id, contact_payload)
+        # User Administration U6: the Contact owns the login's name and phone.
+        from users.contact_link import FIELDS as _OWNED, copy_on_save
+
+        if any(f in contact_payload for f, _ in _OWNED):
+            warnings += await copy_on_save(contact_id)
 
     provision: Optional[dict[str, Any]] = None
     effective_status = (

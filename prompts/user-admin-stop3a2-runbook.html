@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Administration Stop 3a-2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>User Administration — stop 3a-2: the Contact's name and phone copied to its login, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 11:23 · plan prds/user-administration-plan.md § 7, phase 3a (rulings U6, U7)</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system and on its CRM, and about 25 minutes. v0.388.0 must be pushed and live on the Association; step 1.1 checks its footer.
+    <p class="why" style="margin:.5rem 0 0">This stop switches on copying: every login's salutation, first name, last name and primary phone become its Contact's. Section 3 changes one training mentor's first name and section 5 puts it back. Pick a training mentor, never a real person's record.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 11:23</strong> — First version, for v0.388.0 (phase 3a part 2). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. On the Association's System Settings: switch on copying", why: "An ordinary Chrome window, signed in as Admin (username admin).",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below. If a sign-in page appears, sign in as Admin, with the username below and the Association's Admin password.", entries: ["https://apps.businessmentorsassociation.org/setup/", "admin"], expect: "System Settings, Settings tab, naming Admin. At the foot of the page the version reads v0.388.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+   { head: "On the System Settings page, Settings tab, click in the Filter settings… box, select anything already in it, and type:", entries: ["copy the Contact"], expect: "One row, User Administration — copy the Contact's name and phone to its login, showing Off.", fail: "If the row is missing, or already shows On, stop and tell me." },
+   { head: "Click the words User Administration — copy the Contact's name and phone to its login.", expect: "The Change setting dialog, with a Value list, a Reason box and Save.", fail: "If not, stop and tell me." },
+   { head: "In the Change setting dialog, in the Value list, choose:", entries: ["On"], expect: "The Value list shows On.", fail: "If On is not offered, stop and tell me the choices." },
+   { head: "In the Change setting dialog, click in the Reason box and type:", entries: ["Stop 3a-2: copy the Contact's name and phone to its login"], expect: "The Reason box shows the sentence.", fail: "If there is no Reason box, carry on." },
+   { head: "In the Change setting dialog, click Save.", expect: "The dialog closes and the row shows On.", fail: "If a red message appears, stop and tell me its words.", warn: "From now on every linked login's salutation, names and primary phone are overwritten with its Contact's. Undo: the same dialog, Value Off, Save. Values already copied stay." }
+ ], report: "Send me: \"section 1 done\"." },
+
+ { title: "2. In User Administration: copy every difference now", why: "Same window. Run the check now copies at once, as Admin, instead of waiting for the night.",
+   steps: [
+   { head: "Open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/users/contact-links.html"], expect: "Logins and their Contacts. Under the bar, an amber line: Copying is on: each night, and when you click Run the check now, every difference below is copied from the Contact to the login.", fail: "If it says Copying is off, reload with Ctrl+Shift+R; if still, stop and tell me." },
+   { head: "On the Logins and their Contacts page, in the Show list, choose the entry below, and copy the count line into a note.", entries: ["Logins that differ from their Contact"], expect: "The logins that still differ, each difference written login → Contact.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "Click Run the check now.", expect: "A green line ending N logins given the Contact's values, where N is the number of rows you just saw. The list now reads No login to show.", fail: "If the green line names logins the CRM refused, stop and send me that line. If rows remain, send me their names.", warn: "Overwrites the salutation, names and primary phone of every login that differed. Undo: none here; the values were the Contact's, and the action history holds each old value." }
+ ], report: "Send me: the count line from step 2.2 and the green line from step 2.3." },
+
+ { title: "3. In Mentor Administration: a Contact change reaches the login at once", why: "Same window. Use a training mentor, never a real person.",
+   steps: [
+   { head: "On the Logins and their Contacts page, in the Show list, choose Every login. Pick a row whose Type is Regular and whose Link reads Linked, for a training mentor (not Admin). Write down its Name and User name.", expect: "You have one training mentor's name and user name.", fail: "If no row reads Linked, stop and tell me." },
+   { head: "Open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/mentoradmin/"], expect: "Mentor Administration's roster, with a Search box.", fail: "If you are refused, stop and tell me the words." },
+   { head: "In Mentor Administration, in the Search box, type that mentor's last name, then click the mentor's row.", expect: "The mentor's record, with tabs including Contact.", fail: "If the mentor is not found, stop and tell me the name." },
+   { head: "On the mentor's record, click the tab Contact. In the First name box, click at the end of the name and type a space and the word below.", entries: ["Test"], expect: "First name reads the name followed by Test, for example Joe Test.", fail: "If First name is not on the Contact tab, stop and tell me." },
+   { head: "Click Save changes.", expect: "The record saves with no note saying the name was not copied to the person's login.", fail: "If a note says it was not copied, stop and send me its words.", warn: "Changes the training mentor's first name on the Contact and, at once, on the login. Section 5 puts it back." },
+   { head: "Open a new tab with the address below, and in the Search box type the mentor's user name.", entries: ["https://apps.businessmentorsassociation.org/users/"], expect: "One row. Its Name ends in Test.", fail: "If the Name has no Test, stop and tell me: the copy on save did not reach the login." },
+   { head: "Click that row, then click Edit.", expect: "The edit form. Under Name and sign-in, a line saying salutation, first name, last name and phone come from the Contact, with an Edit on the Contact button. Salutation, First name and Last name are shown as values, not boxes; Middle name is still a box. Under Phone numbers, Primary phone, from the Contact.", fail: "If First name is still an editable box, stop and tell me." },
+   { head: "On the edit form, click Cancel.", expect: "The user page again. Nothing was saved.", fail: "If not, press Esc and tell me." }
+ ], report: "Send me: \"section 3 done\", or the words of any note." },
+
+ { title: "4. On the CRM's own screen: a change to the login is undone by the check", why: "A change to the login made in the CRM itself shows as a difference, and the next check puts the Contact's value back.",
+   steps: [
+   { head: "Open a new tab with the address below. If the CRM's sign-in page appears, sign in as Admin, with the username below and the Association CRM's Admin password.", entries: ["https://crm.businessmentorsassociation.org/#User", "admin"], expect: "The CRM's Users list.", fail: "If you are refused, stop and tell me the words." },
+   { head: "In the CRM's Users list, search for the mentor's user name and click the mentor's name, then click Edit.", expect: "The CRM's edit view of that login, First Name reading the name followed by Test.", fail: "If First Name has no Test, stop and tell me." },
+   { head: "In the CRM's edit view, replace the First Name with the word below, then click Save.", entries: ["CRMEdit"], expect: "The login's First Name reads CRMEdit.", fail: "If the CRM refuses, stop and tell me its words.", warn: "Changes the login only. The next step puts the Contact's value back." },
+   { head: "Go back to the Logins and their Contacts tab, press Ctrl+Shift+R, and in the Show list choose:", entries: ["Logins that differ from their Contact"], expect: "One row, the mentor's, First name: CRMEdit → the name followed by Test.", fail: "If the row is missing, stop and tell me." },
+   { head: "Click Run the check now.", expect: "A green line ending 1 login given the Contact's values, and No login to show.", fail: "If the row remains, stop and tell me." }
+ ], report: "Send me: the row from step 4.4 and the green line from step 4.5." },
+
+ { title: "5. In Mentor Administration: put the name back", why: "Undo section 3, which also undoes it on the login at once.",
+   steps: [
+   { head: "Go back to the Mentor Administration tab. On the mentor's Contact tab, remove the space and the word Test from First name, then click Save changes.", expect: "The record saves, First name as it was before section 3.", fail: "If a note says it was not copied, send me its words.", warn: "Changes the first name back on the Contact and the login." },
+   { head: "Go back to the Logins and their Contacts tab, press Ctrl+Shift+R, and in the Show list choose Every login.", expect: "The mentor's row shows its original name and reads Linked. In the Show list, Logins that differ from their Contact reads No login to show.", fail: "If the name still has Test, stop and tell me." }
+ ], report: "Send me: \"stop 3a-2 done\", or where it went wrong." }
+];
+
+(function () {
+  var KEY = "user-admin-stop3a2-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

@@ -279,7 +279,7 @@ async def user_detail(client: Any, user_id: str) -> dict[str, Any]:
                           "name": rec.get("cLinkedContactName") or ""},
         # The edit form's starting values (phase 2): the whitelisted fields
         # as ids and raw values, never a secret.
-        "values": edit_values(rec),
+        "values": {**edit_values(rec), "contactOwns": contact_owns(rec)},
     }
 
 
@@ -293,6 +293,18 @@ def record_url(entity: str, record_id: Any) -> str:
     """The application page of a linked record, or "" where there is none."""
     page = RECORD_PAGES.get(entity or "")
     return page.format(id=record_id) if page and record_id else ""
+
+
+def contact_owns(rec: dict[str, Any]) -> Optional[dict[str, str]]:
+    """The Contact that owns this login's salutation, names and phone (U6),
+    or None: only while copying is on and the login is linked."""
+    from core.config import get_settings
+
+    s = get_settings()
+    cid = rec.get("cLinkedContactId")
+    if not (s.user_contact_link and s.user_contact_copy and cid):
+        return None
+    return {"id": cid, "name": rec.get("cLinkedContactName") or ""}
 
 
 def edit_values(rec: dict[str, Any]) -> dict[str, Any]:
@@ -761,6 +773,15 @@ async def update_user(client: Any, user_id: str, raw: dict[str, Any], *,
                 "user name. Change it in Mentor Administration, not here.", status=409)
         if not payload["userName"]:
             raise Refused("A user name is needed.")
+    owns = contact_owns(before)
+    if owns:
+        from .contact_link import OWNED_KEYS
+
+        held = sorted(k for k in payload if k in OWNED_KEYS)
+        if held:
+            raise Refused(
+                f"Salutation, first name, last name and phone come from {owns['name'] or 'the Contact'} "
+                "and are copied to this login. Change them on the Contact.", status=409)
     if "lastName" in payload and not payload["lastName"]:
         raise Refused("A last name is needed.")
     if "teamsIds" in payload and payload.get("defaultTeamId") is None and "defaultTeamId" not in payload:

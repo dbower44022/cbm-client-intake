@@ -657,6 +657,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "login's name or phone differs from the Contact's. Nothing else on the login is "
             "changed yet. The nightly pass needs the administrator sign-in. Off, nothing is "
             "linked and the list answers Not found."),
+    _s("user_contact_copy", GROUP_FEATURES, "User Administration — copy the Contact's name and phone to its login",
+       kind="bool", component="both",
+       help="The Contact's salutation, first name, last name and primary phone are copied to the login linked to it: each night, by Run the check now, and at once when My Mentor Profile or Mentor Administration saves one. The login's own values for them are overwritten, and User Administration shows them as the Contact's. Needs the setting above and the administrator sign-in. Off, nothing is copied."),
     _s("server_admin", GROUP_FEATURES, "Server Administration", kind="bool",
        component="both",
        help="A page for the System Management Team showing this chapter's CRM server, "

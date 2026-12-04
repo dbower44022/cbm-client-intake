@@ -475,6 +475,11 @@ class Settings(BaseSettings):
     # login's mentor profile and the report lists where the Contact's four
     # fields differ. Part 1 never changes those fields. Read per run.
     user_contact_link: bool = False
+    # Part 2 of the same (phase 3a): the Contact's salutation, names and
+    # primary phone are copied to its linked login — nightly, by Run the check
+    # now, and at once when My Mentor Profile or Mentor Administration saves
+    # one. Needs USER_CONTACT_LINK. Read per request and per run.
+    user_contact_copy: bool = False
     # My settings (prds/member-settings-plan.md): the member's own settings
     # page at /mysettings/, for every signed-in member. Off: the page and its
     # API answer 404. Read per request.
