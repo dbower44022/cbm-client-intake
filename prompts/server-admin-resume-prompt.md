@@ -1,6 +1,6 @@
 # Resume prompt — Server Administration
 
-Last Updated: 12-03-26 22:54 · Revision 1.1 — change log at the end.
+Last Updated: 12-03-26 23:05 · Revision 1.2 — change log at the end.
 
 Operating mode: DETAIL.
 
@@ -16,9 +16,8 @@ Where it stands: everything through v0.373.1 is pushed and live. The agent
 runs on the Business Mentors Association's CRM server and on Cleveland's
 production CRM server (`cbm-espocrm-prod`); both deployments have Server
 Administration on and both DigitalOcean tokens set. Stops 1 to 4 passed;
-stop 5 passed except the course (its section 3). Boston is handled by its own
-session (`prompts/boston-install-kickoff.md`); check #96 and #82 for what it
-finished.
+stop 5 passed except the course (its section 3). Boston is enrolled too
+(12-03-26, Doug: "Boston is done. It went well!").
 
 Start by asking Doug, one question at a time, in this order:
 1. His ruling on deployment-guide step 12.6 (keep it at the end of stage 12,
@@ -34,5 +33,6 @@ with its `cd` step, each section that uses a terminal opening its own.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-03-26 23:05 | Claude (Claude Code) | Boston enrolled. |
 | 1.1 | 12-03-26 22:54 | Claude (Claude Code) | Everything pushed; Boston moved to its own session; the questions to ask now. |
 | 1.0 | 12-02-26 23:37 | Claude (Claude Code) | First version, at the close of the 12-02-26 session. |
