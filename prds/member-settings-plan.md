@@ -1,6 +1,6 @@
 # My settings — the member settings screen
 
-Last Updated: 12-04-26 00:56 · Revision 0.6
+Last Updated: 12-04-26 01:13 · Revision 0.7
 
 A screen where any signed-in member changes their own settings and account
 details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
@@ -83,7 +83,10 @@ until Doug approves this plan; approving it approves the stopping points in § 5
   administrator: the Mentor Role, Client Assignment Role and Mentor
   Administration Role give User edit *own*; the other roles leave it unset.
   A member with a mentor profile who cannot open My Mentor Profile (not in
-  its team) edits the sign-in here.
+  its team) edits the sign-in here. **Stop 3 (Doug, 12-04-26):** Mark
+  Marketing, whose only role leaves the permission unset, was offered
+  editable fields — so an unset permission allows it on the Association's
+  CRM (it does not run the CRM's strict access mode).
 - How the CRM's password rules (length, letters, digits) are read, so the
   screen can show them before the member types. **Answered from source,
   12-04-26:** the `passwordStrength*` Settings, which no administrator-only
@@ -118,6 +121,7 @@ Association's system, and the next phase waits for his go-ahead.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-04-26 01:13 | Claude (Claude Code) | Stop 3 passed on the Association's system (Doug): Joe Mentor sent to My Mentor Profile, Mentor Admin's details changed and put back, Mark Marketing offered editable fields. |
 | 0.6 | 12-04-26 00:56 | Claude (Claude Code) | Phase 3 built as v0.381.0. § 4's second check answered. |
 | 0.5 | 12-04-26 00:43 | Claude (Claude Code) | Stop 2 passed on the Association's system (Doug): refusals, a change and back, still signed in after it, the reset link. |
 | 0.4 | 12-04-26 00:15 | Claude (Claude Code) | Phase 2 built as v0.380.0. § 4: the first and third checks answered from EspoCRM's source (no token removal on a password change; the rules are member-readable Settings); the live check is stop 2. |
