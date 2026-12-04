@@ -1,6 +1,6 @@
 # My settings — the member settings screen
 
-Last Updated: 12-03-26 23:50 · Revision 0.3
+Last Updated: 12-04-26 00:15 · Revision 0.4
 
 A screen where any signed-in member changes their own settings and account
 details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
@@ -69,14 +69,18 @@ until Doug approves this plan; approving it approves the stopping points in § 5
 ## 4. What is not yet verified (checked at the start of the phase that needs it)
 
 - Whether a password change ends the member's other CRM sessions, or the
-  token in our own session cookie. Phase 2 checks it live; if the token dies,
+  token in our own session cookie. **Read from EspoCRM 9.3.10's source,
+  12-04-26: it does not** (nothing removes tokens on a password change);
+  stop 2 confirms it live. Phase 2 checks it live; if the token dies,
   the member is signed in again with the new password, never sent to the
   sign-in screen with no explanation.
 - Whether a member's own role lets them edit their CRM sign-in's name, phone
   and picture. Phase 3 checks it as a real non-administrator; if refused, the
   details become read-only with a message, not a new CRM grant.
 - How the CRM's password rules (length, letters, digits) are read, so the
-  screen can show them before the member types.
+  screen can show them before the member types. **Answered from source,
+  12-04-26:** the `passwordStrength*` Settings, which no administrator-only
+  list holds, so a member's own `GET Settings` carries them.
 
 ## 5. Phases and stopping points
 
@@ -107,6 +111,7 @@ Association's system, and the next phase waits for his go-ahead.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-04-26 00:15 | Claude (Claude Code) | Phase 2 built as v0.380.0. § 4: the first and third checks answered from EspoCRM's source (no token removal on a password change; the rules are member-readable Settings); the live check is stop 2. |
 | 0.3 | 12-03-26 23:50 | Claude (Claude Code) | Stop 1 passed (Doug). Text size leaves the account menu while My settings is on (v0.378.2). |
 | 0.2 | 12-03-26 23:21 | Claude (Claude Code) | Approved by Doug (option 1). Phase 1 built as v0.378.0: the page is `/mysettings/`; My access lists what is open to the member rather than which team opens each. |
 | 0.1 | 12-03-26 23:04 | Claude (Claude Code) | Drafted from Doug's rulings MS1 to MS7 of 12-03-26. |

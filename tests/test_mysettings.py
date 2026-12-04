@@ -144,3 +144,170 @@ def test_the_page_follows_the_conventions():
     assert ".disabled" not in js and "disabled =" not in js
     for owner in ("CBMTextSize.set", "news.digest", "home.sections", "/remind"):
         assert owner in js, owner
+
+
+# --- phase 2: the password (MS5) ---------------------------------------------------
+
+from core.espo import EspoError  # noqa: E402
+
+
+class PwFake:
+    """The CRM's answers to the member's own calls, as EspoCRM 9.3.10 gives
+    them: refusals in X-Status-Reason, which ``http_error_detail`` keeps."""
+
+    def __init__(self, refuse: str = "", status: int = 403, email: str = "joe@bma.test",
+                 user_read: bool = True):
+        self.refuse, self.status, self.email, self.user_read = refuse, status, email, user_read
+        self.calls = []
+
+    async def action(self, method, path, payload=None):
+        self.calls.append((method, path, payload))
+        if path == "Settings":
+            return {"passwordStrengthLength": 8, "passwordStrengthNumberCount": 1,
+                    "passwordStrengthBothCases": True, "passwordStrengthLetterCount": None}
+        if path == "App/user":
+            return {"user": {"emailAddress": self.email}}
+        if self.refuse:
+            raise EspoError(f"put {path} failed: HTTP {self.status} [{self.refuse}]")
+        return True
+
+    async def get(self, entity, rid, select=None):
+        if not self.user_read:
+            raise EspoError(f"get {entity}/{rid} failed: HTTP 403")
+        return {"id": rid, "emailAddress": self.email}
+
+
+def _pw_app(monkeypatch, fake, **env):
+    logged, resets = [], []
+    monkeypatch.setattr("mysettings.router.client_for", lambda settings, u: fake)
+
+    async def _log(**kw):
+        logged.append(kw)
+        return True
+
+    async def _reset(settings, username, email):
+        resets.append((username, email))
+
+    monkeypatch.setattr("mysettings.router.action_log.log_action", _log)
+    monkeypatch.setattr("mysettings.router.request_password_reset", _reset)
+    app = _app(monkeypatch, JOE, MEMBER_SETTINGS="true", **env)
+    return app, logged, resets
+
+
+def test_the_rules_are_said_in_words(monkeypatch):
+    app, _, _ = _pw_app(monkeypatch, PwFake())
+    with TestClient(app) as c:
+        body = c.get("/mysettings/api/password/rules").json()
+    assert body == {"known": True, "rules": ["at least 8 characters", "at least 1 digit",
+                                              "both capital and small letters"]}
+
+
+def test_a_change_goes_to_the_crm_as_the_member_and_is_logged_without_the_password(monkeypatch):
+    fake = PwFake()
+    app, logged, _ = _pw_app(monkeypatch, fake)
+    with TestClient(app) as c:
+        r = c.put("/mysettings/api/password", json={"currentPassword": "Old-pass1", "newPassword": "New-pass2"})
+    assert r.status_code == 200 and r.json()["changed"] is True
+    assert ("PUT", "UserSecurity/password", {"password": "New-pass2", "currentPassword": "Old-pass1"}) in fake.calls
+    assert len(logged) == 1 and logged[0]["action"] == "Own password changed"
+    assert "Old-pass1" not in repr(logged) and "New-pass2" not in repr(logged)
+
+
+@pytest.mark.parametrize("reason, words", [
+    ("Wrong password.", "Your current password is not right"),
+    ("Password is weak.", "does not meet the CRM's rules: at least 8 characters; at least 1 digit"),
+    ("Password exceeds max length.", "too long"),
+    ("Authentication method is not `Espo`.", "managed outside the CRM"),
+])
+def test_each_refusal_is_said_in_words_and_never_logged_as_a_change(monkeypatch, reason, words):
+    app, logged, _ = _pw_app(monkeypatch, PwFake(refuse=reason))
+    with TestClient(app) as c:
+        r = c.put("/mysettings/api/password", json={"currentPassword": "a1", "newPassword": "b2"})
+    assert r.status_code == 400 and words in r.json()["detail"]
+    assert "Nothing was changed" in r.json()["detail"]
+    assert logged == []
+
+
+def test_an_expired_sign_in_is_401_and_a_crm_fault_502(monkeypatch):
+    app, _, _ = _pw_app(monkeypatch, PwFake(refuse="Unauthorized", status=401))
+    with TestClient(app) as c:
+        assert c.put("/mysettings/api/password",
+                     json={"currentPassword": "a", "newPassword": "b"}).status_code == 401
+    get_settings.cache_clear()
+    app, _, _ = _pw_app(monkeypatch, PwFake(refuse="Internal", status=500))
+    with TestClient(app) as c:
+        r = c.put("/mysettings/api/password", json={"currentPassword": "a", "newPassword": "b"})
+    assert r.status_code == 502 and "Nothing was changed" in r.json()["detail"]
+
+
+def test_empty_same_or_long_passwords_are_refused_before_the_crm_and_never_echoed(monkeypatch):
+    fake = PwFake()
+    app, _, _ = _pw_app(monkeypatch, fake)
+    with TestClient(app) as c:
+        for body in ({"currentPassword": "", "newPassword": "x"},
+                     {"currentPassword": "x", "newPassword": ""},
+                     {"currentPassword": "same1", "newPassword": "same1"},
+                     {"currentPassword": "x", "newPassword": "Q" * 300}):
+            r = c.put("/mysettings/api/password", json=body)
+            assert r.status_code == 400, body
+            assert "same1" not in r.text and "QQQQ" not in r.text
+    assert not [x for x in fake.calls if x[1] == "UserSecurity/password"]
+
+
+def test_the_password_endpoints_are_off_with_the_switch(monkeypatch):
+    monkeypatch.setattr("mysettings.router.client_for", lambda settings, u: PwFake())
+    with TestClient(_app(monkeypatch, JOE)) as c:
+        assert c.get("/mysettings/api/password/rules").status_code == 404
+        assert c.put("/mysettings/api/password",
+                     json={"currentPassword": "a", "newPassword": "b"}).status_code == 404
+        assert c.post("/mysettings/api/password/reset-link").status_code == 404
+
+
+def test_the_reset_link_goes_to_the_members_own_address(monkeypatch):
+    app, _, resets = _pw_app(monkeypatch, PwFake())
+    with TestClient(app) as c:
+        r = c.post("/mysettings/api/password/reset-link")
+    assert r.status_code == 200 and "joe@bma.test" in r.json()["message"]
+    assert resets == [("joe", "joe@bma.test")]
+    # A member who may not read their own User record: the CRM's App/user answers.
+    get_settings.cache_clear()
+    app, _, resets = _pw_app(monkeypatch, PwFake(user_read=False, email="j2@bma.test"))
+    with TestClient(app) as c:
+        assert c.post("/mysettings/api/password/reset-link").status_code == 200
+    assert resets == [("joe", "j2@bma.test")]
+
+
+def test_no_address_and_a_refused_reset_are_said(monkeypatch):
+    app, _, _ = _pw_app(monkeypatch, PwFake(email=""))
+    with TestClient(app) as c:
+        r = c.post("/mysettings/api/password/reset-link")
+    assert r.status_code == 400 and "no email address" in r.json()["detail"]
+    get_settings.cache_clear()
+    app, _, _ = _pw_app(monkeypatch, PwFake())
+
+    async def refused(settings, username, email):
+        raise AuthError("The password reset email could not be sent.")
+
+    monkeypatch.setattr("mysettings.router.request_password_reset", refused)
+    with TestClient(app) as c:
+        r = c.post("/mysettings/api/password/reset-link")
+    assert r.status_code == 400 and "could not be sent" in r.json()["detail"]
+
+    async def silent(settings, username, email):
+        raise AuthError("The CRM could not be reached — please try again in a moment.")
+
+    monkeypatch.setattr("mysettings.router.request_password_reset", silent)
+    with TestClient(app) as c:
+        r = c.post("/mysettings/api/password/reset-link")
+    assert r.status_code == 400 and "mail server" in r.json()["detail"]
+
+
+def test_the_password_panel_follows_the_conventions():
+    html = (ROOT / "mysettings" / "frontend" / "index.html").read_text()
+    for marker in ('autocomplete="current-password"', 'autocomplete="new-password"',
+                   'autocomplete="username"', 'id="pwLink"'):
+        assert marker in html, marker
+    js = (ROOT / "mysettings" / "frontend" / "app.js").read_text()
+    assert "console.log" not in js
+    # The boxes are emptied after a change.
+    assert 'cur.value = ""; nw.value = ""; again.value = "";' in js

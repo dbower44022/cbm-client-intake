@@ -8,6 +8,9 @@
  *   digest        /api/portal/preferences/news.digest   {weekly: false} = off
  *   home page     /api/portal/preferences/home.sections {collapsed: [], hidden: []}
  *   reminders     /api/courses/mine, then POST /api/courses/{id}/remind
+ *   password      PUT /mysettings/api/password (phase 2, MS5), or
+ *                 POST /mysettings/api/password/reset-link
+ * A password never stays in the page after a change, and is never logged.
  * Buttons are never disabled; a failure is said in words beside the control. */
 (function () {
   "use strict";
@@ -95,6 +98,55 @@
       new MutationObserver(mark).observe(document.documentElement,
                                          { attributes: true, attributeFilter: ["data-text-size"] });
     }
+  }
+
+  // --- password (phase 2, MS5) --------------------------------------------------
+  function drawPassword(user) {
+    $("pwUser").value = user.userName || "";
+    var rules = $("pwRules");
+    request(API + "/password/rules").then(function (d) {
+      rules.textContent = (d && d.known)
+        ? (d.rules.length ? "The CRM asks for " + d.rules.join(", ") + "."
+                          : "The CRM sets no rules for passwords beyond not being empty.")
+        : "The CRM's password rules could not be read just now; it will say if the new password breaks one.";
+    }).catch(function () {
+      rules.textContent = "The CRM's password rules could not be read just now; it will say if the new password breaks one.";
+    });
+    $("pwShow").addEventListener("change", function () {
+      var kind = $("pwShow").checked ? "text" : "password";
+      ["pwCurrent", "pwNew", "pwAgain"].forEach(function (id) { $(id).type = kind; });
+    });
+    $("pwForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var msg = $("pwMsg"), cur = $("pwCurrent"), nw = $("pwNew"), again = $("pwAgain");
+      say(msg, "");
+      if (!cur.value) { say(msg, "Type your current password.", true); cur.focus(); return; }
+      if (!nw.value) { say(msg, "Type a new password.", true); nw.focus(); return; }
+      if (nw.value !== again.value) {
+        say(msg, "The two new passwords are not the same. Type the new one again in both boxes.", true);
+        again.focus(); return;
+      }
+      var done = window.CBMBusy ? CBMBusy.start($("pwSave")) : function () {};
+      request(API + "/password", { method: "PUT",
+                                   body: { currentPassword: cur.value, newPassword: nw.value } })
+        .then(function (d) {
+          cur.value = ""; nw.value = ""; again.value = "";
+          say(msg, d.message);
+        }, function (e) {
+          if (e.status === 401) { showLogin(); return; }
+          say(msg, e.message, true);
+        }).then(done);
+    });
+    $("pwLink").addEventListener("click", function () {
+      var btn = $("pwLink"), msg = $("pwLinkMsg");
+      var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
+      say(msg, "");
+      request(API + "/password/reset-link", { method: "POST", body: {} })
+        .then(function (d) { say(msg, d.message); }, function (e) {
+          if (e.status === 401) { showLogin(); return; }
+          say(msg, e.message, true);
+        }).then(done);
+    });
   }
 
   // --- notifications ----------------------------------------------------------
@@ -252,6 +304,7 @@
         say($("textMsg"), "This system has no database, so your choices apply in this browser only.", true);
       }
       drawTextSize();
+      drawPassword(data.user);
       drawNotifications(data.sections);
       if (data.sections.homePage) { $("homePanel").hidden = false; wireHomeReset(); }
       drawAccess(data);

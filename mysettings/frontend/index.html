@@ -40,6 +40,35 @@
         </div>
       </section>
 
+      <section class="cbm-panel ms__panel" aria-labelledby="hPassword">
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hPassword">Password</h2></div>
+        <div class="ms__body">
+          <form id="pwForm" class="ms__form" novalidate>
+            <!-- The user name rides along so a password manager saves the
+                 new password against the right sign-in. -->
+            <input type="text" id="pwUser" name="username" autocomplete="username" hidden />
+            <label class="ms__field"><span>Current password</span>
+              <input type="password" id="pwCurrent" name="current-password" autocomplete="current-password" />
+            </label>
+            <label class="ms__field"><span>New password</span>
+              <input type="password" id="pwNew" name="new-password" autocomplete="new-password" />
+            </label>
+            <label class="ms__field"><span>New password again</span>
+              <input type="password" id="pwAgain" name="new-password-again" autocomplete="new-password" />
+            </label>
+            <p class="ms__muted ms__rules" id="pwRules"></p>
+            <label class="ms__check"><input type="checkbox" id="pwShow" /> Show the passwords</label>
+            <button type="submit" class="cbm-button" id="pwSave">Change my password</button>
+            <p class="ms__note" id="pwMsg" role="status"></p>
+          </form>
+          <div class="ms__reset">
+            <p class="ms__lead">Forgot your current password? The CRM can email you a link to choose a new one.</p>
+            <button type="button" class="cbm-button cbm-button--secondary" id="pwLink">Email me a reset link instead</button>
+            <p class="ms__note" id="pwLinkMsg" role="status"></p>
+          </div>
+        </div>
+      </section>
+
       <section class="cbm-panel ms__panel" aria-labelledby="hNotify">
         <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hNotify">Notifications</h2></div>
         <div class="ms__body" id="notifyBody"></div>

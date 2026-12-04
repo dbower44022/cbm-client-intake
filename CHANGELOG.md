@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.380.0] — 2026-12-04
+
+**feat(mysettings): My settings, phase 2 — the password** (ruling MS5,
+`prds/member-settings-plan.md`; still behind `MEMBER_SETTINGS`).
+- **Change my password**: current password, new password twice, *Show the
+  passwords*. Sent to the CRM's own `PUT UserSecurity/password` as the
+  member (EspoCRM 9.3.10 and 10.0.10, read from source); the CRM checks the
+  current password and its rules. Its refusals are said in words — wrong
+  current password, a password that breaks the rules (naming them), too
+  long, a sign-in managed outside the CRM — each ending "Nothing was
+  changed." The boxes are emptied after a change; the change is recorded in
+  the action log (*Own password changed*), never the password.
+- **The CRM's password rules** are shown above the button
+  (`GET /mysettings/api/password/rules`, from the CRM's Settings as the
+  member reads them).
+- **Email me a reset link instead**: the CRM's own recovery email, the same
+  as *Forgot your password?*, to the member's own sign-in address. A CRM
+  that does not answer in time is said to probably lack its mail server,
+  not to be unreachable.
+- Passwords are never echoed: the request model has no length rules
+  (FastAPI's 422 would return the input); lengths are checked in the
+  endpoint. Read from source, not yet tested live: a password change does
+  not end the member's other sign-ins (EspoCRM removes no tokens on it).
+
 ## [0.379.0] — 2026-12-04
 
 **feat(users): the list's columns and a shorter Preferences tab** (Doug,
