@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Administration Stop 6.2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Server Administration — stop 6.2: agent 1.3.0 on the Association's CRM server</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 09:44 · plan prds/server-admin-plan.md § 7, phase 6</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need your desktop computer (host name doug-System-Product-Name), its SSH key for the Association's CRM server (<code class="inline">~/.ssh/crm-bma</code>, the one <code class="inline">sandbox.sh</code> uses), Chrome, and Doug Bower's password on the Association's system. About 10 minutes, then one look 30 minutes later.
+    <p class="why" style="margin:.5rem 0 0">Read before writing this page, 12-04-26 09:43: the Association's application runs v0.385.0 with the new Server Administration page; it offers agent 1.3.0; its CRM server's agent is 1.2.0 and reports normally. The install command without a code keeps the server's enrollment and replaces only the agent program. The CRM is not touched.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 09:44</strong> — First version, for v0.382.0 (agent 1.3.0). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. On your desktop computer: reinstall the agent on the Association's CRM server", why: "A terminal on your desktop computer, then an SSH session to the server as root.",
+   steps: [
+   { head: "On your desktop computer (host name doug-System-Product-Name), open a terminal: press Ctrl+Alt+T.", expect: "A terminal window whose prompt ends in $.", fail: "If no terminal opens, open Terminal from the applications menu." },
+   { head: "In that terminal, type the line below and press Enter.", entries: ["cd ~/Dropbox/Projects/cbm-client-intake"], expect: "The prompt now shows cbm-client-intake.", fail: "If it says No such file or directory, stop and tell me." },
+   { head: "Type the line below and press Enter. It signs in to the Association's CRM server as root.", entries: ["ssh -i ~/.ssh/crm-bma root@104.131.180.52"], expect: "A welcome message from Ubuntu and a prompt that starts root@ and ends in #. You are now on the Association's CRM server.", fail: "If it asks for a password or says Permission denied, stop and tell me the last line shown." },
+   { head: "On the Association's CRM server (the prompt ending in #), type the line below and press Enter.", entries: ["cd /root"], expect: "The prompt shows ~ or /root, still ending in #.", fail: "If not, stop and tell me what the prompt shows." },
+   { head: "On the Association's CRM server, type the line below and press Enter. It installs agent 1.3.0 and restarts it; it takes about 10 seconds.", entries: ["curl -fsSL https://apps.businessmentorsassociation.org/servers/api/agent/install.sh | bash"], expect: "The last line reads: The agent is installed and running. This server appears on the Server Administration page within two minutes.", fail: "If it says The agent did not start, stop and paste me the lines below that message.", warn: "Replaces the agent program on the server and restarts the cbm-agent service; the CRM, its containers and its data are not touched. It cannot be undone by a step here (the application now offers only 1.3.0); if anything is wrong, tell me." },
+   { head: "On the Association's CRM server, type the line below and press Enter.", entries: ["exit"], expect: "Back on your desktop computer: the prompt ends in $ and shows cbm-client-intake.", fail: "If the prompt still ends in #, type exit again." }
+ ], report: "Send me: the last line step 1.5 printed." },
+
+ { title: "2. In Chrome: Server Administration on the Association's system", why: "An ordinary Chrome window, signed in as Doug Bower (a member of the System Management Team). Viewing only: nothing in this section changes anything.",
+   steps: [
+   { head: "In Chrome, open a new tab with the address below. If a sign-in page appears, sign in as Doug Bower, with the username below and your password.", entries: ["https://apps.businessmentorsassociation.org/servers/", "doug.bower@mentorsassociation.org"], expect: "Server Administration: a grid of servers, Add Server, View Server and Other Actions ▾ on the right. In the row Business Mentors Association CRM, the Agent version column reads 1.3.0, not in amber.", fail: "If it still reads 1.2.0 in amber, wait two minutes and reload with Ctrl+Shift+R. If it still does, stop and tell me." },
+   { head: "In the grid, click the name Business Mentors Association CRM.", expect: "The server's page on its Details tab. In the panel The server, the line Network reads a figure in Mbit/s in and out, with the card's name in brackets (or measuring in its first minute).", fail: "If it reads not read by this agent, stop and tell me what the Agent line in the Status panel says." },
+   { head: "Click the tab Performance.", expect: "Four charts. Network, megabits per second says No network readings in this period yet, or already shows its first points: each point is a 15-minute average, so the line appears within 30 minutes.", fail: "If it says Not collected by this agent, stop and tell me the version it names." },
+   { head: "After 30 minutes, reload the page with Ctrl+Shift+R and click Performance again.", expect: "The network chart shows two lines, In and Out, with a legend giving each one's latest value.", fail: "If it still has no points, stop and tell me what the chart says." }
+ ], report: "Send me: the Network line from step 2.2, and whether the chart had its two lines at step 2.4." }
+];
+
+(function () {
+  var KEY = "server-admin-stop6-2-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
