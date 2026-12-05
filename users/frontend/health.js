@@ -49,13 +49,15 @@
     var gw = el("div", "ua__gridwrap");
     var t = el("table", "ua__grid");
     var head = el("tr");
-    ["Name", "User name", "Status", "Last sign-in", "Why"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+    ["Name", "Kind", "User name", "Status", "Last sign-in", "Why"].forEach(function (h) { head.appendChild(el("th", null, h)); });
     var thead = el("thead"); thead.appendChild(head); t.appendChild(thead);
     var body = el("tbody");
     s.rows.forEach(function (r) {
       var tr = el("tr");
       var n = el("td"); var a = el("a", null, r.name || r.userName);
       a.href = "/users/?user=" + encodeURIComponent(r.id); n.appendChild(a); tr.appendChild(n);
+      // Person, or a program's sign-in (Doug, 12-04-26).
+      tr.appendChild(el("td", r.kind && r.kind !== "Person" ? "ua__warn" : null, r.kind || "Person"));
       tr.appendChild(el("td", null, r.userName));
       tr.appendChild(el("td", null, r.isActive ? "Active" : "Inactive"));
       tr.appendChild(el("td", null, when(r.lastSignIn, r.lastSignInUnknown)));

@@ -457,6 +457,8 @@ async def health(request: Request) -> dict:
 
     user = _require_admin(request)
     try:
-        return await report(client_for(get_settings(), user))
+        settings = get_settings()
+        return await report(client_for(settings, user),
+                            provision_user=settings.espo_provision_username or "")
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not check the user accounts")

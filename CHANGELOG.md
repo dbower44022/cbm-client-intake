@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.392.2] — 2026-12-04
+
+**feat(users): the account health report says which accounts are people**
+(Doug, 12-04-26, stop 4 step 2.2: *Business Mentors Association
+Provisioning* and *CRM Configuration* "don't look like users"). Every
+section gains a **Kind** column after Name: *Person*; *Program: this
+application's provisioning sign-in* (named from `ESPO_PROVISION_USERNAME`);
+*The CRM's own first administrator* (`admin`); or *Not a person: no email
+address and no linked Contact* (such as `crm.config`). Both accounts are
+type Administrator, not API: EspoCRM lets only an administrator create a
+user account or change its configuration. Rule: `users/health.kind_of`.
+Stop 4 runbook 1.1 reads the column at step 2.2.
+
 ## [0.392.1] — 2026-12-04
 
 **fix(comms): a file a mentor sends is filed on the record's Documents

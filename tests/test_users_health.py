@@ -151,3 +151,15 @@ def test_the_page_follows_the_conventions():
     assert html.index("/shared/busy.js") < html.index("/shared/textsize.js") < html.index("health.js")
     assert '<meta name="cbm-org" content="{{org}}" />' in html
     assert 'id="healthItem"' in (ROOT / "users" / "frontend" / "index.html").read_text()
+
+
+def test_each_row_says_whether_it_is_a_person():
+    """Doug, 12-04-26, stop 4 step 2.2: bma.provision and crm.config are
+    administrators but not people."""
+    from users.health import KIND_BUILT_IN, KIND_PERSON, KIND_PROGRAM, KIND_PROVISIONING, kind_of
+
+    assert kind_of({"userName": "BMA.Provision"}, "bma.provision") == KIND_PROVISIONING
+    assert kind_of({"userName": "crm.config"}, "bma.provision") == KIND_PROGRAM
+    assert kind_of({"userName": "admin"}, "bma.provision") == KIND_BUILT_IN
+    assert kind_of({"userName": "joe@bma.test", "emailAddress": "joe@bma.test"}) == KIND_PERSON
+    assert kind_of({"userName": "sue", "cLinkedContactId": "c1"}) == KIND_PERSON

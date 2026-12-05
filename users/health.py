@@ -123,11 +123,38 @@ def _left(p: dict[str, Any], today: date) -> Optional[str]:
     return None
 
 
-async def report(client: Any, *, now: Optional[datetime] = None) -> dict[str, Any]:
+#: What kind of account a row is (Doug, 12-04-26, stop 4 step 2.2: two
+#: administrator rows "don't look like users").
+KIND_PERSON = "Person"
+KIND_PROVISIONING = "Program: this application's provisioning sign-in"
+KIND_PROGRAM = "Not a person: no email address and no linked Contact"
+KIND_BUILT_IN = "The CRM's own first administrator, made when it was installed"
+
+
+def kind_of(u: dict[str, Any], provision_user: str = "") -> str:
+    """A person, or a sign-in a program uses. The application's own
+    provisioning sign-in is named from its setting; any other account with
+    neither an email address nor a linked Contact is taken to be a program's
+    (``crm.config``, the CRM configuration administrator, is one)."""
+    name = (u.get("userName") or "").strip().lower()
+    if provision_user and name == provision_user.strip().lower():
+        return KIND_PROVISIONING
+    if name == "admin":
+        # EspoCRM's installer makes it; people sign in with it, but it is
+        # nobody's own account.
+        return KIND_BUILT_IN
+    if not (u.get("emailAddress") or "").strip() and not u.get("cLinkedContactId"):
+        return KIND_PROGRAM
+    return KIND_PERSON
+
+
+async def report(client: Any, *, now: Optional[datetime] = None,
+                 provision_user: str = "") -> dict[str, Any]:
     """The five sections, each with its rows."""
     now = now or datetime.now(timezone.utc)
     users = [u for u in await _all(client, USER,
-                                   "id,name,userName,type,isActive,teamsIds,createdAt")
+                                   "id,name,userName,type,isActive,teamsIds,createdAt,"
+                                   "emailAddress,cLinkedContactId")
              if (u.get("type") or "") in PERSON_TYPES]
 
     sem = asyncio.Semaphore(8)
@@ -159,7 +186,8 @@ async def report(client: Any, *, now: Optional[datetime] = None) -> dict[str, An
         return {"id": u["id"], "name": u.get("name") or "", "userName": u.get("userName") or "",
                 "isActive": bool(u.get("isActive")),
                 "lastSignIn": None if s in (None, UNKNOWN) else s.isoformat(),
-                "lastSignInUnknown": s == UNKNOWN, "detail": detail}
+                "lastSignInUnknown": s == UNKNOWN, "detail": detail,
+                "kind": kind_of(u, provision_user)}
 
     rows: dict[str, list[dict[str, Any]]] = {k: [] for k, _, _ in SECTIONS}
     for u in users:

@@ -54,7 +54,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>User Administration — stop 4: the account health report, on the Association's system</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-04-26 15:35 · plan prds/user-administration-plan.md § 6.4 and § 7, phase 4</p>
+  <p class="meta">Runbook · version 1.1 · last updated 12-04-26 23:15 · plan prds/user-administration-plan.md § 6.4 and § 7, phase 4</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
@@ -66,7 +66,7 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-04-26 15:35</strong> — First version, for v0.390.0 (phase 4). Owner: Doug Bower.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.1 · 12-04-26 23:15</strong> — Step 2.2 reads the new Kind column (v0.392.2, Doug: two administrator rows "don't look like users").</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-04-26 15:35</strong> — First version, for v0.390.0 (phase 4). Owner: Doug Bower.</p></div>
 </div>
 
 <script>
@@ -82,7 +82,7 @@ var SECTIONS = [
  { title: "2. On the Account health page: is each row right?", why: "Same window. Read each section against what you know; change nothing.",
    steps: [
    { head: "In the section Administrator accounts, find Admin.", expect: "Admin is listed, Active, with a Last sign-in of today.", fail: "If Admin's Last sign-in is not today, or reads Never, stop and tell me what it reads." },
-   { head: "Read the other rows of Administrator accounts.", expect: "Every account listed is one you know holds administrator rights.", fail: "If one surprises you, note its name for the report." },
+   { head: "Read the other rows of Administrator accounts, and their Kind column (after Name).", expect: "Every account listed is one you know holds administrator rights. Kind says who uses it: Admin reads The CRM's own first administrator…; bma.provision reads Program: this application's provisioning sign-in; crm.config reads Not a person: no email address and no linked Contact; a person's own account reads Person.", fail: "If one surprises you, note its name and its Kind for the report. If there is no Kind column, reload with Ctrl+Shift+R and tell me the footer version." },
    { head: "Read the section Active regular accounts with no team.", expect: "Each row is an account that really has no team (training or forgotten accounts are likely), or the section reads None.", fail: "If a row is an account you know has a team, note it for the report." },
    { head: "Read the section Active accounts not signed in for 90 days. Check the Why column (days since the last sign-in) for one person you know.", expect: "The days look right for that person, or the section reads None.", fail: "If a person who signs in often is listed, note it for the report." },
    { head: "Read the section Active accounts of members who have left.", expect: "Each row's Why names the mentor profile and its status (Resigned, Retired, Terminated or Declined) or its departure date, or the section reads None.", fail: "If a current member is listed, note the name and the Why for the report." },
