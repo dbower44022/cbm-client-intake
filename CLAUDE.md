@@ -1168,6 +1168,7 @@ publishing refused.
 | `intake-processing-overview.md` | Plain-language capture → worker → CRM pipeline, per-form records, where each intake kind gets worked |
 | `data-model.md` | **ERD reference** — the CRM entity model, the 18 Postgres tables, the soft key that joins them, and the cardinality rulings. **Published to the docs site** as *Data Model → How the data is structured* — keep the two in sync |
 | `mentor-administration.md` | `/mentoradmin` functionality + the completeness rules |
+| `user-administration.md` | User Administration (`/users`) for CRM administrators: the list, an account's tabs, making and editing, other actions, logins and their Contacts, account health. Draft, to be published after Doug's review |
 | `mentor-directory.md` | Mentors directory + the read-only mentor profile page |
 | `training/training-guide.md` | **Delivering a training session**: who to sign in as, the per-audience walkthroughs, what to tell the room, and how the overnight reset behaves. **Published to the docs site** as *Training Sandbox → Running a training session* — keep the two in sync, and note the published copy omits the sign-in usernames because that site is public |
 | `training/demo-records.md` | The data reference behind that guide — which record to open for each user type, and what is on each of its tabs |

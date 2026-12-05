@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 15:35 · Revision 0.20 — change log at the end.
+Last Updated: 12-04-26 19:11 · Revision 0.21 — change log at the end.
 
 **Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
 recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
@@ -13,7 +13,7 @@ successfully), with one change: the access tab is renamed Permissions
 (v0.376.1). Phase 3 built as v0.377.0. Phase 3a (U6, U7: each login
 linked to its Contact, and the Contact's name and phone copied to it) built
 as v0.384.0 and v0.388.0; **stops 3a-1 and 3a-2 closed by Doug 12-04-26**; stop 3 closed by Doug
-12-04-26; phase 4 built as v0.390.0, stop 4 next. Phase 3a's two
+12-04-26; phase 4 built as v0.390.0, stop 4 passed 12-04-26; phase 5 next. Phase 3a's two
 switches are on at the Association only; what it still owes is
 `OPEN-ITEMS.md` #100.**
 
@@ -433,6 +433,14 @@ Declined, or a departure date on or before today; an administrator with no
 team is not listed (administrators pass every check). No held addition was
 released. Stop 4 runbook: `prompts/user-admin-stop4-runbook.html`.
 
+**Stop 4 passed 12-04-26** (Doug: "stop 4 done"). On the Association: 20
+person accounts, 7 problems, all seven *never signed in* rows training
+sign-ins on `bma.test`; Admin's last sign-in read today, which proves the
+last-access read. Two questions put to Doug and not yet answered, so the
+build stands as it is: whether `crm.config` should be an administrator
+account, and whether training sign-ins (the Sandbox address domain) should
+be left off the report as the training report leaves them off.
+
 **Phase 5 — documentation.** A user guide, a CLAUDE.md for `users/`, a
 training course. **Stop 5:** the arc closes.
 
@@ -459,6 +467,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.21 | 12-04-26 19:11 | Claude (Claude Code) | Stop 4 passed; two questions recorded as open. |
 | 0.20 | 12-04-26 15:35 | Claude (Claude Code) | Stop 3 closed by Doug; phase 4 built (v0.390.0) with its announced choices; stop 4 next. |
 | 0.19 | 12-04-26 15:21 | Claude (Claude Code) | Stop 3a-2 closed by Doug; phase 3a closed; the review's two fixes; owed items moved to OPEN-ITEMS #100. |
 | 0.18 | 12-04-26 11:23 | Claude (Claude Code) | Stop 3a-1 passed; part 2 built (v0.388.0) with its own switch; stop 3a-2 next. |
