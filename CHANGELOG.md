@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.395.2] — 2026-12-05
+
+**fix(footer): every page shows the version and environment in its footer**
+(Doug, 12-04-26: System Settings did not follow the standard). Commits
+`d7ab08be` and `30118352`.
+- **System Settings, Account health and Logins and their Contacts** loaded
+  `/shared/footer.js` but had no footer for it to fill, so they showed no
+  version or environment. Each now ends with the standard footer, and the
+  `setup` and `users` stylesheets carry its style, which also restores the
+  " · " before the version on User Administration's list page.
+- **Fourteen staff and mentor pages** ended their footer at the
+  organisation's name; they now read "All rights reserved." before the
+  version, like the portal and the public forms.
+- **Guard test** `tests/test_shared_footer.py`: fails on any served page
+  without the footer unless it is on a named exempt list (the two
+  Marketing Management redirect stubs, Event Administration's two previews,
+  the chapter form template).
+- Left as they are (Doug, "leave"): Marketing Management, the postcard
+  landing page and Event Administration keep their own footer markup; they
+  already show the version and environment.
+
 ## [0.395.1] — 2026-12-05
 
 **chore(crm): the mentor profile type Volunteer becomes Member** (Doug's
