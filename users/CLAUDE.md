@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-04-26 15:35 · Revision 1.7
+Last Updated: 12-05-26 01:10 · Revision 1.8
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -78,6 +78,21 @@ edited and examined from the application. Plan and rulings:
   My Mentor Profile and Mentor Administration (`copy_on_save`, never fails
   their save). While it is on, the edit form shows the four as the
   Contact's and `update_user` refuses them (409, `contact_owns`).
+- **Delete asks a record type with several assigned users by those users
+  only** (`service._assigned_anywhere`): the CRM switches the single
+  assigned user off on such a type and refuses a filter on it, which made
+  every delete fail closed until v0.389.2. **The search also matches the
+  Type column's words** ("API" finds the API users, whose names rarely say
+  so).
+- **Every health report row has a Kind** (`health.kind_of`, v0.392.2):
+  Person; the application's provisioning sign-in (named from
+  `ESPO_PROVISION_USERNAME`); the CRM's first administrator (`admin`); or
+  not a person (no email address and no linked Contact, such as
+  `crm.config`).
+- **Switched on by the live app spec, on web and worker** (production and
+  Boston, 12-04/05-26). The worker needs `ESPO_PROVISION_*` for the
+  nightly link (U7); neither worker had them, so check before switching a
+  new chapter on.
 - **The account health report** (§ 6.4, `health.py`) reads only; every fix
   is done on the account's own page (bulk changes are § 6.6, held). **A
   last sign-in is `lastAccess`, else the newest successful `AuthLogRecord`**
@@ -89,6 +104,7 @@ edited and examined from the application. Plan and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-05-26 01:10 | Claude (Claude Code) | The delete-check rule, the search by type, the health report's Kind, and how the switches were set at production and Boston. |
 | 1.7 | 12-04-26 15:35 | Claude (Claude Code) | v0.390.0: phase 4, the account health report. |
 | 1.6 | 12-04-26 11:23 | Claude (Claude Code) | v0.388.0: phase 3a part 2, copying behind USER_CONTACT_COPY. |
 | 1.5 | 12-04-26 01:36 | Claude (Claude Code) | v0.384.0: phase 3a part 1, a login's link to its Contact. |

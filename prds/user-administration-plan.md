@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 23:45 · Revision 0.24 — change log at the end.
+Last Updated: 12-05-26 01:10 · Revision 0.25 — change log at the end.
 
 **Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
 recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
@@ -13,9 +13,10 @@ successfully), with one change: the access tab is renamed Permissions
 (v0.376.1). Phase 3 built as v0.377.0. Phase 3a (U6, U7: each login
 linked to its Contact, and the Contact's name and phone copied to it) built
 as v0.384.0 and v0.388.0; **stops 3a-1 and 3a-2 closed by Doug 12-04-26**; stop 3 closed by Doug
-12-04-26; phase 4 built as v0.390.0, stop 4 passed 12-04-26; phase 5 written; **stop 5 closed by Doug 12-04-26** without the course run (he is changing how an account is created); the arc is closed, with the course run and the guide's publishing owed in `OPEN-ITEMS.md` #101. Phase 3a's two
-switches are on at the Association only; what it still owes is
-`OPEN-ITEMS.md` #100.**
+12-04-26; phase 4 built as v0.390.0, stop 4 passed 12-04-26; phase 5 written; **stop 5 closed by Doug 12-04-26** without the course run (he is changing how an account is created); the arc is closed, with the course run and the guide's publishing owed in `OPEN-ITEMS.md` #101. **All three
+switches (`USER_ADMIN`, `USER_CONTACT_LINK`, `USER_CONTACT_COPY`) are on at
+the Association, in Cleveland's production and at Boston** (12-04/05-26);
+what is owed is `OPEN-ITEMS.md` #101.**
 
 ## 1. Purpose
 
@@ -478,6 +479,7 @@ in Cleveland's production); then the guide is published.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.25 | 12-05-26 01:10 | Claude (Claude Code) | Status: all three switches on in production and at Boston. |
 | 0.24 | 12-04-26 23:45 | Claude (Claude Code) | Stop 5 closed by Doug without the course run; the arc closed; what is owed is #101. |
 | 0.23 | 12-04-26 23:43 | Claude (Claude Code) | Stop 3's delete done and read back in the CRM (12-05-26 04:40 UTC) after v0.389.2 fixed the delete check, which had refused every account; the health report's Kind column (v0.392.2, Doug at stop 4 step 2.2). |
 | 0.22 | 12-04-26 19:16 | Claude (Claude Code) | Phase 5 written: guide, course (Doug's choice B), the from/to fix; stop 5 next. |

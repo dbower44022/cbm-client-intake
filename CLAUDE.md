@@ -587,9 +587,9 @@ named actions, never a command.
 
 ### User Administration — `/users`
 
-CRM user accounts examined (phase 1, read only) and, from phase 2, created
-and edited from the application (`prds/user-administration-plan.md`),
-dark behind `USER_ADMIN`. **CRM administrators only, with their own
+CRM user accounts examined, created, edited, deactivated and checked from
+the application (`prds/user-administration-plan.md`), behind `USER_ADMIN`
+(on at the Association, Boston and Cleveland's production). **CRM administrators only, with their own
 sign-in** (ruling U1). **Detail: `users/CLAUDE.md`.**
 
 ### My settings — `/mysettings`
@@ -1536,14 +1536,18 @@ the strength of it.
   Owed (#96): stop 6.3 (Cleveland production's reinstall), Boston's after a
   release, the course run (stop 6.4), a System Management training sign-in.
   Resume: `prompts/server-admin-resume-prompt.md`.
-- **User Administration, v0.375.0 to v0.391.1 (2026-12-03/04), all pushed
-  and live everywhere main deploys** (`USER_ADMIN`, `USER_CONTACT_LINK`,
-  `USER_CONTACT_COPY`; plan `prds/user-administration-plan.md`, rulings
-  U1 to U7). **The arc is closed** (stop 5 closed by Doug 12-04-26);
-  `USER_ADMIN` is on at the Association and, since 12-04-26 23:52, in
-  Cleveland's production; the two Contact switches at the Association
-  only. Owed: `OPEN-ITEMS.md` #100 (phase 3a's rollout) and #101 (the
-  course and guide after the new account create).
+- **User Administration, v0.375.0 to v0.392.2 (2026-12-03/04), all pushed
+  and live** (`USER_ADMIN`, `USER_CONTACT_LINK`, `USER_CONTACT_COPY`; plan
+  `prds/user-administration-plan.md`, rulings U1 to U7). **The arc is
+  closed** (stop 5 closed by Doug 12-04-26). **All three switches are on
+  at the Association, in Cleveland's production and at Boston** (production
+  and Boston 12-04/05-26, set in each live app spec on web and worker; each
+  worker given the provisioning sign-in, ruling U7). Boston reached it by
+  **release v0.395.0, cut out of turn 12-04-26 23:54** (Doug's option B;
+  Lakeside too). First passes: production 38 linked, then 38 copied;
+  Boston 2 linked, 2 copied; 0 errors. Owed: `OPEN-ITEMS.md` #101 (the
+  course and the guide after Doug's account-create change; the Association
+  cannot send mail, #76 (6)).
 - **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
   pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
   tag, migrations at 0058, worker, EspoCRM test). **Boston's settings
@@ -1557,4 +1561,14 @@ the strength of it.
   404'd. Boston's website is Squarespace: forms by frame, not the WordPress
   connector (`chapter-website-integration-guide.md`); its values are asked
   of Boston.
+- **v0.389.1 to v0.395.0 (2026-12-04/05) are pushed; Marketing
+  Management's lead code step D2 is live and on in production**
+  (`LEAD_PREFILL`, switched on 12-05-26 00:49): campaign links fill in the
+  five intake forms and both event registration doors, live-passed on the
+  Association's system 12-05-26 (results
+  https://claude.ai/artifact/4CnRcDBrX3YojF6FHjcTEW). Rulings 135 and 136
+  (12-04-26); 136's close-date backfill (`scripts/backfill_close_dates.py`)
+  applied on production, 15 engagements. The Association now has
+  Marketing Management on and its CRM roles granted, ready for later
+  checks. Owed in #57.
 Everything else still owed is in `OPEN-ITEMS.md`.
