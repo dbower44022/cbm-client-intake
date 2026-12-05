@@ -452,7 +452,8 @@ own chapter (no administrator training sign-in exists to hand round), so
 the course has a new token, `{{app_url}}`. Writing it found phase 3a's
 history rows keyed `old`/`new` where the History tab reads `from`/`to`;
 fixed in v0.391.1. **Stop 5:** Doug reviews the guide and runs the course
-on Cleveland's production as himself; then the guide is published.
+on the Association's system as Admin (Training courses is on there, off
+in Cleveland's production); then the guide is published.
 
 ## 8. Prerequisites
 
