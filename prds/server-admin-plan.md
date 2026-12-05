@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-05-26 01:07 · Revision 0.29 — change log at the end.
+Last Updated: 12-05-26 01:29 · Revision 0.30 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -427,6 +427,7 @@ chapters receive readings and actions together (SA4).
   - **7d. Not done, by SA14:** no amber, no reason on the list, no email.
   - **7e. Documents.** `server-administration.md`, `servers/CLAUDE.md`, § 5.1 here, `CHANGELOG.md`; the course gains one sentence where it shows the Details tab.
   - **Stop 7.1 — the look.** Doug reviews the Details tab and the patch pop-up in a local preview fed with a copy of the Association's real page data, before anything is committed.
+  - **Stop 7.2 passed 12-05-26** (Doug: "both match"): v0.397.0 live on the Association and Cleveland's production; the Association reads 10.0.12 with 10.1.5 as a new minor version, Cleveland 9.3.10 with patch 9.3.11 and 10.1.5 as a new major version; neither server's status changed. **Phase 7 is closed.**
   - **Stop 7.2 — live on the Association.** Doug pushes; Doug opens the Association's server and Cleveland's production server and reads both rows. On 12-05-26 Docker Hub showed 9.3.11 (a patch for Cleveland's 9.3.10) and 10.1.5 (a new minor version for the Association's 10.0.12), so both kinds should show.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
@@ -506,6 +507,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.30 | 12-05-26 01:29 | Claude (Claude Code) | Stop 7.2 passed; phase 7 closed. |
 | 0.29 | 12-05-26 01:07 | Claude (Claude Code) | Phase 7 approved; stop 7.1 passed; built as v0.397.0. |
 | 0.28 | 12-05-26 00:48 | Claude (Claude Code) | SA14: a newer CRM release shown on the page only (Doug). Phase 7 drafted: the CRM version and newer releases; awaiting approval. |
 | 0.27 | 12-04-26 19:03 | Claude (Claude Code) | Session closed; what is owed. |
