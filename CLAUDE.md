@@ -1516,10 +1516,12 @@ the strength of it.
   Resume: `prompts/server-admin-resume-prompt.md`.
 - **User Administration, v0.375.0 to v0.391.1 (2026-12-03/04), all pushed
   and live everywhere main deploys** (`USER_ADMIN`, `USER_CONTACT_LINK`,
-  `USER_CONTACT_COPY`, on at the Association only; plan
-  `prds/user-administration-plan.md`, rulings U1 to U7). Stops 0 to 4 and
-  3a passed; phase 5 (guide and course) written, **stop 5 next**. Owed:
-  `OPEN-ITEMS.md` #100. Resume: `prompts/user-admin-resume-prompt.md`.
+  `USER_CONTACT_COPY`; plan `prds/user-administration-plan.md`, rulings
+  U1 to U7). **The arc is closed** (stop 5 closed by Doug 12-04-26);
+  `USER_ADMIN` is on at the Association and, since 12-04-26 23:52, in
+  Cleveland's production; the two Contact switches at the Association
+  only. Owed: `OPEN-ITEMS.md` #100 (phase 3a's rollout) and #101 (the
+  course and guide after the new account create).
 - **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
   pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
   tag, migrations at 0058, worker, EspoCRM test). **Boston's settings

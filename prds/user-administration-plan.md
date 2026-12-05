@@ -480,7 +480,6 @@ in Cleveland's production); then the guide is published.
 |---|---|---|---|
 | 0.24 | 12-04-26 23:45 | Claude (Claude Code) | Stop 5 closed by Doug without the course run; the arc closed; what is owed is #101. |
 | 0.23 | 12-04-26 23:43 | Claude (Claude Code) | Stop 3's delete done and read back in the CRM (12-05-26 04:40 UTC) after v0.389.2 fixed the delete check, which had refused every account; the health report's Kind column (v0.392.2, Doug at stop 4 step 2.2). |
-| 0.23 | 12-04-26 23:52 | Claude (Claude Code) | Session closed by Doug with stop 5 still to do; resume prompt written. |
 | 0.22 | 12-04-26 19:16 | Claude (Claude Code) | Phase 5 written: guide, course (Doug's choice B), the from/to fix; stop 5 next. |
 | 0.21 | 12-04-26 19:11 | Claude (Claude Code) | Stop 4 passed; two questions recorded as open. |
 | 0.20 | 12-04-26 15:35 | Claude (Claude Code) | Stop 3 closed by Doug; phase 4 built (v0.390.0) with its announced choices; stop 4 next. |
