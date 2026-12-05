@@ -262,3 +262,28 @@ def test_saving_comentor_credit_only_where_it_applies(monkeypatch):
         wrong = c.post("/analytics/api/admin/metrics", json={**_rank_metric(
             by=["createdBy"], credit_comentors=True), "name": "w"})
     assert ok.status_code == 200 and wrong.status_code == 422
+
+
+# --- every builder measure over Sessions leaves out Ambassador Contacts ---------
+@pytest.mark.parametrize("agg", [
+    {"kind": "count"},
+    {"kind": "sum", "field": "hours"},
+    {"kind": "group_by", "field": "createdByName"},
+    {"kind": "list"},
+])
+def test_builder_sessions_leave_out_ambassador_contacts(agg):
+    result, espo = _run(agg)
+    sent = espo.calls[-1]
+    assert sent["entity"] == "CSession"
+    assert any(c["type"] == "or" for c in sent["where"])     # where_mentoring()
+    if agg["kind"] == "sum":
+        assert result.data["value"] == 18                     # 2+1+5+1+9; s6, the ambassador contact, left out
+
+
+def test_builder_other_records_are_untouched():
+    espo = RankEspo()
+    ctx = MetricContext(settings=get_settings(), espo=espo, store=None, time_range=None)
+    row = {"key": "k", "entity": "CEngagement", "result_shape": "scalar",
+           "definition": {"filters": [], "aggregation": {"kind": "count"}}}
+    asyncio.run(execute(row, ctx))
+    assert espo.calls[-1]["where"] == []

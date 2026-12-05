@@ -5,6 +5,16 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.393.0] — 2026-12-04
+
+**fix(analytics): no builder metric over Sessions counts Ambassador Contacts**
+(Doug, 12-04-26; `prds/ranking-metrics-plan.md` § 6). Count, Sum, Average,
+Group by, Over time, List and Ranking over Sessions all leave out the
+"Ambassador Contact" session type (`core/session_kinds.where_mentoring`),
+as every other count of sessions does. Before, only a Ranking did, so a
+Sessions metric built before today counted ambassador contacts as
+mentoring; its figures may drop.
+
 ## [0.392.2] — 2026-12-04
 
 **feat(users): the account health report says which accounts are people**

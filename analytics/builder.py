@@ -266,10 +266,6 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
     where = list(filters)
     if tf:
         where += _range_filters(tf, agg.get("time_field_type") or "datetime", ctx.time_range)
-    if entity == "CSession":
-        # Ambassador contacts are never mentoring, so no ranking counts them.
-        from core.session_kinds import where_mentoring
-        where.append(where_mentoring())
     select = [link + "Id", link + "Name", "id"] + ([field] if field else [])
     recs = await crm.sweep(ctx.espo, entity, ",".join(dict.fromkeys(select)), where=where)
 
@@ -335,6 +331,13 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
     # Resolve relative-date filters ("in the last N days") into concrete date
     # bounds now, so they stay a server-side filter (a count never sweeps).
     filters = resolve_filters(filters)
+
+    # Ambassador contacts are never mentoring, so no builder metric over
+    # Sessions counts, totals, groups, lists or ranks them (Doug, 12-04-26;
+    # core/session_kinds.py, as every other count of sessions).
+    if entity == "CSession":
+        from core.session_kinds import where_mentoring
+        filters.append(where_mentoring())
 
     if kind == "count":
         n = await crm.count(ctx.espo, entity, filters)
