@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.391.1] — 2026-12-04
+
+**fix(users): phase 3a's history rows reach the History tab; the User
+Administration course** (`prds/user-administration-plan.md` phase 5).
+- **Fix:** every link and copy that phase 3a recorded (v0.384.0 to
+  v0.388.0) wrote its old and new values as `old` / `new`; the History tab
+  and the Activity page read `from` / `to` (ruling Q5.4), so they showed
+  those rows without their values. Now `from` / `to`. Rows already written
+  keep the old keys.
+- **The course** `training/user-administration-course/` (draft 0.1, Doug's
+  choice B 12-04-26): taken on the trainee's own chapter with their own
+  administrator sign-in; one test account is made, edited, deactivated and
+  deleted. Behind the Training button of User Administration.
+- **A new course token, `{{app_url}}`**: the address of the applications
+  serving the course (`APP_BASE_URL`), for a course taken on the trainee's
+  own chapter (`courses/render.py`, the help agent too).
+
 ## [0.391.0] — 2026-12-04
 
 **feat(analytics): the Manage button sits with the dashboard's controls**

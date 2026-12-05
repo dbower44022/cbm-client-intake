@@ -189,7 +189,7 @@ def test_the_nightly_pass_links_as_the_administrator(monkeypatch):
     summary = _run(contact_link.run_nightly(on))
     assert summary["linked"] == 2 and crm.updated == [] and len(admin.updated) == 2
     assert {r["details"]["userId"] for r in logged} == {"u1", "u4"}
-    assert logged[0]["details"]["fields"]["cLinkedContact"]["old"] is None
+    assert logged[0]["details"]["fields"]["cLinkedContact"] == {"from": None, "to": "Joe Mentor"}
 
 
 def test_the_setting_is_on_the_setup_page_and_off_by_default():
@@ -284,7 +284,7 @@ def test_copy_writes_only_linked_logins_and_only_what_differs():
     done = _run(contact_link.copy_to_logins(crm, crm))
     # u5 is the only linked login; u1 and u4 are not linked yet, so untouched.
     assert crm.updated == [("u5", {"salutationName": "Ms."})]
-    assert done[0]["fields"] == {"salutationName": {"old": None, "new": "Ms."}}
+    assert done[0]["fields"] == {"salutationName": {"from": None, "to": "Ms."}}
     assert done[0]["ok"]
 
 
@@ -332,7 +332,7 @@ def test_copy_on_save_copies_at_once_as_the_administrator(monkeypatch):
     assert _run(contact_link.copy_on_save("c5")) == []
     assert admin.updated == [("u5", {"salutationName": "Ms.", "lastName": "Married"})]
     assert logged[0]["action"] == "Copy from Contact"
-    assert logged[0]["details"]["fields"]["lastName"] == {"old": "Linked", "new": "Married"}
+    assert logged[0]["details"]["fields"]["lastName"] == {"from": "Linked", "to": "Married"}
     # A Contact no login is linked to: nothing to do.
     assert _run(contact_link.copy_on_save("c1")) == []
 
@@ -435,3 +435,15 @@ def test_a_hidden_or_blank_value_never_erases_the_logins():
     assert contact_link.copyable(login, hidden) == []
     blank = {"id": "c", "firstName": "Ann", "lastName": "", "phoneNumber": "+12165550000"}
     assert contact_link.copyable(login, blank) == []
+
+
+def test_the_course_is_found_and_gives_the_chapters_own_address():
+    from courses import render
+    from courses.catalog import discover
+
+    course = discover()["user-administration"]
+    assert course.applications == ("users",) or list(course.applications) == ["users"]
+    sub = render.app_sub("", {}, "https://apps.example.org/")
+    assert sub("{{app_url}}/users/") == "https://apps.example.org/users/"
+    assert "applications address" in render.app_sub("", {})("{{app_url}}")
+    assert "applications address" in render.page_sub("")("{{app_url}}")

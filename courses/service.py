@@ -163,7 +163,8 @@ def page(course: Course, settings: Settings) -> dict[str, Any]:
     """The course's material for the course page: its sections drawn in HTML
     with the tokens filled in (decision 5), and its items in order."""
     sub_tokens = render.app_sub(settings.training_system_url,
-                                render.parse_signins(settings.training_signins))
+                                render.parse_signins(settings.training_signins),
+                                settings.app_base_url)
 
     def sub(text: str) -> str:
         return branding.render(sub_tokens(text), settings, branding.MODE_HTML)

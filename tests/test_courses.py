@@ -526,6 +526,7 @@ APP_PAGES = {
     "mentoradmin": "mentoradmin/frontend/index.html",
     "ambassador": "ambassador/frontend/index.html",
     "servers": "servers/frontend/index.html",
+    "users": "users/frontend/index.html",
 }
 
 

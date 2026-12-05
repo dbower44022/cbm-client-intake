@@ -1,0 +1,12 @@
+# User Administration as a course served by the application
+# (prds/user-administration-plan.md phase 5; Doug's choice B, 12-04-26: the
+# trainee uses their own administrator sign-in on their own chapter). The
+# revision is read from the Markdown's Last Updated line, never written here.
+id: user-administration
+title: User Administration — the CRM's user accounts, for administrators
+minutes: 30
+markdown: user-administration-course.md
+# The User Administration page (TR3).
+applications: [users]
+# The guide the help agent reads (TR11).
+guides: [user-administration.md]

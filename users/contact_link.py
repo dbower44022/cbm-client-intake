@@ -250,7 +250,7 @@ async def _copy_one(writer: Any, user: dict[str, Any], contact: dict[str, Any]) 
     entry: dict[str, Any] = {
         "userId": user["id"], "userName": user.get("userName") or "",
         "contactName": contact.get("name") or "",
-        "fields": {d["field"]: {"old": d["login"] or None, "new": d["contact"] or None} for d in diffs},
+        "fields": {d["field"]: {"from": d["login"] or None, "to": d["contact"] or None} for d in diffs},
     }
     try:
         await writer.update(USER, user["id"], copy_payload(diffs, contact))
@@ -415,7 +415,7 @@ async def record(done: list[dict[str, Any]], *, actor_id: str, actor_name: str) 
         else:  # a link
             action, summary = ("Link Contact",
                                f"Linked {d['userName']} to the Contact {d['contactName']}")
-            fields = {LINK: {"old": None, "new": d["contactName"] or d["contactId"]}}
+            fields = {LINK: {"from": None, "to": d["contactName"] or d["contactId"]}}
         await log_action(app=APP, category="Users", action=action,
                          parent_type="", parent_id="", summary=summary,
                          actor_id=actor_id, actor_name=actor_name,

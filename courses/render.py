@@ -17,7 +17,10 @@ The Markdown's shape (see ``training/evaluation-staff-course/evaluation-demo.md`
 * ``## Change log`` is left off the page.
 
 Tokens (decision 5): ``{{training_url}}`` is the training system's address
-and ``{{signin:<role>}}`` that role's training sign-in. A ``sub`` callable
+and ``{{signin:<role>}}`` that role's training sign-in. ``{{app_url}}`` is
+the address of the applications the course is served by (``APP_BASE_URL``),
+for a course taken on the trainee's own chapter rather than the training
+system (User Administration's course, 12-04-26). A ``sub`` callable
 receives HTML that is already escaped and returns it with the tokens
 replaced; without one, the text is left as written.
 
@@ -37,6 +40,7 @@ FIELDS = (("Where", "where"), ("Action", "act"), ("You should see", "exp"),
 Sub = Callable[[str], str]
 
 TRAINING_URL_TOKEN = "{{training_url}}"
+APP_URL_TOKEN = "{{app_url}}"
 SIGNIN_RE = re.compile(r"\{\{signin:([^{}]+)\}\}")
 REVISION_RE = re.compile(r"Revision\s+(\d+)\.(\d+)")
 
@@ -294,10 +298,13 @@ def parse_signins(raw: str) -> dict[str, tuple[str, str, str]]:
     return out
 
 
-def app_sub(training_url: str, signins: dict[str, tuple[str, str, str]]) -> Sub:
-    """The course page's tokens: the training address, and each sign-in drawn
-    as a username and a password, each with its own copy button (TR7)."""
+def app_sub(training_url: str, signins: dict[str, tuple[str, str, str]],
+            app_url: str = "") -> Sub:
+    """The course page's tokens: the training address, this application's own
+    address, and each sign-in drawn as a username and a password, each with
+    its own copy button (TR7)."""
     url = html.escape((training_url or "").strip().rstrip("/"), quote=True)
+    own = html.escape((app_url or "").strip().rstrip("/"), quote=True)
 
     def signin(m: re.Match) -> str:
         role = html.unescape(m.group(1)).strip()
@@ -315,6 +322,8 @@ def app_sub(training_url: str, signins: dict[str, tuple[str, str, str]]) -> Sub:
     def sub(text: str) -> str:
         text = text.replace(TRAINING_URL_TOKEN, url or "(the training system's address, "
                             "not yet set in System Settings)")
+        text = text.replace(APP_URL_TOKEN, own or "(this chapter's applications address, "
+                            "not yet set in System Settings)")
         return SIGNIN_RE.sub(signin, text)
 
     return sub
@@ -327,6 +336,7 @@ def page_sub(training_url: str) -> Sub:
 
     def sub(text: str) -> str:
         text = text.replace(TRAINING_URL_TOKEN, url)
+        text = text.replace(APP_URL_TOKEN, "(your chapter's applications address)")
         return SIGNIN_RE.sub(lambda m: f"the {m.group(1).strip()} sign-in (from the trainer)", text)
 
     return sub

@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-02-26 12:24 · Revision 2.0
+Last Updated: 12-04-26 19:16 · Revision 2.1
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -136,6 +136,11 @@ by both the course page and `scripts/build_runbook.py`.
 - `{{org}}`, as on every page.
 - `{{training_url}}`: the training system's address, from *Training system
   address* (`TRAINING_SYSTEM_URL`).
+- `{{app_url}}`: the address of the applications serving the course
+  (`APP_BASE_URL`), for a course taken on the trainee's own chapter with
+  their own sign-in rather than on the training system (User
+  Administration's course, 12-04-26: only a CRM administrator can open
+  that page, and no training sign-in is one).
 - `{{signin:<role>}}`: that role's training sign-in, from *Training sign-ins*
   (`TRAINING_SIGNINS`), whose role names must match exactly. In use:
   `Client Administration`, `Mentor`, `Mentor Administration`, `Ambassador
@@ -301,6 +306,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-04-26 19:16 | Claude (Claude Code) | The `{{app_url}}` token (v0.391.1), for User Administration's course on the trainee's own chapter. |
 | 2.0 | 12-02-26 12:24 | Claude (Claude Code) | Training application phase 6: the course format in full (every `course.yaml` key; the Markdown's step, checkpoint, change log and revision rules; the tokens), what help reads and what a writer does for it, the test courses, the evaluation demo's Claude page retired (Doug, 12-02-26). The sandbox section rewritten: training is delivered on the Business Mentors Association's system, restored on demand, not on crm-test. |
 | 1.4 | 12-02-26 00:48 | Claude (Claude Code) | Mentor onboarding courses (training app phase 4, v0.365.0): what `onboarding: mentor` does, and the test courses to hide outside the training system. |
 | 1.3 | 11-21-26 22:35 | Claude (Claude Code) | Courses served by the application (training app phase 1, v0.362.0 and v0.362.2): the course folder's two files, the revision rule, the tokens, typed checkpoints, and the normal-window rule found at stop 1. |

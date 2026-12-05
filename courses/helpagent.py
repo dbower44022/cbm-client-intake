@@ -144,6 +144,7 @@ def course_text(course: Any, settings: Any) -> str:
     text = re.sub(r"\{\{\s*signin\s*:\s*([^}]+?)\s*\}\}",
                   lambda m: f"(the {m.group(1)} sign-in, shown on the course page)", text)
     text = text.replace("{{training_url}}", settings.training_system_url or "the training system")
+    text = text.replace("{{app_url}}", settings.app_base_url or "this chapter's applications")
     return branding.render(text, settings, branding.MODE_TEXT)
 
 

@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 19:11 · Revision 0.21 — change log at the end.
+Last Updated: 12-04-26 19:16 · Revision 0.22 — change log at the end.
 
 **Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
 recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
@@ -13,7 +13,7 @@ successfully), with one change: the access tab is renamed Permissions
 (v0.376.1). Phase 3 built as v0.377.0. Phase 3a (U6, U7: each login
 linked to its Contact, and the Contact's name and phone copied to it) built
 as v0.384.0 and v0.388.0; **stops 3a-1 and 3a-2 closed by Doug 12-04-26**; stop 3 closed by Doug
-12-04-26; phase 4 built as v0.390.0, stop 4 passed 12-04-26; phase 5 next. Phase 3a's two
+12-04-26; phase 4 built as v0.390.0, stop 4 passed 12-04-26; phase 5 written, stop 5 next. Phase 3a's two
 switches are on at the Association only; what it still owes is
 `OPEN-ITEMS.md` #100.**
 
@@ -444,6 +444,16 @@ be left off the report as the training report leaves them off.
 **Phase 5 — documentation.** A user guide, a CLAUDE.md for `users/`, a
 training course. **Stop 5:** the arc closes.
 
+Written 12-04-26: the administrator guide `user-administration.md` (draft
+0.1), `users/CLAUDE.md` kept current, and the course
+`training/user-administration-course/` (draft 0.1, v0.391.1). Doug chose B
+for the course: the trainee uses their own administrator sign-in on their
+own chapter (no administrator training sign-in exists to hand round), so
+the course has a new token, `{{app_url}}`. Writing it found phase 3a's
+history rows keyed `old`/`new` where the History tab reads `from`/`to`;
+fixed in v0.391.1. **Stop 5:** Doug reviews the guide and runs the course
+on Cleveland's production as himself; then the guide is published.
+
 ## 8. Prerequisites
 
 - **The Association's baseline re-capture is still owed** (`OPEN-ITEMS.md`
@@ -467,6 +477,7 @@ training course. **Stop 5:** the arc closes.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.22 | 12-04-26 19:16 | Claude (Claude Code) | Phase 5 written: guide, course (Doug's choice B), the from/to fix; stop 5 next. |
 | 0.21 | 12-04-26 19:11 | Claude (Claude Code) | Stop 4 passed; two questions recorded as open. |
 | 0.20 | 12-04-26 15:35 | Claude (Claude Code) | Stop 3 closed by Doug; phase 4 built (v0.390.0) with its announced choices; stop 4 next. |
 | 0.19 | 12-04-26 15:21 | Claude (Claude Code) | Stop 3a-2 closed by Doug; phase 3a closed; the review's two fixes; owed items moved to OPEN-ITEMS #100. |
