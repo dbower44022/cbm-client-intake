@@ -315,16 +315,10 @@ async def test_retry_sweep_refetches_from_source_mailbox(doc_store, drive, monke
 async def test_file_for_ingest_gates(doc_store, drive):
     store = MemoryCommsStore()
     gmail = FakeGmail(parts={"att-pdf": PDF_BYTES})
-    parsed = parse_message(raw_with_attachments(frm="bob.mentor@cbmentors.org"))
     scope = crm.MailboxScope(
         mailbox="bob.mentor@cbmentors.org", manager_name="Bob", owner_user_id="u1",
         records=[],
     )
-    # Outbound — never auto-filed (the plan files INBOUND attachments only).
-    await att.file_for_ingest(
-        Cfg(), FakeEspo(), store, gmail, scope, parsed, "conv1", [], set()
-    )
-    assert not drive.uploads
     # Disabled pipeline — no-op even for inbound.
     inbound = parse_message(raw_with_attachments())
     off = Cfg(); off.gdrive_docs = False
@@ -333,6 +327,31 @@ async def test_file_for_ingest_gates(doc_store, drive):
         [crm.RecordRef(entity="CPartnerProfile", id="P1", name="Acme")], set(),
     )
     assert not drive.uploads
+
+
+async def test_sent_attachment_files_to_the_record(doc_store, drive):
+    """A file the mentor sends lands on the record (Doug's ruling 12-04-26,
+    option A); sending it again files nothing new — a duplicate."""
+    store = MemoryCommsStore()
+    gmail = FakeGmail(parts={"att-pdf": PDF_BYTES})
+    scope = crm.MailboxScope(
+        mailbox="bob.mentor@cbmentors.org", manager_name="Bob", owner_user_id="u1",
+        records=[],
+    )
+    rec = [crm.RecordRef(entity="CEngagement", id="E1", name="Acme engagement")]
+    sent = parse_message(raw_with_attachments(frm="bob.mentor@cbmentors.org"))
+    await att.file_for_ingest(
+        Cfg(), FakeEspo(), store, gmail, scope, sent, "conv1", rec, set()
+    )
+    docs = await doc_store.list_documents("CEngagement", "E1")
+    assert len(docs) == 1
+    again = parse_message(
+        raw_with_attachments(mid="m2", frm="bob.mentor@cbmentors.org")
+    )
+    await att.file_for_ingest(
+        Cfg(), FakeEspo(), store, gmail, scope, again, "conv1", rec, set()
+    )
+    assert len(await doc_store.list_documents("CEngagement", "E1")) == 1
 
 
 async def test_thread_following_files_to_conversation_records(doc_store, drive):

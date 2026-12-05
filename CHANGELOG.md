@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.392.1] — 2026-12-04
+
+**fix(comms): a file a mentor sends is filed on the record's Documents
+tab** (Doug's ruling 12-04-26, option A). Until now only attachments a
+client sent were filed; an attachment on a message the mentor sent, from
+the Communications tab or from Gmail, never reached Documents.
+- The Gmail sync now files real attachments in both directions, through
+  the same path, ledger, retry, never-file list and size limit.
+- A file the record already holds (for example one attached from its own
+  Documents tab) is recorded as a duplicate, not filed twice.
+- Takes effect on the next sync pass after the message is sent. Messages
+  sent before this release are filed only if a mailbox resync replays them.
+
 ## [0.392.0] — 2026-12-04
 
 **feat(campaigns): campaign links fill in the form — D2, stop 1**

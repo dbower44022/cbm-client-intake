@@ -284,8 +284,8 @@ async def ingest_message(
         await crm.stamp_owners(espo, conv_id, {scope.owner_user_id})
     if direction == "Inbound":
         await _mark_leads_replied(espo, matched, parsed.from_address)
-    # Inbound attachments auto-file to the linked records' Documents tabs
-    # (email-quality §3.1) — best-effort, gated, never fails the ingest.
+    # Attachments, received and sent, auto-file to the linked records'
+    # Documents tabs (email-quality §3.1; sent too since 12-04-26) — best-effort, gated, never fails the ingest.
     if settings is not None:
         await attachments_mod.file_for_ingest(
             settings, espo, store, gmail, scope, parsed, conv_id, matched, excludes,

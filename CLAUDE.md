@@ -836,7 +836,8 @@ Umbrella reference: **`email-management.md`**. Deep dives:
   because the parse passes the record's manager profile as `relatedType/Id`.
 - **Signatures** come from the user's EspoCRM `Preferences.signature` and are
   re-appended below a rendered template — so templates must not carry sign-offs.
-- **Inbound attachments auto-file** to the record's Documents tab (real
+- **Email attachments auto-file** to the record's Documents tab, received
+  and sent alike (sent since v0.392.1, Doug's ruling 12-04-26) (real
   attachments only, never inline images), with per-record SHA-256 dedup and a
   `comm_attachment` retry ledger. A managed **never-file list**
   (`COMMS_ATTACHMENT_EXCLUDED_TYPES`, editable at `/setup`) drops mail plumbing

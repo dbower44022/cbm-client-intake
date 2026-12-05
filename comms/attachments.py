@@ -1,4 +1,4 @@
-"""Inbound email attachments auto-filed to the record Documents tab.
+"""Email attachments (received and sent) auto-filed to the record Documents tab.
 
 Email-quality plan §3.1 (Doug's rulings 2026-07-21): REAL attachments only
 (Content-Disposition: attachment — inline/signature images stay viewable via
@@ -339,15 +339,15 @@ async def file_for_ingest(
     matched: list[Any],
     excludes: set[tuple[str, str, str]],
 ) -> None:
-    """The ingest hook (called from comms.sync): inbound messages only, gated,
-    never raises. ``matched`` = the scope's matched RecordRefs; a
+    """The ingest hook (called from comms.sync): gated, never raises. Both
+    directions file (Doug's ruling 12-04-26, option A): a file a mentor sends
+    lands on the record just as a file the client sends does; one the record
+    already holds is a per-record SHA-256 duplicate, not a second copy. ``matched`` = the scope's matched RecordRefs; a
     thread-following message (no match) files to the conversation's linked
     records instead."""
     try:
         if gmail is None or not attachments_enabled(settings):
             return
-        if parsed.from_address == scope.mailbox:
-            return  # outbound — the plan auto-files INBOUND attachments only
         if not parsed.real_attachments:
             return
         if matched:

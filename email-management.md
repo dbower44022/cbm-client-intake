@@ -37,7 +37,7 @@ Gmail and do three things:
   transcript; the complete original — real formatting, inline images — is
   one click away via **View original** on every message (and **Open in
   Gmail** finds it in your own mailbox when you were on the email). Real
-  attachments a client sends are **auto-filed into the record's Documents
+  attachments a client sends, and those you send, are **auto-filed into the record's Documents
   tab** (deduplicated, so the same file re-attached in replies is stored
   once; calendar invites and other mail plumbing are skipped — the
   never-file list at System Settings → Email) and show as chips on the

@@ -361,7 +361,7 @@ erDiagram
 | `conversation_thread` | Email | Gmail thread → CConversation map; makes empty shells findable | (mailbox, thread_id) |
 | `conversation_override` | Email | Manual include / exclude of a thread on a record | (parent_entity, parent_id, conversation_id) |
 | `conversation_seen` | Email | Per-user read state, which drives unread | (username, conversation_id) |
-| `comm_attachment` | Email | Filing ledger and retry queue for inbound attachments | (rfc_message_id, part_index, entity_type, record_id) |
+| `comm_attachment` | Email | Filing ledger and retry queue for email attachments, received and sent | (rfc_message_id, part_index, entity_type, record_id) |
 | `app_document` | Documents | The Drive index: one row per filed document | id, unique drive_file_id |
 | `analytics_cache` | Analytics | Cached panel results with expiry | (metric_key, context_key, range_key) |
 | `analytics_metric` | Analytics | Admin-authored metric definitions | id, unique key |
