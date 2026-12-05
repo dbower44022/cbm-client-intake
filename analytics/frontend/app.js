@@ -559,7 +559,7 @@
         if (rel && !val.value) val.value = "30";
       }
       osel.onchange = syncVal; syncVal();
-      var row = h("div", { class: "an__filter" }, fsel, osel, valWrap, h("button", { class: "an__link-btn an__danger", onClick: function () { row.remove(); } }, "×"));
+      var row = h("div", { class: "an__filter" }, fsel, osel, valWrap, h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", "aria-label": "Remove this filter", onClick: function () { row.remove(); } }, "Remove"));
       return row;
     }
 
@@ -639,7 +639,7 @@
     form.appendChild(fieldWrap);
     form.appendChild(rankWrap);
     var filtersBox = h("div", {}, h("div", { class: "an__form-label" }, "Filters"), filtersHost,
-      h("button", { class: "an__link-btn", onClick: function () { filtersHost.appendChild(filterRow()); } }, "+ Add filter"));
+      h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: function () { filtersHost.appendChild(filterRow()); } }, "+ Add filter"));
     form.appendChild(filtersBox);
     form.appendChild(labeled("Show as", vizSel));
     form.appendChild(labeled("Data freshness", cacheSel));
@@ -853,9 +853,9 @@
       var head = h("div", { class: "an__panel-head" },
         h("span", { class: "an__panel-h" }, "Panel"),
         h("span", { class: "an__panel-ops" },
-          h("button", { type: "button", class: "an__link-btn", title: "Move up", onClick: function () { if (row.previousElementSibling) panelsHost.insertBefore(row, row.previousElementSibling); } }, "↑ Up"),
-          h("button", { type: "button", class: "an__link-btn", title: "Move down", onClick: function () { if (row.nextElementSibling) panelsHost.insertBefore(row.nextElementSibling, row); } }, "↓ Down"),
-          h("button", { type: "button", class: "an__link-btn an__danger", onClick: function () { row.remove(); } }, "✕ Remove")));
+          h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", title: "Move up", onClick: function () { if (row.previousElementSibling) panelsHost.insertBefore(row, row.previousElementSibling); } }, "↑ Up"),
+          h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", title: "Move down", onClick: function () { if (row.nextElementSibling) panelsHost.insertBefore(row.nextElementSibling, row); } }, "↓ Down"),
+          h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { row.remove(); } }, "Remove")));
       var grid = h("div", { class: "an__panel-grid" },
         labeled("Metric", msel), labeled("Title", title), labeled("Show as", vsel), labeled("Width", width), labeled("Visible to", vis));
       row.appendChild(head);
@@ -897,7 +897,7 @@
     syncPortalOption();
     form.appendChild(h("div", { class: "an__form-label" }, "Panels"));
     form.appendChild(panelsHost);
-    form.appendChild(h("button", { class: "an__link-btn", onClick: function () { if (!state.allMetrics.length) { notice("Create a metric first."); return; } panelsHost.appendChild(panelRow()); } }, "+ Add panel"));
+    form.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: function () { if (!state.allMetrics.length) { notice("Create a metric first."); return; } panelsHost.appendChild(panelRow()); } }, "+ Add panel"));
 
     (page && page.panels || []).forEach(function (pn) { panelsHost.appendChild(panelRow(pn)); });
 

@@ -16,6 +16,9 @@ def test_no_browser_dialogs_or_link_buttons():
                    '"Edit / customize"'):
         assert banned not in js, banned
     assert "Other actions ▾" in js and "function confirmAction(" in js
+    # Not even inside the editors: + Add filter, Remove, Up, Down, + Add panel
+    # are buttons too (Doug, 12-05-26).
+    assert "an__link-btn" not in js
 
 
 def test_pages_tab_has_search_and_filters():

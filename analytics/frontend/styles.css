@@ -106,6 +106,7 @@ body {
 .an__modal-msg { margin: 0 1.25rem 0.5rem; }
 .an__modal-msg[hidden], #manageNotice[hidden] { display: none; }
 .cbm-button.an__danger-btn { background: var(--cbm-danger, #b3261e); border-color: var(--cbm-danger, #b3261e); color: #fff; }
+.an__addbtn { align-self: flex-start; margin-top: 0.35rem; }
 .an__restore { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
 
 /* --- editor modal ---------------------------------------------------------- */
@@ -142,7 +143,7 @@ body {
 .an__panel-row { border: 1px solid var(--cbm-border, #d8dee6); border-radius: 8px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .an__panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .an__panel-h { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cbm-slate-700, #667); }
-.an__panel-ops { display: flex; gap: 0.9rem; flex: 0 0 auto; }
+.an__panel-ops { display: flex; gap: 0.4rem; flex: 0 0 auto; align-items: center; }
 .an__panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
 @media (max-width: 640px) { .an__filter { grid-template-columns: 1fr 1fr; } }
 
