@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.395.1] — 2026-12-05
+
+**chore(crm): the mentor profile type Volunteer becomes Member** (Doug's
+rulings 12-05-26). Script and documents only; no application code changes.
+- **`scripts/migrate_mentor_type_member.py`**: replaces the *Volunteer*
+  option of `CMentorProfile.mentorType` with *Member* in its place, rebuilds,
+  sets every *Volunteer* profile to *Member* and reads both back.
+  Idempotent, dry-run by default, Admin-type account; `--env-file` for
+  another chapter's CRM.
+- Handoff `cmentorprofile-mentortype-member-crm-handoff.md`; tracked in
+  `OPEN-ITEMS.md` #102. Applied nowhere yet.
+
 ## [0.395.0] — 2026-12-04
 
 **feat(events): event registration fills in from a campaign link — D2, stop 2**

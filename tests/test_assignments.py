@@ -895,11 +895,11 @@ async def test_mentor_type_options_in_roster_envelope():
     class MetaClient(FakeClient):
         async def metadata_enum_options(self, entity, field):
             assert (entity, field) == (service.MENTOR_PROFILE, "mentorType")
-            return ["", "Mentor", "Co-Mentor Only", "Presenter", "Volunteer", "Other"]
+            return ["", "Mentor", "Co-Mentor Only", "Presenter", "Member", "Other"]
 
     res = await service.list_all_mentors(MetaClient())
     assert res["mentorTypeOptions"] == [
-        "Mentor", "Co-Mentor Only", "Presenter", "Volunteer", "Other"
+        "Mentor", "Co-Mentor Only", "Presenter", "Member", "Other"
     ]
 
 
