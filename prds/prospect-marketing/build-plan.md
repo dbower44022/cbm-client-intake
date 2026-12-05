@@ -1912,8 +1912,8 @@ exists, and a code exists only when a campaign mints one or staff press
 2. **D2 — the forms prefill.** **Built as v0.392.0 and v0.395.0
    (12-04-26), behind `LEAD_PREFILL`; live-passed on the Association's
    system 12-05-26** (results https://claude.ai/artifact/4CnRcDBrX3YojF6FHjcTEW;
-   event registration checked locally only — the Association's one upcoming
-   event had no web address). Three choices made in the plan, approved by
+   event registration passed there once its one upcoming event was given
+   a web address). Three choices made in the plan, approved by
    Doug 12-04-26: a switch, since production holds real codes; the
    registration's consent box is never ticked for the person, so one press
    became tick and *Register*; the text's `{link}` placeholder waits for a

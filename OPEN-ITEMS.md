@@ -533,9 +533,10 @@ found; move resolved items to the bottom with the resolution date.
     https://claude.ai/artifact/4CnRcDBrX3YojF6FHjcTEW). To get there,
     12-05-26 at the Association: Marketing Management's switches turned on
     as on production, and `migrate_outreach_roles.py --apply` (Doug's "a").
-    **Owed:** (1) event registration live — the Association's one upcoming
-    event, *Hiring Your First Employee*, has no slug, so nothing could
-    register; (2) production's switch, Doug's call; (3) delete the test
+    Event registration passed there too at 00:37, after *Hiring Your
+    First Employee* got its slug by an unchanged save in Event
+    Administration (it had none, so nothing could register for it).
+    **Owed:** (1) production's switch, Doug's call; (2) delete the test
     records on the Association, each named "D2 TEST … (delete after)": the
     lead, its company and contact, the information request, the campaign.
 
