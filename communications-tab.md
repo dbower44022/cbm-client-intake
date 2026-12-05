@@ -87,7 +87,7 @@ Nothing is lost — two escape hatches sit on every message:
   of truth.
 
 **Attachments file themselves.** When a client emails a real attachment
-(a PDF, a spreadsheet…), it is automatically saved into the record's
+(a PDF, a spreadsheet…), or you send one, it is automatically saved into the record's
 **Documents tab** (document type "Email attachment") and the message shows
 a chip for each file — click it to open the document. The same file
 re-attached in later replies is stored **once**; signature logos and other
