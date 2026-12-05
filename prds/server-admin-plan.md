@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-04-26 19:03 · Revision 0.27 — change log at the end.
+Last Updated: 12-05-26 00:48 · Revision 0.28 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -112,6 +112,11 @@ chapter administrator can look after the server without SSH or a terminal.
   Cost, accepted: a broken-into application could power off, resize or
   rebuild the CRM droplet — wider than the action menu SA1 meant to be the
   limit.
+- **SA14 — Where a newer CRM release is reported** (Doug, 12-05-26, page
+  only): the server's Details page shows its CRM version and any newer
+  release. A newer release never turns the server amber and never sends an
+  alert. Cost, accepted: someone has to open the page to notice a waiting
+  patch.
 
 - **SA13 — Where it is rolled out** (Doug, 12-02-26, option A, phase 4):
   Cleveland production first, then Boston. crm-test (no longer the test
@@ -215,7 +220,8 @@ From the agent, every minute:
 - Each CRM container: running or not, restarts, how long up.
 - The CRM's scheduled jobs: when they last ran, how many are waiting.
 - The certificate: days left, and whether the renewal job last succeeded.
-- The CRM image tag in use (pinned per `DEPLOYMENT.md`).
+- The CRM image tag in use (pinned per `DEPLOYMENT.md`), shown as the CRM
+  version with any newer release beside it (phase 7, SA14).
 - Operating system updates waiting, security ones counted separately, and
   whether a reboot is needed.
 - The latest database dump: age and size.
@@ -414,6 +420,14 @@ chapters receive readings and actions together (SA4).
   - **Session closed 12-04-26 19:03.** All code is pushed and live; the closing documents were committed, not pushed. Owed: stop 6.3's report, Boston's reinstall after a release, stop 6.4 (`OPEN-ITEMS.md` #96 item 9).
   - **Stop 6.3 — the other servers.** The agent reinstalled on Cleveland's production server (`cbm-espocrm-prod`). Boston's server only after a release carries agent 1.3.0 to Boston's application, since the install command is served by the chapter's own application; until then Boston's page says *Not collected by this agent*.
   - **Stop 6.4 — the course.** Doug takes the rewritten course on the Association as Doug Bower; then stop 5 closes with it.
+- **Phase 7 — the CRM version and newer releases** (Doug, 12-05-26: "Can the server administrator's details page show the current version of the CRM software and if there are any updates available?"; SA14). Drafted 12-05-26, awaiting approval.
+  - **7a. The version on the Details page.** "The CRM" panel gains a row *CRM version*, read from the image tag the agent already reports for the `espocrm` container (`10.0.12-fpm` reads as 10.0.12). The Containers table gains an Image column, so the web server's and the database's versions show too — and that the database is `mariadb:latest`, not pinned (§ 9). No agent change.
+  - **7b. Newer releases.** The web process reads the list of EspoCRM releases from Docker Hub (`hub.docker.com/v2/repositories/espocrm/espocrm/tags`, no sign-in) at most once every 6 hours, kept in memory, never on the worker and never by the agent. Each server is compared with its own version, in three kinds, each named in the row *Newer release*: **a patch** (same version, a later last number: 9.3.10 → 9.3.11), which the *Apply a CRM patch* action can install; **a new minor version** (10.0 → 10.1) and **a new major version** (9 → 10), each "upgrade by hand, not by the button", because the agent's guard refuses both. Only exact releases count (`10.0.12-fpm`); moving tags such as `10-fpm` are ignored. Up to date reads "Up to date (checked 00:48)". A failed read reads "Could not check for newer releases (time)", never a stale answer shown as current.
+  - **7c. The patch action fills itself in.** The *Apply a CRM patch* pop-up offers the newest patch of the server's own version, already typed in the release box and still editable; with no patch waiting, the box stays empty and says so.
+  - **7d. Not done, by SA14:** no amber, no reason on the list, no email.
+  - **7e. Documents.** `server-administration.md`, `servers/CLAUDE.md`, § 5.1 here, `CHANGELOG.md`; the course gains one sentence where it shows the Details tab.
+  - **Stop 7.1 — the look.** Doug reviews the Details tab and the patch pop-up in a local preview fed with a copy of the Association's real page data, before anything is committed.
+  - **Stop 7.2 — live on the Association.** Doug pushes; Doug opens the Association's server and Cleveland's production server and reads both rows. On 12-05-26 Docker Hub showed 9.3.11 (a patch for Cleveland's 9.3.10) and 10.1.5 (a new minor version for the Association's 10.0.12), so both kinds should show.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
 
@@ -492,6 +506,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.28 | 12-05-26 00:48 | Claude (Claude Code) | SA14: a newer CRM release shown on the page only (Doug). Phase 7 drafted: the CRM version and newer releases; awaiting approval. |
 | 0.27 | 12-04-26 19:03 | Claude (Claude Code) | Session closed; what is owed. |
 | 0.26 | 12-04-26 18:55 | Claude (Claude Code) | Stop 6.2 passed; stop 6.3's runbook. |
 | 0.25 | 12-04-26 09:44 | Claude (Claude Code) | v0.382.0 live; stop 6.2's runbook. |
