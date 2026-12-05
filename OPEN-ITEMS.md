@@ -536,7 +536,8 @@ found; move resolved items to the bottom with the resolution date.
     Event registration passed there too at 00:37, after *Hiring Your
     First Employee* got its slug by an unchanged save in Event
     Administration (it had none, so nothing could register for it).
-    **Owed:** (1) production's switch, Doug's call; (2) delete the test
+    **Switched on in production 12-05-26 00:49** (Doug's "do all three"),
+    at /setup as admin, confirmed. **Owed:** delete the test
     records on the Association, each named "D2 TEST … (delete after)": the
     lead, its company and contact, the information request, the campaign.
 
