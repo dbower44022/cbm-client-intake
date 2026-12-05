@@ -93,3 +93,10 @@
 /* Account health (phase 4): one section per problem. */
 .ua__health { margin: 1.4rem 0; }
 .ua__h2 { font-size: 1.15rem; margin: 0 0 .25rem; }
+
+/* The standard page footer: year, organisation, then the version and the
+   environment, filled in by /shared/footer.js from /healthz. */
+.cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
+  text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
+.cbm-footer p { margin: 0; }
+.cbm-footer__version:not(:empty)::before { content: " · "; }

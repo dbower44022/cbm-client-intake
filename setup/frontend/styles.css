@@ -269,3 +269,10 @@
 
 /* The Event hosting card's fix message (plan § 8 item 3). */
 .su__fixmsg { display: block; margin: .25rem 0 0; font-size: .85rem; color: var(--cbm-text, #5B6676); }
+
+/* The standard page footer: year, organisation, then the version and the
+   environment, filled in by /shared/footer.js from /healthz. */
+.cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
+  text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
+.cbm-footer p { margin: 0; }
+.cbm-footer__version:not(:empty)::before { content: " · "; }
