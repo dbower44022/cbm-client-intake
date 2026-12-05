@@ -38,6 +38,7 @@ from typing import Any, Optional
 import yaml
 from pydantic import BaseModel, Field
 
+from core import member_kinds
 from core.branding import MODE_TEXT, render as render_branding
 from core.espo import EspoError
 
@@ -371,7 +372,10 @@ async def gather(user_client: Any, key_client: Any, engagement_id: str) -> Gathe
             log.warning("mentor match %s: business profile not read: %s", engagement_id, exc)
             notes.append("The business profile could not be read with your access, so it was not sent.")
     roster = await assign_service.list_eligible_mentors(user_client)
-    rows = roster.get("mentors") or []
+    # The Assign list already leaves members out; the match says so itself
+    # too, so a change to that list cannot put a member in front of a client
+    # (core/member_kinds, #102).
+    rows = member_kinds.mentoring_only(roster.get("mentors") or [])
     if not rows:
         raise MatchError("No mentor is Active, accepting new clients and linked to a login, "
                          "so there is no one to suggest.")

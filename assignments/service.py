@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 
 from core import inline_images
 from core.espo import EspoError
+from core import member_kinds
 from core.stream import post_stream_note
 
 log = logging.getLogger("cbm_intake.assignments.service")
@@ -1070,24 +1071,34 @@ async def list_eligible_mentors(client: AssignClient) -> dict[str, Any]:
     # readable in `select`. crm-test allows it; prod (stock, tighter field ACL)
     # does not. Dropping the clause keeps the dropdown working on both. The
     # has-user test reads either assignedUser/assignedUsers (prod uses the latter).
-    rows = [_mentor_row(r, metrics) for r in data.get("list", []) if assigned_user_id(r)]
+    # A member is never offered as a mentor (core/member_kinds, #102); the
+    # mentor match chooses from this same list.
+    rows = [_mentor_row(r, metrics) for r in data.get("list", [])
+            if assigned_user_id(r) and member_kinds.is_mentoring_profile(r)]
     return {"mentors": rows, "metricsAvailable": metrics is not None}
 
 
 async def list_all_mentors(
-    client: AssignClient, *, include_comentors: bool = False
+    client: AssignClient, *, include_comentors: bool = False,
+    exclude_members: bool = False,
 ) -> dict[str, Any]:
     """Every mentor profile (any status) for the review/roster lists.
 
     ``include_comentors`` adds ``coMentorClients`` to each row — one related
     read per mentor, so only the Client Administration roster asks for it.
+    ``exclude_members`` leaves members out (core/member_kinds, #102): Client
+    Administration's roster asks for it; Mentor Administration, where members
+    are onboarded, does not.
     """
     data = await client.list(
         MENTOR_PROFILE, select=await _mentor_select(client), max_size=200,
         order_by="name",
     )
     metrics = await _metrics_or_none(client)
-    rows = [_mentor_row(r, metrics) for r in data.get("list", [])]
+    found = data.get("list", [])
+    if exclude_members:
+        found = member_kinds.mentoring_only(found)
+    rows = [_mentor_row(r, metrics) for r in found]
     if include_comentors:
         co = await mentor_comentor_counts(client, [r["id"] for r in rows])
         for row in rows:
@@ -1171,12 +1182,14 @@ async def assign_engagement(
     mentor = await client.get(
         MENTOR_PROFILE,
         mentor_profile_id,
-        select="name,acceptingNewClients,mentorStatus,"
+        select="name,acceptingNewClients,mentorStatus,mentorType,"
         "assignedUserId,assignedUserName,assignedUsersIds,assignedUsersNames",
     )
     user_id = assigned_user_id(mentor)
     if not user_id:
         raise AssignError("The selected mentor has no linked user account.")
+    if not repair and member_kinds.is_member(mentor):
+        raise AssignError(member_kinds.refusal(mentor.get("name")))
     # A repair finishes an assignment that already happened — the mentor having
     # since paused new clients must not block completing THEIR OWN assignment.
     if not repair and (
@@ -1421,12 +1434,14 @@ async def reassign_engagement(
     mentor = await client.get(
         MENTOR_PROFILE,
         mentor_profile_id,
-        select="name,acceptingNewClients,mentorStatus,"
+        select="name,acceptingNewClients,mentorStatus,mentorType,"
         "assignedUserId,assignedUserName,assignedUsersIds,assignedUsersNames",
     )
     new_user_id = assigned_user_id(mentor)
     if not new_user_id:
         raise AssignError("The selected mentor has no linked user account.")
+    if member_kinds.is_member(mentor):
+        raise AssignError(member_kinds.refusal(mentor.get("name")))
     if not mentor.get("acceptingNewClients") or mentor.get("mentorStatus") != MENTOR_STATUS_ACTIVE:
         raise AssignError(
             "The selected mentor is no longer eligible (not Active / not accepting "

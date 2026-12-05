@@ -30,6 +30,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
 
+from core import member_kinds
 from core.espo import EspoApi
 
 log = logging.getLogger("cbm_intake.client_intake.roster")
@@ -48,11 +49,13 @@ _cache: dict[str, Any] = {"at": 0.0, "mentors": None}
 
 
 def _visible(record: dict[str, Any]) -> bool:
-    """Active + accepting + already public (Doug's ruling 2026-07-27)."""
+    """Active + accepting + already public (Doug's ruling 2026-07-27), and a
+    mentor: a member is never offered to a client (core/member_kinds, #102)."""
     return bool(
         record.get("publicProfile")
         and record.get("acceptingNewClients")
         and record.get("mentorStatus") == MENTOR_STATUS_ACTIVE
+        and member_kinds.is_mentoring_profile(record)
     )
 
 
@@ -63,7 +66,7 @@ async def fetch_mentors(client: EspoApi) -> list[dict[str, str]]:
     silently return almost nothing."""
     env = await client.list(
         MENTOR_PROFILE,
-        select="id,name,mentorStatus,acceptingNewClients,publicProfile",
+        select="id,name,mentorStatus,acceptingNewClients,publicProfile,mentorType",
         max_size=200,
     )
     mentors = [

@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from assignments.auth import clear_session, current_user, is_member, session_expired
 from assignments.espo_user import client_for
-from core import inline_images
+from core import inline_images, member_kinds
 from core.config import Settings, get_settings
 from core.espo import EspoClient, EspoError, forbidden_hint, is_forbidden, validation_message
 
@@ -296,8 +296,10 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not load the mentor profile")
             # Availability (openings) under the org-wide API key so a peer
-            # mentor sees it too — best-effort, never fatal.
-            sys_client = _system_client(settings)
+            # mentor sees it too — best-effort, never fatal. A member does not
+            # mentor, so their page shows none (core/member_kinds, #102).
+            payload["mentoring"] = member_kinds.is_mentoring_profile(payload)
+            sys_client = _system_client(settings) if payload["mentoring"] else None
             if sys_client is not None:
                 try:
                     payload["availability"] = await service.mentor_availability(

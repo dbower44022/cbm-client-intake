@@ -31,6 +31,7 @@ from typing import Any, Optional
 
 from bs4 import BeautifulSoup
 
+from core import member_kinds
 from core.espo import EspoError
 
 log = logging.getLogger("cbm_intake.website")
@@ -40,7 +41,7 @@ SUMMARY_FIELD = "mentorSummary"
 _MENTOR_SELECT = [
     "id", "name", "mentorStatus", "publicProfile", "acceptingNewClients",
     "mentorTitle", "aboutMentor", "areaOfExpertise", "industryExperience",
-    "fluentLanguages", "profilePhotoId", "contactRecordId",
+    "fluentLanguages", "profilePhotoId", "contactRecordId", "mentorType",
 ]
 _PAGE = 200  # the CRM refuses a list page above 200 (espo-list-maxsize-403)
 
@@ -98,7 +99,10 @@ def _as_list(value: Any) -> list[str]:
 
 
 def _visible(rec: dict[str, Any]) -> bool:
-    return bool(rec.get("publicProfile")) and rec.get("mentorStatus") == "Active"
+    """Published, Active, and a mentor: a member's page is never published,
+    even with the tick set (core/member_kinds, #102)."""
+    return (bool(rec.get("publicProfile")) and rec.get("mentorStatus") == "Active"
+            and member_kinds.is_mentoring_profile(rec))
 
 
 async def _has_summary_field(client: Any) -> bool:

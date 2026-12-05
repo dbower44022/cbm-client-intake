@@ -30,6 +30,8 @@ import calendar
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
+from core import member_kinds
+
 from . import crm
 from .registry import (
     SHAPE_BREAKDOWN,
@@ -228,7 +230,9 @@ async def _comentors_by_engagement(espo) -> dict[str, list[tuple[str, str]]]:
     if not reverse:
         log.warning("ranking: %s.%s has no reverse link; co-mentors get no credit", ENGAGEMENT, COMENTOR_LINK)
         return {}
-    mentors = await crm.sweep(espo, mentor_entity, "id,name")
+    # A member is never credited as a co-mentor (core/member_kinds, #102).
+    mentors = await crm.sweep(espo, mentor_entity, "id,name",
+                              where=[member_kinds.where_mentoring_profile()])
     out: dict[str, list[tuple[str, str]]] = {}
     gate = asyncio.Semaphore(COMENTOR_READS_AT_ONCE)
 
@@ -247,6 +251,20 @@ async def _comentors_by_engagement(espo) -> dict[str, list[tuple[str, str]]]:
 
     await asyncio.gather(*(one(m) for m in mentors if m.get("id")))
     return out
+
+
+async def _member_ids(espo) -> set[str]:
+    """The ids of the mentor profiles typed Member (core/member_kinds)."""
+    import logging
+
+    try:
+        rows = await crm.sweep(espo, "CMentorProfile", "id",
+                               where=[member_kinds.where_members()])
+    except Exception as exc:  # noqa: BLE001 — a ranking never fails on this
+        logging.getLogger("cbm_intake.analytics.builder").warning(
+            "ranking: members not readable, so none is left out: %s", exc)
+        return set()
+    return {r["id"] for r in rows if r.get("id")}
 
 
 async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str, Any]],
@@ -288,6 +306,12 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
         eng_of = (lambda r: r.get("id")) if len(by) == 1 else (lambda r: r.get(link + "Id"))
         comentors = await _comentors_by_engagement(ctx.espo)
 
+    # A member is never ranked as a mentor (core/member_kinds, #102). Their
+    # ids are read once and dropped from the totals; ids are unique across
+    # record types, so this touches no one ranked by another link. A failed
+    # read leaves the ranking whole and says so in the log.
+    members = await _member_ids(ctx.espo)
+
     totals: dict[str, float] = {}
     names: dict[str, str] = {}
     for r in recs:
@@ -305,6 +329,8 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
         else:
             add = 1
         for pid, name in people:
+            if pid in members:
+                continue
             totals[pid] = totals.get(pid, 0) + add
             if name:
                 names[pid] = name
@@ -338,6 +364,10 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
     if entity == "CSession":
         from core.session_kinds import where_mentoring
         filters.append(where_mentoring())
+    # Members are never mentors, so no builder metric over Mentors counts,
+    # totals, groups, lists or ranks them (core/member_kinds, #102).
+    if entity == "CMentorProfile":
+        filters.append(member_kinds.where_mentoring_profile())
 
     if kind == "count":
         n = await crm.count(ctx.espo, entity, filters)

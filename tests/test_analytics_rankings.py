@@ -14,6 +14,7 @@ from analytics.registry import COMPATIBLE_VIZ, SHAPE_BREAKDOWN, MetricContext, T
 from analytics.store import MemoryAnalyticsStore
 from core.config import get_settings
 from tests.test_analytics_authoring import _app, _authed
+from tests.where_match import where_rows
 
 
 @pytest.fixture(autouse=True)
@@ -48,17 +49,7 @@ class RankEspo:
 
     async def list(self, entity, *, where=None, select=None, max_size=50, offset=0, order_by=None, order=None):
         self.calls.append({"entity": entity, "where": where, "select": select})
-        rows = list(self.data.get(entity, []))
-        for c in where or []:
-            t, a, v = c["type"], c.get("attribute"), c.get("value")
-            if t == "greaterThanOrEquals":
-                rows = [r for r in rows if (r.get(a) or "") >= v]
-            elif t == "lessThanOrEquals":
-                rows = [r for r in rows if (r.get(a) or "") <= v]
-            elif t == "in":
-                rows = [r for r in rows if r.get(a) in set(v)]
-            elif t == "or":  # where_mentoring(): not an ambassador contact
-                rows = [r for r in rows if r.get("sessionType") != "Ambassador Contact"]
+        rows = where_rows(self.data.get(entity, []), where)
         return {"total": len(rows), "list": rows[offset:offset + max_size]}
 
     async def metadata(self, key):

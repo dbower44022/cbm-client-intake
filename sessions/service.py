@@ -15,6 +15,7 @@ forbids (see the assignedUserId lesson in assignments.service).
 from __future__ import annotations
 
 from core.session_kinds import is_ambassador
+from core import member_kinds
 
 from core import engagement_close as ENGAGEMENT_CLOSE
 from core.branding import abbr, render_text
@@ -2327,6 +2328,11 @@ async def add_comentor(
             f"Added {cfg.comanager_word} {name} via the session tools{_by(actor)}.",
         )
         return {"status": "ok"}
+    # A member is never a co-mentor (core/member_kinds, #102); the picker
+    # leaves them out, and this refuses an id sent past it.
+    prof = await client.get(MENTOR_PROFILE, mentor_profile_id, select="name,mentorType")
+    if member_kinds.is_member(prof):
+        raise SessionError(member_kinds.refusal(prof.get("name")))
     await _link_or_escalate(
         client, admin_factory, "relate", engagement_id, _COMENTOR_LINK, mentor_profile_id
     )
@@ -2609,10 +2615,16 @@ async def remove_comentor(
     return {"status": "ok"}
 
 
-async def mentor_options(client: SessionClient) -> list[dict[str, Any]]:
-    """id/name of mentor profiles, for the co-manager picker (every domain)."""
-    data = await client.list(MENTOR_PROFILE, select="name", max_size=_PAGE, order_by="name")
-    return [{"id": r["id"], "name": r.get("name")} for r in data.get("list", [])]
+async def mentor_options(client: SessionClient, *, mentoring: bool = False) -> list[dict[str, Any]]:
+    """id/name of mentor profiles, for the co-manager picker (every domain).
+    ``mentoring`` (the engagement's Add Co-Mentors) leaves members out
+    (core/member_kinds, #102); a partner's or funder's managers keep them."""
+    data = await client.list(MENTOR_PROFILE, select="name,mentorType", max_size=_PAGE,
+                             order_by="name")
+    rows = data.get("list", [])
+    if mentoring:
+        rows = member_kinds.mentoring_only(rows)
+    return [{"id": r["id"], "name": r.get("name")} for r in rows]
 
 
 async def field_options(client: SessionClient) -> dict[str, list[Any]]:

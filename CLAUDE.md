@@ -777,6 +777,20 @@ BE29 to BE33, v0.354.0, dark behind `FEEDBACK_SURVEYS`; **detail:
 automatic moments in the worker and a Feedback page in Analytics. Mentors
 read their own responses and see no figures.
 
+### Members who do not mentor — `core/member_kinds.py`
+
+The mentor profile (`CMentorProfile`) is every member's record; a member who
+does not mentor is typed **Member** (`mentorType`; Doug's rulings 12-05-26,
+`OPEN-ITEMS.md` #102). **A member is never offered or counted as a mentor**:
+every mentoring screen goes through `core/member_kinds.py` — Client
+Administration's lists, Assign and Reassign, the mentor match, Add
+Co-Mentors, the public website, the intake form's requested mentor,
+Analytics' mentor metrics and rankings, the Mentors grid.
+`tests/test_member_kinds.py` lists them; a new mentoring screen joins the
+list. **Member-facing places keep members** (Mentor Administration, My Mentor
+Profile, a profile page, birthdays, events, courses, email, documents,
+Partner and Funder managers). A blank type counts as Mentor.
+
 ### The Ambassador Program — `/ambassador`
 
 Members log how they spread the word; each report is recorded on the right

@@ -15,6 +15,8 @@ Builder metrics (Phase B) execute the same CRM primitives via
 
 from __future__ import annotations
 
+from core import member_kinds
+
 from . import crm
 from .registry import (
     SHAPE_BREAKDOWN,
@@ -49,9 +51,10 @@ ACTIVE_ENGAGEMENT_STATUSES = ("Active", "Assigned", "Pending Acceptance", "On-Ho
     shape=SHAPE_SCALAR,
     default_viz=VIZ_STAT,
     cache_mode="live",
-    description="Mentors whose profile status is Active.",
+    description="Mentors whose profile status is Active (members are not mentors).",
     builder_definition={
         "entity": "CMentorProfile",
+        # The builder adds the member rule itself for every Mentors metric.
         "filters": [{"type": "equals", "attribute": "mentorStatus", "value": "Active"}],
         "aggregation": {"kind": "count"},
     },
@@ -60,7 +63,8 @@ async def _active_mentors(ctx: MetricContext):
     n = await crm.count(
         ctx.espo,
         "CMentorProfile",
-        [{"type": "equals", "attribute": "mentorStatus", "value": "Active"}],
+        [{"type": "equals", "attribute": "mentorStatus", "value": "Active"},
+         member_kinds.where_mentoring_profile()],
     )
     return scalar(n, unit="mentors")
 

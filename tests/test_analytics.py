@@ -31,6 +31,9 @@ def _iso(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%d %H:%M:%S")
 
 
+from tests.where_match import where_rows  # noqa: E402
+
+
 class FakeEspo:
     """A minimal EspoCRM list() over in-memory datasets, tracking call counts."""
 
@@ -41,6 +44,8 @@ class FakeEspo:
                 {"id": "m1", "mentorStatus": "Active"},
                 {"id": "m2", "mentorStatus": "Active"},
                 {"id": "m3", "mentorStatus": "Candidate"},
+                # A member is never counted as a mentor (core/member_kinds).
+                {"id": "m4", "mentorStatus": "Active", "mentorType": "Member"},
             ],
             "CEngagement": [
                 {"id": "e1", "name": "Alpha", "engagementStatus": "Active",
@@ -58,14 +63,7 @@ class FakeEspo:
     async def list(self, entity, *, where=None, select=None, max_size=50,
                    offset=0, order_by=None, order=None):
         self.calls[entity] = self.calls.get(entity, 0) + 1
-        rows = list(self.data.get(entity, []))
-        for clause in where or []:
-            attr, typ = clause["attribute"], clause["type"]
-            val = clause.get("value")
-            if typ == "equals":
-                rows = [r for r in rows if r.get(attr) == val]
-            elif typ == "in":
-                rows = [r for r in rows if r.get(attr) in set(val)]
+        rows = where_rows(self.data.get(entity, []), where)
         total = len(rows)
         if order_by:
             rows.sort(key=lambda r: r.get(order_by) or "", reverse=(order == "desc"))

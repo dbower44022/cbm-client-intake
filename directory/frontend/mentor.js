@@ -178,7 +178,8 @@
     if (String(pr.bio || "").trim()) { richInto($("mpBio"), pr.bio); show($("mpBioCard")); }
 
     // Mentoring availability (openings) — computed under the org-wide key.
-    renderAvailability(p.availability, pr);
+    // A member does not mentor, so their page has no availability card.
+    if (p.mentoring !== false) renderAvailability(p.availability, pr);
 
     // Personal lane ("Get to know them")
     var per = p.personal || {};

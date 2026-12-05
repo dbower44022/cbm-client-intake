@@ -60,6 +60,9 @@ class DirectoryConfig:
     # record.html with the View Contact page; the frontend hides the
     # Communications tab when contactPage is off.
     company_page: bool = False
+    # The grid and its count leave members out (core/member_kinds, #102): the
+    # Mentors grid lists mentors. A member's own profile page still opens.
+    mentoring_only: bool = False
     # This kind's records open the rich, read-only MENTOR PROFILE page (its own
     # browser tab): a warm "get to know this colleague" view built from the
     # CMentorProfile + its linked Contact — NOT the CRM-layout pop-up and NOT
@@ -101,6 +104,7 @@ MENTORS = DirectoryConfig(
     filters=("mentorStatus", "mentorType", "acceptingNewClients"),
     contact_ref_attr="contactRecordId",
     mentor_page=True,
+    mentoring_only=True,
 )
 
 PARTNERS = DirectoryConfig(

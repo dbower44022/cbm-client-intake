@@ -50,6 +50,7 @@ from typing import Optional
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
 from campaigns.attribution import Attribution
+from core import member_kinds
 from core.crm_upsert import (
     COMPANY_SELECT, CompanyConflict, conflicting_website, fill_company_website,
     find_create_or_fill, merge_company_type, merge_contact_type,
@@ -384,13 +385,18 @@ async def _valid_referring_partner(client: EspoApi, partner_id: Optional[str]) -
 
 
 async def _valid_requested_mentor(client: EspoApi, mentor_id: Optional[str]) -> Optional[str]:
-    """Return ``mentor_id`` if it names a real CMentorProfile, else None."""
+    """Return ``mentor_id`` if it names a real CMentorProfile that is a
+    mentor, else None. A member's id is dropped like an unknown one; the
+    submission still goes through (core/member_kinds, #102)."""
     if not mentor_id:
         return None
     try:
-        found = await client.get(MENTOR_PROFILE, mentor_id, select="id")
+        found = await client.get(MENTOR_PROFILE, mentor_id, select="id,mentorType")
     except Exception as exc:  # noqa: BLE001 — an optional request never blocks
         log.warning("requested mentor %r not usable (%s) — dropped", mentor_id, exc)
+        return None
+    if found and member_kinds.is_member(found):
+        log.warning("requested mentor %r is a member, not a mentor — dropped", mentor_id)
         return None
     return found.get("id") if found else None
 

@@ -2275,7 +2275,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             user = _require_user(request)
             client = client_for(get_settings(), user)
             try:
-                return {"mentors": await service.mentor_options(client)}
+                return {"mentors": await service.mentor_options(
+                    client, mentoring=cfg.parent_entity == service.ENGAGEMENT)}
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not load mentors")
 
@@ -2292,6 +2293,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                     # service._link_or_escalate.
                     admin_factory=admin_client_factory(get_settings()),
                 )
+            except service.SessionError as exc:
+                raise HTTPException(status_code=409, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, f"Could not add the {cfg.comanager_word}")
             await action_log.log_action(

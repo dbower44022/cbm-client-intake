@@ -2565,7 +2565,10 @@ def test_every_domain_has_the_comanager_picker_endpoint(monkeypatch):
     three doors (v0.251.0 — partners and funders gained additional managers)."""
     _as(monkeypatch, _USER)
 
-    async def fake_mentors(client):
+    seen = []
+
+    async def fake_mentors(client, *, mentoring=False):
+        seen.append(mentoring)
         return []
 
     monkeypatch.setattr("sessions.service.mentor_options", fake_mentors)
@@ -2573,6 +2576,34 @@ def test_every_domain_has_the_comanager_picker_endpoint(monkeypatch):
         assert c.get("/partnersessions/api/mentors").status_code == 200
         assert c.get("/sponsorsessions/api/mentors").status_code == 200
         assert c.get("/mentorsessions/api/mentors").status_code == 200
+    # Only Add Co-Mentors leaves members out; partner and funder managers keep
+    # them (core/member_kinds, #102).
+    assert seen == [False, False, True]
+
+
+def test_add_comentors_picker_and_add_leave_members_out():
+    import asyncio
+
+    from sessions import service as svc
+
+    class Fake:
+        async def list(self, entity, **kw):
+            return {"list": [{"id": "m1", "name": "Ann", "mentorType": "Mentor"},
+                             {"id": "m2", "name": "Bob", "mentorType": "Member"},
+                             {"id": "m3", "name": "Cy", "mentorType": None}]}
+
+        async def get(self, entity, rid, select=None):
+            return {"id": rid, "name": "Bob", "mentorType": "Member"}
+
+    names = [r["name"] for r in asyncio.run(svc.mentor_options(Fake(), mentoring=True))]
+    assert names == ["Ann", "Cy"]
+    assert len(asyncio.run(svc.mentor_options(Fake()))) == 3
+    try:
+        asyncio.run(svc.add_comentor(Fake(), "e1", "m2"))
+    except svc.SessionError as exc:
+        assert "is a member, not a mentor" in str(exc)
+    else:
+        raise AssertionError("a member was added as a co-mentor")
 
 
 def test_create_session_endpoint(monkeypatch):

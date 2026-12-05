@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.396.0] — 2026-12-05
+
+**feat: a member is never offered or counted as a mentor** (Doug's rulings
+12-05-26, choice 1; `OPEN-ITEMS.md` #102). The mentor profile is every
+member's record; a member who does not mentor is typed *Member*. No switch:
+the change only removes people who should never have been offered.
+- **One rule, `core/member_kinds.py`**: a blank type counts as Mentor.
+  `tests/test_member_kinds.py` lists the mentoring modules and fails when one
+  stops using it.
+- **Client Administration**: the Assign list and the roster leave members
+  out; Assign and Reassign refuse one in words. Mentor Administration, which
+  shares the roster read, keeps them.
+- **The mentor match** chooses from the Assign list, and drops members itself.
+- **Add Co-Mentors**: the picker leaves members out and the server refuses
+  one (409). Partner and Funder managers keep members.
+- **The public website** never publishes a member's page, tick or no tick.
+- **The client intake form**: the requested-mentor list leaves members out;
+  a submitted member id is dropped like an unknown one, and the submission
+  still goes through.
+- **Analytics**: Active Mentors, every builder metric on Mentors, rankings
+  and co-mentor credit leave members out. Analytics cannot count members
+  until a record type of their own is added.
+- **The mentor directory**: the Mentors grid and its count leave members out;
+  a member's profile page still opens, without the availability card.
+- Tests: the Analytics tests' four fake CRMs share one fake of the CRM's
+  `where` (`tests/where_match.py`), with SQL's NULL rule.
+
 ## [0.395.3] — 2026-12-05
 
 **feat(analytics): the editors' in-form links are buttons** (Doug,

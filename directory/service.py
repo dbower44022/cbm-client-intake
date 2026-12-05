@@ -13,6 +13,7 @@ import logging
 from datetime import date
 from typing import Any, Optional, Protocol
 
+from core import member_kinds
 from core.espo import EspoError
 from sessions.details import (
     _acl_edit_levels,
@@ -340,6 +341,8 @@ async def list_records(
     filter_defs = {f["key"]: f["type"] for f in await filters(client, cfg)}
     search_fields = await _search_fields(meta, cfg)
     where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields)
+    if cfg.mentoring_only:
+        where.append(member_kinds.where_mentoring_profile())
 
     page = max(1, page)
     page_size = max(1, min(page_size, 200))

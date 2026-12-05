@@ -11,6 +11,7 @@ from analytics.store import MemoryAnalyticsStore
 from core.app import create_app
 from core.config import get_settings
 from forms import info_request
+from tests.where_match import where_rows
 
 _ADMIN = {"userName": "an", "name": "Ana", "isAdmin": True, "userId": "u", "token": "t",
           "teams": [], "roles": []}
@@ -47,13 +48,7 @@ class FakeEspo:
         }
 
     async def list(self, entity, *, where=None, select=None, max_size=50, offset=0, order_by=None, order=None):
-        rows = list(self.data.get(entity, []))
-        for c in where or []:
-            a, t, v = c["attribute"], c["type"], c.get("value")
-            if t == "equals":
-                rows = [r for r in rows if r.get(a) == v]
-            elif t == "in":
-                rows = [r for r in rows if r.get(a) in set(v)]
+        rows = where_rows(self.data.get(entity, []), where)
         return {"total": len(rows), "list": rows[offset:offset + max_size]}
 
 
