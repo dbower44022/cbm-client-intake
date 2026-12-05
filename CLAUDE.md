@@ -571,8 +571,9 @@ Client Management** — the sessions endpoint refuses the mentor domain on
 the server. `CActionLog` is the authority for application actions; the
 CRM's own Create/Update/Assign notes fold into a row with the same person,
 minute and fields. **Every write in those applications records old and new
-values in `CActionLog.details["fields"]`** (ruling Q5.4, via
-`history.snapshot` / `field_details`); stream notes stay value-free. A new
+values in `CActionLog.details["fields"]`**, each as `{"from", "to"}` —
+never `old`/`new`, which the panel does not show (v0.391.1) — (ruling
+Q5.4, via `history.snapshot` / `field_details`); stream notes stay value-free. A new
 write there must do the same, or its CRM note shows as "In the CRM
 directly". Detail: `mentoradmin/CLAUDE.md`.
 
