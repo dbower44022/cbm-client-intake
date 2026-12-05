@@ -1,6 +1,6 @@
 # Server Administration — reading and looking after the CRM server
 
-Last Updated: 12-04-26 11:02 · Revision 0.3 — see change log at the end.
+Last Updated: 12-05-26 01:07 · Revision 0.4 — see change log at the end.
 
 A tour of the Server Administration page for the System Management Team: what the list of servers and a server's Details tab say, what the Performance charts, the DigitalOcean panel and the security tab show, what each maintenance action does and when it is the fix, and the safeguards around them. It runs on the Business Mentors Association's training system and takes about 30 minutes. Every screen is explained in the staff guide, *Server Administration — staff guide*.
 
@@ -67,8 +67,8 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 ### 2.3 Read the figures
 
 - **Where:** the same page, the **Details** tab, the panels **Status**, **The server** and **The CRM**.
-- **Action:** find the lines **Last report**, **Disk /**, **Scheduled jobs**, **Certificate** and **Database copy**.
-- **You should see:** *Last report* within the last two minutes; the disk's fullness; when the CRM's scheduled jobs last ran; the certificate's days left; when the last database copy was written.
+- **Action:** find the lines **Last report**, **Disk /**, **CRM version**, **Newer release**, **Scheduled jobs**, **Certificate** and **Database copy**.
+- **You should see:** *Last report* within the last two minutes; the disk's fullness; the CRM's version and either a newer release or *Up to date*; when the CRM's scheduled jobs last ran; the certificate's days left; when the last database copy was written.
 - **If not:** a *Last report* older than five minutes means the server or its agent is silent; the reasons would also say *Silent*.
 - **What it does:** the agent on the server sends these once a minute; the database copy is written every night at 02:00 server time.
 
@@ -169,6 +169,7 @@ Each action that can change data takes a snapshot first, and **each snapshot cos
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-05-26 01:07 | Claude (Claude Code) | Step 2.2 (Details): the CRM version and Newer release lines (plan phase 7). |
 | 0.3 | 12-04-26 11:02 | Claude (Claude Code) | Step 2.1: the column Why this status, last on the right (was First reason). |
 | 0.2 | 12-04-26 00:59 | Claude (Claude Code) | Rewritten for the new layout (plan phase 6): the list of servers, a server's own page and its four tabs, the Performance charts, Run an action ▾. Step numbers unchanged. Still a draft. |
 | 0.1 | 12-02-26 18:50 | Claude (Claude Code) | Created (prds/server-admin-plan.md phase 5c): reading a card, its trends, DigitalOcean's part and the security tab, the action menu and its history, and an action refused for someone who is not an administrator. Draft. |

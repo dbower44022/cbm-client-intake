@@ -1,6 +1,6 @@
 # Server Administration — `servers/` and `server_agent/`
 
-Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
+Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA14 are binding).
 
 - **The agent is standard library only** and runs on the CRM server's own
   Python (3.8 or newer). A test fails on any other import, on `shell=True`
@@ -66,6 +66,12 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA11 are binding).
   (`cloud.refresh_if_stale`, once a minute per process at most), and a read
   over two minutes old reaches the page only as "not current" with its time
   (`cloud.mark_stale`) — the card adds a reason, the figures are withheld.
+- **The CRM's version and newer releases are `servers/releases.py`** (phase
+  7): the version is the `espocrm` container's image tag; the release list
+  is read from Docker Hub by the web process, at most every 6 hours, kept
+  in memory. **SA14: shown on the page only** — never a condition, never
+  an alert; a test fails if `service.py` mentions releases. Tests stub
+  `releases.fetch_tags`, so none reaches Docker Hub.
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.

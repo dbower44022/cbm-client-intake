@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.397.0] — 2026-12-05
+
+**feat(servers): the CRM's version and any newer release on a server's
+Details tab** (plan phase 7, ruling SA14; Doug 12-05-26). Rides
+`SERVER_ADMIN`; no migration, no agent change.
+- **The CRM panel** gains *CRM version* (from the `espocrm` container's image
+  tag the agent already reports) and *Newer release*: a patch of the same
+  version, which *Apply a CRM patch* installs, or a new minor or major
+  version, to upgrade by hand. Moving tags (`10-fpm`) never count.
+- **The release list** is read from Docker Hub by the web process
+  (`servers/releases.py`), at most every 6 hours, kept in memory; a failed
+  read says *Could not check for newer releases* with its time and is
+  retried after 10 minutes.
+- **SA14, page only**: a newer release never turns a server amber and
+  never sends an alert (a test checks `service.py` never mentions it).
+- **The Containers table** gains an Image column, so the web server's and
+  the database's versions show too (the database is `mariadb:latest`).
+- **The Apply a CRM patch window** opens with the newest patch filled in,
+  still editable, and says so; with none listed it says that instead.
+- Stop 7.1 passed in a local preview (Doug, "approved as is"). On 12-05-26
+  Docker Hub listed 9.3.11, a patch for Cleveland's 9.3.10, and 10.1.5, a
+  new minor version for the Association's 10.0.12.
+- Documents: `server-administration.md` 2.2, the course 0.4,
+  `servers/CLAUDE.md`, the plan 0.29.
+
 ## [0.396.0] — 2026-12-05
 
 **feat: a member is never offered or counted as a mentor** (Doug's rulings

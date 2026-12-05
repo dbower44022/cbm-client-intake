@@ -356,6 +356,25 @@
     return dl;
   }
 
+  // The CRM's version and any newer release (plan phase 7). Shown here only:
+  // a newer release never turns a server amber and never alerts (SA14).
+  function releaseRows(f, rel) {
+    if (!rel.tag) { f.row("CRM version", "not read"); return; }
+    if (!rel.exact) {
+      f.row("CRM version", rel.tag + " (not an exact release, so newer releases cannot be compared)");
+      return;
+    }
+    f.row("CRM version", rel.version);
+    var chk = data.releases || {};
+    if (chk.error) { f.row("Newer release", chk.error + (chk.checkedAt ? " (" + fmtDate(chk.checkedAt) + ")" : "")); return; }
+    if (!rel.checked) { f.row("Newer release", "not checked yet"); return; }
+    var any = false;
+    if (rel.patch) { any = true; f.row("Newer release", "Patch " + rel.patch + ": install it from the Actions tab, Run an action ▾, Apply a CRM patch"); }
+    if (rel.minor) { any = true; f.row("Newer release", "Version " + rel.minor + ": a new minor version; upgrade by hand, not by the button"); }
+    if (rel.major) { any = true; f.row("Newer release", "Version " + rel.major + ": a new major version; upgrade by hand, not by the button"); }
+    if (!any) f.row("Newer release", "Up to date (checked " + fmtDate(chk.checkedAt) + ")");
+  }
+
   function drawDetails(s) {
     var box = $("tab-details"); box.innerHTML = "";
     var wrap = el("div", "sv__panels"); box.appendChild(wrap);
@@ -400,6 +419,7 @@
 
     var crm = panel("The CRM");
     var f2 = factList();
+    releaseRows(f2, s.crm_release || {});
     var j = r.jobs || {};
     if (j.ok) f2.row("Scheduled jobs", "last ran " + when(j.last_run_at) + (j.overdue ? " · " + j.overdue + " overdue" : ""));
     ((r.certificate || {}).files || []).forEach(function (f) { f2.row("Certificate", f.days_left + " days left"); });
@@ -417,12 +437,13 @@
     if (!cs.length) ct.body.appendChild(el("p", null, "None read."));
     else {
       var tbl = el("table", "sv__mini");
-      var hr = el("tr"); ["Container", "State", "Restarts", "Started"].forEach(function (x) { hr.appendChild(el("th", null, x)); });
+      var hr = el("tr"); ["Container", "Image", "State", "Restarts", "Started"].forEach(function (x) { hr.appendChild(el("th", null, x)); });
       var th = el("thead"); th.appendChild(hr); tbl.appendChild(th);
       var tb = el("tbody");
       cs.forEach(function (c) {
         var tr = el("tr");
         tr.appendChild(el("td", null, c.name));
+        tr.appendChild(el("td", null, c.image || ""));
         var ok = c.state === "running" && (!c.health || c.health === "healthy");
         var tdS = el("td"); tdS.appendChild(el("span", "cbm-pill cbm-tone--" + (ok ? "green" : "red"),
           c.state === "running" ? (c.health || "running") : c.state));
@@ -533,7 +554,12 @@
       params.container = field(m.body, "Container", sel);
     } else if (item.key === "crm_patch") {
       var t = el("input"); t.type = "text"; t.placeholder = "10.0.13-fpm";
+      var patch = (s.crm_release || {}).patch;
+      if (patch) t.value = patch + "-fpm";
       params.tag = field(m.body, "New CRM release", t);
+      m.body.appendChild(el("p", null, patch
+        ? "The newest patch of this server's version is filled in. You can change it."
+        : "No newer patch of this server's version is listed. Type a release only if you know it exists."));
     } else if (item.key === "os_updates") {
       var mode = el("select");
       [["security", "Security updates only"], ["all", "All updates"]].forEach(function (x) { var o = el("option", null, x[1]); o.value = x[0]; mode.appendChild(o); });

@@ -1,6 +1,6 @@
 # Server Administration — staff guide
 
-Last Updated: 12-04-26 11:02 · Revision 2.1 — change log at the end.
+Last Updated: 12-05-26 01:07 · Revision 2.2 — change log at the end.
 
 **For:** the System Management Team, who watch the chapter's CRM server, and
 the CRM administrators, who also look after it. Design record and rulings:
@@ -91,7 +91,9 @@ delete.
 
 Above the grid: this application's own deployment (its state and commit) and the DigitalOcean account's spend this month.
 
-Each server is marked **Normal**, **Needs attention**, **Problem** or **Not connected**. The grid's last column, **Why this status**, shows the most serious reason; the server's **Details** tab shows every reason in words, worst first, then its panels: *The server* (name, system, processor, memory, each disk, network), *The CRM* (scheduled jobs, certificate, database copy, updates), *Containers*, and *DigitalOcean* (the droplet, its backups and snapshots).
+Each server is marked **Normal**, **Needs attention**, **Problem** or **Not connected**. The grid's last column, **Why this status**, shows the most serious reason; the server's **Details** tab shows every reason in words, worst first, then its panels: *The server* (name, system, processor, memory, each disk, network), *The CRM* (its version and any newer release, scheduled jobs, certificate, database copy, updates), *Containers* (each with its image and version), and *DigitalOcean* (the droplet, its backups and snapshots).
+
+**The CRM's version and newer releases.** *CRM version* is the EspoCRM release the server runs, such as 10.0.12. *Newer release* compares it with the releases EspoCRM publishes, checked at most every six hours, and names each kind: a **patch** of the same version, which **Apply a CRM patch** installs; a **new minor version** (10.0 to 10.1) or a **new major version** (9 to 10), which are upgrades done by hand, never by the button. *Up to date* says when it was checked. *Could not check for newer releases* means the list could not be read; it is tried again after ten minutes. A newer release never changes the server's status and never sends an email: look here when you want to know.
 
 | Reason | What it means | What to do |
 |---|---|---|
@@ -132,7 +134,7 @@ Every action is named; none is a command anyone types. Choose one from **Run an 
 | **Take a snapshot** | — | A database copy, then a DigitalOcean snapshot of the running server. Nothing else. |
 | **Restart one container** | no | Restarts the chosen CRM container. `espocrm` takes the CRM down for about a minute. |
 | **Clear cache and rebuild** | yes | The CRM's clear-cache and rebuild. |
-| **Apply a CRM patch** | yes | Moves the CRM to a **later patch of the same version** only (10.0.12 → 10.0.13), and recreates its three PHP containers. A new minor or major version is refused. |
+| **Apply a CRM patch** | yes | Moves the CRM to a **later patch of the same version** only (10.0.12 → 10.0.13), and recreates its three PHP containers. A new minor or major version is refused. When the Details tab lists a newer patch, the window opens with it filled in. |
 | **Apply operating system updates** | yes | Security updates only, or all. Containers may restart if Docker is updated. |
 | **Reboot** | yes | Restarts the server: the CRM is down for a few minutes. |
 | **Clean up disk space** | yes | Container images unused for 7 days, system logs older than 14 days, the package cache. Never the database copies. |
@@ -194,6 +196,7 @@ one email when it starts and one when it is resolved — never one a minute.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 12-05-26 01:07 | Claude (Claude Code) | The CRM's version and newer releases on the Details tab, the Image column, the patch filled in (plan phase 7). |
 | 2.1 | 12-04-26 11:02 | Claude (Claude Code) | The grid's reason column: last, and named Why this status (Doug). |
 | 2.0 | 12-04-26 00:58 | Claude (Claude Code) | The new layout (plan phase 6, Doug 12-03-26): the list of servers in the shared grid and a page per server with Details, Performance, Actions and Logs and security; every action in a pop-up window; the Performance tab and agent 1.3.0's network chart. |
 | 1.1 | 12-02-26 18:52 | Claude (Claude Code) | § 1: the Set up panel, the DigitalOcean set-up wizard and the training course (plan phase 5). |

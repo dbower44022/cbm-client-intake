@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-05-26 00:48 · Revision 0.28 — change log at the end.
+Last Updated: 12-05-26 01:07 · Revision 0.29 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -420,7 +420,7 @@ chapters receive readings and actions together (SA4).
   - **Session closed 12-04-26 19:03.** All code is pushed and live; the closing documents were committed, not pushed. Owed: stop 6.3's report, Boston's reinstall after a release, stop 6.4 (`OPEN-ITEMS.md` #96 item 9).
   - **Stop 6.3 — the other servers.** The agent reinstalled on Cleveland's production server (`cbm-espocrm-prod`). Boston's server only after a release carries agent 1.3.0 to Boston's application, since the install command is served by the chapter's own application; until then Boston's page says *Not collected by this agent*.
   - **Stop 6.4 — the course.** Doug takes the rewritten course on the Association as Doug Bower; then stop 5 closes with it.
-- **Phase 7 — the CRM version and newer releases** (Doug, 12-05-26: "Can the server administrator's details page show the current version of the CRM software and if there are any updates available?"; SA14). Drafted 12-05-26, awaiting approval.
+- **Phase 7 — the CRM version and newer releases** (Doug, 12-05-26: "Can the server administrator's details page show the current version of the CRM software and if there are any updates available?"; SA14). Approved by Doug 12-05-26. **Stop 7.1 passed 12-05-26** (Doug: "approved as is"), reviewed in a local preview fed with the two servers' readings as read from their pages; built as v0.397.0.
   - **7a. The version on the Details page.** "The CRM" panel gains a row *CRM version*, read from the image tag the agent already reports for the `espocrm` container (`10.0.12-fpm` reads as 10.0.12). The Containers table gains an Image column, so the web server's and the database's versions show too — and that the database is `mariadb:latest`, not pinned (§ 9). No agent change.
   - **7b. Newer releases.** The web process reads the list of EspoCRM releases from Docker Hub (`hub.docker.com/v2/repositories/espocrm/espocrm/tags`, no sign-in) at most once every 6 hours, kept in memory, never on the worker and never by the agent. Each server is compared with its own version, in three kinds, each named in the row *Newer release*: **a patch** (same version, a later last number: 9.3.10 → 9.3.11), which the *Apply a CRM patch* action can install; **a new minor version** (10.0 → 10.1) and **a new major version** (9 → 10), each "upgrade by hand, not by the button", because the agent's guard refuses both. Only exact releases count (`10.0.12-fpm`); moving tags such as `10-fpm` are ignored. Up to date reads "Up to date (checked 00:48)". A failed read reads "Could not check for newer releases (time)", never a stale answer shown as current.
   - **7c. The patch action fills itself in.** The *Apply a CRM patch* pop-up offers the newest patch of the server's own version, already typed in the release box and still editable; with no patch waiting, the box stays empty and says so.
@@ -506,6 +506,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.29 | 12-05-26 01:07 | Claude (Claude Code) | Phase 7 approved; stop 7.1 passed; built as v0.397.0. |
 | 0.28 | 12-05-26 00:48 | Claude (Claude Code) | SA14: a newer CRM release shown on the page only (Doug). Phase 7 drafted: the CRM version and newer releases; awaiting approval. |
 | 0.27 | 12-04-26 19:03 | Claude (Claude Code) | Session closed; what is owed. |
 | 0.26 | 12-04-26 18:55 | Claude (Claude Code) | Stop 6.2 passed; stop 6.3's runbook. |

@@ -16,7 +16,7 @@ from core.app import create_app
 from core.config import Settings, get_settings
 from core.settings_registry import BY_KEY
 from forms import info_request
-from servers import cloud, service, store as store_mod
+from servers import cloud, releases, service, store as store_mod
 from tests.servers_fakes import MemoryServerStore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,13 +27,25 @@ agent = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(agent)
 
 
+#: What the fake Docker Hub lists (phase 7): never a real network call in a test.
+HUB_TAGS = ["10.1.5-fpm", "10.0.13-fpm", "10.0.12-fpm", "9.3.11-fpm", "9.3.10-fpm"]
+_REAL_FETCH_TAGS = releases.fetch_tags
+
+
 @pytest.fixture(autouse=True)
-def _clear():
+def _clear(monkeypatch):
     get_settings.cache_clear()
     store_mod.use(None)
+    releases._reset()
+
+    async def _hub():
+        return list(HUB_TAGS)
+
+    monkeypatch.setattr(releases, "fetch_tags", _hub)
     yield
     get_settings.cache_clear()
     store_mod.use(None)
+    releases._reset()
 
 
 def run(coro):
@@ -941,3 +953,106 @@ def test_an_old_read_is_shown_as_not_current_never_as_fact():
     reasons = service.judge(server, service.Limits(), "1.0.0", now=T0 + timedelta(minutes=1), cloud=old)["reasons"]
     assert reasons[0].startswith("DigitalOcean's view is not current: last read 12-02-26 17:00 UTC")
     assert not any("backups are switched off" in r for r in reasons)
+
+
+# --- Phase 7: the CRM version and newer releases (SA14) ------------------------
+
+def _crm_reading(image):
+    return {"containers": [{"name": "espocrm", "image": image, "state": "running"},
+                           {"name": "espocrm-db", "image": "mariadb:latest", "state": "running"}]}
+
+
+def test_release_kinds_are_told_apart():
+    r = releases.compare("10.0.12-fpm", HUB_TAGS)
+    assert (r["version"], r["patch"], r["minor"], r["major"]) == ("10.0.12", "10.0.13", "10.1.5", None)
+    r = releases.compare("9.3.10-fpm", HUB_TAGS)
+    assert (r["patch"], r["minor"], r["major"]) == ("9.3.11", None, "10.1.5")
+    r = releases.compare("10.1.5-fpm", HUB_TAGS)
+    assert (r["patch"], r["minor"], r["major"]) == (None, None, None)
+    assert r["checked"] is True
+
+
+def test_moving_tags_never_count():
+    # A moving tag on the server is not a version, and moving tags on Docker Hub are ignored.
+    r = releases.compare("fpm", ["10-fpm", "10.1-fpm", "10.1.5-fpm"])
+    assert r["exact"] is False and r["version"] is None and r["patch"] is None
+    r = releases.compare("10.0.12-fpm", ["10-fpm", "10.0-fpm", "11-fpm"])
+    assert (r["patch"], r["minor"], r["major"]) == (None, None, None)
+
+
+def test_unknown_list_shows_no_release():
+    r = releases.compare("10.0.12-fpm", None)
+    assert r["checked"] is False and r["version"] == "10.0.12" and r["patch"] is None
+
+
+def test_crm_image_reads_the_espocrm_container():
+    assert releases.crm_image(_crm_reading("espocrm/espocrm:10.0.12-fpm")) == "10.0.12-fpm"
+    assert releases.crm_image({"containers": [{"name": "espocrm-db", "image": "mariadb:latest"}]}) == ""
+    assert releases.crm_image(None) == ""
+
+
+def test_docker_hub_is_read_at_most_every_six_hours():
+    calls = []
+
+    async def hub():
+        calls.append(1)
+        return ["10.0.13-fpm"]
+
+    run(releases.refresh_if_stale(now=T0, fetcher=hub))
+    run(releases.refresh_if_stale(now=T0 + timedelta(hours=5), fetcher=hub))
+    assert len(calls) == 1
+    run(releases.refresh_if_stale(now=T0 + timedelta(hours=6, seconds=1), fetcher=hub))
+    assert len(calls) == 2
+    assert releases.page_state()["error"] is None
+
+
+def test_a_failed_read_says_so_and_never_shows_an_old_list_as_current():
+    async def good():
+        return ["10.0.13-fpm"]
+
+    async def bad():
+        raise RuntimeError("no route")
+
+    run(releases.refresh_if_stale(now=T0, fetcher=good))
+    run(releases.refresh_if_stale(now=T0 + timedelta(hours=7), fetcher=bad))
+    state = releases.page_state()
+    assert state["error"] == "Could not check for newer releases"
+    assert state["checkedAt"] == (T0 + timedelta(hours=7)).isoformat()
+    # Retried after ten minutes, not six hours.
+    run(releases.refresh_if_stale(now=T0 + timedelta(hours=7, minutes=11), fetcher=good))
+    assert releases.page_state()["error"] is None
+
+
+def test_a_newer_release_never_turns_a_server_amber():
+    # SA14: page only. Nothing about releases is a condition, so no reason and no alert.
+    src = inspect.getsource(service)
+    assert "releases" not in src and "crm_release" not in src
+
+
+def test_the_page_carries_each_servers_release(monkeypatch):
+    store = MemoryServerStore()
+    sid = run(store.create_server("BMA CRM", "x" * 64, T0 + timedelta(days=1), "Ada"))["id"]
+    run(store.record_report(sid, _crm_reading("espocrm/espocrm:10.0.12-fpm"), "1.3.0"))
+    with TestClient(_app(monkeypatch, _MEMBER, store, SERVER_ADMIN="true")) as c:
+        body = c.get("/servers/api/servers").json()
+    rel = body["servers"][0]["crm_release"]
+    assert (rel["version"], rel["patch"], rel["minor"]) == ("10.0.12", "10.0.13", "10.1.5")
+    assert body["releases"]["error"] is None and body["releases"]["checkedAt"]
+
+
+
+def test_fetch_tags_pages_and_keeps_only_exact_releases():
+    import httpx
+
+    pages = {
+        None: {"results": [{"name": "10-fpm"}, {"name": "10.1.5-fpm"}, {"name": "10.1.5-apache"}],
+               "next": "https://hub.docker.com/v2/next-page"},
+        "next-page": {"results": [{"name": "9.3.11-fpm"}, {"name": "fpm"}], "next": None},
+    }
+
+    def handler(request):
+        key = "next-page" if request.url.path.endswith("next-page") else None
+        return httpx.Response(200, json=pages[key])
+
+    tags = run(_REAL_FETCH_TAGS(transport=httpx.MockTransport(handler)))
+    assert tags == ["10.1.5-fpm", "9.3.11-fpm"]

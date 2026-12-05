@@ -24,6 +24,7 @@ from assignments.auth import clear_session, current_user, is_member
 from core.config import get_settings
 
 from . import actions as _actions
+from . import releases as _releases
 from . import service
 from .store import server_store
 
@@ -121,11 +122,17 @@ async def servers(request: Request) -> dict:
     from . import cloud as _cloud
 
     await _cloud.refresh_if_stale(store, s)
+    await _releases.refresh_if_stale()
     rows = await store.list_servers()
     cloud = {k: _cloud.mark_stale(v) for k, v in (await store.cloud()).items()}
     limits = service.Limits(s)
-    return {"servers": [service.public_server(r, limits, latest, cloud=_cloud_for(r, cloud))
-                        for r in rows],
+    out = []
+    for r in rows:
+        row = service.public_server(r, limits, latest, cloud=_cloud_for(r, cloud))
+        row["crm_release"] = _releases.for_server(r.get("last_reading"))
+        out.append(row)
+    return {"servers": out,
+            "releases": _releases.page_state(),
             "agentVersion": latest, "account": cloud.get("account"),
             "hosting": cloud.get("hosting"), "tokenSet": bool((s.do_api_token or "").strip()),
             "snapshotTokenSet": bool((s.do_snapshot_token or "").strip()),
