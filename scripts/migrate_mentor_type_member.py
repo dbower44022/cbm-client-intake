@@ -58,16 +58,28 @@ OLD = "Volunteer"
 NEW = "Member"
 
 
-def renamed_definition(field: dict[str, Any], old: str = OLD,
-                       new: str = NEW) -> Optional[dict[str, Any]]:
+def renamed_definition(field: dict[str, Any], old: str = OLD, new: str = NEW,
+                       labels: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
     """The field definition to write back, or None when nothing is to change.
 
     ``old`` is replaced by ``new`` in its own place in the list; if ``new`` is
     already offered, ``old`` is only dropped. ``style`` and
     ``translatedOptions`` keys follow the rename. Everything else is sent back
-    exactly as read."""
+    exactly as read.
+
+    ``labels`` are the option labels the CRM's translations hold (``I18n``).
+    The field manager's read does not carry them, so without this a renamed
+    option leaves the old label behind and the new one without a label (seen
+    on the Association's CRM, 12-05-26); a CRM whose options are already right
+    but has no label for ``new`` still gets a write. **The old label cannot be
+    removed**: EspoCRM merges a field's translations rather than replacing
+    them, so it stays in the label table (read back on the Association's CRM,
+    12-05-26). Nothing shows it, since no option uses it, and it is not a
+    reason to write again."""
     options = list(field.get("options") or [])
-    if old not in options:
+    labels = labels or {}
+    stale = bool(new in options and labels and new not in labels)
+    if old not in options and not stale:
         return None
     if new in options:
         options = [o for o in options if o != old]
@@ -84,9 +96,30 @@ def renamed_definition(field: dict[str, Any], old: str = OLD,
             else:
                 moved[new] = new
             body[key] = moved
+    if labels:
+        translated = {k: v for k, v in labels.items() if k != old}
+        translated.update({k: v for k, v in (body.get("translatedOptions") or {}).items()
+                           if k != old})
+        translated[new] = new
+        body["translatedOptions"] = translated
     if body.get("default") == old:
         body["default"] = new
     return body
+
+
+async def _labels(client: Any) -> dict[str, Any]:
+    """The field's option labels from ``GET I18n``, keyed by scope name (the
+    ``scope`` parameter does not narrow the answer). Unreadable reads as none."""
+    resp = await client._request("GET", f"{client._base}/I18n", op=f"i18n {ENTITY}",
+                                 params={"scope": ENTITY})
+    try:
+        data = resp.json() if resp.status_code < 400 and resp.content else {}
+    except ValueError:
+        return {}
+    if isinstance(data, dict) and isinstance(data.get(ENTITY), dict):
+        data = data[ENTITY]
+    found = ((data or {}).get("options") or {}).get(FIELD) if isinstance(data, dict) else None
+    return found if isinstance(found, dict) else {}
 
 
 async def _count(client: Any, value: str) -> int:
@@ -108,11 +141,15 @@ async def run(client: Any, base: str, apply: bool) -> int:
         print(f"! {ENTITY}.{FIELD} is type {field.get('type')!r}, not enum - stop and look.")
         return 1
     print(f"Options now: {field.get('options')}")
-    body = renamed_definition(field)
+    labels = await _labels(client)
+    print(f"Labels now:  {labels}")
+    body = renamed_definition(field, labels=labels)
     if body is None:
-        print(f"- the option list has no {OLD!r}; nothing to change there.")
+        print(f"- the option list already offers {NEW!r}, with its label; nothing to change there.")
     else:
         print(f"+ options become: {body['options']}")
+        if "translatedOptions" in body:
+            print(f"+ labels become:  {body['translatedOptions']}")
 
     rows: list[dict[str, Any]] = []
     offset = 0
@@ -156,7 +193,9 @@ async def run(client: Any, base: str, apply: bool) -> int:
     print(f"  options: {options}")
     left, now = await _count(client, OLD), await _count(client, NEW)
     print(f"  profiles typed {OLD}: {left}; typed {NEW}: {now}")
-    if NEW not in options or OLD in options or left:
+    after = await _labels(client)
+    print(f"  labels: {after}")
+    if NEW not in options or OLD in options or left or (after and NEW not in after):
         print("! the read-back does not match the intended end state.")
         failed = True
     return 1 if failed else 0

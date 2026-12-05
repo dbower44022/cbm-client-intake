@@ -15,7 +15,9 @@ rulings 12-05-26). Script and documents only; no application code changes.
   Idempotent, dry-run by default, Admin-type account; `--env-file` for
   another chapter's CRM.
 - Handoff `cmentorprofile-mentortype-member-crm-handoff.md`; tracked in
-  `OPEN-ITEMS.md` #102. Applied nowhere yet.
+  `OPEN-ITEMS.md` #102. Applied on the Business Mentors Association's CRM
+  12-05-26; it also writes the *Member* label, which the field manager's
+  read does not carry.
 
 ## [0.395.0] — 2026-12-04
 

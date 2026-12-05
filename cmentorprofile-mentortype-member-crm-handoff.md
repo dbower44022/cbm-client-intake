@@ -1,6 +1,6 @@
 # CRM handoff — mentor profile type: Volunteer becomes Member
 
-Last Updated: 12-05-26 00:12 · Revision 0.1 — see change log at the end.
+Last Updated: 12-05-26 00:24 · Revision 0.2 — see change log at the end.
 
 **What this changes:** on the Mentor Profile entity (`CMentorProfile`), the Type field (`mentorType`) stops offering *Volunteer* and offers *Member* in its place, and every profile typed *Volunteer* becomes *Member*. A chapter member who is not a mentor is a mentor profile typed *Member* (Doug's ruling 12-05-26, option A: the stored value changes, not only its label). The two production profiles typed *Volunteer*, Milt Sierra and Chengshu Zhi, become *Member* (Doug, 12-05-26, option A).
 
@@ -14,7 +14,7 @@ Last Updated: 12-05-26 00:12 · Revision 0.1 — see change log at the end.
 
 | System | State | Evidence |
 |---|---|---|
-| The Association | **Not applied** | Dry run 12-05-26 00:07 from the build computer (`--env-file ~/.config/cbm-bma/bma.env`): options would become Mentor, Co-Mentor Only, Subject Matter Expert, Presenter, Member, Other; no profile holds *Volunteer* (30 are Mentor). |
+| The Association | **Done 12-05-26 00:19** (Doug's approval of stop 2) | `--apply` from the build computer (`--env-file ~/.config/cbm-bma/bma.env`): options read back as Mentor, Co-Mentor Only, Subject Matter Expert, Presenter, Member, Other; no profile held *Volunteer* (30 are Mentor). Read again as the application's key: the same six. The *Member* label was added on a second run; a rerun reports nothing to do. Owed: Doug's look at Mentor Administration's Type field (stop 3). |
 | crm-test | **Not applied** | Counted 12-05-26 00:03 inside crm-test's web container: no profile holds *Volunteer* (26 are Mentor). |
 | Production | **Not applied** | Counted 12-05-26 00:04 inside production's web container: two profiles hold *Volunteer* (Milt Sierra, Chengshu Zhi, both Active); 33 Mentor, 3 Subject Matter Expert, 1 Presenter. |
 | Boston | **Not counted** | To be counted by the dry run before it is applied. |
@@ -44,7 +44,9 @@ PYTHONPATH=/app .venv/bin/python scripts/migrate_mentor_type_member.py          
 PYTHONPATH=/app .venv/bin/python scripts/migrate_mentor_type_member.py --apply   # apply
 ```
 
-The expected end of an applied run is a read-back with `Member` in the options, no `Volunteer`, and `profiles typed Volunteer: 0`. Exit 0.
+The expected end of an applied run is a read-back with `Member` in the options and in the labels, no `Volunteer` in the options, and `profiles typed Volunteer: 0`. Exit 0.
+
+**The old label stays in the CRM's label table.** EspoCRM merges a field's translations rather than replacing them, so `Volunteer: Volunteer` remains there after the change. Nothing shows it, because no option uses it; the script does not count it as a fault.
 
 ## 2. The manual path, for reference only
 
@@ -58,4 +60,5 @@ The Association first (the test system), then crm-test, production and Boston. P
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-05-26 00:24 | Claude (Claude Code) | Applied on the Association's CRM. The script now writes the *Member* label too (the field manager's read carries no labels), and a leftover *Volunteer* label is not a fault. |
 | 0.1 | 12-05-26 00:12 | Claude (Claude Code) | Created: Doug's rulings 12-05-26 (the value changes; the two production profiles become Member); counts on three CRMs; the script. |
