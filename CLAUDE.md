@@ -652,6 +652,11 @@ Live on both environments. User guide: `analytics-guide.md`; activation runbook:
   the built-in, and deleting a built-in writes a `source='suppressed'` marker.
   The three operational metrics read the app's own data and so aren't
   builder-editable.
+- **Rankings are a builder measure, `rank`** (`prds/ranking-metrics-plan.md`,
+  rulings RK1 to RK4): a breakdown, highest first, ranked by a link or one
+  step further (a session reaches its mentor only through its engagement),
+  following the page's date range when a date is chosen, with optional
+  co-mentor credit. Any session ranking leaves out Ambassador Contacts.
 - **A dashboard's `scope` IS its location**, one dashboard per record type,
   enforced at save. **All seven record views host one** — Mentor / Engagement /
   Partner / Funder / Contact / Company / Client, each with a starter dashboard.
