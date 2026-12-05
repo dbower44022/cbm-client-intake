@@ -90,6 +90,29 @@
     }
 
     $("eventBody").hidden = false;
+    prefillFromLink();
+  }
+
+  // A campaign link's person fills the form in (build plan § 7d.6 D2;
+  // LEAD_PREFILL). "Not you?" empties what was filled; the lead code still
+  // rides the registration (ruling 73).
+  var PERSON = ["firstName", "lastName", "email", "phone", "zip"];
+  function prefillFromLink() {
+    if (!window.CBMLeadPrefill || !$("notYou")) return;
+    window.CBMLeadPrefill.get("event-registration").then(function (v) {
+      if (!v) return;
+      var any = false;
+      PERSON.forEach(function (id) {
+        var box = $(id);
+        if (box && v[id] && !box.value) { box.value = v[id]; any = true; }
+      });
+      $("notYou").hidden = !any;
+    });
+    $("notYouBtn").addEventListener("click", function () {
+      PERSON.forEach(function (id) { var box = $(id); if (box) box.value = ""; });
+      $("notYou").hidden = true;
+      $("firstName").focus();
+    });
   }
 
   function campaignParam(name) {

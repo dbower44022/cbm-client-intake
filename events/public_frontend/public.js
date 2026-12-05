@@ -236,7 +236,13 @@
       conduct: "{{policyClientConduct}}",
     };
     signupModal = window.CBMEvents.mountSignupModal(
-      document.querySelector(".cbm-wb"), { register: register }
+      document.querySelector(".cbm-wb"), {
+        register: register,
+        // A campaign link's person fills the window in (D2; LEAD_PREFILL).
+        prefill: function () {
+          return window.CBMLeadPrefill ? window.CBMLeadPrefill.get("event-registration") : null;
+        },
+      }
     );
     $("searchBtn").addEventListener("click", function () {
       loadRecordings().catch(function () {

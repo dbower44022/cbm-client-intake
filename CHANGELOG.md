@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.395.0] — 2026-12-04
+
+**feat(events): event registration fills in from a campaign link — D2, stop 2**
+(build plan § 7d.6; rulings 73, 75). Rides **`LEAD_PREFILL`**, off.
+- **The event's page and the calendar's sign-up window** fill in the
+  person's first and last name, email, phone and ZIP from the link's lead
+  code, with a *Not you? Clear the form* button. In the sign-up window a
+  cleared form stays empty for the rest of the visit.
+- **The consent box is never ticked for the person**: registering is a
+  tick and *Register*, not the one press ruling 75's table named, because a
+  pre-ticked agreement is not one the person gave.
+- New shared helper **`frontend/shared/lead-prefill.js`** (one lookup per
+  page); the renderer `cbm-events.js` gains an optional
+  `handlers.prefill()` and emits no new class (its stylesheet is the
+  website's).
+- Next: stop 3, the live check on crm-test.
+
 ## [0.394.0] — 2026-12-04
 
 **feat(analytics): the Manage view's actions are buttons and pop-ups, and the

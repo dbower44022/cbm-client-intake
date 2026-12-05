@@ -323,3 +323,10 @@ body {
 .pub__result--error { background: #fdeaea; }
 
 .pub__footer { padding: 20px 24px; }
+
+/* "Not you? Clear the form" under the event page's Register heading (D2). */
+.pub__notyou { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.pub__notyoubtn { font: inherit; font-size: 0.9rem; color: var(--cbm-navy, #173B60); background: #fff;
+  border: 1px solid var(--cbm-navy, #173B60); border-radius: 6px; padding: 0.15rem 0.65rem;
+  margin-left: 0.3rem; cursor: pointer; }
+.pub__notyoubtn:focus-visible { outline: 2px solid var(--cbm-gold, #c9a227); outline-offset: 2px; }

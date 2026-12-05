@@ -391,3 +391,32 @@ def test_the_shared_prefill_fills_each_forms_company_box(form):
     filled = set(re.findall(r'fill\("([a-z_]+)", p\.businessName, track\)', script))
     boxes = {i for i in ("business_name", "company_name", "organization", "company") if f'id="{i}"' in html}
     assert boxes and boxes <= filled, (form, boxes - filled)
+
+
+# --- D2 stop 2: event registration fills in from the link ---------------------------------
+
+def _read(rel):
+    from pathlib import Path as _P
+    return (_P(__file__).resolve().parents[1] / rel).read_text()
+
+
+def test_both_registration_doors_load_the_prefill_helper():
+    for page in ("events/public_frontend/event.html", "events/public_frontend/index.html"):
+        html = _read(page)
+        assert html.index("/shared/lead-prefill.js") < html.index('<script src="/webinars-assets/'), page
+    assert 'CBMLeadPrefill.get("event-registration")' in _read("events/public_frontend/event.js")
+    assert 'CBMLeadPrefill.get("event-registration")' in _read("events/public_frontend/public.js")
+
+
+def test_the_sign_up_window_never_ticks_consent_and_clears_for_the_visit():
+    js = _read("wp-plugin/cbm-events/assets/cbm-events.js")
+    hook = js[js.index("handlers.prefill && !prefillDismissed"):js.index("clearBtn.addEventListener")]
+    assert "consent" not in hook.lower()
+    clear = js[js.index("clearBtn.addEventListener"):]
+    assert "prefillDismissed = true" in clear[:400]
+
+
+def test_the_helper_asks_only_the_forms_own_lookup():
+    js = _read("frontend/shared/lead-prefill.js")
+    assert "/api/campaigns/public/lead/" in js and "?form=" in js
+    assert "event-registration" in cfg.PREFILL_FIELDS

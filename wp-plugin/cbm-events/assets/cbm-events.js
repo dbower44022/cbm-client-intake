@@ -237,6 +237,12 @@
    * straight to /api/events/{slug}/register — and resolves with the response
    * body, so a `joinUrl` in it becomes the "join here" link the live page shows.
    *
+   * Optional `handlers.prefill()` resolves with { firstName, lastName, email,
+   * phone, zip } or null: a campaign link's person (build plan § 7d.6 D2). The
+   * window then opens filled in, with a "Not you? Clear the form" line; once
+   * cleared it stays empty for the rest of the visit. Nothing filled in is
+   * trusted: the registration is checked as if typed.
+   *
    * Returns { open(item), close() }.
    */
   CBMEvents.mountSignupModal = function (host, handlers) {
@@ -251,6 +257,18 @@
     modal.appendChild(el("h3", null, "Sign Up"));
     var sub = el("p", "cbm-modal-sub");
     modal.appendChild(sub);
+
+    // "Not you?" — no class of its own: the stylesheet is the website's, and
+    // every class this file emits must have a rule there.
+    var notYou = el("p", null, "Not you? ");
+    notYou.id = "cbm-signup-notyou";
+    notYou.hidden = true;
+    var clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.textContent = "Clear the form";
+    notYou.appendChild(clearBtn);
+    modal.appendChild(notYou);
+    var prefillDismissed = false;
 
     var form = document.createElement("form");
     var inputs = {};
@@ -380,7 +398,26 @@
       submit.textContent = "Register";
       overlay.classList.add("open");
       inputs.firstName.focus();
+      notYou.hidden = true;
+      if (handlers && handlers.prefill && !prefillDismissed) {
+        var opened = item;
+        Promise.resolve(handlers.prefill()).then(function (v) {
+          if (!v || active !== opened) return;
+          var any = false;
+          Object.keys(inputs).forEach(function (k) {
+            if (v[k] && !inputs[k].value) { inputs[k].value = v[k]; any = true; }
+          });
+          notYou.hidden = !any;
+        }, function () {});
+      }
     }
+
+    clearBtn.addEventListener("click", function () {
+      Object.keys(inputs).forEach(function (k) { inputs[k].value = ""; });
+      prefillDismissed = true;
+      notYou.hidden = true;
+      inputs.firstName.focus();
+    });
 
     function hide() {
       overlay.classList.remove("open");
