@@ -855,7 +855,8 @@ async def admin_list_pages(request: Request) -> dict:
         # first Edit); `customized` means an override already exists.
         "builtins": [
             {"key": p.key, "title": p.title, "scope": p.scope, "builtin": True,
-             "customizable": True, "customized": p.key in db_keys}
+             "customizable": True, "customized": p.key in db_keys,
+             "panelCount": len(p.panels)}
             for p in PAGE_REGISTRY.values()
         ],
     }

@@ -334,6 +334,8 @@ def test_customize_page_makes_it_editable(monkeypatch):
         bi = [p for p in c.get("/analytics/api/admin/pages").json()["builtins"]
               if p["key"] == "system-overview"][0]
         assert bi["customizable"] and not bi["customized"]
+        from analytics.registry import PAGE_REGISTRY
+        assert bi["panelCount"] == len(PAGE_REGISTRY["system-overview"].panels)   # the Pages list's Panels column
         # customize -> a DB page (same key) with the built-in's panels copied
         page = c.post("/analytics/api/admin/pages/customize/system-overview").json()["page"]
         assert page["key"] == "system-overview" and len(page["panels"]) >= 1

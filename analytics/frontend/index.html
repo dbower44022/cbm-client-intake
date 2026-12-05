@@ -59,6 +59,8 @@
         </nav>
       </div>
 
+      <p class="an__notice" id="manageNotice" role="status" hidden></p>
+
       <div id="mPanelMetrics">
         <div class="an__mtoolbar">
           <h2>Metric library</h2>
@@ -82,6 +84,13 @@
           <h2>Pages</h2>
           <button type="button" class="cbm-button" id="newPageBtn">+ New page</button>
         </div>
+        <div class="an__mfilter" id="pageFilter" role="search" aria-label="Search and filter the pages">
+          <input type="search" id="pfSearch" placeholder="Search title or key…" autocomplete="off" aria-label="Search pages" />
+          <label class="an__mf"><span>Where it appears</span><select id="pfScope"></select></label>
+          <label class="an__mf"><span>Source</span><select id="pfSource"></select></label>
+          <button type="button" class="cbm-button cbm-button--secondary" id="pfClear">Clear</button>
+          <span class="an__hint" id="pfCount" role="status"></span>
+        </div>
         <div id="pageList"></div>
       </div>
     </section>
@@ -95,6 +104,7 @@
           <button type="button" class="an__modal-close" id="editorClose" aria-label="Close">×</button>
         </div>
         <div class="an__modal-body" id="editorBody"></div>
+        <p class="an__notice an__modal-msg" id="editorMsg" role="alert" hidden></p>
         <div class="an__modal-actions" id="editorActions"></div>
       </div>
     </div>

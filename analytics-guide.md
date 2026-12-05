@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-04-26 18:53 · Revision 1.3 — see the change log at the end.
+Last Updated: 12-04-26 23:12 · Revision 1.4 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -159,19 +159,9 @@ Click **Metrics → + New metric**. Fill in:
 Click **Save metric**. It now appears in the metric library and can be placed on
 pages.
 
-**Editing / deleting:** use the **Edit** / **Delete** links in the metric list. A
-metric that's used by a page can't be deleted until you remove it from that page
-(the app tells you which page).
+**Editing / deleting:** each row of the metric list has an **Edit** button and, where there is more to do, an **Other actions ▾** button with the rest (**Delete**, and **Reset to default** for a changed built-in). Every action opens a pop-up window that says what it will do; nothing happens until you click its button. A metric that's used by a page can't be deleted until you remove it from that page: the pop-up names the page.
 
-**Built-in metrics** ship with the app (marked with a small **built-in** tag) but
-behave like any other metric: they have the same **Edit** and **Delete** links.
-Editing one makes an editable copy under the hood, so a **Reset to default** link
-also appears to restore the shipped version. **Deleting** a built-in hides it from
-the library and every dashboard; deleted built-ins are listed under **"Deleted
-built-ins"** at the bottom with a **Restore** link, so nothing is lost. (The few
-built-ins that read the app's own operational data — submissions per month, the
-submission queue, contributions per month — can be deleted/restored but can't be
-re-defined in the visual builder, so they show "reads app data" instead of Edit.)
+**Built-in metrics** ship with the app (marked with a small **built-in** tag) but behave like any other metric. **Edit** makes an editable copy under the hood, so **Reset to default** then appears under **Other actions ▾** to restore the shipped version. **Delete** hides a built-in from the library and every dashboard; deleted built-ins are listed under **Deleted built-ins** below the library, each with a **Restore** button, so nothing is lost. A few built-ins read the app's own operational data (submissions per month, the submission queue, contributions per month): their **Edit** opens a pop-up explaining that the builder cannot redefine them; they can still be deleted and restored.
 
 **Finding a metric:** the library has a search box and five filters above the list.
 
@@ -219,14 +209,16 @@ Click **Pages → + New page**. Fill in:
 Click **Save page**. System pages appear as tabs in the viewer; a record-tab page
 shows up on that record type's Analytics tab.
 
+**Finding and changing a page:** above the Pages list are a search box (title, key or where it appears), a **Where it appears** filter, a **Source** filter (**Yours**, **Built-in**, **Built-in (changed)**), a count and **Clear**. Each row has an **Edit** button; your own pages also have **Other actions ▾** with **Delete**, and a changed built-in has **Reset to default** there. Each opens a pop-up first.
+
 ### 5.3 Editing the main dashboard (and putting a metric on it)
 
 The **System Analytics** dashboard (the one you see first) ships built-in, but you
 can edit it — add, remove, or reorder its panels, including your own metrics:
 
 1. Go to **Manage → Pages**. You'll see **System Analytics** with a **built-in**
-   tag and an **Edit / customize** link.
-2. Click **Edit / customize**. The page opens in the editor with all of its current
+   tag and an **Edit** button.
+2. Click **Edit**. The page opens in the editor with all of its current
    panels already loaded (it makes an editable copy the first time).
 3. To **add your metric to the main page**: click **+ Add panel**, pick your metric,
    set its title / chart type / width, and (optionally) which teams can see it.
@@ -240,7 +232,7 @@ dashboard. (Built-in **metrics** work the same way — **Customize** to edit,
 **Reset to default** to revert.)
 
 > **So the short answer to "how do I show a new metric on the main page":** build
-> the metric (§5.1), then **Edit / customize** the System Analytics page and **+ Add
+> the metric (§5.1), then **Edit** the System Analytics page and **+ Add
 > panel** with it.
 
 ---
@@ -307,6 +299,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-04-26 23:12 | Claude (Claude Code) | §5.1 and §5.2: Edit buttons, Other actions ▾ and pop-ups replace the links; the Pages list's search and filters (v0.394.0). |
 | 1.3 | 12-04-26 18:53 | Claude (Claude Code) | §5: the Manage button sits beside Refresh, no longer in the top bar (v0.391.0). |
 | 1.2 | 12-04-26 14:56 | Claude (Claude Code) | §5.1: the Ranking measure and *Building a ranking* (v0.386.0 to v0.389.0, `prds/ranking-metrics-plan.md`). |
 | 1.1 | 12-04-26 01:54 | Claude (Claude Code) | §5.1: finding a metric — the library's search box and five filters (v0.385.0). Revision header and this change log added. |

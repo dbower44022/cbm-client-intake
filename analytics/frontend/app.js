@@ -75,7 +75,14 @@
   function opt(v, label, sel) { var o = h("option", { value: v }, label); if (sel) o.selected = true; return o; }
 
   function fail(msg) { show($("dashView"), false); show($("manageView"), false); show($("msgView"), true); $("msgText").textContent = msg; }
-  function notice(msg) { var n = $("notice"); if (!msg) { show(n, false); return; } n.textContent = msg; show(n, true); }
+  // A message goes where the person is looking: the open pop-up, else the
+  // Manage view, else the dashboards (the dashboard line is hidden in Manage).
+  function notice(msg) {
+    var n = !$("editorModal").hidden ? $("editorMsg") : (!$("manageView").hidden ? $("manageNotice") : $("notice"));
+    ["notice", "manageNotice", "editorMsg"].forEach(function (id) { if ($(id) !== n) show($(id), false); });
+    if (!msg) { show(n, false); return; }
+    n.textContent = msg; show(n, true);
+  }
 
   async function api(path, opts) {
     var r = await (window.CBMBusy ? CBMBusy.fetch(API + path, opts) : fetch(API + path, opts));
@@ -208,23 +215,20 @@
     // built-in also offers "Reset to default").
     (data.metrics || []).forEach(function (m) {
       var name = m.overridesBuiltin ? h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")) : m.name;
-      var actions = [h("button", { class: "an__link-btn", onClick: function () { openMetricEditor(m); } }, "Edit")];
-      if (m.overridesBuiltin) {
-        actions.push(h("button", { class: "an__link-btn", onClick: function () { resetMetric(m); } }, "Reset to default"));
-        actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { suppressBuiltin(m.key, m.name); } }, "Delete"));
-      } else {
-        actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { deleteMetric(m); } }, "Delete"));
-      }
+      var actions = rowActions("Edit", function () { openMetricEditor(m); }, m.overridesBuiltin
+        ? [{ label: "Reset to default", run: function () { resetMetric(m); } },
+           { label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]
+        : [{ label: "Delete", danger: true, run: function () { deleteMetric(m); } }]);
       tb.appendChild(libRow(m, m.overridesBuiltin ? "changed" : "yours", name, actions));
     });
     // Built-in metrics behave like the rest: Edit (if it fits the builder) +
     // Delete. A built-in that reads the app's operational data can't be redefined
     // in the builder — it shows a note and can still be deleted.
     (data.builtins || []).forEach(function (m) {
-      var actions = [];
-      if (m.editable) actions.push(h("button", { class: "an__link-btn", onClick: function () { customizeMetric(m); } }, "Edit"));
-      else actions.push(h("span", { class: "an__hint" }, "reads app data"));
-      actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { suppressBuiltin(m.key, m.name); } }, "Delete"));
+      // Edit is always offered; a built-in that reads the app's own data
+      // says why it cannot be redefined, in a pop-up (buttons never hidden).
+      var actions = rowActions("Edit", function () { m.editable ? customizeMetric(m) : explainAppData(m); },
+        [{ label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]);
       tb.appendChild(libRow(m, "builtin",
         h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")), actions));
     });
@@ -237,9 +241,10 @@
     // Restore deleted built-ins.
     var hidden = data.hiddenBuiltins || [];
     if (hidden.length) {
-      var box = h("div", { class: "an__hidden" }, h("span", { class: "an__hint" }, "Deleted built-ins:"));
+      var box = h("div", { class: "an__restore" }, h("span", { class: "an__hint" }, "Deleted built-ins:"));
       hidden.forEach(function (m) {
-        box.appendChild(h("button", { class: "an__link-btn", onClick: function () { restoreBuiltin(m.key); } }, "Restore " + m.name));
+        box.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+          onClick: function () { restoreBuiltin(m.key, m.name); } }, "Restore " + m.name));
       });
       host.appendChild(box);
     }
@@ -332,30 +337,72 @@
     $("mfSearch").focus();
   }
 
-  async function deleteMetric(m) {
-    if (!confirm('Delete metric "' + m.name + '"?')) return;
-    try { await api("/admin/metrics/" + m.id, { method: "DELETE" }); loadMetrics(); }
-    catch (e) { alert(e.message); }
+  // --- row actions: a button, an Other actions menu, and pop-ups ------------
+  // Doug's rule (11-15-26, 12-04-26): actions are buttons on the right, the
+  // lesser ones under Other actions ▾ with no descriptions, and every action
+  // opens a pop-up window. Nothing is hidden or disabled.
+  function closeMenus() {
+    document.querySelectorAll(".an__menu").forEach(function (m) { m.hidden = true; });
+    document.querySelectorAll(".an__menuwrap > button").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
   }
-  async function resetMetric(m) {
-    if (!confirm('Reset “' + m.name + '” to its built-in default? Your changes will be discarded.')) return;
-    try { await api("/admin/metrics/" + m.id, { method: "DELETE" }); loadMetrics(); }
-    catch (e) { alert(e.message); }
+  document.addEventListener("click", closeMenus);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeMenus(); });
+
+  function rowActions(mainLabel, mainRun, items) {
+    var main = h("button", { type: "button", class: "cbm-button an__rowbtn", onClick: mainRun }, mainLabel);
+    if (!items.length) return [main];  // a row with one action has no menu
+    var more = h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+      "aria-haspopup": "menu", "aria-expanded": "false" }, "Other actions ▾");
+    var ul = h("ul", { class: "an__menu", role: "menu" }); ul.hidden = true;
+    items.forEach(function (it) {
+      var b = h("button", { type: "button", role: "menuitem", class: it.danger ? "an__danger" : "",
+        onClick: function () { closeMenus(); it.run(); } }, it.label);
+      ul.appendChild(h("li", { role: "none" }, b));
+    });
+    more.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var open = ul.hidden;
+      closeMenus();
+      if (open) { ul.hidden = false; more.setAttribute("aria-expanded", "true"); }
+    });
+    return [main, h("span", { class: "an__menuwrap" }, more, ul)];
+  }
+
+  // A pop-up that says what an action will do, and does it on the button.
+  // A refusal stays in the pop-up, in words.
+  function confirmAction(title, text, label, danger, run) {
+    var btn = h("button", { type: "button", class: "cbm-button" + (danger ? " an__danger-btn" : "") }, label);
+    btn.addEventListener("click", async function () {
+      try { await run(); closeModal(); }
+      catch (e) { notice(e.message); }
+    });
+    openModal(title, h("p", {}, text), [btn]);
+  }
+  function explainAppData(m) {
+    openModal("Edit “" + m.name + "”", h("p", {}, "This built-in metric reads the application's own records, not the CRM, so the metric builder cannot redefine it. You can still place it on a page, or delete it from Other actions."), []);
+  }
+
+  function deleteMetric(m) {
+    confirmAction("Delete “" + m.name + "”", "The metric is deleted from the library. This cannot be undone. A metric that a page uses cannot be deleted: the message here names the page.",
+      "Delete metric", true, async function () { await api("/admin/metrics/" + m.id, { method: "DELETE" }); loadMetrics(); });
+  }
+  function resetMetric(m) {
+    confirmAction("Reset “" + m.name + "” to its default", "Your changes to this built-in metric are discarded and the shipped version comes back.",
+      "Reset to default", false, async function () { await api("/admin/metrics/" + m.id, { method: "DELETE" }); loadMetrics(); });
   }
   async function customizeMetric(m) {
     try {
       var r = await api("/admin/metrics/customize/" + encodeURIComponent(m.key), { method: "POST" });
       openMetricEditor(r.metric);
-    } catch (e) { alert(e.message); }
+    } catch (e) { notice(e.message); }
   }
-  async function suppressBuiltin(key, name) {
-    if (!confirm('Delete the built-in metric “' + name + '”? It will be hidden from the library and any dashboards (you can restore it later).')) return;
-    try { await api("/admin/metrics/" + encodeURIComponent(key) + "/suppress", { method: "POST" }); loadMetrics(); }
-    catch (e) { alert(e.message); }
+  function suppressBuiltin(key, name) {
+    confirmAction("Delete “" + name + "”", "The built-in metric is hidden from the library and from every dashboard. It is listed under Deleted built-ins below the library, where Restore brings it back.",
+      "Delete metric", true, async function () { await api("/admin/metrics/" + encodeURIComponent(key) + "/suppress", { method: "POST" }); loadMetrics(); });
   }
-  async function restoreBuiltin(key) {
-    try { await api("/admin/metrics/" + encodeURIComponent(key) + "/restore", { method: "POST" }); loadMetrics(); }
-    catch (e) { alert(e.message); }
+  function restoreBuiltin(key, name) {
+    confirmAction("Restore “" + (name || key) + "”", "The built-in metric returns to the library and to the dashboards that place it.",
+      "Restore", false, async function () { await api("/admin/metrics/" + encodeURIComponent(key) + "/restore", { method: "POST" }); loadMetrics(); });
   }
 
   // --- metric editor ---
@@ -638,42 +685,106 @@
     var data;
     try { data = await busyOver(host, api("/admin/pages")); } catch (e) { host.innerHTML = ""; host.appendChild(h("p", { class: "an__empty" }, e.message)); return; }
     host.innerHTML = "";
+    var scopeLabel = {};
+    (state.recordTypes || []).forEach(function (rt) { scopeLabel[rt.entity] = "Record tab: " + rt.label; });
+    function whereText(scope) { return !scope || scope === "system" ? "System dashboard" : (scopeLabel[scope] || "Record tab: " + scope); }
     var table = h("table", { class: "an__mtable" }, h("thead", {}, h("tr", {}, h("th", { "data-col": "title" }, "Title"),
-      h("th", { "data-col": "key" }, "Key"), h("th", { "data-col": "panels" }, "Panels"), h("th", { "data-col": "actions" }, ""))));
+      h("th", { "data-col": "key" }, "Key"), h("th", { "data-col": "where" }, "Where it appears"),
+      h("th", { "data-col": "panels" }, "Panels"), h("th", { "data-col": "actions" }, ""))));
     var tb = h("tbody");
+    var rows = [];
+    function pageRow(p, source, titleCell, panels, actions) {
+      var tr = h("tr", {},
+        h("td", {}, titleCell), h("td", { class: "an__mono" }, p.key), h("td", {}, whereText(p.scope)),
+        h("td", {}, panels), h("td", { class: "an__row-actions" }, actions));
+      tr._pf = { text: [p.title, p.key, whereText(p.scope)].join(" ").toLowerCase(), scope: p.scope || "system", source: source };
+      rows.push(tr);
+      return tr;
+    }
     var customKeys = {};
     (data.pages || []).forEach(function (p) { customKeys[p.key] = 1; });
     (data.pages || []).forEach(function (p) {
       var title = p.overridesBuiltin ? h("span", {}, p.title, h("span", { class: "an__tag" }, "customized")) : p.title;
-      var actions = [h("button", { class: "an__link-btn", onClick: function () { openPageEditor(p); } }, "Edit")];
-      if (p.overridesBuiltin) actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { resetPage(p); } }, "Reset to default"));
-      else actions.push(h("button", { class: "an__link-btn an__danger", onClick: function () { deletePage(p); } }, "Delete"));
-      tb.appendChild(h("tr", {},
-        h("td", {}, title), h("td", { class: "an__mono" }, p.key), h("td", {}, String((p.panels || []).length)),
-        h("td", { class: "an__row-actions" }, actions)));
+      var actions = rowActions("Edit", function () { openPageEditor(p); }, p.overridesBuiltin
+        ? [{ label: "Reset to default", run: function () { resetPage(p); } }]
+        : [{ label: "Delete", danger: true, run: function () { deletePage(p); } }]);
+      tb.appendChild(pageRow(p, p.overridesBuiltin ? "changed" : "yours", title, String((p.panels || []).length), actions));
     });
     (data.builtins || []).forEach(function (p) {
       if (customKeys[p.key]) return;  // represented by its customized DB row above
-      tb.appendChild(h("tr", { class: "an__builtin" },
-        h("td", {}, p.title), h("td", { class: "an__mono" }, p.key), h("td", {}, "—"),
-        h("td", { class: "an__row-actions" },
-          h("span", { class: "an__tag" }, "built-in"),
-          h("button", { class: "an__link-btn", onClick: function () { customizePage(p); } }, "Edit / customize"))));
+      // A built-in page has nothing else to do: Edit makes the editable copy.
+      var actions = rowActions("Edit", function () { customizePage(p); }, []);
+      tb.appendChild(pageRow(p, "builtin", h("span", {}, p.title, h("span", { class: "an__tag" }, "built-in")),
+        p.panelCount != null ? String(p.panelCount) : "—", actions));
     });
     table.appendChild(tb); host.appendChild(table);
-    fitGrid(table, "analytics.pages");
-    host.appendChild(h("p", { class: "an__hint" }, "Tip: “Edit / customize” a built-in page (e.g. System Analytics) to add, remove, or reorder its panels — including your own metrics."));
+    state.pageRows = rows; state.pageTable = table;
+    state.pageGrid = fitGrid(table, "analytics.pages");
+    fillPageFilter(rows, whereText);
+    applyPageFilter();
+    host.appendChild(h("p", { class: "an__hint" }, "Tip: Edit a built-in page (e.g. System Analytics) to add, remove, or reorder its panels — including your own metrics."));
   }
-  async function resetPage(p) {
-    if (!confirm('Reset “' + p.title + '” to its built-in default? Your customizations will be discarded.')) return;
-    try { await api("/admin/pages/" + p.id, { method: "DELETE" }); loadPagesAdmin(); }
-    catch (e) { alert(e.message); }
+
+  // --- the Pages tab's search and filters (as the Metric library's) ---------
+  var PF_SELECTS = ["pfScope", "pfSource"];
+  function fillPageFilter(rows, whereText) {
+    var scopes = {};
+    rows.forEach(function (tr) { scopes[tr._pf.scope] = 1; });
+    var cur = state.pageFilter || {};
+    function fill(id, anyLabel, pairs) {
+      var sel = $(id); sel.innerHTML = "";
+      sel.appendChild(opt("", anyLabel, !cur[id]));
+      var found = false;
+      pairs.forEach(function (p) { if (p[0] === cur[id]) found = true; sel.appendChild(opt(p[0], p[1], p[0] === cur[id])); });
+      if (cur[id] && !found) sel.appendChild(opt(cur[id], cur[id], true));
+    }
+    fill("pfScope", "Anywhere", Object.keys(scopes).map(function (k) { return [k, whereText(k)]; })
+      .sort(function (a, b) { return a[0] === "system" ? -1 : b[0] === "system" ? 1 : a[1].localeCompare(b[1]); }));
+    fill("pfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
+    $("pfSearch").value = cur.search || "";
+  }
+  function applyPageFilter() {
+    var rows = state.pageRows || [], table = state.pageTable;
+    if (!table) return;
+    var f = { search: ($("pfSearch").value || "").trim().toLowerCase() };
+    PF_SELECTS.forEach(function (id) { f[id] = $(id).value; });
+    state.pageFilter = f;
+    var words = f.search ? f.search.split(/\s+/) : [];
+    var shown = rows.filter(function (tr) {
+      var d = tr._pf;
+      if (words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
+      if (f.pfScope && d.scope !== f.pfScope) return false;
+      if (f.pfSource && d.source !== f.pfSource) return false;
+      return true;
+    });
+    var tb = table.tBodies[0];
+    while (tb.firstChild) tb.removeChild(tb.firstChild);
+    shown.forEach(function (tr) { tb.appendChild(tr); });
+    if (state.pageGrid) state.pageGrid.refresh();
+    PF_SELECTS.forEach(function (id) { $(id).classList.toggle("is-set", !!f[id]); });
+    var filtered = !!f.search || PF_SELECTS.some(function (id) { return !!f[id]; });
+    var empty = $("pageEmpty");
+    if (!shown.length && rows.length) {
+      if (!empty) { empty = h("p", { class: "an__empty", id: "pageEmpty" }, "No page matches. Change the search or the filters, or click Clear."); table.parentNode.insertBefore(empty, table.nextSibling); }
+    } else if (empty) empty.remove();
+    $("pfCount").textContent = filtered ? shown.length + " of " + rows.length + " pages"
+      : rows.length + " page" + (rows.length === 1 ? "" : "s");
+  }
+  function clearPageFilter() {
+    $("pfSearch").value = "";
+    PF_SELECTS.forEach(function (id) { $(id).value = ""; });
+    applyPageFilter();
+    $("pfSearch").focus();
+  }
+  function resetPage(p) {
+    confirmAction("Reset “" + p.title + "” to its default", "Your changes to this built-in page are discarded and the shipped version comes back.",
+      "Reset to default", false, async function () { await api("/admin/pages/" + p.id, { method: "DELETE" }); loadPagesAdmin(); });
   }
   async function customizePage(p) {
     try {
       var r = await api("/admin/pages/customize/" + encodeURIComponent(p.key), { method: "POST" });
       openPageEditor(r.page);
-    } catch (e) { alert(e.message); }
+    } catch (e) { notice(e.message); }
   }
   async function primeMetrics() {
     var data = await api("/admin/metrics");
@@ -684,9 +795,9 @@
     });
     state.recordTypes = data.recordTypes || [];
   }
-  async function deletePage(p) {
-    if (!confirm('Delete page "' + p.title + '"?')) return;
-    try { await api("/admin/pages/" + p.id, { method: "DELETE" }); loadPagesAdmin(); } catch (e) { alert(e.message); }
+  function deletePage(p) {
+    confirmAction("Delete “" + p.title + "”", "The page and its panels are deleted. The metrics on it stay in the library. This cannot be undone.",
+      "Delete page", true, async function () { await api("/admin/pages/" + p.id, { method: "DELETE" }); loadPagesAdmin(); });
   }
 
   // --- page editor ---
@@ -827,6 +938,9 @@
     $("mfSearch").addEventListener("input", applyMetricFilter);
     MF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyMetricFilter); });
     $("mfClear").onclick = clearMetricFilter;
+    $("pfSearch").addEventListener("input", applyPageFilter);
+    PF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyPageFilter); });
+    $("pfClear").onclick = clearPageFilter;
     $("newPageBtn").onclick = function () { openPageEditor(null); };
     $("editorBackdrop").onclick = closeModal;
     $("editorClose").onclick = closeModal;

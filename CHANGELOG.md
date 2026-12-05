@@ -5,6 +5,28 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.394.0] — 2026-12-04
+
+**feat(analytics): the Manage view's actions are buttons and pop-ups, and the
+Pages tab can be searched** (Doug, 12-04-26; his rule of 11-15-26 and
+12-04-26).
+- **Each row of the Metric library and the Pages list has an Edit button**
+  on the right, and **Other actions ▾** with the rest (Delete, Reset to
+  default). A row with only one action has no menu.
+- **Every action opens a pop-up** that says what it will do; the browser's
+  own confirm and alert boxes are gone. A refusal (a metric a page uses)
+  stays in the pop-up, in words. A built-in that reads the app's own data
+  keeps its Edit button, which explains why the builder cannot redefine it.
+  Deleted built-ins are restored with buttons, not links.
+- **The Pages tab has the library's search and filters**: a search box
+  (title, key, where it appears), Where it appears, Source, a count and
+  Clear, and a Where it appears column; built-in pages show their panel
+  count (`panelCount` on `/admin/pages`).
+- **Fix: messages in the Manage view were invisible.** They went to the
+  dashboards' notice line, hidden there, so the metric builder's "Give the
+  metric a name" never showed. A message now shows in the open pop-up, else
+  at the top of the Manage view.
+
 ## [0.393.0] — 2026-12-04
 
 **fix(analytics): no builder metric over Sessions counts Ambassador Contacts**

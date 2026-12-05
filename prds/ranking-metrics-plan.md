@@ -1,6 +1,6 @@
 # Ranking metrics — plan
 
-Last Updated: 12-04-26 23:20 · Revision 0.7 — see the change log at the end.
+Last Updated: 12-04-26 23:07 · Revision 0.7 — see the change log at the end.
 
 Status: approved by Doug 12-04-26. Stop 1 approved 12-04-26. Stop 2 approved 12-04-26. Stop 3 approved 12-04-26. Stop 4 passed 12-04-26 (Doug, on the Association's system). The arc is closed.
 
@@ -53,7 +53,7 @@ The builder's other measures (Count, Group by and the rest) over Sessions do not
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.7 | 12-04-26 23:20 | Claude (Claude Code) | § 6 answered: every builder measure over Sessions leaves out Ambassador Contacts (v0.393.0). |
+| 0.7 | 12-04-26 23:07 | Claude (Claude Code) | § 6 answered: every builder measure over Sessions leaves out Ambassador Contacts (v0.393.0). |
 | 0.6 | 12-04-26 19:10 | Claude (Claude Code) | Stop 4 passed (Doug, 12-04-26); arc closed. |
 | 0.5 | 12-04-26 14:56 | Claude (Claude Code) | Stop 3 approved; stop 4's guide section written (`analytics-guide.md` 1.2). |
 | 0.4 | 12-04-26 11:30 | Claude (Claude Code) | Stop 2 approved; stop 3 built as v0.389.0. |

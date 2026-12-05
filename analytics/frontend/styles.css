@@ -90,6 +90,24 @@ body {
 .an__link-btn:hover { text-decoration: underline; }
 .an__link-btn.an__danger { color: var(--cbm-danger, #b3261e); }
 
+/* Row actions: one button and an Other actions menu, on the right (Doug's
+   rule 11-15-26 and 12-04-26); every action opens a pop-up. */
+.an__mtable td.an__row-actions { text-align: right; }
+.an__row-actions { justify-content: flex-end; align-items: center; }
+.an__rowbtn { padding: 0.25rem 0.75rem; min-height: 0; font-size: 0.85rem; }
+.an__menuwrap { position: relative; display: inline-block; }
+.an__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; margin: 0; padding: 0.25rem 0;
+  min-width: 13rem; background: #fff; border: 1px solid var(--cbm-border, #d8dee6); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.an__menu[hidden] { display: none; }
+.an__menu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 0.9rem; background: none; border: 0;
+  padding: 0.5rem 1rem; cursor: pointer; color: var(--cbm-ink, #1c2530); white-space: nowrap; }
+.an__menu button:hover, .an__menu button:focus-visible { background: #f0f5fa; }
+.an__menu button.an__danger { color: var(--cbm-danger, #b3261e); }
+.an__modal-msg { margin: 0 1.25rem 0.5rem; }
+.an__modal-msg[hidden], #manageNotice[hidden] { display: none; }
+.cbm-button.an__danger-btn { background: var(--cbm-danger, #b3261e); border-color: var(--cbm-danger, #b3261e); color: #fff; }
+.an__restore { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+
 /* --- editor modal ---------------------------------------------------------- */
 .an__modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: calc(3 * var(--cbm-vh, 1vh)) 1rem; }
 .an__modal[hidden] { display: none !important; }
