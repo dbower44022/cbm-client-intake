@@ -1,6 +1,6 @@
 # CRM handoff — mentor profile type: Volunteer becomes Member
 
-Last Updated: 12-05-26 00:24 · Revision 0.2 — see change log at the end.
+Last Updated: 12-05-26 00:38 · Revision 0.3 — see change log at the end.
 
 **What this changes:** on the Mentor Profile entity (`CMentorProfile`), the Type field (`mentorType`) stops offering *Volunteer* and offers *Member* in its place, and every profile typed *Volunteer* becomes *Member*. A chapter member who is not a mentor is a mentor profile typed *Member* (Doug's ruling 12-05-26, option A: the stored value changes, not only its label). The two production profiles typed *Volunteer*, Milt Sierra and Chengshu Zhi, become *Member* (Doug, 12-05-26, option A).
 
@@ -14,10 +14,10 @@ Last Updated: 12-05-26 00:24 · Revision 0.2 — see change log at the end.
 
 | System | State | Evidence |
 |---|---|---|
-| The Association | **Done 12-05-26 00:19** (Doug's approval of stop 2) | `--apply` from the build computer (`--env-file ~/.config/cbm-bma/bma.env`): options read back as Mentor, Co-Mentor Only, Subject Matter Expert, Presenter, Member, Other; no profile held *Volunteer* (30 are Mentor). Read again as the application's key: the same six. The *Member* label was added on a second run; a rerun reports nothing to do. Owed: Doug's look at Mentor Administration's Type field (stop 3). |
-| crm-test | **Not applied** | Counted 12-05-26 00:03 inside crm-test's web container: no profile holds *Volunteer* (26 are Mentor). |
-| Production | **Not applied** | Counted 12-05-26 00:04 inside production's web container: two profiles hold *Volunteer* (Milt Sierra, Chengshu Zhi, both Active); 33 Mentor, 3 Subject Matter Expert, 1 Presenter. |
-| Boston | **Not counted** | To be counted by the dry run before it is applied. |
+| The Association | **Done 12-05-26 00:19** (Doug's approval of stop 2) | `--apply` from the build computer (`--env-file ~/.config/cbm-bma/bma.env`): options read back as Mentor, Co-Mentor Only, Subject Matter Expert, Presenter, Member, Other; no profile held *Volunteer* (30 are Mentor). Read again as the application's key: the same six. The *Member* label was added on a second run; a rerun reports nothing to do. Doug checked Mentor Administration's Type filter and detail list 12-05-26 (stop 3 passed). |
+| crm-test | **Done 12-05-26 00:31** | `--apply` inside crm-test's web container (v0.395.1): options read back with Member, the Member label written; no profile held *Volunteer* (26 are Mentor). |
+| Production | **Done 12-05-26 00:35** (Doug: now, not the Sunday slot) | `--apply` inside production's web container (v0.395.1): options read back with Member; Milt Sierra and Chengshu Zhi moved Volunteer → Member. Read again as the application's key: Volunteer 0, Member 2, Mentor 33. Production's label table (EspoCRM 9.3) reads empty, so no label was written; the screen shows the stored word *Member*. |
+| Boston | **Done 12-05-26 00:36** | `--apply` from the build computer (`--env-file ~/.config/cbm-boston/boston.env`): options and the Member label read back; no profile held *Volunteer*. |
 
 crm-test's change survives the nightly reset: it is Entity Manager work, which lives in files the reset rebuilds from. **Its two record edits do not apply there** — crm-test has no *Volunteer* records.
 
@@ -60,5 +60,6 @@ The Association first (the test system), then crm-test, production and Boston. P
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-05-26 00:38 | Claude (Claude Code) | Applied on crm-test, production (Doug: now) and Boston; all four CRMs complete. |
 | 0.2 | 12-05-26 00:24 | Claude (Claude Code) | Applied on the Association's CRM. The script now writes the *Member* label too (the field manager's read carries no labels), and a leftover *Volunteer* label is not a fault. |
 | 0.1 | 12-05-26 00:12 | Claude (Claude Code) | Created: Doug's rulings 12-05-26 (the value changes; the two production profiles become Member); counts on three CRMs; the script. |
