@@ -1500,9 +1500,13 @@ the strength of it.
   SA13). Stops 1 to 4 passed; stop 5 passed but for the course. **Enrolled:**
   the Association's CRM server and Cleveland's production
   (`cbm-espocrm-prod`), both with their two DigitalOcean tokens, and
-  Boston's `crm.bbmentors.org` (12-03-26, Doug). Owed (#96): the ruling on
-  guide step 12.6, the course run, a System Management training sign-in. Resume:
-  `prompts/server-admin-resume-prompt.md`.
+  Boston's `crm.bbmentors.org` (12-03-26, Doug). **Phase 6, the new layout
+  (v0.382.0 and v0.386.1, live 12-04-26):** a grid of servers and a page per
+  server, every action in a pop-up, Performance charts, agent 1.3.0 with
+  network traffic. Stop 6.2 passed (the Association's server on 1.3.0).
+  Owed (#96): stop 6.3 (Cleveland production's reinstall), Boston's after a
+  release, the course run (stop 6.4), a System Management training sign-in.
+  Resume: `prompts/server-admin-resume-prompt.md`.
 - **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
   pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
   tag, migrations at 0058, worker, EspoCRM test). **Boston's settings
