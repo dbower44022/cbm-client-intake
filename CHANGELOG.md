@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.395.3] — 2026-12-05
+
+**feat(analytics): the editors' in-form links are buttons** (Doug,
+12-05-26; commit `0ea58961`, which shipped inside v0.395.2). In the metric
+builder, + Add filter and each filter's Remove; in the page editor, +
+Add panel and each panel's Up, Down and Remove. They edit the unsaved form,
+so they act at once. A test fails if a link-styled button returns anywhere
+on the Analytics page.
+
 ## [0.395.2] — 2026-12-05
 
 **fix(footer): every page shows the version and environment in its footer**
