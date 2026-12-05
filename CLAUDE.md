@@ -657,7 +657,14 @@ Live on both environments. User guide: `analytics-guide.md`; activation runbook:
   rulings RK1 to RK4): a breakdown, highest first, ranked by a link or one
   step further (a session reaches its mentor only through its engagement),
   following the page's date range when a date is chosen, with optional
-  co-mentor credit. Any session ranking leaves out Ambassador Contacts.
+  co-mentor credit. **Every builder measure over Sessions leaves out
+  Ambassador Contacts** (v0.393.0), not only rankings.
+- **The Manage view keeps Doug's action rules** (v0.394.0, v0.395.2): each
+  row has an Edit button and Other actions ▾, every action opens a pop-up
+  (`confirmAction`), never the browser's confirm or alert, and no button is
+  styled as a link — a test fails otherwise. Its messages go through
+  `notice()`, which writes into the open pop-up or the Manage view; the
+  dashboards' notice line is hidden there.
 - **A dashboard's `scope` IS its location**, one dashboard per record type,
   enforced at save. **All seven record views host one** — Mentor / Engagement /
   Partner / Funder / Contact / Company / Client, each with a starter dashboard.

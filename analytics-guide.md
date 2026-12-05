@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-04-26 23:12 · Revision 1.4 — see the change log at the end.
+Last Updated: 12-05-26 00:52 · Revision 1.5 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -203,7 +203,7 @@ Click **Pages → + New page**. Fill in:
    page on everyone's portal landing page.
 6. **Panels** — click **+ Add panel** for each: pick a **metric**, give the panel a
    **title**, choose **Show as**, set a **width** (3–12 columns out of 12), and
-   optionally limit it to certain teams (**Visible to**). Reorder with the ↑ / ↓
+   optionally limit it to certain teams (**Visible to**). Reorder with the **Up** / **Down**
    buttons.
 
 Click **Save page**. System pages appear as tabs in the viewer; a record-tab page
@@ -222,7 +222,7 @@ can edit it — add, remove, or reorder its panels, including your own metrics:
    panels already loaded (it makes an editable copy the first time).
 3. To **add your metric to the main page**: click **+ Add panel**, pick your metric,
    set its title / chart type / width, and (optionally) which teams can see it.
-4. To **remove** a built-in panel, click its **Remove**; to **reorder**, use ↑ / ↓.
+4. To **remove** a built-in panel, click its **Remove**; to **reorder**, use **Up** / **Down**.
 5. Leave **"Show this dashboard on the portal home page"** ticked if you want it on
    everyone's landing page. Click **Save page**.
 
@@ -299,6 +299,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-05-26 00:52 | Claude (Claude Code) | §5.2 and §5.3: the panel buttons are named Up and Down (v0.395.2). |
 | 1.4 | 12-04-26 23:12 | Claude (Claude Code) | §5.1 and §5.2: Edit buttons, Other actions ▾ and pop-ups replace the links; the Pages list's search and filters (v0.394.0). |
 | 1.3 | 12-04-26 18:53 | Claude (Claude Code) | §5: the Manage button sits beside Refresh, no longer in the top bar (v0.391.0). |
 | 1.2 | 12-04-26 14:56 | Claude (Claude Code) | §5.1: the Ranking measure and *Building a ranking* (v0.386.0 to v0.389.0, `prds/ranking-metrics-plan.md`). |
