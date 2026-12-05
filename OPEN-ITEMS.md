@@ -537,9 +537,10 @@ found; move resolved items to the bottom with the resolution date.
     First Employee* got its slug by an unchanged save in Event
     Administration (it had none, so nothing could register for it).
     **Switched on in production 12-05-26 00:49** (Doug's "do all three"),
-    at /setup as admin, confirmed. **Owed:** delete the test
-    records on the Association, each named "D2 TEST … (delete after)": the
-    lead, its company and contact, the information request, the campaign.
+    at /setup as admin, confirmed. **Test records deleted 12-05-26 00:52**
+    on the Association (Doug's yes; the lead, its company and contact, the
+    information request, the campaign; each read back deleted) and the
+    submission closed in Submission Admin, *No response needed*. D2 closed.
 
 53. **Attendee linking escalation — live pass owed** (v0.258.6, 2026-10-15).
     A mentor whose Mentor Role reads/edits `CSession` at "own" could not
