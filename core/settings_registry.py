@@ -581,6 +581,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "it Replied. Needs the lead's Assigned to and Replied fields and the conversation link "
             "on the CRM (marketing-redesign-crm-handoff.md), the Gmail integration, and the "
             "chapter postal address under Presentation. Read per request: no restart."),
+    _s("lead_prefill", GROUP_FEATURES, "Fill in forms from campaign links", kind="bool",
+       component="web",
+       help="A campaign link carrying a person's lead code opens the public form with their "
+            "name, email and phone (and ZIP on event registration) filled in, their first name "
+            "in the banner and a Not you? Clear the form line. Off, only the company's name, "
+            "website and address are filled, as before. Nothing filled in is trusted: the "
+            "submission is checked as if typed. Read per request: no restart."),
     _s("import_plan_poll_seconds", GROUP_FEATURES, "Import plan poll", kind="int", unit="s",
        component="worker",
        help="How often the delivery worker looks for an import preview waiting to be "

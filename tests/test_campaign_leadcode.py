@@ -248,6 +248,7 @@ def test_the_volunteer_lookup_serves_no_company_and_landing_no_person():
 
 
 def test_the_lookup_route_404s_alike(monkeypatch):
+    monkeypatch.setenv("LEAD_PREFILL", "true")
     client = build(monkeypatch, user=None, store=FakeStore())
     crm = CodeCrm()
     _person(crm)
@@ -262,6 +263,36 @@ def test_the_lookup_route_404s_alike(monkeypatch):
     }
     assert answers == {"Not found"}
 
+
+
+@pytest.mark.parametrize("switch", ["false", "true"])
+def test_the_person_half_answers_only_with_the_switch_on(monkeypatch, switch):
+    """D2 (build plan § 7d.6): LEAD_PREFILL off keeps D1's company-only answer."""
+    monkeypatch.setenv("LEAD_PREFILL", switch)
+    client = build(monkeypatch, user=None, store=FakeStore())
+    crm = CodeCrm()
+    _person(crm)
+    client.app.state.events_client_factory = lambda: crm
+    got = client.get("/api/campaigns/public/lead/abcdefghjkmn?form=client-intake").json()["lead"]
+    person = set(got) & cfg.PERSON_PREFILL
+    if switch == "true":
+        assert person == set(cfg.PREFILL_FIELDS["client-intake"]) & cfg.PERSON_PREFILL
+        assert got["email"] == "dana@acme.example"
+    else:
+        assert person == set() and got["companyName"] == "Acme Bakery"
+    # A form whose allowlist is all person (volunteer) answers 404 with the switch off.
+    vol = client.get("/api/campaigns/public/lead/abcdefghjkmn?form=volunteer")
+    assert vol.status_code == (200 if switch == "true" else 404)
+
+
+def test_the_shared_script_clears_only_what_it_filled():
+    """The Not you? line empties the boxes the lookup filled and keeps the lead
+    code (ruling 73: the submission is credited to the link that opened it)."""
+    from pathlib import Path as _P
+    js = (_P(__file__).resolve().parents[1] / "frontend/shared/campaign-link.js").read_text()
+    assert "Clear the form" in js and 'btn.type = "button"' in js
+    clear = js[js.index("btn.addEventListener"):js.index("line.appendChild(btn)")]
+    assert "lead_code" not in clear and "filled.forEach" in clear
 
 # --- attribution at delivery ---------------------------------------------------------------
 
@@ -357,6 +388,6 @@ def test_the_shared_prefill_fills_each_forms_company_box(form):
     root = Path(__file__).resolve().parents[1]
     html = (root / "forms" / form / "frontend" / "index.html").read_text()
     script = (root / "frontend" / "shared" / "campaign-link.js").read_text()
-    filled = set(re.findall(r'fill\("([a-z_]+)", p\.businessName\)', script))
+    filled = set(re.findall(r'fill\("([a-z_]+)", p\.businessName, track\)', script))
     boxes = {i for i in ("business_name", "company_name", "organization", "company") if f'id="{i}"' in html}
     assert boxes and boxes <= filled, (form, boxes - filled)

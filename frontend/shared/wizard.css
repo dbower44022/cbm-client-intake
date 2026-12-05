@@ -13,6 +13,10 @@ body { margin: 0; padding: 2rem 0 4rem; }
 .intake__header h1 { font-size: 2.25rem; }
 .intake__sub { color: var(--cbm-text); margin: 0 auto; max-width: 36rem; }
 .intake__referral { margin: 0.75rem auto 0; max-width: 36rem; padding: 0.5rem 0.9rem; border-radius: 6px; background: #fdf6e3; background: color-mix(in srgb, var(--cbm-gold) 15%, #fff); color: var(--cbm-text); font-size: 0.95rem; }
+.intake__not-you { margin-top: 0.35rem; background: transparent; padding-top: 0; padding-bottom: 0; }
+.intake__not-you-btn { font: inherit; font-size: 0.9rem; color: var(--cbm-navy, #1f3a5f); background: #fff; border: 1px solid var(--cbm-navy, #1f3a5f); border-radius: 6px; padding: 0.2rem 0.7rem; margin-left: 0.35rem; cursor: pointer; }
+.intake__not-you-btn:hover { background: color-mix(in srgb, var(--cbm-navy, #1f3a5f) 8%, #fff); }
+.intake__not-you-btn:focus-visible { outline: 2px solid var(--cbm-gold, #c9a227); outline-offset: 2px; }
 
 /* Progress indicator */
 .wizard__progress {

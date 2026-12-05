@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.392.0] — 2026-12-04
+
+**feat(campaigns): campaign links fill in the form — D2, stop 1**
+(build plan § 7d.6; rulings 73, 75). Dark behind **`LEAD_PREFILL`**
+(*Fill in forms from campaign links*, System Settings → Features), off.
+- **The five intake forms** (request a mentor, information request,
+  volunteer, partner, funder): a link carrying a person's lead code fills
+  in their name, email, phone and, where the form asks, ZIP, beside the
+  company half D1 already filled. The phone shows as (216) 555-0100.
+- **The banner greets them**: "Dana — you arrived through November
+  outreach."
+- **"Not you? Clear the form"**, a button under the banner, empties every
+  box the link filled and restores the banner. The lead code stays, so the
+  submission is still credited to the link (ruling 73).
+- **The server decides**: with the switch off, the per-form lookup
+  answers the company half only, exactly as before; a volunteer form's
+  lookup, all person, then answers 404.
+- Nothing filled in is trusted: the submission is checked as if typed.
+- Next: stop 2, event registration.
+
 ## [0.391.1] — 2026-12-04
 
 **fix(users): phase 3a's history rows reach the History tab; the User

@@ -62,7 +62,7 @@ AREAS: tuple[Area, ...] = (
         _h("Leads and fit scores",
            "enrichment_free_pass enrichment_web_checks enrichment_sweep_seconds enrichment_batch "
            "chapter_counties fit_weights chapter_segments_url enrichment_terms_url lead_ladder "
-           "lead_level_sweep_seconds prospect_stale_days prospect_stale_sweep_seconds lead_outreach "
+           "lead_level_sweep_seconds prospect_stale_days prospect_stale_sweep_seconds lead_outreach lead_prefill "
            "import_templates import_plan_poll_seconds"),
         _h("AI research",
            "enrichment_ai enrichment_ai_model enrichment_monthly_budget enrichment_ai_max_searches "

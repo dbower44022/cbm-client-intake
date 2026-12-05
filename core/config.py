@@ -874,6 +874,12 @@ class Settings(BaseSettings):
     # Replied. Read per request. Off, the two buttons say the feature is not
     # switched on and the sync is exactly as before.
     lead_outreach: bool = False
+    # Campaign links fill in the form (build plan § 7d.6 D2; rulings 73, 75):
+    # the per-form lookup answers the person's own details (name, email, phone,
+    # ZIP) as well as the company's, and each public form fills them with a
+    # "Not you? Clear the form" line. Off, the lookup answers the company half
+    # only, exactly as before. Read per request.
+    lead_prefill: bool = False
     # --- Lead enrichment, phase 1: the free pass (prds/lead-enrichment/) ---
     # The worker scores every open lead (design § 4, rulings E2, E12-E14):
     # the service-area gate, then three signals. Off by default; nothing is

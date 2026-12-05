@@ -278,6 +278,10 @@ PAYLOAD_LEAD_CODE = "lead_code"
 #: from the person's Company when they have one, else from the lead's business
 #: half. ``businessName`` and ``mailing*`` on the landing row are what the card
 #: printed (ruling 16).
+#: The person's own details in a prefill. Answered only with LEAD_PREFILL on
+#: (D2); off, the lookup answers the company half alone, as D1 shipped it.
+PERSON_PREFILL = frozenset({"firstName", "lastName", "email", "phone", "zip"})
+
 PREFILL_FIELDS: dict[str, tuple[str, ...]] = {
     # "Everything the form asks" (ruling 75). The registration form asks name,
     # email, phone and ZIP; § 7d.4's row also named a company and a business-

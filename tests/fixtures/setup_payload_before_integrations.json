@@ -901,6 +901,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "A campaign link carrying a person's lead code opens the public form with their name, email and phone (and ZIP on event registration) filled in, their first name in the banner and a Not you? Clear the form line. Off, only the company's name, website and address are filled, as before. Nothing filled in is trusted: the submission is checked as if typed. Read per request: no restart.",
+     "key": "lead_prefill",
+     "kind": "bool",
+     "label": "Fill in forms from campaign links",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Features",

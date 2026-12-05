@@ -295,6 +295,8 @@ async def lead_lookup(code: str, request: Request, form: str = "") -> dict[str, 
     except Exception as exc:  # noqa: BLE001 — degrade, never 500
         log.info("lead lookup failed: %s", exc)
         values = None
+    if values and not settings.lead_prefill:
+        values = {k: v for k, v in values.items() if k not in cfg.PERSON_PREFILL}
     if not values:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     return {"lead": values}
