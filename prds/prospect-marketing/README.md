@@ -1,6 +1,6 @@
 # Prospect marketing and Campaign Management
 
-Last Updated: 12-04-26 11:09 · Revision 1.19 — change log at the end.
+Last Updated: 12-05-26 01:09 · Revision 1.20 — change log at the end.
 
 **Read this first if you are working on prospects or campaigns.** This
 directory is the whole arc: the rulings, the build plan, and the record of
@@ -57,10 +57,10 @@ built 10-15-26, v0.258.0, dark behind `CAMPAIGNS_ENABLED`**).
   landing page (`OPEN-ITEMS.md` #59), the AI research, and everything
   Constant Contact (the opens fields of
   `coutreach-touch-opens-crm-handoff.md` are not on production's CRM).
-  The last code on the arc is v0.386.2 (12-04-26, ruling 134, from User Administration). **Owed**
+  The last code on the arc is v0.395.0 (12-04-26): lead code step D2, the forms fill in from a campaign link (`LEAD_PREFILL`), live-passed on the Association's system and **on in production since 12-05-26**. The Association's system has Marketing Management switched on and its CRM roles granted since 12-05-26. **Owed**
   (`OPEN-ITEMS.md` #57 and #61): the roles standard updated for the
   redesign's grants; the handoff removing the retired options and
-  fields (ruling 135, 12-04-26); the close-date backfill on Boston (ruling 136; production done 12-04-26); lead code step D2
+  fields (ruling 135, 12-04-26); the close-date backfill on Boston (ruling 136; production done 12-04-26)
   (a form filled from the lead's code); partner and funder associations
   on production; and Boston, which has none of the arc's CRM changes.
   The bullets below are the record up to 10-23-26.
@@ -249,14 +249,15 @@ import contract starts from).
 | Field | Value |
 |---|---|
 | Document | Prospect marketing — directory README |
-| Version | 1.19 |
-| Last Updated | 12-04-26 11:09 |
+| Version | 1.20 |
+| Last Updated | 12-05-26 01:09 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 
 ### Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.20 | 12-05-26 01:09 | Claude (Claude Code) | State: D2 built, live-passed and on in production; the Association ready for Marketing Management checks; ruling 136's backfill done on production. |
 | 1.19 | 12-04-26 11:09 | Claude (Claude Code) | State brought up to date: M1 to M11 built, live-passed and live on production; what is switched on, what is off and what is owed. "Nothing of it is built" removed from *What the arc is*. |
 | 1.18 | 10-23-26 01:15 | Claude (Claude Code) | State: the Marketing Management redesign ruled (79–116) and planned (build plan § 7e), not built; next is the § 7e.12 Drafts, then M1. Revision table brought up to date (read 1.16). |
 | 1.17 | 10-22-26 12:10 | Claude (Claude Code) | State: campaign lists L1 and L2 built and live-passed on crm-test; rulings 58–70; production and Boston wait for one slot. |
