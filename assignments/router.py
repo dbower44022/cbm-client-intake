@@ -337,9 +337,12 @@ async def mentors(request: Request, all_: bool = Query(default=False, alias="all
     client = client_for(get_settings(), user)
     try:
         # {"mentors": [...], "metricsAvailable": bool} — served as-is.
+        # The roster (Available Mentors) keeps members (Doug, 12-05-26,
+        # option B): browsing from Review Mentors shows them under All types
+        # and Member; the page leaves them out when the list is opened from
+        # an engagement to choose a mentor, and Assign refuses one anyway.
         return await (
-            service.list_all_mentors(client, include_comentors=True,
-                                     exclude_members=True) if all_
+            service.list_all_mentors(client, include_comentors=True) if all_
             else service.list_eligible_mentors(client)
         )
     except EspoError as exc:

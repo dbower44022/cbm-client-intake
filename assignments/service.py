@@ -1086,9 +1086,10 @@ async def list_all_mentors(
 
     ``include_comentors`` adds ``coMentorClients`` to each row — one related
     read per mentor, so only the Client Administration roster asks for it.
-    ``exclude_members`` leaves members out (core/member_kinds, #102): Client
-    Administration's roster asks for it; Mentor Administration, where members
-    are onboarded, does not.
+    ``exclude_members`` leaves members out (core/member_kinds, #102). No
+    caller asks for it since Doug's 12-05-26 option B: Client
+    Administration's roster keeps members and its page leaves them out only
+    when Available Mentors was opened from an engagement.
     """
     data = await client.list(
         MENTOR_PROFILE, select=await _mentor_select(client), max_size=200,

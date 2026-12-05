@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 #: Every module that offers or counts mentors. Each must go through
 #: core/member_kinds; a new mentoring screen is added here.
 MENTORING_MODULES = (
-    "assignments/service.py",       # the Assign list, the roster, Assign, Reassign
+    "assignments/service.py",       # the Assign list, Assign, Reassign
     "evaluation/match.py",          # the mentor match (chooses from the Assign list)
     "sessions/service.py",          # Add Co-Mentors
     "website/content.py",           # the public website's mentor pages
@@ -96,6 +96,17 @@ def test_client_administration_lists_leave_members_out(monkeypatch):
     assert _ids(roster) == ["m1", "m3"]
     # Mentor Administration's call keeps members.
     assert _ids(asyncio.run(service.list_all_mentors(Fake()))["mentors"]) == ["m1", "m2", "m3"]
+
+
+def test_available_mentors_shows_members_only_when_browsing():
+    """Doug, 12-05-26, option B: the roster endpoint keeps members; the page
+    drops them only when Available Mentors was opened from an engagement."""
+    router = (ROOT / "assignments/router.py").read_text(encoding="utf-8")
+    assert "exclude_members=True" not in router
+    app = (ROOT / "assignments/frontend/app.js").read_text(encoding="utf-8")
+    assert "function mentorPool()" in app
+    assert "var pool = mentorPool();" in app
+    assert "return mentorReviewCtx\n      ? reviewMentors.filter(function (m) { return !isMember(m); })" in app
 
 
 def test_assign_and_reassign_refuse_a_member():

@@ -8,8 +8,9 @@ the directory's people pages, birthdays, events, courses, email, documents,
 Partner and Funder managers. **A member is never offered or counted as a
 mentor**: the screens that do mentoring go through this module.
 
-Those screens: Client Administration (the Assign list, the roster, Assign and
-Reassign), the mentor match, Add Co-Mentors, the public website's mentor
+Those screens: Client Administration (the Assign list, Available Mentors when
+opened from an engagement, Assign and Reassign; Available Mentors opened from
+Review Mentors shows members, Doug 12-05-26), the mentor match, Add Co-Mentors, the public website's mentor
 pages, the client intake form's requested mentor, Analytics (Active Mentors,
 every builder metric on mentor profiles, rankings and co-mentor credit) and
 the mentor directory's Mentors grid and availability.

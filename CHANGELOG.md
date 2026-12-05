@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.397.1] — 2026-12-05
+
+**fix(assignments): Available Mentors shows members when browsing** (Doug,
+12-05-26, option B; #102).
+- Opened from **Review Mentors**, the list now includes members: they show
+  under *All types* and under *Member*. v0.396.0 had left them out, so the
+  *Member* filter always found nobody.
+- Opened from an engagement to choose who to assign, the list still leaves
+  members out (`mentorPool` in `assignments/frontend/app.js`), and Assign
+  still refuses a member on the server.
+- The roster endpoint (`GET /assignments/api/mentors?all=true`) no longer
+  passes `exclude_members`. Test:
+  `test_available_mentors_shows_members_only_when_browsing`.
+
 ## [0.397.0] — 2026-12-05
 
 **feat(servers): the CRM's version and any newer release on a server's

@@ -1643,9 +1643,21 @@
     sel.value = current;  // preserve selection across re-fills
   }
 
+  // A member is never offered as a mentor (core/member_kinds, #102): the
+  // roster carries members, shown when browsing from Review Mentors (Doug,
+  // 12-05-26, option B) and left out when the list was opened from an
+  // engagement to choose who to assign.
+  function isMember(m) { return mentorTypes(m).indexOf("Member") >= 0; }
+  function mentorPool() {
+    return mentorReviewCtx
+      ? reviewMentors.filter(function (m) { return !isMember(m); })
+      : reviewMentors;
+  }
+
   function applyMentorFilter() {
     var q = mentorFilter.q.trim().toLowerCase();
-    var rows = reviewMentors.filter(function (m) {
+    var pool = mentorPool();
+    var rows = pool.filter(function (m) {
       if (q && mentorHaystack(m).indexOf(q) < 0) return false;
       if (mentorFilter.status && m.status !== mentorFilter.status) return false;
       if (mentorFilter.type && mentorTypes(m).indexOf(mentorFilter.type) < 0) return false;
@@ -1658,7 +1670,7 @@
     if (window.CBMGrid) rows = CBMGrid.sortBy(rows, mentorKeys(), sortVal);
     renderMentorRows(rows);
     $("mentorCount").textContent =
-      "Showing " + rows.length + " of " + reviewMentors.length + " mentors" +
+      "Showing " + rows.length + " of " + pool.length + " mentors" +
       (reviewMetricsAvailable ? "" :
         " — client counts unavailable (your account can't read engagements)");
     if (mentorGrid) mentorGrid.refresh();
