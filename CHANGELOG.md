@@ -176,6 +176,10 @@ the Communications tab or from Gmail, never reached Documents.
   Documents tab) is recorded as a duplicate, not filed twice.
 - Takes effect on the next sync pass after the message is sent. Messages
   sent before this release are filed only if a mailbox resync replays them.
+- **Checked live on the Business Mentors Association's system 12-05-26**
+  (Doug, runbook `prompts/sent-attachment-check-runbook.html`): a PDF sent
+  from an engagement's Communications tab was filed to its Documents tab
+  as an Email attachment (worker log 05:18:59 UTC).
 
 ## [0.392.0] — 2026-12-04
 
