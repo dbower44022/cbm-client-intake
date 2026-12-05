@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-04-26 19:16 · Revision 0.22 — change log at the end.
+Last Updated: 12-04-26 23:43 · Revision 0.23 — change log at the end.
 
 **Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
 recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
@@ -478,6 +478,7 @@ in Cleveland's production); then the guide is published.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.23 | 12-04-26 23:43 | Claude (Claude Code) | Stop 3's delete done and read back in the CRM (12-05-26 04:40 UTC) after v0.389.2 fixed the delete check, which had refused every account; the health report's Kind column (v0.392.2, Doug at stop 4 step 2.2). |
 | 0.22 | 12-04-26 19:16 | Claude (Claude Code) | Phase 5 written: guide, course (Doug's choice B), the from/to fix; stop 5 next. |
 | 0.21 | 12-04-26 19:11 | Claude (Claude Code) | Stop 4 passed; two questions recorded as open. |
 | 0.20 | 12-04-26 15:35 | Claude (Claude Code) | Stop 3 closed by Doug; phase 4 built (v0.390.0) with its announced choices; stop 4 next. |
