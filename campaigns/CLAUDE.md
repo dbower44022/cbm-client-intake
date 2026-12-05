@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 11-04-26 14:32 · Revision 1.22
+Last Updated: 12-05-26 00:36 · Revision 1.23
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -315,6 +315,18 @@ the reason.
   `cfg.PREFILL_FIELDS[form]` and nothing more — **that table is ruling 75;
   widening a row is a new ruling**. The sandbox's demo cards get their card
   token as their lead code every night (`sandbox_demo.restore_demo_codes`).
+  **The forms fill in from it** (D2, v0.392.0 and v0.395.0, behind
+  `LEAD_PREFILL`): the lookup answers the person's half
+  (`cfg.PERSON_PREFILL`) only with the switch on — the server decides,
+  never the page. The five intake forms fill through
+  `frontend/shared/campaign-link.js` (first name in the banner, *Not you?
+  Clear the form*); event registration through
+  `frontend/shared/lead-prefill.js`, on the event page and through the
+  renderer's optional `handlers.prefill()` in the calendar window. *Not
+  you?* empties only what was filled and **keeps the lead code** (ruling
+  73). **Consent is never ticked for the person.** The renderer's
+  stylesheet is the website's, so the window's *Not you?* line has no
+  class of its own. Live-passed on the Association's system 12-05-26.
 - **One page, six tabs** (v0.279.0, build plan § 7e.2 — step M1 of the
   redesign, rulings 89, 112, 114). `index.html` holds every tab; `lists.js`
   and `calls.js` load after `app.js` and reach the page ONLY through
@@ -566,6 +578,7 @@ the reason.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.23 | 12-05-26 00:36 | Claude (Claude Code) | D2: the forms fill in from the lead code (v0.392.0, v0.395.0, `LEAD_PREFILL`); live-passed on the Association 12-05-26. |
 | 1.22 | 11-04-26 14:32 | Claude (Claude Code) | Personal outreach: ruling 133 and the plus-address rule for test leads (M5 live pass, 11-04-26). |
 | 1.21 | 11-04-26 01:50 | Claude (Claude Code) | The Owed line no longer says every campaign switch is off on production (live since 11-03-26; M10's two switches on 11-04-26). |
 | 1.20 | 11-03-26 23:59 | Claude (Claude Code) | Promote this event and the Calls tab side panel (v0.303.0, M10). |

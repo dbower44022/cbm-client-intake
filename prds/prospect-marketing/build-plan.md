@@ -1,6 +1,6 @@
 # Prospect Marketing — build plan v0.2 (2026-10-14)
 
-Last Updated: 11-04-26 12:36 · Revision 0.73 — change log at the end.
+Last Updated: 12-05-26 00:36 · Revision 0.74 — change log at the end.
 
 **v0.8 (10-18-26 23:16): rulings 41–44 change the record model.** Every
 record from an outside source is a **Lead** (Unqualified, Qualified,
@@ -1909,7 +1909,15 @@ exists, and a code exists only when a campaign mints one or staff press
    every kind with the click recorded; the forms' hidden field renamed;
    the per-form lookup with the allowlist; attribution reads the code.
    About two days.
-2. **D2 — the forms prefill.** The seven rows of the table, each form's
+2. **D2 — the forms prefill.** **Built as v0.392.0 and v0.395.0
+   (12-04-26), behind `LEAD_PREFILL`; live-passed on the Association's
+   system 12-05-26** (results https://claude.ai/artifact/4CnRcDBrX3YojF6FHjcTEW;
+   event registration checked locally only — the Association's one upcoming
+   event had no web address). Three choices made in the plan, approved by
+   Doug 12-04-26: a switch, since production holds real codes; the
+   registration's consent box is never ticked for the person, so one press
+   became tick and *Register*; the text's `{link}` placeholder waits for a
+   text-message vendor. The seven rows of the table, each form's
    own screen; the *Not you?* line; the registration's one-press path on
    the event page and in the calendar window. About two days. **Ruling 126:
    next, once the session building § 7e's M2 has finished** (one session on
@@ -3290,8 +3298,8 @@ best-effort mirror.
 | Field | Value |
 |---|---|
 | Document | Prospect Marketing — build plan |
-| Version | v0.26 — Phases 1–4 and the lead model built; §§ 7b and 7c built and live-passed on crm-test; § 7d (the lead identifier in every link, rulings 71–75) approved, D1 built; § 7e (the Marketing Management redesign, rulings 79–125) approved, steps M1 (v0.279.0), M2 (v0.284.0), M3 (v0.285.0) and M4 (v0.286.0, live-passed as v0.286.3) built |
-| Last Updated | 10-25-26 23:20 |
+| Version | v0.74 — see the change log below |
+| Last Updated | 12-05-26 00:36 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 | Session | 2026-10-14 planning session (v0.1) and the same evening's revision session (v0.2), both from `history/prompts/prospect-marketing-build-plan-prompt-v0.1.md`; moved into this directory the same night (v0.2.1) |
 | Related | `rulings.md` (rulings 1–27 and the Campaign Management requirements CM-1 to CM-11), `history/prospect-marketing-plan.md` (the discussion record), `prds/mailing-list-and-event-sponsorship-plan.md` (the notice vocabulary, the push), `prds/chapter-network/crm-update-runbook.md`, `forms/client_intake/orchestrator.py` (the partner-link precedent), `core/crm_upsert.py`, `core/mailing_sync.py` |
@@ -3300,6 +3308,7 @@ best-effort mirror.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.74 | 12-05-26 00:36 | Claude (Claude Code) | § 7d.6 D2: built (v0.392.0, v0.395.0) and live-passed on the Association's system 12-05-26. |
 | 0.73 | 11-04-26 12:36 | Claude (Claude Code) | § 7e.13 step M5: live-passed; ruling 133. |
 | 0.72 | 11-04-26 11:02 | Claude (Claude Code) | § 7e.13 step M5: the opt-out ending confirmed; the three faults fixed in v0.303.4. |
 | 0.71 | 11-04-26 10:48 | Claude (Claude Code) | § 7e.13 step M5: Log a call and the Mine chip passed; the opt-out ending and the Mark Marketing mailbox still owed. |

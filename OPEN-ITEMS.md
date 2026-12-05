@@ -527,6 +527,17 @@ found; move resolved items to the bottom with the resolution date.
     pass~~ **passed 10-27-26 21:25** (results page
     https://claude.ai/artifact/7s79Cw5ybA4dnjinomPYsu). Two display faults fixed in
     **v0.293.1, pushed 10-27-26 21:28**, live on both. Production: Doug's call.
+    **D2, the forms fill in from the lead code** (build plan § 7d.6): built
+    as v0.392.0 and v0.395.0 (12-04-26), dark behind **`LEAD_PREFILL`**;
+    **live-passed on the Association's system 12-05-26** (results
+    https://claude.ai/artifact/4CnRcDBrX3YojF6FHjcTEW). To get there,
+    12-05-26 at the Association: Marketing Management's switches turned on
+    as on production, and `migrate_outreach_roles.py --apply` (Doug's "a").
+    **Owed:** (1) event registration live — the Association's one upcoming
+    event, *Hiring Your First Employee*, has no slug, so nothing could
+    register; (2) production's switch, Doug's call; (3) delete the test
+    records on the Association, each named "D2 TEST … (delete after)": the
+    lead, its company and contact, the information request, the campaign.
 
 53. **Attendee linking escalation — live pass owed** (v0.258.6, 2026-10-15).
     A mentor whose Mentor Role reads/edits `CSession` at "own" could not
