@@ -1,8 +1,8 @@
 # Cleveland's CRM to EspoCRM 10.1 — plan
 
-Last Updated: 12-06-26 18:29 · Revision 0.7 — change log at the end.
+Last Updated: 12-06-26 18:59 · Revision 0.8 — change log at the end.
 
-**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. Phase 2: the copy runs EspoCRM 10.1.5 (§ 10); the walk-through of every application is next.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. Doug chose the lighter way (§ 11): step 1, production's preparation on 9.3, done 12-06-26; step 2, the upgrade, waits on his go.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
 
 ## 1. What changes
 
@@ -94,10 +94,21 @@ The copy reached **EspoCRM 10.1.5 with Advanced Pack 3.14.6** at 18:12, its data
 
 **The production order is therefore:** Server Administration snapshot; Google Integration removed (`scripts/remove_google_integration.sh … --production`); file ownership fixed; Advanced Pack 3.14.6 installed; the layout migration with the fixed script. Each is rehearsed on the copy before production, and the whole order is run once more end to end on a fresh copy before the production slot (stop 2).
 
+## 11. The lighter way (Doug, 12-06-26 18:34)
+
+Doug judged the walk-through and a second rehearsal not worth another day: our applications already run on EspoCRM 10.0 at Boston and the Association, and the snapshot is a complete way back. Accepted cost: a fault in one of our screens that only 10.1 shows is found by a member, not by us. The order:
+
+1. **Preparation on production, still on 9.3 — done 12-06-26 18:34 to 18:58, CRM up throughout:** Server Administration snapshot `sa-cleveland-production-crm-20261206-2340-take-snapshot` (with its database copy); Google Integration removed and its seven `GoogleCalendar` role entries with it; 20,595 program files given to www-data; Advanced Pack 3.12.1 → 3.14.6, its workflow `EngagementTotalSessionCount` still active and all eighteen reports and the report panel present. The CRM answered 401 and `/healthz` read ok after each.
+2. **The upgrade, at a quiet time:** a snapshot, `scripts/migrate_espocrm10_layout.sh 10.1.5-fpm --apply --production` (about five minutes down), then the CRM sign-in, one of our screens and a test form. A fault: restore the snapshot.
+3. **Delete the rehearsal copy** and its firewall.
+
+**fail2ban locked this computer out of production's SSH twice on 12-06-26** (18:42 and 18:47, ten minutes each; the CRM unaffected). The second was my own waiting loop, which opened a bare connection to port 22 every 20 seconds; the first is unexplained. Never probe port 22 with a bare connection; before step 2, add this computer's address to the jail's `ignoreip`, so a ban cannot cut the upgrade off halfway.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-06-26 18:59 | Claude (Claude Code) | § 11: the lighter way; step 1 done on production; the fail2ban lockouts. |
 | 0.7 | 12-06-26 18:29 | Claude (Claude Code) | § 10: the copy on 10.1.5; four findings and their fixes; the production order. |
 | 0.6 | 12-06-26 17:28 | Claude (Claude Code) | § 9: the legacy layout; the upgrade is Boston's layout plus EspoCRM's migrate; the image shipped over SSH. |
 | 0.5 | 12-06-26 16:39 | Claude (Claude Code) | § 8: Advanced Pack in use and stays; how the rehearsal copy is cut off. |
