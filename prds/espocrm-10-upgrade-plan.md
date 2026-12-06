@@ -1,0 +1,69 @@
+# Cleveland's CRM to EspoCRM 10.1 — plan
+
+Last Updated: 12-06-26 16:20 · Revision 0.3 — change log at the end.
+
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); stop 1 waits on the add-on releases.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+
+## 1. What changes
+
+Cleveland's production CRM runs EspoCRM 9.3.11; crm-test runs 9.3.10. The target is **10.1.5**, the newest release (11-30-26). Boston and Lakeside run 10.0.10 and the Business Mentors Association 10.0.12, so our applications have run on 10.0 for months. Nothing runs them on 10.1 yet.
+
+The EspoCRM Docker image upgrades EspoCRM in place when it starts on a newer tag, so the upgrade itself is a change of one tag in the compose file and a restart. A major upgrade cannot be undone in place: the way back is the snapshot taken before it.
+
+## 2. The risks, from EspoCRM's own release notes and this project's records
+
+1. **The two paid add-ons.** Cleveland's CRMs carry **Advanced Pack** (3.12.1 on crm-test in August) and **Google Integration** (1.8.4). Each needs a release that supports EspoCRM 10.1, downloaded from Doug's EspoCRM customer account. An incompatible add-on can stop the upgrade or break the CRM's pages. Verified only for crm-test in August; production's versions are unread.
+2. **Our own CRM code.** Cleveland's CRM carries custom code in two trees: `custom/Espo/Custom/` (entities, layouts, formulas) and `client/custom/src/` (the CBM navigation bar; without it the CRM's own pages render blank). EspoCRM 10.0 removed deprecated code: `Espo.ui` and `Espo.utils` in the browser, `SelectManager`, jobs named by `serviceName` and old link access on the server. Any use of them in our trees breaks on 10. Not yet read.
+3. **Roles.** EspoCRM 10 refuses to save a role that names a missing scope or a deleted field. `Standard User` carries a stale field entry, `Account.cCompanyPartnerProfile` (TASKS R9). Existing roles are expected to keep working; the first edit of that role would fail. Inferred from the rehearsal of 08-31, not tested on an upgrade.
+4. **10.1's own changes** that touch an API client like ours: form-encoded requests to the API are no longer authenticated (#3796; our applications send JSON, so expected harmless), routes may limit content types (#3797), access to disabled links is restricted (10.0, #3585). The database: 10.1 drops MariaDB 10.3 to 10.5; production runs 12.3.2, and the documentation names 10.6 and later.
+5. **crm-test's nightly reset** restores a 9.3 copy every night, so an upgraded crm-test either reverts or breaks by morning unless its baseline is captured again after the upgrade (`SANDBOX-RESET.md`).
+6. **Whether the image upgrades 9.3 straight to 10.1** in one start, or needs 10.0 first. Not known; the rehearsal answers it.
+
+## 3. Decision D1: where to rehearse
+
+**The question.** Before production is touched, where do we try the upgrade and walk through every application?
+
+- **A. A copy of production, made from today's snapshot (recommended).** A temporary server built from the snapshot `sa-cleveland-production-crm-20261206-1726-reboot`, cut off before it starts: no outgoing mail, no mailbox fetching, no scheduled jobs, its own address, the firewall allowing only Doug's computer. It has production's exact data, add-ons, roles and custom code, so it tests exactly what production will go through. Our applications are run against it on Doug's desktop computer (`local-run-against-crm-test` pattern). Cost: about $1 a day while it exists, and building it carefully — a copy of production that sends one email to a real client is the worst outcome of this plan. Deleted after production is done.
+- **B. crm-test.** It already exists and is Cleveland's test CRM. But its data is training data, its add-ons and roles have drifted from production (#94, R9), its SSH port was unreachable from Doug's desktop on 12-02-26, and its nightly reset fights an upgrade (risk 5). A pass there proves less about production.
+- **C. Both:** A for the rehearsal, then crm-test upgraded and re-baselined after production, so the two Cleveland CRMs stay level. This is A plus phase 5 below.
+
+**Why it matters.** Ruling 4 of the chapter network says the network must not run two major CRM versions for long, and production is the CRM members use every day: the rehearsal is the only test of a change that cannot be undone except by a restore.
+
+**Ruled C by Doug, 12-06-26** (A to rehearse; crm-test brought level afterwards). **Cost:** a temporary server with real client data on it for a few days, which must be isolated before it first starts, and a second upgrade plus a baseline capture for crm-test.
+
+## 4. Phases and stops
+
+Work pauses for Doug's go-ahead at each stop.
+
+**Phase 1 — read, change nothing.** A read-only script run on production (`scripts/on_crm.sh production …`): the installed extensions and their versions; a scan of both custom trees for the code EspoCRM 10 removed; the roles' field entries against the entity definitions. Doug checks his EspoCRM customer account for the add-on releases that support 10.1. **Stop 1:** the findings, and anything that must be fixed in 9.3 before the upgrade.
+
+**Phase 2 — the rehearsal (option A).** Build the copy from the snapshot, isolate it before its first start, upgrade it (add-ons first or after, as their release notes say), and read its logs. Then a runbook for Doug: the CRM's own pages as an administrator and as a real non-administrator, and every application of ours run locally against the copy — the five intake forms (dry of real mail), Client Administration, Mentor Administration, Client, Partner and Funder Management, Submission Admin, Events, Analytics, User Administration, Server Administration's reading of the new version. **Stop 2:** go or no-go for production, with every fault found and fixed.
+
+**Phase 3 — production**, at the Sunday 17:00 UTC slot (the project's change slot) or a time Doug names. Server Administration's *Take a snapshot*, then the same steps as the rehearsal, then the same checks, shorter. Members told beforehand of a short outage. **Stop 3:** production on 10.1.5, checked.
+
+**Phase 4 — clean up.** Delete the rehearsal copy and, after a week of production running clean, the maintenance snapshots of 12-06-26. Update `CLAUDE.md`, `OPEN-ITEMS.md` #103, TASKS C1, the memories. **Stop 4.**
+
+**Phase 5 — crm-test (option C only).** Upgrade it the same way, then capture its baseline again so the nightly reset restores 10.1. **Stop 5:** both Cleveland CRMs on 10.1.5; C1 closed.
+
+## 5. What this plan does not change
+
+No application code is planned: our applications already run on EspoCRM 10.0. If the rehearsal finds a fault in them, the fix goes through the usual build, behind a switch where it can, before phase 3.
+
+## 6. Phase 1 findings (12-06-26, read only)
+
+Read with `scripts/read_espocrm10_readiness.sh` on production at 16:00 local, and against EspoCRM's 10.1.5 source on GitHub.
+
+- **Versions:** EspoCRM 9.3.11, PHP 8.4.27 (the image's own; the 10.1.5 image brings its own), MariaDB 12.3.2.
+- **Add-ons: Advanced Pack 3.12.1 and Google Integration 1.8.4**, both installed 06-13-26. **The one open blocker:** a release of each that supports 10.1, from Doug's EspoCRM customer account. Advanced Pack is in use: its jobs run workflows every 10 minutes, scheduled reports hourly and process flows every minute, so the rehearsal copy must have them stopped before it starts.
+- **Roles: no stale field or scope entry** on production (risk 3 does not apply here; R9's entry was crm-test's).
+- **Our server code:** 21 controllers, the stubs Entity Manager writes (`Templates\Controllers\Base`, `BasePlus`, `Event` — all three still in 10.1.5), and `Api/SortedList.php`, which uses only classes present in 10.1.5 (`SelectBuilderFactory`, `SearchParamsFetcher`, `Acl::getScopeForbiddenAttributeList`, `RDBRepository::clone`). Nothing EspoCRM 10 removed.
+- **Our browser code:** one file, `client/custom/src/views/site/navbar.js`, byte-for-byte the file Boston's CRM serves on EspoCRM 10.0.10. No removed call.
+- **No formula scripts** in our metadata. Three `.bak-desc-wysiwyg-*` files sit beside the entity definitions; EspoCRM reads only `.json`, so they are harmless (a cleanup for later).
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.3 | 12-06-26 16:20 | Claude (Claude Code) | § 6 phase 1 findings. |
+| 0.2 | 12-06-26 15:18 | Claude (Claude Code) | Approved by Doug with D1 ruled C. |
+| 0.1 | 12-06-26 15:15 | Claude (Claude Code) | First draft, from Doug's choice C of 12-06-26, task C1, EspoCRM's 10.0.0 and 10.1.0 to 10.1.5 release notes (GitHub, read 12-06-26) and the rehearsal records of 08-31. |

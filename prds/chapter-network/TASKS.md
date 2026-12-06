@@ -91,6 +91,8 @@ Pushing the file also redeploys all of Cleveland (G1 item 5).
 
 ## C1. Upgrade Cleveland's two CRMs to EspoCRM 10
 
+**12-06-26: carried out by `prds/espocrm-10-upgrade-plan.md`** (target 10.1.5, rehearsal on a copy of production, ruling D1 = C), which replaces the steps below.
+
 ### What this is
 
 Ruled 2026-09-23: Boston runs the current EspoCRM release (10.x), and Cleveland
