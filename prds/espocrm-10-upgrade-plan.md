@@ -1,8 +1,8 @@
 # Cleveland's CRM to EspoCRM 10.1 — plan
 
-Last Updated: 12-06-26 16:20 · Revision 0.3 — change log at the end.
+Last Updated: 12-06-26 16:39 · Revision 0.5 — change log at the end.
 
-**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); stop 1 waits on the add-on releases.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached; phase 2 waits on the Advanced Pack download and Doug's go.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
 
 ## 1. What changes
 
@@ -60,10 +60,31 @@ Read with `scripts/read_espocrm10_readiness.sh` on production at 16:00 local, an
 - **Our browser code:** one file, `client/custom/src/views/site/navbar.js`, byte-for-byte the file Boston's CRM serves on EspoCRM 10.0.10. No removed call.
 - **No formula scripts** in our metadata. Three `.bak-desc-wysiwyg-*` files sit beside the entity definitions; EspoCRM reads only `.json`, so they are harmless (a cleanup for later).
 
+## 7. Decision D2: Google Integration — ruled remove (Doug, 12-06-26)
+
+Read on production 12-06-26 (`scripts/read_google_integration_use.sh`, `scripts/read_google_addon_removal_impact.sh`): the integration is switched off, no user has connected a Google account, no Meeting or Call was ever synced, and there are no Google calendar or contacts records. Our calendar field `CSession.googleCalendarEventId` (147 sessions) is in our own custom metadata, not the add-on's. The shared mailbox "Cleveland Business Mentors" sends through `smtp.gmail.com` 465 with a password; its Google sign-in record is switched off and holds no token.
+
+**Ruled: remove the add-on before the upgrade** — uninstalled in Administration → Extensions on the rehearsal copy first, then on production in 9.3, with a snapshot, as its own step. Every role entry naming its scopes (`GoogleCalendar`, `GoogleContacts`) is removed in the same step, by a script checked on the copy, because EspoCRM 10 refuses to save a role that names a missing scope. Its empty tables stay. Cost accepted: CRM-side Google sync would need a reinstall.
+
+## 8. Advanced Pack stays, and how the rehearsal copy is cut off
+
+**Advanced Pack is in use** (read 12-06-26, `scripts/read_advanced_pack_use.sh`): one active workflow, `EngagementTotalSessionCount` (on every new `CSession`, 222 runs in 90 days); eighteen reports, ten of them EspoCRM's samples from 06-13-26 and eight built by staff from 09-23-26 to 11-10-26 (*Contact by Lead Source*, *Engagement, contacts lead source*, *client intake by lead source*, *Contacts by Partners*, *Mentors on Pause*, *CBM Member Email Addresses and Phone*, *Client by Source*, *LinkedEmails*); one report panel; no process flowchart has run in 90 days. Removing it is not an option. **The release:** 3.14.0 (09-03-26) is the newest; its notes say "EspoCRM v9.0+" and nothing about 10. Whether it runs on 10.1 is settled on the rehearsal copy: install 3.14.0 there in 9.3 first, then upgrade EspoCRM. The rehearsal checks the workflow (a new session still raises its engagement's count) and opens each staff report.
+
+**The copy is cut off before anything in it can run.** Containers restart by themselves when a server boots, so isolation cannot wait for a first sign-in. Four layers, each enough to stop mail on its own:
+
+1. A DigitalOcean firewall bound to a tag, `crm-rehearsal`, created before the server and applied to it from birth: inbound SSH from Doug's desktop computer's address only, **no outbound at all**. No mail, no Google, no webhook and no report from the Server Administration agent to production's application can leave.
+2. First-boot instructions (cloud-init `bootcmd`, which runs before Docker starts): mask Docker and the Server Administration agent, so nothing starts on the first boot.
+3. Then, by a script over SSH, before Docker is unmasked: the CRM's cron switched off in its config (`cronDisabled`), every scheduled job set inactive, every email account and group email account set inactive, outbound email settings emptied, the site address changed to the copy's own, webhooks deleted from the copy, the agent's service removed.
+4. Only then is outbound 443 opened, to pull the EspoCRM 10.1.5 image and the add-on, and closed again after.
+
+The copy gets no public name; it is reached by its address from Doug's desktop computer. It is deleted at phase 4. Cost: about $1 a day.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-06-26 16:39 | Claude (Claude Code) | § 8: Advanced Pack in use and stays; how the rehearsal copy is cut off. |
+| 0.4 | 12-06-26 16:35 | Claude (Claude Code) | § 7: D2, Google Integration removed (Doug). |
 | 0.3 | 12-06-26 16:20 | Claude (Claude Code) | § 6 phase 1 findings. |
 | 0.2 | 12-06-26 15:18 | Claude (Claude Code) | Approved by Doug with D1 ruled C. |
 | 0.1 | 12-06-26 15:15 | Claude (Claude Code) | First draft, from Doug's choice C of 12-06-26, task C1, EspoCRM's 10.0.0 and 10.1.0 to 10.1.5 release notes (GitHub, read 12-06-26) and the rehearsal records of 08-31. |
