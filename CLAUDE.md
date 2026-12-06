@@ -1459,10 +1459,9 @@ the strength of it.
   stand out from the questions (`INTAKE_SURVEY`); see `CHANGELOG.md`.
 - **v0.340.2 (2026-11-17) is pushed** (11-17-26; scripts and documents):
   the Association's twelve website mentors and its training domain moved to
-  `bma.test` (ruling 79), both applied there. **⚠ Its baseline re-capture is
-  owed — raise it with Doug at the start of any session that touches the
-  Association** (`OPEN-ITEMS.md` #87); after any restore before then, rerun
-  the two scripts in `SANDBOX-RESET.md` § *A second training system*.
+  `bma.test` (ruling 79), both applied there. **The Association's baseline
+  was re-captured 12-06-26** after a restore (`OPEN-ITEMS.md` #87, three
+  small things still owed); a restore removes every sign-in made after it.
 - **v0.341.0–v0.347.0 (2026-11-17/18) are pushed and live** (the
   Association read 0.347.0 on 11-18-26 02:05): event hosting steps 4 and 5
   (Zoom Meetings and Other platform in Events, the event form), three fixes

@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 11-17-26 02:05 · Revision 1.6 — change log at the end.
+Last Updated: 12-06-26 10:55 · Revision 1.7 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -353,14 +353,17 @@ but crm-test, so a restore leaves the applications' own database (the
 Submission Admin queue, discussion comments, the Drive index) and anything
 filed in Drive as it is. Arming it nightly is `OPEN-ITEMS.md` item 81.
 
-**⚠ The 11-12-26 baseline is out of date — re-capture owed** (`OPEN-ITEMS.md`
-item 87). It predates two changes of 11-17-26: the website's twelve finished
-mentor profiles and the move to `bma.test`. The re-capture waits until the
-real-address test records made since 11-12-26 are cleared, because a baseline
-keeps whatever the CRM holds (Doug, 11-17-26, option C). **Until then, after
-any `sandbox.sh restore`, run both of these straight away** — the records are
-back on the old domain, which the Sandbox address domain setting no longer
-guards:
+**The baseline was re-captured 12-06-26 15:51 UTC** (`OPEN-ITEMS.md` item
+87). The CRM was first restored to the 11-12-26 baseline, which removed every
+test record made since; then the setup work was remade before the capture:
+the move to `bma.test` and the twelve website mentors (the two commands
+below), the configuration administrator `crm.config`, the help agent's API
+user `traininghelp` (`scripts/migrate_training_help_user.py`, a new key),
+Angela Fournier's and Beatrice Nolan's sign-ins, and four QuickBooks events.
+The deleted test records were erased first (`reset_crm_sandbox.py
+purge-deleted --apply` on the droplet), so the baseline holds none. Both
+commands below are kept because they are safe to rerun and prove the domain
+and the directory:
 
 ```bash
 E=~/.config/cbm-bma/bma.env
@@ -369,6 +372,12 @@ uv run python scripts/sandbox/seed_mentor_directory.py --env-file $E --apply
 ```
 
 Each is safe to rerun; a dry run of each afterwards must report nothing left.
+
+**A restore removes every sign-in made after the baseline.** User accounts are
+record data, not configuration: on 12-06-26 the restore removed `crm.config`
+(whose password `bma.env` holds, so every admin script stopped signing in) and
+`traininghelp` (whose key System Settings holds). Before a restore, list the
+sign-ins made since the capture and plan to remake them.
 
 ## Containment — assume somebody saves
 
@@ -431,6 +440,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-06-26 10:55 | Claude (Claude Code) | The Association's baseline re-captured 12-06-26 after a restore and the remake of its setup work; a restore removes sign-ins made after the capture. |
 | 1.6 | 11-17-26 02:05 | Claude (Claude Code) | The Association's addresses and sign-ins moved to `bma.test` (ruling 79); the mentor directory seeder; the re-capture owed, and the two scripts to rerun after any restore until then. |
 | 1.5 | 11-12-26 11:16 | Claude (Claude Code) | The Association's baseline captured; its restore on demand. |
 | 1.4 | 11-12-26 01:28 | Claude (Claude Code) | A second training system: the Association's, loaded 11-12-26 under Association ruling 77 — the commands, its sandbox address domain, and its restore not yet armed. |
