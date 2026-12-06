@@ -5,6 +5,7 @@
 #   scripts/on_crm.sh rehearsal  scripts/migrate_espocrm10_layout.sh 10.1.5-fpm            # dry run
 #   scripts/on_crm.sh rehearsal  scripts/migrate_espocrm10_layout.sh 10.1.5-fpm --apply
 #   scripts/on_crm.sh production scripts/migrate_espocrm10_layout.sh 10.1.5-fpm --apply --production
+#   scripts/on_crm.sh rehearsal  scripts/migrate_espocrm10_layout.sh 10.1.5-fpm --undo   # back to 9.3
 #
 # Written 12-06-26 for prds/espocrm-10-upgrade-plan.md § 9. EspoCRM 10's
 # images do not upgrade an installation that mounts the whole /var/www/html
@@ -38,8 +39,8 @@
 # the snapshot.
 set -uo pipefail
 tag="${1:-}"; shift || true
-apply=0; prod=0
-for a in "$@"; do case "$a" in --apply) apply=1 ;; --production) prod=1 ;; esac; done
+apply=0; prod=0; undo=0
+for a in "$@"; do case "$a" in --apply) apply=1 ;; --production) prod=1 ;; --undo) undo=1 ;; esac; done
 fail() { echo "STOP: $*"; exit 1; }
 ok() { echo "  ok  $*"; }
 [[ "$tag" =~ ^10\.[0-9]+\.[0-9]+-fpm$ ]] || fail "give the new EspoCRM tag, such as 10.1.5-fpm"
@@ -48,6 +49,33 @@ if [ "$host" = "cbm-espocrm-prod" ] && [ "$prod" = 0 ]; then fail "this is Cleve
 if [ "$host" != "cbm-espocrm-prod" ] && [ "$host" != "crm-rehearsal" ]; then fail "unexpected server $host"; fi
 cd /var/www/espocrm || fail "/var/www/espocrm not found"
 E=data/espocrm
+
+if [ "$undo" = 1 ]; then
+  # Back to the 9.3 legacy layout, as the header's undo lines. Only safe when
+  # the migration stopped before changing the database (a "prepare" check).
+  echo "== UNDO on $host: back to the legacy layout"
+  [ -d data/espocrm-legacy-9.3 ] && [ -d "$E/persistent/data" ] && [ -f docker-compose.yml.pre-v10 ] \
+    || fail "nothing to undo (no espocrm-legacy-9.3, persistent/data or docker-compose.yml.pre-v10)"
+  docker compose stop espocrm espocrm-daemon espocrm-websocket espocrm-nginx >/dev/null 2>&1
+  mv "$E/persistent/data" data/espocrm-legacy-9.3/data
+  mv "$E/persistent/custom" data/espocrm-legacy-9.3/custom
+  mv "$E/persistent/custom-client" data/espocrm-legacy-9.3/client/custom
+  mv "$E" "data/espocrm-v10-failed-$(date +%Y%m%d-%H%M%S)"
+  mv data/espocrm-legacy-9.3 "$E"
+  cp docker-compose.yml.pre-v10 docker-compose.yml && rm docker-compose.yml.pre-v10
+  ok "folders and compose file back as they were"
+  if [ "$host" = "cbm-espocrm-prod" ]; then
+    docker compose up -d --no-deps espocrm espocrm-websocket espocrm-daemon espocrm-nginx
+  else
+    docker compose up -d --no-deps espocrm espocrm-websocket espocrm-nginx
+  fi
+  sleep 15
+  docker ps --format '  {{.Names}}  {{.Image}}  {{.Status}}'
+  site="$(grep -oE "'siteUrl' => '[^']+'" "$E/data/config.php" | sed -E "s/.*'(https?:[^']+)'/\\1/")"
+  echo "  $site/api/v1/App/user answers $(curl -sk -m 15 -o /dev/null -w '%{http_code}' "$site/api/v1/App/user") (401 = the CRM is up)"
+  echo "UNDO finished."
+  exit 0
+fi
 echo "== $( [ "$apply" = 1 ] && echo APPLY || echo 'DRY RUN') on $host: EspoCRM layout migration to $tag"
 
 echo; echo "== 1. Checks"
@@ -116,13 +144,29 @@ PY
 docker compose config -q || { cp docker-compose.yml.pre-v10 docker-compose.yml; fail "the new compose file does not parse; restored"; }
 
 echo; echo "== 5. Start EspoCRM and let it migrate (up to 15 minutes)"
+# EspoCRM 9.3's cache breaks 10.x's first "is it installed?" test, and the
+# image then runs its INSTALL action on a live CRM (found on the rehearsal
+# copy 12-06-26: scheduled jobs switched back on, the admin password reset
+# from the compose file, and on a CRM with cron on it would have skipped the
+# database migration). The cache is disposable: empty it, then prove the test
+# says "true" with a one-off container before the real start.
+find "$E/persistent/data/cache" -mindepth 1 -delete 2>/dev/null
+ok "EspoCRM's cache emptied"
+inst="$(docker compose run --rm --no-deps -T --entrypoint bin/command espocrm config:get isInstalled 2>/dev/null | tr -d '\r' | tail -1)"
+[ "$inst" = "true" ] || fail "EspoCRM 10 does not see this CRM as installed (got '$inst'); it would run its install action. Undo with --undo."
+ok "EspoCRM 10 sees the CRM as installed, so it will migrate, not install"
 docker compose up -d --no-deps espocrm
 deadline=$((SECONDS + 900)); state=""
 while [ $SECONDS -lt $deadline ]; do
-  if docker exec espocrm bin/command app-check >/dev/null 2>&1; then state=ready; break; fi
+  if docker logs espocrm 2>&1 | grep -q 'Running "install" action'; then state="install action ran"; break; fi
   if docker logs espocrm 2>&1 | grep -q "Migration failed"; then state=failed; break; fi
+  # Ready = migrated and the database answers; cron is judged separately,
+  # because the rehearsal copy keeps it off on purpose.
+  chk="$(docker exec espocrm bin/command app-check 2>&1 | sed 's/\x1b\[[0-9;]*m//g')"
+  if echo "$chk" | grep -q "Migration not needed: OK" && echo "$chk" | grep -q "Database: OK"; then state=ready; break; fi
   sleep 10
 done
+echo "$chk" | sed 's/^/  app-check: /' 
 docker logs espocrm 2>&1 | grep -E "^(info|warning|error):" | tail -15 | sed 's/^/  log: /'
 [ "$state" = ready ] || fail "EspoCRM did not become ready ($state). The database may be part-migrated: the way back is the snapshot."
 ok "EspoCRM ready: version $(docker exec espocrm bin/command config:get version 2>/dev/null)"

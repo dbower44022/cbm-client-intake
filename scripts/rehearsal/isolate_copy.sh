@@ -57,6 +57,17 @@ systemctl disable --now cbm-agent 2>/dev/null; rm -f /etc/systemd/system/cbm-age
 ok "agent removed"
 systemctl unmask docker.service docker.socket containerd.service
 systemctl start containerd docker
+# The EspoCRM image re-applies ESPOCRM_* settings from the compose file's
+# environment on every start (it reset the site address to production's on
+# 12-06-26). On the copy, point the site address at the copy itself, and list
+# every setting it re-applies, names only.
+cd /var/www/espocrm
+[ -e docker-compose.yml.pre-isolation ] || cp docker-compose.yml docker-compose.yml.pre-isolation
+sed -i -E 's#^([[:space:]]*-?[[:space:]]*ESPOCRM_(CONFIG_)?SITE_URL[=:][[:space:]]*)"?https?://[^"[:space:]]*"?#\1https://198.199.69.54#' docker-compose.yml
+grep -qE 'ESPOCRM_(CONFIG_)?SITE_URL[=:][[:space:]]*https://198\.199\.69\.54' docker-compose.yml || fail "could not set ESPOCRM_CONFIG_SITE_URL in the compose file"
+ok "compose: ESPOCRM_CONFIG_SITE_URL is the copy's own address"
+echo "  settings the image re-applies on start (names only): $(grep -oE 'ESPOCRM_[A-Z_]+' docker-compose.yml | sort -u | tr '\n' ' ')"
+docker compose up -d --no-deps espocrm espocrm-websocket espocrm-nginx >/dev/null 2>&1
 docker stop espocrm-daemon >/dev/null 2>&1; docker update --restart=no espocrm-daemon >/dev/null 2>&1
 ok "docker started; espocrm-daemon (the CRM's cron) stopped and kept stopped"
 for i in $(seq 1 30); do
