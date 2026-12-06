@@ -215,22 +215,26 @@ async def filters(client: DirClient, cfg: DirectoryConfig) -> list[dict[str, Any
         return []
     meta = _Meta(client, cfg.entity)
     fields = await meta.fields()
+    all_labels = dict(cfg.filter_all_labels)
     out: list[dict[str, Any]] = []
     for name in cfg.filters:
         fdef = fields.get(name)
         if not isinstance(fdef, dict):
             continue
         ftype = fdef.get("type")
+        label = await meta.label(name)
+        # The drop-down list's first entry, which shows every record.
+        all_label = all_labels.get(name) or f"All: {label}"
         if ftype in ("enum", "multiEnum", "array"):
             opts = [o for o in (fdef.get("options") or []) if o != ""]
             if opts:
                 out.append({
-                    "key": name, "label": await meta.label(name),
+                    "key": name, "label": label, "allLabel": all_label,
                     "type": "multi" if ftype in ("multiEnum", "array") else "enum",
                     "options": opts,
                 })
         elif ftype == "bool":
-            out.append({"key": name, "label": await meta.label(name), "type": "bool"})
+            out.append({"key": name, "label": label, "allLabel": all_label, "type": "bool"})
     return out
 
 

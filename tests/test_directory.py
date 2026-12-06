@@ -3,6 +3,8 @@ the view+edit detail payload, the owned-record edit gate, and the router gate.""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -156,7 +158,17 @@ async def test_columns_come_from_the_list_layout():
 async def test_filters_resolve_options_from_metadata():
     flt = await service.filters(_accounts_client(), COMPANIES)
     assert flt == [{"key": "cCompanyType", "label": "Company Type", "type": "multi",
+                    "allLabel": "All company types",
                     "options": ["Client", "Partner", "Sponsor"]}]
+
+
+def test_each_filter_is_a_drop_down_list():
+    """Doug, 12-06-26, option A: every directory grid filters with drop-down
+    lists, as Available Mentors does; the Filter panel is gone."""
+    page = (Path(__file__).resolve().parent.parent / "directory/frontend/index.html").read_text()
+    assert 'id="filterBar"' in page and 'id="filterBtn"' not in page
+    app = (Path(__file__).resolve().parent.parent / "directory/frontend/app.js").read_text()
+    assert "function renderFilters()" in app and 'el("select", "dir__filter")' in app
 
 
 # --- list / search / filter / paginate --------------------------------------

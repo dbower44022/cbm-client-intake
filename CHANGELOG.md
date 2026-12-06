@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.398.0] — 2026-12-06
+
+**feat(directory): drop-down list filters on every directory grid; the
+Mentors grid lists members** (Doug, 12-06-26, option A; #102).
+- **The Filter button, its panel and its chips are gone** from Companies,
+  Contacts, Mentors and Partners. Each filter is now a drop-down list in the
+  toolbar, as in Available Mentors, whose first entry shows every record
+  (`DirectoryConfig.filter_all_labels`, served as `allLabel`). Choosing a
+  value filters the grid at once, still on the server. One value per field:
+  picking two values of one field at once is no longer possible.
+- **Mentors** filters by Status, Type, Industry experience, Area of expertise
+  and Accepting new clients (the middle two are new), and no longer leaves
+  members out (`mentoring_only` off): under *All types*, the default, members
+  show; under *Member*, only members. A member's profile page still shows no
+  mentoring availability.
+- Read against the Association's CRM in-process (12-06-26 00:10): All types
+  30 records, Member 1 (Angela Fournier), Mentor 29.
+
 ## [0.397.1] — 2026-12-05
 
 **fix(assignments): Available Mentors shows members when browsing** (Doug,

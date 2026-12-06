@@ -140,9 +140,13 @@ def test_the_intake_form_never_offers_or_takes_a_member():
     assert asyncio.run(orchestrator._valid_requested_mentor(Fake(), "m2")) is None
 
 
-def test_the_mentors_grid_leaves_members_out():
+def test_the_mentors_grid_lists_members_too():
+    """Doug, 12-06-26: the Mentors grid shows members under All types and
+    Member; a member's profile page still shows no mentoring availability."""
     from directory.config import MENTORS
-    assert MENTORS.mentoring_only is True
+    assert MENTORS.mentoring_only is False
+    assert "mentorType" in MENTORS.filters
+    assert dict(MENTORS.filter_all_labels)["mentorType"] == "All types"
 
 
 def test_a_ranking_never_credits_a_member():

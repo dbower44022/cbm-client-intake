@@ -43,6 +43,10 @@ class DirectoryConfig:
     # / bool) and options are resolved live from CRM metadata; a field that turns
     # out not to be filterable is silently dropped.
     filters: tuple[str, ...] = field(default_factory=tuple)
+    # Each filter is a drop-down list (Doug, 12-06-26, option A) whose first
+    # entry shows every record; these pairs give that entry's words, e.g.
+    # ("mentorType", "All types"). A filter not named here reads "All: <label>".
+    filter_all_labels: tuple[tuple[str, str], ...] = field(default_factory=tuple)
     # A hasMany link to the record's contacts (e.g. Account -> "contacts"). When
     # set, the detail pop-up lists them (name/phone/email) at the bottom.
     contacts_link: Optional[str] = None
@@ -60,8 +64,9 @@ class DirectoryConfig:
     # record.html with the View Contact page; the frontend hides the
     # Communications tab when contactPage is off.
     company_page: bool = False
-    # The grid and its count leave members out (core/member_kinds, #102): the
-    # Mentors grid lists mentors. A member's own profile page still opens.
+    # The grid and its count leave members out (core/member_kinds, #102). No
+    # grid sets it since Doug's 12-06-26 ruling: the Mentors grid lists members
+    # too, under All types and Member.
     mentoring_only: bool = False
     # This kind's records open the rich, read-only MENTOR PROFILE page (its own
     # browser tab): a warm "get to know this colleague" view built from the
@@ -81,6 +86,7 @@ COMPANIES = DirectoryConfig(
     title="Companies",
     entity="Account",
     filters=("cCompanyType",),
+    filter_all_labels=(("cCompanyType", "All company types"),),
     contacts_link="contacts",
     type_field="cCompanyType",
     company_page=True,
@@ -91,6 +97,7 @@ CONTACTS = DirectoryConfig(
     title="Contacts",
     entity="Contact",
     filters=("cContactType",),
+    filter_all_labels=(("cContactType", "All contact types"),),
     contact_page=True,
 )
 
@@ -101,10 +108,16 @@ MENTORS = DirectoryConfig(
     editable=False,
     edit_handoff="/mentorprofile/",
     search_all_fields=True,  # search the whole mentor record, not just the name
-    filters=("mentorStatus", "mentorType", "acceptingNewClients"),
+    filters=("mentorStatus", "mentorType", "industryExperience", "areaOfExpertise",
+             "acceptingNewClients"),
+    filter_all_labels=(
+        ("mentorStatus", "All statuses"), ("mentorType", "All types"),
+        ("industryExperience", "All industry experience"),
+        ("areaOfExpertise", "All areas of expertise"),
+        ("acceptingNewClients", "Accepting new clients or not"),
+    ),
     contact_ref_attr="contactRecordId",
     mentor_page=True,
-    mentoring_only=True,
 )
 
 PARTNERS = DirectoryConfig(
@@ -112,6 +125,8 @@ PARTNERS = DirectoryConfig(
     title="Partners",
     entity="CPartnerProfile",
     filters=("partnershipStatus", "partnershipType"),
+    filter_all_labels=(("partnershipStatus", "All partnership statuses"),
+                       ("partnershipType", "All partnership types")),
 )
 
 DIRECTORIES: dict[str, DirectoryConfig] = {

@@ -607,7 +607,8 @@ Browsable grids over Companies, Contacts, Mentors and Partners, gated by
 `WORKSPACE_ALLOWED_TEAMS`. **Grid columns and the detail pop-up arrangement are
 read LIVE from the CRM's own layouts** (`{entity}/layout/list` and
 `/layout/detail`) so they match the CRM and auto-sync — nothing hardcoded
-([[espo-layout-api-readable]]). Toolbar is Filter · Search · View/Edit.
+([[espo-layout-api-readable]]). Toolbar is the filters (one drop-down list each, as in Available Mentors;
+Doug 12-06-26) · Search · View/Edit. The Mentors grid lists members too.
 
 - **Contacts get a full record page** (`/directory/contacts/record/{id}`) with
   Overview + Communications, the latter scoped to **only the signed-in user's own

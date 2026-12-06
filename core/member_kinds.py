@@ -13,7 +13,8 @@ opened from an engagement, Assign and Reassign; Available Mentors opened from
 Review Mentors shows members, Doug 12-05-26), the mentor match, Add Co-Mentors, the public website's mentor
 pages, the client intake form's requested mentor, Analytics (Active Mentors,
 every builder metric on mentor profiles, rankings and co-mentor credit) and
-the mentor directory's Mentors grid and availability.
+the mentor directory's availability card. The directory's Mentors grid lists
+members too, under All types and Member (Doug, 12-06-26).
 
 ``tests/test_member_kinds.py`` lists those modules and fails when one stops
 using this module. A blank type counts as Mentor, the field's default, so no

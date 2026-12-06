@@ -466,54 +466,34 @@
   }
 
   // ---- filters ------------------------------------------------------------
-  function renderChips() {
-    var box = $("filterChips"); box.innerHTML = "";
+  // One drop-down list per filter, as in Available Mentors (Doug, 12-06-26,
+  // option A). The first entry shows every record; choosing a value filters
+  // the grid at once, on the server (the grid is paged).
+  function renderFilters() {
+    var bar = $("filterBar"); bar.innerHTML = "";
     (state.session.filters || []).forEach(function (f) {
-      var v = state.applied[f.key];
-      if (v == null || v === "" || (Array.isArray(v) && !v.length)) return;
-      var label = f.label + ": " + (Array.isArray(v) ? v.join(", ") : (f.type === "bool" ? (v ? "Yes" : "No") : v));
-      var chip = el("span", "dir__chip"); chip.appendChild(document.createTextNode(label));
-      var x = el("button", null, "×"); x.title = "Remove filter";
-      x.addEventListener("click", function () { delete state.applied[f.key]; renderChips(); renderFilterPanel(); state.page = 1; loadRecords(); });
-      chip.appendChild(x); box.appendChild(chip);
-    });
-  }
-
-  function renderFilterPanel() {
-    var panel = $("filterPanel"); panel.innerHTML = "";
-    (state.session.filters || []).forEach(function (f) {
-      var g = el("div", "dir__filtergroup");
-      g.appendChild(el("span", null, f.label));
+      var sel = el("select", "dir__filter");
+      sel.setAttribute("aria-label", f.label);
+      sel.appendChild(new Option(f.allLabel || ("All: " + f.label), ""));
       if (f.type === "bool") {
-        var l = el("label", "dir__filteropt"); var cb = el("input"); cb.type = "checkbox"; cb.checked = !!state.applied[f.key];
-        cb.addEventListener("change", function () { if (cb.checked) state.applied[f.key] = true; else delete state.applied[f.key]; });
-        l.appendChild(cb); l.appendChild(document.createTextNode(" " + f.label)); g.appendChild(l);
+        sel.appendChild(new Option(f.label + ": Yes", "yes"));
+        sel.appendChild(new Option(f.label + ": No", "no"));
+        var b = state.applied[f.key];
+        sel.value = b === true ? "yes" : (b === false ? "no" : "");
       } else {
-        var cur = state.applied[f.key] || [];
-        f.options.forEach(function (o) {
-          var l = el("label", "dir__filteropt"); var cb = el("input"); cb.type = "checkbox"; cb.value = o; cb.checked = cur.indexOf(o) >= 0;
-          cb.dataset.key = f.key; l.appendChild(cb); l.appendChild(document.createTextNode(" " + o)); g.appendChild(l);
-        });
+        f.options.forEach(function (o) { sel.appendChild(new Option(o, o)); });
+        var cur = state.applied[f.key];
+        sel.value = Array.isArray(cur) ? (cur[0] || "") : (cur || "");
       }
-      panel.appendChild(g);
+      sel.addEventListener("change", function () {
+        var v = sel.value;
+        if (!v) delete state.applied[f.key];
+        else if (f.type === "bool") state.applied[f.key] = (v === "yes");
+        else state.applied[f.key] = [v];
+        state.page = 1; loadRecords();
+      });
+      bar.appendChild(sel);
     });
-    var actions = el("div", "dir__filteractions");
-    var apply = el("button", "cbm-button dir__sm", "Apply");
-    apply.addEventListener("click", applyFilters);
-    var clear = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear");
-    clear.addEventListener("click", function () { state.applied = {}; renderFilterPanel(); renderChips(); state.page = 1; loadRecords(); });
-    actions.appendChild(apply); actions.appendChild(clear); panel.appendChild(actions);
-  }
-
-  function applyFilters() {
-    var panel = $("filterPanel");
-    (state.session.filters || []).forEach(function (f) {
-      if (f.type === "bool") return; // handled live on the checkbox above
-      var checked = Array.prototype.slice.call(panel.querySelectorAll('input[data-key="' + f.key + '"]:checked')).map(function (c) { return c.value; });
-      if (checked.length) state.applied[f.key] = checked; else delete state.applied[f.key];
-    });
-    renderChips(); hide(panel); $("filterBtn").setAttribute("aria-expanded", "false");
-    state.page = 1; loadRecords();
   }
 
   // ---- splitter -----------------------------------------------------------
@@ -532,10 +512,6 @@
   function wire() {
     var t = null;
     $("search").addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { state.q = $("search").value.trim(); state.page = 1; loadRecords(); }, 300); });
-    $("filterBtn").addEventListener("click", function () {
-      var p = $("filterPanel"); var open = p.hidden; if (open) renderFilterPanel();
-      p.hidden = !open; $("filterBtn").setAttribute("aria-expanded", String(open));
-    });
     $("viewBtn").addEventListener("click", function () { if (state.selectedId) openView(state.selectedId); else notify("Select a record first, then click View."); });
     $("editBtn").addEventListener("click", function () { if (state.selectedId) openEdit(state.selectedId); else notify("Select a record first, then click Edit."); });
     // Never disabled (house rule): a click with nowhere to go says why.
@@ -566,7 +542,7 @@
       $("whoName").textContent = s.name || s.userName;
       show($("mainView"));
       wire();
-      renderChips();
+      renderFilters();
       fitGrid();            // before the first load, so a remembered sort is used
       await loadRecords();
     } catch (e) { fail(e); }

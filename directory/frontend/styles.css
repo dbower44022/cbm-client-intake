@@ -61,26 +61,13 @@ html, body { height: 100%; margin: 0; }
   border-radius: var(--cbm-radius);
   font-size: 1rem;
 }
-.dir__chips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-.dir__chip {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  background: var(--cbm-navy); color: #fff;
-  border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.8rem;
+/* Filters: one drop-down list each, as in Available Mentors. */
+.dir__filters { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.dir__filter {
+  padding: 0.35rem 0.5rem; font-size: 0.9rem;
+  border: 1px solid var(--cbm-border); border-radius: var(--cbm-radius);
+  background: var(--cbm-surface, #fff); color: inherit; max-width: 16rem;
 }
-.dir__chip button { background: none; border: none; color: #fff; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0; }
-
-/* Filter panel */
-.dir__filterpanel {
-  border: 1px solid var(--cbm-border);
-  border-radius: var(--cbm-radius);
-  background: var(--cbm-surface);
-  padding: 0.9rem 1rem;
-  display: flex; flex-wrap: wrap; gap: 1.25rem;
-}
-.dir__filtergroup { min-width: 12rem; }
-.dir__filtergroup > span { display: block; font-weight: 600; color: var(--cbm-navy); margin-bottom: 0.35rem; font-size: 0.9rem; }
-.dir__filteropt { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; margin: 0.15rem 0; }
-.dir__filteractions { display: flex; align-items: flex-end; gap: 0.5rem; }
 
 .dir__notice { color: var(--cbm-slate-700); background: var(--cbm-surface); border: 1px solid var(--cbm-border); border-radius: var(--cbm-radius); padding: 0.5rem 0.8rem; margin: 0; }
 

@@ -33,11 +33,11 @@
     </section>
 
     <section id="mainView" hidden>
-      <!-- Toolbar: Filter (left) · Search (center) · View/Edit (right). -->
+      <!-- Toolbar: Filters (left) · Search (center) · View/Edit (right). Each
+           filter is a drop-down list, as in Available Mentors (Doug, 12-06-26). -->
       <div class="dir__toolbar">
         <div class="dir__tb dir__tb--left">
-          <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="filterBtn" aria-expanded="false">Filter</button>
-          <div class="dir__chips" id="filterChips"></div>
+          <div class="dir__filters" id="filterBar"></div>
         </div>
         <div class="dir__tb dir__tb--center">
           <input type="search" id="search" class="dir__search" placeholder="Search…" autocomplete="off" aria-label="Search" />
@@ -47,9 +47,6 @@
           <button type="button" class="cbm-button dir__sm" id="editBtn">Edit</button>
         </div>
       </div>
-
-      <!-- Filter panel (opened by the Filter button). -->
-      <div class="dir__filterpanel" id="filterPanel" hidden></div>
 
       <p class="dir__notice" id="notice" role="status" hidden></p>
 
