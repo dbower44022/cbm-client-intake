@@ -224,12 +224,14 @@ not on crm-test. Its application left the release train that day
   secrets), see [[do-app-console-scripting]]. Admin CRM creds are on **web**
   only.
 - **The CRM droplets pin their EspoCRM image to an exact tag** (since
-  10-22-26): Cleveland `espocrm/espocrm:9.3.10-fpm`, Boston and Lakeside
+  10-22-26): Cleveland production `espocrm/espocrm:9.3.11-fpm` (since
+  12-06-26), crm-test `9.3.10-fpm`, Boston and Lakeside
   `10.0.10-fpm`. The bare `fpm` tag is EspoCRM 10, and the image upgrades
   EspoCRM in place on start — pulling it would major-upgrade Cleveland.
-  PHP or EspoCRM security patches go through
-  `scripts/patch_php2shell.sh` via `scripts/on_crm.sh`, crm-test first
-  (`OPEN-ITEMS.md` #52).
+  A patch of the same version goes through Server Administration's *Apply a
+  CRM patch*; Cleveland's move to the newest major version is planned
+  (Doug's choice, 12-06-26; `OPEN-ITEMS.md` #103). Cleveland production's
+  database is pinned by digest and sits behind a DigitalOcean firewall.
 
 **⚠️ crm-test reverts to a fixed snapshot every night.** It doubles as the
 training sandbox, and since 2026-08-22 a nightly reset runs in two halves — the
