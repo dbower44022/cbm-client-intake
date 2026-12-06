@@ -1,0 +1,33 @@
+#cloud-config
+# First-boot instructions for the EspoCRM upgrade rehearsal copy
+# (prds/espocrm-10-upgrade-plan.md § 8, layer 2). The copy is built from a
+# snapshot of Cleveland's production CRM, whose containers restart by
+# themselves on boot. bootcmd runs on EVERY boot, before Docker starts, until
+# /root/.rehearsal-unlocked exists (written by the isolation script once the
+# CRM inside has been switched off from the world):
+#   - Docker, containerd and the Server Administration agent are masked and
+#     stopped, so nothing of production's starts;
+#   - the host may not open outbound mail, IMAP or HTTPS connections, and no
+#     container may send anything out through eth0 (DOCKER-USER, which Docker
+#     keeps when it starts).
+# The DigitalOcean firewall (layer 1, no outbound at all) is separate.
+bootcmd:
+  - - sh
+    - -c
+    - |
+      if [ ! -e /root/.rehearsal-unlocked ]; then
+        systemctl mask docker.service docker.socket containerd.service cbm-agent.service
+        systemctl stop cbm-agent.service docker.service docker.socket containerd.service || true
+      fi
+      for t in iptables ip6tables; do
+        $t -N DOCKER-USER 2>/dev/null || true
+        $t -C DOCKER-USER -o eth0 -j DROP 2>/dev/null || $t -I DOCKER-USER -o eth0 -j DROP
+        # Replies to connections someone made IN (only Doug's address can) may
+        # leave; nothing a container starts itself can.
+        $t -C DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN 2>/dev/null \
+          || $t -I DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+        $t -C FORWARD -j DOCKER-USER 2>/dev/null || $t -I FORWARD -j DOCKER-USER
+        $t -C OUTPUT -o eth0 -p tcp -m multiport --dports 25,465,587,993,443 -j DROP 2>/dev/null \
+          || $t -I OUTPUT -o eth0 -p tcp -m multiport --dports 25,465,587,993,443 -j DROP
+      done
+      echo "rehearsal first-boot guard ran $(date -u)" >> /root/rehearsal-guard.log

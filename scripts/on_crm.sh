@@ -18,10 +18,12 @@
 #   bma         Business Mentors Association (test)   root@104.131.180.52 (key ~/.ssh/crm-bma)
 #   lakeside    Lakeside rehearsal CRM (personal acct) root@143.198.4.94
 #   docs        cbm-docs, the BookStack docs site     root@192.34.63.167 (not a CRM)
+#   rehearsal   the EspoCRM 10.1 rehearsal copy        root@198.199.69.54 (temporary, 12-06-26;
+#               prds/espocrm-10-upgrade-plan.md; remove this line when it is deleted)
 set -eu
 chapter="${1:-}"; script="${2:-}"
 if [ -z "$chapter" ] || [ -z "$script" ]; then
-  echo "usage: scripts/on_crm.sh <test|production|boston|bma|lakeside|docs> <script> [args…]" >&2; exit 64
+  echo "usage: scripts/on_crm.sh <test|production|boston|bma|lakeside|docs|rehearsal> <script> [args…]" >&2; exit 64
 fi
 shift 2
 case "$chapter" in
@@ -31,10 +33,11 @@ case "$chapter" in
   bma)        target=root@104.131.180.52; key="$HOME/.ssh/crm-bma" ;;
   lakeside)   target=root@143.198.4.94;   key="" ;;
   docs)       target=root@192.34.63.167;  key="" ;;
-  *) echo "unknown chapter '$chapter' (test, production, boston, bma, lakeside, docs)" >&2; exit 64 ;;
+  rehearsal)  target=root@198.199.69.54;  key="" ;;
+  *) echo "unknown chapter '$chapter' (test, production, boston, bma, lakeside, docs, rehearsal)" >&2; exit 64 ;;
 esac
 [ -r "$script" ] || { echo "no such script: $script" >&2; exit 66; }
-opts=(-o ConnectTimeout=20)
+opts=(-o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
 [ -n "$key" ] && opts+=(-i "$key")
 echo "== $chapter ($target): $(basename "$script") $*" >&2
 exec ssh "${opts[@]}" "$target" bash -s -- "$@" < "$script"
