@@ -1,8 +1,8 @@
 # Cleveland's CRM to EspoCRM 10.1 — plan
 
-Last Updated: 12-06-26 16:39 · Revision 0.5 — change log at the end.
+Last Updated: 12-06-26 17:28 · Revision 0.6 — change log at the end.
 
-**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached; phase 2 waits on the Advanced Pack download and Doug's go.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. Phase 2 under way on the copy (§ 9): built, isolated, Google Integration removed; the layout migration next.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
 
 ## 1. What changes
 
@@ -79,10 +79,15 @@ Read on production 12-06-26 (`scripts/read_google_integration_use.sh`, `scripts/
 
 The copy gets no public name; it is reached by its address from Doug's desktop computer. It is deleted at phase 4. Cost: about $1 a day.
 
+## 9. The upgrade is a layout migration (found 12-06-26)
+
+**Cleveland's CRMs use EspoCRM's legacy Docker layout:** every EspoCRM container and nginx mount the whole program folder (`./data/espocrm:/var/www/html`). EspoCRM 10's images (read from the 10.1.5 image's own `docker-entrypoint.sh`) skip their upgrade for such an installation and print "No further EspoCRM upgrades will be available"; the 9.3 images still copy the new program in and run EspoCRM's upgrade, so today's 9.3.11 patch was a real one (inferred from the 9.3.11 image's script). So the upgrade is a one-time move to the new layout, done exactly as Boston was built on 10.0 (read on Boston 12-06-26): `persistent/data`, `persistent/custom`, `persistent/custom-client` kept across upgrades; `ephemeral/client` and `ephemeral/public` refilled from the image on every start; nginx reads those and `custom-client` read-only. Nginx's main configuration is byte-for-byte Boston's (`beab508262a4`); Cleveland's `espocrm.conf` adds one block forbidding `data/` and `api/` paths, kept. `scripts/migrate_espocrm10_layout.sh` does the move, rewrites the compose file and starts EspoCRM, whose entrypoint runs EspoCRM's `migrate` (the database and the add-ons); the old program files stay as `data/espocrm-legacy-9.3`. **The copy never reaches the internet:** the 10.1.5 image is carried from Doug's desktop computer over SSH (`scripts/rehearsal/ship_image.sh`), which replaces § 8's layer 4. **Advanced Pack:** the copy keeps 3.12.1, whose manifest accepts EspoCRM ">=9.0" with no upper limit (`~/Dropbox/Projects/ClevelandBusinessMentors/ExtensionFiles/advanced-pack-3.12.1.zip`); 3.14.0 is needed only if 3.12.1 fails on 10.1.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-06-26 17:28 | Claude (Claude Code) | § 9: the legacy layout; the upgrade is Boston's layout plus EspoCRM's migrate; the image shipped over SSH. |
 | 0.5 | 12-06-26 16:39 | Claude (Claude Code) | § 8: Advanced Pack in use and stays; how the rehearsal copy is cut off. |
 | 0.4 | 12-06-26 16:35 | Claude (Claude Code) | § 7: D2, Google Integration removed (Doug). |
 | 0.3 | 12-06-26 16:20 | Claude (Claude Code) | § 6 phase 1 findings. |
