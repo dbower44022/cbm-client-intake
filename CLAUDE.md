@@ -783,7 +783,9 @@ The mentor profile (`CMentorProfile`) is every member's record; a member who
 does not mentor is typed **Member** (`mentorType`; Doug's rulings 12-05-26,
 `OPEN-ITEMS.md` #102). **A member is never offered or counted as a mentor**:
 every mentoring screen goes through `core/member_kinds.py` — Client
-Administration's lists, Assign and Reassign, the mentor match, Add
+Administration's Assign list and Available Mentors opened from an engagement
+(opened from Review Mentors it shows members, v0.397.1), Assign and
+Reassign, the mentor match, Add
 Co-Mentors, the public website, the intake form's requested mentor,
 Analytics' mentor metrics and rankings, the Mentors grid.
 `tests/test_member_kinds.py` lists them; a new mentoring screen joins the
@@ -1571,4 +1573,12 @@ the strength of it.
   applied on production, 15 engagements. The Association now has
   Marketing Management on and its CRM roles granted, ready for later
   checks. Owed in #57.
+- **v0.395.1 to v0.397.1 (2026-12-05) are pushed and live**: the mentor
+  profile type *Volunteer* became *Member* on all four CRMs (production's
+  two Volunteer profiles now Member), and a member is never offered or
+  counted as a mentor (`core/member_kinds.py`). Closed by Doug 12-06-26.
+  Angela Fournier stays typed Member on the Association. Still owed in #102:
+  C, User Administration's New Account sends members through onboarding;
+  then B, onboarding writes Member on the Contact's type. Resume prompt
+  `prompts/member-onboarding-resume-prompt.md`.
 Everything else still owed is in `OPEN-ITEMS.md`.
