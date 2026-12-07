@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-05-26 01:29 · Revision 0.30 — change log at the end.
+Last Updated: 12-06-26 21:40 · Revision 0.31 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -429,6 +429,33 @@ chapters receive readings and actions together (SA4).
   - **Stop 7.1 — the look.** Doug reviews the Details tab and the patch pop-up in a local preview fed with a copy of the Association's real page data, before anything is committed.
   - **Stop 7.2 passed 12-05-26** (Doug: "both match"): v0.397.0 live on the Association and Cleveland's production; the Association reads 10.0.12 with 10.1.5 as a new minor version, Cleveland 9.3.10 with patch 9.3.11 and 10.1.5 as a new major version; neither server's status changed. **Phase 7 is closed.**
   - **Stop 7.2 — live on the Association.** Doug pushes; Doug opens the Association's server and Cleveland's production server and reads both rows. On 12-05-26 Docker Hub showed 9.3.11 (a patch for Cleveland's 9.3.10) and 10.1.5 (a new minor version for the Association's 10.0.12), so both kinds should show.
+- **Phase 8 — fix *Apply a CRM patch*** (drafted 12-06-26 21:40 from `prompts/server-admin-patch-action-fix-prompt.md`; awaiting Doug's approval). On 12-06-26 three EspoCRM upgrades showed the action, as built in phase 3, reports a working patch as failed, may restart the database, and leaves the CRM answering 502. Until agent 1.4.0 is live on a server, a patch there goes through `scripts/upgrade_espocrm10.sh`.
+  - **8a. The faults, as confirmed.**
+    1. **A working patch reads Failed.** Confirmed in the code: `act_crm_patch` waits 15 minutes for the `espocrm` container's health to read `healthy` and fails otherwise. Cleveland's production compose file gives that container no health check, so its patch of 12-06-26 11:32 (9.3.10 → 9.3.11, verified on the Details tab) ended *Failed*.
+    2. **The database may restart.** Confirmed in the code: `docker compose up -d espocrm espocrm-daemon espocrm-websocket` runs without `--no-deps`. That Docker Compose then recreates Cleveland's database, whose pin by digest differs from the `mariadb:latest` it was created from, is **inferred from Docker Compose's behaviour, not observed**. Not confirmed on purpose: the fix is the same either way, and the check would mean a run on Cleveland's production.
+    3. **The CRM answers 502 afterwards.** Observed on the Association's server 12-06-26 20:55: nginx keeps the recreated CRM container's old network address until nginx restarts. Confirmed in the code: the action never touches `espocrm-nginx`.
+    4. **EspoCRM 10's start-up is not read.** Confirmed in the code: nothing reads the container's log, so a migration failure (a container restarting in a loop) and the image running its install action on a live CRM (`prds/espocrm-10-upgrade-plan.md` § 10 finding 4) would both go unseen until the 15 minutes ran out, then read as "did not report healthy".
+    5. **Standard input: not a fault for the agent as installed.** The systemd unit written by `server_agent/install.sh` sets no `StandardInput=`, and systemd's default is `null`, so the agent's standard input is already `/dev/null`; the 12-06-26 failure was a script streamed over SSH, which the agent never is. Closed anyway (`stdin=subprocess.DEVNULL` whenever no input is given, in `run()` and in the database copy), because an agent started by hand from a terminal would otherwise share it.
+  - **8b. The new action, agent 1.4.0.** In order, each step in the action's output:
+    1. The guards as today: the release must be later than the server's own and within what 8d allows; the compose folder and the three PHP services must exist.
+    2. The new image pulled while the CRM still runs.
+    3. The compose file saved (`docker-compose.yml.pre-agent-<time>`), its EspoCRM image lines rewritten, and `docker compose config -q` must accept it, or the saved file is put back and the action is refused.
+    4. The cache step, as ruled in 8e.
+    5. `docker compose up -d --no-deps espocrm` (fault 2).
+    6. The container's log read every 5 seconds for up to 15 minutes, from the moment of the start (fault 4): *ready to handle connections* means ready; *Migration failed* ends the action **Failed** with "EspoCRM could not move the database to <release>: customizations may be incompatible. The way back is the snapshot taken before this action."; *Running "install" action* ends it **Failed** with "EspoCRM ran its install action instead of its upgrade: restore the snapshot taken before this action." The health check is no longer waited for (fault 1); where a server has one, its state is reported, never required.
+    7. `docker compose up -d --no-deps --force-recreate espocrm-websocket espocrm-daemon`.
+    8. `docker restart espocrm-nginx` (fault 3).
+    9. The readiness check, as ruled in 8c.
+    10. `bin/command config:get version` must read the new release, or the action is Failed.
+  - **8c. Readiness** — *open, decision 2*.
+  - **8d. Minor versions** — *open, decision 1*. Today the agent and the application refuse 10.0 → 10.1 (7b, SA14).
+  - **8e. The cache step** — *open, decision 3*.
+  - **8f. Tests** (`tests/test_servers.py`, the fakes in `tests/servers_fakes.py`): a server without a health check finishes; a server with one finishes the same way; the database never appears in any `compose up`; nginx is restarted after the CRM is ready and never before; a migration failure and an install action each end Failed in the words above; a version that reads back wrong ends Failed; the compose file is restored when it does not parse; every command the agent runs has its standard input closed. The existing guard tests kept.
+  - **8g. Documents.** `CHANGELOG.md`, the version bump, `AGENT_VERSION` 1.4.0 (the page shows older agents in amber), `server-administration.md` § 5 kept true, `servers/CLAUDE.md`, § 5.3 here (the action no longer runs `patch_php2shell.sh`'s steps), `OPEN-ITEMS.md` #103 (a).
+  - **Stop 8.1 — the plan.** This phase approved by Doug, its three decisions ruled; the project `CLAUDE.md` line changed to send patches through `scripts/upgrade_espocrm10.sh` until the fix is live.
+  - **Stop 8.2 — the build.** Agent 1.4.0, the application side if decision 1 needs one, 8f's tests, 8g's documents; committed locally. Doug reviews and pushes.
+  - **Stop 8.3 — the live check on the Association's server.** The agent reinstalled there from the Association's application. **No later EspoCRM release than 10.1.5 exists** (Docker Hub read 12-06-26 21:35: 10.1.3, 10.1.4, 10.1.5 the newest), and every server runs 10.1.5, so a real patch cannot be run yet. How to prove the action without one is put to Doug at this stop (for example a throwaway server built from the snapshot `pre-espocrm-10.1.5-20261207`, set back to 10.1.4, then patched to 10.1.5 by the button).
+  - **Stop 8.4 — the other servers.** The agent reinstalled on Cleveland's production and Boston's servers (Boston's only once a release carries 1.4.0 to Boston's application); `OPEN-ITEMS.md` #103 (a) closed; the `CLAUDE.md` line restored to *Apply a CRM patch*.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
 
@@ -507,6 +534,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.31 | 12-06-26 21:40 | Claude (Claude Code) | Phase 8 drafted: fix *Apply a CRM patch* (the 12-06-26 upgrades); three decisions open; awaiting approval. |
 | 0.30 | 12-05-26 01:29 | Claude (Claude Code) | Stop 7.2 passed; phase 7 closed. |
 | 0.29 | 12-05-26 01:07 | Claude (Claude Code) | Phase 7 approved; stop 7.1 passed; built as v0.397.0. |
 | 0.28 | 12-05-26 00:48 | Claude (Claude Code) | SA14: a newer CRM release shown on the page only (Doug). Phase 7 drafted: the CRM version and newer releases; awaiting approval. |

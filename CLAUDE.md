@@ -225,14 +225,18 @@ not on crm-test. Its application left the release train that day
   only.
 - **The CRM droplets pin their EspoCRM image to an exact tag** (since
   10-22-26): **Cleveland production `espocrm/espocrm:10.1.5-fpm` since
-  12-06-26** (Advanced Pack 3.14.6; Google Integration removed), crm-test
-  `9.3.10-fpm`, Boston and Lakeside `10.0.10-fpm`. **A 9.3 CRM mounts the
+  12-06-26** (Advanced Pack 3.14.6; Google Integration removed), **the Association and
+  Boston `10.1.5-fpm` since 12-06-26**, Lakeside `10.0.10-fpm`, crm-test
+  `9.3.10-fpm` (never upgraded: it is shut down once the Association is fully
+  tested, Doug 12-06-26). **A 9.3 CRM mounts the
   whole `/var/www/html` ("legacy" layout), which EspoCRM 10's images will not
   upgrade:** moving one to 10 is `scripts/migrate_espocrm10_layout.sh`, to
   Boston's `persistent/`+`ephemeral/` layout, after Advanced Pack ≥ 3.13 and
   `scripts/fix_espocrm_file_owner.sh` — the whole order and its traps are
-  `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch of the same version
-  goes through Server Administration's *Apply a CRM patch*. Cleveland
+  `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch goes through
+  `scripts/upgrade_espocrm10.sh`, never Server Administration's *Apply a
+  CRM patch*, until agent 1.4.0 fixes it (plan phase 8, `OPEN-ITEMS.md`
+  #103 (a)). Cleveland
   production's database is pinned by digest and sits behind a DigitalOcean
   firewall.
 
