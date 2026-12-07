@@ -1,6 +1,6 @@
 # Server Administration — reading and looking after the CRM server
 
-Last Updated: 12-05-26 01:07 · Revision 0.4 — see change log at the end.
+Last Updated: 12-07-26 00:21 · Revision 0.5 — see change log at the end.
 
 A tour of the Server Administration page for the System Management Team: what the list of servers and a server's Details tab say, what the Performance charts, the DigitalOcean panel and the security tab show, what each maintenance action does and when it is the fix, and the safeguards around them. It runs on the Business Mentors Association's training system and takes about 30 minutes. Every screen is explained in the staff guide, *Server Administration — staff guide*.
 
@@ -159,7 +159,7 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 - **Security updates are waiting:** Apply operating system updates, security only; then, at a quiet time, Reboot if its reasons ask for one.
 - **Uploads fail after a restore:** Fix upload folder ownership.
 - **Before anything risky done by hand:** Take a snapshot.
-- **A new patch of the CRM is out** (same version, a later last number): Apply a CRM patch. A new version is never a patch, and the page refuses it.
+- **A newer patch or minor version of the CRM is out** (10.1.5 to 10.1.6, or 10.1 to 10.2): Apply a CRM patch. A new major version (10 to 11) is upgraded by hand, and the page refuses it.
 
 Each action that can change data takes a snapshot first, and **each snapshot costs a little every month** until someone deletes it in DigitalOcean.
 
@@ -169,6 +169,7 @@ Each action that can change data takes a snapshot first, and **each snapshot cos
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-07-26 00:21 | Claude (Claude Code) | When each action is the fix: Apply a CRM patch takes a minor version too; only a major version is by hand (plan phase 8, SA15). |
 | 0.4 | 12-05-26 01:07 | Claude (Claude Code) | Step 2.2 (Details): the CRM version and Newer release lines (plan phase 7). |
 | 0.3 | 12-04-26 11:02 | Claude (Claude Code) | Step 2.1: the column Why this status, last on the right (was First reason). |
 | 0.2 | 12-04-26 00:59 | Claude (Claude Code) | Rewritten for the new layout (plan phase 6): the list of servers, a server's own page and its four tabs, the Performance charts, Run an action ▾. Step numbers unchanged. Still a draft. |
