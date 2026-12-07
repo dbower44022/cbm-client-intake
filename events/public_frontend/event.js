@@ -45,6 +45,9 @@
     }
   }
 
+  // Whether the loaded session is full, for the answer after a registration.
+  var sessionFull = false;
+
   async function load() {
     var s = slug();
     if (!s) {
@@ -86,6 +89,13 @@
         window.open(event.hostUrl, "_blank", "noopener");
       });
     } else {
+      sessionFull = !!event.full;
+      if (event.full) {
+        // Full is not closed (EV-15): the registration joins the waiting list.
+        $("signupSub").textContent =
+          "This session is full. Register to join the waiting list.";
+        $("registerBtn").textContent = "Join the waiting list";
+      }
       $("registerBtn").addEventListener("click", submit);
     }
 
@@ -175,7 +185,7 @@
       // known here (capacity is evaluated at delivery time, EV-15). Say the
       // one thing that is true either way; the confirmation email carries
       // which it was.
-      out.textContent = (data && data.waitlisted)
+      out.textContent = (data && data.waitlisted) || sessionFull
         ? "You are on the waiting list. We will email you if a place opens up."
         : "Thanks \u2014 we have your registration. Check your email for the details.";
       out.className = "pub__result pub__result--ok";

@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.403.1] — 2026-12-07
+
+**fix(events): a full public event offers the waiting list instead of
+closing; the cancel page carries the standard footer** (found 12-07-26 in
+the Association's events check, step 4.11; Doug, option A).
+- **What was broken:** `events/service.registration_open` treated "no seats
+  left" as "registration closed", as it had since Phase 1. The public event
+  page then hid its form and said *Registration for this session is
+  closed*, so no visitor could ever join a waiting list, against EV-15, the
+  staff guide and the calendar renderer (which already said *Full is not
+  closed* and offered *Join the waitlist*). The waiting-list email, the
+  promotion and the seat-offer email behind it were unreachable from the
+  public page.
+- **The fix:** full no longer closes registration. The public payload gains
+  **`full`** (true when the seats remaining are 0); `registrationOpen` now
+  answers only the dates and a cancellation. A full session's page keeps its
+  form, reads *This session is full. Register to join the waiting list.*,
+  labels the button **Join the waiting list**, and answers a registration
+  with the waiting-list line. Delivery already records it as Waitlisted.
+- **Also:** `events/public_frontend/cancel.html` (v0.401.2) lacked the
+  standard footer that `tests/test_shared_footer.py` requires; that test had
+  arrived on `main` in the rebase and failed there from v0.401.2.
+- Tests: the full-event payload and page wording
+  (`tests/test_events_public.py`, `tests/test_events_service.py`).
+
+
 ## [0.403.0] — 2026-12-07
 
 **feat(portal): a page acts only as the person it was opened for** (Doug,

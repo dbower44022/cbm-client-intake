@@ -500,11 +500,16 @@ def registration_open(
     """Is registration still open? (EV-14, EV-15)
 
     Closes at ``registrationCloses`` when set, otherwise at ``dateStart``.
+
+    **A full event is NOT closed** (EV-15): beyond the cap a registrant is
+    recorded as Waitlisted and promoted when a seat frees. Until 12-07-26 a
+    full event read as closed here, so the public page hid its form and no
+    visitor could ever reach the waiting list (found in the Association's
+    events check; Doug, option A). ``seats_left`` is accepted and ignored so
+    callers need not change; "full" is its own field in the public payload.
     """
     moment = now or datetime.now(timezone.utc)
     if event.get("status") == cfg.STATUS_CANCELLED:
-        return False
-    if seats_left is not None and seats_left <= 0:
         return False
     closes = parse_crm_datetime(event.get("registrationCloses")) or parse_crm_datetime(
         event.get("dateStart")
@@ -596,6 +601,8 @@ def public_event(
         "status": event.get("status") or "",
         "seatsRemaining": seats_left,
         "registrationOpen": registration_open(event, now=now, seats_left=seats_left),
+        # Full but open: a registration now joins the waiting list (EV-15).
+        "full": seats_left is not None and seats_left <= 0,
         # D3-4: an Outside host's link. When set, the Register button sends the
         # visitor there and our own sign-up is not offered. "" otherwise.
         "hostUrl": visibility.host_url(event),

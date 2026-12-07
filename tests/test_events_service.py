@@ -284,9 +284,19 @@ def test_cancelled_event_is_closed():
         make_event(status=cfg.STATUS_CANCELLED), now=NOW) is False
 
 
-def test_full_event_is_closed():
-    assert service.registration_open(make_event(), now=NOW, seats_left=0) is False
+def test_a_full_event_stays_open_for_the_waiting_list():
+    """EV-15: beyond the cap a registrant is Waitlisted, not turned away."""
+    assert service.registration_open(make_event(), now=NOW, seats_left=0) is True
     assert service.registration_open(make_event(), now=NOW, seats_left=3) is True
+
+
+def test_the_public_payload_says_full_but_open():
+    full = service.public_event(make_event(), now=NOW, seats_left=0)
+    assert full["registrationOpen"] is True and full["full"] is True
+    roomy = service.public_event(make_event(), now=NOW, seats_left=3)
+    assert roomy["full"] is False
+    unlimited = service.public_event(make_event(), now=NOW)
+    assert unlimited["full"] is False
 
 
 # --- youtube helpers -------------------------------------------------------

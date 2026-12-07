@@ -123,6 +123,31 @@ def test_seats_remaining_reflects_registrations(monkeypatch):
     assert row["seatsRemaining"] == 6
 
 
+def test_a_full_event_is_open_for_the_waiting_list(monkeypatch):
+    """EV-15 (12-07-26): full is not closed. The feed says full, and still
+    open, so the page offers the waiting list instead of turning people away."""
+    client, _ = build(
+        monkeypatch,
+        # A future session: registration closes at the start, read from the clock.
+        events=[make_event(venueCapacity=1, dateStart="2099-07-28 18:00:00",
+                           dateEnd="2099-07-28 19:30:00")],
+        registrations=[{"attendanceStatus": "Registered"}],
+    )
+    row = client.get("/api/events/upcoming").json()["webinars"][0]
+    assert row["seatsRemaining"] == 0
+    assert row["full"] is True
+    assert row["registrationOpen"] is True
+
+
+def test_the_event_page_offers_the_waiting_list_when_full():
+    """The page's own script: a full session keeps its form, says so, and
+    answers a registration with the waiting-list line."""
+    from pathlib import Path as _P
+    js = (_P(__file__).resolve().parents[1] / "events/public_frontend/event.js").read_text()
+    assert "This session is full. Register to join the waiting list." in js
+    assert "event.full" in js and "sessionFull" in js
+
+
 def test_no_capacity_means_unlimited_seats(monkeypatch):
     client, _ = build(monkeypatch, events=[make_event(venueCapacity=None)])
     row = client.get("/api/events/upcoming").json()["webinars"][0]
