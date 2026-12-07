@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-06-26 21:50 · Revision 0.33 — change log at the end.
+Last Updated: 12-06-26 21:55 · Revision 0.34 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -131,6 +131,13 @@ chapter administrator can look after the server without SSH or a terminal.
   and never decides. Cost, accepted: about a minute more per patch, and a
   server that already failed an `app-check` line reads Failed after a good
   patch, said in words.
+
+- **SA17 — The cache guard before every patch** (Doug, 12-06-26, option
+  A, phase 8): the action stops the CRM, empties EspoCRM's cache and
+  proves the CRM installed with a one-off container before starting the
+  new release, as `scripts/upgrade_espocrm10.sh` does. Cost, accepted:
+  30 to 60 seconds more down, and slower first pages while the cache
+  rebuilds.
 
 - **SA13 — Where it is rolled out** (Doug, 12-02-26, option A, phase 4):
   Cleveland production first, then Boston. crm-test (no longer the test
@@ -463,7 +470,7 @@ chapters receive readings and actions together (SA4).
     10. `bin/command config:get version` must read the new release, or the action is Failed.
   - **8c. Readiness — SA16** (Doug, 12-06-26, option C). The start-up log decides ready or failed (8b step 6); then EspoCRM's own `bin/command app-check` runs: any failing line other than *Cron is enabled* ends the action Failed, naming the line; the cron line is shown and never decides; then the version must read back (step 10). `app-check`'s exact wording on EspoCRM 10.1.5 is read from the image itself (a throwaway container on Doug's desktop computer, no server touched) before the build.
   - **8d. Minor versions — SA15** (Doug, 12-06-26, option A). The agent and the application accept a later minor version of the same major (10.1 → 10.2) as well as a later patch; a new major version stays refused. The Details tab's minor-version row no longer says "upgrade by hand"; the pop-up fills in the newest patch, else the newest minor version, and names which kind it offers. Application side: the guard in `servers/actions.py`, the rows in `servers/frontend/app.js`, the pop-up's fill-in, `server-administration.md` § 5, 7b's wording for minor versions.
-  - **8e. The cache step** — *open, decision 3*.
+  - **8e. The cache step — SA17** (Doug, 12-06-26, option A). Step 4 of 8b, on every patch and minor version: the three PHP containers stopped, `persistent/data/cache` emptied, and a one-off `docker compose run --rm --no-deps -T --entrypoint bin/command espocrm config:get isInstalled` (standard input closed, cut off at 3 minutes) must print `true`; otherwise the saved compose file is put back, the CRM started on its old release, and the action ends Failed in words.
   - **8f. Tests** (`tests/test_servers.py`, the fakes in `tests/servers_fakes.py`): a server without a health check finishes; a server with one finishes the same way; the database never appears in any `compose up`; nginx is restarted after the CRM is ready and never before; a migration failure and an install action each end Failed in the words above; a version that reads back wrong ends Failed; the compose file is restored when it does not parse; every command the agent runs has its standard input closed. The existing guard tests kept.
   - **8g. Documents.** `CHANGELOG.md`, the version bump, `AGENT_VERSION` 1.4.0 (the page shows older agents in amber), `server-administration.md` § 5 kept true, `servers/CLAUDE.md`, § 5.3 here (the action no longer runs `patch_php2shell.sh`'s steps), `OPEN-ITEMS.md` #103 (a).
   - **Stop 8.1 — the plan.** This phase approved by Doug, its three decisions ruled; the project `CLAUDE.md` line changed to send patches through `scripts/upgrade_espocrm10.sh` until the fix is live.
@@ -548,6 +555,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.34 | 12-06-26 21:55 | Claude (Claude Code) | SA17: the cache guard before every patch (Doug, option A); 8e settled; phase 8's decisions all ruled. |
 | 0.33 | 12-06-26 21:50 | Claude (Claude Code) | SA16: when a patch is done (Doug, option C); 8c settled. |
 | 0.32 | 12-06-26 21:45 | Claude (Claude Code) | SA15: the patch action takes minor versions (Doug, option A); 8d settled. |
 | 0.31 | 12-06-26 21:40 | Claude (Claude Code) | Phase 8 drafted: fix *Apply a CRM patch* (the 12-06-26 upgrades); three decisions open; awaiting approval. |
