@@ -54,19 +54,19 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Server Administration — stop 8.3: <em>Apply a CRM patch</em> on the throwaway copy</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-06-26 23:05 · plan prds/server-admin-plan.md § 7, phase 8</p>
+  <p class="meta">Runbook · version 1.0 · last updated 12-06-26 22:57 · plan prds/server-admin-plan.md § 7, phase 8</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
   <div class="box">
     <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), signed in to the Association's application as <code class="inline">admin</code>, the CRM administrator: only an administrator can run an action. About 30 minutes, most of it waiting.
-    <p class="why" style="margin:.5rem 0 0">Read before writing this page, 12-06-26 23:03: the Association's application runs v0.400.0. The server <strong>BMA patch test</strong> is the throwaway copy <code class="inline">bma-patch-test</code> (45.55.70.156), built from the snapshot <code class="inline">pre-espocrm-10.1.5-20261207</code>, so its CRM is on EspoCRM 10.0.12. It runs agent 1.4.0 under its own token. Nothing in it can send mail or reach the internet from its containers. Every step here acts on the copy only; the Association's own server is not touched. Section 2 is a new minor version (10.0.12 → 10.1.4), section 3 a patch (10.1.4 → 10.1.5).</p>
+    <p class="why" style="margin:.5rem 0 0">Read before writing this page, 12-06-26 22:56: the Association's application runs v0.400.0. The server <strong>BMA patch test</strong> is the throwaway copy <code class="inline">bma-patch-test</code> (45.55.70.156), built from the snapshot <code class="inline">pre-espocrm-10.1.5-20261207</code>, so its CRM is on EspoCRM 10.0.12. It runs agent 1.4.0 under its own token. Nothing in it can send mail or reach the internet from its containers. Every step here acts on the copy only; the Association's own server is not touched. Section 2 is a new minor version (10.0.12 → 10.1.4), section 3 a patch (10.1.4 → 10.1.5).</p>
   </div>
 
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-06-26 23:05</strong> — First version, for v0.400.0 (agent 1.4.0). Owner: Doug Bower.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-06-26 22:57</strong> — First version, for v0.400.0 (agent 1.4.0). Owner: Doug Bower.</p></div>
 </div>
 
 <script>

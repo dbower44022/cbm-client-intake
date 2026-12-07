@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-06-26 23:06 · Revision 0.37 — change log at the end.
+Last Updated: 12-06-26 22:57 · Revision 0.37 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -557,7 +557,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.37 | 12-06-26 23:06 | Claude (Claude Code) | Stop 8.3's method: the throwaway copy, enrolled; its runbook. |
+| 0.37 | 12-06-26 22:57 | Claude (Claude Code) | Stop 8.3's method: the throwaway copy, enrolled; its runbook. |
 | 0.36 | 12-06-26 21:47 | Claude (Claude Code) | Phase 8 built as v0.400.0 (agent 1.4.0); § 5.3's row; stop 8.2 reached. |
 | 0.35 | 12-06-26 21:36 | Claude (Claude Code) | Phase 8 approved; stop 8.1 passed. |
 | 0.34 | 12-06-26 21:34 | Claude (Claude Code) | SA17: the cache guard before every patch (Doug, option A); 8e settled; phase 8's decisions all ruled. |
