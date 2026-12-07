@@ -1,6 +1,6 @@
 # ops/ — Submission Admin
 
-Last Updated: 10-30-26 01:09 · Revision 1.0
+Last Updated: 12-06-26 21:31 · Revision 1.1
 
 Detail for Submission Admin (`/ops`): the two status axes, coordination, held rows, close and discard, thread-anchored email, the info@ capture.
 
@@ -27,6 +27,13 @@ durable store. Staff reference: `submission-admin.md`.
   *Company ▾* offers *Same company* / *Different company* (name required,
   must differ from the one on file); both write `delivery_overrides` and
   re-queue. A bare re-drive is not offered — it would hit the same conflict.
+- **A held volunteer application has its own control too** (v0.401.0,
+  `VOLUNTEER_PROFILE_HOLD`, status `held_mentor`, shown as Held-Duplicate):
+  its sender already has a mentor profile, so *Profile ▾* offers *Make a
+  second profile anyway*, which writes the override
+  `allow_second_mentor_profile` and re-queues; the same person is Discard.
+  Both holds raise `core.crm_upsert.HoldForReview`, which the worker and the
+  immediate delivery store under the exception's `status`.
 - **Close requires a reason**; discard requires one too (422 without) and stamps
   who/when/why on the CRM receipt. A submitter replying on an anchored thread
   after close **auto-reopens** it.
@@ -53,4 +60,5 @@ durable store. Staff reference: `submission-admin.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-06-26 21:31 | Claude (Claude Code) | The held volunteer application and its Profile ▾ control (v0.401.0). |
 | 1.0 | 10-30-26 01:09 | Claude (Claude Code) | Created from the root `CLAUDE.md` section, word for word (Doug's approval 10-30-26). |

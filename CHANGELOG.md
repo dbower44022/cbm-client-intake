@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.401.0] — 2026-12-06
+
+**feat(volunteer): a repeat volunteer application is held, not made into a
+second mentor profile** (Doug, 12-05-26; after Sharon Rose's three profiles
+on the Association's CRM). Switch `VOLUNTEER_PROFILE_HOLD`, off by default
+(System Settings → *Hold repeat volunteer applications*). No migration, no
+CRM change.
+- **The check**, before any record is written: does the Contact with the
+  submitted email already link a mentor profile, or does a profile carry that
+  address as its CBM email? Either holds the application with
+  `core.crm_upsert.MentorProfileConflict`. A refused lookup delivers as
+  before (logged); an unreachable CRM retries.
+- **The hold**: status `held_mentor`, the receipt *Held-Duplicate* with a
+  message naming the profile. The visitor sees "received" as always.
+- **Submission Admin**: *Profile ▾* → *Make a second profile anyway*
+  (`POST /ops/api/submissions/{id}/second-profile`, the override
+  `allow_second_mentor_profile`, then a re-drive), or Discard. *Why it is
+  held* links the existing profile in Mentor Administration.
+- **One exception class for every hold**: `CompanyConflict` and the new
+  conflict both derive from `HoldForReview`; the worker and the immediate
+  delivery store the row under the exception's `status`.
+- **A staff-only field is never taken from a public POST**
+  (`STAFF_ONLY_FIELDS`, reset in `core/app.py`).
+- Tests: `tests/test_mentor_profile_hold.py` (14).
+
 ## [0.400.0] — 2026-12-06
 
 **fix(servers): *Apply a CRM patch* fixed — agent 1.4.0** (plan

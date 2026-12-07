@@ -1069,6 +1069,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Features",
+     "help": "A volunteer application from someone who already has a mentor profile is held in Submission Admin, not delivered: staff make a second profile anyway or discard it. Off: every application makes a new profile.",
+     "key": "volunteer_profile_hold",
+     "kind": "bool",
+     "label": "Hold repeat volunteer applications",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Features",

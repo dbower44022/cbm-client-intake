@@ -7,7 +7,7 @@ follow-on and is not part of this schema yet.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import ClassVar, Optional
 
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
@@ -44,6 +44,12 @@ class ResumeUpload(BaseModel):
 
 
 class VolunteerApplication(BaseSubmission):
+    # Set only by Submission Admin's "Make a second profile anyway" (a
+    # delivery override on a held_mentor row); core/app.py resets it on every
+    # public POST, so a visitor cannot skip the hold.
+    STAFF_ONLY_FIELDS: ClassVar[tuple[str, ...]] = ("allow_second_mentor_profile",)
+    allow_second_mentor_profile: bool = False
+
     # Identity & contact
     first_name: str = Field(min_length=1, max_length=100)
     middle_initial: Optional[str] = Field(default=None, max_length=1)

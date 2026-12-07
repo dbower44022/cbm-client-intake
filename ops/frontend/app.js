@@ -12,7 +12,7 @@
   "use strict";
 
   var API = "/ops/api";
-  var STATUSES = ["pending", "processing", "retry", "completed", "needs_attention", "held_honeypot", "held_review", "held_duplicate", "held_company", "discarded"];
+  var STATUSES = ["pending", "processing", "retry", "completed", "needs_attention", "held_honeypot", "held_review", "held_duplicate", "held_company", "held_mentor", "discarded"];
   // ONE vocabulary (the intake-receipt redesign, 2026-07-27): every screen
   // speaks Received / Completed / Held-Spam / Held-Email / Error / Discarded —
   // the same words the CRM receipt's Intake Status uses. The machine words
@@ -22,6 +22,9 @@
     completed: "Completed", needs_attention: "Error",
     held_honeypot: "Held-Spam", held_review: "Held-Email",
     held_duplicate: "Held-Duplicate", held_company: "Held-Company", discarded: "Discarded",
+    // A volunteer who already has a mentor profile: a duplicate person, in
+    // the receipt's word; "Why it is held" names the profile.
+    held_mentor: "Held-Duplicate",
   };
   function statusLabel(s) { return STATUS_LABELS[s] || (s || "").replace(/_/g, " "); }
   // INTAKE STATUS — "what happened to this arrival?" — is its own grid column
@@ -62,8 +65,11 @@
   // A company hold is resolved through its own two-way control, never a bare
   // re-drive (which would hit the same conflict again).
   var COMPANY_HELD = { held_company: 1 };
+  // A volunteer who already has a mentor profile: "Make a second profile
+  // anyway" or Discard — never a bare re-drive, which would hold again.
+  var MENTOR_HELD = { held_mentor: 1 };
   // Discard resolves a stuck row that can't be re-driven (e.g. a bad payload).
-  var DISCARDABLE = { held_honeypot: 1, held_review: 1, held_duplicate: 1, held_company: 1, needs_attention: 1, retry: 1 };
+  var DISCARDABLE = { held_honeypot: 1, held_review: 1, held_duplicate: 1, held_company: 1, held_mentor: 1, needs_attention: 1, retry: 1 };
 
   // Filters run client-side over the loaded rows, so the count chips can double
   // as one-click filters.
@@ -353,7 +359,7 @@
   function responseInfo(r) {
     if (r.closed_at) return { label: "Closed", cls: "closed", reason: r.close_reason };
     if (!LIVE_REQUEST[r.status]) {
-      if (r.status === "held_review" || r.status === "held_duplicate" || r.status === "held_company")
+      if (r.status === "held_review" || r.status === "held_duplicate" || r.status === "held_company" || r.status === "held_mentor")
         return { label: "Awaiting review", cls: "review" };
       return { label: "—", cls: "none" };
     }
@@ -483,6 +489,7 @@
         td.className = "actions";
         if (REDRIVABLE[r.status]) td.appendChild(redriveBtn(r, "notice"));
         if (COMPANY_HELD[r.status]) td.appendChild(companyControl(r, "notice"));
+        if (MENTOR_HELD[r.status]) td.appendChild(mentorProfileControl(r, "notice"));
         if (DISCARDABLE[r.status]) td.appendChild(discardControl(r, "notice"));
       } else {
         var v = c.get ? c.get(r) : r[c.key];
@@ -651,6 +658,46 @@
     return wrap;
   }
 
+  // Profile ▾ — resolves a held volunteer application whose sender already
+  // has a mentor profile (VOLUNTEER_PROFILE_HOLD). One decision re-queues the
+  // delivery with a second profile; "same person" is Discard, beside it.
+  function mentorProfileControl(r, noticeEl, big) {
+    var wrap = document.createElement("span"); wrap.className = "closewrap";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cbm-button" + (big ? "" : " row-btn");
+    btn.textContent = "Profile ▾";
+    var menu = document.createElement("div"); menu.className = "closemenu"; menu.hidden = true;
+    var h = document.createElement("h5");
+    h.textContent = "This person already has a mentor profile. Is this a different person?";
+    menu.appendChild(h);
+    var make = document.createElement("button"); make.type = "button"; make.className = "closemenu__opt";
+    make.textContent = "Make a second profile anyway";
+    make.addEventListener("click", function (e) {
+      e.stopPropagation(); menu.hidden = true;
+      makeSecondProfile(r, noticeEl);
+    });
+    menu.appendChild(make);
+    var hint = document.createElement("p"); hint.className = "closemenu__hint";
+    hint.textContent = "The same person? Use Discard, and copy anything new onto the existing profile first.";
+    menu.appendChild(hint);
+    btn.addEventListener("click", function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; });
+    document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) menu.hidden = true; });
+    wrap.appendChild(btn); wrap.appendChild(menu);
+    return wrap;
+  }
+
+  async function makeSecondProfile(r, noticeEl) {
+    try {
+      await api("/submissions/" + encodeURIComponent(r.id) + "/second-profile", { method: "POST", body: "{}" });
+      notice(noticeEl, "Making a second profile — re-queued " + r.id.slice(0, 8) + "; the worker will pick it up.", "success");
+      if (noticeEl === "notice") loadData(); else refreshDetailRow();
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return; }
+      notice(noticeEl, e.message, "error");
+    }
+  }
+
   async function resolveCompany(r, noticeEl, decision, name) {
     try {
       await api("/submissions/" + encodeURIComponent(r.id) + "/company",
@@ -757,6 +804,7 @@
     // Full-size (big=true) so Re-drive / Approve / Discard match the Close button.
     if (REDRIVABLE[current.status]) box.appendChild(redriveBtn(current, "detailNotice", true));
     if (COMPANY_HELD[current.status]) box.appendChild(companyControl(current, "detailNotice", true));
+    if (MENTOR_HELD[current.status]) box.appendChild(mentorProfileControl(current, "detailNotice", true));
     if (DISCARDABLE[current.status]) box.appendChild(discardControl(current, "detailNotice", true));
   }
 
@@ -1067,7 +1115,17 @@
     body.appendChild(field("Intake status", statusLabel(current.status) + "  (attempts: " + (current.attempt_count || 0) + ")"));
     if (current.last_error) {
       // A held row's text is the reason it is held, not an error.
-      body.appendChild(field(current.status === "held_company" ? "Why it is held" : "Last error", current.last_error));
+      var held = current.status === "held_company" || current.status === "held_mentor";
+      body.appendChild(field(held ? "Why it is held" : "Last error", current.last_error));
+      var prof = current.status === "held_mentor" && /CMentorProfile\/([A-Za-z0-9]+)/.exec(current.last_error);
+      if (prof) {
+        // The existing profile, opened in Mentor Administration in its own tab.
+        var a = document.createElement("a");
+        a.href = "/mentoradmin/?mentor=" + encodeURIComponent(prof[1]);
+        a.target = "cbm-mentoradmin"; a.rel = "noopener";
+        a.textContent = "Open the existing mentor profile in Mentor Administration";
+        var p = document.createElement("p"); p.appendChild(a); body.appendChild(p);
+      }
     }
     if (current.delivery_overrides) body.appendChild(field("Delivery overrides (staff decision)", JSON.stringify(current.delivery_overrides, null, 2)));
     body.appendChild(field("Payload", JSON.stringify(current.payload, null, 2)));

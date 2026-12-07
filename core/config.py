@@ -413,6 +413,12 @@ class Settings(BaseSettings):
     # mail domain and held by no login and no other mentor profile; saved in
     # lower case. Off by default; read per request.
     cbm_email_lock: bool = False
+    # VOLUNTEER_PROFILE_HOLD (Doug, 12-05-26): a volunteer application from a
+    # person who already has a mentor profile (the Contact with that email
+    # links one, or a profile's CBM email is that address) is held in
+    # Submission Admin instead of making a second profile. Off by default;
+    # read per delivery, by the worker and the immediate delivery alike.
+    volunteer_profile_hold: bool = False
     # Step 4 (plan § 4.2), the integrity check. LOGIN_INTEGRITY_CHECK (4a):
     # once a day, at LOGIN_INTEGRITY_HOUR in LOGIN_INTEGRITY_TZ, the worker
     # reads every mentor profile, login and mentor Contact under the key-based

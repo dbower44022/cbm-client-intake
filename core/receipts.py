@@ -68,6 +68,9 @@ _STATUS_MAP = {
     "held_review": R_HELD_EMAIL,
     "held_duplicate": R_HELD_DUPLICATE,
     "held_company": R_HELD_COMPANY,
+    # A volunteer who already has a mentor profile: a duplicate person, in the
+    # receipt's words (no CRM change); the message says which profile.
+    "held_mentor": R_HELD_DUPLICATE,
     "discarded": R_DISCARDED,
 }
 
@@ -291,7 +294,32 @@ def company_message(row: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def mentor_message(row: dict[str, Any]) -> str:
+    """Why a volunteer application was held, and what the reviewer decides."""
+    detail = (row.get("last_error") or "").strip()
+    lines = [
+        "Existing mentor profile — held for review, not yet delivered to the CRM.",
+        "",
+        "The person who sent this volunteer application already has a mentor "
+        "profile. Delivering it as-is would make a second profile for the same "
+        "person and take the first profile's link to their contact.",
+    ]
+    if detail:
+        lines += ["", detail]
+    lines += [
+        "",
+        "In Submission Admin:",
+        "  - Make a second profile anyway — if this really is a different "
+        "person. It is delivered normally and makes its own profile.",
+        "  - Discard (with a reason) — if it is the same person. Copy anything "
+        "new from it onto the existing profile in Mentor Administration first.",
+    ]
+    return "\n".join(lines)
+
+
 def intake_message(row: dict[str, Any]) -> str:
+    if row.get("status") == "held_mentor":
+        return mentor_message(row)
     status = receipt_status(row.get("status") or "")
     if status == R_HELD_SPAM:
         return spam_message(row)

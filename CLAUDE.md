@@ -113,6 +113,14 @@ Cross-form behaviour worth knowing before changing an orchestrator:
   `linkedCompanyId`): it used to be an unconditional create, and because
   `linkedCompany` is a **hasOne**, a second profile silently moved the company
   and contact off the first.
+- **A volunteer who already has a mentor profile is held, not delivered**
+  (v0.401.0, `VOLUNTEER_PROFILE_HOLD`, off by default; Doug 12-05-26): the
+  volunteer form raises `core/crm_upsert.MentorProfileConflict` before any
+  write when the Contact with that email links a mentor profile or a
+  profile's CBM email is that address — a second profile would take the
+  first one's Contact link. Submission Admin: *Make a second profile
+  anyway* or Discard. A staff-only field (`STAFF_ONLY_FIELDS`) is reset on
+  every public POST.
 - **Near-duplicate submissions are held, not delivered** — same form + same
   email inside `DUPLICATE_HOLD_SECONDS` (default 24h) is captured with status
   `held_duplicate` for review in Submission Admin. Fails open; `=0` disables.

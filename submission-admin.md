@@ -56,6 +56,7 @@ Since the intake-receipt redesign (2026-07-27), the app and the CRM speak the
 | **Held-Email** | An email to info@ awaiting your Approve/Discard. |
 | **Held-Duplicate** | A second submission of the same form from the same email a short time after the first — decide whether it is a genuine separate request (Approve) or restates the first (Discard). |
 | **Held-Company** | The company the submission names already exists in the CRM **with a different website**. Two businesses can share a name, so nothing was created. Use **Company ▾**: *Same company* if it is the one on file (the submitted website is set aside), or *Different company* with a name that tells them apart (a city, say) — either way it is then delivered. |
+| **Held-Duplicate** (a volunteer who already has a mentor profile) | With *Hold repeat volunteer applications* switched on in System Settings, a volunteer application from someone who already has a mentor profile is held, and nothing was created. *Why it is held* names the existing profile, with a link to it in Mentor Administration. Use **Profile ▾** → *Make a second profile anyway* if it really is a different person; otherwise **Discard** it, after copying anything new onto the existing profile. |
 | **Error** | Delivery failed and a person needs to act (the receipt carries a what-happened-and-how-to-fix explanation). |
 | **Discarded** | A person decided no records should be created — always with a recorded reason. |
 
@@ -116,6 +117,11 @@ that reconciliation on demand (safe to press any time).
   distinguishing name typed in the box and creates a new company under it.
   The decision and the name used go to the Activity feed and the CRM receipt;
   what the visitor typed is kept as submitted.
+- **A held volunteer application** (its sender already has a mentor profile)
+  carries **Profile ▾** instead of Re-drive (re-driving would hold it again).
+  *Make a second profile anyway* delivers it and makes a new profile; for the
+  same person, **Discard** it. The decision goes to the Activity feed and the
+  CRM receipt.
 - **Inbound emails** (form "info-email", status **Held-Email**) carry
   **Approve** instead of Re-drive: approving creates the CRM records —
   Contact, plus the Information Request — exactly as if the person had used

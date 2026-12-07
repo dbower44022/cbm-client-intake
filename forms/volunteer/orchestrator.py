@@ -26,12 +26,15 @@ NOT YET DEPLOYED / deferred:
 from __future__ import annotations
 
 import logging
+from typing import Optional
 
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
-from core.crm_upsert import find_create_or_fill
+from core.branding import abbr
+from core.config import get_settings
+from core.crm_upsert import MentorProfileConflict, find_create_or_fill
 from core.enum_filter import EnumSanitizer
-from core.espo import EspoApi
+from core.espo import EspoApi, EspoError, EspoTransportError
 from core.phone import e164_or_none
 
 from .schemas import VolunteerApplication
@@ -68,6 +71,7 @@ _CONTACT_FILL_KEYS = (
 _TRUE_WINS = (C_SMS_OPT_IN, C_TERMS_ACCEPTED, C_PRIVACY_ACCEPTED, C_CODE_OF_CONDUCT)
 
 # --- CMentorProfile attributes ---
+P_CBM_EMAIL = "cbmEmail"              # varchar — the member's chapter address
 P_CONTACT_LINK = "contactRecordId"    # belongsTo Contact (link FK)
 P_STATUS = "mentorStatus"             # enum
 P_TYPE = "mentorType"                 # enum
@@ -210,12 +214,54 @@ async def _create_mentor_profile(
     return created["id"]
 
 
+_PROFILE_SELECT = "id,name,mentorStatus"
+
+
+async def _existing_mentor_profile(client: EspoApi, email: str) -> Optional[MentorProfileConflict]:
+    """The mentor profile this sender already has, as the hold to raise, or None.
+
+    Two questions (Doug, 12-05-26): does the Contact with this email already
+    link a mentor profile, and is any profile's CBM email this address? A
+    lookup the CRM refuses (a grant, a field it lacks) is logged and answers
+    None — the application is delivered as before rather than lost. A CRM
+    that cannot be reached raises, so the delivery is retried.
+    """
+    try:
+        contact = await client.find_one(CONTACT, "emailAddress", email, select="id")
+        if contact:
+            prof = await client.find_one(MENTOR_PROFILE, P_CONTACT_LINK, contact["id"],
+                                         select=_PROFILE_SELECT)
+            if prof:
+                return MentorProfileConflict(
+                    prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
+                    f"the contact with the email {email}")
+        prof = await client.find_one(MENTOR_PROFILE, P_CBM_EMAIL, email, select=_PROFILE_SELECT)
+        if prof:
+            return MentorProfileConflict(
+                prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
+                f"its {abbr()} email, {email}")
+    except EspoTransportError:
+        raise
+    except EspoError as exc:
+        log.warning("volunteer profile check skipped for %s: %s", email, exc)
+    return None
+
+
 async def submit_application(sub: VolunteerApplication, client: EspoApi) -> dict[str, str]:
     """Create/reuse the mentor Contact, then create the linked CMentorProfile.
 
     A resume, if provided, is uploaded as an Attachment and linked on the
     profile's ``resumeUpload`` file field (see ``_create_mentor_profile``).
+
+    With ``VOLUNTEER_PROFILE_HOLD`` on, a sender who already has a mentor
+    profile raises :class:`~core.crm_upsert.MentorProfileConflict` before any
+    record is written, unless Submission Admin chose *Make a second profile
+    anyway* (``allow_second_mentor_profile``).
     """
+    if get_settings().volunteer_profile_hold and not sub.allow_second_mentor_profile:
+        held = await _existing_mentor_profile(client, str(sub.email))
+        if held is not None:
+            raise held
     san = EnumSanitizer(client)
     contact_id = await _find_or_create_mentor_contact(sub, client, san)
     profile_id = await _create_mentor_profile(sub, client, contact_id, san)

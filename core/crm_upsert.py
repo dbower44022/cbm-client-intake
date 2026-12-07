@@ -145,7 +145,19 @@ def website_key(value: Any) -> str:
     return f"{host}/{path}" if path else host
 
 
-class CompanyConflict(Exception):
+class HoldForReview(Exception):
+    """Delivery stopped, before any record was written, for a staff decision.
+
+    Raised by a public-form orchestrator. The worker and the immediate
+    delivery catch it alike and store the row under ``status`` (a
+    ``core.store`` status value), never as a failure: the visitor is told
+    "received" and Submission Admin decides.
+    """
+
+    status = ""
+
+
+class CompanyConflict(HoldForReview):
     """A same-named company exists at a DIFFERENT web address.
 
     Raised by the public-form orchestrators before any record is written, so
@@ -153,6 +165,8 @@ class CompanyConflict(Exception):
     anonymous visitor — and never merged, which would attach one business to
     another's record). Carries what the reviewer needs to decide.
     """
+
+    status = "held_company"
 
     def __init__(self, name: str, existing_id: str, existing_website: str,
                  submitted_website: str) -> None:
@@ -163,6 +177,30 @@ class CompanyConflict(Exception):
         super().__init__(
             f"A company named {name} already exists (Account/{existing_id}) with "
             f"the website {existing_website}; this submission gave {submitted_website}."
+        )
+
+
+class MentorProfileConflict(HoldForReview):
+    """The person sending the volunteer form already has a mentor profile.
+
+    Raised before any record is written (``VOLUNTEER_PROFILE_HOLD``; Doug,
+    12-05-26): a second profile would take the first one's Contact link (a
+    one-to-one link) and split the person in two. Submission Admin decides:
+    *Make a second profile anyway*, or Discard.
+    """
+
+    status = "held_mentor"
+
+    def __init__(self, profile_id: str, profile_name: str, profile_status: str,
+                 matched_by: str) -> None:
+        self.profile_id = profile_id
+        self.profile_name = profile_name
+        self.profile_status = profile_status
+        self.matched_by = matched_by
+        status = f" ({profile_status})" if profile_status else ""
+        super().__init__(
+            f"This person already has a mentor profile: {profile_name or 'unnamed'}"
+            f"{status}, CMentorProfile/{profile_id}. Matched by {matched_by}."
         )
 
 

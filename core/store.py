@@ -66,6 +66,12 @@ STATUS_HELD_DUPLICATE = "held_duplicate"
 # ``delivery_overrides``, then redrive. Never claimed while held. Plan:
 # prds/company-website-hold-plan.md
 STATUS_HELD_COMPANY = "held_company"
+# The volunteer form's sender already has a mentor profile (12-05-26,
+# VOLUNTEER_PROFILE_HOLD). Delivery stopped before any record was written;
+# staff decide in /ops — "Make a second profile anyway" (a delivery override,
+# then redrive) or Discard. Never claimed while held. The CRM receipt reads
+# Held-Duplicate.
+STATUS_HELD_MENTOR = "held_mentor"
 # Terminal, staff-set: a stuck submission resolved manually in /ops (e.g. a bad
 # payload that can't be re-driven). Kept in the table for audit; excluded from
 # the backlog / needs-attention alerting and never claimed by the worker.
@@ -85,7 +91,7 @@ CLAIMABLE = (STATUS_PENDING, STATUS_RETRY)
 # is a real new item: a submission nobody has decided about yet.
 OPEN_REVIEW_STATUSES = (
     STATUS_HELD_REVIEW, STATUS_HELD_DUPLICATE, STATUS_HELD_COMPANY,
-    STATUS_NEEDS_ATTENTION, STATUS_COMPLETED,
+    STATUS_HELD_MENTOR, STATUS_NEEDS_ATTENTION, STATUS_COMPLETED,
 )
 
 # Statuses that do NOT count as a prior submission when looking for a near
@@ -958,7 +964,7 @@ class PostgresStore:
                     submission.c.status.in_(
                         (STATUS_NEEDS_ATTENTION, STATUS_RETRY, STATUS_HELD,
                          STATUS_HELD_REVIEW, STATUS_HELD_DUPLICATE, STATUS_HELD_COMPANY,
-                         STATUS_DISCARDED)
+                         STATUS_HELD_MENTOR, STATUS_DISCARDED)
                     )
                 )
                 .values(
@@ -981,15 +987,15 @@ class PostgresStore:
     ) -> bool:
         """Record staff-supplied values to merge over the payload at delivery.
 
-        Only a ``held_company`` row takes them — the resolution is the only
-        thing that writes here, and a row in any other state has nothing to
-        resolve. The caller redrives afterwards.
+        Only a ``held_company`` or ``held_mentor`` row takes them — the
+        resolutions are the only things that write here, and a row in any
+        other state has nothing to resolve. The caller redrives afterwards.
         """
         async with self._engine.begin() as conn:
             result = await conn.execute(
                 update(submission)
                 .where(submission.c.id == submission_id)
-                .where(submission.c.status == STATUS_HELD_COMPANY)
+                .where(submission.c.status.in_((STATUS_HELD_COMPANY, STATUS_HELD_MENTOR)))
                 .values(delivery_overrides=overrides, acted_by=acted_by, updated_at=_now())
             )
         return result.rowcount > 0

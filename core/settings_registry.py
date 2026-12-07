@@ -629,6 +629,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "has a login; it shows the login's user name. Before then a typed address "
             "must be on the chapter's mail domain and not already a login or another "
             "mentor's address."),
+    _s("volunteer_profile_hold", GROUP_FEATURES, "Hold repeat volunteer applications",
+       kind="bool", component="both",
+       help="A volunteer application from someone who already has a mentor profile is "
+            "held in Submission Admin, not delivered: staff make a second profile "
+            "anyway or discard it. Off: every application makes a new profile."),
     _s("login_integrity_check", GROUP_FEATURES, "Daily login integrity check", kind="bool",
        component="worker",
        help="Once a day the worker checks every mentor profile, login and mentor "

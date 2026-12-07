@@ -1020,6 +1020,49 @@ async def resolve_company(submission_id: str, body: CompanyResolutionIn, request
     return {"status": "requeued", "decision": decision, "overrides": overrides}
 
 
+@router.post("/submissions/{submission_id}/second-profile")
+async def make_second_profile(submission_id: str, request: Request) -> dict:
+    """Resolve a ``held_mentor`` row: deliver it anyway, making a second
+    mentor profile (VOLUNTEER_PROFILE_HOLD; Doug, 12-05-26).
+
+    For a different person who happens to match an existing profile. The
+    override ``allow_second_mentor_profile`` rides over the captured payload
+    at delivery (the payload itself is never rewritten); then the row
+    redrives like any approval. "Same person" is Discard.
+    """
+    user = _require_user(request)
+    store = _store(request)
+    row = await store.get_submission(submission_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Submission not found.")
+    if row.get("status") != "held_mentor":
+        raise HTTPException(
+            status_code=409,
+            detail="This submission is not held for an existing mentor profile.")
+    overrides = {"allow_second_mentor_profile": True}
+    summary = "mentor profile decision: a different person — a second profile is made"
+    if not await store.set_delivery_overrides(submission_id, overrides, acted_by=user["userName"]):
+        raise HTTPException(status_code=409, detail="This submission is no longer held.")
+    if not await store.redrive(submission_id, acted_by=user["userName"]):
+        raise HTTPException(status_code=409, detail="Could not re-queue the submission.")
+    log.info("mentor profile resolution %s by %s: %s", submission_id, user["userName"], summary)
+    await _activity(store, submission_id, kind=ACT_REDRIVEN, actor=user["userName"],
+                    actor_name=_actor(user), summary=summary)
+    espo = _api_client()
+    if espo is not None:
+        from core import receipts
+        from datetime import datetime, timezone
+
+        await receipts.touch_safe(
+            espo, store, submission_id,
+            extra={
+                "dispositionedBy": _actor(user),
+                "dispositionedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+            },
+        )
+    return {"status": "requeued", "overrides": overrides}
+
+
 class DiscardIn(BaseModel):
     reason: str = ""
     note: str = ""
