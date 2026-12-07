@@ -17,7 +17,7 @@ from core.config import Settings, get_settings
 from core.settings_registry import BY_KEY
 from forms import info_request
 from servers import cloud, releases, service, store as store_mod
-from tests.servers_fakes import MemoryServerStore
+from tests.servers_fakes import FakeDocker, MemoryServerStore
 
 ROOT = Path(__file__).resolve().parent.parent
 T0 = datetime(2026, 12, 2, 17, 0, tzinfo=timezone.utc)
@@ -577,7 +577,7 @@ def test_the_agent_measures_network_traffic_in_megabits():
     assert agent.net_rate(None, (1.0, (5, 5)), "eth0")["in_mbps"] is None
     assert agent.net_rate((1.0, (9, 9)), (2.0, (5, 5)), "eth0")["in_mbps"] is None
     assert agent.net_rate(None, None, None) is None
-    assert agent.AGENT_VERSION == "1.3.0"
+    assert agent.AGENT_VERSION >= "1.3.0"
 
 
 def test_the_trend_carries_each_disk_and_the_network(monkeypatch):
@@ -661,7 +661,7 @@ def test_a_request_is_refused_in_words():
         (("reboot", "bma"), "Type the server's name, BMA CRM"),
         (("reboot", "BMA CRM", ""), "No snapshot token is set"),
         (("restart_container", "BMA CRM", "", {"container": "postgres"}), "Choose one of this server's CRM containers"),
-        (("crm_patch", "BMA CRM", "t", {"tag": "11.0.1-fpm"}), "a new version is not a patch"),
+        (("crm_patch", "BMA CRM", "t", {"tag": "11.0.1-fpm"}), "a new major version"),
         (("crm_patch", "BMA CRM", "t", {"tag": "10.0.12-fpm"}), "already runs 10.0.12-fpm"),
         (("crm_patch", "BMA CRM", "t", {"tag": "latest"}), "such as 10.0.13-fpm"),
         (("os_updates", "BMA CRM", "t", {"mode": "dist"}), "security updates only"),
@@ -675,6 +675,22 @@ def test_a_request_is_refused_in_words():
     del s["last_reading"]["actions_allowed"]
     with pytest.raises(acts.ActionRefused, match="too old to run actions"):
         req("clean_disk")
+
+
+def test_a_minor_version_needs_agent_1_4_0():
+    """SA15: the button takes a later minor version, once the server's agent
+    can install one."""
+    store = MemoryServerStore()
+    s = _ready(store)
+    s["agent_version"] = "1.3.0"
+    with pytest.raises(acts.ActionRefused, match="needs agent 1.4.0"):
+        run(acts.request(store, s, "crm_patch", {"tag": "10.1.5-fpm"}, "BMA CRM", "Ada", "t"))
+    s["agent_version"] = "1.4.0"
+    a = run(acts.request(store, s, "crm_patch", {"tag": "10.1.5-fpm"}, "BMA CRM", "Ada", "t"))
+    assert a["params"] == {"tag": "10.1.5-fpm"}
+    s2 = _ready(MemoryServerStore())
+    s2["agent_version"] = "1.3.0"
+    assert acts.check_params("crm_patch", {"tag": "10.0.13-fpm"}, s2["last_reading"], "1.3.0")
 
 
 def test_one_action_at_a_time_and_no_snapshot_needed_starts_ready():
@@ -829,9 +845,151 @@ def test_the_agent_refuses_a_patch_that_is_not_one(monkeypatch):
         cdir = "/var/www/espocrm"
         data_dir = None
 
-    for tag in ("11.0.0-fpm", "10.1.0-fpm", "10.0.11-fpm", "fpm"):
+    for tag in ("11.0.0-fpm", "10.0.12-fpm", "10.0.11-fpm", "9.4.0-fpm", "fpm"):
         ok, out = agent.act_crm_patch({"tag": tag}, Ctx())
         assert not ok and out.startswith("Refused:"), tag
+
+
+# --- phase 8: Apply a CRM patch fixed (agent 1.4.0) ----------------------------------------
+
+
+def _patch(monkeypatch, tmp_path, tag="10.1.6-fpm", **docker):
+    """Run act_crm_patch against a fake server; (ok, output, fake, folders)."""
+    cdir = tmp_path / "espocrm"
+    cdir.mkdir()
+    (cdir / "docker-compose.yml").write_text(
+        "services:\n  espocrm:\n    image: espocrm/espocrm:10.1.5-fpm\n"
+        "  espocrm-daemon:\n    image: espocrm/espocrm:10.1.5-fpm\n"
+        "  espocrm-websocket:\n    image: espocrm/espocrm:10.1.5-fpm\n"
+        "  espocrm-db:\n    image: mariadb@sha256:b1c7bf836e64\n")
+    data = tmp_path / "persistent" / "data"
+    (data / "cache" / "application").mkdir(parents=True)
+    (data / "cache" / "application" / "x.php").write_text("<?php")
+    (data / "config.php").write_text("<?php")
+    fake = FakeDocker(**docker)
+    fake.new_version = tag.split("-")[0]
+    monkeypatch.setattr(agent, "run", fake)
+    monkeypatch.setattr(agent, "_wait", lambda s: None)
+
+    class Ctx:
+        pass
+
+    ctx = Ctx()
+    ctx.cdir, ctx.data_dir = str(cdir), str(data)
+    ok, out = agent.act_crm_patch({"tag": tag}, ctx)
+    return ok, out, fake, cdir, data
+
+
+def test_a_patch_finishes_on_a_server_without_a_health_check(monkeypatch, tmp_path):
+    """Fault 1: Cleveland's production has no health check; 12-06-26 11:32
+    read Failed after a working patch."""
+    ok, out, fake, cdir, data = _patch(monkeypatch, tmp_path, health="")
+    assert ok, out
+    assert "The CRM runs EspoCRM 10.1.6." in out and "Cron is enabled: FAIL" in out
+    assert "image: espocrm/espocrm:10.1.6-fpm" in (cdir / "docker-compose.yml").read_text()
+    assert "mariadb@sha256:b1c7bf836e64" in (cdir / "docker-compose.yml").read_text()
+    assert list((data / "cache").iterdir()) == [] and (data / "config.php").exists()
+
+
+def test_a_patch_finishes_the_same_way_with_a_health_check(monkeypatch, tmp_path):
+    ok, out, *_ = _patch(monkeypatch, tmp_path, health="starting")
+    assert ok and "its health check reads starting" in out
+
+
+def test_a_minor_version_is_installed_by_the_agent(monkeypatch, tmp_path):
+    ok, out, *_ = _patch(monkeypatch, tmp_path, tag="10.2.0-fpm")
+    assert ok, out
+
+
+def test_the_database_is_never_started_by_a_patch(monkeypatch, tmp_path):
+    """Fault 2: every compose up and run carries --no-deps and never names
+    the database."""
+    ok, out, fake, *_ = _patch(monkeypatch, tmp_path)
+    assert ok and fake.ups()
+    for c in fake.ups() + [c for c in fake.calls if c[:3] == ["docker", "compose", "run"]]:
+        assert "--no-deps" in c and "espocrm-db" not in c, c
+    assert not any("espocrm-db" in c for c in fake.calls if "config" not in c)
+
+
+def test_nginx_is_restarted_after_the_crm_is_ready(monkeypatch, tmp_path):
+    """Fault 3: nginx keeps the old address and answers 502 until restarted."""
+    ok, out, fake, *_ = _patch(monkeypatch, tmp_path)
+    order = [" ".join(c) for c in fake.calls]
+    ready = max(i for i, c in enumerate(order) if c.startswith("docker logs"))
+    nginx = order.index("docker restart espocrm-nginx")
+    up_crm = order.index("docker compose up -d --no-deps espocrm")
+    assert ok and up_crm < ready < nginx
+
+
+def test_the_cache_is_emptied_and_the_crm_proven_installed_before_the_start(monkeypatch, tmp_path):
+    ok, out, fake, *_ = _patch(monkeypatch, tmp_path)
+    order = [" ".join(c) for c in fake.calls]
+    stop = next(i for i, c in enumerate(order) if c.startswith("docker compose stop"))
+    check = next(i for i, c in enumerate(order) if c.startswith("docker compose run"))
+    up_crm = order.index("docker compose up -d --no-deps espocrm")
+    assert ok and stop < check < up_crm
+    assert order[check].endswith("--entrypoint bin/command espocrm config:get isInstalled")
+
+
+def test_a_crm_not_reported_installed_is_never_started_on_the_new_release(monkeypatch, tmp_path):
+    ok, out, fake, cdir, _ = _patch(monkeypatch, tmp_path, installed="false")
+    assert not ok and "did not report the CRM installed" in out and "started again" in out
+    assert "10.1.5-fpm" in (cdir / "docker-compose.yml").read_text()
+    assert "docker compose up -d --no-deps espocrm" not in [" ".join(c) for c in fake.calls]
+
+
+def test_a_failed_migration_is_reported_in_words(monkeypatch, tmp_path):
+    """Fault 4: the image's entrypoint prints this and restarts in a loop."""
+    log = ('info: Running "migrate" action.\nerror: Migration failed: customizations may be '
+           'incompatible with the new version.\n')
+    ok, out, fake, *_ = _patch(monkeypatch, tmp_path, start_log=log)
+    assert not ok and "could not move the database to 10.1.6-fpm" in out
+    assert "docker restart espocrm-nginx" not in [" ".join(c) for c in fake.calls]
+
+
+def test_an_install_action_is_reported_in_words(monkeypatch, tmp_path):
+    ok, out, *_ = _patch(monkeypatch, tmp_path, start_log='info: Running "install" action.\n')
+    assert not ok and "ran its install action" in out
+
+
+def test_app_check_decides_but_never_on_cron(monkeypatch, tmp_path):
+    """SA16: the cron line is shown, never decides; any other failing line does."""
+    bad = "Migration not needed: OK\nDatabase: \x1b[31mFAIL\x1b[0m\nCron is enabled: OK\n"
+    ok, out, *_ = _patch(monkeypatch, tmp_path, app_check=bad)
+    assert not ok and "app-check failed: Database: FAIL." in out
+    assert agent.app_check_failures("Cron is enabled: FAIL\nDatabase: OK")[1] == []
+
+
+def test_a_version_that_reads_back_wrong_fails(monkeypatch, tmp_path):
+    ok, out, *_ = _patch(monkeypatch, tmp_path, version="10.1.5")
+    assert not ok and "reports version 10.1.5, not 10.1.6" in out
+
+
+def test_a_compose_file_that_does_not_parse_is_put_back(monkeypatch, tmp_path):
+    ok, out, fake, cdir, _ = _patch(monkeypatch, tmp_path, config_ok=False)
+    assert not ok and out.splitlines()[-1].startswith("Refused:")
+    assert "10.1.5-fpm" in (cdir / "docker-compose.yml").read_text()
+    assert not fake.ups() and not any(c[:3] == ["docker", "compose", "stop"] for c in fake.calls)
+
+
+def test_every_command_has_its_standard_input_closed(monkeypatch):
+    """Fault 5: a command never reads or waits on the agent's own input."""
+    seen = []
+
+    class R:
+        returncode, stdout = 0, b""
+
+    def fake_run(args, **kw):
+        seen.append(kw)
+        return R()
+
+    monkeypatch.setattr(agent.subprocess, "run", fake_run)
+    agent.run(["true"])
+    agent.run(["cat"], input_bytes=b"x")
+    assert seen[0]["stdin"] is agent.subprocess.DEVNULL and "input" not in seen[0]
+    assert seen[1]["input"] == b"x" and "stdin" not in seen[1]
+    src = (ROOT / "server_agent" / "cbm_server_agent.py").read_text()
+    assert src.count("subprocess.Popen(") == src.count("stdin=subprocess.DEVNULL, stdout=subprocess.PIPE")
 
 
 def test_the_agents_safety_copy_step(monkeypatch):

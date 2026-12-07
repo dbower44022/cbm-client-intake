@@ -370,7 +370,7 @@
     if (!rel.checked) { f.row("Newer release", "not checked yet"); return; }
     var any = false;
     if (rel.patch) { any = true; f.row("Newer release", "Patch " + rel.patch + ": install it from the Actions tab, Run an action ▾, Apply a CRM patch"); }
-    if (rel.minor) { any = true; f.row("Newer release", "Version " + rel.minor + ": a new minor version; upgrade by hand, not by the button"); }
+    if (rel.minor) { any = true; f.row("Newer release", "Version " + rel.minor + ": a new minor version; install it from the Actions tab, Run an action ▾, Apply a CRM patch"); }
     if (rel.major) { any = true; f.row("Newer release", "Version " + rel.major + ": a new major version; upgrade by hand, not by the button"); }
     if (!any) f.row("Newer release", "Up to date (checked " + fmtDate(chk.checkedAt) + ")");
   }
@@ -553,13 +553,16 @@
       ((s.last_reading || {}).containers || []).forEach(function (c) { var o = el("option", null, c.name); o.value = c.name; sel.appendChild(o); });
       params.container = field(m.body, "Container", sel);
     } else if (item.key === "crm_patch") {
-      var t = el("input"); t.type = "text"; t.placeholder = "10.0.13-fpm";
-      var patch = (s.crm_release || {}).patch;
-      if (patch) t.value = patch + "-fpm";
+      var t = el("input"); t.type = "text"; t.placeholder = "10.1.6-fpm";
+      var rel = s.crm_release || {};
+      var offer = rel.patch || rel.minor;
+      if (offer) t.value = offer + "-fpm";
       params.tag = field(m.body, "New CRM release", t);
-      m.body.appendChild(el("p", null, patch
+      m.body.appendChild(el("p", null, rel.patch
         ? "The newest patch of this server's version is filled in. You can change it."
-        : "No newer patch of this server's version is listed. Type a release only if you know it exists."));
+        : rel.minor
+          ? "No newer patch of this server's version is listed; the newest minor version is filled in. You can change it."
+          : "No newer patch or minor version is listed. Type a release only if you know it exists."));
     } else if (item.key === "os_updates") {
       var mode = el("select");
       [["security", "Security updates only"], ["all", "All updates"]].forEach(function (x) { var o = el("option", null, x[1]); o.value = x[0]; mode.appendChild(o); });

@@ -41,7 +41,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-AGENT_VERSION = "1.3.0"
+AGENT_VERSION = "1.4.0"
 
 CONFIG_PATH = os.environ.get("CBM_AGENT_CONFIG", "/etc/cbm-agent/agent.json")
 ACTIONS_CONF = os.environ.get("CBM_AGENT_ACTIONS", "/etc/cbm-agent/actions.conf")
@@ -53,6 +53,7 @@ DUMP_KEEP = 7
 DUMP_HOUR = 2
 DB_CONTAINER = "espocrm-db"
 CRM_CONTAINER = "espocrm"
+NGINX_CONTAINER = "espocrm-nginx"
 WEB_UID = 33  # www-data in the CRM image; the upload folder must belong to it.
 INTERVAL = 60
 TIMEOUT = 20
@@ -79,11 +80,14 @@ def iso(dt: datetime | None) -> str | None:
 
 def run(args: list[str], timeout: int = TIMEOUT, input_bytes: bytes | None = None,
         cwd: str | None = None, env: dict | None = None) -> tuple[int, str]:
-    """Run a command, never through a shell; (exit code, stdout+stderr)."""
+    """Run a command, never through a shell; (exit code, stdout+stderr).
+    Standard input is closed unless input is given: a command never reads
+    or waits on the agent's own (plan phase 8, fault 5)."""
+    stdin = {"input": input_bytes} if input_bytes is not None else {"stdin": subprocess.DEVNULL}
     try:
-        p = subprocess.run(args, input=input_bytes, stdout=subprocess.PIPE,
+        p = subprocess.run(args, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, timeout=timeout, cwd=cwd,
-                           env={**os.environ, **env} if env else None)
+                           env={**os.environ, **env} if env else None, **stdin)
         return p.returncode, p.stdout.decode("utf-8", "replace")
     except FileNotFoundError:
         return 127, f"{args[0]}: not installed"
@@ -450,7 +454,8 @@ def write_dump(state: dict, reason: str = "nightly") -> dict:
               '--triggers --all-databases')
     try:
         proc = subprocess.Popen(["docker", "exec", DB_CONTAINER, "sh", "-c", script],
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb") as gz:
             assert proc.stdout is not None
@@ -606,44 +611,184 @@ def _image_tag(name: str) -> str:
     return out.strip().split(":")[-1] if code == 0 else ""
 
 
+# EspoCRM 10's start-up, read from its image's docker-entrypoint.sh (10.1.5)
+# and php-fpm: plan phase 8, SA16.
+LOG_READY = "ready to handle connections"
+LOG_MIGRATION_FAILED = "Migration failed"
+LOG_INSTALL = 'Running "install" action'
+READY_WAIT = 900
+POLL = 5
+# app-check lines that never decide (SA16): cron is off on purpose on some servers.
+APP_CHECK_IGNORED = ("Cron is enabled",)
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _wait(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _patch_refusal(cur: "re.Match", new: "re.Match") -> str | None:
+    """None when ``new`` is a later patch or a later minor version of the
+    same major (SA15); otherwise the refusal in words."""
+    c, n = tuple(int(x) for x in cur.group(1, 2, 3)), tuple(int(x) for x in new.group(1, 2, 3))
+    if n[0] != c[0]:
+        return (f"Refused: {new.group(0)} is a new major version of {cur.group(0)}; "
+                "a major version is upgraded by hand, not by the button.")
+    if n <= c:
+        return f"Refused: {new.group(0)} is not later than {cur.group(0)}."
+    return None
+
+
+def app_check_failures(text: str) -> tuple[list[str], list[str]]:
+    """EspoCRM's ``app-check`` output as (every line read, the failing lines
+    that decide). Its lines read "Database: OK" or "Database: FAIL"."""
+    lines, failing = [], []
+    for raw in _ANSI.sub("", text).splitlines():
+        line = raw.strip()
+        if not (line.endswith(": OK") or line.endswith(": FAIL")):
+            continue
+        lines.append(line)
+        if line.endswith(": FAIL") and not line.startswith(APP_CHECK_IGNORED):
+            failing.append(line)
+    return lines, failing
+
+
+def _empty_folder(path: str) -> None:
+    for name in os.listdir(path):
+        full = os.path.join(path, name)
+        if os.path.isdir(full) and not os.path.islink(full):
+            shutil.rmtree(full)
+        else:
+            os.remove(full)
+
+
 def act_crm_patch(params: dict, ctx: "Collector") -> tuple[bool, str]:
+    """Move the CRM to a later patch or minor version (plan phase 8)."""
     tag = str(params.get("tag") or "")
     new = _TAG.match(tag)
     cur = _TAG.match(_image_tag(CRM_CONTAINER))
     if not new or not cur:
-        return False, f"Refused: the release must look like 10.0.13-fpm, and the CRM's own must too (it is {_image_tag(CRM_CONTAINER) or 'unreadable'})."
-    if new.group(1, 2) != cur.group(1, 2) or int(new.group(3)) <= int(cur.group(3)):
-        return False, f"Refused: {tag} is not a later patch of {cur.group(0)}."
+        return False, f"Refused: the release must look like 10.1.6-fpm, and the CRM's own must too (it is {_image_tag(CRM_CONTAINER) or 'unreadable'})."
+    refusal = _patch_refusal(cur, new)
+    if refusal:
+        return False, refusal
     if not ctx.cdir:
         return False, "Refused: the CRM's compose folder was not found."
-    compose = os.path.join(ctx.cdir, "docker-compose.yml")
+    if not ctx.data_dir:
+        return False, "Refused: the CRM's data folder was not found, so its cache cannot be emptied."
     code, services = run(["docker", "compose", "config", "--services"], cwd=ctx.cdir)
     missing = [s for s in PHP_SERVICES if s not in services.split()]
     if code != 0 or missing:
         return False, f"Refused: the compose file lacks the services {', '.join(missing) or '?'}."
-    with open(compose, encoding="utf-8") as fh:
-        text = fh.read()
+    out_lines: list[str] = []
+
+    def done(ok: bool, words: str) -> tuple[bool, str]:
+        out_lines.append(words)
+        return ok, "\n".join(out_lines)
+
+    # 1. The new image, while the CRM still runs.
+    code, out = run(["docker", "compose", "pull", *PHP_SERVICES], timeout=1800, cwd=ctx.cdir)
+    out_lines.append(_tail(out, 20))
+    if code != 0:
+        return done(False, f"Could not download {tag}; nothing was changed.")
+    # 2. The compose file, saved first and checked after.
+    compose = os.path.join(ctx.cdir, "docker-compose.yml")
     backup = f"{compose}.pre-agent-{utcnow():%Y%m%d-%H%M%S}"
     shutil.copy2(compose, backup)
+    with open(compose, encoding="utf-8") as fh:
+        text = fh.read()
     text2, n = re.subn(r"(image:\s*espocrm/espocrm:)\S+", r"\g<1>" + tag, text)
     with open(compose, "w", encoding="utf-8") as fh:
         fh.write(text2)
-    log_lines = [f"compose file saved as {backup}; {n} image lines now {tag}"]
-    for args, limit in ((["docker", "compose", "pull", *PHP_SERVICES], 1800),
-                        (["docker", "compose", "up", "-d", *PHP_SERVICES], 900)):
-        code, out = run(args, timeout=limit, cwd=ctx.cdir)
-        log_lines.append(_tail(out, 40))
-        if code != 0:
-            return False, "\n".join(log_lines)
-    deadline = time.monotonic() + 900
+    code, out = run(["docker", "compose", "config", "-q"], cwd=ctx.cdir)
+    if code != 0:
+        shutil.copy2(backup, compose)
+        return done(False, "Refused: the changed compose file did not parse; the saved one is back "
+                           f"and nothing was restarted. {out.strip()[-300:]}")
+    out_lines.append(f"Compose file saved as {backup}; {n} image lines now {tag}.")
+
+    def restore_old(words: str) -> tuple[bool, str]:
+        shutil.copy2(backup, compose)
+        code, out = run(["docker", "compose", "up", "-d", "--no-deps", *PHP_SERVICES],
+                        timeout=300, cwd=ctx.cdir)
+        started = "started again" if code == 0 else f"NOT started again ({out.strip()[-200:]})"
+        return done(False, f"{words} The old release is back in the compose file and the CRM was {started}.")
+
+    # 3. The cache guard (SA17): stopped, cache emptied, proven installed.
+    run(["docker", "compose", "stop", "espocrm-daemon", "espocrm-websocket", CRM_CONTAINER],
+        timeout=180, cwd=ctx.cdir)
+    cache = os.path.join(ctx.data_dir, "cache")
+    try:
+        if os.path.isdir(cache):
+            _empty_folder(cache)
+    except OSError as exc:
+        return restore_old(f"EspoCRM's cache could not be emptied ({exc}).")
+    code, out = run(["docker", "compose", "run", "--rm", "--no-deps", "-T", "--entrypoint",
+                     "bin/command", CRM_CONTAINER, "config:get", "isInstalled"],
+                    timeout=180, cwd=ctx.cdir)
+    answer = (out.strip().splitlines() or [""])[-1].strip()
+    if answer != "true":
+        return restore_old(f"EspoCRM {tag} did not report the CRM installed (it said '{answer[:80]}'), "
+                           "so it was not started: it would have run its install action.")
+    out_lines.append("Cache emptied; EspoCRM reports the CRM installed.")
+    # 4. The CRM alone (never its database: --no-deps), then its start-up read.
+    since = iso(utcnow() - timedelta(seconds=5)) or ""
+    code, out = run(["docker", "compose", "up", "-d", "--no-deps", CRM_CONTAINER],
+                    timeout=300, cwd=ctx.cdir)
+    if code != 0:
+        return done(False, f"The CRM container did not start on {tag}: {out.strip()[-300:]} "
+                           "The way back is the snapshot taken before this action.")
+    deadline, state, logs = time.monotonic() + READY_WAIT, "", ""
     while time.monotonic() < deadline:
-        code, out = run(["docker", "inspect", "--format", "{{if .State.Health}}{{.State.Health.Status}}{{end}}", CRM_CONTAINER])
-        if out.strip() == "healthy":
-            log_lines.append(f"{CRM_CONTAINER} is healthy on {_image_tag(CRM_CONTAINER)}.")
-            return True, "\n".join(log_lines)
-        time.sleep(10)
-    log_lines.append(f"{CRM_CONTAINER} did not report healthy within 15 minutes.")
-    return False, "\n".join(log_lines)
+        _, logs = run(["docker", "logs", "--since", since, CRM_CONTAINER], timeout=30)
+        if LOG_INSTALL in logs:
+            state = "install"
+            break
+        if LOG_MIGRATION_FAILED in logs:
+            state = "migration"
+            break
+        if LOG_READY in logs:
+            state = "ready"
+            break
+        _wait(POLL)
+    useful = [ln for ln in logs.splitlines() if "NOTICE" not in ln or LOG_READY in ln]
+    out_lines.append(_tail("\n".join(useful), 12))
+    if state == "install":
+        return done(False, "EspoCRM ran its install action instead of its upgrade: restore the "
+                           "snapshot taken before this action.")
+    if state == "migration":
+        return done(False, f"EspoCRM could not move the database to {tag}: customizations may be "
+                           "incompatible. The way back is the snapshot taken before this action.")
+    if state != "ready":
+        return done(False, f"EspoCRM did not say it was ready within {READY_WAIT // 60} minutes.")
+    code, health = run(["docker", "inspect", "--format",
+                        "{{if .State.Health}}{{.State.Health.Status}}{{end}}", CRM_CONTAINER])
+    out_lines.append(f"{CRM_CONTAINER} is ready on {tag}"
+                     + (f" (its health check reads {health.strip()})." if health.strip() else "."))
+    # 5. The other two PHP containers, then nginx, which keeps the old address.
+    code, out = run(["docker", "compose", "up", "-d", "--no-deps", "--force-recreate",
+                     "espocrm-websocket", "espocrm-daemon"], timeout=300, cwd=ctx.cdir)
+    if code != 0:
+        return done(False, f"The websocket and daemon containers did not start: {out.strip()[-300:]}")
+    code, out = run(["docker", "restart", NGINX_CONTAINER], timeout=120)
+    if code != 0:
+        return done(False, f"{NGINX_CONTAINER} did not restart, so the CRM may answer 502 until it "
+                           f"is restarted: {out.strip()[-200:]}")
+    out_lines.append(f"{NGINX_CONTAINER} restarted.")
+    # 6. EspoCRM's own check (SA16), then the version.
+    _wait(POLL)
+    code, out = run(["docker", "exec", CRM_CONTAINER, "bin/command", "app-check"], timeout=120)
+    lines, failing = app_check_failures(out)
+    if not lines:
+        return done(False, f"EspoCRM's app-check gave no answer: {out.strip()[-300:]}")
+    out_lines.append("app-check: " + "; ".join(lines))
+    if failing:
+        return done(False, "EspoCRM's app-check failed: " + "; ".join(failing) + ".")
+    code, out = run(["docker", "exec", CRM_CONTAINER, "bin/command", "config:get", "version"])
+    want = tag.split("-")[0]
+    if out.strip() != want:
+        return done(False, f"The CRM reports version {out.strip()[:40] or 'nothing'}, not {want}.")
+    return done(True, f"The CRM runs EspoCRM {want}.")
 
 
 def act_os_updates(params: dict, ctx: "Collector") -> tuple[bool, str]:

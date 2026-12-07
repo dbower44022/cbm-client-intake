@@ -38,9 +38,10 @@ MENU: dict[str, tuple[str, bool, str]] = {
     "clear_cache_rebuild": ("Clear cache and rebuild", True,
                             "Runs the CRM's clear-cache and rebuild commands."),
     "crm_patch": ("Apply a CRM patch", True,
-                  "Moves the CRM to a newer patch release of the same version (for example "
-                  "10.0.12 to 10.0.13) and recreates its three PHP containers. Never a new "
-                  "minor or major version."),
+                  "Moves the CRM to a later patch (10.1.5 to 10.1.6) or a later minor version "
+                  "(10.1 to 10.2): it stops the CRM, empties its cache, starts the new release, "
+                  "reads EspoCRM's own start-up and check, and restarts the web server. Never a "
+                  "new major version."),
     "os_updates": ("Apply operating system updates", True,
                    "Installs the waiting operating system updates: security updates only, or "
                    "all. Containers may restart if Docker itself is updated."),
@@ -92,7 +93,20 @@ def menu() -> list[dict[str, Any]]:
     return [{"key": k, "label": v[0], "safety": v[1], "help": v[2]} for k, v in MENU.items()]
 
 
-def check_params(action: str, params: dict[str, Any], reading: dict[str, Any]) -> dict[str, Any]:
+# The first agent that installs a minor version and reads EspoCRM's start-up
+# (plan phase 8, SA15). Older agents refuse a minor version themselves.
+MINOR_AGENT = (1, 4, 0)
+
+
+def _agent_at_least(version: str, want: tuple[int, ...]) -> bool:
+    try:
+        return tuple(int(x) for x in (version or "").split(".")[:3]) >= want
+    except ValueError:
+        return False
+
+
+def check_params(action: str, params: dict[str, Any], reading: dict[str, Any],
+                 agent_version: str = "") -> dict[str, Any]:
     """The parameters an action takes, checked here as well as on the agent."""
     if action == "restart_container":
         name = str(params.get("container") or "")
@@ -107,12 +121,18 @@ def check_params(action: str, params: dict[str, Any], reading: dict[str, Any]) -
         current = next((c.get("image", "").split(":")[-1] for c in reading.get("containers") or []
                         if c.get("name") == "espocrm"), "")
         if current and _TAG.match(current):
-            cur, new = current.split("-")[0].split("."), tag.split("-")[0].split(".")
-            if cur[:2] != new[:2]:
-                raise ActionRefused(400, f"The CRM runs {current}. A patch stays on "
-                                         f"{cur[0]}.{cur[1]}; a new version is not a patch.")
-            if int(new[2]) <= int(cur[2]):
-                raise ActionRefused(400, f"The CRM already runs {current}; choose a later patch.")
+            cur = tuple(int(x) for x in current.split("-")[0].split("."))
+            new = tuple(int(x) for x in tag.split("-")[0].split("."))
+            if new[0] != cur[0]:
+                raise ActionRefused(400, f"The CRM runs {current}. {tag} is a new major version, "
+                                         "which is upgraded by hand, not by the button.")
+            if new <= cur:
+                raise ActionRefused(400, f"The CRM already runs {current}; choose a later release.")
+            if new[1] != cur[1] and not _agent_at_least(agent_version, MINOR_AGENT):
+                raise ActionRefused(409, f"{tag} is a new minor version, which needs agent "
+                                         f"{'.'.join(map(str, MINOR_AGENT))} or later on the server "
+                                         f"(it runs {agent_version or 'an older one'}); run the "
+                                         "install command again without a code to update it.")
         return {"tag": tag}
     if action == "os_updates":
         mode = str(params.get("mode") or "security")
@@ -140,7 +160,7 @@ async def request(store: Any, server: dict[str, Any], action: str, params: dict[
     if allowed is None and action != "take_snapshot":
         raise ActionRefused(409, f"{server['name']}'s agent is too old to run actions; run the "
                                  "install command again without a code to update it.")
-    clean = check_params(action, params or {}, reading)
+    clean = check_params(action, params or {}, reading, str(server.get("agent_version") or ""))
     needs_safety = MENU[action][1]
     if needs_safety:
         if not server.get("droplet_id"):

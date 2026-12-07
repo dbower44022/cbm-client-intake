@@ -72,6 +72,20 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA14 are binding).
   in memory. **SA14: shown on the page only** — never a condition, never
   an alert; a test fails if `service.py` mentions releases. Tests stub
   `releases.fetch_tags`, so none reaches Docker Hub.
+- **Apply a CRM patch is agent 1.4.0's `act_crm_patch`** (plan phase 8,
+  SA15 to SA17): a later patch or minor version, never a major. Its order
+  is fixed — pull, compose file saved and checked, the PHP containers
+  stopped, the cache emptied, a one-off container must say `isInstalled`
+  `true`, `up --no-deps espocrm`, the start-up log read (*ready to handle
+  connections* / *Migration failed* / the install action), websocket and
+  daemon, `docker restart espocrm-nginx` (it keeps the old address and
+  answers 502), `app-check` (every line but cron decides), the version read
+  back. **Never a `compose up` without `--no-deps`**: it would recreate the
+  database. Never wait on a health check: Cleveland's has none. The
+  application refuses a minor version to an agent older than 1.4.0
+  (`actions.MINOR_AGENT`). Tests drive it through `servers_fakes.FakeDocker`.
+- **Every command the agent runs has its standard input closed** (`run()`
+  and the database copy's `Popen`); a test fails otherwise.
 - The CRM's data folder differs between servers (the Association's is
   `data/espocrm/persistent/data`); the agent finds it from the `espocrm`
   container's mount for `/var/www/html/data`, never a fixed path.

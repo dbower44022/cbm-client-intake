@@ -138,3 +138,48 @@ class MemoryServerStore:
         self.reading_rows = [r for r in self.reading_rows if r["taken_at"] >= when - timedelta(days=7)]
         self.hour_rows = [h for h in self.hour_rows if h["hour"] >= when - timedelta(days=365)]
         return before[0] - len(self.reading_rows), before[1] - len(self.hour_rows)
+
+
+class FakeDocker:
+    """Stands in for the agent's ``run`` during *Apply a CRM patch* (plan
+    phase 8): answers each Docker command as a server would, and records
+    every command in ``calls``."""
+
+    def __init__(self, tag="10.1.5-fpm", installed="true", start_log=None, health="",
+                 app_check=None, version=None, config_ok=True):
+        self.tag, self.installed, self.health = tag, installed, health
+        self.start_log = start_log if start_log is not None else (
+            'info: Running "migrate" action.\nCompleted.\n'
+            "[06-Dec-2026 20:55:01] NOTICE: fpm is running, pid 1\n"
+            "[06-Dec-2026 20:55:01] NOTICE: ready to handle connections\n")
+        self.app_check = app_check if app_check is not None else (
+            "Migration not needed: \x1b[32mOK\x1b[0m\nDatabase: \x1b[32mOK\x1b[0m\n"
+            "Not in maintenance mode: \x1b[32mOK\x1b[0m\nCron is enabled: \x1b[31mFAIL\x1b[0m\n")
+        self.version, self.config_ok = version, config_ok
+        self.calls: list[list[str]] = []
+
+    def __call__(self, args, timeout=20, input_bytes=None, cwd=None, env=None):
+        self.calls.append(list(args))
+        a = list(args)
+        if a[:3] == ["docker", "inspect", "--format"] and "Health" in a[3]:
+            return 0, self.health
+        if a[:3] == ["docker", "inspect", "--format"]:
+            return 0, f"espocrm/espocrm:{self.tag}"
+        if a[:3] == ["docker", "compose", "config"]:
+            if "--services" in a:
+                return 0, "espocrm-db\nespocrm\nespocrm-daemon\nespocrm-websocket\nespocrm-nginx\n"
+            return (0, "") if self.config_ok else (1, "yaml: line 3: mapping values are not allowed")
+        if a[:3] == ["docker", "compose", "run"]:
+            return 0, self.installed + "\n"
+        if a[:2] == ["docker", "logs"]:
+            return 0, self.start_log
+        if a[:3] == ["docker", "exec", "espocrm"] and "app-check" in a:
+            return (0 if "FAIL" not in self.app_check else 1), self.app_check
+        if a[:3] == ["docker", "exec", "espocrm"] and "version" in a:
+            return 0, (self.version or self.new_version) + "\n"
+        return 0, ""
+
+    new_version = ""
+
+    def ups(self):
+        return [c for c in self.calls if c[:3] == ["docker", "compose", "up"]]

@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.400.0] — 2026-12-06
+
+**fix(servers): *Apply a CRM patch* fixed — agent 1.4.0** (plan
+`prds/server-admin-plan.md` phase 8, rulings SA15 to SA17; the 12-06-26
+EspoCRM upgrades of Cleveland's production, the Association and Boston).
+Needs the agent reinstalled on each server; no migration, no CRM change.
+- **A working patch no longer reads Failed**: the action never waits on a
+  health check (Cleveland's production has none). It reads the CRM
+  container's start-up instead: *ready to handle connections*, *Migration
+  failed* or the install action, each said in words.
+- **The database is never restarted**: every `docker compose up` and `run`
+  carries `--no-deps`.
+- **No 502 afterwards**: `espocrm-nginx` is restarted once the CRM is ready.
+- **The cache guard** (SA17): the PHP containers stopped, EspoCRM's cache
+  emptied, and a one-off container must report the CRM installed, or the
+  old release is put back and started.
+- **EspoCRM's own `app-check`** (SA16) must pass every line but *Cron is
+  enabled*, and the version must read back.
+- **Minor versions** (SA15): the agent and the application accept 10.1 →
+  10.2; a major version stays refused. The Details tab offers it from the
+  Actions tab, and the pop-up fills in the newest patch, else the newest
+  minor version. The application refuses a minor version to an agent older
+  than 1.4.0, in words.
+- **Standard input closed** on every command the agent runs (it was already
+  `/dev/null` under systemd).
+- Tests: 14 new in `tests/test_servers.py`, through `servers_fakes.FakeDocker`.
+- Documents: `server-administration.md` 2.3 § 5, `servers/CLAUDE.md`.
+
 ## [0.398.0] — 2026-12-06
 
 **feat(directory): drop-down list filters on every directory grid; the

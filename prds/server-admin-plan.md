@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-06-26 21:36 · Revision 0.35 — change log at the end.
+Last Updated: 12-06-26 21:55 · Revision 0.36 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -282,7 +282,7 @@ the agent if `actions.conf` leaves it out (SA8).
 | Take a snapshot | — | A DigitalOcean snapshot, from the application |
 | Restart one container | no | Restarts the chosen CRM container |
 | Clear cache and rebuild | yes | The CRM's clear-cache and rebuild commands |
-| Apply a CRM patch | yes | Runs `patch_php2shell.sh`'s steps, carried inside the agent |
+| Apply a CRM patch | yes | A later patch or minor version (SA15): the cache guard, EspoCRM's start-up and app-check read, nginx restarted (phase 8) |
 | Apply operating system updates | yes | Security updates only, or all, as chosen |
 | Reboot | yes | Reboots the server; the silence alarm is held for 10 minutes |
 | Clean up disk space | yes | Removes unused container images and old logs |
@@ -474,6 +474,7 @@ chapters receive readings and actions together (SA4).
   - **8f. Tests** (`tests/test_servers.py`, the fakes in `tests/servers_fakes.py`): a server without a health check finishes; a server with one finishes the same way; the database never appears in any `compose up`; nginx is restarted after the CRM is ready and never before; a migration failure and an install action each end Failed in the words above; a version that reads back wrong ends Failed; the compose file is restored when it does not parse; every command the agent runs has its standard input closed. The existing guard tests kept.
   - **8g. Documents.** `CHANGELOG.md`, the version bump, `AGENT_VERSION` 1.4.0 (the page shows older agents in amber), `server-administration.md` § 5 kept true, `servers/CLAUDE.md`, § 5.3 here (the action no longer runs `patch_php2shell.sh`'s steps), `OPEN-ITEMS.md` #103 (a).
   - **Stop 8.1 — the plan.** This phase approved by Doug, its three decisions ruled; the project `CLAUDE.md` line changed to send patches through `scripts/upgrade_espocrm10.sh` until the fix is live.
+  - **Built 12-06-26 as v0.400.0** (agent 1.4.0), committed locally; `app-check`'s four lines (*Migration not needed*, *Database*, *Not in maintenance mode*, *Cron is enabled*, each `: OK` or `: FAIL`) and the start-up's words read from the EspoCRM 10.1.5 image's own `AppCheck.php` and `docker-entrypoint.sh` on Doug's desktop computer. The entrypoint also prints *Migration failed: database is not ready*, caught by the same words.
   - **Stop 8.2 — the build.** Agent 1.4.0, the application side if decision 1 needs one, 8f's tests, 8g's documents; committed locally. Doug reviews and pushes.
   - **Stop 8.3 — the live check on the Association's server.** The agent reinstalled there from the Association's application. **No later EspoCRM release than 10.1.5 exists** (Docker Hub read 12-06-26 21:22: 10.1.3, 10.1.4, 10.1.5 the newest), and every server runs 10.1.5, so a real patch cannot be run yet. How to prove the action without one is put to Doug at this stop (for example a throwaway server built from the snapshot `pre-espocrm-10.1.5-20261207`, set back to 10.1.4, then patched to 10.1.5 by the button).
   - **Stop 8.4 — the other servers.** The agent reinstalled on Cleveland's production and Boston's servers (Boston's only once a release carries 1.4.0 to Boston's application); `OPEN-ITEMS.md` #103 (a) closed; the `CLAUDE.md` line restored to *Apply a CRM patch*.
@@ -555,6 +556,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.36 | 12-06-26 21:55 | Claude (Claude Code) | Phase 8 built as v0.400.0 (agent 1.4.0); § 5.3's row; stop 8.2 reached. |
 | 0.35 | 12-06-26 21:36 | Claude (Claude Code) | Phase 8 approved; stop 8.1 passed. |
 | 0.34 | 12-06-26 21:34 | Claude (Claude Code) | SA17: the cache guard before every patch (Doug, option A); 8e settled; phase 8's decisions all ruled. |
 | 0.33 | 12-06-26 21:29 | Claude (Claude Code) | SA16: when a patch is done (Doug, option C); 8c settled. |
