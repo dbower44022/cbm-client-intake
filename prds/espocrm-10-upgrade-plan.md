@@ -2,7 +2,7 @@
 
 Last Updated: 12-06-26 20:19 · Revision 0.9 — change log at the end.
 
-**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. **Cleveland's production CRM runs EspoCRM 10.1.5 since 12-06-26 20:18 (§ 12).** Owed: Doug's look, deleting the rehearsal copy, crm-test.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. **Cleveland's production CRM runs EspoCRM 10.1.5 since 12-06-26 20:18 (§ 12).** Owed: Doug's look, crm-test. The rehearsal copy was deleted 12-06-26 20:36.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
 
 ## 1. What changes
 

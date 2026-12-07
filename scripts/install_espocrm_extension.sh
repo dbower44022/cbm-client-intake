@@ -3,7 +3,6 @@
 # EspoCRM's own command. Runs on Doug's desktop computer; copies the package
 # over SSH.
 #
-#   scripts/install_espocrm_extension.sh rehearsal  <package.zip>
 #   (a bare file name is looked up in ~/Dropbox/Projects/ClevelandBusinessMentors/ExtensionFiles/)
 #   scripts/install_espocrm_extension.sh production <package.zip> --production
 #
@@ -16,10 +15,9 @@
 set -euo pipefail
 target="${1:-}"; zip="${2:-}"; flag="${3:-}"
 case "$target" in
-  rehearsal)  host=root@198.199.69.54 ;;
   production) host=root@147.182.135.50
               [ "$flag" = "--production" ] || { echo "STOP: production needs --production (after a snapshot)"; exit 1; } ;;
-  *) echo "usage: $0 <rehearsal|production> <package.zip> [--production]" >&2; exit 64 ;;
+  *) echo "usage: $0 <production> <package.zip> [--production]" >&2; exit 64 ;;
 esac
 # A bare file name is looked up in Cleveland's extension folder.
 [ -r "$zip" ] || zip="$HOME/Dropbox/Projects/ClevelandBusinessMentors/ExtensionFiles/$zip"
