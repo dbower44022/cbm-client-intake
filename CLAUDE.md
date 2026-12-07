@@ -1586,7 +1586,8 @@ the strength of it.
   profile type *Volunteer* became *Member* on all four CRMs (production's
   two Volunteer profiles now Member), and a member is never offered or
   counted as a mentor (`core/member_kinds.py`). Closed by Doug 12-06-26.
-  Angela Fournier stays typed Member on the Association. Still owed in #102:
+  Angela Fournier is typed Member on the Association, in its 12-06-26
+  baseline too. Still owed in #102:
   C, User Administration's New Account sends members through onboarding;
   then B, onboarding writes Member on the Contact's type. Resume prompt
   `prompts/member-onboarding-resume-prompt.md`.
