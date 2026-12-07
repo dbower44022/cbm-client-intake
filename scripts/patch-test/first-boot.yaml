@@ -1,0 +1,34 @@
+#cloud-config
+# First-boot instructions for the patch-test copy of the Business Mentors
+# Association's CRM server (prds/server-admin-plan.md, phase 8, stop 8.3).
+# bootcmd runs on EVERY boot, before Docker and the agent start:
+#   - the Server Administration agent is disabled and stopped until
+#     /root/.patch-test-enrolled exists, because the snapshot carries the
+#     Association's own agent token: the copy must never report as the
+#     Association's server (enroll_copy.sh enrolls it as a new one);
+#   - no container may send anything out through eth0 (DOCKER-USER, kept by
+#     Docker when it starts), so the copied CRM cannot send mail, call a
+#     webhook or reach Google;
+#   - the host may not open mail connections.
+# The DigitalOcean firewall (inbound SSH from Doug's desktop computer only;
+# outbound HTTPS and DNS, for the image pulls and the agent) is separate.
+bootcmd:
+  - - sh
+    - -c
+    - |
+      if [ ! -e /root/.patch-test-enrolled ]; then
+        # mask cannot replace the unit, a real file in /etc/systemd/system
+        # (seen 12-06-26): disable it instead.
+        systemctl disable cbm-agent.service || true
+        systemctl stop cbm-agent.service || true
+      fi
+      for t in iptables ip6tables; do
+        $t -N DOCKER-USER 2>/dev/null || true
+        $t -C DOCKER-USER -o eth0 -j DROP 2>/dev/null || $t -I DOCKER-USER -o eth0 -j DROP
+        $t -C DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN 2>/dev/null \
+          || $t -I DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+        $t -C FORWARD -j DOCKER-USER 2>/dev/null || $t -I FORWARD -j DOCKER-USER
+        $t -C OUTPUT -o eth0 -p tcp -m multiport --dports 25,110,143,465,587,993,995 -j DROP 2>/dev/null \
+          || $t -I OUTPUT -o eth0 -p tcp -m multiport --dports 25,110,143,465,587,993,995 -j DROP
+      done
+      echo "patch-test first-boot guard ran $(date -u)" >> /root/patch-test-guard.log

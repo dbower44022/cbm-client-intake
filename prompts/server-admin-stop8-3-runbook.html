@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patch Action Live Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Server Administration — stop 8.3: <em>Apply a CRM patch</em> on the throwaway copy</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-06-26 23:05 · plan prds/server-admin-plan.md § 7, phase 8</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), signed in to the Association's application as <code class="inline">admin</code>, the CRM administrator: only an administrator can run an action. About 30 minutes, most of it waiting.
+    <p class="why" style="margin:.5rem 0 0">Read before writing this page, 12-06-26 23:03: the Association's application runs v0.400.0. The server <strong>BMA patch test</strong> is the throwaway copy <code class="inline">bma-patch-test</code> (45.55.70.156), built from the snapshot <code class="inline">pre-espocrm-10.1.5-20261207</code>, so its CRM is on EspoCRM 10.0.12. It runs agent 1.4.0 under its own token. Nothing in it can send mail or reach the internet from its containers. Every step here acts on the copy only; the Association's own server is not touched. Section 2 is a new minor version (10.0.12 → 10.1.4), section 3 a patch (10.1.4 → 10.1.5).</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-06-26 23:05</strong> — First version, for v0.400.0 (agent 1.4.0). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In Chrome: the copy on the Server Administration page", why: "Chrome on your desktop computer, signed in to the Association's application as admin. Viewing only: nothing in this section changes anything.",
+   steps: [
+   { head: "In Chrome, open a new tab with the address below. If a sign-in page appears, sign in with the username below and admin's password.", entries: ["https://apps.businessmentorsassociation.org/servers/", "admin"], expect: "The Server Administration grid. A row BMA patch test, with 1.4.0 in the Agent version column.", fail: "If there is no row BMA patch test, or its Agent version is empty, stop and tell me exactly what the row shows." },
+   { head: "In the grid, click the name BMA patch test.", expect: "The server's page on its Details tab. In the panel The CRM: CRM version 10.0.12, and a Newer release row reading Version 10.1.5: a new minor version; install it from the Actions tab, Run an action ▾, Apply a CRM patch. The DigitalOcean part names the droplet bma-patch-test.", fail: "If the DigitalOcean part says Not linked to a droplet yet, wait five minutes and reload with Ctrl+Shift+R: the copy links itself by its address. If it still is not linked, stop and tell me. If the Newer release row still says upgrade by hand, reload with Ctrl+Shift+R (an old app.js); if it still does, stop and tell me." }
+ ], report: "Send me: nothing unless a step failed; go on to section 2." },
+
+ { title: "2. A new minor version: 10.0.12 to 10.1.4", why: "Still on the BMA patch test page, signed in as admin.",
+   steps: [
+   { head: "Click the tab Actions, then, on the right, Run an action ▾, then Apply a CRM patch.", expect: "A window titled Apply a CRM patch on BMA patch test. The New CRM release box holds 10.1.5-fpm, and the line under it says the newest minor version is filled in.", fail: "If the box is empty or holds something else, stop and tell me what it holds." },
+   { head: "In the New CRM release box, select everything, then paste the value below in its place.", entries: ["10.1.4-fpm"], expect: "The box reads 10.1.4-fpm.", fail: "If it reads anything else, select all and paste again." },
+   { head: "In the box Type the server's name to confirm, paste the value below, then click Run it now.", entries: ["BMA patch test"], expect: "The window closes. A new row Apply a CRM patch at the top of the Actions history, Waiting.", fail: "If the window shows a message instead, stop and tell me its exact words.", warn: "Changes the copy bma-patch-test only: a database copy on it, a DigitalOcean snapshot of it (named sa-bma-patch-test-…), then EspoCRM 10.1.4 with its database moved. Undone by deleting the copy, which is the plan anyway." },
+   { head: "Wait, reloading the page with Ctrl+Shift+R every two or three minutes, until the row reads Finished or Failed. The database copy and the snapshot take about 5 minutes, the patch 2 to 4 more.", expect: "Finished. Open the row: its output ends with app-check: Migration not needed: OK; Database: OK; Not in maintenance mode: OK; Cron is enabled: … then The CRM runs EspoCRM 10.1.4. Above it: Cache emptied; EspoCRM reports the CRM installed, espocrm is ready on 10.1.4-fpm, and espocrm-nginx restarted.", fail: "If it reads Failed or Refused, stop and paste me the whole output of the row. If it stays Waiting for more than 15 minutes, stop and tell me." },
+   { head: "Click the tab Details.", expect: "CRM version 10.1.4, and a Newer release row reading Patch 10.1.5: install it from the Actions tab, Run an action ▾, Apply a CRM patch.", fail: "If it still reads 10.0.12, wait one minute and reload with Ctrl+Shift+R; if it still does, stop and tell me." }
+ ], report: "Send me: the state of the row at step 2.4 (Finished or Failed) and its last three lines. I check the copy myself: its database and its web server." },
+
+ { title: "3. A patch: 10.1.4 to 10.1.5", why: "Still on the BMA patch test page, signed in as admin.",
+   steps: [
+   { head: "Click the tab Actions, then Run an action ▾, then Apply a CRM patch.", expect: "The window again. The New CRM release box holds 10.1.5-fpm, and the line under it says the newest patch of this server's version is filled in. Leave it as it is.", fail: "If the box holds anything else, stop and tell me what." },
+   { head: "In the box Type the server's name to confirm, paste the value below, then click Run it now.", entries: ["BMA patch test"], expect: "The window closes; a new row Apply a CRM patch, Waiting.", fail: "If the window shows a message instead, stop and tell me its exact words.", warn: "Changes the copy bma-patch-test only, as in step 2.3, now to EspoCRM 10.1.5." },
+   { head: "Wait, reloading with Ctrl+Shift+R every two or three minutes, until the row reads Finished or Failed.", expect: "Finished; its output ends with The CRM runs EspoCRM 10.1.5.", fail: "If it reads Failed or Refused, stop and paste me the whole output of the row." },
+   { head: "Click the tab Details.", expect: "CRM version 10.1.5, and Newer release reading Up to date (checked …).", fail: "If it still reads 10.1.4, wait one minute and reload with Ctrl+Shift+R; if it still does, stop and tell me." }
+ ], report: "Send me: the state of the row at step 3.3 and its last line. Then I delete the copy, its firewall and its snapshots, with your go." }
+];
+
+(function () {
+  var KEY = "server-admin-stop8-3-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
