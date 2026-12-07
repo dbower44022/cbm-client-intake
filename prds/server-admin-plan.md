@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-06-26 21:55 · Revision 0.34 — change log at the end.
+Last Updated: 12-06-26 21:36 · Revision 0.35 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -450,7 +450,7 @@ chapters receive readings and actions together (SA4).
   - **Stop 7.1 — the look.** Doug reviews the Details tab and the patch pop-up in a local preview fed with a copy of the Association's real page data, before anything is committed.
   - **Stop 7.2 passed 12-05-26** (Doug: "both match"): v0.397.0 live on the Association and Cleveland's production; the Association reads 10.0.12 with 10.1.5 as a new minor version, Cleveland 9.3.10 with patch 9.3.11 and 10.1.5 as a new major version; neither server's status changed. **Phase 7 is closed.**
   - **Stop 7.2 — live on the Association.** Doug pushes; Doug opens the Association's server and Cleveland's production server and reads both rows. On 12-05-26 Docker Hub showed 9.3.11 (a patch for Cleveland's 9.3.10) and 10.1.5 (a new minor version for the Association's 10.0.12), so both kinds should show.
-- **Phase 8 — fix *Apply a CRM patch*** (drafted 12-06-26 21:40 from `prompts/server-admin-patch-action-fix-prompt.md`; awaiting Doug's approval). On 12-06-26 three EspoCRM upgrades showed the action, as built in phase 3, reports a working patch as failed, may restart the database, and leaves the CRM answering 502. Until agent 1.4.0 is live on a server, a patch there goes through `scripts/upgrade_espocrm10.sh`.
+- **Phase 8 — fix *Apply a CRM patch*** (drafted 12-06-26 21:40 from `prompts/server-admin-patch-action-fix-prompt.md`; **approved by Doug 12-06-26 21:35, stop 8.1 passed**). On 12-06-26 three EspoCRM upgrades showed the action, as built in phase 3, reports a working patch as failed, may restart the database, and leaves the CRM answering 502. Until agent 1.4.0 is live on a server, a patch there goes through `scripts/upgrade_espocrm10.sh`.
   - **8a. The faults, as confirmed.**
     1. **A working patch reads Failed.** Confirmed in the code: `act_crm_patch` waits 15 minutes for the `espocrm` container's health to read `healthy` and fails otherwise. Cleveland's production compose file gives that container no health check, so its patch of 12-06-26 11:32 (9.3.10 → 9.3.11, verified on the Details tab) ended *Failed*.
     2. **The database may restart.** Confirmed in the code: `docker compose up -d espocrm espocrm-daemon espocrm-websocket` runs without `--no-deps`. That Docker Compose then recreates Cleveland's database, whose pin by digest differs from the `mariadb:latest` it was created from, is **inferred from Docker Compose's behaviour, not observed**. Not confirmed on purpose: the fix is the same either way, and the check would mean a run on Cleveland's production.
@@ -555,6 +555,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.35 | 12-06-26 21:36 | Claude (Claude Code) | Phase 8 approved; stop 8.1 passed. |
 | 0.34 | 12-06-26 21:55 | Claude (Claude Code) | SA17: the cache guard before every patch (Doug, option A); 8e settled; phase 8's decisions all ruled. |
 | 0.33 | 12-06-26 21:50 | Claude (Claude Code) | SA16: when a patch is done (Doug, option C); 8c settled. |
 | 0.32 | 12-06-26 21:45 | Claude (Claude Code) | SA15: the patch action takes minor versions (Doug, option A); 8d settled. |
