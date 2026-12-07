@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-06-26 22:57 · Revision 0.37 — change log at the end.
+Last Updated: 12-06-26 23:55 · Revision 0.38 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -478,6 +478,7 @@ chapters receive readings and actions together (SA4).
   - **Stop 8.2 — the build.** Agent 1.4.0, the application side if decision 1 needs one, 8f's tests, 8g's documents; committed locally. Doug reviews and pushes.
   - **Stop 8.3 — the live check on the Association's server.** The agent reinstalled there from the Association's application. **No later EspoCRM release than 10.1.5 exists** (Docker Hub read 12-06-26 21:22: 10.1.3, 10.1.4, 10.1.5 the newest), and every server runs 10.1.5, so a real patch cannot be run yet. How to prove the action without one is put to Doug at this stop (for example a throwaway server built from the snapshot `pre-espocrm-10.1.5-20261207`, set back to 10.1.4, then patched to 10.1.5 by the button).
   - **Stop 8.3's method** (Doug, 12-06-26 22:3x: the throwaway server): droplet `bma-patch-test` (627132100, 45.55.70.156) in the Association's team, from `pre-espocrm-10.1.5-20261207` — which holds the CRM on **10.0.12**, so the button proves a minor version (10.0.12 → 10.1.4) and then a patch (10.1.4 → 10.1.5), and nothing needs setting back. Built by `scripts/patch-test/create_copy.sh` (firewall: SSH in from Doug's desktop computer only; out only HTTPS and DNS); `first-boot.yaml` drops every container's outbound traffic and the host's mail ports, and keeps the copied agent off (it carries the Association's token: `systemctl mask` cannot replace its unit file, so it is disabled; its state file showed no report after boot). Enrolled as the new server *BMA patch test* with agent 1.4.0. Runbook: https://claude.ai/artifact/YWRH6Fmv8zeqCeGFBnCeD2 (`prompts/server-admin-stop8-3-runbook.html`). Removed afterwards by `scripts/patch-test/delete_copy.sh` (the droplet, its firewall, the `sa-bma-patch-test` snapshots), and the server removed from the page.
+  - **Stop 8.3, first run (12-06-26):** section 2 passed — 10.0.12 → 10.1.4 by the button, migrated, `app-check` all OK, nginx restarted, the database never restarted (started 03:32:59 UTC throughout). Section 3 ended Failed, correctly: the copy's 10.1.5 image had a 0-byte `bin/command` (inferred: written minutes before the snapshot and not yet on disk), the cache guard's check answered *exec format error*, and the action put 10.1.4 back and started it. Its words wrongly blamed an install action: fixed as agent 1.4.1 (v0.401.1). The damaged image was removed from the copy (Doug's go) and section 3 is run again.
   - **Stop 8.4 — the other servers.** The agent reinstalled on Cleveland's production and Boston's servers (Boston's only once a release carries 1.4.0 to Boston's application); `OPEN-ITEMS.md` #103 (a) closed; the `CLAUDE.md` line restored to *Apply a CRM patch*.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
@@ -557,6 +558,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.38 | 12-06-26 23:55 | Claude (Claude Code) | Stop 8.3's first run: section 2 passed, section 3 failed on a damaged image; agent 1.4.1. |
 | 0.37 | 12-06-26 22:57 | Claude (Claude Code) | Stop 8.3's method: the throwaway copy, enrolled; its runbook. |
 | 0.36 | 12-06-26 21:47 | Claude (Claude Code) | Phase 8 built as v0.400.0 (agent 1.4.0); § 5.3's row; stop 8.2 reached. |
 | 0.35 | 12-06-26 21:36 | Claude (Claude Code) | Phase 8 approved; stop 8.1 passed. |
