@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One sign-in per page live check</title>
+<meta name="claude:search" content="A step-by-step checklist for checking, on a test system, that an open browser tab stops and offers to reload when another tab of the same browser signs in or out. Numbered steps with tick boxes, copy buttons and a progress count.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm checklist for one person working through it at a desk.
+   IDEA: a printed station timetable — each step a numbered line you tick off.
+   PICTURE: the progress rail and the open step, large and plain.
+   COLOUR and TYPE: white and black with signal red for warnings, Archivo.
+   LAYOUT: one column of steps, full width; sections divided by thick rules. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d8d8d8,#333);--red:#e4002b;--ok:light-dark(#0a6b3a,#5fd39a);--code:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;flex:1 1 320px}
+.prog{display:flex;align-items:center;gap:12px}
+.bar{width:180px;height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);width:0}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:8px max(4vw,16px) 40vh}
+.intro{max-width:70ch;margin:18px 0}
+.before{border-left:6px solid var(--ink);padding:10px 16px;background:var(--code);margin:16px 0}
+h2{font-size:22px;font-stretch:112%;margin:32px 0 6px;padding-top:10px;border-top:3px solid var(--ink)}
+.step{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;scroll-margin-top:90px}
+.num{font-size:28px;font-weight:800;font-stretch:120%;line-height:1}
+.step.done .body>*:not(.head){display:none}
+.step.done .num,.step.done .title{color:var(--mute)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.head input{width:22px;height:22px;accent-color:var(--ink)}
+.title{font-weight:700}
+.k{color:var(--mute);font-size:14px;margin:8px 0 2px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:4px 0}
+.copy code{flex:1;background:var(--code);padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{min-width:84px}
+.warn{color:var(--red);font-weight:700}
+.check{border:2px solid var(--ink);padding:12px 16px;margin:18px 0}
+@media(max-width:600px){.step{grid-template-columns:40px minmax(0,1fr)}.num{font-size:22px}.bar{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>One sign-in per page: live check</h1>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="count">0 of 0 done</span><button id="reset" type="button">Reset</button></div>
+</header>
+<main>
+<p class="intro">Version 0.403.0 on the Business Mentors Association's system. When the browser's sign-in changes in one tab, every other open tab stops and covers itself with a pop-up, instead of quietly acting as the new person. This repeats the report from 12-07-26: Joe Mentor on Fernwood Landscaping's Details tab while another tab signs in as someone else. Last Updated: 12-07-26 11:05 · Revision 0.1.</p>
+<div class="before"><b>Before you start.</b> Chrome on your desktop computer (host name doug-System-Product-Name). Version 0.403.0 must be pushed (Claude committed it; you push). Follow this page in any window. Section 2 runs in a private window as Admin. Section 3 runs in an ordinary Chrome window, in two tabs of that one window, on purpose: the check needs both tabs to share one sign-in. Section 2 changes one setting; section 3 changes nothing but sign-ins.</div>
+<div id="steps"></div>
+</main>
+<script>
+{
+const B = "https://apps.businessmentorsassociation.org";
+const S = [
+ {sec:"Section 1 — check the new version is live"},
+ {id:"h1",t:"Read the version",where:"Chrome, any window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/healthz"],exp:"A line of text that includes \"version\":\"0.403.0\" (or a later number). The build takes about 10 minutes after the push.",fail:"If the version is lower, wait 5 minutes and reload. If it is still lower after 20 minutes, stop and tell me exactly what it reads.",why:"The guard exists only from 0.403.0."},
+ {chk:"Send back from section 1: the version step 1 showed."},
+ {sec:"Section 2 — switch the guard on, as Admin, in a private window"},
+ {id:"a1",t:"Open a private window",where:"Chrome.",act:"Press Ctrl+Shift+N.",copy:[],exp:"A new dark window saying You've gone Incognito.",fail:"",why:"Keeps Admin's sign-in apart from the two tabs used in section 3."},
+ {id:"a2",t:"Open the Association's applications",where:"The private window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/"],exp:"The sign-in box.",fail:"If a home page opens without asking, stop and tell me whose name its header bar shows.",why:"Starts a fresh sign-in."},
+ {id:"a3",t:"Type Admin's username",where:"The private window, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["admin"],exp:"The field shows admin.",fail:"",why:"System Settings is for CRM administrators only."},
+ {id:"a4",t:"Type Admin's password",where:"The private window, the sign-in box, the Password field.",act:"Paste Admin's password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"a5",t:"Sign in",where:"The private window, the sign-in box.",act:"Click Sign in.",copy:[],exp:"The home page, with Admin as the name in its header bar.",fail:"If the sign-in is refused, stop and tell me exactly what the message says.",why:"Starts Admin's session."},
+ {id:"a6",t:"Open System Settings",where:"The private window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/setup/"],exp:"System Settings, on its Settings tab, with a box reading Filter settings… at the top.",fail:"If the page says you are not allowed in, stop and tell me exactly what it says.",why:"The switch lives here."},
+ {id:"a7",t:"Find the switch",where:"The private window, System Settings, the Settings tab, the box reading Filter settings….",act:"Click the box and paste the words below.",copy:["One sign-in per page"],exp:"One row, One sign-in per page, with its value Off.",fail:"If no row shows, or the value is not Off, stop and tell me exactly what you see.",why:"The search covers every sub-tab."},
+ {id:"a8",t:"Open the switch",where:"The private window, System Settings, the row One sign-in per page.",act:"Click the name One sign-in per page.",copy:[],exp:"A pop-up titled Change setting, with a Value drop-down list, a Reason box and the buttons Cancel and Save.",fail:"If no pop-up opens, stop and tell me exactly what you see.",why:"Opens the change."},
+ {id:"a9",t:"Choose On",where:"The private window, the Change setting pop-up, the Value drop-down list.",act:"Choose On.",copy:[],exp:"The Value list reads On.",fail:"",why:"Switches the guard on for everyone on this system."},
+ {id:"a10",t:"Give the reason",where:"The private window, the Change setting pop-up, the Reason box.",act:"Click the Reason box and paste the text below. Leave Temporary unticked and both Roll out boxes empty.",copy:["Live check of One sign-in per page (v0.403.0, OPEN-ITEMS #105)"],exp:"The Reason box shows the text.",fail:"",why:"The reason is kept in the settings history."},
+ {id:"a11",t:"Save",where:"The private window, the Change setting pop-up.",act:"Click Save. (This changes the Association's setting SIGNIN_GUARD to On. To undo it, open the same row and click Reset to deployment value.)",copy:[],exp:"The pop-up closes and a message reads: One sign-in per page is saved and stored. The row's value reads On.",fail:"If an error shows in the pop-up, stop and tell me exactly what it says.",why:"Turns the guard on. No restart is needed."},
+ {id:"a12",t:"Close the private window",where:"The private window.",act:"Press Ctrl+Shift+W.",copy:[],exp:"The private window is gone.",fail:"",why:"Ends Admin's sign-in; it plays no part in section 3."},
+ {chk:"Send back from section 2: the message step 12 showed."},
+ {sec:"Section 3 — two tabs of one ordinary window"},
+ {id:"c1",t:"Open the applications in a new tab (tab 1)",where:"Chrome, an ordinary window (not private), the address bar of a new tab: press Ctrl+T first.",act:"Paste the address below and press Enter.",copy:[B+"/"],exp:"The sign-in box, or a home page with someone's name in its header bar.",fail:"",why:"This tab plays the part of the user who reported the message."},
+ {id:"c2",t:"Sign out first, only if a home page opened",where:"Tab 1, the home page's header bar, the name at the top right.",act:"If the sign-in box showed in step 14, tick this step and go on. Otherwise click the name at the top right, then click Sign out in its menu.",copy:[],exp:"The sign-in box.",fail:"If there is no Sign out, stop and tell me exactly what the header bar shows.",why:"The check starts from Joe Mentor's own sign-in."},
+ {id:"c3",t:"Type Joe Mentor's username",where:"Tab 1, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["joe.mentor@bma.test"],exp:"The field shows joe.mentor@bma.test.",fail:"",why:"The user from the report."},
+ {id:"c4",t:"Type Joe Mentor's password",where:"Tab 1, the sign-in box, the Password field.",act:"Paste Joe Mentor's training password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"c5",t:"Sign in as Joe Mentor",where:"Tab 1, the sign-in box.",act:"Click Sign in.",copy:[],exp:"Joe Mentor's home page, with Joe Mentor in the header bar.",fail:"If the sign-in is refused, stop and tell me exactly what the message says.",why:"Tab 1 now belongs to Joe Mentor."},
+ {id:"c6",t:"Open Client Management",where:"Tab 1, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/mentorsessions/"],exp:"Client Management, listing Joe Mentor's clients, Fernwood Landscaping among them.",fail:"If Fernwood Landscaping is not listed, stop and tell me exactly what the list shows.",why:"Where the report came from."},
+ {id:"c7",t:"Open Fernwood Landscaping",where:"Tab 1, Client Management, the list.",act:"Click the row Fernwood Landscaping.",copy:[],exp:"The record Fernwood Landscaping — Mentoring, with its tabs along the top.",fail:"",why:"Opens the engagement."},
+ {id:"c8",t:"Open the Details tab",where:"Tab 1, Fernwood Landscaping — Mentoring, the tabs along the top.",act:"Click Details.",copy:[],exp:"The engagement strip, then the company card and the client profile card, each with its fields filled in. No card reading Your CRM role can't view this.",fail:"If the client profile card reads Your CRM role can't view this, stop and tell me: then the cause is Joe Mentor's own access, not another tab.",why:"Confirms the report's screen works when nothing else has changed."},
+ {chk:"Send back from step 21: whether the client profile card showed its fields."},
+ {id:"c9",t:"Open a second tab (tab 2)",where:"The same ordinary window. Press Ctrl+T, then the new tab's address bar.",act:"Paste the address below and press Enter.",copy:[B+"/"],exp:"Joe Mentor's home page: the two tabs share one sign-in.",fail:"",why:"Tab 2 plays the part of the other tab that switched the sign-in."},
+ {id:"c10",t:"Open the menu under Joe Mentor's name",where:"Tab 2, the home page's header bar, the name Joe Mentor at the top right.",act:"Click Joe Mentor.",copy:[],exp:"A menu ending with Sign out.",fail:"",why:"Sign out lives in this menu."},
+ {id:"c11",t:"Sign out in tab 2",where:"Tab 2, the menu under Joe Mentor's name.",act:"Click Sign out.",copy:[],exp:"The sign-in box in tab 2.",fail:"",why:"Signs the whole browser out, tab 1 included."},
+ {id:"c12",t:"Look at tab 1",where:"The same window, the tab bar.",act:"Click tab 1, Fernwood Landscaping — Mentoring.",copy:[],exp:"A pop-up over the page: This browser was signed out. It says the page was opened for Joe Mentor, and has one button, Sign in again. Do not click it.",fail:"If no pop-up shows, press nothing else, stop and tell me exactly what tab 1 shows.",why:"Tab 1 learned of the sign-out at once, with no click of its own."},
+ {id:"c13",t:"Go back to tab 2",where:"The same window, the tab bar.",act:"Click tab 2, the sign-in box.",copy:[],exp:"The sign-in box.",fail:"",why:"Tab 2 now signs in as someone else."},
+ {id:"c14",t:"Type Mentor Admin's username",where:"Tab 2, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["mentor.admin@bma.test"],exp:"The field shows mentor.admin@bma.test.",fail:"",why:"A different, ordinary login, as in the report."},
+ {id:"c15",t:"Type Mentor Admin's password",where:"Tab 2, the sign-in box, the Password field.",act:"Paste Mentor Admin's training password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"c16",t:"Click Sign in",where:"Tab 2, the sign-in box.",act:"Click Sign in.",copy:[],exp:"No sign-in yet. A yellow box above the button reads: 1 open tab is working as Joe Mentor in this browser. Signing in as mentor.admin@bma.test stops it until reloaded. Under it: Sign in anyway and Cancel.",fail:"If it signs straight in, tick this step, go on, and tell me at the checkpoint.",why:"The sign-in box warns before switching another tab."},
+ {id:"c17",t:"Sign in anyway",where:"Tab 2, the yellow box.",act:"Click Sign in anyway.",copy:[],exp:"Mentor Admin's home page in tab 2.",fail:"If the sign-in is refused, stop and tell me exactly what the message says.",why:"Switches the browser's one sign-in, exactly as in the report."},
+ {id:"c18",t:"Look at tab 1 again",where:"The same window, the tab bar.",act:"Click tab 1.",copy:[],exp:"The pop-up now reads This browser is now signed in as Mentor Admin (or that login's display name), says the page was opened for Joe Mentor, and has two buttons: Reload as Mentor Admin and Sign in again as Joe Mentor. Before this version, this was the moment tab 1 would have shown Your CRM role can't view this.",fail:"If the pop-up still says signed out, or there is none, stop and tell me exactly what tab 1 shows.",why:"The tab stops rather than act as the wrong person."},
+ {chk:"Send back from steps 25, 29 and 31: what each pop-up or warning said."},
+ {id:"c19",t:"Sign in again as Joe Mentor",where:"Tab 1, the pop-up.",act:"Click Sign in again as Joe Mentor.",copy:[],exp:"Tab 1 shows the sign-in box.",fail:"",why:"Signs the browser out and returns tab 1 to Joe Mentor's sign-in."},
+ {id:"c20",t:"Look at tab 2",where:"The same window, the tab bar.",act:"Click tab 2.",copy:[],exp:"A pop-up over Mentor Admin's home page: This browser was signed out.",fail:"If no pop-up shows, tell me at the checkpoint.",why:"The sign-out in tab 1 reached tab 2 the same way."},
+ {id:"c21",t:"Close tab 2",where:"Tab 2.",act:"Press Ctrl+W.",copy:[],exp:"Only tab 1 is left, at the sign-in box.",fail:"",why:"Mentor Admin's part is over."},
+ {id:"c22",t:"Type Joe Mentor's username again",where:"Tab 1, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["joe.mentor@bma.test"],exp:"The field shows joe.mentor@bma.test.",fail:"",why:"Back to Joe Mentor."},
+ {id:"c23",t:"Type Joe Mentor's password again",where:"Tab 1, the sign-in box, the Password field.",act:"Paste Joe Mentor's training password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"c24",t:"Sign in as Joe Mentor again",where:"Tab 1, the sign-in box.",act:"Click Sign in.",copy:[],exp:"Client Management (or Joe Mentor's home page), with no pop-up.",fail:"If a pop-up shows, stop and tell me exactly what it says.",why:"The tab works as Joe Mentor again."},
+ {chk:"Send back from section 3: the answers to the earlier checkpoints, whether step 33 showed tab 2 signed out, and where step 37 landed. Then decide whether the guard goes on in Cleveland's production and at Boston."}
+];
+const KEY = "signin-guard-live-check-v1";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { done = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let n = 0;
+document.getElementById("steps").innerHTML = S.map(s => {
+  if (s.sec) return `<h2>${esc(s.sec)}</h2>`;
+  if (s.chk) return `<div class="check"><b>Checkpoint.</b> ${esc(s.chk)}</div>`;
+  n++;
+  return `<section class="step" id="${s.id}"><div class="num">${n}</div><div class="body">
+   <div class="head"><label><input type="checkbox" data-id="${s.id}"><span class="title">${esc(s.t)}</span></label></div>
+   <div class="k">Where</div><div>${esc(s.where)}</div>
+   <div class="k">Action</div><div>${esc(s.act)}</div>
+   ${s.copy.map(c => `<div class="copy"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`).join("")}
+   <div class="k">You should see</div><div>${esc(s.exp)}</div>
+   ${s.fail ? `<div class="k">If not</div><div class="warn">${esc(s.fail)}</div>` : ""}
+   <div class="k">What it does</div><div>${esc(s.why)}</div></div></section>`;
+}).join("");
+const boxes = [...document.querySelectorAll("input[data-id]")];
+function paint() {
+  boxes.forEach(b => { b.checked = !!done[b.dataset.id]; b.closest(".step").classList.toggle("done", b.checked); });
+  const c = boxes.filter(b => b.checked).length;
+  document.getElementById("count").textContent = `${c} of ${boxes.length} done`;
+  document.getElementById("barFill").style.width = (100 * c / boxes.length) + "%";
+}
+boxes.forEach((b, i) => b.addEventListener("change", () => {
+  done[b.dataset.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  paint();
+  if (b.checked) {
+    const next = boxes.slice(i + 1).find(x => !x.checked);
+    if (next) requestAnimationFrame(() => next.closest(".step").scrollIntoView({block: "start"}));
+  }
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  done = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); window.scrollTo(0, 0);
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-copy]"); if (!t) return;
+  try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Copied"; }
+  catch (err) { t.textContent = "Select it"; }
+  setTimeout(() => { t.textContent = "Copy"; }, 1500);
+});
+paint();
+}
+</script>
+</body>
+</html>
