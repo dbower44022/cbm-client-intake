@@ -1,6 +1,6 @@
 # CRM handoff — presenters on events (Track F, F4)
 
-Last Updated: 10-09-26 00:25 · Revision 1.4 — see change log at the end.
+Last Updated: 12-06-26 21:03 · Revision 1.5 — see change log at the end.
 
 One new record type, `CEventPresenter`, joining one event to one presenter and
 carrying that presenter's biography, title, company, photo and display order
@@ -16,6 +16,7 @@ behind `EVENT_PRESENTERS` until this change has landed.
 |---|---|---|
 | crm-test | **Done 10-08-26** (role script re-run 11:03 and 11:11 for the assignment permission, `team` then `all`) — plan applied by the shipping applier as the configuration administrator (fingerprint `5a78484e6b9c`), every entity, field and link read back from metadata; the role script applied and each grant read back; `GET /CEventPresenter?maxSize=1` as the org-wide key answers 200. | This document's § 2 and § 3 output, 10-08-26 01:12–01:25 local. |
 | Production | **Done 10-18-26 23:3x** — Doug ran section 2 of the Events Production Test runbook (https://claude.ai/artifact/Dkbb1t7MKFb9vnjabpcyMc, which superseded the Track F Production Apply page) from inside the production web container on v0.264.3: the plan applied as `mentoradmin@cbmentors.org` (dry-run fingerprint `5a78484e6b9c`, nine creates, nine verified), the role script applied (Contact create/read, CMentorProfile read, CEventPresenter all on the Marketing Admin Role; CEventPresenter read on CustomAppAPIRole; assignment permission was already `all`), `GET /CEventPresenter?maxSize=1` as the org-wide key 200. Read back again from here 10-18-26 23:42. The `EVENT_PRESENTERS` switch and the non-admin pass are the runbook's sections 3 and 4. | Doug's pasted console output, 10-18-26; the org-key read-back from the container. |
+| Business Mentors Association | **Done 12-06-26 21:01** — the record type was already there (built from the chapter standard); the role script applied by Claude as `crm.config` (Marketing Admin Role: Contact create/read, CMentorProfile read, CEventPresenter create/read/edit/delete; CustomAppAPIRole and the assignment permission were already correct) and read back by a second dry run reporting nothing to do. The `EVENT_PRESENTERS` switch and the non-admin pass belong to the events check of 12-06-26. | Session output 12-06-26 21:01 local. |
 | Boston | **Owed** — with the release that carries v0.241.0. | *Inferred:* built from crm-test's files before this change. |
 
 ## 1. The naming rules
@@ -146,6 +147,7 @@ computer using Boston's settings file. Switch stays off until Boston's staff ask
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-06-26 21:03 | Claude (Claude Code) | The Business Mentors Association's role grants applied and read back. |
 | 1.4 | 10-09-26 00:25 | Claude (Claude Code) | The Sunday step page now carries the topics change too (rev 2.0, renamed Track F Production Apply); the prerequisite is v0.242.0, live since 23:47 on 10-08. |
 | 1.3 | 10-08-26 23:45 | Claude (Claude Code) | § 2 and § 3 name the committed applier (`scripts/apply_crm_plan.py`, v0.241.2 — the skill copy was never in a container); the expected fingerprint `5a78484e6b9c` recorded; § 5 carries the container commands and the production step page https://claude.ai/artifact/1KzCM3LbjyvGWp4k2BXP23; § 0 names the v0.241.2 prerequisite. |
 | 1.2 | 10-08-26 11:11 | Claude (Claude Code) | Assignment Permission raised to `all`: `team` still refused (a record with neither team nor assigned user fails the team-level check, read from EspoCRM's source). Applied on crm-test 11:11. |
