@@ -145,6 +145,48 @@ def _page(html: str, settings: Settings) -> HTMLResponse:
     return resp
 
 
+def cancel_page(
+    settings: Settings,
+    *,
+    heading: str,
+    event_line: str = "",
+    body_html: str = "",
+    status_code: int = 200,
+) -> HTMLResponse:
+    """The self-service cancel page: a question, or the answer to one.
+
+    ``body_html`` is built and escaped by the caller (events/public.py), piece
+    by piece, like the menu. Never cached: the page reads one registration's
+    state, and a cached copy would offer a button for a place already given up.
+    """
+    values = _chrome(settings)
+    values.update({"heading": heading, "eventLine": event_line})
+    html = _render("cancel.html", settings, values,
+                   raw={"siteNav": _nav_html(settings), "body": body_html})
+    resp = HTMLResponse(html, status_code=status_code)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+def event_line(event: Optional[dict[str, Any]], settings: Settings) -> str:
+    """"QuickBooks for Beginners, December 8, 2026 · 12:00 PM - 1:00 PM" — the
+    event a cancel link belongs to, in the website's own date wording."""
+    if not event:
+        return ""
+    public = service.public_event(event, base_url=settings.events_public_base,
+                                  api_base_url=settings.app_base_url)
+    title = (public.get("topic") or "").strip()
+    month, _, year = (public.get("month") or "").rpartition(" ")
+    day = public.get("day") or ""
+    when = f"{month} {day}, {year}".strip(" ,") if month else ""
+    time_band = (public.get("time") or "").strip()
+    parts = [p for p in (title, when) if p]
+    line = ", ".join(parts)
+    if time_band:
+        line = f"{line} · {time_band}" if line else time_band
+    return line
+
+
 def _summary_for_share(event: dict[str, Any]) -> str:
     """One line for the search result and the social card.
 

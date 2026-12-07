@@ -26,13 +26,16 @@ import logging
 import time
 from typing import Any, Optional
 
+from html import escape
+
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from core.config import get_settings
-from core.espo import EspoApi, EspoError
+from core.espo import EspoApi, EspoError, is_not_found
 from forms.event_registration import orchestrator as registration_orchestrator
 
-from . import service
+from . import config as cfg
+from . import pages, service
 from .tokens import TokenError, read_cancel_token
 
 log = logging.getLogger("cbm_intake.events")
@@ -283,6 +286,24 @@ async def event_image(slug: str, request: Request, response: Response) -> Respon
     )
 
 
+def _invalid_page(settings: Any) -> Response:
+    """One answer for every bad link, so the page cannot be used to probe
+    which registrations exist."""
+    return pages.cancel_page(
+        settings, heading="This link is not valid",
+        event_line="This cancellation link is not valid. If you copied it from "
+                   "an email, check that the whole link was copied.",
+        status_code=404)
+
+
+def _unavailable_page(settings: Any) -> Response:
+    return pages.cancel_page(
+        settings, heading="Please try again shortly",
+        event_line="We could not reach our records just now. Nothing has "
+                   "changed. Please open the link again in a few minutes.",
+        status_code=503)
+
+
 # --- registration (Phase 3) ------------------------------------------------
 
 
@@ -324,12 +345,76 @@ def make_registration_routes(process) -> APIRouter:
         body["event_slug"] = slug
         return await process(body)
 
-    @router.post("/registrations/{token}/cancel")
-    async def cancel(token: str, request: Request) -> dict[str, Any]:
+    # The link in every event email is a plain link, so a click is a GET. It
+    # only ASKS: mail scanners open each link in a message before its reader
+    # does, and a GET that cancelled would give real seats away unseen (Doug,
+    # 12-06-26, option A). The button on the page posts back to the same
+    # address. Before this page the click answered 405 (found 12-06-26).
+    @router.get("/registrations/{token}/cancel", include_in_schema=False)
+    async def cancel_question(token: str, request: Request) -> Response:
         settings = get_settings()
         try:
             registration_id = read_cancel_token(token, settings.session_secret)
+        except TokenError:
+            return _invalid_page(settings)
+        client = _client(request)
+        try:
+            registration = await client.get(cfg.REGISTRATION, registration_id)
+        except EspoError as exc:
+            if is_not_found(exc):
+                return _invalid_page(settings)
+            log.warning("cancel page: registration unreadable: %s", exc)
+            return _unavailable_page(settings)
+        if not registration:
+            return _invalid_page(settings)
+
+        event = None
+        if registration.get("eventId"):
+            try:
+                event = await client.get(cfg.EVENT, registration["eventId"])
+            except EspoError as exc:  # the question still stands without it
+                log.info("cancel page: event unreadable: %s", exc)
+        line = pages.event_line(event, settings)
+
+        status = registration.get("attendanceStatus")
+        if status == cfg.REG_CANCELLED:
+            return pages.cancel_page(
+                settings, heading="Your registration is already cancelled",
+                event_line=line,
+                body_html="<p>There is nothing more to do.</p>")
+        if status in (cfg.REG_ATTENDED, cfg.REG_NO_SHOW):
+            return pages.cancel_page(
+                settings, heading="This event has already taken place",
+                event_line=line,
+                body_html="<p>A registration cannot be cancelled after the event.</p>")
+
+        waiting = status == cfg.REG_WAITLISTED
+        heading = "Leave the waiting list?" if waiting else "Cancel your registration?"
+        button = "Yes, leave the waiting list" if waiting else "Yes, cancel it"
+        effect = ("We will not offer you a place if one opens up."
+                  if waiting else "Your place will go to the next person waiting.")
+        body = (
+            f"<p>{escape(effect)} If you still plan to come, close this page: "
+            "nothing has changed.</p>"
+            '<form method="post" action="">'
+            f'<button type="submit" class="cbm-button">{escape(button)}</button>'
+            "</form>"
+        )
+        return pages.cancel_page(settings, heading=heading, event_line=line,
+                                 body_html=body)
+
+    @router.post("/registrations/{token}/cancel")
+    async def cancel(token: str, request: Request) -> Any:
+        settings = get_settings()
+        # The page's button posts a form; the JSON contract stays for any other
+        # caller. One cancel, two ways to answer.
+        as_page = (request.headers.get("content-type") or "").split(";")[0] \
+            .strip().lower() == "application/x-www-form-urlencoded"
+        try:
+            registration_id = read_cancel_token(token, settings.session_secret)
         except TokenError as exc:
+            if as_page:
+                return _invalid_page(settings)
             # Every failure mode returns the SAME message, so the endpoint
             # cannot be used to probe which registration ids exist.
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -338,10 +423,24 @@ def make_registration_routes(process) -> APIRouter:
                 _client(request), registration_id, settings=settings
             )
         except EspoError as exc:
+            if as_page:
+                log.warning("cancel page: cancel failed: %s", exc)
+                return _unavailable_page(settings)
             raise _crm_failure(exc, "cancel registration") from exc
         if not result.get("ok"):
+            if as_page:
+                return _invalid_page(settings)
             raise HTTPException(status_code=404,
                                 detail="This cancellation link is not valid.")
+        if as_page:
+            if result.get("alreadyCancelled"):
+                return pages.cancel_page(
+                    settings, heading="Your registration is already cancelled",
+                    body_html="<p>There is nothing more to do.</p>")
+            return pages.cancel_page(
+                settings, heading="Your registration is cancelled",
+                body_html="<p>Thank you for letting us know. "
+                          "We hope to see you at another session.</p>")
         return result
 
     return router

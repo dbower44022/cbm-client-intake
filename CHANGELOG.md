@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.401.2] — 2026-12-06
+
+**fix(events): the cancel link in every event email works — it opens a page
+that asks, and its button cancels** (found 12-06-26 preparing the
+Association's events check; Doug, option A).
+- **What was broken:** *Cancel your registration* and *Leave the waiting
+  list* in the confirmation, waiting-list and seat-offered emails link to
+  `/api/events/registrations/<token>/cancel`, which accepted only POST. A
+  click is a GET, so every click answered `405 Method Not Allowed` with bare
+  JSON. Self-service cancelling, and the waiting list moving up after it,
+  never worked from an email.
+- **The fix:** the same address now answers a GET with a page
+  (`events/public_frontend/cancel.html`, rendered server-side, no script)
+  naming the event and its date and asking *Cancel your registration?*
+  (*Leave the waiting list?* for a waiting place). Nothing changes until
+  **Yes, cancel it** is pressed: mail scanners open every link in a message
+  before its reader does, and a link that cancelled would give seats away
+  unseen. The button posts a form to the same address, which answers with a
+  page; a POST that is not a form keeps the JSON answer, unchanged.
+- A cancelled registration, an event already held, a bad or deleted link and
+  a CRM outage each get a plain page with no button; every bad link gets the
+  same answer, so the page cannot probe which registrations exist. The page
+  is never cached.
+- Links in emails already sent start working with this deploy; no template
+  changes. Tests: `tests/test_events_cancel_page.py` (11).
+
+
 ## [0.401.1] — 2026-12-06
 
 **fix(servers): agent 1.4.1 — a new release that does not run is not called

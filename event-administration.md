@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 11-17-26 12:25 · Revision 1.2 — change log at the end.
+Last Updated: 12-06-26 21:42 · Revision 1.3 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -271,6 +271,9 @@ and given the seat.
 ### Cancelling
 
 Registrants can cancel themselves from a link in their email — no login needed.
+The link opens a page that names the event and asks *Cancel your registration?*;
+nothing changes until they press **Yes, cancel it** (a mail system that opens
+links to scan them cannot cancel anyone).
 Staff can cancel from the Registrants tab. Either way the seat is freed, the
 person is removed from Zoom, and the waitlist moves up.
 
@@ -517,6 +520,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-06-26 21:42 | Claude (Claude Code) | Cancelling: the email's link opens a page that asks before it cancels (v0.401.2). |
 | 1.2 | 11-17-26 12:25 | Claude (Claude Code) | The Zoom cancellation by Status corrected: the form has no Status field; In-Person cancels, and a CRM-side Cancelled reaches Zoom at the next save. |
 | 1.1 | 11-17-26 11:55 | Claude (Claude Code) | "Getting a Zoom webinar" replaced by "How an online event is hosted": the four hosting methods, the defaults, the not-set-up reason, the check before saving (event hosting plan step 5, v0.342.0). Revision block added. |
 | 1.0 | — | — | The guide as it stood before this change log. |
