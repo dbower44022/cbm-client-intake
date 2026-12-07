@@ -748,6 +748,10 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "(an hour after its start when it has none) is listed under Reminders, "
             "for the client, partner and funder records the member manages. "
             "Older sessions are never dropped."),
+    _s("signin_guard", GROUP_FEATURES, "One sign-in per page", kind="bool",
+       help="When someone signs in or out in one tab, every other open tab of that "
+            "browser stops and offers to reload, instead of quietly acting as the new "
+            "person. A request from a page opened for someone else is refused."),
     _s("chapter_news", GROUP_FEATURES, "Chapter News", kind="bool",
        help="News that publishers write and every member sees on the new home page, "
             "with past news, items to acknowledge and the Chapter News page for "

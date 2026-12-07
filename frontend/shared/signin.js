@@ -24,7 +24,9 @@
 
    The box is built with DOM calls, never innerHTML from data. Buttons are
    never disabled for validation: a click with an empty box says what is
-   missing. Load busy.js first, as on every page. */
+   missing. Load busy.js first, as on every page: with SIGNIN_GUARD on it
+   tells the box who the other open tabs belong to (CBMSigninGuard), and the
+   box warns before switching them. */
 (function () {
   "use strict";
 
@@ -86,10 +88,20 @@
     var err = el("p", { "class": "cbm-signin__error", role: "alert" });
     err.hidden = true;
     var btn = el("button", { type: "submit", "class": "cbm-button" }, "Sign in");
+    // The other open tabs of this browser belong to someone else: say so
+    // before switching them (SIGNIN_GUARD, v0.403.0; busy.js answers).
+    var warn = el("div", { "class": "cbm-signin__warn", role: "alert" });
+    warn.hidden = true;
+    var warnText = el("p");
+    var warnGo = el("button", { type: "button", "class": "cbm-button" }, "Sign in anyway");
+    var warnStop = el("button", { type: "button", "class": "cbm-button cbm-button--secondary" }, "Cancel");
+    var warnBtns = el("div", { "class": "cbm-signin__warn-btns" });
+    warnBtns.appendChild(warnGo); warnBtns.appendChild(warnStop);
+    warn.appendChild(warnText); warn.appendChild(warnBtns);
     var forgotP = el("p", { "class": "cbm-signin__forgot" });
     var forgotA = el("a", { href: "#" }, "Forgot your password?");
     forgotP.appendChild(forgotA);
-    [user.wrap, pass.wrap, err, btn, forgotP].forEach(function (n) { form.appendChild(n); });
+    [user.wrap, pass.wrap, err, warn, btn, forgotP].forEach(function (n) { form.appendChild(n); });
     box.appendChild(form);
 
     // --- forgot password ---
@@ -138,6 +150,33 @@
       say(err, "");
       if (!user.input.value.trim()) { say(err, "Enter your username."); user.input.focus(); return; }
       if (!pass.input.value) { say(err, "Enter your password."); pass.input.focus(); return; }
+      var typed = user.input.value.trim();
+      var guard = window.CBMSigninGuard;
+      if (!guard || !warn.hidden) {
+        // Asked already (the warning is showing): the Sign in button is the
+        // same as Sign in anyway.
+        warn.hidden = true;
+        signIn();
+        return;
+      }
+      guard.otherTabs(250).then(function (tabs) {
+        var names = {}, count = 0;
+        tabs.forEach(function (p) {
+          if (String(p.user || "").toLowerCase() === typed.toLowerCase()) return;
+          names[p.name || p.user] = true;
+          count += 1;
+        });
+        var list = Object.keys(names);
+        if (!count) { signIn(); return; }
+        warnText.textContent = (count === 1 ? "1 open tab is" : count + " open tabs are")
+          + " working as " + list.join(" and ") + " in this browser. Signing in as " + typed
+          + " stops " + (count === 1 ? "it" : "them") + " until reloaded.";
+        warn.hidden = false;
+        warnGo.focus();
+      });
+    });
+
+    function signIn() {
       var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
       post("/login", { username: user.input.value.trim(), password: pass.input.value })
         .then(function (reply) {
@@ -147,7 +186,13 @@
         })
         .catch(function (e) { say(err, e.message); })
         .then(done, done);
+    }
+    warnGo.addEventListener("click", function () {
+      warn.hidden = true;
+      if (!pass.input.value) { say(err, "Enter your password."); pass.input.focus(); return; }
+      signIn();
     });
+    warnStop.addEventListener("click", function () { warn.hidden = true; user.input.focus(); });
 
     forgotA.addEventListener("click", function (ev) {
       ev.preventDefault();
@@ -177,7 +222,7 @@
       el: box,
       reset: function () {
         fbox.hidden = true; box.hidden = false;
-        pass.input.value = ""; reveal(false); say(err, "");
+        pass.input.value = ""; reveal(false); say(err, ""); warn.hidden = true;
         user.input.focus();
       },
       error: function (text) { say(err, text); }

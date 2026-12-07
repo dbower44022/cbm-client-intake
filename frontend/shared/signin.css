@@ -28,3 +28,10 @@
 .cbm-signin__forgot a { color: var(--cbm-blue); }
 .cbm-signin__forgot a:hover { color: var(--cbm-blue-dark); text-decoration: underline; }
 .cbm-signin .cbm-button { width: 100%; min-height: 44px; }
+/* Other open tabs belong to someone else (SIGNIN_GUARD): asked before switching them. */
+.cbm-signin__warn { margin-top: 1rem; padding: 0.8rem 1rem; border-radius: var(--cbm-radius);
+  background: #fff6e0; border: 1px solid #e0b24a; }
+.cbm-signin__warn p { margin: 0 0 0.7rem; }
+.cbm-signin__warn-btns { display: flex; gap: 0.6rem; }
+.cbm-signin .cbm-signin__warn-btns .cbm-button { width: auto; flex: 1; }
+.cbm-signin__warn[hidden] { display: none; }

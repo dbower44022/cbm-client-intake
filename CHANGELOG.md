@@ -5,6 +5,38 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.403.0] — 2026-12-07
+
+**feat(portal): a page acts only as the person it was opened for** (Doug,
+12-07-26, option A; dark behind `SIGNIN_GUARD`, off by default, read per
+request). Found on the Association: a tab opened for Joe Mentor showed
+"Your CRM role can't view this (no read access to CClientProfile records)"
+on Fernwood Landscaping's Details tab. The browser's one sign-in had been
+switched in another tab, so the open tab was silently acting as another
+person.
+- **The server names who it served** (`core/signin_guard.py`, a middleware
+  in `core/app.py`): every staff answer with a sign-in carries
+  `X-CBM-Signin`, and the answer to a sign-in or sign-out carries
+  `X-CBM-Signin-Changed`. A request whose `X-CBM-As-User` is not the
+  current sign-in is refused before any work, 409 `signed_in_elsewhere`.
+  No name sent, no sign-in, or a sign-in or sign-out request: let through.
+  Administrators are checked too.
+- **The page sends it back** (`frontend/shared/busy.js`, so every page has
+  it with no change): the first name the server gives is remembered and
+  sent on every later request, by fetch and XHR alike. On a refusal, or at
+  once when another tab of the browser signs in or out (the `cbm-signin`
+  channel), a pop-up covers the page: *Reload as …* or *Sign in again as
+  …*. Staff pages only (those loading `textsize.js`): a public form is never
+  stopped.
+- **The sign-in box warns first** (`frontend/shared/signin.js`): when other
+  open tabs are working as someone else (a tab stopped by a sign-out still
+  counts), it says so, with *Sign in anyway* and *Cancel*. A stopped tab's
+  pop-up is redrawn when the sign-in changes again.
+- Checked locally in Chrome with two tabs: the refusal through XHR, the
+  instant pop-up, *Reload*, the sign-in warning and *Cancel*, and no change
+  with the switch off.
+- Tests: `tests/test_signin_guard.py` (9).
+
 ## [0.402.1] — 2026-12-07
 
 **fix(volunteer): *Make a second profile anyway* only for a BMA-email

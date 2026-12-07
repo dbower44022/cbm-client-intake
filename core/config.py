@@ -985,6 +985,11 @@ class Settings(BaseSettings):
     # its start when it has none), on the client, partner and funder records
     # the member manages (Doug, 12-07-26). Read per request; off by default.
     home_overdue_sessions: bool = False
+    # --- One sign-in per page (core/signin_guard.py; Doug's option A, 12-07-26) ---
+    # Every staff answer names who it served; a page sends back the person it
+    # was opened for, and a request from a page opened for someone else is
+    # refused (409) with a pop-up offering to reload. Read per request.
+    signin_guard: bool = False
     # --- Chapter News (prds/home-page-plan.md § 6; phase 5) ---
     # The News section on the new home page, past news and the Chapter News
     # page for publishers. Needs HOME_V2 for the home page's part, and the

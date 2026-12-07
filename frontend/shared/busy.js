@@ -296,6 +296,166 @@
   setTimeout(endOpening, PAGE_CAP_MS);
   if (document.readyState === "complete") maybeEnd();
 
+  // --- one sign-in per page (SIGNIN_GUARD, v0.403.0; core/signin_guard.py) --
+  // One browser holds one sign-in for every tab. Signing in as someone else
+  // in one tab used to make every other open tab act as that person, silently
+  // (12-07-26: "Your CRM role can't view this" in a tab opened for Joe Mentor).
+  // The server names who it served on every staff answer (X-CBM-Signin); this
+  // page remembers the first one and sends its id back (X-CBM-As-User), and
+  // the server refuses a request from a page opened for someone else (409
+  // signed_in_elsewhere). A tab that signs in or out (X-CBM-Signin-Changed)
+  // tells the others at once on the "cbm-signin" channel. Either way, a tab
+  // opened for someone else covers itself with a pop-up and does nothing more.
+  // Staff pages only (those that load textsize.js): a public form is never
+  // stopped. With the switch off the server names nobody, so nothing here acts.
+  var SG_REASON = "signed_in_elsewhere";
+  var sgMe = null, sgKnown = false, sgShown = false, sgChannel = null;
+  var sgTab = Math.random().toString(36).slice(2);   // this tab: it never counts itself
+  try { sgChannel = new BroadcastChannel("cbm-signin"); } catch (_) { sgChannel = null; }
+  function sgStaffPage() { return !!window.CBMTextSize; }
+  function sgParse(raw) {
+    if (raw === null || raw === undefined) return undefined;   // not stamped
+    if (raw === "") return null;                               // signed out
+    try { return JSON.parse(decodeURIComponent(raw)); } catch (_) { return undefined; }
+  }
+  function sgAnnounce(person) {
+    if (sgChannel) { try { sgChannel.postMessage({ type: "changed", person: person }); } catch (_) {} }
+  }
+  // Every answer this page receives: (header getter) -> remember or announce.
+  function sgNote(get) {
+    var person = sgParse(get("X-CBM-Signin"));
+    if (person === undefined) return;
+    if (get("X-CBM-Signin-Changed")) {
+      // This tab changed who is signed in: it now belongs to that person.
+      sgMe = person; sgKnown = true;
+      sgAnnounce(person);
+      return;
+    }
+    if (!sgKnown) { sgMe = person; sgKnown = true; }
+  }
+  function sgRefused(status, readBody) {
+    if (status !== 409 || !sgStaffPage()) return;
+    readBody().then(function (b) {
+      if (b && b.reason === SG_REASON) sgShow(b.signedInAs || null);
+    }, function () {});
+  }
+  function sgAppRoot() {
+    var first = location.pathname.split("/")[1];
+    return first ? "/" + first + "/" : "";
+  }
+  var sgWrap = null, sgShownFor;   // the pop-up, and who it says is signed in now
+  function sgShow(now) {
+    if (!sgStaffPage()) return;
+    var nowId = now ? now.id : null;
+    if (sgShown && sgShownFor === nowId) return;
+    if (!document.body) { document.addEventListener("DOMContentLoaded", function () { sgShow(now); }); return; }
+    // A later change (signed out, then signed in as someone) redraws it.
+    if (sgWrap) { sgWrap.remove(); sgWrap = null; }
+    sgShown = true;
+    sgShownFor = nowId;
+    var was = (sgMe && sgMe.name) || "another person";
+    var css = [
+      ".cbm-sg{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;",
+      "  background:rgba(23,59,96,.55);padding:1rem;}",
+      ".cbm-sg__card{background:#fff;color:#1d2733;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);",
+      "  padding:1.4rem 1.6rem;max-width:34rem;font:15px/1.45 system-ui,sans-serif;}",
+      ".cbm-sg__card h2{margin:0 0 .6rem;font-size:1.15rem;color:#173B60;}",
+      ".cbm-sg__card p{margin:0 0 .8rem;}",
+      ".cbm-sg__btns{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end;margin-top:1rem;}",
+    ].join("\n");
+    if (!document.querySelector("style[data-cbm-sg]")) {
+      var style = document.createElement("style");
+      style.setAttribute("data-cbm-sg", "1");
+      style.appendChild(document.createTextNode(css));
+      document.head.appendChild(style);
+    }
+    var wrap = sgWrap = document.createElement("div");
+    wrap.className = "cbm-sg";
+    var card = document.createElement("div");
+    card.className = "cbm-sg__card";
+    card.setAttribute("role", "alertdialog");
+    card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "cbmSgTitle");
+    var h = document.createElement("h2");
+    h.id = "cbmSgTitle";
+    var p1 = document.createElement("p"), p2 = document.createElement("p");
+    var btns = document.createElement("div");
+    btns.className = "cbm-sg__btns";
+    function button(label, primary, onClick) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = primary ? "cbm-button" : "cbm-button cbm-button--secondary";
+      b.textContent = label;
+      b.addEventListener("click", onClick);
+      btns.appendChild(b);
+      return b;
+    }
+    var signInAgain = function () {
+      var go = function () { location.href = "/" + (sgAppRoot() ? "?next=" + encodeURIComponent(sgAppRoot()) : ""); };
+      if (!now) { go(); return; }
+      // Signing out here switches the other tab back in its turn; tell it.
+      var out = realFetch ? realFetch("/api/portal/logout", { method: "POST", credentials: "same-origin" }) : null;
+      sgAnnounce(null);
+      if (out && out.then) out.then(go, go); else go();
+    };
+    var first;
+    if (now) {
+      h.textContent = "This browser is now signed in as " + now.name;
+      p1.textContent = "This page was opened for " + was + ". Someone signed in as " + now.name
+        + " in another tab of this browser, so this page has stopped rather than act as the wrong person.";
+      p2.textContent = "Nothing more was done here. Choose how to carry on.";
+      first = button("Reload as " + now.name, true, function () { location.reload(); });
+      button("Sign in again as " + was, false, signInAgain);
+    } else {
+      h.textContent = "This browser was signed out";
+      p1.textContent = "This page was opened for " + was + ", and this browser was signed out in another tab.";
+      p2.textContent = "Nothing more was done here. Sign in again to carry on.";
+      first = button("Sign in again", true, signInAgain);
+    }
+    [h, p1, p2, btns].forEach(function (n) { card.appendChild(n); });
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    try { first.focus(); } catch (_) {}
+  }
+  if (sgChannel) {
+    sgChannel.onmessage = function (e) {
+      var m = e && e.data;
+      if (!m) return;
+      if (m.type === "changed") {
+        if (sgKnown && sgMe && (!m.person || m.person.id !== sgMe.id)) sgShow(m.person || null);
+      } else if (m.type === "who") {
+        // A tab stopped only by a sign-out still answers: a sign-in as
+        // someone else would switch it again.
+        if (sgStaffPage() && sgKnown && sgMe && (!sgShown || sgShownFor === null)) {
+          try { sgChannel.postMessage({ type: "here", ask: m.ask, from: sgTab, person: sgMe }); } catch (_) {}
+        }
+      }
+    };
+  }
+  // For the sign-in box: who the other open tabs of this browser belong to.
+  function sgOtherTabs(waitMs) {
+    return new Promise(function (resolve) {
+      if (!window.BroadcastChannel) { resolve([]); return; }
+      var ask = Math.random().toString(36).slice(2);
+      var seen = [], ch;
+      try { ch = new BroadcastChannel("cbm-signin"); } catch (_) { resolve([]); return; }
+      ch.onmessage = function (e) {
+        var m = e && e.data;
+        if (m && m.type === "here" && m.ask === ask && m.from !== sgTab && m.person) seen.push(m.person);
+      };
+      try { ch.postMessage({ type: "who", ask: ask }); } catch (_) {}
+      setTimeout(function () { try { ch.close(); } catch (_) {} resolve(seen); }, waitMs || 300);
+    });
+  }
+  window.CBMSigninGuard = {
+    me: function () { return sgMe; },
+    otherTabs: sgOtherTabs,
+    announce: sgAnnounce,
+  };
+  function sgSends(path) {
+    return !!(path && path !== REPORT_PATH && sgKnown && sgMe && sgMe.id && sgStaffPage());
+  }
+
   if (window.fetch) {
     var wrappedFetch = window.fetch;
     window.fetch = function (input, init) {
@@ -304,9 +464,19 @@
       var started = Date.now();
       var method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
       var path = pathOf(input && input.url ? input.url : input);
+      if (sgSends(path)) {
+        try {
+          var hs = new Headers((init && init.headers) || (input && input.headers) || undefined);
+          hs.set("X-CBM-As-User", sgMe.id);
+          var copy = {};
+          if (init) for (var k in init) copy[k] = init[k];
+          copy.headers = hs;
+          init = copy;
+        } catch (_) { /* a header we cannot add: the server lets it through */ }
+      }
       var out;
       try {
-        out = wrappedFetch.apply(this, arguments);
+        out = init === undefined ? wrappedFetch.call(this, input) : wrappedFetch.call(this, input, init);
       } catch (err) {
         if (done) done();
         untrack();
@@ -320,6 +490,18 @@
         done();
       }
       if (out && out.then) watch(out, method, path, started);
+      if (path && out && out.then) {
+        // Registered before the caller's own handlers, so the clone is taken
+        // before anyone reads the body.
+        out.then(function (resp) {
+          if (!resp || !resp.headers) return;
+          sgNote(function (n) { return resp.headers.get(n); });
+          if (resp.status === 409) {
+            var copy = resp.clone();
+            sgRefused(409, function () { return copy.json(); });
+          }
+        }, function () {});
+      }
       return out;
     };
   }
@@ -335,6 +517,17 @@
     window.XMLHttpRequest.prototype.send = function () {
       var done = attach();
       var xhr = this, started = Date.now();
+      if (sgSends(xhr._cbmPath)) {
+        try { xhr.setRequestHeader("X-CBM-As-User", sgMe.id); } catch (_) {}
+      }
+      if (xhr._cbmPath) {
+        xhr.addEventListener("load", function () {
+          sgNote(function (n) { return xhr.getResponseHeader(n); });
+          sgRefused(xhr.status, function () {
+            return new Promise(function (ok) { ok(JSON.parse(xhr.responseText || "null")); });
+          });
+        });
+      }
       this.addEventListener("loadend", track());
       if (done) {
         // loadend fires for success, error, abort and timeout alike.

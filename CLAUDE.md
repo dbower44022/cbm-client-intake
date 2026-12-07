@@ -421,6 +421,12 @@ enforces their ACL and records them as modifier. The dev app (no
 - "Forgot your password?" proxies EspoCRM's own unauthenticated
   `User/passwordChangeRequest` — the CRM matches, throttles and emails its
   standard recovery link; the app never sees or sets a password.
+- **A page acts only as the person it was opened for** (`SIGNIN_GUARD`,
+  v0.403.0, `core/signin_guard.py`): the server names who it served, and
+  `busy.js` sends that back and covers the page with a pop-up when the
+  browser's sign-in changes in another tab. A new staff page gets it from
+  `busy.js` and `textsize.js` with no work of its own; never send
+  `X-CBM-As-User` by hand.
 - **The new home page** (`HOME_V2`, off by default; plan
   `prds/home-page-plan.md`): a second view inside `portal/frontend/index.html`
   drawn by `home.js`, which moves the events rail and the analytics panel in

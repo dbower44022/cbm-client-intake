@@ -29,6 +29,7 @@ from . import boot_overrides
 from . import client_errors
 from . import network_standard as _network_standard
 from . import receipts
+from . import signin_guard
 from . import store as store_mod
 from .branding import BrandedStaticFiles, render_page as render_branding
 from .config import Settings, get_settings, override_values, overrides_version
@@ -863,6 +864,37 @@ def create_app(
     # Mentor assignment tool: signed-cookie sessions hold each staff user's
     # EspoCRM auth token. Only mounted when a session secret is configured.
     if settings.assignments_active:
+
+        @app.middleware("http")
+        async def _signin_guard(request: Request, call_next):
+            """A page acts only as the person it was opened for (SIGNIN_GUARD,
+            core/signin_guard.py). Registered before the membership TTL so it
+            runs inside it: a session the TTL has just cleared is seen here as
+            signed out and passes to the gate's 401. Read per request."""
+            path = request.url.path
+            if not settings.signin_guard or not signin_guard.applies_to(path):
+                return await call_next(request)
+            from assignments import auth as staff_auth
+
+            before = staff_auth.current_user(request)
+            as_user = request.headers.get(signin_guard.AS_USER_HEADER)
+            if not signin_guard.changes_signin(path) and signin_guard.mismatch(before, as_user):
+                log.info("signin-guard refused %s %s: page for %s, signed in as %s",
+                         request.method, path, as_user, (before or {}).get("userName"))
+                response = JSONResponse(status_code=409,
+                                        content=signin_guard.refusal(before, as_user or ""))
+                response.headers[signin_guard.SIGNIN_HEADER] = signin_guard.header_value(before)
+                return response
+            response = await call_next(request)
+            after = staff_auth.current_user(request)
+            if after:
+                response.headers[signin_guard.SIGNIN_HEADER] = signin_guard.header_value(after)
+            before_id = (before or {}).get("userId")
+            after_id = (after or {}).get("userId")
+            if before_id != after_id:
+                response.headers[signin_guard.CHANGED_HEADER] = "1"
+                response.headers.setdefault(signin_guard.SIGNIN_HEADER, "")
+            return response
 
         @app.middleware("http")
         async def _membership_ttl(request: Request, call_next):
