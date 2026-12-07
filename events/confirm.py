@@ -60,7 +60,7 @@ from . import ics as ics_mod
 from . import notify
 from . import service
 from . import visibility
-from .tokens import cancel_url as make_cancel_url
+from . import tokens as cancel_tokens
 
 log = logging.getLogger("cbm_intake.events.confirm")
 
@@ -171,10 +171,8 @@ def app_tokens(
 
     join = join_url_for(event, registration, settings) if kind != KIND_WAITLISTED else ""
     cancel = ""
-    secret = getattr(settings, "session_secret", "") or ""
-    base = (getattr(settings, "app_base_url", "") or "").strip()
-    if registration.get("id") and secret and base:
-        cancel = make_cancel_url(registration["id"], secret, base) or ""
+    if registration.get("id"):
+        cancel = cancel_tokens.url_for(settings, registration["id"]) or ""
     return {
         "firstName": registration.get("firstName") or "",
         "lastName": registration.get("lastName") or "",

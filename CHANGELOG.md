@@ -5,6 +5,28 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.403.3] — 2026-12-07
+
+**fix(events): the worker signs cancel links — with a key derived from
+`APP_ENCRYPTION_KEY`, which both processes hold** (found 12-07-26 in the
+Association's events check; Doug, option B).
+- **What was broken:** cancel links were signed with `SESSION_SECRET`, which
+  only the web process has. The worker, which sends the confirmation,
+  waiting-list, seat-offer and follow-up emails, signed nothing: every link
+  came out empty, and Gmail showed *Cancel your registration* and *Leave the
+  waiting list* as plain words. Read inside both processes on the
+  Association.
+- **The fix:** `events/tokens.py` signs with a key derived (HMAC, its own
+  purpose string) from the first `APP_ENCRYPTION_KEY` entry, and verifies
+  under every entry of a `NEW,OLD` rotation and under `SESSION_SECRET`, so
+  links signed before this change keep working. `tokens.url_for` and
+  `tokens.read` are the one rule; the confirmation and the cancel page use
+  them. No deployment setting changes.
+- **The Event hosting card** gains *Cancel links, for the worker*, read from
+  the worker's own report (`core/worker_switches.py`, `cancel_links`).
+- Tests: `tests/test_cancel_link_keys.py`.
+
+
 ## [0.403.2] — 2026-12-07
 
 **fix(events): the event emails' placeholders are written `[[eventName]]` —

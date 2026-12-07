@@ -28,6 +28,7 @@ SWITCHES: tuple[tuple[str, str], ...] = (
     ("events_attendance", "Attendance pull"),       # events_attendance_seconds > 0
     ("news_digest", "Chapter News weekly digest"),
     ("espo_dry_run", "CRM dry run"),
+    ("cancel_links", "Cancel links can be signed"),  # events/tokens.py, 12-07-26
 )
 LABELS = dict(SWITCHES)
 
@@ -40,6 +41,11 @@ def _value(settings: Any, key: str) -> bool:
             return int(getattr(settings, "events_attendance_seconds", 0) or 0) > 0
         except (TypeError, ValueError):
             return False
+    if key == "cancel_links":
+        from events import tokens
+
+        return tokens.can_sign(settings) and bool(
+            str(getattr(settings, "app_base_url", "") or "").strip())
     return bool(getattr(settings, key, False))
 
 

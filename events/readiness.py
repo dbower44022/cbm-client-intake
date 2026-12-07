@@ -118,6 +118,15 @@ def worker_rows(worker: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
     else:
         rows.append(_row("Confirmation email, for the worker", True,
                          "switched on, with Gmail sync and the shared mailbox"))
+    if "cancel_links" in switches:  # an older worker does not report it
+        if switches.get("cancel_links"):
+            rows.append(_row("Cancel links, for the worker", True, "signed"))
+        else:
+            rows.append(_row(
+                "Cancel links, for the worker", False,
+                "the worker cannot sign them, so its emails carry no Cancel or Leave the "
+                "waiting list link. It needs APP_ENCRYPTION_KEY (or SESSION_SECRET) and "
+                "APP_BASE_URL on the worker component."))
     return rows
 
 

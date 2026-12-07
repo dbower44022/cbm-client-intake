@@ -36,7 +36,8 @@ from forms.event_registration import orchestrator as registration_orchestrator
 
 from . import config as cfg
 from . import pages, service
-from .tokens import TokenError, read_cancel_token
+from . import tokens as cancel_tokens
+from .tokens import TokenError
 
 log = logging.getLogger("cbm_intake.events")
 
@@ -354,7 +355,7 @@ def make_registration_routes(process) -> APIRouter:
     async def cancel_question(token: str, request: Request) -> Response:
         settings = get_settings()
         try:
-            registration_id = read_cancel_token(token, settings.session_secret)
+            registration_id = cancel_tokens.read(token, settings)
         except TokenError:
             return _invalid_page(settings)
         client = _client(request)
@@ -411,7 +412,7 @@ def make_registration_routes(process) -> APIRouter:
         as_page = (request.headers.get("content-type") or "").split(";")[0] \
             .strip().lower() == "application/x-www-form-urlencoded"
         try:
-            registration_id = read_cancel_token(token, settings.session_secret)
+            registration_id = cancel_tokens.read(token, settings)
         except TokenError as exc:
             if as_page:
                 return _invalid_page(settings)
