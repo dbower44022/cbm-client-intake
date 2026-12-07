@@ -43,7 +43,7 @@ say "== $(mode) on $(hostname) at $(date -u '+%Y-%m-%d %H:%M UTC')"
 # --- 1. the database ------------------------------------------------------
 say ""; say "== 1. Pin the database image"
 running_id="$(docker inspect -f '{{.Image}}' espocrm-db)"
-ver="$(docker exec espocrm-db sh -c 'echo "$MARIADB_VERSION"' | sed -E 's/^[0-9]+://; s/\+.*$//')"
+ver="$(docker exec espocrm-db sh -c 'echo "$MARIADB_VERSION"' </dev/null | sed -E 's/^[0-9]+://; s/\+.*$//')"
 cur="$(grep -oE 'image:[[:space:]]*mariadb:[^[:space:]]+' docker-compose.yml | head -1 | sed -E 's/.*mariadb://' || true)"
 pinned_digest="$(grep -oE 'mariadb@sha256:[0-9a-f]+' docker-compose.yml | head -1 || true)"
 [ -n "$pinned_digest" ] && cur="$ver"
@@ -84,7 +84,16 @@ fi
 
 # --- 2. port 8080 ---------------------------------------------------------
 say ""; say "== 2. Close the websocket's public port 8080"
-cfg="data/espocrm/data/config.php"
+# The CRM's config, found through the espocrm container's mount of its data
+# folder: EspoCRM 10's layout keeps it in data/espocrm/persistent/data, the
+# 9.3 layout in data/espocrm/data (read wrong on Boston 12-07-26, which left
+# this check blind). Every command that could read standard input has it
+# closed: this script IS standard input (on_crm.sh streams it). Stop if it cannot be read: the check below depends on it.
+data_src="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/www/html/data"}}{{.Source}}{{end}}{{end}}' espocrm </dev/null 2>/dev/null)"
+cfg="${data_src:+$data_src/config.php}"
+[ -r "${cfg:-}" ] || cfg="data/espocrm/data/config.php"
+[ -r "$cfg" ] || { say "STOP: the CRM's config.php was not found; nothing changed."; exit 1; }
+say "config file: $cfg"
 url_cfg="$(grep -oE "'webSocketUrl'[^,]*" "$cfg" 2>/dev/null || true)"
 use_cfg="$(grep -oE "'useWebSocket'[^,]*" "$cfg" 2>/dev/null || true)"
 env_ws="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' espocrm | grep -E '^ESPOCRM_CONFIG_(USE_WEB_SOCKET|WEB_SOCKET_URL)=' || true)"
@@ -111,10 +120,10 @@ for i, l in enumerate(out):
     clean.append(l)
 open(p, "w", encoding="utf-8").write("\n".join(clean))
 PY
-  docker compose config -q || { say "STOP: the compose file no longer parses; restoring it."; cp docker-compose.yml.pre-hardening docker-compose.yml; exit 1; }
+  docker compose config -q </dev/null || { say "STOP: the compose file no longer parses; restoring it."; cp docker-compose.yml.pre-hardening docker-compose.yml; exit 1; }
   # --no-deps: the database line changed in step 1, and without it compose
   # would recreate the database too.
-  docker compose up -d --no-deps espocrm-websocket
+  docker compose up -d --no-deps espocrm-websocket </dev/null
   sleep 3
   say "websocket now: $(docker ps --filter name=^espocrm-websocket$ --format '{{.Status}} {{.Ports}}')"
 else
@@ -137,7 +146,7 @@ jf=/etc/fail2ban/jail.d/cbm-sshd.local
 if systemctl is-active -q fail2ban 2>/dev/null && [ "$(cat "$jf" 2>/dev/null)" = "$jail" ]; then
   say "already running with this jail; nothing to do."
 elif [ "$apply" = 1 ]; then
-  command -v fail2ban-client >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q fail2ban >/dev/null
+  command -v fail2ban-client >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q fail2ban </dev/null >/dev/null
   printf '%s\n' "$jail" > "$jf"
   systemctl enable -q --now fail2ban
   systemctl restart fail2ban
