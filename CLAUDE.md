@@ -1609,4 +1609,10 @@ the strength of it.
   CRMs moved to EspoCRM 10.1.5**; checked by Doug. Record:
   `prds/espocrm-10-upgrade-plan.md`, `OPEN-ITEMS.md` #103. Owed: the three
   pre-upgrade snapshots about 12-13; the patch-action fix (its prompt).
+- **v0.400.0 to v0.401.1 (2026-12-06/07) are pushed and live**: Server
+  Administration phase 8, *Apply a CRM patch* fixed (agent 1.4.1, rulings
+  SA15 to SA17; minor versions too), proven on a throwaway copy; agent
+  1.4.1 on Cleveland's production and the Association. The three live CRM
+  servers hardened 12-07-26 (#103 (e), #94 closed). Owed: Boston's agent
+  after the 12-13 train (`prompts/server-admin-boston-agent-prompt.md`).
 Everything else still owed is in `OPEN-ITEMS.md`.
