@@ -119,7 +119,8 @@ Cross-form behaviour worth knowing before changing an orchestrator:
   write when the Contact with that email links a mentor profile or a
   profile's CBM email is that address — a second profile would take the
   first one's Contact link. Submission Admin: *Make a second profile
-  anyway* or Discard. A staff-only field (`STAFF_ONLY_FIELDS`) is reset on
+  anyway* (a BMA-email match only — a Contact match would take the
+  Contact's link, v0.402.1) or Discard. A staff-only field (`STAFF_ONLY_FIELDS`) is reset on
   every public POST.
 - **Near-duplicate submissions are held, not delivered** — same form + same
   email inside `DUPLICATE_HOLD_SECONDS` (default 24h) is captured with status

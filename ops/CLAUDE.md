@@ -1,6 +1,6 @@
 # ops/ — Submission Admin
 
-Last Updated: 12-06-26 21:31 · Revision 1.1
+Last Updated: 12-07-26 01:35 · Revision 1.2
 
 Detail for Submission Admin (`/ops`): the two status axes, coordination, held rows, close and discard, thread-anchored email, the info@ capture.
 
@@ -32,6 +32,10 @@ durable store. Staff reference: `submission-admin.md`.
   its sender already has a mentor profile, so *Profile ▾* offers *Make a
   second profile anyway*, which writes the override
   `allow_second_mentor_profile` and re-queues; the same person is Discard.
+  **Only a BMA-email match may take a second profile** (Doug, 12-07-26,
+  option B, v0.402.1): a Contact match would reuse the Contact and take its
+  link from the first profile, so the endpoint refuses it (409) and the
+  delivery holds it again even with the override.
   Both holds raise `core.crm_upsert.HoldForReview`, which the worker and the
   immediate delivery store under the exception's `status`.
 - **Close requires a reason**; discard requires one too (422 without) and stamps
@@ -60,5 +64,6 @@ durable store. Staff reference: `submission-admin.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-07-26 01:35 | Claude (Claude Code) | Only a BMA-email match may take a second profile (v0.402.1). |
 | 1.1 | 12-06-26 21:31 | Claude (Claude Code) | The held volunteer application and its Profile ▾ control (v0.401.0). |
 | 1.0 | 10-30-26 01:09 | Claude (Claude Code) | Created from the root `CLAUDE.md` section, word for word (Doug's approval 10-30-26). |

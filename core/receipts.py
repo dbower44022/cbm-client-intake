@@ -309,8 +309,10 @@ def mentor_message(row: dict[str, Any]) -> str:
     lines += [
         "",
         "In Submission Admin:",
-        "  - Make a second profile anyway — if this really is a different "
-        "person. It is delivered normally and makes its own profile.",
+        "  - Make a second profile anyway — only when it matched by the BMA "
+        "email and really is a different person. Not offered when it matched "
+        "the person's contact: the second profile would take that contact "
+        "from the first.",
         "  - Discard (with a reason) — if it is the same person. Copy anything "
         "new from it onto the existing profile in Mentor Administration first.",
     ]

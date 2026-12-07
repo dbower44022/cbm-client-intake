@@ -191,12 +191,18 @@ class MentorProfileConflict(HoldForReview):
 
     status = "held_mentor"
 
+    #: In the message when the sender's Contact is the one the profile links:
+    #: a second profile would reuse that Contact and take its link, so
+    #: Submission Admin may not make one (Doug, 12-07-26, option B).
+    CONTACT_MATCH = "Matched by the contact"
+
     def __init__(self, profile_id: str, profile_name: str, profile_status: str,
-                 matched_by: str) -> None:
+                 matched_by: str, *, by_contact: bool = False) -> None:
         self.profile_id = profile_id
         self.profile_name = profile_name
         self.profile_status = profile_status
         self.matched_by = matched_by
+        self.by_contact = by_contact
         status = f" ({profile_status})" if profile_status else ""
         super().__init__(
             f"This person already has a mentor profile: {profile_name or 'unnamed'}"

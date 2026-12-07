@@ -145,10 +145,22 @@ async def test_a_known_contact_without_a_profile_is_delivered(hold_on):
 
 
 @pytest.mark.asyncio
-async def test_make_a_second_profile_anyway_delivers(hold_on):
-    crm = _Crm(contact="C-1", linked=_SHARON)
+async def test_make_a_second_profile_anyway_delivers_a_bma_email_match(hold_on):
+    crm = _Crm(contact=None, by_cbm=_SHARON)
     ids = await submit_application(_app_sub(allow_second_mentor_profile=True), crm)
-    assert ids["mentorProfileId"] and crm.lookups[:1] == [(CONTACT, "emailAddress", "sharon.test@example.com")]
+    assert ids["mentorProfileId"]
+    assert (MENTOR_PROFILE, "cbmEmail", "sharon.test@example.com") not in crm.lookups
+
+
+@pytest.mark.asyncio
+async def test_a_contact_match_holds_even_with_the_staff_override(hold_on):
+    """Doug, 12-07-26, option B (found at stop 3): a second profile on the
+    same Contact takes the Contact's link from the first profile."""
+    crm = _Crm(contact="C-1", linked=_SHARON)
+    with pytest.raises(MentorProfileConflict) as excinfo:
+        await submit_application(_app_sub(allow_second_mentor_profile=True), crm)
+    assert excinfo.value.by_contact and crm.creates == []
+    assert MentorProfileConflict.CONTACT_MATCH in str(excinfo.value)
 
 
 @pytest.mark.asyncio
@@ -222,7 +234,7 @@ async def test_worker_holds_a_repeat_volunteer(monkeypatch, hold_on):
 
 @pytest.mark.asyncio
 async def test_worker_delivers_with_the_staff_override(monkeypatch, hold_on):
-    monkeypatch.setattr(worker, "_client", lambda s: _Crm(contact="C-1", linked=_SHARON))
+    monkeypatch.setattr(worker, "_client", lambda s: _Crm(contact=None, by_cbm=_SHARON))
     store = _Store()
     await worker.process_one(store, Settings(espo_dry_run=True),
                              _claimed({"allow_second_mentor_profile": True}))
@@ -253,10 +265,16 @@ _USER = {"userName": "staffer", "name": "Staff Person", "isAdmin": True,
          "teams": ["Marketing Admin Team"], "roles": [], "token": "t", "userId": "u1"}
 
 
+_BY_CBM = ("This person already has a mentor profile: Sharon Test (Active), "
+           "CMentorProfile/P-A. Matched by its BMA email, sharon.test@example.com.")
+_BY_CONTACT = ("This person already has a mentor profile: Sharon Test (Active), "
+               "CMentorProfile/P-A. Matched by the contact with the email sharon.test@example.com.")
+
+
 class _OpsStore:
-    def __init__(self, status="held_mentor"):
+    def __init__(self, status="held_mentor", why=_BY_CBM):
         self.rows = {"held1": {"id": "held1", "form_slug": "volunteer", "status": status,
-                               "payload": dict(_BASE), "last_error": "held"}}
+                               "payload": dict(_BASE), "last_error": why}}
         self.overrides, self.redriven, self.activity = [], [], []
 
     async def get_submission(self, sid):
@@ -298,3 +316,10 @@ def test_make_a_second_profile_refuses_a_row_not_held_for_one(monkeypatch):
     store = _OpsStore(status="held_company")
     r = _post(monkeypatch, store)
     assert r.status_code == 409 and store.overrides == [] and store.redriven == []
+
+
+def test_make_a_second_profile_refuses_a_contact_match(monkeypatch):
+    store = _OpsStore(why=_BY_CONTACT)
+    r = _post(monkeypatch, store)
+    assert r.status_code == 409 and "existing contact" in r.json()["detail"]
+    assert store.overrides == [] and store.redriven == []

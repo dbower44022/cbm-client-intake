@@ -1039,6 +1039,15 @@ async def make_second_profile(submission_id: str, request: Request) -> dict:
         raise HTTPException(
             status_code=409,
             detail="This submission is not held for an existing mentor profile.")
+    from core.crm_upsert import MentorProfileConflict
+    if MentorProfileConflict.CONTACT_MATCH in (row.get("last_error") or ""):
+        # Doug, 12-07-26, option B: delivering would reuse the person's
+        # Contact and take its link from their first profile.
+        raise HTTPException(
+            status_code=409,
+            detail="This application matched the person's existing contact, so a second "
+                   "profile would take that contact from their first profile. Discard it, "
+                   "and copy anything new onto the existing profile first.")
     overrides = {"allow_second_mentor_profile": True}
     summary = "mentor profile decision: a different person — a second profile is made"
     if not await store.set_delivery_overrides(submission_id, overrides, acted_by=user["userName"]):

@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.402.1] — 2026-12-07
+
+**fix(volunteer): *Make a second profile anyway* only for a BMA-email
+match** (Doug, 12-07-26, option B; found at stop 3 of #104). On the
+Association, delivering a held repeat that matched the person's existing
+contact reused that contact, and the new profile took the contact's link from
+the first profile (Holly Check's first profile was left with none).
+- **Submission Admin refuses** *Make a second profile anyway* on a contact
+  match (409, saying why); the **Profile ▾** menu says so first. The choice
+  stays visible (buttons are never hidden).
+- **The delivery holds a contact match again** even with the override; the
+  override now skips only the BMA-email question.
+- The receipt's message and the Submission Admin guide say the same.
+- Tests: `tests/test_mentor_profile_hold.py` (16).
+
 ## [0.402.0] — 2026-12-07
 
 **feat(portal): an Overdue reminder for a session still marked Scheduled

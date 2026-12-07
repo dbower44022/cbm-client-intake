@@ -217,7 +217,9 @@ async def _create_mentor_profile(
 _PROFILE_SELECT = "id,name,mentorStatus"
 
 
-async def _existing_mentor_profile(client: EspoApi, email: str) -> Optional[MentorProfileConflict]:
+async def _existing_mentor_profile(
+    client: EspoApi, email: str, *, by_cbm_email: bool = True,
+) -> Optional[MentorProfileConflict]:
     """The mentor profile this sender already has, as the hold to raise, or None.
 
     Two questions (Doug, 12-05-26): does the Contact with this email already
@@ -225,6 +227,9 @@ async def _existing_mentor_profile(client: EspoApi, email: str) -> Optional[Ment
     lookup the CRM refuses (a grant, a field it lacks) is logged and answers
     None — the application is delivered as before rather than lost. A CRM
     that cannot be reached raises, so the delivery is retried.
+
+    ``by_cbm_email=False`` asks only the first question: Submission Admin's
+    *Make a second profile anyway* answers the second, never the first.
     """
     try:
         contact = await client.find_one(CONTACT, "emailAddress", email, select="id")
@@ -234,7 +239,9 @@ async def _existing_mentor_profile(client: EspoApi, email: str) -> Optional[Ment
             if prof:
                 return MentorProfileConflict(
                     prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
-                    f"the contact with the email {email}")
+                    f"the contact with the email {email}", by_contact=True)
+        if not by_cbm_email:
+            return None
         prof = await client.find_one(MENTOR_PROFILE, P_CBM_EMAIL, email, select=_PROFILE_SELECT)
         if prof:
             return MentorProfileConflict(
@@ -255,11 +262,14 @@ async def submit_application(sub: VolunteerApplication, client: EspoApi) -> dict
 
     With ``VOLUNTEER_PROFILE_HOLD`` on, a sender who already has a mentor
     profile raises :class:`~core.crm_upsert.MentorProfileConflict` before any
-    record is written, unless Submission Admin chose *Make a second profile
-    anyway* (``allow_second_mentor_profile``).
+    record is written. Submission Admin's *Make a second profile anyway*
+    (``allow_second_mentor_profile``) lets a BMA-email match through, never a
+    Contact match: the second profile would reuse that Contact and take its
+    link from the first (Doug, 12-07-26, option B).
     """
-    if get_settings().volunteer_profile_hold and not sub.allow_second_mentor_profile:
-        held = await _existing_mentor_profile(client, str(sub.email))
+    if get_settings().volunteer_profile_hold:
+        held = await _existing_mentor_profile(
+            client, str(sub.email), by_cbm_email=not sub.allow_second_mentor_profile)
         if held is not None:
             raise held
     san = EnumSanitizer(client)

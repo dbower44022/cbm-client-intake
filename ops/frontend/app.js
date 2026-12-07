@@ -668,8 +668,14 @@
     btn.className = "cbm-button" + (big ? "" : " row-btn");
     btn.textContent = "Profile ▾";
     var menu = document.createElement("div"); menu.className = "closemenu"; menu.hidden = true;
+    // A Contact match cannot take a second profile (Doug, 12-07-26, option
+    // B): the choice stays (buttons are never hidden) and the server's
+    // refusal says why; the menu says it first.
+    var byContact = (r.last_error || "").indexOf("Matched by the contact") >= 0;
     var h = document.createElement("h5");
-    h.textContent = "This person already has a mentor profile. Is this a different person?";
+    h.textContent = byContact
+      ? "This application matched the person's existing contact."
+      : "This person already has a mentor profile. Is this a different person?";
     menu.appendChild(h);
     var make = document.createElement("button"); make.type = "button"; make.className = "closemenu__opt";
     make.textContent = "Make a second profile anyway";
@@ -679,7 +685,9 @@
     });
     menu.appendChild(make);
     var hint = document.createElement("p"); hint.className = "closemenu__hint";
-    hint.textContent = "The same person? Use Discard, and copy anything new onto the existing profile first.";
+    hint.textContent = byContact
+      ? "A second profile would take that contact from the first profile, so it cannot be made. Use Discard, and copy anything new onto the existing profile first."
+      : "The same person? Use Discard, and copy anything new onto the existing profile first.";
     menu.appendChild(hint);
     btn.addEventListener("click", function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; });
     document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) menu.hidden = true; });
