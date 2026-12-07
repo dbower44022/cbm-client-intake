@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overdue reminder live check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm checklist for one person working through it at a desk.
+   IDEA: a printed station timetable — each step a numbered line you tick off.
+   PICTURE: the progress rail and the open step, large and plain.
+   COLOUR and TYPE: white and black with signal red for warnings, Archivo.
+   LAYOUT: one column of steps, full width; sections divided by thick rules. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d8d8d8,#333);--red:#e4002b;--ok:light-dark(#0a6b3a,#5fd39a);--code:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;flex:1 1 320px}
+.prog{display:flex;align-items:center;gap:12px}
+.bar{width:180px;height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);width:0}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:8px max(4vw,16px) 40vh}
+.intro{max-width:70ch;margin:18px 0}
+.before{border-left:6px solid var(--ink);padding:10px 16px;background:var(--code);margin:16px 0}
+h2{font-size:22px;font-stretch:112%;margin:32px 0 6px;padding-top:10px;border-top:3px solid var(--ink)}
+.step{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;scroll-margin-top:90px}
+.num{font-size:28px;font-weight:800;font-stretch:120%;line-height:1}
+.step.done .body>*:not(.head){display:none}
+.step.done .num,.step.done .title{color:var(--mute)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.head input{width:22px;height:22px;accent-color:var(--ink)}
+.title{font-weight:700}
+.k{color:var(--mute);font-size:14px;margin:8px 0 2px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:4px 0}
+.copy code{flex:1;background:var(--code);padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{min-width:84px}
+.warn{color:var(--red);font-weight:700}
+.check{border:2px solid var(--ink);padding:12px 16px;margin:18px 0}
+@media(max-width:600px){.step{grid-template-columns:40px minmax(0,1fr)}.num{font-size:22px}.bar{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Overdue reminder: live check</h1>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="count">0 of 0 done</span><button id="reset" type="button">Reset</button></div>
+</header>
+<main>
+<p class="intro">Version 0.402.0 on the Business Mentors Association's system: a session still marked Scheduled after its end time is listed under Reminders with an amber Overdue chip. Joe Mentor already has eight such sessions, all from 11-21-26, so nothing needs setting up. Last Updated: 12-07-26 02:20 · Revision 0.1.</p>
+<div class="before"><b>Before you start.</b> Chrome on your desktop computer (host name doug-System-Product-Name). Follow this page in any window. Section 1 runs in an ordinary Chrome window signed in to the Association's applications as Admin. Section 2 runs in a private window (Ctrl+Shift+N) signed in as Joe Mentor, so the two sign-ins never mix. Section 1 changes one setting; section 2 changes one session and then puts it back.</div>
+<div id="steps"></div>
+</main>
+<script>
+{
+const B = "https://apps.businessmentorsassociation.org";
+const S = [
+ {sec:"Section 1 — switch the reminder on, as Admin, in an ordinary window"},
+ {id:"a1",t:"Open the Association's applications",where:"Chrome, an ordinary window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/"],exp:"Either the sign-in box, or the home page with the footer reading v0.402.1 or later. If the home page shows and its menu under the name reads Admin, skip to step 5.",fail:"If the footer reads a version below 0.402.0, stop and tell me exactly what it reads.",why:"Opens the system the reminder is checked on."},
+ {id:"a2",t:"Type Admin's username",where:"The sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["admin"],exp:"The field shows admin.",fail:"If there is no Username field, stop and tell me exactly what you see.",why:"System Settings is for CRM administrators only."},
+ {id:"a3",t:"Type Admin's password",where:"The sign-in box, the Password field.",act:"Paste Admin's password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"a4",t:"Sign in",where:"The sign-in box.",act:"Click Sign in.",copy:[],exp:"The home page, with Admin as the name in its header bar.",fail:"If the sign-in is refused, stop and tell me exactly what the message says.",why:"Starts Admin's session."},
+ {id:"a5",t:"Open System Settings",where:"Same window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/setup/"],exp:"System Settings, on its Settings tab, with a box reading Filter settings… at the top.",fail:"If the page says you are not allowed in, stop and tell me exactly what it says.",why:"The switch lives here."},
+ {id:"a6",t:"Find the switch",where:"System Settings, the Settings tab, the box reading Filter settings….",act:"Click the box and paste the word below.",copy:["Overdue"],exp:"One row, Overdue sessions reminder, with its value Off.",fail:"If no row shows, or the value is not Off, stop and tell me exactly what you see.",why:"The search covers every sub-tab."},
+ {id:"a7",t:"Open the switch",where:"System Settings, the row Overdue sessions reminder.",act:"Click the name Overdue sessions reminder.",copy:[],exp:"A pop-up titled Change setting, with a Value drop-down list, a Reason box and the buttons Cancel and Save.",fail:"If no pop-up opens, stop and tell me exactly what you see.",why:"Opens the change."},
+ {id:"a8",t:"Choose On",where:"The Change setting pop-up, the Value drop-down list.",act:"Choose On.",copy:[],exp:"The Value list reads On.",fail:"",why:"Switches the reminder on for everyone on this system."},
+ {id:"a9",t:"Give the reason",where:"The Change setting pop-up, the Reason box.",act:"Click the Reason box and paste the text below. Leave Temporary unticked and both Roll out boxes empty.",copy:["Live check of the Overdue reminder (v0.402.0)"],exp:"The Reason box shows the text.",fail:"",why:"The reason is kept in the settings history."},
+ {id:"a10",t:"Save",where:"The Change setting pop-up.",act:"Click Save. (This changes the Association's setting HOME_OVERDUE_SESSIONS to On. To undo it, open the same row and click Reset to deployment value.)",copy:[],exp:"The pop-up closes and a message reads: Overdue sessions reminder is saved and stored. The row's value reads On.",fail:"If an error shows in the pop-up, stop and tell me exactly what it says.",why:"Turns the reminder on. No restart is needed."},
+ {chk:"Send back from section 1: the message step 10 showed."},
+ {sec:"Section 2 — the reminder as Joe Mentor, in a private window"},
+ {id:"b1",t:"Open a private window",where:"Chrome.",act:"Press Ctrl+Shift+N.",copy:[],exp:"A new dark window saying You've gone Incognito.",fail:"",why:"Keeps Joe Mentor's sign-in apart from Admin's."},
+ {id:"b2",t:"Open the Association's applications",where:"The private window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/"],exp:"The sign-in box.",fail:"If the home page opens without asking, stop and tell me whose name its header bar shows.",why:"Starts a fresh sign-in."},
+ {id:"b3",t:"Type Joe Mentor's username",where:"The private window, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["joe.mentor@bma.test"],exp:"The field shows joe.mentor@bma.test.",fail:"",why:"Joe Mentor is an ordinary mentor, not an administrator."},
+ {id:"b4",t:"Type Joe Mentor's password",where:"The private window, the sign-in box, the Password field.",act:"Paste Joe Mentor's training password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"b5",t:"Sign in",where:"The private window, the sign-in box.",act:"Click Sign in.",copy:[],exp:"Joe Mentor's home page, with a Reminders panel.",fail:"If the sign-in is refused, or there is no Reminders panel, stop and tell me exactly what you see.",why:"Opens the page the reminder appears on."},
+ {id:"b6",t:"Read the Overdue rows",where:"The private window, Joe Mentor's home page, the Reminders panel.",act:"Read the rows with the amber chip Overdue.",copy:[],exp:"Eight Overdue rows, in this order: Ashgrove Cabinetry, Brightline Bakehouse, Copperkettle Brewing, Fernwood Landscaping, Halstead Print Works, Marlow Pet Supply, Nightjar Studios, Verdigris Ceramics. Each reads like: 2026-11-21 - Nightjar Studios (Nov 21): still marked Scheduled. They sit below any red rows and above any amber Notes rows. (Ashgrove Cabinetry is a client Joe co-mentors.)",fail:"If the count, the names or the place differ, stop and tell me exactly what the Overdue rows say.",why:"The reminder, as an ordinary mentor sees it."},
+ {chk:"Send back from step 6: how many Overdue rows, and whether they sat between the red rows and the Notes rows."},
+ {id:"b7",t:"Open the Nightjar Studios reminder",where:"The private window, the Reminders panel.",act:"Click the Overdue row Nightjar Studios.",copy:[],exp:"A new tab: Client Management, Nightjar Studios — Mentoring, on its Sessions tab, listing the session 2026-11-21 - Nightjar Studios with the status Scheduled.",fail:"If another tab or page opens, stop and tell me exactly what it shows.",why:"Each row opens the record's Sessions tab."},
+ {id:"b8",t:"Open the session",where:"The Client Management tab, Nightjar Studios — Mentoring, the Sessions tab.",act:"Click the session 2026-11-21 - Nightjar Studios.",copy:[],exp:"The session's page, with an Edit button at the top.",fail:"If no session page opens, stop and tell me exactly what you see.",why:"Opens the session to change its status."},
+ {id:"b9",t:"Edit the session",where:"The session's page.",act:"Click Edit.",copy:[],exp:"The session form, with a Save session button at the top and a Status field.",fail:"",why:"Opens the form."},
+ {id:"b10",t:"Mark it Completed",where:"The session form, the Status field.",act:"Choose Completed. (This changes the session's status. It also moves the Last Contact date of Nightjar Studios — Mentoring from 10-13-26 to 11-21-26; step 18 puts the status back, but not that date. Tell me if you want the date restored and I will put it back.)",copy:[],exp:"Status reads Completed.",fail:"If Completed is not offered, stop and tell me the choices listed.",why:"A Completed session is no longer overdue."},
+ {id:"b11",t:"Save the session",where:"The session form.",act:"Click Save session.",copy:[],exp:"A message saying the session was saved.",fail:"If an error shows, stop and tell me exactly what it says.",why:"Stores the change."},
+ {id:"b12",t:"Go back to the home page",where:"The private window, its tabs.",act:"Click the first tab, Joe Mentor's home page.",copy:[],exp:"The home page with the Reminders panel.",fail:"",why:"The reminder list is read there."},
+ {id:"b13",t:"Reload the home page",where:"The private window, the home page tab.",act:"Wait 20 seconds, then press F5.",copy:[],exp:"Seven Overdue rows, Nightjar Studios gone. A new amber Notes row reading 2026-11-21 - Nightjar Studios (Nov 21): no notes yet, below the Overdue rows.",fail:"If Nightjar Studios still shows Overdue, or no Notes row appears, stop and tell me exactly what the Reminders panel says.",why:"The page keeps one reading for 20 seconds; after it, the Notes reminder replaces the Overdue one."},
+ {chk:"Send back from step 13: how many Overdue rows, and the Notes row's text."},
+ {id:"b14",t:"Open the Sessions tab again",where:"The private window, the Client Management tab, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/mentorsessions/record/6af55ac45c65e6217?tab=sessions"],exp:"Nightjar Studios — Mentoring, on its Sessions tab, the session 2026-11-21 - Nightjar Studios now reading Completed.",fail:"",why:"Starts putting the session back."},
+ {id:"b15",t:"Open the session",where:"The Sessions tab.",act:"Click the session 2026-11-21 - Nightjar Studios.",copy:[],exp:"The session's page, with an Edit button at the top.",fail:"",why:"Opens it again."},
+ {id:"b16",t:"Edit the session",where:"The session's page.",act:"Click Edit.",copy:[],exp:"The session form with the Status field.",fail:"",why:"Opens the form."},
+ {id:"b17",t:"Mark it Scheduled",where:"The session form, the Status field.",act:"Choose Scheduled. (This puts back the status step 10 changed.)",copy:[],exp:"Status reads Scheduled.",fail:"",why:"Returns the training data to how it was."},
+ {id:"b18",t:"Save the session",where:"The session form.",act:"Click Save session.",copy:[],exp:"A message saying the session was saved.",fail:"If an error shows, stop and tell me exactly what it says.",why:"Stores it."},
+ {id:"b19",t:"Reload the home page",where:"The private window, the first tab, Joe Mentor's home page.",act:"Click the tab, wait 20 seconds, then press F5.",copy:[],exp:"Eight Overdue rows again, Nightjar Studios among them, and no Notes row for Nightjar Studios.",fail:"If not, stop and tell me exactly what the Reminders panel says.",why:"The reminder returns once the session is Scheduled again."},
+ {id:"b20",t:"Close the private window",where:"The private window.",act:"Press Ctrl+Shift+W.",copy:[],exp:"The private window is gone.",fail:"",why:"Ends Joe Mentor's sign-in."},
+ {chk:"Send back from section 2: the counts from steps 6, 13 and 19, whether step 7 opened the Sessions tab, and whether to put back the Last Contact date of Nightjar Studios — Mentoring (10-13-26)."}
+];
+const KEY = "overdue-reminder-live-check-v1";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { done = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let n = 0;
+document.getElementById("steps").innerHTML = S.map(s => {
+  if (s.sec) return `<h2>${esc(s.sec)}</h2>`;
+  if (s.chk) return `<div class="check"><b>Checkpoint.</b> ${esc(s.chk)}</div>`;
+  n++;
+  return `<section class="step" id="${s.id}"><div class="num">${n}</div><div class="body">
+   <div class="head"><label><input type="checkbox" data-id="${s.id}"><span class="title">${esc(s.t)}</span></label></div>
+   <div class="k">Where</div><div>${esc(s.where)}</div>
+   <div class="k">Action</div><div>${esc(s.act)}</div>
+   ${s.copy.map(c => `<div class="copy"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`).join("")}
+   <div class="k">You should see</div><div>${esc(s.exp)}</div>
+   ${s.fail ? `<div class="k">If not</div><div class="warn">${esc(s.fail)}</div>` : ""}
+   <div class="k">What it does</div><div>${esc(s.why)}</div></div></section>`;
+}).join("");
+const boxes = [...document.querySelectorAll("input[data-id]")];
+function paint() {
+  boxes.forEach(b => { b.checked = !!done[b.dataset.id]; b.closest(".step").classList.toggle("done", b.checked); });
+  const c = boxes.filter(b => b.checked).length;
+  document.getElementById("count").textContent = `${c} of ${boxes.length} done`;
+  document.getElementById("barFill").style.width = (100 * c / boxes.length) + "%";
+}
+boxes.forEach((b, i) => b.addEventListener("change", () => {
+  done[b.dataset.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  paint();
+  if (b.checked) {
+    const next = boxes.slice(i + 1).find(x => !x.checked);
+    if (next) requestAnimationFrame(() => next.closest(".step").scrollIntoView({block: "start"}));
+  }
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  done = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); window.scrollTo(0, 0);
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-copy]"); if (!t) return;
+  try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Copied"; }
+  catch (err) { t.textContent = "Select it"; }
+  setTimeout(() => { t.textContent = "Copy"; }, 1500);
+});
+paint();
+}
+</script>
+</body>
+</html>
