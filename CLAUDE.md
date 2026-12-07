@@ -241,10 +241,12 @@ not on crm-test. Its application left the release train that day
   upgrade:** moving one to 10 is `scripts/migrate_espocrm10_layout.sh`, to
   Boston's `persistent/`+`ephemeral/` layout, after Advanced Pack ≥ 3.13 and
   `scripts/fix_espocrm_file_owner.sh` — the whole order and its traps are
-  `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch goes through
-  `scripts/upgrade_espocrm10.sh`, never Server Administration's *Apply a
-  CRM patch*, until agent 1.4.0 fixes it (plan phase 8, `OPEN-ITEMS.md`
-  #103 (a)). Cleveland
+  `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch or a minor
+  version goes through Server Administration's *Apply a CRM patch* on a
+  server running agent 1.4.0 or later (Cleveland's production and the
+  Association since 12-07-26); Boston's server, until its agent is
+  reinstalled after a release, through `scripts/upgrade_espocrm10.sh`
+  (plan phase 8, `OPEN-ITEMS.md` #103 (a)). Cleveland
   production's database is pinned by digest and sits behind a DigitalOcean
   firewall.
 

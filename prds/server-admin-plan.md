@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-07-26 00:00 · Revision 0.39 — change log at the end.
+Last Updated: 12-07-26 00:07 · Revision 0.40 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -480,6 +480,7 @@ chapters receive readings and actions together (SA4).
   - **Stop 8.3's method** (Doug, 12-06-26 22:3x: the throwaway server): droplet `bma-patch-test` (627132100, 45.55.70.156) in the Association's team, from `pre-espocrm-10.1.5-20261207` — which holds the CRM on **10.0.12**, so the button proves a minor version (10.0.12 → 10.1.4) and then a patch (10.1.4 → 10.1.5), and nothing needs setting back. Built by `scripts/patch-test/create_copy.sh` (firewall: SSH in from Doug's desktop computer only; out only HTTPS and DNS); `first-boot.yaml` drops every container's outbound traffic and the host's mail ports, and keeps the copied agent off (it carries the Association's token: `systemctl mask` cannot replace its unit file, so it is disabled; its state file showed no report after boot). Enrolled as the new server *BMA patch test* with agent 1.4.0. Runbook: https://claude.ai/artifact/YWRH6Fmv8zeqCeGFBnCeD2 (`prompts/server-admin-stop8-3-runbook.html`). Removed afterwards by `scripts/patch-test/delete_copy.sh` (the droplet, its firewall, the `sa-bma-patch-test` snapshots), and the server removed from the page.
   - **Stop 8.3, first run (12-06-26):** section 2 passed — 10.0.12 → 10.1.4 by the button, migrated, `app-check` all OK, nginx restarted, the database never restarted (started 03:32:59 UTC throughout). Section 3 ended Failed, correctly: the copy's 10.1.5 image had a 0-byte `bin/command` (inferred: written minutes before the snapshot and not yet on disk), the cache guard's check answered *exec format error*, and the action put 10.1.4 back and started it. Its words wrongly blamed an install action: fixed as agent 1.4.1 (v0.401.1). The damaged image was removed from the copy (Doug's go) and section 3 is run again.
   - **Stop 8.3 passed 12-07-26 00:00** (Doug: "Everything worked"): section 3 run again, 10.1.4 → 10.1.5 by the button, Finished. Read on the copy: all three PHP containers on 10.1.5, the CRM reports 10.1.5, nginx answers (401 for an unsigned API call, not 502), the database still started 03:32:59 UTC with no restart through all three actions. Owed: the copy deleted (`scripts/patch-test/delete_copy.sh --apply`) and *BMA patch test* removed from the page.
+  - **Stop 8.4, 12-07-26:** the copy, its firewall and its three snapshots deleted 00:02 (Doug's go); pushed through v0.401.1; agent 1.4.1 reinstalled on Cleveland's production (`cbm-espocrm-prod`, from 1.3.0) and the Association's server 00:07, every CRM container untouched; the `CLAUDE.md` line restored for both. Owed: Boston's server after a release; *BMA patch test* removed from the Association's page (Doug).
   - **Stop 8.4 — the other servers.** The agent reinstalled on Cleveland's production and Boston's servers (Boston's only once a release carries 1.4.0 to Boston's application); `OPEN-ITEMS.md` #103 (a) closed; the `CLAUDE.md` line restored to *Apply a CRM patch*.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
@@ -559,6 +560,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.40 | 12-07-26 00:07 | Claude (Claude Code) | Stop 8.4: production and the Association on agent 1.4.1; Boston owed. |
 | 0.39 | 12-07-26 00:00 | Claude (Claude Code) | Stop 8.3 passed. |
 | 0.38 | 12-06-26 23:55 | Claude (Claude Code) | Stop 8.3's first run: section 2 passed, section 3 failed on a damaged image; agent 1.4.1. |
 | 0.37 | 12-06-26 22:57 | Claude (Claude Code) | Stop 8.3's method: the throwaway copy, enrolled; its runbook. |
