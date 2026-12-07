@@ -450,7 +450,7 @@ chapters receive readings and actions together (SA4).
   - **Stop 7.1 — the look.** Doug reviews the Details tab and the patch pop-up in a local preview fed with a copy of the Association's real page data, before anything is committed.
   - **Stop 7.2 passed 12-05-26** (Doug: "both match"): v0.397.0 live on the Association and Cleveland's production; the Association reads 10.0.12 with 10.1.5 as a new minor version, Cleveland 9.3.10 with patch 9.3.11 and 10.1.5 as a new major version; neither server's status changed. **Phase 7 is closed.**
   - **Stop 7.2 — live on the Association.** Doug pushes; Doug opens the Association's server and Cleveland's production server and reads both rows. On 12-05-26 Docker Hub showed 9.3.11 (a patch for Cleveland's 9.3.10) and 10.1.5 (a new minor version for the Association's 10.0.12), so both kinds should show.
-- **Phase 8 — fix *Apply a CRM patch*** (drafted 12-06-26 21:40 from `prompts/server-admin-patch-action-fix-prompt.md`; **approved by Doug 12-06-26 21:35, stop 8.1 passed**). On 12-06-26 three EspoCRM upgrades showed the action, as built in phase 3, reports a working patch as failed, may restart the database, and leaves the CRM answering 502. Until agent 1.4.0 is live on a server, a patch there goes through `scripts/upgrade_espocrm10.sh`.
+- **Phase 8 — fix *Apply a CRM patch*** (drafted 12-06-26 21:23 from `prompts/server-admin-patch-action-fix-prompt.md`; **approved by Doug 12-06-26 21:36, stop 8.1 passed**). On 12-06-26 three EspoCRM upgrades showed the action, as built in phase 3, reports a working patch as failed, may restart the database, and leaves the CRM answering 502. Until agent 1.4.0 is live on a server, a patch there goes through `scripts/upgrade_espocrm10.sh`.
   - **8a. The faults, as confirmed.**
     1. **A working patch reads Failed.** Confirmed in the code: `act_crm_patch` waits 15 minutes for the `espocrm` container's health to read `healthy` and fails otherwise. Cleveland's production compose file gives that container no health check, so its patch of 12-06-26 11:32 (9.3.10 → 9.3.11, verified on the Details tab) ended *Failed*.
     2. **The database may restart.** Confirmed in the code: `docker compose up -d espocrm espocrm-daemon espocrm-websocket` runs without `--no-deps`. That Docker Compose then recreates Cleveland's database, whose pin by digest differs from the `mariadb:latest` it was created from, is **inferred from Docker Compose's behaviour, not observed**. Not confirmed on purpose: the fix is the same either way, and the check would mean a run on Cleveland's production.
@@ -475,7 +475,7 @@ chapters receive readings and actions together (SA4).
   - **8g. Documents.** `CHANGELOG.md`, the version bump, `AGENT_VERSION` 1.4.0 (the page shows older agents in amber), `server-administration.md` § 5 kept true, `servers/CLAUDE.md`, § 5.3 here (the action no longer runs `patch_php2shell.sh`'s steps), `OPEN-ITEMS.md` #103 (a).
   - **Stop 8.1 — the plan.** This phase approved by Doug, its three decisions ruled; the project `CLAUDE.md` line changed to send patches through `scripts/upgrade_espocrm10.sh` until the fix is live.
   - **Stop 8.2 — the build.** Agent 1.4.0, the application side if decision 1 needs one, 8f's tests, 8g's documents; committed locally. Doug reviews and pushes.
-  - **Stop 8.3 — the live check on the Association's server.** The agent reinstalled there from the Association's application. **No later EspoCRM release than 10.1.5 exists** (Docker Hub read 12-06-26 21:35: 10.1.3, 10.1.4, 10.1.5 the newest), and every server runs 10.1.5, so a real patch cannot be run yet. How to prove the action without one is put to Doug at this stop (for example a throwaway server built from the snapshot `pre-espocrm-10.1.5-20261207`, set back to 10.1.4, then patched to 10.1.5 by the button).
+  - **Stop 8.3 — the live check on the Association's server.** The agent reinstalled there from the Association's application. **No later EspoCRM release than 10.1.5 exists** (Docker Hub read 12-06-26 21:22: 10.1.3, 10.1.4, 10.1.5 the newest), and every server runs 10.1.5, so a real patch cannot be run yet. How to prove the action without one is put to Doug at this stop (for example a throwaway server built from the snapshot `pre-espocrm-10.1.5-20261207`, set back to 10.1.4, then patched to 10.1.5 by the button).
   - **Stop 8.4 — the other servers.** The agent reinstalled on Cleveland's production and Boston's servers (Boston's only once a release carries 1.4.0 to Boston's application); `OPEN-ITEMS.md` #103 (a) closed; the `CLAUDE.md` line restored to *Apply a CRM patch*.
 - **Later addition — the copy off the server** (SA11). The nightly copy is
   also sent to storage outside the server. Where to, is decided then.
@@ -556,10 +556,10 @@ address).
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.35 | 12-06-26 21:36 | Claude (Claude Code) | Phase 8 approved; stop 8.1 passed. |
-| 0.34 | 12-06-26 21:55 | Claude (Claude Code) | SA17: the cache guard before every patch (Doug, option A); 8e settled; phase 8's decisions all ruled. |
-| 0.33 | 12-06-26 21:50 | Claude (Claude Code) | SA16: when a patch is done (Doug, option C); 8c settled. |
-| 0.32 | 12-06-26 21:45 | Claude (Claude Code) | SA15: the patch action takes minor versions (Doug, option A); 8d settled. |
-| 0.31 | 12-06-26 21:40 | Claude (Claude Code) | Phase 8 drafted: fix *Apply a CRM patch* (the 12-06-26 upgrades); three decisions open; awaiting approval. |
+| 0.34 | 12-06-26 21:34 | Claude (Claude Code) | SA17: the cache guard before every patch (Doug, option A); 8e settled; phase 8's decisions all ruled. |
+| 0.33 | 12-06-26 21:29 | Claude (Claude Code) | SA16: when a patch is done (Doug, option C); 8c settled. |
+| 0.32 | 12-06-26 21:25 | Claude (Claude Code) | SA15: the patch action takes minor versions (Doug, option A); 8d settled. |
+| 0.31 | 12-06-26 21:23 | Claude (Claude Code) | Phase 8 drafted: fix *Apply a CRM patch* (the 12-06-26 upgrades); three decisions open; awaiting approval. |
 | 0.30 | 12-05-26 01:29 | Claude (Claude Code) | Stop 7.2 passed; phase 7 closed. |
 | 0.29 | 12-05-26 01:07 | Claude (Claude Code) | Phase 7 approved; stop 7.1 passed; built as v0.397.0. |
 | 0.28 | 12-05-26 00:48 | Claude (Claude Code) | SA14: a newer CRM release shown on the page only (Doug). Phase 7 drafted: the CRM version and newer releases; awaiting approval. |
