@@ -5,6 +5,36 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.402.0] — 2026-12-07
+
+**feat(portal): an Overdue reminder for a session still marked Scheduled
+after it should have ended** (Doug, 12-07-26; dark behind
+`HOME_OVERDUE_SESSIONS`, off by default, read per request).
+- **The rule** (`portal/needs.overdue_items`): a Scheduled session whose
+  end time has passed, or an hour after its start when it has no end time
+  (answer B). Nothing shows while a session is under way. No look-back
+  limit (answer B): a session left Scheduled last year is still listed, with
+  its year. Ambassador Contact sessions are left out, as everywhere.
+- **Where it sits:** an amber *Overdue* chip, after No contact and before
+  Notes (answer B), oldest first. The text reads "*session* (*date*): still
+  marked Scheduled", and the row opens the record's Sessions tab.
+- **Whose sessions** (answer B): the client, partner and funder records
+  the member manages or co-manages, each application read only for a
+  member of its team. Clients come from Client Management's own list,
+  already read for the page, and every engagement counts, not only the
+  active ones My clients shows. Partners and funders come from the member's
+  mentor profile's managed and co-managed links; a CRM without the
+  co-managed link answers with the managed ones.
+- **The reads** (`portal/router._needs_overdue`): one `CSession` read per
+  application, `status = Scheduled`, started before now, limited to the
+  member's own record ids (40 per read) and paged at 200. An application
+  whose read fails is left out and named `overdue-<slug>` in
+  `unavailable`; the others still list.
+- **The switch:** *Overdue sessions reminder* on System Settings, Staff and
+  mentor tools.
+- Owed before switching it on: the backlog on each CRM counted, and the
+  live check on the Association.
+
 ## [0.401.2] — 2026-12-06
 
 **fix(events): the cancel link in every event email works — it opens a page

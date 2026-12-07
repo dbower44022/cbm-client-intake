@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-03-26 01:51 · Revision 1.24 — change log at the end.
+Last Updated: 12-07-26 01:14 · Revision 1.25 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -158,6 +158,7 @@ are sorted by urgency, then by age. The kinds, and where each comes from:
 | Kind | Chip | Source |
 |---|---|---|
 | A client with no contact for longer than the threshold | the day count, red | `CEngagement.lastContactDate`, else `engagementAssignedDate`; Active, Assigned and Pending Acceptance, never On-Hold |
+| A session still marked Scheduled after it should have ended | Overdue, amber | a Scheduled session whose `dateEnd` has passed, or an hour after `dateStart` when it has none; no look-back limit; the client, partner and funder records the member manages or co-manages, each application for its own team; behind `HOME_OVERDUE_SESSIONS` (Doug's four answers, 12-07-26, all B) |
 | A session held with no notes | Notes, amber | a Completed session of the last 30 days with empty `sessionNotes` and `nextSteps` and no meeting summary |
 | A meeting summary waiting for review | Summary, navy | a Completed session of the last 14 days with `sessionAiSummary` and empty `sessionNotes` |
 | A client email waiting for a reply | Email, navy | My Email's own awaiting-reply rule, the message at least one working day old |
@@ -165,7 +166,7 @@ are sorted by urgency, then by age. The kinds, and where each comes from:
 | A staff work queue with items | Staff, purple | today's attention counts, one row per queue, after every mentoring row |
 
 The no-contact threshold is a System Settings value, default 21 days
-(`HOME_NO_CONTACT_DAYS`). The order, most urgent first: no contact, Notes,
+(`HOME_NO_CONTACT_DAYS`). The order, most urgent first: no contact, Overdue, Notes,
 Email, Summary, New, Staff; within a kind, the oldest first, and for Staff
 the largest queue first. **Closing** (an engagement near its close date)
 is left out: `CEngagement.closeDate` is stamped when an engagement closes
@@ -501,6 +502,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.25 | 12-07-26 01:14 | § 4.2: the Overdue kind (Doug, 12-07-26: once the end time passes, amber after no contact, no look-back limit, client, partner and funder records alike). v0.402.0. |
 | 1.24 | 12-03-26 01:51 | § 4.1: Client Management first in the bar; Directories locked after More (Doug, 12-03-26). v0.374.1. |
 | 1.23 | 12-03-26 00:58 | § 4.1: the bar is always one row (a More menu takes what does not fit; option B, replacing phase 1's wrapping); the member's own menu under their name; Log an activity at the right of the greeting (Doug, 12-02-26). v0.374.0. |
 | 1.22 | 12-02-26 23:16 | § 4.1: the Marketing menu in the header bar; Log an activity becomes a second button; the dashboard's repeated Analytics heading left out (Doug, 12-02-26). v0.373.0. |

@@ -743,6 +743,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="On the new home page, a client with no contact for longer than this "
             "is listed under Reminders. On-Hold clients are never listed. 0 leaves "
             "the kind out."),
+    _s("home_overdue_sessions", GROUP_FEATURES, "Overdue sessions reminder", kind="bool",
+       help="On the new home page, a session still marked Scheduled after its end time "
+            "(an hour after its start when it has none) is listed under Reminders, "
+            "for the client, partner and funder records the member manages. "
+            "Older sessions are never dropped."),
     _s("chapter_news", GROUP_FEATURES, "Chapter News", kind="bool",
        help="News that publishers write and every member sees on the new home page, "
             "with past news, items to acknowledge and the Chapter News page for "

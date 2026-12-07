@@ -11,22 +11,28 @@ The kinds, most urgent first (answer 7):
    Acceptance engagement whose last contact, else its assignment, is older
    than the threshold (``HOME_NO_CONTACT_DAYS``, default 21). On-Hold is
    left out (answer 6).
-2. **Notes** (amber): a Completed session of the last 30 days with neither
+2. **Overdue** (amber; HOME_OVERDUE_SESSIONS, Doug's four answers
+   12-07-26): a session still Scheduled after its end time, or an hour
+   after its start when it has none (answer B), with no look-back limit
+   (answer B), on the client, partner and funder records the member
+   manages or co-manages (answer B). It ranks before Notes (answer B):
+   a session has to be Completed before Notes can ask for its notes.
+3. **Notes** (amber): a Completed session of the last 30 days with neither
    session notes nor next steps, and no meeting summary (answer 1).
-3. **Email** (navy): a conversation My Email marks awaiting a reply whose
+4. **Email** (navy): a conversation My Email marks awaiting a reply whose
    last message is at least one working day old (answer 3). The row opens
    the record's Communications tab with the conversation open, so Reply is
    one click away (Doug, 11-19-26).
-4. **Summary** (navy): a Completed session of the last 14 days with a
+5. **Summary** (navy): a Completed session of the last 14 days with a
    meeting summary and empty session notes (answer 2). Only the session
    notes count here: the note taker writes its action items into an empty
    next steps field, so next steps say nothing about a person's review.
-5. **New** (navy): an engagement at Pending Acceptance, or assigned in the
+6. **New** (navy): an engagement at Pending Acceptance, or assigned in the
    last 7 days (answer 5).
-6. **Staff** (purple): each staff queue with items, after every mentoring
+7. **Staff** (purple): each staff queue with items, after every mentoring
    row, largest count first (answer 7; ruling 3 is kept by the attention
    counts' own team gates).
-7. **Course** (green): a training course due for the member (TR6,
+8. **Course** (green): a training course due for the member (TR6,
    prds/training-app-plan.md § 5.3), last of all: training waits, clients
    do not. Whether a course is due is ``courses.service.due`` alone, never
    re-decided here; :func:`course_items` only words the rows.
@@ -43,12 +49,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Optional
 
 #: Urgency, most urgent first (answer 7).
-RANK = {"nocontact": 0, "notes": 1, "email": 2, "summary": 3, "new": 4, "staff": 5,
-        "course": 6}
+RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "summary": 4, "new": 5,
+        "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
     "nocontact": ("red", ""),
+    "overdue": ("amber", "Overdue"),
     "notes": ("amber", "Notes"),
     "email": ("navy", "Email"),
     "summary": ("navy", "Summary"),
@@ -64,6 +71,8 @@ NOTES_DAYS = 30
 SUMMARY_DAYS = 14
 NEW_DAYS = 7
 EMAIL_WORKING_DAYS = 1
+#: How long a session with no end time is taken to last (answer B).
+OVERDUE_DEFAULT_HOURS = 1
 
 CM = "/mentorsessions/"
 
@@ -190,6 +199,43 @@ def session_items(sessions: Iterable[dict[str, Any]], names: dict[str, str],
         elif notes_empty and html_empty(s.get("nextSteps")) and days <= NOTES_DAYS:
             out.append(_item("notes", names[eid], f"{label} ({held}): no notes yet",
                              _record(eid, "sessions"), age=days))
+    return out
+
+
+def session_due_end(session: dict[str, Any]) -> Optional[datetime]:
+    """When a session should have ended: its end time, else an hour after
+    its start (answer B). None when it has no start."""
+    start = parse_stamp(session.get("dateStart"))
+    if start is None:
+        return None
+    end = parse_stamp(session.get("dateEnd"))
+    if end is None or end < start:
+        end = start + timedelta(hours=OVERDUE_DEFAULT_HOURS)
+    return end
+
+
+def overdue_items(sessions: Iterable[dict[str, Any]], records: dict[str, dict[str, str]],
+                  now: datetime) -> list[dict[str, Any]]:
+    """``sessions``: Scheduled sessions on the member's own records, each
+    carrying ``recordId``. ``records``: record id → ``{"name", "slug"}``, the
+    name the page shows and the application that opens it. A session is
+    overdue once its end time has passed; no look-back limit (answer B)."""
+    out = []
+    for s in sessions:
+        if s.get("status") not in (None, "Scheduled") or is_ambassador(s):
+            continue
+        rec = records.get(s.get("recordId") or "")
+        end = session_due_end(s)
+        if not rec or end is None or end >= now:
+            continue
+        start = parse_stamp(s.get("dateStart"))
+        held = start.strftime("%b %-d") + (f", {start.year}" if start.year != now.year else "")
+        label = s.get("name") or "A session"
+        rid = s["recordId"]
+        link = {"url": f"/{rec['slug']}/record/{rid}?tab=sessions",
+                "target": f"cbm-rec-{rec['slug']}-{rid}"}
+        out.append(_item("overdue", rec["name"], f"{label} ({held}): still marked Scheduled",
+                         link, age=_days(now, end)))
     return out
 
 

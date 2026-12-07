@@ -616,3 +616,190 @@ def test_directories_is_locked_and_client_management_moves_last():
     assert js.index("nav.appendChild(directoriesMenu(data.directories))") > fit
     assert 'group: "Directories"' not in js
     assert 'indexOf("/mentorsessions/")' in js and "apps.unshift(apps.splice(cmAt, 1)[0])" in js
+
+
+# --- Overdue (HOME_OVERDUE_SESSIONS; Doug's four answers, 12-07-26) -----------------
+
+def _sched(sid, rid, start_days, *, minutes=None, name=None, kind=None):
+    start = NOW - timedelta(days=start_days)
+    s = {"id": sid, "recordId": rid, "status": "Scheduled", "name": name or f"Session {sid}",
+         "dateStart": start.strftime("%Y-%m-%d %H:%M:%S"), "dateEnd": None}
+    if minutes is not None:
+        s["dateEnd"] = (start + timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M:%S")
+    if kind:
+        s["sessionType"] = kind
+    return s
+
+
+RECORDS = {"e1": {"name": "Company e1", "slug": "mentorsessions"},
+           "p1": {"name": "Alliance", "slug": "partnersessions"},
+           "f1": {"name": "Foundation", "slug": "sponsorsessions"}}
+
+
+def test_overdue_starts_once_the_end_time_has_passed():
+    hour = 1 / 24
+    rows = needs.overdue_items([
+        _sched("s1", "e1", 2 * hour, minutes=60),     # ended an hour ago: listed
+        _sched("s2", "e1", 0.5 * hour, minutes=60),   # still under way: not yet
+        _sched("s3", "e1", 0.5 * hour),               # no end, 30 minutes in: not yet
+        _sched("s4", "e1", 2 * hour),                 # no end, 2 hours ago: listed
+    ], RECORDS, NOW)
+    assert [r["reason"].split(" (")[0] for r in rows] == ["Session s1", "Session s4"]
+    assert all(r["kind"] == "overdue" and r["tone"] == "amber" and r["chip"] == "Overdue"
+               for r in rows)
+    assert rows[0]["reason"].endswith("): still marked Scheduled")
+
+
+def test_overdue_has_no_look_back_limit_and_names_an_earlier_year():
+    rows = needs.overdue_items([_sched("s1", "e1", 400, minutes=60)], RECORDS, NOW)
+    assert len(rows) == 1
+    assert "2025" in rows[0]["reason"]
+    rows = needs.overdue_items([_sched("s2", "e1", 40, minutes=60)], RECORDS, NOW)
+    assert "2026" not in rows[0]["reason"]          # this year: month and day only
+
+
+def test_overdue_opens_each_applications_sessions_tab():
+    rows = needs.overdue_items([_sched("a", "e1", 3), _sched("b", "p1", 3),
+                                _sched("c", "f1", 3)], RECORDS, NOW)
+    assert {(r["name"], r["url"], r["target"]) for r in rows} == {
+        ("Company e1", "/mentorsessions/record/e1?tab=sessions", "cbm-rec-mentorsessions-e1"),
+        ("Alliance", "/partnersessions/record/p1?tab=sessions", "cbm-rec-partnersessions-p1"),
+        ("Foundation", "/sponsorsessions/record/f1?tab=sessions", "cbm-rec-sponsorsessions-f1"),
+    }
+
+
+def test_overdue_leaves_out_other_statuses_ambassadors_and_other_records():
+    done = {**_sched("s1", "e1", 3), "status": "Completed"}
+    amb = _sched("s2", "e1", 3, kind="Ambassador Contact")
+    other = _sched("s3", "zz", 3)
+    assert needs.overdue_items([done, amb, other], RECORDS, NOW) == []
+
+
+def test_overdue_ranks_after_no_contact_and_before_notes():
+    items = (needs.session_items([_session("n1", "e1", 2)], NAMES, NOW, summary_field=None)
+             + needs.overdue_items([_sched("o1", "e1", 3)], RECORDS, NOW)
+             + needs.no_contact_items([_client("a", "Active", last=_ago(25))], NOW, 21))
+    assert [r["kind"] for r in needs.ordered(items)] == ["nocontact", "overdue", "notes"]
+
+
+class OverdueClient(FakeClient):
+    """Adds the Overdue reads: Scheduled sessions per application, and the
+    partner and funder records the profile manages and co-manages."""
+
+    def __init__(self, scheduled, *, managed=None, fail_partner=False, no_comanaged=False,
+                 **kw):
+        super().__init__(*_standard_rows(), **kw)
+        self.scheduled = scheduled
+        self.managed = managed or {}
+        self.fail_partner, self.no_comanaged = fail_partner, no_comanaged
+        self.wheres: list[list[dict]] = []
+
+    async def list(self, entity, **kw):
+        if entity == "CSession" and any(w.get("value") == "Scheduled"
+                                        for w in kw.get("where") or []):
+            self.calls.append("list CSession scheduled")
+            self.wheres.append(kw["where"])
+            ids = next(w["value"] for w in kw["where"] if w["type"] == "in")
+            fk = next(w["attribute"] for w in kw["where"] if w["type"] == "in")
+            if fk == "partnerSessionId" and self.fail_partner:
+                raise EspoError("partner sessions refused")
+            return {"list": [s for s in self.scheduled if s.get(fk) in ids]}
+        return await super().list(entity, **kw)
+
+    async def list_related(self, entity, rid, link, **kw):
+        if link in ("managedPartners", "comanagedPartners", "managedSponsors",
+                    "comanagedSponsors"):
+            self.calls.append(f"related {link}")
+            if self.no_comanaged and link.startswith("comanaged"):
+                raise EspoError("no such link")
+            return {"list": self.managed.get(link, [])}
+        return await super().list_related(entity, rid, link, **kw)
+
+
+def _standard_rows():
+    base = _standard()
+    return base.owned, base.comentored, base.completed
+
+
+def _past(days, fk, rid, sid, kind=None):
+    s = {"id": sid, "status": "Scheduled", "name": f"Meeting {sid}", fk: rid,
+         "dateStart": _stamp(timedelta(days=-days)), "dateEnd": None}
+    if kind:
+        s["sessionType"] = kind
+    return s
+
+
+SCHEDULED = [
+    _past(3, "engagementId", "e4", "s1"),          # On-Hold engagement: still listed
+    _past(2, "engagementId", "e5", "s2"),          # co-mentored
+    _past(4, "partnerSessionId", "p1", "s3"),
+    _past(5, "partnerSessionId", "p2", "s4"),      # co-managed partner
+    _past(6, "sponsorProfileId", "f1", "s5"),
+    _past(1, "partnerSessionId", "p9", "s6"),      # a partner the member does not manage
+]
+MANAGED = {"managedPartners": [{"id": "p1", "name": "Alliance"}],
+           "comanagedPartners": [{"id": "p2", "name": "Chamber"}],
+           "managedSponsors": [{"id": "f1", "name": "Foundation"}]}
+ALL_TEAMS = (MENTOR_TEAM, "Partner Management Team", "Sponsor Management Team")
+
+
+def _overdue_rows(data):
+    return [(i["name"], i["reason"].split(" (")[0]) for i in data["items"]
+            if i["kind"] == "overdue"]
+
+
+def test_off_no_overdue_rows_and_no_read(monkeypatch):
+    client = OverdueClient(SCHEDULED, managed=MANAGED)
+    data = _needs(monkeypatch, client, teams=ALL_TEAMS)
+    assert _overdue_rows(data) == []
+    assert "list CSession scheduled" not in client.calls
+
+
+def test_on_every_application_the_member_manages_oldest_first(monkeypatch):
+    client = OverdueClient(SCHEDULED, managed=MANAGED)
+    data = _needs(monkeypatch, client, teams=ALL_TEAMS, HOME_OVERDUE_SESSIONS="true")
+    assert _overdue_rows(data) == [
+        ("Foundation", "Meeting s5"),
+        ("Chamber", "Meeting s4"),
+        ("Alliance", "Meeting s3"),
+        ("Company e4", "Meeting s1"),
+        ("Company e5", "Meeting s2"),
+    ]
+    assert data["unavailable"] == []
+    # Each read is limited to the member's own records and to Scheduled
+    # sessions that have started.
+    for where in client.wheres:
+        assert {"type": "equals", "attribute": "status", "value": "Scheduled"} in where
+        assert any(w["type"] == "before" and w["attribute"] == "dateStart" for w in where)
+
+
+def test_each_application_only_for_its_own_team(monkeypatch):
+    client = OverdueClient(SCHEDULED, managed=MANAGED)
+    data = _needs(monkeypatch, client, teams=("Partner Management Team",),
+                  HOME_OVERDUE_SESSIONS="true")
+    assert _overdue_rows(data) == [("Chamber", "Meeting s4"), ("Alliance", "Meeting s3")]
+    assert "related managedSponsors" not in client.calls
+    assert "related engagements1" not in client.calls
+
+
+def test_a_crm_without_the_co_managed_link_still_lists_the_managed(monkeypatch):
+    client = OverdueClient(SCHEDULED, managed=MANAGED, no_comanaged=True)
+    data = _needs(monkeypatch, client, teams=("Partner Management Team",),
+                  HOME_OVERDUE_SESSIONS="true")
+    assert _overdue_rows(data) == [("Alliance", "Meeting s3")]
+    assert data["unavailable"] == []
+
+
+def test_one_failing_application_is_named_and_the_others_still_list(monkeypatch):
+    client = OverdueClient(SCHEDULED, managed=MANAGED, fail_partner=True)
+    data = _needs(monkeypatch, client, teams=ALL_TEAMS, HOME_OVERDUE_SESSIONS="true")
+    assert data["unavailable"] == ["overdue-partnersessions"]
+    assert {n for n, _ in _overdue_rows(data)} == {"Foundation", "Company e4", "Company e5"}
+
+
+def test_the_switch_is_on_system_settings():
+    from core.settings_registry import SETTINGS
+
+    spec = next(s for s in SETTINGS if s.key == "home_overdue_sessions")
+    assert spec.kind == "bool" and not spec.restart
+    assert get_settings().home_overdue_sessions is False

@@ -981,6 +981,10 @@ class Settings(BaseSettings):
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21
+    # Reminders: a session still Scheduled after its end time (an hour after
+    # its start when it has none), on the client, partner and funder records
+    # the member manages (Doug, 12-07-26). Read per request; off by default.
+    home_overdue_sessions: bool = False
     # --- Chapter News (prds/home-page-plan.md § 6; phase 5) ---
     # The News section on the new home page, past news and the Chapter News
     # page for publishers. Needs HOME_V2 for the home page's part, and the

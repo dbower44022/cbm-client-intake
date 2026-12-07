@@ -673,6 +673,115 @@ async def _needs_sessions(settings: Settings, user: dict[str, Any],
     return needs.session_items(mine, names, now, summary_field=summary)
 
 
+#: How many record ids one Overdue session read names (an ``in`` filter
+#: travels in the query string), and the page size it reads at.
+OVERDUE_IDS_PER_READ = 40
+OVERDUE_PAGE = 200
+
+
+async def _overdue_managed(client: Any, profile_id: str, cfg: Any) -> dict[str, dict[str, str]]:
+    """The partner or funder records this profile manages or co-manages,
+    as record id → ``{"name", "slug"}``. The co-managed link is
+    feature-detected: a CRM without it answers with the managed ones."""
+    from core.espo import EspoError
+
+    out: dict[str, dict[str, str]] = {}
+    for link in (cfg.manager_owned_link, cfg.manager_comentor_link):
+        if not link:
+            continue
+        try:
+            data = await client.list_related("CMentorProfile", profile_id, link,
+                                             select="name", max_size=OVERDUE_PAGE)
+        except EspoError as exc:
+            if link == cfg.manager_owned_link:
+                raise
+            log.debug("overdue: %s not readable: %s", link, exc)
+            continue
+        for r in data.get("list") or []:
+            if r.get("id"):
+                out[r["id"]] = {"name": r.get("name") or "(unnamed)", "slug": cfg.slug}
+    return out
+
+
+async def _overdue_sessions(client: Any, cfg: Any, records: dict[str, dict[str, str]],
+                            now) -> list[dict[str, Any]]:
+    """Every Scheduled session that started before now on these records,
+    each marked with its ``recordId``. No look-back limit (answer B), so it
+    pages; the rule in :func:`portal.needs.overdue_items` decides the rest."""
+    fk = cfg.session_parent_fk
+    ids = sorted(records)
+    stamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    out: list[dict[str, Any]] = []
+    for i in range(0, len(ids), OVERDUE_IDS_PER_READ):
+        chunk = ids[i:i + OVERDUE_IDS_PER_READ]
+        offset = 0
+        while True:
+            data = await client.list(
+                "CSession",
+                select=f"name,status,sessionType,dateStart,dateEnd,{fk}",
+                where=[{"type": "equals", "attribute": "status", "value": "Scheduled"},
+                       {"type": "before", "attribute": "dateStart", "value": stamp},
+                       {"type": "in", "attribute": fk, "value": chunk}],
+                order_by="dateStart", order="asc",
+                max_size=OVERDUE_PAGE, offset=offset,
+            )
+            page = data.get("list") or []
+            out.extend({**s, "recordId": s.get(fk)} for s in page if s.get(fk) in records)
+            if len(page) < OVERDUE_PAGE:
+                break
+            offset += OVERDUE_PAGE
+    return out
+
+
+async def _needs_overdue(request: Request, settings: Settings, user: dict[str, Any],
+                         now, failed) -> list[dict[str, Any]]:
+    """The Overdue rows (``HOME_OVERDUE_SESSIONS``; Doug's answers 12-07-26):
+    Scheduled sessions past their end on the client, partner and funder
+    records the member manages or co-manages, each application read only
+    for a member of its team. Clients come from Client Management's own
+    list, shared with the other two reads; every engagement counts, not only
+    the active ones My clients shows. Each application fails on its own and
+    is named ``overdue-<slug>`` in ``unavailable``."""
+    from portal import needs
+    from sessions import service as sessions_service
+    from sessions.config import MENTOR, PARTNER, SPONSOR
+
+    client = client_for(settings, user)
+    sessions: list[dict[str, Any]] = []
+    records: dict[str, dict[str, str]] = {}
+
+    if is_member(user, settings.session_mentor_allowed_teams_list):
+        try:
+            result = await _member_records(request, settings, user)
+            mine = {r["id"]: {"name": _home_client_name(r), "slug": MENTOR.slug}
+                    for r in result.get("records") or [] if r.get("id")}
+            sessions += await _overdue_sessions(client, MENTOR, mine, now)
+            records.update(mine)
+        except Exception as exc:  # noqa: BLE001 — this application only
+            failed(f"overdue-{MENTOR.slug}", exc)
+
+    managed = [cfg for cfg, attr in ((PARTNER, "session_partner_allowed_teams_list"),
+                                     (SPONSOR, "session_sponsor_allowed_teams_list"))
+               if is_member(user, getattr(settings, attr))]
+    if managed:
+        try:
+            profile_id, _ = await sessions_service.resolve_manager_profile_detail(
+                client, user.get("userId") or "")
+        except Exception as exc:  # noqa: BLE001
+            for cfg in managed:
+                failed(f"overdue-{cfg.slug}", exc)
+            profile_id, managed = None, []
+        for cfg in managed if profile_id else []:
+            try:
+                mine = await _overdue_managed(client, profile_id, cfg)
+                sessions += await _overdue_sessions(client, cfg, mine, now)
+                records.update(mine)
+            except Exception as exc:  # noqa: BLE001
+                failed(f"overdue-{cfg.slug}", exc)
+
+    return needs.overdue_items(sessions, records, now)
+
+
 async def _needs_email(settings: Settings, user: dict[str, Any]) -> tuple[list[dict[str, Any]], Optional[int]]:
     """The Email rows and the My Email badge's unread count, from ONE run
     of My Email's own inbox (answer 3). Nothing where My Email is not open
@@ -777,7 +886,12 @@ async def home_needs(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001
             failed("courses", exc)
 
-    _, unread, _, _ = await asyncio.gather(mentoring(), email(), staff(), training())
+    async def overdue() -> None:
+        if settings.home_overdue_sessions:
+            items.extend(await _needs_overdue(request, settings, user, now, failed))
+
+    _, unread, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
+                                              overdue())
     return {"items": needs.ordered(items), "unreadTotal": unread,
             "unavailable": sorted(unavailable)}
 
