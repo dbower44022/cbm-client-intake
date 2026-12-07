@@ -5,6 +5,36 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.403.2] — 2026-12-07
+
+**fix(events): the event emails' placeholders are written `[[eventName]]` —
+EspoCRM 10 erased `{{eventName}}` before the application could fill it**
+(found 12-07-26 in the Association's events check; Doug, option A).
+- **What was broken:** the application asks the CRM to render each event
+  email's template (`POST EmailTemplate/{id}/prepare`), then fills its own
+  placeholders. EspoCRM 10 treats `{{…}}` as its own template syntax and
+  blanks every name it does not know, so on the Association (and on any CRM
+  running EspoCRM 10) all eight event emails went out with an empty subject
+  line after the colon and no date, join link or cancel link. Proved on the
+  Association's CRM: `{{eventName}}` came back empty, `[[eventName]]` came
+  back as written, `{CEvent.name}` was filled.
+- **The fix:** the application's placeholders are `[[firstName]]`,
+  `[[eventName]]`, `[[when]]`, `[[where]]`, `[[joinBlock]]`, `[[joinUrl]]`,
+  `[[cancelUrl]]`, `[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]`,
+  `[[orgAbbr]]`. The old `{{…}}` spelling is still filled where a CRM leaves
+  it. The default wording (`events/email_templates.py`) uses the new
+  spelling.
+- **Templates already in a CRM:** `events/email_templates.rewrite_tokens`
+  rewrites only the application's names in the eight event templates,
+  leaving the wording and the CRM's own placeholders alone. Run it with
+  `scripts/seed_event_templates.py --rewrite-tokens` (dry run, then
+  `--apply`), or from the Event hosting card on Feature readiness, which now
+  flags a template in the old spelling and offers **Rewrite the
+  placeholders**.
+- Tests: `tests/test_event_template_tokens.py`. Staff guide:
+  `event-administration.md` revision 1.4.
+
+
 ## [0.403.1] — 2026-12-07
 
 **fix(events): a full public event offers the waiting list instead of

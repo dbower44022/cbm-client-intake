@@ -20,11 +20,16 @@ from ``ESPO_BASE_URL`` / ``ESPO_PROVISION_USERNAME`` / ``ESPO_PROVISION_PASSWORD
 first, as the CRM plan applier is run.
 
 Placeholders: EspoCRM's own ``{Contact.firstName}`` style resolves at render;
-the ``{{token}}`` style is this application's (``events/confirm.py``,
-``TOKEN_NAMES``): ``{{firstName}}``, ``{{eventName}}``, ``{{when}}``,
-``{{where}}``, ``{{joinBlock}}`` (a ready "Join online" paragraph, empty when
-there is no link), ``{{joinUrl}}``, ``{{cancelUrl}}``, ``{{eventUrl}}``,
-``{{recordingUrl}}``, ``{{orgName}}``, ``{{orgAbbr}}``.
+the ``[[token]]`` style is this application's (``events/confirm.py``,
+``TOKEN_NAMES``): ``[[firstName]]``, ``[[eventName]]``, ``[[when]]``,
+``[[where]]``, ``[[joinBlock]]`` (a ready "Join online" paragraph, empty when
+there is no link), ``[[joinUrl]]``, ``[[cancelUrl]]``, ``[[eventUrl]]``,
+``[[recordingUrl]]``, ``[[orgName]]``, ``[[orgAbbr]]``. Never ``{{token}}``:
+EspoCRM 10 erases it at render (12-07-26).
+
+    # rewrite templates written with {{token}} to [[token]] (dry run first)
+    PYTHONPATH=. uv run python scripts/run_with_admin.py scripts/seed_event_templates.py --rewrite-tokens
+    ... scripts/seed_event_templates.py --rewrite-tokens --apply
 """
 from __future__ import annotations
 
@@ -44,6 +49,8 @@ from events.email_templates import TEMPLATES  # noqa: E402  (the wording lives t
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apply", action="store_true", help="create the missing templates")
+    parser.add_argument("--rewrite-tokens", action="store_true",
+                        help="rewrite {{token}} placeholders to [[token]] instead")
     args = parser.parse_args()
     env = load_env()
     client, profile = await connect(env)
@@ -51,6 +58,16 @@ async def main() -> int:
         print(f"CRM:  {env.get('ESPO_ADMIN_BASE')}")
         print(f"User: {profile.get('userName')} (type={profile.get('type')})")
         print(f"Mode: {'APPLY' if args.apply else 'DRY RUN — nothing will change'}\n")
+        if args.rewrite_tokens:
+            from events.email_templates import rewrite_tokens
+            result = await rewrite_tokens(client, apply=args.apply)
+            for name in result["rewritten"]:
+                print(f"  ~ {name}: {'rewritten' if args.apply else 'would rewrite'}")
+            for name in result["unchanged"]:
+                print(f"  = {name}: already [[token]], untouched")
+            if not args.apply and result["rewritten"]:
+                print("Dry run only. Re-run with --apply to rewrite them.")
+            return 0
         existing: dict[str, dict[str, Any]] = {}
         page = await client.list("EmailTemplate", select="id,name", max_size=200)
         for row in page.get("list", []):

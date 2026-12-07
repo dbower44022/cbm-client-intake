@@ -78,13 +78,20 @@ TEMPLATES: dict[str, str] = {
 #: Where the first two kinds are ledgered: a datetime on the registration.
 LEDGER_FIELD = "confirmationSentAt"
 
-#: The ``{{token}}`` placeholders a template may use, in every event email.
+#: The application's placeholders a template may use, in every event email.
+#: Written ``[[eventName]]`` since 12-07-26: EspoCRM 10 renders ``{{…}}`` as its
+#: own template syntax and erases every name it does not know, so a
+#: ``{{eventName}}`` reached the application already blank (found in the
+#: Association's events check; Doug, option A). The old ``{{…}}`` spelling is
+#: still filled, for a template the CRM left alone (EspoCRM 9) or not yet
+#: rewritten (``events/email_templates.rewrite_tokens``).
 TOKEN_NAMES = (
     "firstName", "lastName", "eventName", "when", "where", "joinUrl", "joinBlock",
     "cancelUrl", "eventUrl", "recordingUrl", "orgName", "orgAbbr",
 )
 
-_APP_TOKEN = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9]*)\s*\}\}")
+_APP_TOKEN = re.compile(
+    r"\[\[\s*([A-Za-z][A-Za-z0-9]*)\s*\]\]|\{\{\s*([A-Za-z][A-Za-z0-9]*)\s*\}\}")
 
 
 def active(settings: Settings) -> bool:
@@ -113,7 +120,7 @@ def join_url_for(
 
 
 def join_block(event: dict[str, Any], join: str) -> str:
-    """The ``{{joinBlock}}`` HTML: the link, and under a shared Other-platform
+    """The ``[[joinBlock]]`` HTML: the link, and under a shared Other-platform
     link EH13's line asking the registrant to keep it to themselves."""
     if not join:
         return ""
@@ -185,11 +192,11 @@ def app_tokens(
 
 
 def apply_app_tokens(text: str, tokens: dict[str, str], *, as_html: bool) -> str:
-    """Substitute ``{{token}}`` placeholders. ``joinBlock`` is already HTML and
+    """Substitute ``[[token]]`` (and the older ``{{token}}``) placeholders. ``joinBlock`` is already HTML and
     is placed as-is; every other value is escaped in an HTML body. An unknown
     token stays literal, like EspoCRM's own unresolved ones."""
     def one(match: "re.Match[str]") -> str:
-        name = match.group(1)
+        name = match.group(1) or match.group(2)
         if name not in tokens:
             return match.group(0)
         value = tokens[name] or ""

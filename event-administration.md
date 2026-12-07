@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 12-06-26 21:42 · Revision 1.3 — change log at the end.
+Last Updated: 12-07-26 13:50 · Revision 1.4 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -468,12 +468,18 @@ time. There are eight, named exactly:
 
 An engineer seeds all eight with plain default wording once
 (`scripts/seed_event_templates.py`); after that, edit them in the CRM. In the
-wording, EspoCRM's own placeholders work as usual, and these are filled by the
-application: `{{firstName}}`, `{{eventName}}`, `{{when}}`, `{{where}}`,
-`{{joinBlock}}` (a ready "Join online" line, empty when there is no link),
-`{{joinUrl}}`, `{{cancelUrl}}`, `{{eventUrl}}`, `{{recordingUrl}}`,
-`{{orgName}}`. Until a template exists, that send refuses and names the
-missing template — it will never improvise an email in CBM's name.
+wording, EspoCRM's own placeholders work as usual (one pair of curly
+brackets, such as `{Contact.firstName}`), and these are filled by the
+application, written in **square brackets**: `[[firstName]]`,
+`[[eventName]]`, `[[when]]`, `[[where]]`, `[[joinBlock]]` (a ready "Join
+online" line, empty when there is no link), `[[joinUrl]]`, `[[cancelUrl]]`,
+`[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]`. **Never write them in
+double curly brackets** (`{{eventName}}`): EspoCRM 10 treats that as its own
+syntax and erases it, so the email goes out with no date, join link or cancel
+link. The Event hosting card on Feature readiness flags a template written
+that way and offers **Rewrite the placeholders**. Until a template exists,
+that send refuses and names the missing template — it will never improvise an
+email in CBM's name.
 
 Two rules worth knowing when they do go live:
 
@@ -520,6 +526,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-07-26 13:50 | Claude (Claude Code) | The application's placeholders are written `[[eventName]]`; double curly brackets are erased by EspoCRM 10 (v0.403.2). |
 | 1.3 | 12-06-26 21:42 | Claude (Claude Code) | Cancelling: the email's link opens a page that asks before it cancels (v0.401.2). |
 | 1.2 | 11-17-26 12:25 | Claude (Claude Code) | The Zoom cancellation by Status corrected: the form has no Status field; In-Person cancels, and a CRM-side Cancelled reaches Zoom at the next save. |
 | 1.1 | 11-17-26 11:55 | Claude (Claude Code) | "Getting a Zoom webinar" replaced by "How an online event is hosted": the four hosting methods, the defaults, the not-set-up reason, the check before saving (event hosting plan step 5, v0.342.0). Revision block added. |

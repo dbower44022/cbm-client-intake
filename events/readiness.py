@@ -51,6 +51,7 @@ def _row(label: str, ok: Optional[bool], detail: str,
 #: acts only on a second click. ``confirm`` is what the first click shows.
 FIX_TEMPLATES = "templates"
 FIX_ZOOM_SHARING = "zoom_sharing"
+FIX_TEMPLATE_TOKENS = "template_tokens"
 
 
 def _templates_fix(missing: list[str]) -> dict[str, str]:
@@ -60,6 +61,17 @@ def _templates_fix(missing: list[str]) -> dict[str, str]:
         "confirm": (f"Creates {len(missing)} email template(s) in the CRM with default "
                     f"wording: {', '.join(missing)}. Templates that exist are not touched. "
                     "Click again to create them."),
+    }
+
+
+def _tokens_fix(names: list[str]) -> dict[str, str]:
+    return {
+        "action": FIX_TEMPLATE_TOKENS,
+        "button": "Rewrite the placeholders",
+        "confirm": (f"Rewrites the application's placeholders in {len(names)} template(s) "
+                    f"({', '.join(names)}) from {{{{eventName}}}} to [[eventName]]. "
+                    "The wording and the CRM's own placeholders are not touched. "
+                    "Click again to rewrite them."),
     }
 
 
@@ -127,6 +139,21 @@ async def template_row(crm: Any) -> dict[str, Any]:
     present = {str(r.get("name") or "").strip() for r in (data or {}).get("list", [])}
     missing = [n for n in TEMPLATE_NAMES if n not in present]
     if not missing:
+        # 12-07-26: EspoCRM 10 erases a {{token}} before the application can
+        # fill it, so a template in that spelling sends an email with no
+        # date, no join link and no cancel link.
+        try:
+            from .email_templates import old_style
+            stale = await old_style(crm)
+        except Exception as exc:  # noqa: BLE001
+            log.info("readiness: template wording unreadable: %s", exc)
+            return _row(label, True, "all 8 present")
+        if stale:
+            return _row(label, False,
+                        f"{len(stale)} of 8 still write the application's placeholders as "
+                        "{{eventName}}, which the CRM erases before they can be filled: "
+                        "those emails go out with no date, join link or cancel link.",
+                        _tokens_fix(stale))
         return _row(label, True, "all 8 present")
     return _row(label, False,
                 f"{len(missing)} of 8 missing ({', '.join(missing)}): every send of those "
@@ -264,6 +291,8 @@ async def fix(action: str, settings: Any, *, admin_factory: Any = None,
             return await _fix_templates(settings, admin_factory)
         if action == FIX_ZOOM_SHARING:
             return await _fix_zoom_sharing(settings, zoom)
+        if action == FIX_TEMPLATE_TOKENS:
+            return await _fix_template_tokens(settings, admin_factory)
         return {"ok": False, "message": f"There is no fix called {action!r}."}
     except Exception as exc:  # noqa: BLE001 — the page shows the reason, never a 500
         log.warning("readiness fix %s failed: %s", action, exc)
@@ -288,6 +317,26 @@ async def _fix_templates(settings: Any, admin_factory: Any) -> dict[str, Any]:
     return {"ok": True, "message": (f"Created {len(result['created'])}: "
                                     f"{', '.join(result['created'])}. Edit their wording in "
                                     "the CRM under Email Templates.")}
+
+
+async def _fix_template_tokens(settings: Any, admin_factory: Any) -> dict[str, Any]:
+    from core.admin_client import admin_client_factory
+
+    from . import email_templates
+
+    factory = admin_factory or admin_client_factory(settings)
+    if factory is None:
+        return {"ok": False, "message": (
+            "Rewriting email templates needs a CRM administrator, and this deployment "
+            "has no provisioning administrator (ESPO_PROVISION_USERNAME and "
+            "ESPO_PROVISION_PASSWORD). Run scripts/seed_event_templates.py "
+            "--rewrite-tokens instead.")}
+    admin = await factory()
+    result = await email_templates.rewrite_tokens(admin)
+    if not result["rewritten"]:
+        return {"ok": True, "message": "No template used the old placeholders; nothing changed."}
+    return {"ok": True, "message": (f"Rewrote {len(result['rewritten'])}: "
+                                    f"{', '.join(result['rewritten'])}.")}
 
 
 async def _fix_zoom_sharing(settings: Any, zoom: Any) -> dict[str, Any]:
