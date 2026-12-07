@@ -938,6 +938,14 @@ def test_a_crm_not_reported_installed_is_never_started_on_the_new_release(monkey
     assert "docker compose up -d --no-deps espocrm" not in [" ".join(c) for c in fake.calls]
 
 
+def test_a_new_release_that_does_not_run_is_not_called_an_install(monkeypatch, tmp_path):
+    """Stop 8.3, 12-06-26: the copy's 10.1.5 image had a 0-byte bin/command."""
+    ok, out, fake, cdir, _ = _patch(monkeypatch, tmp_path, installed="exec bin/command: exec format error")
+    assert not ok and "did not run here" in out and "exec format error" in out
+    assert "install action" not in out and "started again" in out
+    assert "10.1.5-fpm" in (cdir / "docker-compose.yml").read_text()
+
+
 def test_a_failed_migration_is_reported_in_words(monkeypatch, tmp_path):
     """Fault 4: the image's entrypoint prints this and restarts in a loop."""
     log = ('info: Running "migrate" action.\nerror: Migration failed: customizations may be '

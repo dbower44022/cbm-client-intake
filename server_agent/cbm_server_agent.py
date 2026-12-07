@@ -41,7 +41,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-AGENT_VERSION = "1.4.0"
+AGENT_VERSION = "1.4.1"
 
 CONFIG_PATH = os.environ.get("CBM_AGENT_CONFIG", "/etc/cbm-agent/agent.json")
 ACTIONS_CONF = os.environ.get("CBM_AGENT_ACTIONS", "/etc/cbm-agent/actions.conf")
@@ -727,9 +727,13 @@ def act_crm_patch(params: dict, ctx: "Collector") -> tuple[bool, str]:
                      "bin/command", CRM_CONTAINER, "config:get", "isInstalled"],
                     timeout=180, cwd=ctx.cdir)
     answer = (out.strip().splitlines() or [""])[-1].strip()
+    if answer == "false":
+        return restore_old(f"EspoCRM {tag} did not report the CRM installed, so it was not started: "
+                           "it would have run its install action.")
     if answer != "true":
-        return restore_old(f"EspoCRM {tag} did not report the CRM installed (it said '{answer[:80]}'), "
-                           "so it was not started: it would have run its install action.")
+        # Seen 12-06-26: an image damaged on disk ("exec format error").
+        return restore_old(f"EspoCRM {tag} did not run here (it said '{answer[:120]}'), so it was "
+                           "not started; its image may be damaged: remove it on the server and try again.")
     out_lines.append("Cache emptied; EspoCRM reports the CRM installed.")
     # 4. The CRM alone (never its database: --no-deps), then its start-up read.
     since = iso(utcnow() - timedelta(seconds=5)) or ""

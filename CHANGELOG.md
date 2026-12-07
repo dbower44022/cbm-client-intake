@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.401.1] — 2026-12-06
+
+**fix(servers): agent 1.4.1 — a new release that does not run is not called
+an install** (plan phase 8, found at stop 8.3 on the throwaway copy). The
+copy's EspoCRM 10.1.5 image, caught half-written by the snapshot it was
+built from, had a 0-byte `bin/command`; the cache guard's check failed with
+*exec format error*, put the old release back and started it — as designed
+— but its words said EspoCRM "would have run its install action". Now only
+an answer of `false` says that; any other says the release did not run and
+that its image may be damaged. One test.
+
 ## [0.401.0] — 2026-12-06
 
 **feat(volunteer): a repeat volunteer application is held, not made into a
