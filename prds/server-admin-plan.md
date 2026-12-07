@@ -1,6 +1,6 @@
 # Server Administration — plan
 
-Last Updated: 12-06-26 21:40 · Revision 0.31 — change log at the end.
+Last Updated: 12-06-26 21:45 · Revision 0.32 — change log at the end.
 
 **Status: approved as written by Doug 12-02-26. Designed 12-02-26 in a
 Claude Code session with Doug; the five rulings SA1 to SA5 are his, and he
@@ -117,6 +117,13 @@ chapter administrator can look after the server without SSH or a terminal.
   release. A newer release never turns the server amber and never sends an
   alert. Cost, accepted: someone has to open the page to notice a waiting
   patch.
+
+- **SA15 — The patch action takes minor versions** (Doug, 12-06-26, option A,
+  phase 8): *Apply a CRM patch* installs a later patch or a later minor
+  version of the same major (10.1 → 10.2); a major version stays by hand.
+  Cost, accepted: a minor version can carry database changes a patch does
+  not; a failure is caught by the migration check (8b) and undone from the
+  snapshot, with the CRM down until the restore.
 
 - **SA13 — Where it is rolled out** (Doug, 12-02-26, option A, phase 4):
   Cleveland production first, then Boston. crm-test (no longer the test
@@ -448,7 +455,7 @@ chapters receive readings and actions together (SA4).
     9. The readiness check, as ruled in 8c.
     10. `bin/command config:get version` must read the new release, or the action is Failed.
   - **8c. Readiness** — *open, decision 2*.
-  - **8d. Minor versions** — *open, decision 1*. Today the agent and the application refuse 10.0 → 10.1 (7b, SA14).
+  - **8d. Minor versions — SA15** (Doug, 12-06-26, option A). The agent and the application accept a later minor version of the same major (10.1 → 10.2) as well as a later patch; a new major version stays refused. The Details tab's minor-version row no longer says "upgrade by hand"; the pop-up fills in the newest patch, else the newest minor version, and names which kind it offers. Application side: the guard in `servers/actions.py`, the rows in `servers/frontend/app.js`, the pop-up's fill-in, `server-administration.md` § 5, 7b's wording for minor versions.
   - **8e. The cache step** — *open, decision 3*.
   - **8f. Tests** (`tests/test_servers.py`, the fakes in `tests/servers_fakes.py`): a server without a health check finishes; a server with one finishes the same way; the database never appears in any `compose up`; nginx is restarted after the CRM is ready and never before; a migration failure and an install action each end Failed in the words above; a version that reads back wrong ends Failed; the compose file is restored when it does not parse; every command the agent runs has its standard input closed. The existing guard tests kept.
   - **8g. Documents.** `CHANGELOG.md`, the version bump, `AGENT_VERSION` 1.4.0 (the page shows older agents in amber), `server-administration.md` § 5 kept true, `servers/CLAUDE.md`, § 5.3 here (the action no longer runs `patch_php2shell.sh`'s steps), `OPEN-ITEMS.md` #103 (a).
@@ -534,6 +541,7 @@ address).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.32 | 12-06-26 21:45 | Claude (Claude Code) | SA15: the patch action takes minor versions (Doug, option A); 8d settled. |
 | 0.31 | 12-06-26 21:40 | Claude (Claude Code) | Phase 8 drafted: fix *Apply a CRM patch* (the 12-06-26 upgrades); three decisions open; awaiting approval. |
 | 0.30 | 12-05-26 01:29 | Claude (Claude Code) | Stop 7.2 passed; phase 7 closed. |
 | 0.29 | 12-05-26 01:07 | Claude (Claude Code) | Phase 7 approved; stop 7.1 passed; built as v0.397.0. |
