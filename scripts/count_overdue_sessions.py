@@ -1,0 +1,185 @@
+"""Count the sessions the Overdue reminder would list on one CRM (read-only).
+
+The Overdue reminder (v0.402.0, ``HOME_OVERDUE_SESSIONS``; Doug's answers
+12-07-26) lists every session still marked Scheduled after its end time, or
+an hour after its start when it has none, with no look-back limit, to the
+managers and co-managers of its client, partner or funder record. Before the
+switch goes on, this script says how long each manager's first list will be.
+
+It reads every Scheduled session that started before now, keeps the ones the
+reminder's own rule (``portal.needs.session_due_end``) calls overdue, and
+reports:
+
+- the total, per application, and by age (up to 30 days, 31 to 90, 91 to
+  365, over a year);
+- per manager: how many rows each person's Reminders would show (a session
+  counts once for its manager and once for each co-manager);
+- sessions no manager would see (a record with no manager).
+
+It writes nothing. Credentials, in order:
+
+- ``--env-file PATH``: a chapter's secrets file, parsed in Python (never by
+  a shell); ``ESPO_ADMIN_BASE`` or ``ESPO_BASE_URL`` is the CRM address and
+  ``ESPO_API_KEY`` the key;
+- otherwise ``ESPO_BASE_URL`` / ``ESPO_API_KEY`` from the environment, which
+  is how it runs inside a deployed container.
+
+Usage::
+
+    uv run python scripts/count_overdue_sessions.py --env-file ~/.config/cbm-boston/boston.env
+    PYTHONPATH=/app .venv/bin/python scripts/count_overdue_sessions.py   # in a container
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import os
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from core.espo import EspoClient, EspoError  # noqa: E402
+from core.session_kinds import is_ambassador  # noqa: E402
+from portal.needs import session_due_end  # noqa: E402
+from sessions.config import MENTOR, PARTNER, SPONSOR  # noqa: E402
+
+PAGE = 200
+DOMAINS = (MENTOR, PARTNER, SPONSOR)
+TITLES = {MENTOR.slug: "Client", PARTNER.slug: "Partner", SPONSOR.slug: "Funder"}
+BUCKETS = ((30, "up to 30 days"), (90, "31 to 90 days"), (365, "91 to 365 days"),
+           (None, "over a year"))
+
+
+def read_env_file(path: Path) -> dict[str, str]:
+    """``KEY=VALUE`` lines, quotes stripped; comments and blanks skipped."""
+    out: dict[str, str] = {}
+    for line in path.expanduser().read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.removeprefix("export ").strip()
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+            v = v[1:-1]
+        out[k] = v
+    return out
+
+
+def credentials(env_file: str | None) -> tuple[str, str]:
+    src = read_env_file(Path(env_file)) if env_file else dict(os.environ)
+    base = src.get("ESPO_ADMIN_BASE") or src.get("ESPO_BASE_URL") or ""
+    return base.rstrip("/"), src.get("ESPO_API_KEY") or ""
+
+
+def bucket(days: float) -> str:
+    for limit, label in BUCKETS:
+        if limit is None or days <= limit:
+            return label
+    return BUCKETS[-1][1]
+
+
+async def scheduled_before(client: EspoClient, now: datetime) -> list[dict[str, Any]]:
+    fks = ",".join(d.session_parent_fk for d in DOMAINS)
+    stamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    rows: list[dict[str, Any]] = []
+    offset = 0
+    while True:
+        data = await client.list(
+            "CSession",
+            select=f"name,status,sessionType,dateStart,dateEnd,{fks}",
+            where=[{"type": "equals", "attribute": "status", "value": "Scheduled"},
+                   {"type": "before", "attribute": "dateStart", "value": stamp}],
+            order_by="dateStart", order="asc", max_size=PAGE, offset=offset,
+        )
+        page = data.get("list") or []
+        rows.extend(page)
+        if len(page) < PAGE:
+            return rows
+        offset += PAGE
+
+
+async def managers(client: EspoClient, cfg: Any, record_id: str) -> list[str]:
+    """The names of the record's manager and co-managers."""
+    rec = await client.get(cfg.parent_entity, record_id)
+    names = [rec.get(f"{cfg.parent_manager_link}Name")] if rec.get(f"{cfg.parent_manager_link}Id") else []
+    if cfg.comanager_link:
+        try:
+            more = await client.list_related(cfg.parent_entity, record_id, cfg.comanager_link,
+                                             select="name", max_size=PAGE)
+            names += [r.get("name") for r in more.get("list") or []]
+        except EspoError:
+            pass   # a CRM without the co-manager link: the manager alone
+    return [n or "(unnamed profile)" for n in dict.fromkeys(names)]
+
+
+async def run(env_file: str | None) -> int:
+    base, key = credentials(env_file)
+    if not base or not key:
+        print("No CRM address or API key found (see the module docstring).")
+        return 2
+    client = EspoClient(base, key)
+    now = datetime.now(timezone.utc)
+    print(f"CRM: {base}")
+    print(f"Read at: {now:%Y-%m-%d %H:%M} UTC")
+
+    overdue = []
+    for s in await scheduled_before(client, now):
+        end = session_due_end(s)
+        if is_ambassador(s) or end is None or end >= now:
+            continue
+        cfg = next((d for d in DOMAINS if s.get(d.session_parent_fk)), None)
+        if cfg is None:
+            continue
+        overdue.append((s, cfg, (now - end).total_seconds() / 86400))
+
+    print(f"\nOverdue sessions: {len(overdue)}")
+    by_domain = Counter(TITLES[cfg.slug] for _, cfg, _ in overdue)
+    for title in TITLES.values():
+        print(f"  {title}: {by_domain.get(title, 0)}")
+    ages = Counter(bucket(days) for _, _, days in overdue)
+    print("By age:")
+    for _, label in BUCKETS:
+        print(f"  {label}: {ages.get(label, 0)}")
+
+    per_manager: dict[str, Counter] = defaultdict(Counter)
+    unmanaged = 0
+    cache: dict[tuple[str, str], list[str]] = {}
+    for s, cfg, _ in overdue:
+        rid = s[cfg.session_parent_fk]
+        if (cfg.slug, rid) not in cache:
+            try:
+                cache[(cfg.slug, rid)] = await managers(client, cfg, rid)
+            except EspoError as exc:
+                print(f"  ! could not read {cfg.parent_entity} {rid}: {exc}")
+                cache[(cfg.slug, rid)] = []
+        names = cache[(cfg.slug, rid)]
+        if not names:
+            unmanaged += 1
+        for n in names:
+            per_manager[n][TITLES[cfg.slug]] += 1
+
+    print("\nRows each manager's Reminders would show (client / partner / funder):")
+    if not per_manager:
+        print("  none")
+    for name, c in sorted(per_manager.items(), key=lambda kv: -sum(kv[1].values())):
+        print(f"  {sum(c.values()):4d}  {name}  "
+              f"({c.get('Client', 0)} / {c.get('Partner', 0)} / {c.get('Funder', 0)})")
+    print(f"\nOverdue sessions on a record with no manager (shown to nobody): {unmanaged}")
+    return 0
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--env-file", help="a chapter secrets file with ESPO_API_KEY")
+    args = parser.parse_args()
+    raise SystemExit(asyncio.run(run(args.env_file)))
+
+
+if __name__ == "__main__":
+    main()
