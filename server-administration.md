@@ -1,6 +1,6 @@
 # Server Administration — staff guide
 
-Last Updated: 12-06-26 21:55 · Revision 2.3 — change log at the end.
+Last Updated: 12-06-26 21:47 · Revision 2.3 — change log at the end.
 
 **For:** the System Management Team, who watch the chapter's CRM server, and
 the CRM administrators, who also look after it. Design record and rulings:
@@ -196,7 +196,7 @@ one email when it starts and one when it is resolved — never one a minute.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 2.3 | 12-06-26 21:55 | Claude (Claude Code) | *Apply a CRM patch* rewritten for agent 1.4.0 (plan phase 8, SA15 to SA17): minor versions too, the cache guard, EspoCRM's start-up and app-check read, the web server restarted. |
+| 2.3 | 12-06-26 21:47 | Claude (Claude Code) | *Apply a CRM patch* rewritten for agent 1.4.0 (plan phase 8, SA15 to SA17): minor versions too, the cache guard, EspoCRM's start-up and app-check read, the web server restarted. |
 | 2.2 | 12-05-26 01:07 | Claude (Claude Code) | The CRM's version and newer releases on the Details tab, the Image column, the patch filled in (plan phase 7). |
 | 2.1 | 12-04-26 11:02 | Claude (Claude Code) | The grid's reason column: last, and named Why this status (Doug). |
 | 2.0 | 12-04-26 00:58 | Claude (Claude Code) | The new layout (plan phase 6, Doug 12-03-26): the list of servers in the shared grid and a page per server with Details, Performance, Actions and Logs and security; every action in a pop-up window; the Performance tab and agent 1.3.0's network chart. |
