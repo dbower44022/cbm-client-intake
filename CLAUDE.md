@@ -1590,4 +1590,11 @@ the strength of it.
   C, User Administration's New Account sends members through onboarding;
   then B, onboarding writes Member on the Contact's type. Resume prompt
   `prompts/member-onboarding-resume-prompt.md`.
+- **12-06-26, the CRM servers (scripts and documents only, no release):**
+  Cleveland's production server maintained and hardened (OS updates and
+  kernel, database pinned, port 8080 closed, fail2ban, a DigitalOcean
+  firewall), then **Cleveland's production, the Association's and Boston's
+  CRMs moved to EspoCRM 10.1.5**; checked by Doug. Record:
+  `prds/espocrm-10-upgrade-plan.md`, `OPEN-ITEMS.md` #103. Owed: the three
+  pre-upgrade snapshots about 12-13; the patch-action fix (its prompt).
 Everything else still owed is in `OPEN-ITEMS.md`.

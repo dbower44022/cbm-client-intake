@@ -1,8 +1,8 @@
 # Cleveland's CRM to EspoCRM 10.1 — plan
 
-Last Updated: 12-06-26 20:19 · Revision 0.9 — change log at the end.
+Last Updated: 12-06-26 21:23 · Revision 1.0 — change log at the end.
 
-**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. **Cleveland's production CRM runs EspoCRM 10.1.5 since 12-06-26 20:18 (§ 12).** Owed: Doug's look, crm-test. The rehearsal copy was deleted 12-06-26 20:36.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. **Cleveland's production CRM runs EspoCRM 10.1.5 since 12-06-26 20:18 (§ 12).** Doug's look passed 12-06-26; the Association and Boston moved to 10.1.5 the same night (`scripts/upgrade_espocrm10.sh`); crm-test is not upgraded (Doug: it is shut down once the Association is fully tested); the rehearsal copy was deleted 12-06-26 20:36. **The plan is closed.** Owed: the pre-upgrade snapshots about 12-13 and the old 9.3 folder on production (`OPEN-ITEMS.md` #103).** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
 
 ## 1. What changes
 
@@ -112,6 +112,7 @@ Doug's go 19:5x. fail2ban's ignore list gained Doug's desktop computer (`/etc/fa
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-06-26 21:23 | Claude (Claude Code) | Closed: Doug's look passed, the Association and Boston upgraded, crm-test not upgraded. |
 | 0.9 | 12-06-26 20:19 | Claude (Claude Code) | § 12: production on 10.1.5; the script stop, the inbound block, the reboot. |
 | 0.8 | 12-06-26 18:59 | Claude (Claude Code) | § 11: the lighter way; step 1 done on production; the fail2ban lockouts. |
 | 0.7 | 12-06-26 18:29 | Claude (Claude Code) | § 10: the copy on 10.1.5; four findings and their fixes; the production order. |

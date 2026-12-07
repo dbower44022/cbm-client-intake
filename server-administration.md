@@ -134,7 +134,7 @@ Every action is named; none is a command anyone types. Choose one from **Run an 
 | **Take a snapshot** | — | A database copy, then a DigitalOcean snapshot of the running server. Nothing else. |
 | **Restart one container** | no | Restarts the chosen CRM container. `espocrm` takes the CRM down for about a minute. |
 | **Clear cache and rebuild** | yes | The CRM's clear-cache and rebuild. |
-| **Apply a CRM patch** | yes | Moves the CRM to a **later patch of the same version** only (10.0.12 → 10.0.13), and recreates its three PHP containers. A new minor or major version is refused. When the Details tab lists a newer patch, the window opens with it filled in. |
+| **Apply a CRM patch** | yes | Moves the CRM to a **later patch of the same version** only (10.1.5 → 10.1.6), and recreates its three PHP containers. A new minor or major version is refused. When the Details tab lists a newer patch, the window opens with it filled in. **Do not use it for now** (12-06-26): it can report a working patch as failed, restart the database, and leave the CRM showing errors until its web server is restarted. Ask an engineer to patch with `scripts/upgrade_espocrm10.sh` until the fix is released. |
 | **Apply operating system updates** | yes | Security updates only, or all. Containers may restart if Docker is updated. |
 | **Reboot** | yes | Restarts the server: the CRM is down for a few minutes. |
 | **Clean up disk space** | yes | Container images unused for 7 days, system logs older than 14 days, the package cache. Never the database copies. |
