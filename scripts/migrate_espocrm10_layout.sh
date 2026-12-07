@@ -152,10 +152,13 @@ echo; echo "== 5. Start EspoCRM and let it migrate (up to 15 minutes)"
 # says "true" with a one-off container before the real start.
 find "$E/persistent/data/cache" -mindepth 1 -delete 2>/dev/null
 ok "EspoCRM's cache emptied"
-inst="$(docker compose run --rm --no-deps -T --entrypoint bin/command espocrm config:get isInstalled 2>/dev/null | tr -d '\r' | tail -1)"
+# </dev/null: this script arrives over SSH as standard input, and on
+# production 12-06-26 "docker compose run" swallowed the rest of it, so the
+# script ended here with EspoCRM stopped.
+inst="$(docker compose run --rm --no-deps -T --entrypoint bin/command espocrm config:get isInstalled </dev/null 2>/dev/null | tr -d '\r' | tail -1)"
 [ "$inst" = "true" ] || fail "EspoCRM 10 does not see this CRM as installed (got '$inst'); it would run its install action. Undo with --undo."
 ok "EspoCRM 10 sees the CRM as installed, so it will migrate, not install"
-docker compose up -d --no-deps espocrm
+docker compose up -d --no-deps espocrm </dev/null
 deadline=$((SECONDS + 900)); state=""
 while [ $SECONDS -lt $deadline ]; do
   if docker logs espocrm 2>&1 | grep -q 'Running "install" action'; then state="install action ran"; break; fi
@@ -173,9 +176,9 @@ ok "EspoCRM ready: version $(docker exec espocrm bin/command config:get version 
 
 echo; echo "== 6. Start the rest"
 if [ "$host" = "cbm-espocrm-prod" ]; then
-  docker compose up -d --no-deps espocrm-websocket espocrm-daemon espocrm-nginx
+  timeout 180 docker compose up -d --no-deps --force-recreate espocrm-websocket espocrm-daemon espocrm-nginx </dev/null
 else
-  docker compose up -d --no-deps espocrm-websocket espocrm-nginx
+  timeout 180 docker compose up -d --no-deps --force-recreate espocrm-websocket espocrm-nginx </dev/null
   ok "rehearsal copy: the daemon (cron) stays stopped"
 fi
 sleep 5

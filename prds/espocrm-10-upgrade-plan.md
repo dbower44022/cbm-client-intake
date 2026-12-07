@@ -1,8 +1,8 @@
 # Cleveland's CRM to EspoCRM 10.1 — plan
 
-Last Updated: 12-06-26 18:59 · Revision 0.8 — change log at the end.
+Last Updated: 12-06-26 20:19 · Revision 0.9 — change log at the end.
 
-**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. Doug chose the lighter way (§ 11): step 1, production's preparation on 9.3, done 12-06-26; step 2, the upgrade, waits on his go.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
+**Status: approved by Doug 12-06-26, with D1 ruled C (§ 3). Phase 1 read done (§ 6); D2 ruled: Google Integration is removed (§ 7); Advanced Pack stays (§ 8). Stop 1 reached. **Cleveland's production CRM runs EspoCRM 10.1.5 since 12-06-26 20:18 (§ 12).** Owed: Doug's look, deleting the rehearsal copy, crm-test.** Doug chose on 12-06-26 to move Cleveland's production CRM to the newest EspoCRM release (choice C, after maintenance A, which is done: `OPEN-ITEMS.md` #103). This plan carries out task C1 of `prds/chapter-network/TASKS.md`, "Upgrade Cleveland's two CRMs to EspoCRM 10", and replaces its five steps.
 
 ## 1. What changes
 
@@ -104,10 +104,15 @@ Doug judged the walk-through and a second rehearsal not worth another day: our a
 
 **fail2ban locked this computer out of production's SSH twice on 12-06-26** (18:42 and 18:47, ten minutes each; the CRM unaffected). The second was my own waiting loop, which opened a bare connection to port 22 every 20 seconds; the first is unexplained. Never probe port 22 with a bare connection; before step 2, add this computer's address to the jail's `ignoreip`, so a ban cannot cut the upgrade off halfway.
 
+## 12. Production upgraded, 12-06-26 — what happened
+
+Doug's go 19:5x. fail2ban's ignore list gained Doug's desktop computer (`/etc/fail2ban/jail.d/cbm-ignore.local`); snapshot `sa-cleveland-production-crm-20261207-0103-take-snapshot` with its database copy (20:02–20:03); the 10.1.5 image pulled ahead. The migration script **stopped after emptying the cache, at about 20:05, with EspoCRM stopped**: its one-off `docker compose run` read the rest of the script, which arrives over SSH as standard input. Finished by hand: EspoCRM 10 confirmed the CRM installed (`true`), the CRM container started and migrated in 35 seconds (10.0 and 10.1 DONE, no install action). Then **every inbound connection to the server timed out** (SSH, HTTP, HTTPS; ping and the agent's outbound reports still worked) while a `docker compose up` for the websocket, the daemon and nginx hung; the DigitalOcean firewall was as intended and fail2ban had banned no one, so the cause is unknown (a half-applied Docker network change is the likeliest, not proven). **A reboot through DigitalOcean's API (20:12) cleared it**; SSH returned 20:18; the three containers were recreated from the new compose file, and the CRM answered at **20:18:44. Down about 14 minutes.** Checks: EspoCRM's `app-check` all OK (cron enabled), version 10.1.5, site address right, Advanced Pack 3.14.6, the CRM's sign-in page, our Client Administration listing engagements, `/healthz` ok. The script now closes standard input on every Docker command and bounds the last start with a timeout.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-06-26 20:19 | Claude (Claude Code) | § 12: production on 10.1.5; the script stop, the inbound block, the reboot. |
 | 0.8 | 12-06-26 18:59 | Claude (Claude Code) | § 11: the lighter way; step 1 done on production; the fail2ban lockouts. |
 | 0.7 | 12-06-26 18:29 | Claude (Claude Code) | § 10: the copy on 10.1.5; four findings and their fixes; the production order. |
 | 0.6 | 12-06-26 17:28 | Claude (Claude Code) | § 9: the legacy layout; the upgrade is Boston's layout plus EspoCRM's migrate; the image shipped over SSH. |
