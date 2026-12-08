@@ -322,3 +322,138 @@ def test_user_administration_sends_the_application_link_when_on(monkeypatch):
     assert r.status_code == 200 and "joe@example.org" in r.json()["message"]
     assert len(box) == 1 and store.rows[0]["created_by"] == _ADMIN["userName"]
     assert logged[0]["action"] == "Send password link" and "CRM" not in logged[0]["summary"]
+
+
+# --- phase 2: the minimum, Generate password, Forgot your password, My settings --
+
+def test_the_minimum_is_a_setting_never_below_eight():
+    from core.config import Settings as AppSettings
+
+    assert service.min_length(AppSettings()) == 10
+    assert service.min_length(AppSettings(password_min_length=14)) == 14
+    assert service.min_length(AppSettings(password_min_length=4)) == 8
+    assert service.problems("abcdefghijkl", {}, 14) == ["it needs at least 14 characters"]
+    assert service.rules_in_words({}, 14) == ["at least 14 characters"]
+
+
+def test_system_settings_refuses_a_minimum_below_eight():
+    from setup import verify
+
+    assert run(verify.probe("password_min_length", "7")).blocks_save
+    assert run(verify.probe("password_min_length", "ten")).blocks_save
+    assert not run(verify.probe("password_min_length", "12")).blocks_save
+
+
+class FindAdmin(Admin):
+    async def find_one(self, entity, attribute, value, select="id"):
+        assert (entity, attribute) == ("User", "userName")
+        return dict(self.user) if value == self.user["userName"] else None
+
+
+def test_generate_stops_the_old_password_then_emails_a_link():
+    admin, box, store = Admin(), [], MemoryPasswordStore()
+    sent = run(service.generate_and_send(store=store, admin=admin, settings=Settings(),
+                                         user_id="u1", created_by="admin.person",
+                                         sender=_sender(box)))
+    (entity, rid, payload), = admin.updates
+    assert payload["password"] == payload["passwordConfirm"] and len(payload["password"]) > 40
+    assert sent.email == "joe@example.org" and len(box) == 1
+    assert payload["password"] not in box[0][2]
+
+
+def test_generate_refuses_before_touching_the_password():
+    admin = Admin(email="")
+    with pytest.raises(service.Refused):
+        run(service.generate_and_send(store=MemoryPasswordStore(), admin=admin,
+                                      settings=Settings(), user_id="u1", created_by="a"))
+    assert admin.updates == []
+
+
+@pytest.mark.parametrize("name, email, crm, outcome", [
+    ("joe.mentor", "JOE@example.org ", {}, "sent"),
+    ("joe.mentor", "other@example.org", {}, "nomatch"),
+    ("nobody", "joe@example.org", {}, "nomatch"),
+    ("joe.mentor", "joe@example.org", {"passwordRecoveryEnabled": False}, "disabled"),
+    ("joe.mentor", "joe@example.org", {"passwordRecoveryForInternalUsersDisabled": True}, "disabled"),
+])
+def test_forgot_sends_only_on_a_match(name, email, crm, outcome):
+    admin, box, store = FindAdmin(crm=crm), [], MemoryPasswordStore()
+    got = run(service.forgot(store=store, admin=admin, settings=Settings(), user_name=name,
+                             email=email, sender=_sender(box)))
+    assert got == outcome and len(box) == (1 if outcome == "sent" else 0)
+
+
+def test_forgot_never_raises():
+    class Broken(FindAdmin):
+        async def find_one(self, *a, **k):
+            raise EspoError("get User -> 500")
+
+    assert run(service.forgot(store=MemoryPasswordStore(), admin=Broken(), settings=Settings(),
+                              user_name="joe.mentor", email="joe@example.org")) == "failed"
+
+
+def test_the_portal_answers_alike_and_works_after_the_answer(monkeypatch):
+    calls = []
+
+    async def fake(store, settings, user_name, email):
+        calls.append((user_name, email))
+
+    monkeypatch.setattr("passwords.service.forgot_in_background", fake)
+    monkeypatch.setenv("SESSION_SECRET", "test-secret")
+    monkeypatch.setenv("APP_PASSWORD_MAIL", "true")
+    get_settings.cache_clear()
+    with TestClient(create_app([info_request.SPEC])) as c:
+        a = c.post("/api/portal/forgot-password", json={"username": "nobody", "emailAddress": "x@y.org"})
+        b = c.post("/api/portal/forgot-password", json={"username": "joe.mentor", "emailAddress": "joe@example.org"})
+    assert a.status_code == b.status_code == 200 and a.json() == b.json()
+    assert a.json()["message"] == service.FORGOT_SENT
+    assert calls == [("nobody", "x@y.org"), ("joe.mentor", "joe@example.org")]
+
+
+def test_my_settings_reset_link_is_the_application_link(monkeypatch):
+    from tests.test_mysettings import JOE, _app as ms_app
+
+    admin, box, store = Admin(), [], MemoryPasswordStore()
+    admin.user["id"] = JOE["userId"]
+
+    async def get(entity, rid, select=None):
+        return dict(admin.user)
+
+    admin.get = get
+
+    async def factory():
+        return admin
+
+    monkeypatch.setattr("core.admin_client.admin_client_factory", lambda s: factory)
+    monkeypatch.setattr("passwords.mail.send_shared", _sender(box))
+    app = ms_app(monkeypatch, JOE, MEMBER_SETTINGS="true", APP_PASSWORD_MAIL="true")
+    with TestClient(app) as c:
+        c.app.state.password_store = store
+        r = c.post("/mysettings/api/password/reset-link")
+    assert r.status_code == 200 and "joe@example.org" in r.json()["message"]
+    assert len(box) == 1 and store.rows[0]["user_id"] == JOE["userId"]
+
+
+def test_user_administration_generate_with_the_switch_on(monkeypatch):
+    from tests.test_users import _ADMIN
+
+    admin, box, store = Admin(), [], MemoryPasswordStore()
+    monkeypatch.setenv("SESSION_SECRET", "test-secret")
+    monkeypatch.setenv("USER_ADMIN", "true")
+    monkeypatch.setenv("APP_PASSWORD_MAIL", "true")
+    get_settings.cache_clear()
+    monkeypatch.setattr("users.router.current_user", lambda request, key=None: _ADMIN)
+    monkeypatch.setattr("users.router.client_for", lambda settings, u: admin)
+    monkeypatch.setattr("passwords.mail.send_shared", _sender(box))
+
+    async def log_action(**kw):
+        return True
+
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    with TestClient(create_app([info_request.SPEC])) as c:
+        c.app.state.password_store = store
+        r = c.post("/users/api/users/u1/password/generate")
+        own = c.post(f"/users/api/users/{_ADMIN['userId']}/password/generate")
+    assert r.status_code == 200 and "no longer works" in r.json()["message"]
+    assert len(admin.updates) == 1 and len(box) == 1
+    assert own.status_code == 400 and "My settings" in own.json()["detail"]

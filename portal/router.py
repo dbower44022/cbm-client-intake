@@ -22,7 +22,7 @@ import asyncio
 import logging
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from assignments.auth import (
@@ -325,7 +325,8 @@ async def login(body: LoginIn, request: Request) -> dict:
 
 
 @router.post("/forgot-password")
-async def forgot_password(body: ForgotPasswordIn) -> dict:
+async def forgot_password(body: ForgotPasswordIn, request: Request,
+                          background: BackgroundTasks) -> dict:
     """Email the user a CRM password-reset link (EspoCRM's own recovery flow).
 
     Unauthenticated by nature; the CRM does the matching, throttling, and the
@@ -334,6 +335,16 @@ async def forgot_password(body: ForgotPasswordIn) -> dict:
     not-found the same way).
     """
     settings = get_settings()
+    from passwords import service as app_passwords
+
+    if app_passwords.enabled(settings):
+        # The application's own link (prds/crm-email-elimination-plan.md):
+        # the same answer whether or not the sign-in exists, and the work done
+        # after the answer has gone.
+        background.add_task(app_passwords.forgot_in_background,
+                            getattr(request.app.state, "password_store", None), settings,
+                            body.username.strip(), body.emailAddress.strip())
+        return {"status": "ok", "message": app_passwords.FORGOT_SENT}
     try:
         await request_password_reset(
             settings, body.username.strip(), body.emailAddress.strip()

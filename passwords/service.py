@@ -17,6 +17,7 @@ No password is ever logged, stored or returned.
 from __future__ import annotations
 
 import logging
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Optional
@@ -28,8 +29,10 @@ from .store import RESET, WELCOME, is_open
 
 log = logging.getLogger("cbm_intake.passwords")
 
-#: The least a chosen password may have, whatever the CRM says (plan § 5a).
+#: The least a chosen password may have, whatever the CRM says (plan § 5a):
+#: the default of ``PASSWORD_MIN_LENGTH``, and the lowest it may be set to.
 MIN_LENGTH = 10
+LOWEST_MIN_LENGTH = 8
 MAX_LENGTH = 256
 #: Links made for one account in one hour, beyond which no more are made.
 MAX_LINKS_PER_HOUR = 3
@@ -69,6 +72,16 @@ def lifetime(settings: Any, purpose: str) -> timedelta:
     return timedelta(minutes=max(10, int(getattr(settings, "password_reset_link_minutes", 120) or 120)))
 
 
+def min_length(settings: Any) -> int:
+    """``PASSWORD_MIN_LENGTH``, never below ``LOWEST_MIN_LENGTH`` (Doug,
+    12-07-26: a setting, refused below 8 at System Settings)."""
+    try:
+        n = int(getattr(settings, "password_min_length", MIN_LENGTH) or MIN_LENGTH)
+    except (TypeError, ValueError):
+        n = MIN_LENGTH
+    return max(LOWEST_MIN_LENGTH, min(n, MAX_LENGTH))
+
+
 def link_url(settings: Any, token: str) -> str:
     return f"{(getattr(settings, 'app_base_url', '') or '').strip().rstrip('/')}/password/{token}"
 
@@ -82,19 +95,19 @@ def _count(data: dict[str, Any], key: str) -> int:
         return 0
 
 
-def rules_in_words(crm_settings: dict[str, Any]) -> list[str]:
+def rules_in_words(crm_settings: dict[str, Any], floor: int = MIN_LENGTH) -> list[str]:
     """The rules the page shows: the floor, then the CRM's own."""
     from mysettings.router import password_rules
 
-    length = max(MIN_LENGTH, _count(crm_settings, "passwordStrengthLength"))
+    length = max(floor, _count(crm_settings, "passwordStrengthLength"))
     rest = {k: v for k, v in crm_settings.items() if k != "passwordStrengthLength"}
     return [f"at least {length} characters"] + password_rules(rest)
 
 
-def problems(password: str, crm_settings: dict[str, Any]) -> list[str]:
+def problems(password: str, crm_settings: dict[str, Any], floor: int = MIN_LENGTH) -> list[str]:
     """What is wrong with a chosen password, in words; empty when it passes."""
     out: list[str] = []
-    length = max(MIN_LENGTH, _count(crm_settings, "passwordStrengthLength"))
+    length = max(floor, _count(crm_settings, "passwordStrengthLength"))
     if len(password) < length:
         out.append(f"it needs at least {length} characters")
     if len(password) > MAX_LENGTH:
@@ -179,6 +192,57 @@ async def send_link(*, store: Any, admin: Any, settings: Any, user_id: str, purp
                 expires_at=now + life)
 
 
+async def generate_and_send(*, store: Any, admin: Any, settings: Any, user_id: str,
+                            created_by: str, sender: Optional[Sender] = None) -> Sent:
+    """User Administration's *Generate password* with the switch on: the old
+    password stops working at once (an unusable random one is set, never
+    shown), then a link to choose a new one is emailed. No password is
+    emailed. Every refusal comes before the password is touched."""
+    if store is None:
+        raise Refused("Set-password links need the application database, which this "
+                      "deployment does not have.", status=503)
+    rec = await _account(admin, user_id)
+    _check_account(rec, RESET, await crm_settings(admin))
+    if await store.count_since(user_id, datetime.now(timezone.utc) - timedelta(hours=1)) \
+            >= MAX_LINKS_PER_HOUR:
+        raise Refused("Three links were sent to this account in the last hour. Wait an hour "
+                      "before sending another. The password was not changed.", status=429)
+    unusable = secrets.token_urlsafe(48)
+    await admin.update(USER, user_id, {"password": unusable, "passwordConfirm": unusable})
+    return await send_link(store=store, admin=admin, settings=settings, user_id=user_id,
+                           purpose=RESET, created_by=created_by, sender=sender)
+
+
+async def forgot(*, store: Any, admin: Any, settings: Any, user_name: str, email: str,
+                 sender: Optional[Sender] = None) -> str:
+    """"Forgot your password?" with the switch on. Sends a link only when the
+    user name and the email address belong to the same active sign-in and the
+    CRM allows recovery for it. Never raises and never says which: the caller
+    answers in the same words either way (plan E1). Returns one word for the
+    log: sent, nomatch, refused, disabled or failed."""
+    name, address = (user_name or "").strip(), (email or "").strip().lower()
+    if not name or not address or store is None:
+        return "nomatch"
+    try:
+        rec = await admin.find_one(USER, "userName", name, select="id,userName,type,emailAddress")
+        if not rec or (rec.get("emailAddress") or "").strip().lower() != address:
+            return "nomatch"
+        crm = await crm_settings(admin)
+        if crm.get("passwordRecoveryDisabled") or crm.get("passwordRecoveryEnabled") is False \
+                or (crm.get("passwordRecoveryForInternalUsersDisabled")
+                    and rec.get("type") in ("regular", "admin")):
+            return "disabled"
+        await send_link(store=store, admin=admin, settings=settings, user_id=rec["id"],
+                        purpose=RESET, created_by="Forgot your password", sender=sender)
+        return "sent"
+    except Refused as exc:
+        log.info("passwords: forgot for %s refused: %s", name, exc)
+        return "refused"
+    except Exception as exc:  # noqa: BLE001 — never said to the asker; logged
+        log.warning("passwords: forgot for %s failed: %s", name, exc)
+        return "failed"
+
+
 # --- using a link -------------------------------------------------------------
 
 async def open_link(store: Any, token: str) -> Optional[dict[str, Any]]:
@@ -189,7 +253,8 @@ async def open_link(store: Any, token: str) -> Optional[dict[str, Any]]:
     return row if is_open(row) else None
 
 
-async def set_password(*, store: Any, admin: Any, token: str, password: str) -> dict[str, Any]:
+async def set_password(*, store: Any, admin: Any, token: str, password: str,
+                       floor: int = MIN_LENGTH) -> dict[str, Any]:
     """Check the password, close the link, set it in the CRM. Raises
     ``Refused`` in words; the link is reopened when the CRM refuses."""
     row = await open_link(store, token)
@@ -198,7 +263,7 @@ async def set_password(*, store: Any, admin: Any, token: str, password: str) -> 
     rec = await _account(admin, row["user_id"])
     if (rec.get("type") or "") not in PERSON_TYPES or not rec.get("isActive"):
         raise Refused("This account can no longer sign in. Ask an administrator.", status=409)
-    wrong = problems(password, await crm_settings(admin))
+    wrong = problems(password, await crm_settings(admin), floor)
     if wrong:
         raise Refused("The password was not set: " + "; ".join(wrong) + ".")
     if not await store.use(token):
@@ -209,3 +274,31 @@ async def set_password(*, store: Any, admin: Any, token: str, password: str) -> 
         await store.reopen(token)
         raise
     return {"userId": row["user_id"], "userName": row["user_name"], "purpose": row["purpose"]}
+
+
+# --- for the callers that have no administrator of their own ------------------
+
+#: What "Forgot your password?" says with the switch on, whatever happened (E1).
+FORGOT_SENT = ("If that user name and email address belong to a sign-in here, an email "
+               "with a link to choose a new password is on its way. The link works once. "
+               "If nothing arrives within a few minutes, check your spam folder, then ask "
+               "an administrator.")
+
+
+async def forgot_in_background(store: Any, settings: Any, user_name: str, email: str) -> None:
+    """``forgot`` as the provisioning administrator, run after the answer has
+    gone, so the time taken says nothing about whether the sign-in exists."""
+    from core.admin_client import admin_client_factory
+
+    factory = admin_client_factory(settings)
+    if factory is None:
+        log.warning("passwords: forgot for %s: no provisioning sign-in", user_name)
+        return
+    try:
+        admin = await factory()
+    except Exception as exc:  # noqa: BLE001 — logged; the asker was already answered
+        log.warning("passwords: forgot for %s: provisioning sign-in failed: %s", user_name, exc)
+        return
+    outcome = await forgot(store=store, admin=admin, settings=settings, user_name=user_name,
+                           email=email)
+    log.info("passwords: forgot for %s: %s", user_name, outcome)

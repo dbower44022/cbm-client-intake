@@ -240,6 +240,10 @@ async def reset_link(request: Request) -> dict:
     the same one as "Forgot your password?" on the sign-in page."""
     user = _require_member(request)
     settings = get_settings()
+    from passwords import service as app_passwords
+
+    if app_passwords.enabled(settings):
+        return await _app_reset_link(request, user, settings)
     try:
         email = await _own_email(settings, user)
     except EspoError as exc:
@@ -269,6 +273,39 @@ async def reset_link(request: Request) -> dict:
         raise HTTPException(status_code=400, detail=said)
     return {"sent": True, "message": (
         f"A reset link is on its way to {email}. Follow it to choose a new password.")}
+
+
+async def _app_reset_link(request: Request, user: dict[str, Any], settings: Settings) -> dict:
+    """The reset link with APP_PASSWORD_MAIL on: the application's own,
+    emailed through Gmail; the CRM sends nothing
+    (prds/crm-email-elimination-plan.md). The member's own account only."""
+    from comms.service import CommsError
+    from core.admin_client import admin_client_factory
+    from passwords import service as app_passwords
+    from passwords.store import RESET
+
+    factory = admin_client_factory(settings)
+    if factory is None:
+        raise HTTPException(status_code=503, detail=(
+            "Reset links are not available just now. Ask a " + abbr() + " administrator."))
+    try:
+        sent = await app_passwords.send_link(
+            store=getattr(request.app.state, "password_store", None), admin=await factory(),
+            settings=settings, user_id=user.get("userId") or "", purpose=RESET,
+            created_by=user.get("userName") or "")
+    except app_passwords.Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except CommsError as exc:
+        log.warning("my settings: reset link for %s not emailed: %s", user.get("userName"), exc)
+        raise HTTPException(status_code=502, detail=(
+            "The reset link could not be emailed. Your password has not changed. Try again "
+            "later, or ask a " + abbr() + " administrator."))
+    except EspoError as exc:
+        log.warning("my settings: reset link for %s: CRM: %s", user.get("userName"), exc)
+        raise HTTPException(status_code=502, detail=(
+            "The CRM could not be read, so no link was sent. Your password has not changed."))
+    return {"sent": True, "message": (
+        f"A reset link is on its way to {sent.email}. Follow it to choose a new password.")}
 
 
 # --- phase 3: my details (MS2) --------------------------------------------------

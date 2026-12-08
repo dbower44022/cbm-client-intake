@@ -272,14 +272,19 @@ async def _do(request: Request, message: str, coro, *, mail: str = ""):
 async def actions(user_id: str, request: Request) -> dict:
     user = _require_admin(request)
     client = client_for(get_settings(), user)
-    return await _do(request, "Could not read the account",
-                     service.actions_state(client, user_id))
+    st = await _do(request, "Could not read the account",
+                   service.actions_state(client, user_id))
+    # The two password actions say what they do: the application's own link
+    # with APP_PASSWORD_MAIL on, the CRM's email with it off.
+    return {**st, "appPasswordMail": app_passwords.enabled(get_settings())}
 
 
 @router.post("/users/{user_id}/password/generate")
 async def password_generate(user_id: str, request: Request) -> dict:
     user = _require_admin(request)
     client = client_for(get_settings(), user)
+    if app_passwords.enabled(get_settings()):
+        return await _app_password_generate(request, user, client, user_id)
     st = await _do(request, "The CRM did not send a new password",
                    service.generate_password(client, user_id, actor_id=user.get("userId") or ""),
                    mail="The password was not changed.")
@@ -329,6 +334,39 @@ async def _app_password_link(request: Request, user: dict[str, Any], client: Any
                f"Emailed a password-change link to {sent.user_name} ({sent.email})", {})
     return {"message": f"A password-change link was emailed to {sent.email}. The current "
                        "password keeps working until the link is used."}
+
+
+async def _app_password_generate(request: Request, user: dict[str, Any], client: Any,
+                                 user_id: str) -> dict:
+    """Generate password with APP_PASSWORD_MAIL on: the old password stops
+    working, and a link to choose a new one is emailed through Gmail. No
+    password is emailed (prds/crm-email-elimination-plan.md)."""
+    from comms.service import CommsError
+
+    if (user.get("userId") or "") == user_id:
+        raise HTTPException(status_code=400, detail=(
+            "Change your own password in My settings, not here."))
+    try:
+        sent = await app_passwords.generate_and_send(
+            store=getattr(request.app.state, "password_store", None), admin=client,
+            settings=get_settings(), user_id=user_id, created_by=user.get("userName") or "")
+    except app_passwords.Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except CommsError as exc:
+        await _log(user, "Generate password", user_id,
+                   "Stopped the old password; the link to choose a new one was not emailed",
+                   {"password": {"from": "", "to": "replaced; link not emailed"}})
+        raise HTTPException(status_code=502, detail=(
+            f"The old password no longer works, but the link was not emailed: {exc} "
+            "Use Email a password-change link to send one."))
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "The password was not changed")
+    await _log(user, "Generate password", user_id,
+               f"Stopped the old password of {sent.user_name} and emailed a link to choose "
+               f"a new one to {sent.email}",
+               {"password": {"from": "", "to": "replaced; link emailed"}})
+    return {"message": f"The old password no longer works. A link to choose a new one was "
+                       f"emailed to {sent.email}."}
 
 
 @router.post("/users/{user_id}/two-factor/reset")

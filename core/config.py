@@ -377,6 +377,10 @@ class Settings(BaseSettings):
     password_reset_link_minutes: int = 120
     # Days a new sign-in's welcome link works.
     password_welcome_link_days: int = 7
+    # The fewest characters a password chosen with the application's link may
+    # have, on top of the CRM's own rules (which the CRM skips when the
+    # application sets the password). Never below 8 (Doug, 12-07-26).
+    password_min_length: int = 10
     # Intake-receipt reconciliation (the CRM-as-source-of-truth sweep, Doug's
     # 2026-07-27 redesign): every app-store submission row is compared against
     # its CIntakeSubmission receipt in the CRM — missing receipts created,

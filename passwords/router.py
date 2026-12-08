@@ -49,7 +49,7 @@ def _store(request: Request) -> Any:
     return getattr(request.app.state, "password_store", None)
 
 
-async def _admin() -> Any:
+async def admin_client() -> Any:
     factory = admin_client_factory(get_settings())
     if factory is None:
         raise HTTPException(status_code=503, detail="The service is not available just now.")
@@ -87,14 +87,14 @@ async def page(token: str, request: Request) -> HTMLResponse:
 async def describe(token: str, request: Request) -> dict:
     _on()
     row = await _open(request, token)
-    admin = await _admin()
+    admin = await admin_client()
     try:
         crm = await service.crm_settings(admin)
     except EspoError as exc:
         log.warning("passwords: CRM settings unread: %s", exc)
         raise HTTPException(status_code=503, detail="The service is not available just now.")
     return {"userName": row["user_name"], "purpose": row["purpose"],
-            "rules": service.rules_in_words(crm)}
+            "rules": service.rules_in_words(crm, service.min_length(get_settings()))}
 
 
 class PasswordIn(BaseModel):
@@ -112,10 +112,11 @@ async def choose(token: str, body: PasswordIn, request: Request) -> dict:
     if body.password != body.confirm:
         raise HTTPException(status_code=400, detail="The two passwords are not the same. "
                                                     "Nothing was changed.")
-    admin = await _admin()
+    admin = await admin_client()
     try:
         done = await service.set_password(store=_store(request), admin=admin, token=token,
-                                          password=body.password)
+                                          password=body.password,
+                                          floor=service.min_length(get_settings()))
     except service.Refused as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     except EspoError as exc:

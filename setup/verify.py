@@ -196,6 +196,19 @@ def _probe_nonempty(label: str, min_len: int = 1):
     return probe
 
 
+async def _probe_password_min_length(_key: str, value: str) -> Result:
+    """``PASSWORD_MIN_LENGTH``: a whole number, 8 or more (Doug, 12-07-26)."""
+    try:
+        n = int(value.strip())
+    except ValueError:
+        return Result(FAILED, "give a whole number of characters, 8 or more.")
+    if n < 8:
+        return Result(FAILED, "8 characters is the least it may be.")
+    if n > 256:
+        return Result(FAILED, "256 characters is the most a password may have.")
+    return Result(OK, f"A password chosen with a link needs at least {n} characters.")
+
+
 async def _probe_session_secret(_key: str, value: str) -> Result:
     if len(value.strip()) < 32:
         return Result(
@@ -263,6 +276,7 @@ PROBES: dict[str, Callable[[str, str], Awaitable[Result]]] = {
     "campaign_list_fields": _probe_campaign_list_fields,
     "espo_provision_password": _probe_nonempty("A password", 8),
     "espo_provision_username": _probe_nonempty("A username", 3),
+    "password_min_length": _probe_password_min_length,
 }
 
 

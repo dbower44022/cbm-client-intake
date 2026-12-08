@@ -150,14 +150,19 @@
           go: function () { return call("POST", "/users/" + st.id + "/password/link").then(function (r) { return r.message; }); },
         }, ctx);
       } });
-      out.push({ label: "Email a new password", run: function () {
+      var newPw = st.appPasswordMail ? "Stop the password and email a link" : "Email a new password";
+      out.push({ label: newPw, run: function () {
         actionDialog({
-          title: "Email a new password to " + who,
-          help: ["Use this when someone needs a password at once and cannot use a link. The CRM makes a new password and emails it to them; this page never sees it.",
-                 "Prefer Email a password-change link where it will do: it lets the person choose their own."],
-          facts: ["The password goes to: " + email],
-          warn: "Their current password stops working as soon as the email is sent.",
-          goLabel: "Email a new password",
+          title: (st.appPasswordMail ? "Stop the password of " : "Email a new password to ") + who,
+          help: st.appPasswordMail
+            ? ["Use this when someone's current password must stop working at once, for example when it may be known to someone else. The current password is replaced straight away, and they are emailed a link to choose a new one; no password is emailed.",
+               "Prefer Email a password-change link where it will do: their current password keeps working until they choose a new one."]
+            : ["Use this when someone needs a password at once and cannot use a link. The CRM makes a new password and emails it to them; this page never sees it.",
+               "Prefer Email a password-change link where it will do: it lets the person choose their own."],
+          facts: [(st.appPasswordMail ? "The link goes to: " : "The password goes to: ") + email],
+          warn: st.appPasswordMail ? "Their current password stops working at once, before the email arrives."
+                                   : "Their current password stops working as soon as the email is sent.",
+          goLabel: newPw,
           go: function () { return call("POST", "/users/" + st.id + "/password/generate").then(function (r) { return r.message; }); },
         }, ctx);
       } });
