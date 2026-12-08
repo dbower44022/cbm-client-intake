@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:05 · Revision 0.9 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:15 · Revision 0.10 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -30,18 +30,20 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS10 — A report captures structured answers, automatic context, the browser's recent errors and an automatic screenshot (Doug, 12-08-26, option C).** The reporter chooses *Problem* or *Idea*, gives a short title, and answers *What were you trying to do?*, *What happened?*, *What did you expect?* and *How urgent is it?* The application adds the chapter, application, page address, record id, version and release tag, the reporter, the browser, the time, and the last few failures this browser reported (the `client-error` lines). A screenshot of the page is captured automatically. Rejected: typed text and context only (A), and the same with an optional, reporter-supplied screenshot (B). Accepted consequences: a longer form, urgency chosen by the reporter, and a screenshot that will usually show client details; who may see it is CS11.
 
+**CS11 — A report's words and context are visible network-wide; its screenshot and record id only to the reporter's chapter and the Association's support team (Doug, 12-08-26, option B).** Everyone with access to the central system sees the title, the answers and the automatic context, so duplicates are spotted and ideas gather support across chapters. The screenshot and the record id are shown only to people of the reporter's own chapter and to the Association's support team, a role in the central list (CS7). The rule applies to every screen and every API answer that shows a report. Rejected: everyone sees everything (A) and each chapter sees only its own reports (C). Still to settle as detail: the reporter sees the screenshot before sending and may remove it; the form warns against typing a client's name.
+
 ## Open questions, in the order they will be discussed
 
-1. Who may see a report's screenshot and record id (CS11).
+1. What happens to ClickUp and the committee's two-weekly review (CS12).
 2. The life of a report: triage, statuses, assignment, replies to the reporter.
 3. What the reporter sees afterwards.
-4. What happens to ClickUp and the committee's two-weekly review.
-5. What happens when the central system is unreachable.
+4. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-08-26 17:15 | Claude (Claude Code) | CS11 recorded: screenshot and record id limited. ClickUp moved ahead of the report's life, which depends on it. |
 | 0.9 | 12-08-26 17:05 | Claude (Claude Code) | CS10 recorded: structured questions and an automatic screenshot. Screenshot visibility added as CS11. |
 | 0.8 | 12-08-26 16:55 | Claude (Claude Code) | CS9 recorded: Association-only people sign in through a chapter's application; CS7 points to it. |
 | 0.7 | 12-08-26 16:45 | Claude (Claude Code) | CS8 recorded: every signed-in person reports, straight to the central queue. |
