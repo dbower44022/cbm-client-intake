@@ -1,6 +1,6 @@
 # System Admin Troubleshooting & Verification Guide
 
-Last Updated: 12-04-26 00:58 · Revision 1.2 — change log at the end.
+Last Updated: 12-07-26 23:05 · Revision 1.3 — change log at the end.
 
 **For:** a CBM System Administrator with **EspoCRM Admin rights** and a
 **DigitalOcean console login**, who needs to confirm the CRM and the custom apps
@@ -526,6 +526,7 @@ By far the most common report. Work down in order:
 | **D3** | A **co-mentor** can't see an engagement | Co-mentor visibility needs the stamp too | Same fix: **Repair assignment…** on that engagement. |
 | **D4** | Widespread, several mentors at once | Stamp drift across many records | The nightly repair job fixes this automatically. If it's urgent, Repair assignment on the specific engagements people are blocked on, and report the pattern (§8). |
 | **D5** | A field shows but won't save | Either it's a **read-only mirror** of a linked record's field (edit it on the source record instead), or the Role has a field-level restriction | Check the Role's field permissions in the CRM as Admin. |
+| **D6** | A record page shows a card reading **Your CRM role can't view this (no read access to … records)**, or a pop-up saying **This browser is now signed in as …** or **This browser was signed out** | Either the person's role really lacks read access to that record type, or the browser's one sign-in was changed in another tab (someone signed in as a different login). A CRM administrator never sees the card: administrators are never refused. With **One sign-in per page** on (System Settings, on in production since 12-07-26), the tab shows the pop-up instead of the card | The pop-up: click **Reload as …** to carry on as the person now signed in, or **Sign in again as …** to go back. Advise anyone who needs two sign-ins at once to use a private window for the second. The card with no pop-up: check the role's read permission for the record type named, and the record's assignment (§5.3). |
 
 ### E. Email
 
@@ -945,6 +946,7 @@ receipt — it will tell you the status.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-07-26 23:05 | Claude (Claude Code) | Symptom D6: the "can't view this" card and the One sign-in per page pop-up (v0.403.0). |
 | 1.2 | 12-04-26 00:58 | Claude (Claude Code) | Step 3a: Server Administration's new layout (a row per server, the Details tab). |
 | 1.1 | 12-02-26 18:26 | Claude (Claude Code) | Server Administration: health-check step 3a, toolkit § 5.12, two alert rows, the related-documents row. Revision header and this log added. |
 | 1.0 | — | — | The guide as it stood before revision control. |

@@ -162,7 +162,10 @@ private window**, and the course must say so in *Before you start*. Where the
 training system is the same site as the course (the Association), a browser
 holds one sign-in per site for its normal windows. Stop 1 found saves going
 in as the exercise login; since v0.362.2 the server refuses them (409) and
-the page asks for a reload.
+the page asks for a reload. Since v0.403.0, with `SIGNIN_GUARD` on, every
+application page does the same (`core/signin_guard.py`), and the page stops
+with a pop-up the moment another tab signs in or out, so a course whose
+exercises run in the course's own window is stopped at once.
 
 ### What help reads, and what the writer does for it
 
@@ -309,6 +312,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 12-07-26 23:05 | Claude (Claude Code) | The two windows: every page now stops on a sign-in change (`SIGNIN_GUARD`, v0.403.0). |
 | 2.1 | 12-04-26 19:16 | Claude (Claude Code) | The `{{app_url}}` token (v0.391.1), for User Administration's course on the trainee's own chapter. |
 | 2.0 | 12-02-26 12:24 | Claude (Claude Code) | Training application phase 6: the course format in full (every `course.yaml` key; the Markdown's step, checkpoint, change log and revision rules; the tokens), what help reads and what a writer does for it, the test courses, the evaluation demo's Claude page retired (Doug, 12-02-26). The sandbox section rewritten: training is delivered on the Business Mentors Association's system, restored on demand, not on crm-test. |
 | 1.4 | 12-02-26 00:48 | Claude (Claude Code) | Mentor onboarding courses (training app phase 4, v0.365.0): what `onboarding: mentor` does, and the test courses to hide outside the training system. |
