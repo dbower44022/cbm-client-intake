@@ -1,6 +1,6 @@
 # Email templates in the application — plan
 
-Last Updated: 12-08-26 01:25 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 01:17 · Revision 0.1 — see change log at the end.
 
 **Status: draft for Doug's review. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
 
@@ -54,4 +54,4 @@ Recommendation: **B**. Staff meet templates where they use them, and there is no
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-08-26 01:25 | Claude (Claude Code) | First draft, after Doug's rule that users never sign in to the CRM (12-08-26, option A). E1 and E2 open. |
+| 0.1 | 12-08-26 01:17 | Claude (Claude Code) | First draft, after Doug's rule that users never sign in to the CRM (12-08-26, option A). E1 and E2 open. |
