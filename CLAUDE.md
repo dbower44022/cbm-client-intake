@@ -114,7 +114,8 @@ Cross-form behaviour worth knowing before changing an orchestrator:
   `linkedCompany` is a **hasOne**, a second profile silently moved the company
   and contact off the first.
 - **A volunteer who already has a mentor profile is held, not delivered**
-  (v0.401.0, `VOLUNTEER_PROFILE_HOLD`, off by default; Doug 12-05-26): the
+  (v0.401.0, `VOLUNTEER_PROFILE_HOLD`, off by default; Doug 12-05-26; on at
+  the Association and in Cleveland's production since 12-08-26): the
   volunteer form raises `core/crm_upsert.MentorProfileConflict` before any
   write when the Contact with that email links a mentor profile or a
   profile's CBM email is that address — a second profile would take the
