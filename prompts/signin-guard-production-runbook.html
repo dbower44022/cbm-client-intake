@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One sign-in per page in production</title>
+<meta name="claude:search" content="A short step-by-step checklist for switching one setting on at a production system's settings page and confirming it. Numbered steps with tick boxes, copy buttons and a progress count.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm checklist for one person working through it at a desk.
+   IDEA: a printed station timetable — each step a numbered line you tick off.
+   PICTURE: the progress rail and the open step, large and plain.
+   COLOUR and TYPE: white and black with signal red for warnings, Archivo.
+   LAYOUT: one column of steps, full width; sections divided by thick rules. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d8d8d8,#333);--red:#e4002b;--ok:light-dark(#0a6b3a,#5fd39a);--code:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;flex:1 1 320px}
+.prog{display:flex;align-items:center;gap:12px}
+.bar{width:180px;height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);width:0}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:8px max(4vw,16px) 40vh}
+.intro{max-width:70ch;margin:18px 0}
+.before{border-left:6px solid var(--ink);padding:10px 16px;background:var(--code);margin:16px 0}
+h2{font-size:22px;font-stretch:112%;margin:32px 0 6px;padding-top:10px;border-top:3px solid var(--ink)}
+.step{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;scroll-margin-top:90px}
+.num{font-size:28px;font-weight:800;font-stretch:120%;line-height:1}
+.step.done .body>*:not(.head){display:none}
+.step.done .num,.step.done .title{color:var(--mute)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.head input{width:22px;height:22px;accent-color:var(--ink)}
+.title{font-weight:700}
+.k{color:var(--mute);font-size:14px;margin:8px 0 2px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:4px 0}
+.copy code{flex:1;background:var(--code);padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{min-width:84px}
+.warn{color:var(--red);font-weight:700}
+.check{border:2px solid var(--ink);padding:12px 16px;margin:18px 0}
+@media(max-width:600px){.step{grid-template-columns:40px minmax(0,1fr)}.num{font-size:22px}.bar{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>One sign-in per page: switch on in Cleveland's production</h1>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="count">0 of 0 done</span><button id="reset" type="button">Reset</button></div>
+</header>
+<main>
+<p class="intro">Doug's decision 12-07-26, option A: the guard passed its live check on the Business Mentors Association's system and goes on in Cleveland's production now. Boston follows when a release brings it version 0.403.0 or later (it runs 0.395.0). Last Updated: 12-07-26 22:22 · Revision 0.1.</p>
+<div class="before"><b>Before you start.</b> Chrome on your desktop computer (host name doug-System-Product-Name). Follow this page in any window; every step runs in one private window signed in to Cleveland's production applications as the CRM administrator admin@cbmentors.org. Step 11 changes one production setting; its undo is in the step.</div>
+<div id="steps"></div>
+</main>
+<script>
+{
+const B = "https://apps.clevelandbusinessmentors.org";
+const S = [
+ {sec:"Cleveland's production, as admin@cbmentors.org, in a private window"},
+ {id:"p1",t:"Read the version",where:"Chrome, any window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/healthz"],exp:"A line of text that includes \"version\":\"0.403.3\" (or a later number).",fail:"If the number is below 0.403.0, stop and tell me exactly what it reads.",why:"The switch exists only from 0.403.0."},
+ {id:"p2",t:"Open a private window",where:"Chrome.",act:"Press Ctrl+Shift+N.",copy:[],exp:"A new dark window saying You've gone Incognito.",fail:"",why:"Keeps the administrator's sign-in apart from any other sign-in in this browser."},
+ {id:"p3",t:"Open System Settings",where:"The private window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/setup/"],exp:"The sign-in box.",fail:"If System Settings opens without asking, stop and tell me whose name the page shows.",why:"Starts a fresh sign-in."},
+ {id:"p4",t:"Type the administrator's username",where:"The private window, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["admin@cbmentors.org"],exp:"The field shows admin@cbmentors.org.",fail:"",why:"System Settings is for CRM administrators only."},
+ {id:"p5",t:"Type the administrator's password",where:"The private window, the sign-in box, the Password field.",act:"Paste the password of admin@cbmentors.org for Cleveland's production CRM from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"p6",t:"Sign in",where:"The private window, the sign-in box.",act:"Click Sign in.",copy:[],exp:"System Settings, on its Settings tab, with a box reading Filter settings… at the top. (If the home page opens instead, paste the address from step 3 again.)",fail:"If the sign-in is refused, or the page says you are not allowed in, stop and tell me exactly what it says.",why:"Opens the page the switch lives on."},
+ {id:"p7",t:"Find the switch",where:"The private window, System Settings, the Settings tab, the box reading Filter settings….",act:"Click the box and paste the words below.",copy:["One sign-in per page"],exp:"One row, One sign-in per page, with its value Off.",fail:"If no row shows, or the value is not Off, stop and tell me exactly what you see.",why:"The search covers every sub-tab."},
+ {id:"p8",t:"Open the switch",where:"The private window, System Settings, the row One sign-in per page.",act:"Click the name One sign-in per page.",copy:[],exp:"A pop-up titled Change setting, with a Value drop-down list, a Reason box and the buttons Cancel and Save.",fail:"If no pop-up opens, stop and tell me exactly what you see.",why:"Opens the change."},
+ {id:"p9",t:"Choose On",where:"The private window, the Change setting pop-up, the Value drop-down list.",act:"Choose On.",copy:[],exp:"The Value list reads On.",fail:"",why:"Switches the guard on for every member of Cleveland's production."},
+ {id:"p10",t:"Give the reason",where:"The private window, the Change setting pop-up, the Reason box.",act:"Click the Reason box and paste the text below. Leave Temporary unticked and both Roll out boxes empty.",copy:["One sign-in per page on in production (Doug, option A, 12-07-26; OPEN-ITEMS #105)"],exp:"The Reason box shows the text.",fail:"",why:"The reason is kept in the settings history."},
+ {id:"p11",t:"Save",where:"The private window, the Change setting pop-up.",act:"Click Save. (This changes Cleveland's production setting SIGNIN_GUARD to On. To undo it, open the same row and click Reset to deployment value.)",copy:[],exp:"The pop-up closes and a message reads: One sign-in per page is saved and stored. The row's value reads On.",fail:"If an error shows in the pop-up, stop and tell me exactly what it says.",why:"Turns the guard on. No restart is needed."},
+ {id:"p12",t:"Close the private window",where:"The private window.",act:"Press Ctrl+Shift+W.",copy:[],exp:"The private window is gone.",fail:"",why:"Ends the administrator's sign-in."},
+ {chk:"Send back: the version step 1 showed and the message step 11 showed."}
+];
+const KEY = "signin-guard-production-v1";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { done = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let n = 0;
+document.getElementById("steps").innerHTML = S.map(s => {
+  if (s.sec) return `<h2>${esc(s.sec)}</h2>`;
+  if (s.chk) return `<div class="check"><b>Checkpoint.</b> ${esc(s.chk)}</div>`;
+  n++;
+  return `<section class="step" id="${s.id}"><div class="num">${n}</div><div class="body">
+   <div class="head"><label><input type="checkbox" data-id="${s.id}"><span class="title">${esc(s.t)}</span></label></div>
+   <div class="k">Where</div><div>${esc(s.where)}</div>
+   <div class="k">Action</div><div>${esc(s.act)}</div>
+   ${s.copy.map(c => `<div class="copy"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`).join("")}
+   <div class="k">You should see</div><div>${esc(s.exp)}</div>
+   ${s.fail ? `<div class="k">If not</div><div class="warn">${esc(s.fail)}</div>` : ""}
+   <div class="k">What it does</div><div>${esc(s.why)}</div></div></section>`;
+}).join("");
+const boxes = [...document.querySelectorAll("input[data-id]")];
+function paint() {
+  boxes.forEach(b => { b.checked = !!done[b.dataset.id]; b.closest(".step").classList.toggle("done", b.checked); });
+  const c = boxes.filter(b => b.checked).length;
+  document.getElementById("count").textContent = `${c} of ${boxes.length} done`;
+  document.getElementById("barFill").style.width = (100 * c / boxes.length) + "%";
+}
+boxes.forEach((b, i) => b.addEventListener("change", () => {
+  done[b.dataset.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  paint();
+  if (b.checked) {
+    const next = boxes.slice(i + 1).find(x => !x.checked);
+    if (next) requestAnimationFrame(() => next.closest(".step").scrollIntoView({block: "start"}));
+  }
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  done = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); window.scrollTo(0, 0);
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-copy]"); if (!t) return;
+  try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Copied"; }
+  catch (err) { t.textContent = "Select it"; }
+  setTimeout(() => { t.textContent = "Copy"; }, 1500);
+});
+paint();
+}
+</script>
+</body>
+</html>
