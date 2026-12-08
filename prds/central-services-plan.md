@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 18:05 · Revision 0.15 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 18:15 · Revision 0.16 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -42,17 +42,19 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS16 — The support team sets priority at triage on a defined four-level scale; the reporter's urgency is kept alongside (Doug, 12-08-26, option B).** *Critical*: work has stopped, or data is being lost or exposed; it may go to an out-of-turn release. *High*: a main task is impaired with no reasonable workaround. *Normal*: a workaround exists. *Low*: cosmetic or a minor annoyance. Rejected: the reporter's urgency as the priority (A) and the committee setting it at the review (C). Still to settle as detail: the committee may change a priority at the review; whether enhancements carry a priority (Claude's view: problems only).
 
+**CS17 — Each report has one owner, set automatically and changeable by hand (Doug, 12-08-26, option B).** The owner starts as the support team member who triages the report; when it is scheduled or planned, ownership passes to the developer who will build it. Comments and missed targets alert the owner. Rejected: no assignment, the status saying whose turn it is (A), and several people per report (C). Still to settle as detail: whether the reporter sees the owner's name; a bulk reassign for the administrator; a report whose owner leaves returns to the support team's queue.
+
 ## Open questions, in the order they will be discussed
 
-1. Assignment (CS17).
-2. Replies and conversation between the reporter and the support team.
-3. What the reporter sees afterwards.
-4. What happens when the central system is unreachable.
+1. Replies and conversation between the reporter and the support team (CS18).
+2. What the reporter sees afterwards.
+3. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-08-26 18:15 | Claude (Claude Code) | CS17 recorded: one owner per report. |
 | 0.15 | 12-08-26 18:05 | Claude (Claude Code) | CS16 recorded: priority set at triage on four levels. |
 | 0.14 | 12-08-26 17:55 | Claude (Claude Code) | CS15 recorded: a target release. |
 | 0.13 | 12-08-26 17:45 | Claude (Claude Code) | CS14 recorded: the support team and the committee. |
