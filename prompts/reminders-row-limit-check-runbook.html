@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reminders row limit check</title>
+<meta name="claude:search" content="A step-by-step checklist page for checking a home page reminders panel that shows three rows of each kind and a button for the rest. Each step has a tick box, copy buttons and the expected result, with a progress count and a reset button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm checklist for one person working through it at a desk.
+   IDEA: a printed station timetable — each step a numbered line you tick off.
+   PICTURE: the progress rail and the open step, large and plain.
+   COLOUR and TYPE: white and black with signal red for warnings, Archivo.
+   LAYOUT: one column of steps, full width; sections divided by thick rules. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d8d8d8,#333);--red:#e4002b;--ok:light-dark(#0a6b3a,#5fd39a);--code:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;flex:1 1 320px}
+.prog{display:flex;align-items:center;gap:12px}
+.bar{width:180px;height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);width:0}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:8px max(4vw,16px) 40vh}
+.intro{max-width:70ch;margin:18px 0}
+.before{border-left:6px solid var(--ink);padding:10px 16px;background:var(--code);margin:16px 0}
+h2{font-size:22px;font-stretch:112%;margin:32px 0 6px;padding-top:10px;border-top:3px solid var(--ink)}
+.step{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;scroll-margin-top:90px}
+.num{font-size:28px;font-weight:800;font-stretch:120%;line-height:1}
+.step.done .body>*:not(.head){display:none}
+.step.done .num,.step.done .title{color:var(--mute)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.head input{width:22px;height:22px;accent-color:var(--ink)}
+.title{font-weight:700}
+.k{color:var(--mute);font-size:14px;margin:8px 0 2px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:4px 0}
+.copy code{flex:1;background:var(--code);padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{min-width:84px}
+.warn{color:var(--red);font-weight:700}
+.check{border:2px solid var(--ink);padding:12px 16px;margin:18px 0}
+@media(max-width:600px){.step{grid-template-columns:40px minmax(0,1fr)}.num{font-size:22px}.bar{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Reminders row limit: live check</h1>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="count">0 of 0 done</span><button id="reset" type="button">Reset</button></div>
+</header>
+<main>
+<p class="intro">Version 0.408.0 on the Business Mentors Association's system: each kind of reminder shows three rows, then a button that opens the rest of that kind. Joe Mentor has eight overdue sessions, so his Overdue rows show the limit. This check reads only; it changes nothing. Last Updated: 12-08-26 00:58 · Revision 0.1 (first version).</p>
+<div class="before"><b>Before you start.</b> Chrome on your desktop computer (host name doug-System-Product-Name). Follow this page in any window. The check runs in a private window (Ctrl+Shift+N) signed in as Joe Mentor. The Overdue sessions reminder is already on at the Association.</div>
+<div id="steps"></div>
+</main>
+<script>
+{
+const B = "https://apps.businessmentorsassociation.org";
+const S = [
+ {sec:"Section 1 — the row limit as Joe Mentor, in a private window"},
+ {id:"c1",t:"Open a private window",where:"Chrome on your desktop computer (host name doug-System-Product-Name).",act:"Press Ctrl+Shift+N.",copy:[],exp:"A new dark window saying You've gone Incognito.",fail:"",why:"Keeps Joe Mentor's sign-in apart from any other."},
+ {id:"c2",t:"Open the Association's applications",where:"The private window, the address bar.",act:"Paste the address below and press Enter.",copy:[B+"/"],exp:"The sign-in box.",fail:"If the home page opens without asking, stop and tell me whose name its header bar shows.",why:"Starts a fresh sign-in."},
+ {id:"c3",t:"Type Joe Mentor's username",where:"The private window, the sign-in box, the Username field.",act:"Click the Username field and paste the value below.",copy:["joe.mentor@bma.test"],exp:"The field shows joe.mentor@bma.test.",fail:"",why:"Joe Mentor is an ordinary mentor with eight overdue sessions (counted 12-08-26 00:55)."},
+ {id:"c4",t:"Type Joe Mentor's password",where:"The private window, the sign-in box, the Password field.",act:"Paste Joe Mentor's training password for the Association from your password manager.",copy:[],exp:"The field shows dots.",fail:"",why:"Completes the sign-in."},
+ {id:"c5",t:"Sign in",where:"The private window, the sign-in box.",act:"Click Sign in.",copy:[],exp:"Joe Mentor's home page with a Reminders panel, and the footer reading v0.408.1 or later.",fail:"If the sign-in is refused, the footer reads below 0.408.0, or there is no Reminders panel, stop and tell me exactly what you see.",why:"Opens the page the limit is on."},
+ {id:"c6",t:"Read the Overdue rows",where:"The private window, Joe Mentor's home page, the Reminders panel.",act:"Read the rows with the amber chip Overdue, and the button under them.",copy:[],exp:"Three Overdue rows: Ashgrove Cabinetry, Brightline Bakehouse, Copperkettle Brewing. Under the third, a button reading Show 5 more overdue sessions, styled as a button, not a link.",fail:"If there are more or fewer than three Overdue rows, or the button is missing or reads differently, stop and tell me exactly what the panel shows.",why:"The limit: three rows per kind, then a button for the rest."},
+ {id:"c7",t:"Open the rest",where:"The Reminders panel, the button Show 5 more overdue sessions.",act:"Click the button.",copy:[],exp:"Eight Overdue rows, adding Fernwood Landscaping, Halstead Print Works, Marlow Pet Supply, Nightjar Studios and Verdigris Ceramics. The button now sits under the eighth row and reads Show fewer. No other kind's rows changed.",fail:"If the rows do not open, or another kind opens too, stop and tell me exactly what the panel shows.",why:"The rest of that kind opens in place."},
+ {id:"c8",t:"Close them again",where:"The Reminders panel, the button Show fewer.",act:"Click the button.",copy:[],exp:"Three Overdue rows again, and the button reads Show 5 more overdue sessions.",fail:"If not, stop and tell me exactly what the panel shows.",why:"The button works both ways."},
+ {id:"c9",t:"Check it is not remembered",where:"The Reminders panel.",act:"Click Show 5 more overdue sessions, then press F5.",copy:[],exp:"After the reload, three Overdue rows and the button reading Show 5 more overdue sessions: the page starts closed.",fail:"If the eight rows are still open after the reload, stop and tell me.",why:"Every page load starts closed, as decided."},
+ {id:"c10",t:"Close the private window",where:"The private window.",act:"Press Ctrl+Shift+W.",copy:[],exp:"The private window is gone.",fail:"",why:"Ends Joe Mentor's sign-in. Nothing was changed."},
+ {chk:"Send back: the footer version from step 5, what step 6 showed (row count and button words), and whether steps 7, 8 and 9 behaved as written."}
+];
+const KEY = "reminders-row-limit-check-v1";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { done = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let n = 0;
+document.getElementById("steps").innerHTML = S.map(s => {
+  if (s.sec) return `<h2>${esc(s.sec)}</h2>`;
+  if (s.chk) return `<div class="check"><b>Checkpoint.</b> ${esc(s.chk)}</div>`;
+  n++;
+  return `<section class="step" id="${s.id}"><div class="num">${n}</div><div class="body">
+   <div class="head"><label><input type="checkbox" data-id="${s.id}"><span class="title">${esc(s.t)}</span></label></div>
+   <div class="k">Where</div><div>${esc(s.where)}</div>
+   <div class="k">Action</div><div>${esc(s.act)}</div>
+   ${s.copy.map(c => `<div class="copy"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`).join("")}
+   <div class="k">You should see</div><div>${esc(s.exp)}</div>
+   ${s.fail ? `<div class="k">If not</div><div class="warn">${esc(s.fail)}</div>` : ""}
+   <div class="k">What it does</div><div>${esc(s.why)}</div></div></section>`;
+}).join("");
+const boxes = [...document.querySelectorAll("input[data-id]")];
+function paint() {
+  boxes.forEach(b => { b.checked = !!done[b.dataset.id]; b.closest(".step").classList.toggle("done", b.checked); });
+  const c = boxes.filter(b => b.checked).length;
+  document.getElementById("count").textContent = `${c} of ${boxes.length} done`;
+  document.getElementById("barFill").style.width = (100 * c / boxes.length) + "%";
+}
+boxes.forEach((b, i) => b.addEventListener("change", () => {
+  done[b.dataset.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  paint();
+  if (b.checked) {
+    const next = boxes.slice(i + 1).find(x => !x.checked);
+    if (next) requestAnimationFrame(() => next.closest(".step").scrollIntoView({block: "start"}));
+  }
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  done = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); window.scrollTo(0, 0);
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-copy]"); if (!t) return;
+  try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Copied"; }
+  catch (err) { t.textContent = "Select it"; }
+  setTimeout(() => { t.textContent = "Copy"; }, 1500);
+});
+paint();
+}
+</script>
+</body>
+</html>
