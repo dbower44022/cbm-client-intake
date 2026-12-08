@@ -1,8 +1,8 @@
 # Kickoff prompt — cancelling an event, phase 1: the action and the email
 
-Last Updated: 12-08-26 11:57 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 12:07 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, and once the template editor's phase 1 has left Event Administration (its stop 1 passed), start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
+**Approved by Doug as written, 12-08-26.** Once the template editor's phase 1 has left Event Administration (its stop 1 passed), start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
 ---
 
@@ -46,4 +46,5 @@ Commit, then hand Doug a step-by-step page (the `instruction-discipline` skill) 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-08-26 12:07 | Doug | Approved as written. |
 | 0.1 | 12-08-26 11:57 | Claude (Claude Code) | Drafted from plan revision 1.0, approved by Doug 12-08-26. |
