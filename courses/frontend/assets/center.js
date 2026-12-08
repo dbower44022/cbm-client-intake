@@ -164,6 +164,13 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(document.querySelector(".tc"), p);
   }
 
+  // Sign out, as in every other application: the portal ends the session.
+  $("logoutBtn").addEventListener("click", function () {
+    fetch("/api/portal/logout", { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: "{}" })
+      .catch(function () {})
+      .then(function () { location.href = "/"; });
+  });
   $("filter").addEventListener("change", function () { if (data) draw(); });
   $("search").addEventListener("input", function () { if (data) draw(); });
   start();

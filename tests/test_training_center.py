@@ -237,7 +237,10 @@ def test_the_center_page_follows_the_conventions():
     assert '<link rel="stylesheet" href="/shared/panel.css" />' in html
     for opt in ("Available", "Completed", "All"):
         assert f">{opt}</option>" in html
+    # The signed-in corner every application carries (Doug, 12-08-26).
+    assert 'Signed in as <strong id="whoName">' in html and 'id="logoutBtn">Sign out<' in html
     js = (ROOT / "courses/frontend/assets/center.js").read_text()
+    assert '"/api/portal/logout"' in js
     assert ".innerHTML" not in js and "confirm(" not in js and "alert(" not in js
     assert ".disabled" not in js
     assert '"/remind"' in js and 'api("/center")' in js
