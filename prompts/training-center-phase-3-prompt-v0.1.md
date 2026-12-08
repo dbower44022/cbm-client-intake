@@ -1,8 +1,8 @@
 # Kickoff prompt — the Training center, phase 3: the training record and the home link
 
-Last Updated: 12-08-26 16:24 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 16:24 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
+**Approved by Doug as written, 12-08-26.** Start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
 ---
 
@@ -70,4 +70,5 @@ Name every value, every window and every sign-in. Before writing the page, read 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-08-26 16:24 | Doug | Approved as written. |
 | 0.1 | 12-08-26 16:24 | Claude (Claude Code) | Drafted from plan revision 1.4, after stop 2 passed. |
