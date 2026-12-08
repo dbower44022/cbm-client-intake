@@ -1655,4 +1655,9 @@ the strength of it.
   draft 0.1 behind Event Administration's Training button; Doug's rehearsal
   owed (resume prompt `prompts/email-templates-course-resume.md`). Boston's
   catch-up (placeholders, ledger field) rides the 12-13 release.
+- **v0.404.0 and v0.407.0 (2026-12-07) are pushed; live on the
+  Association with `APP_PASSWORD_MAIL` on there only**: the CRM sends no
+  email, phases 1 and 2 (`passwords/`, plan
+  `prds/crm-email-elimination-plan.md`). Stop 1 passed 12-07-26; stop 2
+  waits on a ruling (#107). Resume `prompts/crm-email-stop2-resume-prompt.md`.
 Everything else still owed is in `OPEN-ITEMS.md`.
