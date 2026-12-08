@@ -1639,4 +1639,10 @@ the strength of it.
   access; a new application in `_apps_for` needs its row in
   `portal.router.ROUTE_TEAM_SETTINGS`. Owed: stop 1 on the Association
   (#108).
+- **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
+  Association 12-07-26**: the Overdue reminder on the home page
+  (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;
+  `portal/needs.overdue_items`). Before production's switch, a per-kind row
+  limit on the Reminders panel (Doug, option C); owed in #109, resume
+  prompt `prompts/overdue-reminder-row-limit-resume-prompt.md`.
 Everything else still owed is in `OPEN-ITEMS.md`.
