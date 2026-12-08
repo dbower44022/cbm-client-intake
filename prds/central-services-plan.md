@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 18:25 · Revision 0.17 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 18:35 · Revision 0.18 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -46,15 +46,17 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS18 — The reporter and the support team talk only inside the application (Doug, 12-08-26, option A).** Each report carries a conversation. The reporter reads and replies in a *My reports* view in their own chapter's application, and new messages appear in the home page's Reminders. No email is sent. Rejected: an email conversation from a central mailbox (B) and an in-application conversation with an email notice sent by the chapter's application (C). Accepted consequence: a reporter who rarely signs in sees a question late, and the report waits. Still to settle as detail: internal notes the reporter never sees; others following a report.
 
+**CS19 — An ordinary member sees their own reports and every report across the network, and can search and follow them (Doug, 12-08-26, option B).** As the member types a title, the report form shows similar open reports and offers *This is my problem too*, which makes the member a follower instead of filing a new report. Enhancements can be supported the same way, and the committee sees the count. Screenshots and record ids stay limited as CS11 rules. Rejected: own reports only (A) and own chapter's reports (C). Accepted consequences: the largest screen set of the three, and every member reads every report's words, which makes the warning against typing client names more important. Still to settle as detail: followers get Reminders on status changes; whether support counts are shown to members.
+
 ## Open questions, in the order they will be discussed
 
-1. What an ordinary member sees: their own reports, their chapter's, or the whole network's (CS19).
-2. What happens when the central system is unreachable.
+1. What happens when the central system is unreachable (CS20).
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-08-26 18:35 | Claude (Claude Code) | CS19 recorded: members see and follow every report. |
 | 0.17 | 12-08-26 18:25 | Claude (Claude Code) | CS18 recorded: conversation inside the application only. |
 | 0.16 | 12-08-26 18:15 | Claude (Claude Code) | CS17 recorded: one owner per report. |
 | 0.15 | 12-08-26 18:05 | Claude (Claude Code) | CS16 recorded: priority set at triage on four levels. |
