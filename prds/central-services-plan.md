@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:45 · Revision 0.13 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:55 · Revision 0.14 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -38,10 +38,12 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS14 — Two roles change statuses: the support team and the committee (Doug, 12-08-26, option A).** The support team moves a report from *New* to *Confirmed*, *Under review*, *Can't reproduce* or *Duplicate*, and marks *Fixed* or *Built* when the release ships. The committee approves, declines, schedules or plans. A person in both groups holds both roles. Rejected: one role recording the committee's decisions (B) and anyone may change any status (C). Still to settle as detail: an administrator role manages chapters and the people list; every status change is logged; reporters never change a status but may add information.
 
+**CS15 — *Scheduled* and *Planned* point at a target release (Doug, 12-08-26, option A).** The committee schedules a problem, or plans an enhancement, for a Sunday release train, for example "the 12-20 release". The reporter sees that date. A missed target is moved by hand to a later release. Rejected: a two-week review cycle (B) and a ranked list with no dates (C). Accepted consequences: a weekly promise is visible to every reporter, and missed targets must be moved. Still to settle as detail: whether an urgent problem may go to an out-of-turn release.
+
 ## Open questions, in the order they will be discussed
 
-1. What *Scheduled* and *Planned* point at (CS15).
-2. Assignment and priority.
+1. Priority: who sets it, and its scale (CS16).
+2. Assignment.
 3. Replies and conversation between the reporter and the support team.
 4. What the reporter sees afterwards.
 5. What happens when the central system is unreachable.
@@ -50,6 +52,7 @@ The first service is the reporting and management of problems and enhancements. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 12-08-26 17:55 | Claude (Claude Code) | CS15 recorded: a target release. |
 | 0.13 | 12-08-26 17:45 | Claude (Claude Code) | CS14 recorded: the support team and the committee. |
 | 0.12 | 12-08-26 17:35 | Claude (Claude Code) | CS13 recorded: separate status sets, with Approved for enhancements. |
 | 0.11 | 12-08-26 17:25 | Claude (Claude Code) | CS12 recorded: ClickUp retired for requests. The report's life split into three questions. |
