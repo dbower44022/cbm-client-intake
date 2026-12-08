@@ -1,8 +1,8 @@
 # Cancelling an event in Event Administration — plan
 
-Last Updated: 12-08-26 11:36 · Revision 0.2 — see change log at the end.
+Last Updated: 12-08-26 11:37 · Revision 0.3 — see change log at the end.
 
-**Status: draft for Doug's review. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (6). Doug's rule, 12-08-26: users never sign in to the CRM (scope option A: staff and mentors).
+**Status: C1 and C2 ruled; the plan as a whole awaits Doug's approval. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (6). Doug's rule, 12-08-26: users never sign in to the CRM (scope option A: staff and mentors).
 
 ## 1. Purpose
 
@@ -25,12 +25,12 @@ What that leaves undone: nothing happens until someone saves the event again; an
 
 Recommended and chosen: **A**. Every registrant is told, in the chapter's own words, once. Its cost: a ninth event template to seed on every chapter's CRM, and one more email the chapter must keep current.
 
-**C2 — Can a cancellation be undone?** Not yet ruled. Options:
+**C2 — Can a cancellation be undone? Ruled A by Doug, 12-08-26 11:37: no; a cancelled event stays cancelled.** The options were:
 
 - **A. No.** A cancelled event stays cancelled. To hold it after all, staff copy it to a new event and registrants sign up again.
 - **B. Yes, a *Reinstate* action**: status back to Planned, a new Zoom event with new links, and each registrant asked to register again.
 
-Recommendation: **A**. Reinstating sends a second round of emails and new links to people just told the event is off, which confuses more than it helps. Its cost: a cancellation by mistake means a new event and new registrations.
+Recommended and chosen: **A**. Reinstating sends a second round of emails and new links to people just told the event is off, which confuses more than it helps. Its cost: a cancellation by mistake means a new event and new registrations.
 
 ## 4. Decisions taken in the plan (announced, not asked)
 
@@ -54,5 +54,6 @@ Built after the template editor's phase 1 has left Event Administration.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-08-26 11:37 | Claude (Claude Code) | C2 ruled A by Doug: no undo. |
 | 0.2 | 12-08-26 11:36 | Claude (Claude Code) | C1 ruled A by Doug: our own `EventCancelled` email to every registrant, Zoom's email off. |
 | 0.1 | 12-08-26 11:35 | Claude (Claude Code) | First draft, after #110 (6): cancelling an event could only be done in the CRM. C1 and C2 open. |
