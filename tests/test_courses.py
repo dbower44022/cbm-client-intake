@@ -527,6 +527,7 @@ APP_PAGES = {
     "ambassador": "ambassador/frontend/index.html",
     "servers": "servers/frontend/index.html",
     "users": "users/frontend/index.html",
+    "events": "events/frontend/index.html",
 }
 
 

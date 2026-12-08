@@ -1,0 +1,6 @@
+id: email-templates
+title: Writing email templates
+minutes: 45
+markdown: email-templates.md
+applications: [events]
+guides: [email-management.md, communications-tab.md, event-administration.md, submission-admin.md]

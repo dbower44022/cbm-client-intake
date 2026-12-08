@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-04-26 19:16 · Revision 2.1
+Last Updated: 12-07-26 23:05 · Revision 2.2
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -136,6 +136,9 @@ by both the course page and `scripts/build_runbook.py`.
 - `{{org}}`, as on every page.
 - `{{training_url}}`: the training system's address, from *Training system
   address* (`TRAINING_SYSTEM_URL`).
+- `{{training_crm_url}}`: the training system's CRM, from *Training system CRM
+  address* (`TRAINING_SYSTEM_CRM_URL`), for a course whose steps happen in the
+  CRM itself (the email templates course, 12-07-26).
 - `{{app_url}}`: the address of the applications serving the course
   (`APP_BASE_URL`), for a course taken on the trainee's own chapter with
   their own sign-in rather than on the training system (User

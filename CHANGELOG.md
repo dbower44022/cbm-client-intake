@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.405.0] — 2026-12-07
+
+**feat(training): the *Writing email templates* course, draft 0.1, behind
+Event Administration's Training button** (Doug, 12-07-26: audience the
+Marketing Admin Team and CRM administrators; goal, writing a template from
+scratch; every template the applications use).
+- `training/email-templates/`: where templates live and how the
+  applications find them (picked from a list, or looked up by one of ten
+  exact names), the CRM's `{Entity.field}` placeholders against the
+  application's `[[token]]` ones and why double curly brackets vanish, a
+  practice template written in the CRM, seen filled in through Submission
+  Admin's quick email without sending, and deleted again (templates survive
+  every training-system restore).
+- **Event Administration gains the Training button** (`training.js` and the
+  header slot).
+- **A course token `{{training_crm_url}}`**, filled from *Training system CRM
+  address*, for steps that happen in the CRM (`courses/render.py`).
+- **CRM:** the Marketing Admin Role may delete its own templates
+  (`scripts/migrate_template_delete_role.py`,
+  `emailtemplate-delete-own-crm-handoff.md`), applied on the training system
+  12-07-26.
+- **Before a trainee can take it:** *Training sign-ins* on the training system
+  needs a `Marketing Admin` entry (the course shows the sign-in as missing
+  until then), and the trainer's rehearsal.
+
+
 ## [0.404.0] — 2026-12-07
 
 **feat(passwords): the application's own set-password links, so the CRM
