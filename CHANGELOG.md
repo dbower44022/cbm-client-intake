@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.405.1] — 2026-12-07
+
+**feat(scripts): `scripts/add_training_signin.py` adds one role to *Training
+sign-ins* without retyping the others** (Doug, 12-07-26, option B).
+- *Training sign-ins* is a secret: System Settings never shows it and saving
+  it there replaces every role's username and password at once. The script,
+  run in the web container, reads the stored value, adds or replaces one
+  role, asks for its password without echoing it, writes it back through the
+  settings store (recorded in History) and reads it back to prove no role was
+  lost. Only role names are printed. First use: the `Marketing Admin` entry
+  the *Writing email templates* course needs.
+- Tests: `tests/test_add_training_signin.py`.
+
+
 ## [0.405.0] — 2026-12-07
 
 **feat(training): the *Writing email templates* course, draft 0.1, behind
