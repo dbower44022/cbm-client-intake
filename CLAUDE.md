@@ -1647,7 +1647,8 @@ the strength of it.
   `portal.router.ROUTE_TEAM_SETTINGS`. **Stop 1 passed on the
   Association 12-08-26** (v0.408.1 moved the signed-in corner to the top
   right). **Phase 2, retakes and history, built 12-08-26 (v0.409.0,
-  migration 0060), not pushed**; stop 2 owed after the push (#108).
+  migration 0060), pushed; stop 2 passed 12-08-26**. Next: phase 3's
+  prompt (#108).
 - **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
   Association 12-07-26**: the Overdue reminder on the home page
   (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;
