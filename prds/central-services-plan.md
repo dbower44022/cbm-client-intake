@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 16:45 · Revision 0.7 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 16:55 · Revision 0.8 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -22,23 +22,25 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS6 — The chapter record holds identity, contacts and what the chapter sends; the fleet console and the chapter information form follow, in that order (Doug, 12-08-26, "A, then B and C").** First build: name, abbreviation, short name, status, application and CRM web addresses, support contacts, enrollment and token state, and from each request the version and release tag last run and when the chapter was last heard from. Later, B: the central system polls each chapter's `/healthz` and becomes the phase 5 fleet console. This moves phase 5 from CRMBuilder (`prds/chapter-network/DECISIONS.md` proposal 8, 08-31-26), which must be updated when B is planned. Then C: the chapter information form (deployment guide step 8) is filled in on the central system and the values file is generated from the record. Until C, chapter details exist in both the values file and the record.
 
-**CS7 — People sign in through their own chapter's application (Doug, 12-08-26, option B).** A *Central services* tile in the chapter's application opens the central screens; the chapter's application vouches for the person with a short-lived signed hand-off over its enrollment token (CS5). The central system keeps the list of who may use it and in what role, by chapter and user name. Access ends when a person's chapter sign-in ends. People with no chapter, such as Association officers, sign in on the central deployment itself, treated as a chapter; what that deployment checks their sign-in against is open (question 2 below). Rejected: the central system's own accounts (A) and Google sign-in (C).
+**CS7 — People sign in through their own chapter's application (Doug, 12-08-26, option B).** A *Central services* tile in the chapter's application opens the central screens; the chapter's application vouches for the person with a short-lived signed hand-off over its enrollment token (CS5). The central system keeps the list of who may use it and in what role, by chapter and user name. Access ends when a person's chapter sign-in ends. People with no chapter, such as Association officers, sign in as CS9 sets out. Rejected: the central system's own accounts (A) and Google sign-in (C).
 
 **CS8 — Every signed-in person may report, from every staff and mentor page, straight to the central queue (Doug, 12-08-26, option A).** A *Report a problem or idea* button is added to every staff and mentor page through one shared script, as the Training button is. Public forms carry no button. Reports go directly to the central system; there is no chapter triage step. Rejected: designated reporters only (B) and chapter triage first (C). Accepted consequence: support questions, duplicates and complaints arrive mixed with real defects, and the central queue has to sort them.
 
+**CS9 — Association-only people sign in through an existing chapter's application (Doug, 12-08-26, option C).** Such a person is given a sign-in on a chapter's application, Cleveland's being the obvious host, with a role that sees none of that chapter's records; the central system's list marks them as Association people. The move to a production CRM of the Association's own (A) comes when the Association needs one for another reason, such as mentor sharing or the chapter information form; those people then get new sign-ins. Rejected for now: a production CRM for the central deployment (A) and Google sign-in (B). Accepted consequence: the host chapter's administrators manage these accounts meanwhile.
+
 ## Open questions, in the order they will be discussed
 
-1. What the central deployment checks an Association-only person's sign-in against: a small CRM of its own, or Google sign-in for those few people. Reopens CS3 a little (CS9).
-2. What a report captures.
-3. The life of a report: triage, statuses, assignment, replies to the reporter.
-4. What the reporter sees afterwards.
-5. What happens to ClickUp and the committee's two-weekly review.
-6. What happens when the central system is unreachable.
+1. What a report captures (CS10).
+2. The life of a report: triage, statuses, assignment, replies to the reporter.
+3. What the reporter sees afterwards.
+4. What happens to ClickUp and the committee's two-weekly review.
+5. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-08-26 16:55 | Claude (Claude Code) | CS9 recorded: Association-only people sign in through a chapter's application; CS7 points to it. |
 | 0.7 | 12-08-26 16:45 | Claude (Claude Code) | CS8 recorded: every signed-in person reports, straight to the central queue. |
 | 0.6 | 12-08-26 16:30 | Claude (Claude Code) | CS7 recorded: sign-in through the chapter's application. Open question added for Association-only people. |
 | 0.5 | 12-08-26 15:40 | Claude (Claude Code) | CS6 recorded: the chapter record's first contents; fleet console and chapter information form to follow. |
