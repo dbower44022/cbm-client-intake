@@ -320,7 +320,7 @@ EVENT_FIELDS: list[EventField] = [
     EventField(TOPICS_FIELD, "Topics", "multiEnum", "Event",
                help="Every subject this event covers. The website's recorded-webinar "
                     "filter lists the event under each one. To add a subject to the "
-                    "list, change the field in the CRM."),
+                    "list, ask a CRM administrator."),
 
     # Schedule
     EventField("dateStart", "Starts", "datetime", "Schedule"),

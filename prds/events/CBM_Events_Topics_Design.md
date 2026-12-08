@@ -1,6 +1,6 @@
 # CBM Events — Topics: Design (Track F, F1)
 
-Last Updated: 10-09-26 00:05 · Revision 0.4 — see change log at the end.
+Last Updated: 12-08-26 12:32 · Revision 0.5 — see change log at the end.
 
 **Status: BUILT as v0.242.0 on Doug's approval (10-08-26 23:26), no switch —
 dark until a CRM has `topics`; crm-test's field applied by the applier and
@@ -144,7 +144,9 @@ label is Topics and the public payload keeps `category` for compatibility
 existing multiple-choice tick list (finding 5) with the ten options read live
 from `CEvent.topics`. Help text: "Every subject this event covers. The website's
 recorded-webinar filter lists the event under each one. To add a subject to
-the list, change the field in the CRM." No "other" box and no free-text entry
+the list, ask a CRM administrator." (wording changed 12-08-26, v0.409.3: users never
+sign in to the CRM; changing the list is administrator configuration, Doug's
+option A of #110 (5).) No "other" box and no free-text entry
 anywhere (F1-1).
 
 **Which field the editor shows is feature-detected per deployment** (finding
@@ -315,6 +317,7 @@ fields until then. The design above stands as written.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-08-26 12:32 | Claude (Claude Code) | The Topics help text now sends staff to a CRM administrator, not into the CRM (Doug, option A of `OPEN-ITEMS.md` #110 (5), 12-08-26). |
 | 0.4 | 10-09-26 00:05 | Claude (Claude Code) | Live pass done on crm-test as Mark Marketing; every step matched. The step page's library-title step corrected (the title plays the recording by design). |
 | 0.3 | 10-08-26 23:50 | Claude (Claude Code) | Approved by Doug and built as v0.242.0 (no switch, feature-detected). crm-test field applied and the copy run; live pass, production and Boston owed. |
 | 0.2 | 10-08-26 23:25 | Claude (Claude Code) | D1 ruled by Doug: a new `topics` field with a one-time copy, not an in-place change. Awaiting approval to build. |

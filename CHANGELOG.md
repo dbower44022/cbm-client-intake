@@ -5,6 +5,13 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.409.3] — 2026-12-08
+
+**fix(events): the Topics help no longer sends staff into the CRM.** It now
+reads "To add a subject to the list, ask a CRM administrator." Changing the
+list is administrator configuration (Doug's ruling 12-08-26, option A of
+`OPEN-ITEMS.md` #110 (5)).
+
 ## [0.409.2] — 2026-12-08
 
 **fix(portal): the home page no longer links to the CRM** (Doug's ruling
