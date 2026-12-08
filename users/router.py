@@ -26,6 +26,9 @@ from core.config import get_settings
 from core.espo import (EspoError, EspoTransportError, forbidden_hint, is_forbidden, is_not_found,
                        validation_message)
 
+from passwords import service as app_passwords
+from passwords import store as app_password_store
+
 from . import service
 
 router = APIRouter(prefix="/users/api", tags=["users"])
@@ -291,6 +294,8 @@ async def password_generate(user_id: str, request: Request) -> dict:
 async def password_link(user_id: str, request: Request) -> dict:
     user = _require_admin(request)
     client = client_for(get_settings(), user)
+    if app_passwords.enabled(get_settings()):
+        return await _app_password_link(request, user, client, user_id)
     st = await _do(request, "The CRM did not send the link",
                    service.send_password_link(client, user_id),
                    mail="The current password still works.")
@@ -299,6 +304,31 @@ async def password_link(user_id: str, request: Request) -> dict:
                {})
     return {"message": f"The CRM emailed a password-change link to {st['emailAddress']}. "
                        "The current password keeps working until the link is used."}
+
+
+async def _app_password_link(request: Request, user: dict[str, Any], client: Any,
+                             user_id: str) -> dict:
+    """Send password link with APP_PASSWORD_MAIL on: the application makes the
+    link and emails it through Gmail; the CRM sends nothing
+    (prds/crm-email-elimination-plan.md). Read as the signed-in administrator."""
+    from comms.service import CommsError
+
+    try:
+        sent = await app_passwords.send_link(
+            store=getattr(request.app.state, "password_store", None), admin=client,
+            settings=get_settings(), user_id=user_id, purpose=app_password_store.RESET,
+            created_by=user.get("userName") or "")
+    except app_passwords.Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except CommsError as exc:
+        raise HTTPException(status_code=502, detail=(
+            f"The link was not emailed: {exc} The current password still works."))
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the account")
+    await _log(user, "Send password link", user_id,
+               f"Emailed a password-change link to {sent.user_name} ({sent.email})", {})
+    return {"message": f"A password-change link was emailed to {sent.email}. The current "
+                       "password keeps working until the link is used."}
 
 
 @router.post("/users/{user_id}/two-factor/reset")

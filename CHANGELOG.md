@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.404.0] — 2026-12-07
+
+**feat(passwords): the application's own set-password links, so the CRM
+sends no email — phase 1** (`prds/crm-email-elimination-plan.md`, ruling
+E1 = A, Doug 12-07-26). Dark behind **`APP_PASSWORD_MAIL`**, off.
+- **Why:** a new DigitalOcean account blocks outgoing mail-server ports, so a
+  new chapter's CRM cannot send a welcome or reset email until DigitalOcean
+  support lifts the block. Read 12-07-26 on the Association's and Cleveland
+  production's CRMs: the welcome email and the password links are the only
+  mail the application makes the CRM send.
+- **The engine:** package `passwords/` — a single-use link (only its SHA-256
+  hash stored, table `password_link`, migration `0059_password_link`), a
+  reset link working 2 hours and a welcome link 7 days (settings
+  `PASSWORD_RESET_LINK_MINUTES`, `PASSWORD_WELCOME_LINK_DAYS`), a new link
+  closing the account's open ones, at most three links an hour per account.
+  The email goes from the shared mailbox through Gmail. The public page
+  `/password/{token}` checks the password and the provisioning administrator
+  sets it (`PUT User/{id}`).
+- **Phase 0 findings (§ 5a), built in:** the CRM skips its own password rules
+  on an administrator set, so the page checks them, with a floor of 10
+  characters; a set ends every existing sign-in of the account.
+- **First caller, place 3:** User Administration's *Send password link*
+  sends the application's link when the switch is on; off, the CRM's own
+  email, as before. The other five places follow in phases 2 and 3.
+- System Settings → Email → *Sign-in emails*. The table is cleared by the
+  sandbox reset. Tests: `tests/test_passwords.py`.
+
+
 ## [0.403.3] — 2026-12-07
 
 **fix(events): the worker signs cancel links — with a key derived from

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>{{org}} — Choose your password</title>
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/wizard.css" />
+</head>
+<body>
+  <main class="cbm-container cbm-container--narrow intake">
+    <header class="intake__header">
+      <h1>Choose your password</h1>
+      <p class="intake__sub" id="who" hidden>For the sign-in <strong id="userName"></strong></p>
+    </header>
+
+    <p id="loading">Loading…</p>
+    <p class="form-error" id="pageError" role="alert" hidden></p>
+
+    <form id="pwForm" novalidate hidden>
+      <div class="hp" aria-hidden="true">
+        <label for="company_url">Leave this empty</label>
+        <input type="text" id="company_url" name="company_url" tabindex="-1" autocomplete="off" />
+      </div>
+      <input type="text" id="username" name="username" autocomplete="username" hidden />
+      <p>Your password needs:</p>
+      <ul id="rules"></ul>
+      <div class="cbm-field">
+        <label for="password">New password <span class="cbm-required">*</span></label>
+        <input type="password" id="password" name="password" autocomplete="new-password" />
+      </div>
+      <div class="cbm-field">
+        <label for="confirm">The same password again <span class="cbm-required">*</span></label>
+        <input type="password" id="confirm" name="confirm" autocomplete="new-password" />
+      </div>
+      <div class="cbm-field cbm-field--check">
+        <label><input type="checkbox" id="show" /> Show the passwords</label>
+      </div>
+      <p class="form-error" id="formError" role="alert" hidden></p>
+      <div class="wizard__nav">
+        <button type="submit" class="cbm-button" id="setBtn">Set my password</button>
+      </div>
+    </form>
+
+    <section class="confirmation" id="done" hidden>
+      <h2>Your password is set</h2>
+      <p id="doneText"></p>
+      <p><a class="cbm-button" href="/">Go to sign in</a></p>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/footer.js"></script>
+  <script src="/password-assets/app.js"></script>
+</body>
+</html>

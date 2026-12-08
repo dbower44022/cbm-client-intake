@@ -143,9 +143,9 @@
       out.push({ label: "Email a password-change link", run: function () {
         actionDialog({
           title: "Email a password-change link to " + who,
-          help: ["Use this when someone has forgotten their password. The CRM emails them a link; they open it and choose a new password themselves.",
+          help: ["Use this when someone has forgotten their password. They are emailed a link; they open it and choose a new password themselves.",
                  "Their current password keeps working until they use the link. Nothing else about the account changes."],
-          facts: ["The link goes to: " + email, "The account is " + (st.isActive ? "active." : "inactive: the CRM sends no link until it is activated.")],
+          facts: ["The link goes to: " + email, "The account is " + (st.isActive ? "active." : "inactive: no link is sent until it is activated.")],
           goLabel: "Email the link",
           go: function () { return call("POST", "/users/" + st.id + "/password/link").then(function (r) { return r.message; }); },
         }, ctx);

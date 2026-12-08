@@ -734,6 +734,10 @@ def create_app(
     from surveys.store import make_survey_store
 
     app.state.survey_store = make_survey_store(settings)
+    # The application's own set-password links (prds/crm-email-elimination-plan.md).
+    from passwords.store import make_password_store
+
+    app.state.password_store = make_password_store(settings)
     # The mentor match runs (Business Evaluation phase 7, BE28): every run kept.
     from evaluation.match_store import make_match_store
 
@@ -801,6 +805,9 @@ def create_app(
         # capped by the router itself, and not counted against the limit).
         if path.startswith("/api/survey/"):
             return settings.intake_max_body_mb * _mb
+        # The set-password page's submit (passwords/router.py).
+        if path.startswith("/api/passwords/"):
+            return settings.intake_max_body_mb * _mb
         return None
 
     def _public_get_limited(path: str) -> bool:
@@ -808,7 +815,8 @@ def create_app(
         the campaign link resolve and the campaign-name lookup. Everything else
         the middleware throttles is a POST (build plan § 3.7)."""
         return (path.startswith("/c/") or path.startswith("/api/campaigns/public/")
-                or path.startswith("/survey/") or path.startswith("/api/survey/"))
+                or path.startswith("/survey/") or path.startswith("/api/survey/")
+                or path.startswith("/password/") or path.startswith("/api/passwords/"))
 
     @app.middleware("http")
     async def _intake_limits(request: Request, call_next):
@@ -1306,6 +1314,12 @@ def create_app(
 
     app.include_router(survey_router)
     app.include_router(evaluation_router)
+    # The set-password page and its API. Always included; each answers 404
+    # per request while APP_PASSWORD_MAIL is off.
+    from passwords.router import FRONTEND_DIR as PASSWORD_FRONTEND_DIR
+    from passwords.router import router as password_router
+
+    app.include_router(password_router)
     # The chapter website's public addresses (/api/website/…). Always included;
     # each answers 404 per request while WEBSITE_API is off.
     from website import assets_router as website_assets_router
@@ -1485,6 +1499,11 @@ def create_app(
         "/survey-assets",
         BrandedStaticFiles(directory=str(SURVEY_FRONTEND_DIR)),
         name="survey-assets",
+    )
+    app.mount(
+        "/password-assets",
+        BrandedStaticFiles(directory=str(PASSWORD_FRONTEND_DIR)),
+        name="password-assets",
     )
     if CAMPAIGNS_LANDING_DIR.is_dir():
         # The landing page's own CSS and JS, at a separate top-level path

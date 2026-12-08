@@ -126,6 +126,9 @@ AREAS: tuple[Area, ...] = (
            lead="gmail_sync"),
         _h("Shared mailbox",
            "ops_mailbox ops_mailbox_name ops_reply_template ops_inbound_seconds ops_inbound_window_days"),
+        _h("Sign-in emails",
+           "app_password_mail password_reset_link_minutes password_welcome_link_days",
+           lead="app_password_mail"),
         _h("Summaries and digest",
            "comms_ai_summary summary_model comms_digest comms_digest_hour comms_digest_tz "
            "comms_digest_seconds"),

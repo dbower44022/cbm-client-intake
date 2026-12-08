@@ -121,6 +121,9 @@ RESET_TABLES: tuple[str, ...] = (
     # The Ambassador Program's reports: they point at CRM records the
     # restore takes away.
     "ambassador_report",
+    # The application's set-password links: they point at CRM sign-ins the
+    # restore takes away or resets.
+    "password_link",
 )
 
 #: Configuration, authored artefacts and instance bookkeeping: never touched.

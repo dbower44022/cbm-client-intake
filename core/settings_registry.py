@@ -982,6 +982,18 @@ SETTINGS: tuple[SettingSpec, ...] = (
        component="worker", help="0 turns inbound capture off."),
     _s("ops_inbound_window_days", GROUP_EMAIL, "Inbound sweep window", kind="int",
        unit="days", component="worker"),
+    _s("app_password_mail", GROUP_EMAIL, "Sign-in emails from the application", kind="bool",
+       component="web",
+       help="On: password-change links and new sign-ins are emailed by the application "
+            "from the shared mailbox, and the person chooses the password on the "
+            "application's own page; the CRM sends nothing. Off: the CRM sends them, as "
+            "before. Needs the shared mailbox and the provisioning sign-in. Read per request."),
+    _s("password_reset_link_minutes", GROUP_EMAIL, "Password link lifetime", kind="int",
+       unit="minutes", component="web",
+       help="Minutes a password-change link works."),
+    _s("password_welcome_link_days", GROUP_EMAIL, "New sign-in link lifetime", kind="int",
+       unit="days", component="web",
+       help="Days the link in a new sign-in's welcome email works."),
     _s("alert_email_to", GROUP_EMAIL, "Alert recipients", kind="csv", component="both"),
     _s("alert_email_from", GROUP_EMAIL, "Alert sender", component="both",
        help="Must be a real licensed mailbox; falls back to the shared mailbox."),
@@ -1501,6 +1513,7 @@ INTEGRATION_TAGS: dict[str, tuple[str, str]] = {
     "ops_mailbox_name": ("google_workspace", "gmail"),
     "ops_inbound_seconds": ("google_workspace", "gmail"),
     "ops_inbound_window_days": ("google_workspace", "gmail"),
+    "app_password_mail": ("google_workspace", "gmail"),
     "google_directory_check": ("google_workspace", "accounts"),
     "google_create_mailbox": ("google_workspace", "accounts"),
     "google_members_group": ("google_workspace", "accounts"),

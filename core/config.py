@@ -368,6 +368,15 @@ class Settings(BaseSettings):
     # threads. 2 days is ~576× the 5-min cadence — ample margin for worker
     # downtime, while bounding the repeated listing.
     ops_inbound_window_days: int = 2
+    # The CRM sends no email (prds/crm-email-elimination-plan.md, E1 = A): the
+    # application makes its own set-password links and emails them from the
+    # shared mailbox. Off, every place keeps asking the CRM to send, as before,
+    # and /password/... answers 404. Read per request.
+    app_password_mail: bool = False
+    # Minutes a password-reset link works.
+    password_reset_link_minutes: int = 120
+    # Days a new sign-in's welcome link works.
+    password_welcome_link_days: int = 7
     # Intake-receipt reconciliation (the CRM-as-source-of-truth sweep, Doug's
     # 2026-07-27 redesign): every app-store submission row is compared against
     # its CIntakeSubmission receipt in the CRM — missing receipts created,

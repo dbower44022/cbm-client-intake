@@ -1,6 +1,6 @@
 # Plan: the CRM sends no email
 
-Last Updated: 12-07-26 21:49 · Revision 0.3 (E1 ruled A; phase 0 done) · Operating mode: DETAIL
+Last Updated: 12-07-26 22:14 · Revision 0.4 (E1 ruled A; phase 1 built) · Operating mode: DETAIL
 
 ## 1. Purpose
 
@@ -73,8 +73,8 @@ New package `passwords/`: `service.py` (token create, check, use; the CRM passwo
 Work stops for Doug's go-ahead after each stop below. Between two stops, work proceeds without asking.
 
 1. **Phase 0 — prove the CRM side on the Association.** Read-only first, then on a throwaway account made for the test and deleted after it (never a training sign-in, whose password is in Doug's password manager): an administrator API update sets a password on EspoCRM 10.1.5; whether existing sign-ins survive the change; a User created with neither password nor `sendAccessInfo` can later be given one. **Stop 0:** the findings.
-2. **Phase 1 — the engine.** Table, migration, set-password page, the two emails, the switch, tests. **Stop 1:** Doug sets a password by link on the Association with a sign-in that has a real address.
-3. **Phase 2 — the four reset places** (1 to 4 above). **Stop 2:** each one tried live on the Association.
+2. **Phase 1 — the engine.** Table, migration, set-password page, the two emails, the switch, tests, and place 3 (User Administration's *Send password link*) as its first caller, so stop 1 has a way to send a link. Built 12-07-26 as v0.404.0. **Stop 1:** Doug sets a password by link on the Association with a sign-in that has a real address.
+3. **Phase 2 — the other three reset places** (1, 2 and 4 above). **Stop 2:** each one tried live on the Association.
 4. **Phase 3 — the two welcome places** (5 and 6). **Stop 3:** a new account and a mentor provisioning tried on the Association.
 5. **Phase 4 — the documents** (`user-administration.md`, `my-settings.md`, `SYSTEM-SETTINGS-SETUP.md`, the chapter deployment guide's mail step) **and production.** **Stop 4:** the switch on in production, after Doug's go.
 6. **Phase 5 — CRM mail off.** The count of Email records sent from EspoCRM's own screens first; then each CRM, one at a time (E2). **Stop 5:** all CRMs done.
@@ -100,6 +100,7 @@ Consequence for the build, announced: the set-password page applies the CRM's ru
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-07-26 22:14 | Claude (Claude Code) | Phase 1 built (v0.404.0). Place 3 moved into phase 1 as the engine's first caller. |
 | 0.3 | 12-07-26 21:49 | Claude (Claude Code) | Phase 0 done: § 5a. Admin set works, ends existing sign-ins, skips the CRM's password rules; a 10-character floor announced. |
 | 0.2 | 12-07-26 21:49 | Claude (Claude Code) | E1 ruled A by Doug. Phase 0 uses a throwaway account, not a training sign-in. |
 | 0.1 | 12-07-26 21:48 | Claude (Claude Code) | First draft, from the read-only mail checks on the Association's and Cleveland production's CRMs (12-07-26). E1 awaits Doug's ruling. |
