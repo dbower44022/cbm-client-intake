@@ -96,8 +96,7 @@ async def scheduled_before(client: EspoClient, now: datetime) -> list[dict[str, 
     while True:
         data = await client.list(
             "CSession",
-            select=f"name,status,sessionType,dateStart,dateEnd,assignedUsersIds,"
-                   f"assignedUsersNames,{fks}",
+            select=f"name,status,sessionType,dateStart,dateEnd,assignedUsersIds,{fks}",
             where=[{"type": "equals", "attribute": "status", "value": "Scheduled"},
                    {"type": "before", "attribute": "dateStart", "value": stamp}],
             order_by="dateStart", order="asc", max_size=PAGE, offset=offset,
@@ -109,18 +108,35 @@ async def scheduled_before(client: EspoClient, now: datetime) -> list[dict[str, 
         offset += PAGE
 
 
-async def managers(client: EspoClient, cfg: Any, record_id: str) -> list[str]:
-    """The names of the record's manager and co-managers."""
+async def managers(client: EspoClient, cfg: Any, record_id: str,
+                   users: dict[str, set[str]]) -> list[tuple[str, set[str]]]:
+    """The record's manager and co-managers, each as (profile name, the ids of
+    the sign-ins linked to that profile). Sign-ins are compared by id, never
+    by name: a profile and its sign-in may be named differently (Robert and
+    Bob, found 12-07-26). ``users`` caches profile id → sign-in ids."""
     rec = await client.get(cfg.parent_entity, record_id)
-    names = [rec.get(f"{cfg.parent_manager_link}Name")] if rec.get(f"{cfg.parent_manager_link}Id") else []
+    found: dict[str, str] = {}
+    pid = rec.get(f"{cfg.parent_manager_link}Id")
+    if pid:
+        found[pid] = rec.get(f"{cfg.parent_manager_link}Name") or "(unnamed profile)"
     if cfg.comanager_link:
         try:
             more = await client.list_related(cfg.parent_entity, record_id, cfg.comanager_link,
                                              select="name", max_size=PAGE)
-            names += [r.get("name") for r in more.get("list") or []]
+            for r in more.get("list") or []:
+                found.setdefault(r["id"], r.get("name") or "(unnamed profile)")
         except EspoError:
             pass   # a CRM without the co-manager link: the manager alone
-    return [n or "(unnamed profile)" for n in dict.fromkeys(names)]
+    out = []
+    for pid, name in found.items():
+        if pid not in users:
+            prof = await client.get("CMentorProfile", pid)
+            ids = set(prof.get("assignedUsersIds") or [])
+            if prof.get("assignedUserId"):
+                ids.add(prof["assignedUserId"])
+            users[pid] = ids
+        out.append((name, users[pid]))
+    return out
 
 
 async def run(env_file: str | None) -> int:
@@ -155,22 +171,24 @@ async def run(env_file: str | None) -> int:
     per_manager: dict[str, Counter] = defaultdict(Counter)
     unmanaged = 0
     unseen: Counter = Counter()   # a co-mentor not assigned to the session
-    cache: dict[tuple[str, str], list[str]] = {}
+    cache: dict[tuple[str, str], list[tuple[str, set[str]]]] = {}
+    users: dict[str, set[str]] = {}
     for s, cfg, _ in overdue:
         rid = s[cfg.session_parent_fk]
         if (cfg.slug, rid) not in cache:
             try:
-                cache[(cfg.slug, rid)] = await managers(client, cfg, rid)
+                cache[(cfg.slug, rid)] = await managers(client, cfg, rid, users)
             except EspoError as exc:
                 print(f"  ! could not read {cfg.parent_entity} {rid}: {exc}")
                 cache[(cfg.slug, rid)] = []
-        names = cache[(cfg.slug, rid)]
+        team = cache[(cfg.slug, rid)]
         if cfg is MENTOR:
-            readers = set((s.get("assignedUsersNames") or {}).values())
-            for n in names:
-                if n not in readers:
+            readers = set(s.get("assignedUsersIds") or [])
+            for n, ids in team:
+                if not ids & readers:
                     unseen[n] += 1
-            names = [n for n in names if n in readers]
+            team = [(n, ids) for n, ids in team if ids & readers]
+        names = [n for n, _ in team]
         if not names:
             unmanaged += 1
         for n in names:
