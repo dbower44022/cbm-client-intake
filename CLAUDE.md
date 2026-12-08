@@ -967,6 +967,12 @@ Conventions. Plan: `prds/action-history-plan.md`;
 
 **EspoCRM behaviour**
 
+- **EspoCRM 10 erases `{{…}}` in an email template at render** (proved on
+  the Association's CRM 12-07-26): `POST EmailTemplate/{id}/prepare` blanks
+  every double-brace name it does not know, while `[[name]]` comes back as
+  written and the CRM's own `{Entity.field}` is filled. The application's
+  event placeholders are therefore `[[eventName]]` (v0.403.2); never put an
+  application placeholder in double braces in a CRM template.
 - **A metadata key the CRM does not have answers HTTP 200 with an EMPTY body**
   (verified on crm-test 2026-10-01). `resp.json()` on it raises a
   `JSONDecodeError`, which no `except EspoError` catches — that is how Event
@@ -1138,6 +1144,11 @@ Conventions. Plan: `prds/action-history-plan.md`;
   script error to `POST /api/client-errors`; a report delayed by the broken
   connection carries `queued=Ns`. A 5xx timing line is WARNING and a crash
   ERROR. Start any "it didn't save" report there.
+- **The worker has no `SESSION_SECRET`** (read on the Association 12-07-26):
+  anything the worker signs must use a key both processes hold. Cancel links
+  are signed with a key derived from `APP_ENCRYPTION_KEY`
+  (`events/tokens.signing_secrets`, v0.403.3); a new signed link sent by the
+  worker goes through the same rule.
 - **Build a store once per process, never per request** (v0.290.1): each
   owned a connection pool, and v0.290.0 exhausted crm-test's database that
   way in four requests. **Since v0.318.4 every store borrows ONE pool per
