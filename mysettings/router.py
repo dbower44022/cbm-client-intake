@@ -55,15 +55,6 @@ def _require_member(request: Request) -> dict[str, Any]:
     return user
 
 
-def _crm_preferences_url(settings: Settings, user: dict[str, Any]) -> str:
-    """The CRM's own Preferences screen for this member (MS1: the CRM keeps
-    the choices for its own screens). Empty where there is no CRM."""
-    base = (settings.espo_base_url or "").rstrip("/")
-    if settings.espo_dry_run or not base or not user.get("userId"):
-        return ""
-    return f"{base}/#Preferences/edit/{user['userId']}"
-
-
 @router.get("/me")
 async def me(request: Request) -> dict:
     """Everything the page draws, in one read: who is signed in, which of
@@ -100,7 +91,6 @@ async def me(request: Request) -> dict:
             "newsDigest": bool(settings.chapter_news and settings.news_digest),
             "trainingReminders": bool(settings.training_courses),
         },
-        "crmPreferencesUrl": _crm_preferences_url(settings, user),
     }
 
 
@@ -216,7 +206,7 @@ async def change_password(body: PasswordIn, request: Request) -> dict:
         actor_id=user.get("userId") or "", actor_name=user.get("name") or user.get("userName") or "",
         details={"userId": user.get("userId") or ""})
     return {"changed": True, "message": (
-        "Your password is changed. Use the new one the next time you sign in, here and in the CRM.")}
+        "Your password is changed. Use the new one the next time you sign in.")}
 
 
 async def _own_email(settings: Settings, user: dict[str, Any]) -> str:

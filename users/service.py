@@ -835,7 +835,7 @@ async def generate_password(client: Any, user_id: str, *, actor_id: str) -> dict
     """The CRM makes a new password and emails it; the old one stops working.
     No password passes through here."""
     if actor_id == user_id:
-        raise Refused("Change your own password in the CRM's own Preferences, not here.")
+        raise Refused("Change your own password in My settings, not here.")
     st = await actions_state(client, user_id)
     if not _person_kind(st["type"]):
         raise Refused("An API user signs in with a key, not a password. Use Generate a new API key.")

@@ -445,8 +445,10 @@ async def test_password_actions_refuse_in_words_before_any_call():
     assert "no email address" in e.value.detail
     with pytest.raises(service.Refused):
         await service.generate_password(f, "u2", actor_id="u3")  # an API user
-    with pytest.raises(service.Refused):
+    with pytest.raises(service.Refused) as e:
         await service.generate_password(f, "u3", actor_id="u3")  # one's own
+    # Sent to My settings, never to the CRM (Doug, 12-08-26).
+    assert "My settings" in e.value.detail and "CRM" not in e.value.detail
     assert not [c for c in f.calls if c[0] == "POST"]
 
 

@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.409.1] — 2026-12-08
+
+**fix: no screen sends a member into the CRM** (Doug's rule 12-08-26: users
+never sign in to the CRM, scope option A — staff and mentors; `OPEN-ITEMS.md`
+#110 items (2), (3) and (7)).
+
+- **My settings**: the *More settings in the CRM* panel and its *Open my CRM
+  preferences* button are gone, with `crmPreferencesUrl` from `GET
+  /mysettings/api/me`. A changed password's message no longer says "here and
+  in the CRM". Supersedes the link in ruling MS1.
+- **User Administration**: an administrator refused a new password for their
+  own account is sent to My settings, not the CRM's Preferences; resetting
+  two-factor no longer tells the owner to set it up again in the CRM. The
+  hint naming Preferences fields only the CRM changes stays: User
+  Administration is for CRM administrators, who keep the CRM under option A.
+- **Guides**: `my-settings.md` 0.2, `communications-tab.md` 1.1,
+  `prds/member-settings-plan.md` 0.9.
+
 ## [0.409.0] — 2026-12-08
 
 **feat(courses): the Training center's retakes and history** (phase 2 of

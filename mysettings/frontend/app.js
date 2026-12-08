@@ -433,10 +433,6 @@
       drawNotifications(data.sections);
       if (data.sections.homePage) { $("homePanel").hidden = false; wireHomeReset(); }
       drawAccess(data);
-      if (data.crmPreferencesUrl) {
-        $("crmLink").href = data.crmPreferencesUrl;
-        $("crmPanel").hidden = false;
-      }
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
       if (err.status === 404) { showMessage("My settings is not switched on for this system."); return; }

@@ -1,5 +1,7 @@
 # The Communications Tab — how it works
 
+Last Updated: 12-08-26 02:09 · Revision 1.1 — see change log at the end.
+
 A plain-language functional reference for the **Communications** tab in the
 session tools (`/mentorsessions`, `/partnersessions`, `/sponsorsessions`),
 in the style of `mentor-administration.md`. Technical design:
@@ -307,9 +309,9 @@ contact, person placeholders fill in with their details.
 - You can only ever read **your own** mailbox's mail, and only the slice
   matching your records; the tab only shows conversations linked to records
   you can open.
-- Conversations are CRM records (`Conversation` / `Communication`), so CRM
-  users also see them in a panel on the engagement/partner/sponsor detail
-  view in EspoCRM itself.
+- Conversations are kept as CRM records (`Conversation` / `Communication`).
+  You read them here, in the Communications tab; nobody needs to open the
+  CRM to see them.
 - Sending always uses your own address — there is no shared or system
   sender.
 
@@ -327,3 +329,10 @@ contact, person placeholders fill in with their details.
 
 New mail appears within one sync cycle (~5 minutes); anything sent from the
 tab appears immediately.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-08-26 02:09 | Claude (Claude Code) | *Who sees what*: conversations are read here, never in the CRM (Doug, 12-08-26: users never sign in to the CRM; `OPEN-ITEMS.md` #110). Revision line and change log added. |
+| 1.0 | — | — | Earlier history is in git. |

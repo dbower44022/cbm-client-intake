@@ -76,16 +76,16 @@ def test_the_read_carries_the_sections_and_my_access(monkeypatch):
     assert body["sections"]["homePage"] is True
     assert body["sections"]["newsDigest"] is True
     assert body["sections"]["trainingReminders"] is True
-    assert body["crmPreferencesUrl"] == "https://crm.example.org/#Preferences/edit/u-joe"
+    # Users never sign in to the CRM (Doug, 12-08-26): no link to its Preferences.
+    assert "crmPreferencesUrl" not in body
 
 
 def test_the_sections_follow_their_switches(monkeypatch):
     with TestClient(_app(monkeypatch, JOE, MEMBER_SETTINGS="true", CHAPTER_NEWS="true")) as c:
         body = c.get("/mysettings/api/me").json()
-    # The digest needs both switches; a dry run has no CRM to link to.
+    # The digest needs both switches.
     assert body["sections"] == {"preferencesSaved": False, "homePage": False,
                                 "newsDigest": False, "trainingReminders": False}
-    assert body["crmPreferencesUrl"] == ""
 
 
 def test_my_access_reads_the_membership_fresh(monkeypatch):

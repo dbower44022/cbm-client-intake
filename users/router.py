@@ -378,8 +378,10 @@ async def two_factor_reset(user_id: str, request: Request) -> dict:
     await _log(user, "Reset two-factor", user_id,
                f"Switched off two-factor authentication for {st['userName']}",
                {"twoFactor": {"from": True, "to": False}})
-    return {"message": "Two-factor authentication is off for this account. Its owner can set it "
-                       "up again from their own Preferences in the CRM."}
+    # No pointer to the CRM's Preferences: users never sign in to the CRM
+    # (Doug, 12-08-26), and the applications' sign-in cannot complete
+    # two-factor anyway (OPEN-ITEMS #98).
+    return {"message": "Two-factor authentication is off for this account."}
 
 
 @router.post("/users/{user_id}/api-key")

@@ -1,6 +1,6 @@
 # My settings — user guide
 
-Last Updated: 12-04-26 01:23 · Revision 0.1 (draft for Doug's review) — see change log at the end.
+Last Updated: 12-08-26 02:09 · Revision 0.2 (draft for Doug's review) — see change log at the end.
 
 My settings is where any signed-in member changes their own choices in the
 applications. Part 1 is for members. Part 2 is for administrators. The
@@ -28,7 +28,7 @@ both boxes, and click **Change my password**. The line above the button
 says what the CRM asks of a password, such as a number of characters or
 digits. If the CRM refuses, the page says why and that nothing was
 changed. You stay signed in after a change; use the new password the next
-time you sign in, here and in the CRM.
+time you sign in.
 
 If you have forgotten your current password, click **Email me a reset link
 instead**. The CRM emails a link to your sign-in address; follow it to
@@ -64,12 +64,6 @@ Lists your teams and the applications and directories they open to you.
 If an application you need is missing, ask an administrator to add you to
 its team. A CRM administrator is told that every application is open.
 
-### More settings in the CRM
-
-The CRM keeps its own choices for its own screens, such as its dashboard,
-tab list and colours. **Open my CRM preferences** opens them. They do not
-change these applications.
-
 ## Part 2 — for administrators
 
 - **The switch.** System Settings, Settings tab, *Staff and mentor tools*,
@@ -92,4 +86,5 @@ change these applications.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-08-26 02:09 | Claude (Claude Code) | *More settings in the CRM* removed with its button, and the password line no longer says "and in the CRM": users never sign in to the CRM (Doug, 12-08-26; `OPEN-ITEMS.md` #110). |
 | 0.1 | 12-04-26 01:23 | Claude (Claude Code) | First version, with phases 1 to 3 (v0.378.0 to v0.381.0). Draft for Doug's review; to be published to the docs site with his OK. |
