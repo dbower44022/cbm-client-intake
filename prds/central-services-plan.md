@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:15 · Revision 0.10 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:25 · Revision 0.11 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -32,17 +32,21 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS11 — A report's words and context are visible network-wide; its screenshot and record id only to the reporter's chapter and the Association's support team (Doug, 12-08-26, option B).** Everyone with access to the central system sees the title, the answers and the automatic context, so duplicates are spotted and ideas gather support across chapters. The screenshot and the record id are shown only to people of the reporter's own chapter and to the Association's support team, a role in the central list (CS7). The rule applies to every screen and every API answer that shows a report. Rejected: everyone sees everything (A) and each chapter sees only its own reports (C). Still to settle as detail: the reporter sees the screenshot before sending and may remove it; the form warns against typing a client's name.
 
+**CS12 — ClickUp is retired for requests; the committee works only in the central system (Doug, 12-08-26, option A).** Triage, scheduling, assignment, priorities and closing all happen in the central screens, and the committee's two-weekly review runs from them. ClickUp keeps only Doug's development lists (the Features lists). This amends the 09-18-26 ruling that requests go through ClickUp; `prds/chapter-network/DECISIONS.md` and deployment guide step 18 must be updated when the central system goes live. Rejected: the central system as the front door with accepted items sent to ClickUp (B), and both kept with no connection (C). Accepted consequences: the central system must provide scheduling, assignment and committee views before ClickUp is dropped, and a scheduled item's development work may still be tracked in a Features list.
+
 ## Open questions, in the order they will be discussed
 
-1. What happens to ClickUp and the committee's two-weekly review (CS12).
-2. The life of a report: triage, statuses, assignment, replies to the reporter.
-3. What the reporter sees afterwards.
-4. What happens when the central system is unreachable.
+1. The life of a report: its statuses (CS13).
+2. The life of a report: triage, assignment, priority, scheduling and the two-weekly review.
+3. Replies and conversation between the reporter and the support team.
+4. What the reporter sees afterwards.
+5. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-08-26 17:25 | Claude (Claude Code) | CS12 recorded: ClickUp retired for requests. The report's life split into three questions. |
 | 0.10 | 12-08-26 17:15 | Claude (Claude Code) | CS11 recorded: screenshot and record id limited. ClickUp moved ahead of the report's life, which depends on it. |
 | 0.9 | 12-08-26 17:05 | Claude (Claude Code) | CS10 recorded: structured questions and an automatic screenshot. Screenshot visibility added as CS11. |
 | 0.8 | 12-08-26 16:55 | Claude (Claude Code) | CS9 recorded: Association-only people sign in through a chapter's application; CS7 points to it. |
