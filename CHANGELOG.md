@@ -294,13 +294,17 @@ after it should have ended** (Doug, 12-07-26; dark behind
   mentor tools.
 - **`scripts/count_overdue_sessions.py`** (read-only): what each manager's
   first list would hold on one CRM, by application and by age, and the
-  overdue sessions no manager would see. Run 12-07-26 06:45 to 06:47 UTC:
-  the Association 12 (all clients, Joe Mentor 8), Boston 0 (its only two
-  sessions are Completed), Cleveland's production 95 (91 clients, 4
-  partners; 34 up to 30 days, 30 from 31 to 90, 31 from 91 to 365, none
-  older; the longest list 26 rows, a further three managers between 11 and
-  14; none unmanaged).
-- Owed before switching it on: the live check on the Association.
+  overdue sessions no one would see. A client session counts only for the
+  sign-ins assigned to it (the Mentor Role reads sessions at own), compared
+  by id. Cleveland's production 12-08-26 04:16 UTC: 97 (93 clients, 4
+  partners; 34 up to 30 days, 31 from 31 to 90, 32 from 91 to 365, none
+  older); the longest list 27 rows (Robert Fedor), then 14, 13 and 11; one
+  client session a co-mentor is not assigned to. The Association 12, Boston 0.
+- **Stop 3 passed on the Association 12-07-26** (Doug): switched on there,
+  checked as Joe Mentor — eight rows, the Sessions tab opened, Completed
+  cleared the row and raised Notes, Scheduled brought it back. Two training
+  sessions lacked their co-mentor's stamp, so Joe could not see one; both
+  stamped (Doug's option B). Owed: `OPEN-ITEMS.md` #109.
 
 ## [0.401.2] — 2026-12-06
 
