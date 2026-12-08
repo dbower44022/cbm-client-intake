@@ -1,0 +1,57 @@
+# Email templates in the application — plan
+
+Last Updated: 12-08-26 01:25 · Revision 0.1 — see change log at the end.
+
+**Status: draft for Doug's review. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
+
+## 1. Purpose
+
+An **email template** is a ready-written email kept in the CRM (`EmailTemplate`). The application already uses templates in three ways. The email windows list them and fill one in (`comms/templates.py`). The event emails and two other features look a template up by its exact name and send it (`events/confirm.py`, `events/notify.py`). Feature readiness creates the eight event templates when they are missing (`events/readiness.py`).
+
+No screen in the application lets a person **write, change or delete** a template. Today that is done in the CRM, which `event-administration.md` tells staff to do and which the *Writing email templates* course teaches. This plan builds that screen, so the course can be rewritten to stay inside the application.
+
+## 2. Terms
+
+- **Email template**: one `EmailTemplate` record in the CRM: a name, a subject, a body, and optionally a category, attachments, an assigned user and teams.
+- **Named template**: a template a feature finds by its exact name: the eight event templates (`EventConfirmation` and the others), the mentor assignment notice and the reply to an information request. Renaming one breaks that feature.
+- **Template editor**: the screen this plan builds.
+- **CRM placeholder**: one pair of curly brackets, such as `{Person.firstName}`, filled by the CRM.
+- **Application placeholder**: two pairs of square brackets, such as `[[eventName]]`, filled by the application, in the event templates only.
+
+## 3. Decisions for Doug
+
+**E1 — Where the editor lives and who may open it.** Not yet ruled; put to Doug 12-08-26. Options:
+
+- **A. One new application, *Email Templates*, with its own tile and team gate** (`EMAIL_TEMPLATES_ALLOWED_TEAMS`, default Marketing Admin Team). Every template the member's CRM role can see, in one grid.
+- **B. One shared editor, opened from the applications that use templates**: Event Administration (its eight named templates), Marketing Management and Submission Admin (all templates), and a *Manage templates* button in the email window's template picker. No new tile.
+- **C. Both**: the application of A, plus the buttons of B that open it.
+
+Recommendation: **B**. Staff meet templates where they use them, and there is no new tile to learn. Its cost: no single place lists every template, and each door needs its own filter.
+
+**E2 — May mentors write their own templates?** Not yet ruled. The Mentor Role reads templates at *team* today and writes none. Options: **A.** no, staff only in this plan; **B.** yes, each mentor's own templates, visible to them alone (a CRM grant per role, create and edit at *own*). Recommendation: **A** now, B as a later phase if mentors ask. Its cost: a mentor who wants a reusable email still asks staff.
+
+## 4. Decisions taken in the plan (announced, not asked)
+
+1. **The CRM stays the store.** The editor reads and writes `EmailTemplate` as the signed-in member, so the CRM's role grants decide who may see, change and delete what. No copy of a template is kept in the application database.
+2. **The body is edited with the shared CBMRichText editor** (`frontend/shared/richtext.js`). Fonts, sizes and colours are dropped on save, as the email windows already drop them on use (`comms/templates.py`, `_neutralize_fonts`).
+3. **A named template cannot be renamed or deleted in the editor.** Its name is shown read-only with the reason ("Event emails find this template by its name"). The list of names comes from the code that uses them (`events/email_templates.py` and the two others), never retyped.
+4. **Double curly brackets are refused on save** with a message naming each one and its square-bracket form, because EspoCRM 10 erases them at render (proved 12-07-26).
+5. **Preview** fills the template through the CRM's own `prepare` action against a record the member picks, exactly as an email window does, and lists any placeholder left unfilled (`leftover_tokens`).
+6. **Attachments**: added and removed in the editor (Attachment upload, related to the template). Inline images are refused, as in the email signature, because recipients cannot reach the application's image proxy.
+7. **Category** is a drop-down of the CRM's `EmailTemplateCategory` records. Creating a category stays administrator configuration (option A of the rule).
+8. **Delete opens a pop-up** saying what it removes, never the browser's confirm; buttons are never disabled; a refusal names the missing grant (`forbidden_hint`).
+9. **Every save and delete is recorded** with `core/action_log.record_action`, with old and new values (`{"from", "to"}`) for name, subject and category; the body's change is noted, not stored.
+10. **A switch, `EMAIL_TEMPLATE_EDITOR`, off by default**, with its row in the System Settings test fixture. Rollback is the switch.
+11. **CRM grants**: no change for the Marketing Admin Role (it creates and edits all templates, and deletes its own since 12-07-26). Any other team given the editor by E1 needs a grant: a handoff per role, written after E1.
+
+## 5. Phases and stopping points
+
+1. **Phase 1 — the editor**: list, open, edit, create, delete, preview, the named-template guard and the double-bracket refusal, at the door or doors E1 chooses. **Stop 1**: Doug checks it on the Association's system as a Marketing Admin training sign-in, by a runbook.
+2. **Phase 2 — the guides**: `event-administration.md` § *Follow-up emails* and `email-management.md` point to the editor, not the CRM. **Stop 2**: Doug reads the changed sections.
+3. **Phase 3 — the course rewritten**: `training/email-templates/` done entirely in the application, raised to 1.0. **Stop 3**: Doug's rehearsal, the report the course's resume prompt asks for.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-08-26 01:25 | Claude (Claude Code) | First draft, after Doug's rule that users never sign in to the CRM (12-08-26, option A). E1 and E2 open. |
