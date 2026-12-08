@@ -201,11 +201,11 @@ async def test_attention_queue_metric_blends_crm_and_store():
     assert result.shape == "rows"
     rows = result.data["rows"]
     by_type = {r["type"]: r for r in rows}
-    # CRM categories: engagements/mentors link to the CRM record; partner/funder
-    # rows carry app record-page hrefs.
+    # Every row links to a page in the applications, never the CRM (#110 (9)).
     assert by_type["Client awaiting mentor"]["entity"] == "CEngagement"
     assert by_type["Client awaiting mentor"]["recordId"] == "e1"
-    assert by_type["Mentor application"]["entity"] == "CMentorProfile"
+    assert by_type["Client awaiting mentor"]["href"].startswith("/assignments/?engagement=")
+    assert by_type["Mentor application"]["href"].startswith("/mentoradmin/?mentor=")
     assert by_type["Partner application"]["href"] == "/partnersessions/record/p1"
     assert by_type["Funder without a manager"]["href"] == "/sponsorsessions/record/s2"
     # Store categories: /ops deep links + plain-language reason labels.

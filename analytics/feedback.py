@@ -50,7 +50,7 @@ MENTOR = "CMentorProfile"
 SURVEYS = (("mentoring-feedback", "Mentoring feedback"), ("event-feedback", "Event feedback"),
            ("evaluation-feedback", "Evaluation feedback"))
 SELECT = ("id,surveyKey,recommendScore,submittedAt,mentorProfileId,mentorProfileName,"
-          "eventId,eventName,needsFollowUp,followUpDone,contactName,engagementName")
+          "eventId,eventName,needsFollowUp,followUpDone,contactName,engagementId,engagementName")
 
 ANALYTICS_TEAM = "Analytics Admin Team"
 MENTOR_ADMIN_TEAM = "Mentor Administration Team"
@@ -261,6 +261,8 @@ async def _feedback_open_follow_ups(ctx: MetricContext):
         "about": r.get("eventName") or r.get("engagementName") or "—",
         "from": r.get("contactName") or "—",
         "recordId": r.get("id"), "entity": ENTITY,
+        # A response has no page: it opens its event's or engagement's.
+        "eventId": r.get("eventId"), "engagementId": r.get("engagementId"),
     } for r in recs])
 
 

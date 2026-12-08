@@ -33,6 +33,7 @@ from typing import Any, Optional
 from core import member_kinds
 
 from . import crm
+from .links import parent_fields
 from .registry import (
     SHAPE_BREAKDOWN,
     SHAPE_ROWS,
@@ -424,7 +425,7 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
         order_by = agg.get("orderBy") or "createdAt"
         order = agg.get("order") or "desc"
         limit = int(agg.get("limit") or 10)
-        sel = ",".join(dict.fromkeys(list(select_fields) + ["id"]))
+        sel = ",".join(dict.fromkeys(list(select_fields) + ["id"] + parent_fields(entity)))
         recs = await crm.sweep(ctx.espo, entity, sel, where=filters, order_by=order_by, order=order)
         recs = recs[:limit]
         out = []
@@ -432,6 +433,7 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
             item = {c["key"]: r.get(c.get("field") or c["key"]) for c in columns}
             item["entity"] = entity
             item["recordId"] = r.get("id")
+            item.update({f: r.get(f) for f in parent_fields(entity) if r.get(f)})
             out.append(item)
         return rows(columns, out)
 

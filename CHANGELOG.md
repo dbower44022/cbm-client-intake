@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.410.1] — 2026-12-08
+
+**fix(analytics): table rows open pages in the applications, never the CRM**
+(Doug's ruling 12-08-26, option A of `OPEN-ITEMS.md` #110 (9)). One rule,
+`analytics/links.py`, applied to every table in `registry.rows`: an
+engagement opens Client Administration, a partner or funder its record page,
+a company, contact or mentor its directory page, an event Event
+Administration; a session, contribution or survey response opens the
+engagement, partner, funder or event it belongs to (the tables now read
+those ids); a client, information request or campaign is plain text.
+`frontend/shared/charts.js` no longer builds a CRM link at all. Client
+Management's Analytics tab opens engagements in Client Management. A
+mentor application in the attention queue opens Mentor Administration. A
+test fails on a record type with no link rule.
+
 ## [0.410.0] — 2026-12-08
 
 **feat(comms): the email template editor** (phase 1 of

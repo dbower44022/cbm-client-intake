@@ -4746,7 +4746,10 @@
       head2.appendChild(h3);
       var bodyEl = document.createElement("div"); bodyEl.className = "an-panel__body";
       art.appendChild(head2); art.appendChild(bodyEl);
-      try { CBMCharts.renderPanel(bodyEl, p, { crmUrl: body.crmUrl }); }
+      // Engagements open here in Client Management, where a mentor can read
+      // them, rather than in Client Administration (#110 (9)).
+      var pages = SLUG === "mentorsessions" ? { CEngagement: "/mentorsessions/record/{id}" } : null;
+      try { CBMCharts.renderPanel(bodyEl, p, { pages: pages }); }
       catch (e) { bodyEl.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
       grid.appendChild(art);
     });

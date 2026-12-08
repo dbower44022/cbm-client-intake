@@ -6,7 +6,8 @@
  * Public API (attached to window.CBMCharts):
  *   renderPanel(el, panel, ctx)  — dispatch on panel.viz + result.shape
  * where panel = { viz, title, result: { shape, data, error, cached, computedAt } }
- * and ctx = { crmUrl }  (for record deep links in tables).
+ * and ctx = { pages }  (optional: { recordType: "/path/{id}" }, to open a
+ *   table row's record in the host application instead of the server's link).
  */
 (function () {
   "use strict";
@@ -226,9 +227,13 @@
   }
 
   // --- rows (table) ----------------------------------------------------------
-  function recordHref(ctx, entity, id) {
-    if (!ctx || !ctx.crmUrl || !entity || !id) return null;
-    return ctx.crmUrl.replace(/\/+$/, "") + "/#" + entity + "/view/" + id;
+  // A row's link is always a page in the applications, set by the server
+  // (analytics/links.py), never the CRM: users never sign in to the CRM
+  // (#110 (9)). A host may open a record type in its own application.
+  function rowHref(ctx, r) {
+    var tpl = ctx && ctx.pages && r.pageEntity && ctx.pages[r.pageEntity];
+    if (tpl && r.pageId) return tpl.replace("{id}", encodeURIComponent(r.pageId));
+    return r.href || null;
   }
 
   function renderTable(host, data, ctx, gridKey) {
@@ -250,10 +255,9 @@
       cols.forEach(function (c) {
         var td = el("td", c.align === "right" ? "is-right" : null);
         var val = r[c.key];
-        // A row may carry its own app link (r.href — e.g. a record page or
-        // /ops deep link); otherwise a "record"-linked column deep-links the
-        // row's CRM record.
-        var href = c.link === "record" ? (r.href || recordHref(ctx, r.entity, r.recordId)) : null;
+        // A "record"-linked column opens the row's page in the applications;
+        // a row with none is plain text.
+        var href = c.link === "record" ? rowHref(ctx, r) : null;
         if (href) {
           var a = el("a", "anc-link", val == null ? "" : String(val));
           a.href = href; a.target = "_blank"; a.rel = "noopener";

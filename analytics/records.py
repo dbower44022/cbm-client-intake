@@ -40,6 +40,7 @@ from core.session_kinds import is_ambassador, where_mentoring
 from typing import Any, Optional
 
 from . import crm
+from .links import parent_fields
 from .registry import (
     SHAPE_BREAKDOWN,
     SHAPE_ROWS,
@@ -114,6 +115,8 @@ def _session_rows(records: list[dict], *, limit: int = 10) -> Any:
             "status": r.get("status") or "",
             "entity": "CSession",
             "recordId": r.get("id"),
+            # The session's page is its engagement's, partner's or funder's.
+            **{f: r.get(f) for f in parent_fields("CSession") if r.get(f)},
         })
     return rows(columns, out)
 
@@ -274,7 +277,7 @@ async def _engagement_sessions_per_month(ctx: MetricContext):
 async def _engagement_recent_sessions(ctx: MetricContext):
     if not _rid(ctx):
         return _no_record(SHAPE_ROWS)
-    return _session_rows(await _sessions_for(ctx, "engagementId", "name,dateStart,status"))
+    return _session_rows(await _sessions_for(ctx, "engagementId", "name,dateStart,status,engagementId"))
 
 
 # --- Partner ------------------------------------------------------------------
@@ -359,7 +362,8 @@ async def _partner_referrals_per_month(ctx: MetricContext):
 async def _partner_recent_sessions(ctx: MetricContext):
     if not _rid(ctx):
         return _no_record(SHAPE_ROWS)
-    return _session_rows(await _sessions_for(ctx, "partnerSessionId", "name,dateStart,status"))
+    return _session_rows(await _sessions_for(ctx, "partnerSessionId",
+                                             "name,dateStart,status,partnerSessionId"))
 
 
 # --- Funder -------------------------------------------------------------------
@@ -439,7 +443,8 @@ async def _funder_recent_contributions(ctx: MetricContext):
     if not _rid(ctx):
         return _no_record(SHAPE_ROWS)
     recs = await _contributions(
-        ctx, "name,amount,status,contributionType,receivedDate,expectedPaymentDate,commitmentDate"
+        ctx, "name,amount,status,contributionType,receivedDate,expectedPaymentDate,commitmentDate,"
+        "sponsorProfileId"
     )
 
     def effective(r: dict) -> str:
@@ -465,6 +470,7 @@ async def _funder_recent_contributions(ctx: MetricContext):
         "amount": _amount(r),
         "entity": "CContribution",
         "recordId": r.get("id"),
+        "sponsorProfileId": r.get("sponsorProfileId"),  # its page is the funder's
     } for r in recs])
 
 
@@ -531,7 +537,8 @@ async def _contact_recent_sessions(ctx: MetricContext):
     rid = _rid(ctx)
     if not rid:
         return _no_record(SHAPE_ROWS)
-    recs = await crm.sweep(ctx.espo, "CSession", "name,dateStart,status",
+    recs = await crm.sweep(ctx.espo, "CSession",
+                           "name,dateStart,status,engagementId,partnerSessionId,sponsorProfileId",
                            where=[_linked("sessionAttendees", rid)])
     return _session_rows(recs)
 

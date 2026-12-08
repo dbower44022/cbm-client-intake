@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-05-26 00:52 · Revision 1.5 — see the change log at the end.
+Last Updated: 12-08-26 16:51 · Revision 1.6 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -261,7 +261,11 @@ dashboard. (Built-in **metrics** work the same way — **Customize** to edit,
   page.
 - **Not yet available:** clicking a chart to "drill down" into the underlying rows,
   exporting to CSV/Excel, and personal (per-user) dashboards. Tables already link
-  each row to its CRM record.
+  each row to its page in the applications: an engagement, partner, funder,
+  company, contact, mentor or event opens its own page; a session, contribution
+  or survey response opens the engagement, funder or event it belongs to; a
+  client, information request or campaign has no page and is plain text. No
+  row opens the CRM.
 
 ---
 
@@ -299,6 +303,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-08-26 16:51 | Claude (Claude Code) | Table rows open pages in the applications, never the CRM (v0.410.1; Doug's option A of `OPEN-ITEMS.md` #110 (9), 12-08-26). |
 | 1.5 | 12-05-26 00:52 | Claude (Claude Code) | §5.2 and §5.3: the panel buttons are named Up and Down (v0.395.2). |
 | 1.4 | 12-04-26 23:12 | Claude (Claude Code) | §5.1 and §5.2: Edit buttons, Other actions ▾ and pop-ups replace the links; the Pages list's search and filters (v0.394.0). |
 | 1.3 | 12-04-26 18:53 | Claude (Claude Code) | §5: the Manage button sits beside Refresh, no longer in the top bar (v0.391.0). |

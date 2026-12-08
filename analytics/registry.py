@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional
 
+from .links import add_links
+
 # --- result shapes -----------------------------------------------------------
 SHAPE_SCALAR = "scalar"       # one number (+ optional prior for a delta)
 SHAPE_SERIES = "series"       # ordered [{bucket,label,value}] over time
@@ -117,8 +119,11 @@ def breakdown(items: list[dict[str, Any]], *, fmt: str = "number") -> MetricResu
 
 
 def rows(columns: list[dict[str, Any]], rows_: list[dict[str, Any]]) -> MetricResult:
-    """columns: [{"key","label","link"?,"align"?}], rows: [{col->value, recordId?, entity?}]"""
-    return MetricResult(SHAPE_ROWS, {"columns": columns, "rows": rows_})
+    """columns: [{"key","label","link"?,"align"?}], rows: [{col->value, recordId?, entity?}]
+
+    Each row naming a record gets its link to the applications here
+    (``analytics/links.py``), never to the CRM (#110 (9))."""
+    return MetricResult(SHAPE_ROWS, {"columns": columns, "rows": add_links(rows_)})
 
 
 def unavailable(shape: str, message: str) -> MetricResult:

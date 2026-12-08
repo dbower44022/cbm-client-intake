@@ -62,6 +62,8 @@ MENTORS = AttentionType(
     label="New mentor applications",
     row_label="Mentor application",
     entity="CMentorProfile",
+    # An applicant is not in the directory yet: open Mentor Administration.
+    href_template="/mentoradmin/?mentor={id}",
     where=({"type": "equals", "attribute": "mentorStatus", "value": "Candidate"},),
 )
 
