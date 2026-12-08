@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:35 · Revision 0.12 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:45 · Revision 0.13 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -36,10 +36,12 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS13 — Problems and enhancements have separate status sets (Doug, 12-08-26, option B plus Approved).** A problem moves through *New*, *Confirmed*, *Scheduled* and *Fixed*, or ends as *Can't reproduce* or *Duplicate*. An enhancement moves through *New*, *Under review*, *Approved*, *Planned* and *Built*, or ends as *Declined* or *Duplicate*. *Approved* was added by Doug; Claude placed it between *Under review* and *Planned* (the committee agrees the enhancement is wanted, then plans when). *Fixed* and *Built* record the version they shipped in. Rejected: one shared set (A) and open or closed with a resolution (C). Not adopted with B, and open to Doug: *Needs information* (waiting on the reporter), *In progress*, and the computed *Live at your chapter*. A report entered under the wrong kind changes kind and status set.
 
+**CS14 — Two roles change statuses: the support team and the committee (Doug, 12-08-26, option A).** The support team moves a report from *New* to *Confirmed*, *Under review*, *Can't reproduce* or *Duplicate*, and marks *Fixed* or *Built* when the release ships. The committee approves, declines, schedules or plans. A person in both groups holds both roles. Rejected: one role recording the committee's decisions (B) and anyone may change any status (C). Still to settle as detail: an administrator role manages chapters and the people list; every status change is logged; reporters never change a status but may add information.
+
 ## Open questions, in the order they will be discussed
 
-1. Who may change a report's status, and the roles that follow (CS14).
-2. Assignment, priority, scheduling and the two-weekly review.
+1. What *Scheduled* and *Planned* point at (CS15).
+2. Assignment and priority.
 3. Replies and conversation between the reporter and the support team.
 4. What the reporter sees afterwards.
 5. What happens when the central system is unreachable.
@@ -48,6 +50,7 @@ The first service is the reporting and management of problems and enhancements. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 12-08-26 17:45 | Claude (Claude Code) | CS14 recorded: the support team and the committee. |
 | 0.12 | 12-08-26 17:35 | Claude (Claude Code) | CS13 recorded: separate status sets, with Approved for enhancements. |
 | 0.11 | 12-08-26 17:25 | Claude (Claude Code) | CS12 recorded: ClickUp retired for requests. The report's life split into three questions. |
 | 0.10 | 12-08-26 17:15 | Claude (Claude Code) | CS11 recorded: screenshot and record id limited. ClickUp moved ahead of the report's life, which depends on it. |
