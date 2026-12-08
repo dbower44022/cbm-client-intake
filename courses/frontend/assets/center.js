@@ -310,6 +310,8 @@
       .catch(function () {})
       .then(function () { location.href = "/"; });
   });
+  // My training record (phase 3, decision 10): every completion, printable.
+  $("recordBtn").addEventListener("click", function () { location.href = "/courses/record"; });
   $("popupClose").addEventListener("click", closePopup);
   $("popupBackdrop").addEventListener("click", closePopup);
   $("filter").addEventListener("change", function () { if (data) draw(); });

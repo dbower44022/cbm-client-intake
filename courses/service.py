@@ -264,6 +264,37 @@ def center(user: dict[str, Any], settings: Settings, progress: dict[str, list[di
     return out
 
 
+# --- my training record (prds/training-center-plan.md decision 10; phase 3) ----------------
+
+#: The note on a completion of a course this deployment no longer offers.
+NO_LONGER_OFFERED = "No longer offered"
+
+
+def record(completions: list[dict[str, Any]], settings: Settings) -> list[dict[str, Any]]:
+    """The member's training record: every completion of every course, every
+    attempt, newest first. **A completion never drops off the record**
+    (announced in phase 3, after the training report's rule at stop 3a): a
+    course hidden on this deployment (TR8) keeps its title from the
+    repository, a course removed from the repository shows its id, and both
+    carry the note *No longer offered*. Whether the member may still take a
+    course does not matter here: the record is what they did."""
+    offered = courses(settings)
+    known = catalog()
+    rows = sorted(completions, key=lambda c: c["completed_at"], reverse=True)
+    out = []
+    for c in rows:
+        cid = c["course_id"]
+        course = known.get(cid)
+        title = (branding.render(course.title, settings, branding.MODE_TEXT)
+                 if course else cid)
+        out.append({"courseId": cid, "title": title, "revision": c["revision"],
+                    "attempt": int(c.get("attempt") or 1), "date": _date(c["completed_at"]),
+                    "completedAt": c["completed_at"].isoformat(),
+                    "offered": cid in offered,
+                    "note": "" if cid in offered else NO_LONGER_OFFERED})
+    return out
+
+
 def missing(course: Course, rows: list[dict[str, Any]]) -> dict[str, list[dict[str, str]]]:
     """What completing the course still needs: the steps not ticked and the
     checkpoints not answered, in course order (decision 7)."""

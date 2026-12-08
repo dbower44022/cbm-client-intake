@@ -300,6 +300,19 @@
     return bar;
   }
 
+  // The Reminders panel's Training center link (prds/training-center-plan.md
+  // decision 11, phase 3): in the panel's heading, where My clients keeps
+  // Open Client Management, so it is found without sitting among the rows.
+  // Only while Training courses and the Training center are both on; course
+  // rows still open the course.
+  function needsLink(f, home) {
+    if (f.key !== "needs" || !home.trainingCenter) return f;
+    var copy = {};
+    Object.keys(f).forEach(function (k) { copy[k] = f[k]; });
+    copy.link = { title: "Training center", url: "/courses/", target: "cbm-courses" };
+    return copy;
+  }
+
   // --- a frame ----------------------------------------------------------------
   function frame(f) {
     var sec = el("section", "cbm-panel home2__frame");
@@ -1038,7 +1051,7 @@
     var frames = {};
     FRAMES.forEach(function (f) {
       if (allowed.indexOf(f.key) < 0) return;
-      var sec = frame(f);
+      var sec = frame(needsLink(f, home));
       frames[f.key] = sec;
       colBox[f.col || "main"].appendChild(sec);
     });

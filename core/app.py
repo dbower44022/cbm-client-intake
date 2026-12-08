@@ -1629,6 +1629,18 @@ def create_app(
                 (COURSES_FRONTEND_DIR / "report.html").read_text(encoding="utf-8"), live)
             return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
+        # My training record (prds/training-center-plan.md decision 10,
+        # phase 3), registered before the course route so "record" is never
+        # read as a course id. Behind TRAINING_CENTER too, read per request.
+        @app.get("/courses/record", response_class=HTMLResponse, include_in_schema=False)
+        async def course_record_shell() -> HTMLResponse:
+            live = get_settings()
+            if not (live.training_courses and live.training_center):
+                raise HTTPException(status_code=404, detail="Not found.")
+            html = render_branding(
+                (COURSES_FRONTEND_DIR / "record.html").read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
         @app.get("/courses/{course_id}", response_class=HTMLResponse, include_in_schema=False)
         async def course_page_shell(course_id: str) -> HTMLResponse:
             live = get_settings()

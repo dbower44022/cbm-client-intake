@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training center Stop 3</title>
+<meta name="claude:search" content="A step-by-step check page for the Training center's third phase, the training record and the home page link, on a training system. Each step has a done box, a copy button for every value, what you should see and what to do if not. A runbook with a progress count and a reset button.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Training center — stop 3: my training record and the home page link, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-08-26 17:06 · plan prds/training-center-plan.md § 6, phase 3 · release v0.411.0</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Kitty Cat's training password (username kitty.cat@bma.test, in Proton Pass), Admin's password (username admin) on the Association's system, and about 15 minutes. v0.411.0 must be pushed and live on the Association; step 1.4 checks its footer. The Training center and the new home page are already switched on there.
+    <p class="why" style="margin:.5rem 0 0">Read from the Association's database on 12-08-26 17:00: Kitty Cat has three completions. Training reminder test 2.0, attempt 2, 12-08-26 17:26 UTC; the same course 2.0, attempt 1, 12-08-26 17:22 UTC; Business Evaluation — the training demo 0.4, attempt 1, 11-21-26 20:57 UTC. In your own time (Eastern) those read 12:26, 12:22 and 15:57. Sections 1 to 4 and 6 run in a private window as Kitty Cat; sections 5 and 7 in an ordinary window as Admin.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-08-26 17:06</strong> — First version, for v0.411.0 (Training center phase 3). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In a private window as Kitty Cat: the home page's Training center link", why: "A private window, so no other sign-in is touched. Kitty Cat is in Client Administration Team and Mentor Team.",
+   steps: [
+   { head: "In Chrome, press Ctrl+Shift+N to open a private (Incognito) window.", expect: "A dark window saying You've gone Incognito.", fail: "If no private window opens, stop and tell me." },
+   { head: "In the private window, type the address below in the address bar and press Enter.", entries: ["https://apps.businessmentorsassociation.org/"], expect: "The sign-in page of the Association's applications.", fail: "If a home page appears already signed in, stop and tell me whose name is at the top right." },
+   { head: "On the sign-in page, in Username type the username below, type Kitty Cat's password from Proton Pass in Password, and click Sign in.", entries: ["kitty.cat@bma.test"], expect: "The new home page, with Kitty Cat's name at the top right of the header bar.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "Scroll to the foot of the home page and read the version.", expect: "v0.411.0 or later.", fail: "If it is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+   { head: "Scroll back up and find the panel headed Reminders.", expect: "In the Reminders panel's heading, to the right of the title, a link reading Training center, beside the panel's fold and Hide buttons. The panel's rows, or the line No reminders right now., are below as before.", fail: "If there is no Reminders panel, it may be hidden: stop and tell me. If the panel has no Training center link, stop and tell me every word in its heading." },
+   { head: "In the Reminders panel's heading, click Training center.", expect: "A new tab with the page headed Training center, Signed in as Kitty Cat at the top right, and a My training record button in the header.", fail: "If nothing opens, or a different page opens, stop and tell me what you see." }
+ ], report: "Send me: \"section 1 done\", and the footer version." },
+
+ { title: "2. On the Training center as Kitty Cat: open My training record", why: "Same private window, the Training center tab from step 1.6.",
+   steps: [
+   { head: "In the Training center's header, click My training record.", expect: "The page headed My training record in the same tab, with Signed in as Kitty Cat and the buttons Home, Training center and Sign out at the top right; below, 3 completions on the left and the buttons Print and Download CSV on the right.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "Read the first row of the grid.", expect: "Course Training reminder test, Revision 2.0, Attempt 2, Completed 12-08-26 12:26, Note empty.", fail: "If any cell differs, stop and tell me the whole row." },
+   { head: "Read the second row of the grid.", expect: "Course Training reminder test, Revision 2.0, Attempt 1, Completed 12-08-26 12:22, Note empty.", fail: "If any cell differs, stop and tell me the whole row." },
+   { head: "Read the third row of the grid.", expect: "Course Business Evaluation — the training demo, Revision 0.4, Attempt 1, Completed 11-21-26 15:57, Note empty. There is no fourth row.", fail: "If any cell differs, or there are more rows, stop and tell me every row." },
+   { head: "Click the heading Course once, then click the heading Completed twice.", expect: "The first click sorts by course title; two clicks on Completed put the rows back newest first, as in steps 2.2 to 2.4, with the heading showing ▼.", fail: "If the order does not change back, note it for the report and carry on." }
+ ], report: "Send me: \"section 2 done\", and any row that differed." },
+
+ { title: "3. On My training record as Kitty Cat: print it to a PDF", why: "Same tab. Print is Chrome's own print; the page's print rules drop the buttons and add Kitty Cat's name and today's date.",
+   steps: [
+   { head: "On My training record, click Print.", expect: "Chrome's print dialog opens, with a preview on the left.", fail: "If no dialog opens, stop and tell me." },
+   { head: "In the print dialog, in the Destination list, choose the value below.", entries: ["Save as PDF"], expect: "Destination reads Save as PDF.", fail: "If Save as PDF is not offered, stop and tell me what the list offers." },
+   { head: "Read the preview.", expect: "Title My training record; the line Every Business Mentors Association course you have completed, every time, newest first.; a bold line Training record of Kitty Cat, printed with today's date (MM-DD-YY); the three rows of section 2 on a white page. No Home, Training center, Sign out, Print or Download CSV buttons, no Signed in as line and no Sorted by line.", fail: "If a button or the grey page background shows, note what shows for the report and carry on." },
+   { head: "In the print dialog, click Save, and in the save box keep the folder Downloads and the name Chrome offers, then click Save.", expect: "The dialog closes; the PDF is in your Downloads folder (/home/doug/Downloads).", fail: "If a red message appears, stop and tell me its words." },
+   { head: "Open the PDF from your Downloads folder (/home/doug/Downloads) by double-clicking it in the Files window.", expect: "The PDF shows the same page as the preview in step 3.3.", fail: "If it differs from the preview, tell me what differs." }
+ ], report: "Send me: \"section 3 done\", and anything in the preview or the PDF that should not be there." },
+
+ { title: "4. On My training record as Kitty Cat: download the CSV", why: "Back in the private window's My training record tab.",
+   steps: [
+   { head: "On My training record, click Download CSV.", expect: "A line beside the buttons reads Downloaded training-record-kitty-cat- followed by today's date and .csv. Chrome's download icon at the top right shows the file.", fail: "If the line reads The file could not be made, stop and tell me its words." },
+   { head: "Click Chrome's download icon at the top right, then click the file training-record-kitty-cat-….csv.", expect: "The file opens in LibreOffice Calc. If a Text Import box appears first, click OK in it.", fail: "If the file opens elsewhere, carry on with what opened, and say which application it was." },
+   { head: "Read the first line of the sheet.", expect: "Course, Revision, Attempt, Completed (America/New_York), Note.", fail: "If the fourth heading names another zone or UTC, note it for the report and carry on." },
+   { head: "Read lines 2 to 4 of the sheet.", expect: "Training reminder test, 2.0, 2, 12-08-26 12:26; then Training reminder test, 2.0, 1, 12-08-26 12:22; then Business Evaluation — the training demo, 0.4, 1, 11-21-26 15:57. Note is empty on each. The same rows as the page in section 2. (A spreadsheet may show 2.0 as 2; that is the spreadsheet's display only.)", fail: "If a row differs from the page, stop and tell me every line." },
+   { head: "Close LibreOffice Calc without saving.", expect: "Calc closes.", fail: "If Calc asks to save, click Don't Save." }
+ ], report: "Send me: \"section 4 done\", and the four lines of the CSV if any differed." },
+
+ { title: "5. In System Settings as Admin: switch the Training center off", why: "An ordinary Chrome window, signed in as Admin (username admin). Only an administrator can change a setting. Section 7 switches it back on.",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not the private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/setup/"], expect: "The System Settings page, or a sign-in page (then do the next step).", fail: "If a red message appears, stop and tell me its words." },
+   { head: "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.", entries: ["admin"], expect: "The System Settings page. If no sign-in page appeared, tick this step.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "On the System Settings page, click in the Filter settings… box and type the words below.", entries: ["Training"], expect: "The list narrows to the training settings; Training center reads On.", fail: "If Training center reads Off, stop and tell me." },
+   { head: "Click the name Training center in its row.", expect: "A pop-up headed Change setting, with the help text that begins Every course a member may take on one page.", fail: "If no pop-up opens, stop and tell me what you see." },
+   { head: "In the Change setting pop-up, in the Value list, choose the value below.", entries: ["Off"], expect: "Value reads Off.", fail: "If the Value list has no Off, stop and tell me what it offers." },
+   { head: "In the Change setting pop-up, click in Reason and type the text below.", entries: ["Training center stop 3, switch-off check"], expect: "Reason holds the text.", fail: "If there is no Reason box, carry on to the next step." },
+   { head: "In the Change setting pop-up, click Save.", warn: "It switches off the Training center for every member on the Association's system. Section 7 switches it back on; to undo it at once, open the same row and choose On.", expect: "The pop-up closes and the Training center row reads Off.", fail: "If a red message appears in the pop-up, stop and tell me its words." }
+ ], report: "Send me: \"section 5 done\"." },
+
+ { title: "6. In the private window as Kitty Cat: the record and the link are gone", why: "Back in the private window. The switch is read on every request, so a reload is enough.",
+   steps: [
+   { head: "In the private window, click the tab with the home page (the first tab) and reload it with Ctrl+Shift+R.", expect: "The home page. The Reminders panel's heading has no Training center link; its rows, or No reminders right now., are unchanged.", fail: "If the Training center link is still there, wait one minute, reload again, and if it stays, stop and tell me." },
+   { head: "In the private window, click the My training record tab and reload it with Ctrl+Shift+R.", expect: "A plain page reading {\"detail\":\"Not found.\"}: the record page is gone while the switch is off.", fail: "If the record still shows, stop and tell me." },
+   { head: "In that tab, type the address below in the address bar and press Enter.", entries: ["https://apps.businessmentorsassociation.org/api/courses/record.csv"], expect: "The same plain page {\"detail\":\"Not found.\"}, and no file is downloaded.", fail: "If a file downloads, stop and tell me." }
+ ], report: "Send me: \"section 6 done\", or the first step that still showed the record or the link." },
+
+ { title: "7. Switch the Training center back on, then check the link is back", why: "The ordinary window as Admin, then the private window as Kitty Cat.",
+   steps: [
+   { head: "In the ordinary window, on the System Settings tab, click the name Training center in its row.", expect: "The Change setting pop-up for Training center.", fail: "If the Training center row is not listed, type Training in the Filter settings… box again." },
+   { head: "In the Change setting pop-up, in the Value list, choose the value below.", entries: ["On"], expect: "Value reads On.", fail: "If the Value list has no On, stop and tell me what it offers." },
+   { head: "In the Change setting pop-up, click in Reason and type the text below.", entries: ["Training center stop 3, back on"], expect: "Reason holds the text.", fail: "If there is no Reason box, carry on to the next step." },
+   { head: "In the Change setting pop-up, click Save.", warn: "It switches the Training center back on for every member on the Association's system, as it was before section 5. To undo it, open the same row and choose Off.", expect: "The pop-up closes and the Training center row reads On.", fail: "If a red message appears in the pop-up, stop and tell me its words." },
+   { head: "In the private window, on the home page tab, reload with Ctrl+Shift+R.", expect: "The Reminders panel's heading shows the Training center link again.", fail: "If it does not, stop and tell me." },
+   { head: "Close the private window.", expect: "Only your ordinary window is left.", fail: "Nothing to check." }
+ ], report: "Send me: \"stop 3 done\", every note from sections 1 to 7, or the first step that failed and exactly what you saw." }
+];
+
+(function () {
+  var KEY = "training-center-stop3-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

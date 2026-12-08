@@ -245,3 +245,26 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tcc-history__rev { flex: 1 1 auto; font-weight: 600; }
 .tcc-history__date { font-variant-numeric: tabular-nums; }
 .tcc__none { color: var(--cbm-text-muted, #555); }
+
+/* My training record (prds/training-center-plan.md decision 10; phase 3).
+   The bar reuses the report's; the count takes the room on the left. */
+.trc .tr__bar { align-items: center; }
+.trc__count { margin: 0; font-weight: 600; color: var(--cbm-navy); }
+.trc__course { font-weight: 600; }
+.trc__printed { display: none; margin: 0.35rem 0 0; font-weight: 600; }
+
+/* Printing: the browser's own print. The buttons, the sign-in corner, the
+   grid's sort line and its resize handles go; the title, the member's name
+   with the date printed, and every row stay, in black on white. */
+@media print {
+  .trc__noprint, .trc .cbm-grid__status, .trc .cbm-grid__handle, .trc .cbm-grid__ind { display: none !important; }
+  .trc__printed { display: block; }
+  .trc .cbm-footer { display: none; }
+  body.cbm-page, .trc { background: #fff !important; }
+  .trc { padding: 0; }
+  .trc .tr__gridbox { overflow: visible; }
+  .trc .tr__grid { font-size: 10pt; }
+  .trc .tr__grid th { background: none; border-bottom: 2px solid #000; }
+  .trc .tr__grid tr { break-inside: avoid; }
+  .trc .tr__grid tbody tr:nth-child(even) > td { background: none; }
+}

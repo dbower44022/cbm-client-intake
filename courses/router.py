@@ -157,6 +157,78 @@ async def center(request: Request) -> dict:
             "reportAllowed": is_member(user, settings.training_report_allowed_teams_list)}
 
 
+# --- my training record (prds/training-center-plan.md decision 10; phase 3) ----------------
+# One path segment each, so both are registered before ``GET /{course_id}``
+# ("record" is also a reserved course id). The member's own record only:
+# neither takes a user id.
+
+
+def _record_member(request: Request) -> tuple[dict[str, Any], Settings]:
+    user, settings = _member(request)
+    if not settings.training_center:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return user, settings
+
+
+@router.get("/record")
+async def record(request: Request) -> dict:
+    """The signed-in member's training record: every completion of every
+    course, every attempt, newest first (``service.record``). Same gate as
+    ``/mine``, behind ``TRAINING_CENTER`` too, read per request: off, 404."""
+    user, settings = _record_member(request)
+    store = _store(settings)
+    return {"user": {"id": _uid(user), "name": _name(user)},
+            "rows": service.record(await store.completions(_uid(user)), settings)}
+
+
+def _zone(tz: str):
+    """The member's time zone, sent by the page; anything unknown is UTC."""
+    from datetime import timezone
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        return (ZoneInfo(tz), tz) if tz else (timezone.utc, "UTC")
+    except (ZoneInfoNotFoundError, ValueError):
+        return timezone.utc, "UTC"
+
+
+def _file_part(text: str) -> str:
+    """A person's name as part of a file name: letters, digits and hyphens."""
+    import re
+
+    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")[:60] or "member"
+
+
+@router.get("/record.csv")
+async def record_download(request: Request, tz: str = ""):
+    """The training record as a CSV file, named for the member and the day,
+    each cell written with ``_cell``. ``tz`` is the browser's time zone
+    (``Intl``), so the file's dates and times read as the page's do; an
+    unknown zone gives UTC, and the column heading names the zone used."""
+    import csv
+    import io
+    from datetime import datetime
+
+    from fastapi.responses import Response
+
+    user, settings = _record_member(request)
+    store = _store(settings)
+    rows = service.record(await store.completions(_uid(user)), settings)
+    zone, zone_name = _zone(tz.strip())
+    buf = io.StringIO()
+    out = csv.writer(buf)
+    out.writerow(["Course", "Revision", "Attempt", f"Completed ({zone_name})", "Note"])
+    for r in rows:
+        at = datetime.fromisoformat(r["completedAt"]).astimezone(zone)
+        out.writerow([_cell(x) for x in (r["title"], r["revision"], r["attempt"],
+                                          at.strftime("%m-%d-%y %H:%M"), r["note"])])
+    day = datetime.now(zone).strftime("%m-%d-%y")
+    name = f"training-record-{_file_part(_name(user))}-{day}.csv"
+    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"',
+                             "Cache-Control": "no-store"})
+
+
 # --- the training report (TR5, § 5.4; phase 3) -------------------------------------------
 # Two path segments each, so ``GET /{course_id}`` never catches them. Read only;
 # gated by TRAINING_REPORT_ALLOWED_TEAMS (administrators always pass).

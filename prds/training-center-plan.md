@@ -1,8 +1,8 @@
 # The Training center — plan
 
-Last Updated: 12-08-26 15:29 · Revision 1.4 — see change log at the end.
+Last Updated: 12-08-26 16:52 · Revision 1.5 — see change log at the end.
 
-**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Phase 2's prompt is approved (`prompts/training-center-phase-2-prompt-v0.1.md`, 12-08-26). **Phase 2 built and pushed 12-08-26 (v0.409.0); stop 2 passed on the Association 12-08-26** (Doug, as Kitty Cat, every step). Phase 3's prompt approved 12-08-26 (`prompts/training-center-phase-3-prompt-v0.1.md`); not started. Open item `OPEN-ITEMS.md` #108.
+**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Phase 2's prompt is approved (`prompts/training-center-phase-2-prompt-v0.1.md`, 12-08-26). **Phase 2 built and pushed 12-08-26 (v0.409.0); stop 2 passed on the Association 12-08-26** (Doug, as Kitty Cat, every step). Phase 3's prompt approved 12-08-26 (`prompts/training-center-phase-3-prompt-v0.1.md`). **Phase 3 built 12-08-26 (v0.411.0), not pushed; stop 3 owed.** Open item `OPEN-ITEMS.md` #108.
 
 This plan extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12). It does not reopen those rulings. The Training center is one page that lists every course a member may take, opened from the menu under the member's name on the home page.
 
@@ -74,6 +74,7 @@ Required or assigned courses, and quizzes (TR1, TR2). A Training center entry on
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-08-26 16:52 | Claude (Claude Code) | Status: phase 3 built (v0.411.0). Announced in the build: a completion never drops off the record — a hidden course keeps its title, a removed course shows its id, both marked *No longer offered*, and a course the member can no longer take stays unmarked; the CSV's times are in the browser's time zone, UTC when unknown; the Reminders panel's *Training center* link sits in the panel's heading, where *My clients* keeps its link. |
 | 1.4 | 12-08-26 15:29 | Claude (Claude Code) | Status: stop 2 passed. The database holds Kitty Cat's two completions of Training reminder test (2.0, attempts 1 and 2, 17:22 and 17:26 UTC); the report's rule, run on the Association with the training-domain exclusion off, gives her one row, completed. |
 | 1.3 | 12-08-26 01:25 | Claude (Claude Code) | Status: phase 2 built (v0.409.0). Announced in the build: the attempt rule (Finish returns the newest attempt at the revision unless it was restarted, else records the next one); a restart clears every tick and answer the member has in the course; a restarted completion still counts for the reminder, *Updated*, onboarding and the training report, and only the member's own status reads *In progress*; the attempt number counts within one revision, because the key does; the downgrade keeps the newest attempt. |
 | 1.2 | 12-08-26 00:58 | Claude (Claude Code) | Status: stop 1 passed on the Association (Doug, as Kitty Cat); the signed-in corner fix (v0.408.1). |

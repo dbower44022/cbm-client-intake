@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — My training record</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/signin.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/courses/assets/styles.css" />
+</head>
+<body class="cbm-page">
+  <!-- My training record (prds/training-center-plan.md decision 10, phase 3):
+       every completion of every course, the member's own only. Print uses
+       the browser's own print; the print rules in styles.css drop the
+       buttons and keep the name and the date. -->
+  <main class="cbm-container tc trc">
+    <header class="tc__header">
+      <div>
+        <h1>My training record</h1>
+        <p class="tc__sub">Every {{org}} course you have completed, every time, newest first.</p>
+        <p class="trc__printed" id="printedLine"></p>
+      </div>
+      <div class="tc__user trc__noprint" id="userBar" hidden>
+        <span class="tc__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-action--second" id="homeBtn">Home</button>
+        <button type="button" class="cbm-action--second" id="centerBtn">Training center</button>
+        <button type="button" class="cbm-action--second" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <div id="signin" hidden></div>
+
+    <section id="msgView" hidden>
+      <p class="tc__error" id="msgText" role="alert"></p>
+      <p><a href="/">Return to the home page</a></p>
+    </section>
+
+    <section id="recordView" hidden>
+      <div class="tr__bar trc__noprint">
+        <p class="trc__count" id="countText"></p>
+        <span class="tr__msg" id="barMsg" role="status"></span>
+        <button type="button" class="cbm-action--second" id="printBtn">Print</button>
+        <button type="button" class="cbm-action--second" id="downloadBtn">Download CSV</button>
+      </div>
+      <div class="tr__gridbox" id="gridBox">
+        <table class="tr__grid" id="grid">
+          <thead><tr>
+            <th data-col="course">Course</th>
+            <th data-col="revision">Revision</th>
+            <th data-col="attempt">Attempt</th>
+            <th data-col="completed">Completed</th>
+            <th data-col="note">Note</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="noneText" hidden>You have not completed a course yet. Your completions are listed here as you finish them.</p>
+      </div>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/signin.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/courses/assets/record.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

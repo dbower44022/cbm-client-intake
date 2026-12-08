@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.411.0] — 2026-12-08
+
+**feat(courses): my training record and the home page's Training center
+link** (phase 3 of `prds/training-center-plan.md`, decisions 10 and 11;
+behind `TRAINING_CENTER`, off; `OPEN-ITEMS.md` #108). No migration.
+
+- **`/courses/record`**: every course the signed-in member has completed,
+  every attempt, newest first, in the shared grid, each date with its time
+  in the member's own time. **Print** uses the browser's own print; the
+  print rules drop the buttons and the sign-in corner and print "Training
+  record of <name>, printed <date>". **Download CSV** gives the same rows.
+- **`GET /api/courses/record`** and **`GET /api/courses/record.csv`**: the
+  member's own record only, no user id taken; same gate as `/mine` and
+  behind `TRAINING_CENTER`, read per request (off, 404). The CSV is named
+  `training-record-<name>-<MM-DD-YY>.csv`, every cell written with `_cell`,
+  and its times are in the browser's time zone (`tz`, from `Intl`; an
+  unknown zone gives UTC, and the column heading names the zone used).
+- **A completion never drops off the record** (announced): a course hidden
+  on this deployment (TR8) keeps its title, a course removed from the
+  repository shows its id, and both are marked *No longer offered*. A course
+  the member can no longer take, having lost a team, stays unmarked: the
+  record is what they did. `service.record` is the one rule.
+- **The Training center's header** gains a *My training record* button.
+- **The home page's Reminders panel** carries a *Training center* link in
+  its heading (announced: where *My clients* keeps *Open Client
+  Management*, so it is found without sitting among the rows), while
+  `TRAINING_COURSES` and `TRAINING_CENTER` are both on. Course rows still
+  open the course.
 ## [0.410.2] — 2026-12-08
 
 **fix(comms): a template made in the editor can be deleted by its maker**
