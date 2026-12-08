@@ -160,6 +160,7 @@ async def shape(client: Any) -> dict[str, bool]:
     return {
         "category": "category" in fields,
         "attachments": "attachments" in fields,
+        "assignedUser": "assignedUser" in fields,
     }
 
 
@@ -282,7 +283,12 @@ def _check_content(subject: str, body: str) -> None:
         raise EditorError("This template cannot be saved yet:\n" + "\n".join(problems))
 
 
-async def create(client: Any, fields: dict[str, Any], settings: Optional[Settings] = None) -> dict[str, Any]:
+async def create(
+    client: Any, fields: dict[str, Any], settings: Optional[Settings] = None, *, owner_id: str = "",
+) -> dict[str, Any]:
+    """Create a template. ``owner_id`` (the signed-in member's CRM user id) is
+    stamped as its assigned user, so a role that deletes templates at *own*
+    can delete what its member made (stop 1, 12-08-26)."""
     settings = settings or get_settings()
     has = await shape(client)
     name = str(fields.get("name") or "").strip()
@@ -297,6 +303,8 @@ async def create(client: Any, fields: dict[str, Any], settings: Optional[Setting
                                "body": clean_body(body), "isHtml": True}
     if has["category"] and fields.get("categoryId"):
         payload["categoryId"] = fields["categoryId"]
+    if has["assignedUser"] and owner_id:
+        payload["assignedUserId"] = owner_id
     rec = await client.create(ENTITY, payload)
     return await read_one(client, rec["id"], settings)
 

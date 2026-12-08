@@ -307,9 +307,23 @@ def test_refusals_are_in_words(monkeypatch):
         r = c.put("/email-templates/api/templates/t2", json={"changes": {"body": "<p>{{eventName}}</p>"}})
         assert r.status_code == 400 and "[[eventName]]" in r.json()["detail"]
         r = c.delete("/email-templates/api/templates/t2")
-        assert r.status_code == 403 and "delete access to EmailTemplate records" in r.json()["detail"]
+        assert r.status_code == 403 and "deletes only the templates assigned to you" in r.json()["detail"]
         r = c.get("/email-templates/api/templates/nope")
         assert r.status_code == 404 and "no longer in the CRM" in r.json()["detail"]
+
+
+def test_a_new_template_is_assigned_to_its_creator(monkeypatch):
+    """Stop 1, 12-08-26: the Marketing Admin Role deletes at *own*, so a
+    template made with no assigned user could not be deleted by its maker."""
+    crm = Crm(fields={**FIELDS, "assignedUser": {"type": "link"}})
+    with TestClient(_app(monkeypatch, _STAFF, crm, EMAIL_TEMPLATE_EDITOR="true")) as c:
+        r = c.post("/email-templates/api/templates", json={"name": "DB Practice", "subject": "Hi", "body": "<p>x</p>"})
+        assert r.status_code == 200
+        assert crm.records[r.json()["id"]]["assignedUserId"] == "u9"
+    bare = Crm()  # a CRM without the field: nothing is sent
+    with TestClient(_app(monkeypatch, _STAFF, bare, EMAIL_TEMPLATE_EDITOR="true")) as c:
+        r = c.post("/email-templates/api/templates", json={"name": "DB Practice", "subject": "Hi", "body": "<p>x</p>"})
+        assert "assignedUserId" not in bare.records[r.json()["id"]]
 
 
 # --- the doors ---------------------------------------------------------------

@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.410.2] — 2026-12-08
+
+**fix(comms): a template made in the editor can be deleted by its maker**
+(found at stop 1 on the Business Mentors Association's system, 12-08-26,
+open item #110 (1)).
+
+- **The cause**: the editor created templates with no assigned user. The
+  Marketing Admin Role deletes email templates at *own*, so the CRM refused
+  Mark Marketing's delete of his own practice template (`HTTP 403 No delete
+  access`, twice in the web log).
+- **The fix**: a new template's assigned user is the member who creates it
+  (`comms/template_editor.create(owner_id=…)`, feature-detected:
+  `shape()["assignedUser"]`). No grant changes (plan decision 11).
+- **A refused delete now says why**: "your CRM role deletes only the
+  templates assigned to you, and this one is not assigned to you", in place
+  of the generic missing-grant wording.
+- Test: `test_a_new_template_is_assigned_to_its_creator`.
+
 ## [0.410.1] — 2026-12-08
 
 **fix(analytics): table rows open pages in the applications, never the CRM**

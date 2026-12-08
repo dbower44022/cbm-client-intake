@@ -211,7 +211,7 @@ async def read_template(template_id: str, request: Request) -> dict:
 async def create_template(body: TemplateIn, request: Request) -> dict:
     user, client = _client(request)
     try:
-        tpl = await service.create(client, body.model_dump())
+        tpl = await service.create(client, body.model_dump(), owner_id=(user or {}).get("userId") or "")
     except service.EditorError as exc:
         raise _refused(exc)
     except EspoError as exc:
@@ -246,6 +246,15 @@ async def delete_template(template_id: str, request: Request) -> dict:
     except service.EditorError as exc:
         raise _refused(exc)
     except EspoError as exc:
+        if is_forbidden(exc) and not auth.session_expired(exc):
+            # The usual cause: the role deletes at *own* and the template is
+            # assigned to someone else, or to no one (stop 1, 12-08-26).
+            log.warning("The template could not be deleted (user=%s): %s",
+                        (user or {}).get("userName", "?"), exc)
+            raise HTTPException(status_code=403, detail=(
+                "The template could not be deleted: your CRM role deletes only the "
+                "templates assigned to you, and this one is not assigned to you. "
+                "Ask a CRM administrator to delete it or to assign it to you."))
         raise _crm_failure(request, exc, "The template could not be deleted")
     await _log(user, "Template deleted", before, f"Deleted the email template “{before['name']}”",
                fields={k: {"from": before.get(k) or ""} for k in service.LOGGED if before.get(k)})
