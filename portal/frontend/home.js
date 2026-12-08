@@ -611,6 +611,39 @@
     return li;
   }
 
+  // How many rows of one kind show before "Show N more" (Doug's option C).
+  var NEED_LIMIT = 3;
+  var NEED_MORE_WORDS = {
+    nocontact: "clients with no contact",
+    overdue: "overdue sessions",
+    notes: "sessions without notes",
+    email: "emails waiting for a reply",
+    summary: "meeting summaries to review",
+    "new": "newly assigned clients",
+  };
+
+  // The row under a kind's third row: a real button, never a link, that
+  // opens the kind's other rows in place and closes them again.
+  function needMore(kind, rows) {
+    var extra = rows.slice(NEED_LIMIT);
+    var li = el("li", "cbm-row home2__more");
+    var btn = el("button", "cbm-action--second home2__morebtn");
+    btn.type = "button";
+    var closed = "Show " + extra.length + " more " + (NEED_MORE_WORDS[kind] || "reminders");
+    btn.textContent = closed;
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", function () {
+      var open = btn.getAttribute("aria-expanded") !== "true";
+      extra.forEach(function (r) { r.hidden = !open; });
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.textContent = open ? "Show fewer" : closed;
+      // Closing returns the button to just under the kind's third row.
+      if (!open && btn.scrollIntoView) btn.scrollIntoView({ block: "nearest" });
+    });
+    li.appendChild(btn);
+    return li;
+  }
+
   function fillNeeds(body, data) {
     clearBody(body);
     var items = data.items || [];
@@ -620,8 +653,23 @@
       // rows two to a line on a wide panel (Doug, 12-02-26).
       var ul = el("ul", "cbm-rows home2__needs");
       var two = el("ul", "cbm-rows home2__needs home2__needs--two");
+      // A member's own kinds show NEED_LIMIT rows each, then a button that
+      // opens the rest in place (Doug's option C, 12-07-26). Not
+      // remembered: every page load starts closed. The counts stay full.
+      var groups = {};
       items.forEach(function (it) {
-        (it.kind === "staff" || it.kind === "course" ? two : ul).appendChild(needRow(it));
+        if (it.kind === "staff" || it.kind === "course") { two.appendChild(needRow(it)); return; }
+        var g = groups[it.kind];
+        if (!g) { g = groups[it.kind] = { rows: [] }; }
+        var li = needRow(it);
+        if (g.rows.length >= NEED_LIMIT) li.hidden = true;
+        g.rows.push(li);
+        ul.appendChild(li);
+        g.last = li;
+      });
+      Object.keys(groups).forEach(function (kind) {
+        var g = groups[kind];
+        if (g.rows.length > NEED_LIMIT) ul.insertBefore(needMore(kind, g.rows), g.last.nextSibling);
       });
       if (ul.children.length) body.appendChild(ul);
       if (two.children.length) body.appendChild(two);

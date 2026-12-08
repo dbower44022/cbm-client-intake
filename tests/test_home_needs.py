@@ -803,3 +803,109 @@ def test_the_switch_is_on_system_settings():
     spec = next(s for s in SETTINGS if s.key == "home_overdue_sessions")
     assert spec.kind == "bool" and not spec.restart
     assert get_settings().home_overdue_sessions is False
+
+
+# --- the row limit per kind (Doug's option C, 12-07-26; #109) -------------------
+
+_LIMIT_HARNESS = r"""
+function E(tag) {
+  this.tag = tag; this.className = ""; this.textContent = ""; this.children = [];
+  this.hidden = false; this.attrs = {}; this.parent = null; this.on = {};
+}
+E.prototype.appendChild = function (c) { c.parent = this; this.children.push(c); return c; };
+E.prototype.insertBefore = function (c, ref) {
+  c.parent = this; var i = ref ? this.children.indexOf(ref) : -1;
+  if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c;
+};
+Object.defineProperty(E.prototype, "nextSibling", { get: function () {
+  var s = this.parent.children; return s[s.indexOf(this) + 1] || null; } });
+E.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+E.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
+E.prototype.addEventListener = function (t, f) { this.on[t] = f; };
+E.prototype.click = function () { this.on.click({ target: this }); };
+E.prototype.closest = function () { return null; };
+E.prototype.querySelector = function () { return null; };
+function el(tag, cls, text) { var e = new E(tag); if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text; return e; }
+function clearBody(b) { b.children = []; }
+function note(b, t) { b.appendChild(el("p", "", t)); }
+var state = { hooks: { openWindow: function () {} } };
+"""
+
+
+def _run_fill_needs(items):
+    """Run home.js's own needRow / needMore / fillNeeds under node with a
+    small stand-in for the page, and return what the panel shows."""
+    import json
+    import shutil
+    import subprocess
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    code = js[js.index("  function needRow(it)"):js.index("  function loadNeeds(")]
+    script = _LIMIT_HARNESS + code + r"""
+var body = el("div");
+var n = fillNeeds(body, { items: ITEMS });
+function show(ul) { return ul.children.map(function (li) {
+  if (li.className.indexOf("home2__more") >= 0) return "[" + li.children[0].textContent + "]";
+  return (li.hidden ? "-" : "+") + li.children[1].children[0].textContent; }); }
+var out = { count: n, lists: body.children.map(show) };
+var more = body.children[0].children.filter(function (li) {
+  return li.className.indexOf("home2__more") >= 0; });
+if (more.length) {
+  var b = more[0].children[0];
+  out.button = { tag: b.tag, cls: b.className, type: b.type };
+  b.click(); out.opened = show(body.children[0]); out.openWord = b.textContent;
+  b.click(); out.closed = show(body.children[0]); out.closeWord = b.textContent;
+}
+console.log(JSON.stringify(out));
+""".replace("ITEMS", json.dumps(items))
+    res = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+def _it(kind, name):
+    return {"kind": kind, "tone": "amber", "chip": kind, "name": name, "reason": "r",
+            "url": "/x", "target": None}
+
+
+def test_each_kind_shows_three_rows_then_a_button_for_the_rest():
+    """Eight overdue rows become three and "Show 5 more overdue sessions";
+    pressed, all eight show and it reads "Show fewer"; pressed again, back
+    to three. A kind of three or fewer has no button. The count is full."""
+    items = ([_it("nocontact", f"N{i}") for i in range(2)]
+             + [_it("overdue", f"O{i}") for i in range(8)]
+             + [_it("notes", f"T{i}") for i in range(4)])
+    out = _run_fill_needs(items)
+    assert out["count"] == 14
+    assert out["lists"] == [["+N0", "+N1", "+O0", "+O1", "+O2", "-O3", "-O4", "-O5", "-O6",
+                             "-O7", "[Show 5 more overdue sessions]", "+T0", "+T1", "+T2",
+                             "-T3", "[Show 1 more sessions without notes]"]]
+    assert out["button"] == {"tag": "button", "cls": "cbm-action--second home2__morebtn",
+                             "type": "button"}
+    assert out["openWord"] == "Show fewer"
+    assert out["opened"][2:11] == ["+O0", "+O1", "+O2", "+O3", "+O4", "+O5", "+O6", "+O7",
+                                   "[Show fewer]"]
+    assert out["opened"][-2] == "-T3"                  # only that kind opens
+    assert out["closed"] == out["lists"][0]
+    assert out["closeWord"] == "Show 5 more overdue sessions"
+
+
+def test_staff_and_course_rows_are_never_limited():
+    items = [_it("staff", f"S{i}") for i in range(5)] + [_it("course", "C0")]
+    out = _run_fill_needs(items)
+    assert out["lists"] == [["+S0", "+S1", "+S2", "+S3", "+S4", "+C0"]]
+    assert "button" not in out
+
+
+def test_the_limit_words_every_limited_kind_and_hidden_rows_really_hide():
+    js = (ROOT / "portal/frontend/home.js").read_text()
+    css = (ROOT / "portal/frontend/home.css").read_text()
+    assert "var NEED_LIMIT = 3;" in js
+    for kind in ("nocontact", "overdue", "notes", "email", "summary", "new"):
+        assert kind in js[js.index("var NEED_MORE_WORDS"):js.index("function needMore")]
+    assert set(needs.RANK) == {"nocontact", "overdue", "notes", "email", "summary", "new",
+                               "staff", "course"}
+    # .cbm-row is display:flex, which beats a bare [hidden] attribute.
+    assert ".home2__need[hidden] { display: none; }" in css
+    assert "localStorage" not in js[js.index("function needMore"):js.index("function fillNeeds")]

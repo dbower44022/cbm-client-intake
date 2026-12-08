@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.408.0] — 2026-12-08
+
+**feat(portal): the Reminders panel shows three rows of each kind, then
+a *Show N more* button** (Doug's option C, 12-07-26; `OPEN-ITEMS.md`
+#109 (5)). Before production's Overdue switch: production's longest
+overdue list is 27 rows.
+- No contact, Overdue, Notes, Email, Summary and New each show 3 rows.
+  Under the third, a real button reads, for example, *Show 24 more
+  overdue sessions*; pressed, the rest of that kind opens in place and the
+  button reads *Show fewer*. Staff and Course rows are not limited.
+- Not remembered: every page load starts closed. The greeting's count and
+  the panel's count stay the full totals.
+- Page only (`portal/frontend/home.js` `needMore` / `fillNeeds`,
+  `home.css`); no server change, no switch. Tests run the page's own
+  functions under node (`tests/test_home_needs.py`).
+
+
 ## [0.407.0] — 2026-12-07
 
 **feat(passwords): the CRM sends no email — phase 2: *Forgot your
