@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 14:12 · Revision 0.2 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 14:25 · Revision 0.3 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -16,21 +16,23 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS3 — The central system keeps its data in its own PostgreSQL database, migrated by Alembic (decided by Claude, announced 12-08-26).** It follows from CS2 and from Doug's 12-08-26 ruling that users never sign in to the CRM: the central system has no CRM. Doug may reopen it.
 
+**CS4 — The central deployment runs in the Association's DigitalOcean account and tracks the `release` branch (Doug, 12-08-26, option A).** It updates on the Sunday 17:00 UTC train with the chapters. The Association's test application, which tracks `main`, also switches on the central role and is the test copy of the central system. Rejected: tracking `main` (B) and a pinned tag promoted by hand (C). Consequence: the central API must accept requests from chapters both behind it (older releases) and ahead of it (Cleveland's production, which tracks `main`). The account was decided by Claude, announced the same day.
+
 ## Open questions, in the order they will be discussed
 
-1. Where the central deployment runs and which branch it builds (CS4).
-2. How a chapter's application proves who it is to the central system.
-3. How people sign in to the central system's user interface, and who may.
-4. Who may report, and from where.
-5. What a report captures.
-6. The life of a report: triage, statuses, assignment, replies to the reporter.
-7. What the reporter sees afterwards.
-8. What happens to ClickUp and the committee's two-weekly review.
-9. What happens when the central system is unreachable.
+1. How a chapter's application proves who it is to the central system (CS5).
+2. How people sign in to the central system's user interface, and who may.
+3. Who may report, and from where.
+4. What a report captures.
+5. The life of a report: triage, statuses, assignment, replies to the reporter.
+6. What the reporter sees afterwards.
+7. What happens to ClickUp and the committee's two-weekly review.
+8. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-08-26 14:25 | Claude (Claude Code) | CS4 recorded: the Association's account, the `release` branch, the test application as the test copy. |
 | 0.2 | 12-08-26 14:12 | Claude (Claude Code) | CS2 (this repository, central role) and CS3 (own PostgreSQL database) recorded; open questions renumbered. |
 | 0.1 | 12-08-26 14:05 | Claude (Claude Code) | Created. CS1 recorded; open questions listed. |
