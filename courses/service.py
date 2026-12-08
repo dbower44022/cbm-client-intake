@@ -136,6 +136,107 @@ def summary(course: Course, settings: Settings) -> dict[str, Any]:
             "applications": list(course.applications), "url": f"/courses/{course.id}"}
 
 
+# --- the Training center (prds/training-center-plan.md; phase 1) ---------------------------
+
+#: The group of an application with no team gate (System Settings, User
+#: Administration): it is for CRM administrators only.
+ADMIN_GROUP = "CRM administrators"
+
+
+def course_teams(course: Course, user: dict[str, Any], settings: Settings,
+                 routes: Iterable[str]) -> list[str]:
+    """The groups a course belongs to for this member (TC1, decisions 1 and 3).
+
+    Worked out: for each application the course lists that the member can
+    open, the first team in that application's gate setting the member
+    belongs to, else the setting's first team (an administrator, or a member
+    let in by role). ``teams:`` in the course replaces that with the teams it
+    names that the member belongs to; naming none of theirs, it is ignored,
+    so a course the member may take is never hidden (decision 1)."""
+    from portal.router import route_teams
+
+    mine = list(user.get("teams") or [])
+    if course.teams:
+        named = [t for t in course.teams if t in mine]
+        if named:
+            return named
+    routes = set(routes)
+    out: list[str] = []
+    for route in course.applications:
+        if route not in routes:
+            continue
+        gate = route_teams(route, settings)
+        team = next((t for t in gate if t in mine), gate[0]) if gate else ADMIN_GROUP
+        if team not in out:
+            out.append(team)
+    return out or [ADMIN_GROUP]
+
+
+def groups(user: dict[str, Any], settings: Settings, offered: Iterable[Course],
+           routes: Iterable[str]) -> list[dict[str, Any]]:
+    """The Training center's groups (decision 2): each course once, under the
+    member's first matching group, with the others as ``alsoFor``. Groups
+    follow the order of the member's teams in the CRM, then any other group
+    in the order first met; courses in a group are in title order."""
+    mine = list(user.get("teams") or [])
+    routes = set(routes)
+    found: dict[str, list[tuple[Course, list[str]]]] = {}
+    for course in offered:
+        if not may_take(course, routes):
+            continue
+        teams = course_teams(course, user, settings, routes)
+        ranked = sorted(enumerate(teams), key=lambda it: (
+            mine.index(it[1]) if it[1] in mine else len(mine), it[0]))
+        primary = ranked[0][1]
+        found.setdefault(primary, []).append((course, [t for t in teams if t != primary]))
+    order = list(found)
+    names = sorted(found, key=lambda t: (mine.index(t) if t in mine else len(mine),
+                                         order.index(t)))
+    return [{"team": t, "courses": sorted(found[t], key=lambda ca: ca[0].title.lower())}
+            for t in names]
+
+
+def markers(course: Course, state: dict[str, Any], completions: list[dict[str, Any]],
+            new_days: int, today) -> dict[str, Any]:
+    """The row's markers: *Draft* at 0.x; *Updated* when the member completed
+    an earlier significant revision and not this one (TR4), with the current
+    revision's change log line; *New* when the member has not started it and
+    its significant revision was first published fewer than ``new_days`` days
+    ago (decision 4)."""
+    current = current_completion(course, completions)
+    earlier = any(c["course_id"] == course.id and major_of(c["revision"]) < course.major
+                  for c in completions)
+    updated = bool(not course.draft and not current and earlier)
+    first = course.published.get(course.major)
+    age = (today - first).days if first else None
+    new = bool(state["state"] == "not_started" and not earlier and age is not None
+               and 0 <= age < int(new_days or 0))
+    return {"draft": course.draft, "new": new, "updated": updated,
+            "change": course.changes.get(course.revision, "") if updated else ""}
+
+
+def center(user: dict[str, Any], settings: Settings, progress: dict[str, list[dict[str, Any]]],
+           completions: list[dict[str, Any]], dismissals: list[dict[str, Any]],
+           today) -> list[dict[str, Any]]:
+    """``GET /api/courses/center``'s groups: each course's summary, status,
+    markers and dismissal, under its group (§ 5.2)."""
+    routes = routes_for(user, settings)
+    out = []
+    for g in groups(user, settings, courses(settings).values(), routes):
+        rows = []
+        for course, also in g["courses"]:
+            st = status(course, progress.get(course.id, []), completions)
+            mk = markers(course, st, completions, settings.training_new_days, today)
+            rows.append({**summary(course, settings), "status": st,
+                         "new": mk["new"], "updated": mk["updated"], "change": mk["change"],
+                         # The reminder turned off at this revision, on a course
+                         # not yet completed at it: Remind me again shows.
+                         "dismissed": st["state"] != "completed" and dismissed(course, dismissals),
+                         "alsoFor": also})
+        out.append({"team": g["team"], "courses": rows})
+    return out
+
+
 def missing(course: Course, rows: list[dict[str, Any]]) -> dict[str, list[dict[str, str]]]:
     """What completing the course still needs: the steps not ticked and the
     checkpoints not answered, in course order (decision 7)."""

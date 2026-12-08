@@ -32,7 +32,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 FIELDS = (("Where", "where"), ("Action", "act"), ("You should see", "exp"),
           ("If not", "fail"), ("What it does", "why"))
@@ -165,6 +165,36 @@ def change_log(md: str) -> dict[str, str]:
         m = re.fullmatch(r"(\d+)\.(\d+)", cells[0]) if cells else None
         if m and len(cells) >= 2:
             out.setdefault(f"{m.group(1)}.{m.group(2)}", cells[-1])
+    return out
+
+
+def published_dates(md: str) -> dict[int, Any]:
+    """The day each significant revision was first published (the Training
+    center's *New*, prds/training-center-plan.md decision 4): for each N, the
+    earliest date in the ``## Change log`` rows at N.x. The Date cell is the
+    second column, ``MM-DD-YY HH:MM``; a row whose date cannot be read is
+    skipped, so a course with none is simply never New."""
+    from datetime import datetime
+
+    out: dict[int, Any] = {}
+    inside = False
+    for line in md.split("\n"):
+        if line.startswith("## "):
+            inside = line[3:].strip() == "Change log"
+            continue
+        if not inside or not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        m = re.fullmatch(r"(\d+)\.(\d+)", cells[0]) if cells else None
+        if not m or len(cells) < 2:
+            continue
+        try:
+            day = datetime.strptime(cells[1].split()[0], "%m-%d-%y").date()
+        except (ValueError, IndexError):
+            continue
+        major = int(m.group(1))
+        if major not in out or day < out[major]:
+            out[major] = day
     return out
 
 

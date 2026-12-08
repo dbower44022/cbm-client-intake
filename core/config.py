@@ -1043,6 +1043,13 @@ class Settings(BaseSettings):
     # The course pages (/courses/) and their saved progress. Off: the pages and
     # their API answer 404. Read per request (decision 11).
     training_courses: bool = False
+    # The Training center (prds/training-center-plan.md, decision 8): /courses/
+    # becomes every course the member may take, grouped by team. Off: the list
+    # is as before. Read per request.
+    training_center: bool = False
+    # Days a course stays New after its significant revision was first
+    # published (decision 4).
+    training_new_days: int = 30
     # The training system's address, for {{training_url}} in a course (TR8).
     training_system_url: str = ""
     # The training sign-ins, shown only on course pages (TR7). One entry per

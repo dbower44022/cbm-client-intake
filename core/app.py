@@ -1601,6 +1601,20 @@ def create_app(
         # they make is gated by the API.
         # The training report (TR5, phase 3), registered before the course
         # route so "report" is never read as a course id. Its gate is the API's.
+        # The Training center (prds/training-center-plan.md, decision 8): with
+        # TRAINING_CENTER on, /courses/ serves center.html instead of the
+        # older list; off, the same index.html as before. Read per request,
+        # so the switch is the rollback.
+        @app.get("/courses/", response_class=HTMLResponse, include_in_schema=False)
+        async def course_list_shell() -> HTMLResponse:
+            live = get_settings()
+            if not live.training_courses:
+                raise HTTPException(status_code=404, detail="Not found.")
+            page = "center.html" if live.training_center else "index.html"
+            html = render_branding(
+                (COURSES_FRONTEND_DIR / page).read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
         @app.get("/courses/report", response_class=HTMLResponse, include_in_schema=False)
         async def course_report_shell() -> HTMLResponse:
             live = get_settings()

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — Training center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/signin.css" />
+  <link rel="stylesheet" href="/courses/assets/styles.css" />
+</head>
+<body class="cbm-page">
+  <main class="cbm-container tc tcc">
+    <header class="tc__header">
+      <div>
+        <h1>Training center</h1>
+        <p class="tc__sub">Every {{org}} course you can take, grouped by team. Your progress is saved as you go, so you can stop and come back on any computer.</p>
+      </div>
+      <div class="tc__user" id="userBar" hidden>
+        <span>Signed in as <strong id="whoName"></strong></span>
+        <a class="cbm-action--second" id="reportLink" href="/courses/report" hidden>Training report</a>
+        <a class="cbm-action--second" href="/">Home</a>
+      </div>
+    </header>
+
+    <div id="signin" hidden></div>
+
+    <section id="msgView" hidden>
+      <p class="tc__error" id="msgText" role="alert"></p>
+      <p><a href="/">Return to the home page</a></p>
+    </section>
+
+    <section id="listView" hidden>
+      <div class="tcc__tools" role="search">
+        <label class="tcc__field">
+          <span class="cbm-label">Show</span>
+          <select id="filter">
+            <option value="available">Available</option>
+            <option value="completed">Completed</option>
+            <option value="all">All</option>
+          </select>
+        </label>
+        <label class="tcc__field tcc__field--grow">
+          <span class="cbm-label">Search course titles</span>
+          <input type="search" id="search" autocomplete="off" spellcheck="false" />
+        </label>
+        <p class="tcc__shown" id="shownText" aria-live="polite"></p>
+      </div>
+      <p class="tc__notice" id="notice" role="status" hidden></p>
+      <div class="tcc__groups" id="groups"></div>
+      <p class="tcc__none" id="noneText" hidden></p>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/signin.js"></script>
+  <script src="/courses/assets/center.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

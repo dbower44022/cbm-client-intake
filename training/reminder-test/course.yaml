@@ -7,3 +7,6 @@ title: Training reminder test
 minutes: 2
 markdown: reminder-test.md
 applications: [assignments, mentorsessions, mentoradmin]
+# The Training center's group (TC1): listed under Mentor Team for a member in
+# it, instead of the first team of its applications (Training center stop 1).
+teams: [Mentor Team]

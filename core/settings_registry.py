@@ -791,6 +791,15 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "courses, the course pages with their tick boxes and checkpoint answers, "
             "saved as they go, and the completion record. Off, the course pages "
             "answer Not found."),
+    _s("training_center", GROUP_FEATURES, "Training center", kind="bool",
+       help="Every course a member may take on one page, grouped by team, opened from "
+            "the menu under the member's name on the home page: what is new, what "
+            "changed and what they have finished. Needs Training courses. Off, the "
+            "course list is the older one."),
+    _s("training_new_days", GROUP_FEATURES, "Training center — new for", kind="int",
+       unit="days",
+       help="How many days a course is marked New after its significant revision was "
+            "first published, by the date in the course's change log."),
     _s("training_system_url", GROUP_FEATURES, "Training system address",
        help="The address of the system the course exercises run on, such as "
             "https://apps.businessmentorsassociation.org. A course writes it as "

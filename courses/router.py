@@ -134,6 +134,28 @@ async def mine(request: Request, app: str = "") -> dict:
             "reportAllowed": is_member(user, settings.training_report_allowed_teams_list)}
 
 
+@router.get("/center")
+async def center(request: Request) -> dict:
+    """The Training center (prds/training-center-plan.md § 5.2, phase 1):
+    every course the member may take, in groups by team, each with its
+    status, markers and dismissal. Same gate as ``/mine``, and behind
+    ``TRAINING_CENTER`` too, read per request: off, 404."""
+    from datetime import datetime, timezone
+
+    user, settings = _member(request)
+    if not settings.training_center:
+        raise HTTPException(status_code=404, detail="Not found.")
+    store = _store(settings)
+    progress = await store.progress_counts(_uid(user))
+    completions = await store.completions(_uid(user))
+    dismissals = await store.dismissals(_uid(user))
+    today = datetime.now(timezone.utc).date()
+    return {"user": {"id": _uid(user), "name": _name(user)},
+            "groups": service.center(user, settings, progress, completions, dismissals, today),
+            "newDays": settings.training_new_days,
+            "reportAllowed": is_member(user, settings.training_report_allowed_teams_list)}
+
+
 # --- the training report (TR5, § 5.4; phase 3) -------------------------------------------
 # Two path segments each, so ``GET /{course_id}`` never catches them. Read only;
 # gated by TRAINING_REPORT_ALLOWED_TEAMS (administrators always pass).

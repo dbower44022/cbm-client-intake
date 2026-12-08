@@ -96,7 +96,8 @@ def test_on_the_payload_carries_the_sections(monkeypatch):
         data = _login(monkeypatch, c, name="Kim Sarver")
     assert data["homeV2"] is True
     assert data["home"] == {"firstName": "Kim", "sections": ["chapter", "pages"],
-                            "newsDigest": False, "memberSettings": False}
+                            "newsDigest": False, "memberSettings": False,
+                            "trainingCenter": False}
 
 
 @pytest.mark.parametrize("teams, sections", [

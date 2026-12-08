@@ -91,6 +91,43 @@ def _directories_for(user: dict[str, Any], settings: Settings) -> list[dict[str,
     ]
 
 
+#: The team gate of each application, by route: the settings whose team lists
+#: :func:`_apps_for` checks, in order. The Training center works out a course's
+#: group from it (prds/training-center-plan.md, ruling TC1, decision 3), so a
+#: new application in ``_apps_for`` gets its row here too; a test fails
+#: otherwise. An empty tuple is an application for CRM administrators only.
+ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
+    "assignments": ("assign_allowed_teams_list",),
+    "mentoradmin": ("mentor_admin_allowed_teams_list",),
+    "ops": ("ops_allowed_teams_list",),
+    "events": ("events_allowed_teams_list",),
+    "campaigns": ("campaigns_allowed_teams_list",),
+    "mentorprofile": ("mentor_profile_allowed_teams_list",),
+    "mentorsessions": ("session_mentor_allowed_teams_list",),
+    "partnersessions": ("session_partner_allowed_teams_list",),
+    "sponsorsessions": ("session_sponsor_allowed_teams_list",),
+    "myemail": ("session_mentor_allowed_teams_list", "session_partner_allowed_teams_list",
+                "session_sponsor_allowed_teams_list"),
+    "analytics": ("analytics_view_allowed_teams_list",),
+    "activity": ("system_management_allowed_teams_list",),
+    "servers": ("system_management_allowed_teams_list",),
+    "ambassador": ("ambassador_allowed_teams_list", "ambassador_review_teams_list"),
+    "news": ("news_publish_allowed_teams_list",),
+    "setup": (),
+    "users": (),
+}
+
+
+def route_teams(route: str, settings: Settings) -> list[str]:
+    """The teams that open the application at ``route``, in setting order."""
+    out: list[str] = []
+    for attr in ROUTE_TEAM_SETTINGS.get(route, ()):
+        for team in getattr(settings, attr):
+            if team not in out:
+                out.append(team)
+    return out
+
+
 def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     """The staff-app links this user's teams entitle them to (admins: all). Each
     carries a stable ``target`` tab name so the launcher de-duplicates windows."""
@@ -260,6 +297,9 @@ def _home_payload(user: dict[str, Any], request: Request, settings: Settings) ->
             # My settings in the menu under the member's name
             # (prds/member-settings-plan.md). Read per request.
             "memberSettings": bool(settings.member_settings),
+            # The Training center in the same menu, above My settings
+            # (prds/training-center-plan.md, decision 9). Read per request.
+            "trainingCenter": bool(settings.training_courses and settings.training_center),
         }
     return payload
 

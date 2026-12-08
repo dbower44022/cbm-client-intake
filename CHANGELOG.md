@@ -5,6 +5,45 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.406.0] — 2026-12-07
+
+**feat(courses): the Training center, phase 1 — the list**
+(`prds/training-center-plan.md`, rulings TC1 and TC2, Doug 12-07-26). Dark
+behind **`TRAINING_CENTER`**, off; needs `TRAINING_COURSES`.
+- **The page:** with the switch on, `/courses/` is the Training center
+  (`courses/frontend/center.html`, `assets/center.js`): every course the
+  member may take, one panel per team, each course once under the member's
+  first matching team with the others named as *Also for*. A filter
+  (Available, the default; Completed; All) and a search box over course
+  titles, both in the browser. Each row: title, *Draft*, *New* or *Updated*
+  with the change log line, minutes, status, *Reminder off*, and Start,
+  Continue or Open; Remind me again on a dismissed reminder (the existing
+  `/remind`). The Training report link for the report team. Off, `/courses/`
+  is the older list, unchanged.
+- **The grouping** (`service.groups`, decisions 1 to 3): a course's team for
+  each application it lists is the first team in that application's gate
+  setting the member belongs to, else the setting's first team; an
+  application for administrators only is *CRM administrators*. Groups follow
+  the order of the member's teams. The route-to-gate table is
+  `portal.router.ROUTE_TEAM_SETTINGS`, beside `_apps_for`; a test fails on a
+  route missing from it.
+- **`teams:` in `course.yaml`** replaces the worked-out group for a member in
+  a team it names; naming none of theirs it is ignored, and it never changes
+  who may take a course. `reminder-test` carries `teams: [Mentor Team]` for
+  stop 1.
+- **New** (decision 4): not started, and the current significant revision
+  first published, by the earliest change log date at that N
+  (`render.published_dates`), fewer than **`TRAINING_NEW_DAYS`** (30) days
+  ago. **Updated**: completed at an earlier significant revision, not at
+  this one (TR4).
+- **`GET /api/courses/center`**, the same gate as `/mine` plus the switch.
+  `center` and `record` are no longer usable course ids.
+- **The home page:** *Training center* in the account menu above My
+  settings while both switches are on (`home.trainingCenter`).
+- Both settings on System Settings → Features, read per request. Tests:
+  `tests/test_training_center.py`.
+
+
 ## [0.405.1] — 2026-12-07
 
 **feat(scripts): `scripts/add_training_signin.py` adds one role to *Training

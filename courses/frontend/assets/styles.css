@@ -189,3 +189,24 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tr__helpstep .tr__answers { grid-template-columns: repeat(auto-fill, minmax(28rem, 1fr)); }
 .tr__qa .tr__hq { background: #fff7e0; font-weight: 600; margin-bottom: 0.3rem; }
 .tc-help__a code { background: #eef1f5; border-radius: 4px; padding: 0 0.25rem; font-size: 0.9em; overflow-wrap: anywhere; }
+
+/* The Training center (prds/training-center-plan.md § 5.1): one panel per
+   team, one row per course, the buttons on the right. Never width-capped. */
+.tcc__tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.25rem; margin: 0 0 1rem; }
+.tcc__field { display: grid; gap: 0.25rem; }
+.tcc__field--grow { flex: 1 1 18rem; }
+.tcc__field select, .tcc__field input {
+  min-height: 40px; padding: 0 0.6rem; font: inherit;
+  border: 1px solid var(--cbm-panel-border, #c8d0da); border-radius: 6px; background: #fff;
+}
+.tcc__shown { margin: 0 0 0.6rem; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
+.tcc__groups { display: grid; gap: 1rem; }
+.tcc__row { flex-wrap: wrap; }
+.tcc__main { flex: 1 1 24rem; min-width: 0; display: grid; gap: 0.2rem; }
+.tcc__title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.tcc__change, .tcc__also { margin: 0; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
+.tcc__minutes { flex: 0 0 9rem; color: var(--cbm-text-muted, #555); font-variant-numeric: tabular-nums; }
+.tcc__state { flex: 0 0 16rem; font-weight: 600; display: grid; gap: 0.1rem; }
+.tcc__off { font-weight: 400; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
+.tcc__acts { flex: 0 0 17rem; margin-left: auto; display: flex; justify-content: flex-end; gap: 0.5rem; }
+.tcc__none { color: var(--cbm-text-muted, #555); }

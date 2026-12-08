@@ -10,6 +10,11 @@ A course is a folder under ``training/`` holding its Markdown and a small
     applications: [assignments, mentorsessions, mentoradmin]
     onboarding: mentor        # optional (TR10, phase 4)
     guides: [business-evaluation-guide.md]   # optional: what help reads (TR11, phase 5)
+    teams: [Mentor Team]      # optional: the Training center's group (TC1)
+
+``teams:`` changes only the group a course is listed under on the Training
+center (prds/training-center-plan.md, ruling TC1, decision 1), never who may
+take it: that still follows the applications' team gates (TR2).
 
 ``guides:`` names repository files only, by their path from the repository
 root (decided at stop 5a, 12-02-26): a guide published on the documentation
@@ -41,7 +46,7 @@ TRAINING_DIR = Path(__file__).resolve().parent.parent / "training"
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 #: Words the course routes use for pages of their own (plan decision 2).
-RESERVED_IDS = frozenset({"report", "assets", "api", "mine"})
+RESERVED_IDS = frozenset({"report", "assets", "api", "mine", "center", "record"})
 
 
 @dataclass(frozen=True)
@@ -55,6 +60,11 @@ class Course:
     onboarding: str = ""
     #: The repository guides the help agent reads (TR11).
     guides: tuple[str, ...] = ()
+    #: The Training center's groups for this course, replacing the worked-out
+    #: teams for a member in one of them (TC1). Never access.
+    teams: tuple[str, ...] = ()
+    #: The day each significant revision N was first published (decision 4).
+    published: dict = field(default_factory=dict, compare=False, repr=False)
     #: The change log, revision to entry (TR4's returning reminder).
     changes: dict = field(default_factory=dict, compare=False, repr=False)
     doc: dict = field(default_factory=dict, compare=False, repr=False)
@@ -125,10 +135,16 @@ def load_course(folder: Path) -> Optional[Course]:
     if isinstance(guides, str):
         guides = [g for g in re.split(r"[,\s]+", guides) if g]
     guides = tuple(str(g).strip() for g in guides if str(g).strip())
+    teams = meta.get("teams") or []
+    if isinstance(teams, str):
+        # Team names hold spaces, so a written-out list splits on commas only.
+        teams = teams.split(",")
+    teams = tuple(dict.fromkeys(str(t).strip() for t in teams if str(t).strip()))
     return Course(id=cid, title=str(meta.get("title") or doc["title"]).strip(),
                   minutes=minutes, applications=apps, markdown=md_path, revision=revision,
                   onboarding=str(meta.get("onboarding") or "").strip(), guides=guides,
-                  changes=render.change_log(md_text), doc=doc)
+                  teams=teams, changes=render.change_log(md_text),
+                  published=render.published_dates(md_text), doc=doc)
 
 
 def discover(root: Path = TRAINING_DIR) -> dict[str, Course]:

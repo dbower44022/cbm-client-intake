@@ -276,6 +276,14 @@
     // member always has one place to choose it.
     var size = (data.home && data.home.memberSettings) ? null : textSizeControl();
     if (size) acct.menu.appendChild(size);
+    // The Training center (prds/training-center-plan.md, decision 9), above
+    // My settings, while Training courses and the Training center are on.
+    if (data.home && data.home.trainingCenter) {
+      var tc = el("a", "home2__app", "Training center");
+      tc.href = "/courses/"; tc.target = "cbm-courses";
+      tc.addEventListener("click", function () { acct.shut(); });
+      acct.menu.appendChild(tc);
+    }
     // My settings (prds/member-settings-plan.md), above Sign out, only while
     // MEMBER_SETTINGS is on. Opened in its own named tab, as every app is.
     if (data.home && data.home.memberSettings) {

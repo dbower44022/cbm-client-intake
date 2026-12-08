@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training center Stop 1</title>
+<meta name="claude:search" content="A step-by-step check page for the Training center's first phase on a training system. Each step has a done box, a copy button for every value, what you should see and what to do if not. A runbook with a progress count and a reset button.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Training center — stop 1: the list, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-07-26 23:59 · plan prds/training-center-plan.md § 6, phase 1 · release v0.406.0</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Kitty Cat's training password (username kitty.cat@bma.test, in Proton Pass), and about 15 minutes. v0.406.0 must be pushed and live on the Association; step 1.1 checks its footer.
+    <p class="why" style="margin:.5rem 0 0">Kitty Cat is a regular (non-administrator) training sign-in in two teams, read from the Association's CRM on 12-07-26: Client Administration Team and Mentor Team. Section 1 runs in an ordinary window as Admin; sections 2 to 4 run in a private window as Kitty Cat, so the two sign-ins never share a window.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-07-26 23:59</strong> — First version, for v0.406.0 (Training center phase 1). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ { title: "1. In System Settings on the Association's system: switch on the Training center", why: "An ordinary Chrome window, signed in as Admin (username admin). Only an administrator can change a setting.",
+   steps: [
+   { head: "In Chrome, in an ordinary window (not a private one), open a new tab with the address below.", entries: ["https://apps.businessmentorsassociation.org/setup/"], expect: "The System Settings page, or a sign-in page (then do the next step). At the foot of the page the version reads v0.406.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+   { head: "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.", entries: ["admin"], expect: "The System Settings page. If no sign-in page appeared, tick this step.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "On the System Settings page, click in the Filter settings… box and type the words below.", entries: ["Training"], expect: "The list narrows to the training settings. Among them: Training courses reading On, Training center reading Off, and Training center — new for reading 30 days.", fail: "If Training courses reads Off, stop and tell me. If there is no Training center row, reload with Ctrl+Shift+R and tell me the footer version." },
+   { head: "Click the name Training center in its row.", expect: "A pop-up headed Change setting, with the help text that begins Every course a member may take on one page.", fail: "If no pop-up opens, stop and tell me what you see." },
+   { head: "In the Change setting pop-up, in the Value list, choose the value below.", entries: ["On"], expect: "Value reads On.", fail: "If the Value list has no On, stop and tell me what it offers." },
+   { head: "In the Change setting pop-up, click in Reason and type the text below.", entries: ["Training center stop 1"], expect: "Reason holds the text.", fail: "If there is no Reason box, carry on to the next step." },
+   { head: "In the Change setting pop-up, click Save.", warn: "It switches on the Training center for every member on the Association's system. To undo it, open the same row and choose Off.", expect: "The pop-up closes and the Training center row reads On.", fail: "If a red message appears in the pop-up, stop and tell me its words." },
+   { head: "Click in the Filter settings… box, select what is there, and type the words below.", entries: ["New home page"], expect: "The New home page row reads On. The menu entry this check uses lives on the new home page only.", fail: "If New home page reads Off, stop and tell me; do not switch it on." }
+ ], report: "Send me: \"section 1 done\", and any value that read differently from what this section expected." },
+
+ { title: "2. In a private window as Kitty Cat: open the Training center from the menu", why: "A private window, so Admin's sign-in in the ordinary window is untouched. Kitty Cat is in Client Administration Team and Mentor Team.",
+   steps: [
+   { head: "In Chrome, press Ctrl+Shift+N to open a private (Incognito) window.", expect: "A dark window saying You've gone Incognito.", fail: "If no private window opens, stop and tell me." },
+   { head: "In the private window, type the address below in the address bar and press Enter.", entries: ["https://apps.businessmentorsassociation.org/"], expect: "The sign-in page of the Association's applications.", fail: "If a home page appears already signed in, stop and tell me whose name is at the top right." },
+   { head: "On the sign-in page, in Username type the username below, type Kitty Cat's password from Proton Pass in Password, and click Sign in.", entries: ["kitty.cat@bma.test"], expect: "The new home page, with Kitty Cat's name at the top right of the header bar.", fail: "If a red message appears, stop and tell me its words." },
+   { head: "In the header bar, click Kitty Cat (the name at the top right).", expect: "A menu opens. Training center sits above My settings, and Sign out is last.", fail: "If there is no Training center entry, reload with Ctrl+Shift+R, open the menu again, and if it is still missing stop and tell me every entry the menu lists." },
+   { head: "In that menu, click Training center.", expect: "A new tab opens with a page headed Training center, Signed in as Kitty Cat and a Home button at the top right, a Show list reading Available, a Search course titles box, and a line such as 3 of 5 courses shown. There is no Training report button, because Kitty Cat is not in the report team.", fail: "If the page says The Training center is not switched on, stop and tell me. If a red message appears, stop and tell me its words." }
+ ], report: "Send me: \"section 2 done\", and the courses shown line exactly as it reads." },
+
+ { title: "3. On the Training center as Kitty Cat: the groups and the Also for line", why: "Same tab. Every course Kitty Cat may take is listed once, under the first of her teams it belongs to.",
+   steps: [
+   { head: "In the Show list, choose the value below.", entries: ["All"], expect: "Every course Kitty Cat may take is shown, and the line reads N of N courses shown with both numbers the same.", fail: "If the numbers differ, stop and tell me the line." },
+   { head: "Read the panel titles from top to bottom.", expect: "Two panels: Client Administration Team first, then Mentor Team (the order of Kitty Cat's teams in the CRM). Each title has a small count after it.", fail: "If Mentor Team comes first, note it for the report and carry on. If there is a third panel, note its title." },
+   { head: "In the Client Administration Team panel, find the row Business Evaluation — the training demo.", expect: "Under its title the line Also for: Mentor Team. To the right: About 90 minutes, its status (Not started, In progress, 7 of 42, or Completed … on a date), and one button: Start, Continue or Open, matching the status.", fail: "If the row is in the Mentor Team panel, or has no Also for line, note it for the report." },
+   { head: "In the Mentor Team panel, find the row Training reminder test.", expect: "It is here, not under Client Administration Team, and it has no Also for line. That is its teams: Mentor Team line at work: without it, the row would sit under Client Administration Team with Also for: Mentor Team, like the Business Evaluation row.", fail: "If the row is under Client Administration Team, stop and tell me." },
+   { head: "In the Mentor Team panel, read the other rows.", expect: "Mentor onboarding test, and The Ambassador Program — demo when the Ambassador Program is on. A course Kitty Cat has not started whose current revision is under 30 days old shows a blue New marker; a course she completed at an earlier revision shows an amber Updated marker with a What changed line under the title.", fail: "If any row shows a status that is plainly wrong for Kitty Cat, note it for the report." }
+ ], report: "Send me: the panel titles in order, and the course titles under each with any New, Updated or Draft marker." },
+
+ { title: "4. On the Training center as Kitty Cat: the filter, the search and a button", why: "Same tab. The filter and the search work on the page without a reload.",
+   steps: [
+   { head: "In the Show list, choose the value below.", entries: ["Completed"], expect: "Only rows whose status reads Completed … on a date, or, when Kitty Cat has completed none, the line You have not completed any course at its current revision yet.", fail: "If a row reading Not started or In progress is shown, stop and tell me its title." },
+   { head: "In the Show list, choose the value below.", entries: ["Available"], expect: "No row reads Completed. A panel with nothing left to show disappears.", fail: "If a Completed row is shown, stop and tell me its title." },
+   { head: "In the Show list, choose the value below.", entries: ["All"], expect: "Every course is shown again.", fail: "If not, stop and tell me the courses shown line." },
+   { head: "Click in the Search course titles box and type the word below.", entries: ["test"], expect: "Only Training reminder test and Mentor onboarding test, in the Mentor Team panel, and the line reads 2 of N courses shown.", fail: "If other rows remain, stop and tell me their titles." },
+   { head: "In the Search course titles box, select what is there and type the letters below.", entries: ["zzz"], expect: "No panels, and the line No course title matches your search.", fail: "If anything is still listed, stop and tell me." },
+   { head: "Clear the Search course titles box, then click the button on the Training reminder test row (Start, Continue or Open).", expect: "The Training reminder test course page opens in the same tab, Signed in as Kitty Cat.", fail: "If nothing opens, or a red message appears, stop and tell me its words." },
+   { head: "Close the private window.", expect: "Only the ordinary window is left, still signed in as Admin. The Training center stays switched on; Admin can switch it off from the same System Settings row.", fail: "Nothing to check." }
+ ], report: "Send me: \"stop 1 done\", with every note from sections 3 and 4, or the first step that failed and exactly what you saw." }
+];
+
+(function () {
+  var KEY = "training-center-stop1-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>
