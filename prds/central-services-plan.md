@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 18:15 · Revision 0.16 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 18:25 · Revision 0.17 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -44,16 +44,18 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS17 — Each report has one owner, set automatically and changeable by hand (Doug, 12-08-26, option B).** The owner starts as the support team member who triages the report; when it is scheduled or planned, ownership passes to the developer who will build it. Comments and missed targets alert the owner. Rejected: no assignment, the status saying whose turn it is (A), and several people per report (C). Still to settle as detail: whether the reporter sees the owner's name; a bulk reassign for the administrator; a report whose owner leaves returns to the support team's queue.
 
+**CS18 — The reporter and the support team talk only inside the application (Doug, 12-08-26, option A).** Each report carries a conversation. The reporter reads and replies in a *My reports* view in their own chapter's application, and new messages appear in the home page's Reminders. No email is sent. Rejected: an email conversation from a central mailbox (B) and an in-application conversation with an email notice sent by the chapter's application (C). Accepted consequence: a reporter who rarely signs in sees a question late, and the report waits. Still to settle as detail: internal notes the reporter never sees; others following a report.
+
 ## Open questions, in the order they will be discussed
 
-1. Replies and conversation between the reporter and the support team (CS18).
-2. What the reporter sees afterwards.
-3. What happens when the central system is unreachable.
+1. What an ordinary member sees: their own reports, their chapter's, or the whole network's (CS19).
+2. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-08-26 18:25 | Claude (Claude Code) | CS18 recorded: conversation inside the application only. |
 | 0.16 | 12-08-26 18:15 | Claude (Claude Code) | CS17 recorded: one owner per report. |
 | 0.15 | 12-08-26 18:05 | Claude (Claude Code) | CS16 recorded: priority set at triage on four levels. |
 | 0.14 | 12-08-26 17:55 | Claude (Claude Code) | CS15 recorded: a target release. |
