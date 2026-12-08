@@ -1,6 +1,6 @@
 # Email templates in the application — plan
 
-Last Updated: 12-08-26 01:17 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 01:21 · Revision 0.2 — see change log at the end.
 
 **Status: draft for Doug's review. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
 
@@ -20,13 +20,13 @@ No screen in the application lets a person **write, change or delete** a templat
 
 ## 3. Decisions for Doug
 
-**E1 — Where the editor lives and who may open it.** Not yet ruled; put to Doug 12-08-26. Options:
+**E1 — Where the editor lives and who may open it. Ruled B by Doug, 12-08-26 01:21: one shared editor, opened from the applications that use templates.** The options were:
 
 - **A. One new application, *Email Templates*, with its own tile and team gate** (`EMAIL_TEMPLATES_ALLOWED_TEAMS`, default Marketing Admin Team). Every template the member's CRM role can see, in one grid.
 - **B. One shared editor, opened from the applications that use templates**: Event Administration (its eight named templates), Marketing Management and Submission Admin (all templates), and a *Manage templates* button in the email window's template picker. No new tile.
 - **C. Both**: the application of A, plus the buttons of B that open it.
 
-Recommendation: **B**. Staff meet templates where they use them, and there is no new tile to learn. Its cost: no single place lists every template, and each door needs its own filter.
+Recommended and chosen: **B**. Staff meet templates where they use them, and there is no new tile to learn. Its cost: no single place lists every template, and each door needs its own filter.
 
 **E2 — May mentors write their own templates?** Not yet ruled. The Mentor Role reads templates at *team* today and writes none. Options: **A.** no, staff only in this plan; **B.** yes, each mentor's own templates, visible to them alone (a CRM grant per role, create and edit at *own*). Recommendation: **A** now, B as a later phase if mentors ask. Its cost: a mentor who wants a reusable email still asks staff.
 
@@ -54,4 +54,5 @@ Recommendation: **B**. Staff meet templates where they use them, and there is no
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-08-26 01:21 | Claude (Claude Code) | E1 ruled B by Doug: one shared editor, opened from Event Administration, Marketing Management, Submission Admin and the email window's template picker. |
 | 0.1 | 12-08-26 01:17 | Claude (Claude Code) | First draft, after Doug's rule that users never sign in to the CRM (12-08-26, option A). E1 and E2 open. |
