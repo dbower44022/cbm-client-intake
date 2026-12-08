@@ -1,8 +1,8 @@
 # Email templates in the application — plan
 
-Last Updated: 12-08-26 01:21 · Revision 0.2 — see change log at the end.
+Last Updated: 12-08-26 01:24 · Revision 0.3 — see change log at the end.
 
-**Status: draft for Doug's review. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
+**Status: E1 and E2 ruled; the plan as a whole awaits Doug's approval. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
 
 ## 1. Purpose
 
@@ -28,7 +28,7 @@ No screen in the application lets a person **write, change or delete** a templat
 
 Recommended and chosen: **B**. Staff meet templates where they use them, and there is no new tile to learn. Its cost: no single place lists every template, and each door needs its own filter.
 
-**E2 — May mentors write their own templates?** Not yet ruled. The Mentor Role reads templates at *team* today and writes none. Options: **A.** no, staff only in this plan; **B.** yes, each mentor's own templates, visible to them alone (a CRM grant per role, create and edit at *own*). Recommendation: **A** now, B as a later phase if mentors ask. Its cost: a mentor who wants a reusable email still asks staff.
+**E2 — May mentors write their own templates? Ruled A by Doug, 12-08-26 01:24: no, staff only in this plan; mentors' own templates are a later phase if mentors ask.** As it stood: The Mentor Role reads templates at *team* today and writes none. Options: **A.** no, staff only in this plan; **B.** yes, each mentor's own templates, visible to them alone (a CRM grant per role, create and edit at *own*). Recommendation: **A** now, B as a later phase if mentors ask. Its cost: a mentor who wants a reusable email still asks staff.
 
 ## 4. Decisions taken in the plan (announced, not asked)
 
@@ -43,6 +43,7 @@ Recommended and chosen: **B**. Staff meet templates where they use them, and the
 9. **Every save and delete is recorded** with `core/action_log.record_action`, with old and new values (`{"from", "to"}`) for name, subject and category; the body's change is noted, not stored.
 10. **A switch, `EMAIL_TEMPLATE_EDITOR`, off by default**, with its row in the System Settings test fixture. Rollback is the switch.
 11. **CRM grants**: no change for the Marketing Admin Role (it creates and edits all templates, and deletes its own since 12-07-26). Any other team given the editor by E1 needs a grant: a handoff per role, written after E1.
+12. **The *Manage templates* button sits only in the staff applications' email windows** (Submission Admin, the quick email of Client and Mentor Administration, Event Administration, Marketing Management), never in Client Management, Partner Management or Funder Management, which mentors and managers use (follows from E2 A).
 
 ## 5. Phases and stopping points
 
@@ -54,5 +55,6 @@ Recommended and chosen: **B**. Staff meet templates where they use them, and the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-08-26 01:24 | Claude (Claude Code) | E2 ruled A by Doug: staff only; decision 12 added, the Manage templates button in the staff applications only. |
 | 0.2 | 12-08-26 01:21 | Claude (Claude Code) | E1 ruled B by Doug: one shared editor, opened from Event Administration, Marketing Management, Submission Admin and the email window's template picker. |
 | 0.1 | 12-08-26 01:17 | Claude (Claude Code) | First draft, after Doug's rule that users never sign in to the CRM (12-08-26, option A). E1 and E2 open. |
