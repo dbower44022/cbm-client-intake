@@ -1,0 +1,78 @@
+# The Training center — plan
+
+Last Updated: 12-07-26 22:44 · Revision 1.0 — see change log at the end.
+
+**Status: approved by Doug as written, 12-07-26. Nothing is built.** Phase 1's prompt: `prompts/training-center-phase-1-prompt-v0.1.md`. Open item `OPEN-ITEMS.md` #108.
+
+This plan extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12). It does not reopen those rulings. The Training center is one page that lists every course a member may take, opened from the menu under the member's name on the home page.
+
+## 1. Purpose
+
+A member today finds a course through the Training button inside one application, the reminder bar, or the home page's Reminders panel. There is no single place to see every course, what is new, what changed and what they have finished. The Training center is that place.
+
+## 2. Terms
+
+- **Course**: one training course served at `/courses/{id}` (the training application's term; never "training session", because a session is a mentoring meeting, `CSession`).
+- **Group**: a heading on the Training center under which courses are listed, named for a team.
+- **New course**: a course the member has not started, whose current significant revision was first published within the last 30 days.
+- **Updated course**: a course the member completed at an earlier significant revision, so it is due again (TR4).
+- **Retake**: starting a completed course again from its first step.
+
+## 3. Doug's rulings
+
+**TC1 — Courses are grouped by team, worked out from the applications, and the author may change the grouping** (12-07-26, option A with an author override). A course's group comes from the team that gates each application the course lists. A course writer may write `teams:` in `course.yaml`, which replaces the worked-out group. Access is unchanged: who may take a course still follows the applications' team gates (TR2).
+
+**TC2 — Every suggested capability is built** (12-07-26): continue where you left off, what changed, completion history per revision, length and draft markers, dismissed reminders with Remind me again, a search box, my training record, the training report link, and a link from the home page.
+
+## 4. Decisions taken in the session (announced, not asked)
+
+1. **`teams:` changes the grouping only, never access.** A course whose `teams:` names no team the member belongs to falls back to its worked-out group, so a course the member may take is never hidden. Interpretation of TC1's "editable by the author"; Doug may correct it at review.
+2. **One listing per course.** A course appears once, under the member's first matching group, with an "Also for: …" line naming the other groups. The order of groups is the order of the member's teams in the CRM.
+3. **The worked-out team** of an application is the first team in its gate setting (for example `ASSIGN_ALLOWED_TEAMS` for Client Administration) that the member belongs to. An administrator who belongs to none of them sees the first team in the setting.
+4. **New is measured from the change log.** The date of the first change log row at the current significant revision is the day the course became new. The 30 days is a setting, `TRAINING_NEW_DAYS`, default 30.
+5. **The default view** shows every course not completed at its current revision: new, updated, in progress and not started. A filter offers **Available** (the default), **Completed** and **All**.
+6. **A retake is recorded.** Starting a completed course again clears the member's ticks and answers at the current revision and keeps every completion. Finishing it records a second completion with its own date. Today the database allows one completion per person, course and revision (`uq_training_completion`), so a migration adds an attempt number to that key. The training report keeps counting a person once, by their newest completion.
+7. **Restart opens a pop-up** saying what it clears and what it keeps, never the browser's confirm (the action rules, v0.394.0).
+8. **The page is the existing `/courses/` list, reworked**, behind a new switch, `TRAINING_CENTER`, off by default. With the switch off, `/courses/` stays as it is today. Rollback is the switch. The new setting gets its row in the System Settings test fixture.
+9. **The menu entry** sits in the home page's account menu, above My settings, while `TRAINING_COURSES` and `TRAINING_CENTER` are both on. The account menu exists only on the new home page (`HOME_V2`); the old home page gets no entry.
+10. **My training record** is a printable page, `/courses/record`, listing every completion with its course, revision and date, and a CSV download of the same rows. The member's own record only.
+11. **The home page link**: the Reminders panel gains a "Training center" link while the switch is on. Course rows still open the course.
+12. **The action log** records nothing new: no step here changes the CRM (training plan decision 12).
+
+## 5. Design
+
+### 5.1 The page
+
+The header carries the title *Training center*, *Signed in as*, Home, and the Training report link for members of the report team. Below it sit the filter (Available, Completed, All) and the search box, which filters course titles in the browser as the member types.
+
+Each group is a panel (`frontend/shared/panel.css`) titled with the team's name. Each course is one row: title, minutes, a *Draft* marker at 0.x, a *New* or *Updated* marker, the status, and the buttons on the right. An updated course shows its change log line under the title.
+
+The status reads as the training application words it today: *Not started*, *In progress, 7 of 12*, or *Completed 2.0 on 12-03-26*. A course whose reminder the member turned off adds *Reminder off* and a Remind me again button.
+
+Buttons: **Start** (not started), **Continue** (in progress), **Open** and **Restart** (completed). Restart sits in Other actions ▾ beside History, which opens a pop-up listing every completion of the course with its revision and date.
+
+### 5.2 The server
+
+One new endpoint, `GET /api/courses/center`, returns the groups and each course's summary, status, markers, change line, dismissal and completion history. It reuses `service.status`, `service.due` and `service.dismissed`; the grouping is one new function, `service.groups`. `POST /api/courses/{id}/restart` clears the current revision's ticks and answers. `GET /api/courses/record` and `GET /api/courses/record.csv` serve the training record.
+
+`courses/catalog.py` reads the optional `teams:` list and the first-row date of each significant revision from the change log.
+
+## 6. Phases and stopping points
+
+Work proceeds without asking between two stops.
+
+- **Phase 1 — the list.** The switch, the setting, `teams:` in the catalog, the grouping, New and Updated, the filter, the search, length and draft markers, dismissed reminders, the report link, the menu entry. Tests. **Stop 1: Doug checks the page on the Association as a real non-admin in two teams.**
+- **Phase 2 — retakes and history.** The migration, the restart endpoint and its pop-up, Continue and Open, the History pop-up. Tests. **Stop 2: Doug retakes a completed course on the Association and checks the second date appears and the training report still counts one completion.**
+- **Phase 3 — the record and the home link.** The training record page and its CSV, the Reminders panel link. **Stop 3: Doug prints his record and opens the link.**
+- **Phase 4 — documentation.** `training-courses.md` (the Training center for members, `teams:` for writers), `training/CLAUDE.md` (`teams:`), the System Settings guide (the two settings). **Stop 4: Doug approves the documentation; the arc closes.**
+
+## 7. Not in this arc
+
+Required or assigned courses, and quizzes (TR1, TR2). A Training center entry on the old home page. Courses a member may not take, shown for browsing.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.0 | 12-07-26 22:44 | Doug | Approved as written. |
+| 0.1 | 12-07-26 22:44 | Claude (Claude Code) | First draft, from Doug's request and rulings TC1 and TC2 (12-07-26). |
