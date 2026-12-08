@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:40 · Revision 0.19 — draft for Doug's review: requirements decided (CS1 to CS20), build plan proposed.
+Last Updated: 12-08-26 17:41 · Revision 1.0 — approved by Doug as written, 12-08-26.
 
 ## Purpose
 
@@ -88,6 +88,7 @@ Each is decided by Claude and announced in its phase, unless it passes the two-p
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-08-26 17:41 | Doug | Approved as written. |
 | 0.19 | 12-08-26 17:40 | Claude (Claude Code) | CS20 recorded. Change-log times corrected to the clock (revisions 0.1 to 0.18 had carried estimated times). Build plan proposed: six phases with their stops, package and switch names, and the details owed in each phase. |
 | 0.18 | 12-08-26 17:36 | Claude (Claude Code) | CS19 recorded: members see and follow every report. |
 | 0.17 | 12-08-26 17:32 | Claude (Claude Code) | CS18 recorded: conversation inside the application only. |
