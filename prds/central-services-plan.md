@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 16:55 · Revision 0.8 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:05 · Revision 0.9 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -28,9 +28,11 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS9 — Association-only people sign in through an existing chapter's application (Doug, 12-08-26, option C).** Such a person is given a sign-in on a chapter's application, Cleveland's being the obvious host, with a role that sees none of that chapter's records; the central system's list marks them as Association people. The move to a production CRM of the Association's own (A) comes when the Association needs one for another reason, such as mentor sharing or the chapter information form; those people then get new sign-ins. Rejected for now: a production CRM for the central deployment (A) and Google sign-in (B). Accepted consequence: the host chapter's administrators manage these accounts meanwhile.
 
+**CS10 — A report captures structured answers, automatic context, the browser's recent errors and an automatic screenshot (Doug, 12-08-26, option C).** The reporter chooses *Problem* or *Idea*, gives a short title, and answers *What were you trying to do?*, *What happened?*, *What did you expect?* and *How urgent is it?* The application adds the chapter, application, page address, record id, version and release tag, the reporter, the browser, the time, and the last few failures this browser reported (the `client-error` lines). A screenshot of the page is captured automatically. Rejected: typed text and context only (A), and the same with an optional, reporter-supplied screenshot (B). Accepted consequences: a longer form, urgency chosen by the reporter, and a screenshot that will usually show client details; who may see it is CS11.
+
 ## Open questions, in the order they will be discussed
 
-1. What a report captures (CS10).
+1. Who may see a report's screenshot and record id (CS11).
 2. The life of a report: triage, statuses, assignment, replies to the reporter.
 3. What the reporter sees afterwards.
 4. What happens to ClickUp and the committee's two-weekly review.
@@ -40,6 +42,7 @@ The first service is the reporting and management of problems and enhancements. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-08-26 17:05 | Claude (Claude Code) | CS10 recorded: structured questions and an automatic screenshot. Screenshot visibility added as CS11. |
 | 0.8 | 12-08-26 16:55 | Claude (Claude Code) | CS9 recorded: Association-only people sign in through a chapter's application; CS7 points to it. |
 | 0.7 | 12-08-26 16:45 | Claude (Claude Code) | CS8 recorded: every signed-in person reports, straight to the central queue. |
 | 0.6 | 12-08-26 16:30 | Claude (Claude Code) | CS7 recorded: sign-in through the chapter's application. Open question added for Association-only people. |
