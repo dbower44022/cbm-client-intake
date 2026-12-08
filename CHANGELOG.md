@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.407.0] — 2026-12-07
+
+**feat(passwords): the CRM sends no email — phase 2: *Forgot your
+password?*, My settings' reset link and *Generate password* use the
+application's own link; the minimum length is a setting**
+(`prds/crm-email-elimination-plan.md`; Doug 12-07-26). All behind
+`APP_PASSWORD_MAIL`; off, each place asks the CRM as before.
+- **The code landed in commit `3467cd8a`**, swept into a parallel
+  session's commit through the shared git index; this entry and the version
+  are its record.
+- **Forgot your password?** (portal) answers in the same words whether or not
+  the user name and email address belong to a sign-in, and does its work
+  after answering (`passwords.service.forgot_in_background`), so neither the
+  words nor the time say which. A link goes only when the two match an
+  account and the CRM allows recovery for it.
+- **My settings, Email me a reset link instead:** the member's own link,
+  made as the provisioning administrator.
+- **User Administration, Generate password** is shown as *Stop the password
+  and email a link* while the switch is on (the actions read carries
+  `appPasswordMail`): an unusable random password is set first, then the
+  link goes. No password is emailed. Every refusal comes before the password
+  is touched; one's own account is refused.
+- **`PASSWORD_MIN_LENGTH`** (System Settings → Email → Sign-in emails →
+  *Minimum password length*, default 10): refused below 8 or above 256 at
+  save (`setup/verify.py`), and never read below 8.
+- Tests: `tests/test_passwords.py` (35).
+
+
 ## [0.406.0] — 2026-12-07
 
 **feat(courses): the Training center, phase 1 — the list**
