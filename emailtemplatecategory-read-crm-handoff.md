@@ -1,6 +1,6 @@
 # CRM handoff — the Marketing Admin Role reads email template categories
 
-Last Updated: 12-08-26 10:05 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 16:29 · Revision 1.0 — see change log at the end.
 
 **One grant changes: the Marketing Admin Role's Email Template Categories Read goes from no to all.**
 The email template editor (v0.410.0, `EMAIL_TEMPLATE_EDITOR`; `prds/email-template-editor-plan.md`) offers a Category drop-down, read from the CRM as the signed-in member.
@@ -23,7 +23,7 @@ The scripted way, dry run first: `scripts/migrate_template_category_role.py` thr
 
 | CRM | State | Evidence |
 |---|---|---|
-| Business Mentors Association (the test system) | **Owed**, before stop 1 (Doug's option A, 12-08-26). Needs Doug's go for the change. | — |
+| Business Mentors Association (the test system) | **Done 12-08-26 16:29** by Claude as `crm.config`, on Doug's go ("apply it now"). | `scripts/migrate_template_category_role.py --apply`: read back `{'read': 'all', 'create': 'no', 'edit': 'no', 'delete': 'no', 'stream': 'no'}`; rebuild 200. |
 | Cleveland production | **Owed** before `EMAIL_TEMPLATE_EDITOR` is switched on there. | — |
 | Boston, Lakeside | **Owed** before the switch is on at each chapter. | — |
 
@@ -31,4 +31,5 @@ The scripted way, dry run first: `scripts/migrate_template_category_role.py` thr
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-08-26 16:29 | Claude (Claude Code) | Applied on the Business Mentors Association's CRM. |
 | 0.1 | 12-08-26 10:05 | Claude (Claude Code) | First issue, after the phase 1 build found the missing grant. |
