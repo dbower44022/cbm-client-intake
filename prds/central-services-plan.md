@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:25 · Revision 0.11 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:35 · Revision 0.12 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -34,10 +34,12 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS12 — ClickUp is retired for requests; the committee works only in the central system (Doug, 12-08-26, option A).** Triage, scheduling, assignment, priorities and closing all happen in the central screens, and the committee's two-weekly review runs from them. ClickUp keeps only Doug's development lists (the Features lists). This amends the 09-18-26 ruling that requests go through ClickUp; `prds/chapter-network/DECISIONS.md` and deployment guide step 18 must be updated when the central system goes live. Rejected: the central system as the front door with accepted items sent to ClickUp (B), and both kept with no connection (C). Accepted consequences: the central system must provide scheduling, assignment and committee views before ClickUp is dropped, and a scheduled item's development work may still be tracked in a Features list.
 
+**CS13 — Problems and enhancements have separate status sets (Doug, 12-08-26, option B plus Approved).** A problem moves through *New*, *Confirmed*, *Scheduled* and *Fixed*, or ends as *Can't reproduce* or *Duplicate*. An enhancement moves through *New*, *Under review*, *Approved*, *Planned* and *Built*, or ends as *Declined* or *Duplicate*. *Approved* was added by Doug; Claude placed it between *Under review* and *Planned* (the committee agrees the enhancement is wanted, then plans when). *Fixed* and *Built* record the version they shipped in. Rejected: one shared set (A) and open or closed with a resolution (C). Not adopted with B, and open to Doug: *Needs information* (waiting on the reporter), *In progress*, and the computed *Live at your chapter*. A report entered under the wrong kind changes kind and status set.
+
 ## Open questions, in the order they will be discussed
 
-1. The life of a report: its statuses (CS13).
-2. The life of a report: triage, assignment, priority, scheduling and the two-weekly review.
+1. Who may change a report's status, and the roles that follow (CS14).
+2. Assignment, priority, scheduling and the two-weekly review.
 3. Replies and conversation between the reporter and the support team.
 4. What the reporter sees afterwards.
 5. What happens when the central system is unreachable.
@@ -46,6 +48,7 @@ The first service is the reporting and management of problems and enhancements. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-08-26 17:35 | Claude (Claude Code) | CS13 recorded: separate status sets, with Approved for enhancements. |
 | 0.11 | 12-08-26 17:25 | Claude (Claude Code) | CS12 recorded: ClickUp retired for requests. The report's life split into three questions. |
 | 0.10 | 12-08-26 17:15 | Claude (Claude Code) | CS11 recorded: screenshot and record id limited. ClickUp moved ahead of the report's life, which depends on it. |
 | 0.9 | 12-08-26 17:05 | Claude (Claude Code) | CS10 recorded: structured questions and an automatic screenshot. Screenshot visibility added as CS11. |
