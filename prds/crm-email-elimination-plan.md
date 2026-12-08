@@ -1,6 +1,6 @@
 # Plan: the CRM sends no email
 
-Last Updated: 12-07-26 23:17 · Revision 0.6 (E1 ruled A; phase 2 built) · Operating mode: DETAIL
+Last Updated: 12-08-26 00:11 · Revision 0.7 (E1 ruled A; phase 2 live on the Association, stop 2 owed) · Operating mode: DETAIL
 
 ## 1. Purpose
 
@@ -74,7 +74,7 @@ Work stops for Doug's go-ahead after each stop below. Between two stops, work pr
 
 1. **Phase 0 — prove the CRM side on the Association.** Read-only first, then on a throwaway account made for the test and deleted after it (never a training sign-in, whose password is in Doug's password manager): an administrator API update sets a password on EspoCRM 10.1.5; whether existing sign-ins survive the change; a User created with neither password nor `sendAccessInfo` can later be given one. **Stop 0:** the findings.
 2. **Phase 1 — the engine.** Table, migration, set-password page, the two emails, the switch, tests, and place 3 (User Administration's *Send password link*) as its first caller, so stop 1 has a way to send a link. Built 12-07-26 as v0.404.0. **Stop 1 passed 12-07-26** (Doug, every step of https://claude.ai/artifact/Stg7FWRaTybzZbVMQiM5pn; the switch stays on at the Association). **Stop 1:** Doug sets a password by link on the Association with a sign-in that has a real address.
-3. **Phase 2 — the other three reset places** (1, 2 and 4 above), and the minimum as a setting. Built 12-07-26. *Forgot your password?* answers in the same words whether or not the sign-in exists and does its work after answering. *Generate password* (shown as *Stop the password and email a link* while the switch is on) replaces the password with an unusable one before the link goes; no password is emailed. **Stop 2:** each one tried live on the Association.
+3. **Phase 2 — the other three reset places** (1, 2 and 4 above), and the minimum as a setting. Built 12-07-26. *Forgot your password?* answers in the same words whether or not the sign-in exists and does its work after answering. *Generate password* (shown as *Stop the password and email a link* while the switch is on) replaces the password with an unusable one before the link goes; no password is emailed. **Stop 2:** each one tried live on the Association. Shipped as v0.407.0, live on the Association 12-08-26 00:06. **Stop 2 waits on a ruling**: the second account for *Stop the password* (`OPEN-ITEMS.md` #107 (1)).
 4. **Phase 3 — the two welcome places** (5 and 6). **Stop 3:** a new account and a mentor provisioning tried on the Association.
 5. **Phase 4 — the documents** (`user-administration.md`, `my-settings.md`, `SYSTEM-SETTINGS-SETUP.md`, the chapter deployment guide's mail step) **and production.** **Stop 4:** the switch on in production, after Doug's go.
 6. **Phase 5 — CRM mail off.** The count of Email records sent from EspoCRM's own screens first; then each CRM, one at a time (E2). **Stop 5:** all CRMs done.
@@ -100,6 +100,7 @@ Consequence for the build: the set-password page applies the CRM's rules when it
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-08-26 00:11 | Claude (Claude Code) | Phase 2 live on the Association (v0.407.0); stop 2 waits on the second-account ruling. |
 | 0.6 | 12-07-26 23:17 | Claude (Claude Code) | Phase 2 built; the minimum length a setting (Doug). |
 | 0.5 | 12-07-26 22:52 | Claude (Claude Code) | Stop 1 passed on the Association (Doug). |
 | 0.4 | 12-07-26 22:14 | Claude (Claude Code) | Phase 1 built (v0.404.0). Place 3 moved into phase 1 as the engine's first caller. |
