@@ -1,6 +1,8 @@
 # Resume prompt — duplicate mentor profiles (#104)
 
-Last Updated: 12-08-26 00:10 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 01:27 · Revision 0.2 — see change log at the end.
+
+**Done — do not paste.** Every step below was completed on 12-08-26: section 4 passed, the eight test records were deleted from the Association's CRM, and the hold was switched on in Cleveland's production (Doug, option A). The one thing still owed is the hold at Boston and Lakeside, at their System Settings, after the 12-13 release; it is tracked in `OPEN-ITEMS.md` #104.
 
 Operating mode: DETAIL (the repository's default).
 
@@ -25,3 +27,4 @@ Start by stating the mode and the files loaded, then read #104, then ask Doug to
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-08-26 00:10 | Claude (Claude Code) | Written when Doug closed the session before section 4. |
+| 0.2 | 12-08-26 01:27 | Claude (Claude Code) | Marked done: all three steps completed 12-08-26; only the chapters' switch after 12-13 remains, in #104. |
