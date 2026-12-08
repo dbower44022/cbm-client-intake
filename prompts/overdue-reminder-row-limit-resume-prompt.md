@@ -1,6 +1,8 @@
 # Resume prompt: the Overdue reminder — row limit, then production's switch
 
-Last Updated: 12-08-26 00:08 · Revision 0.1
+Last Updated: 12-08-26 01:31 · Revision 0.2
+
+**Done 12-08-26.** The row limit was built as v0.408.0 and passed on the Association. Production's switch is held until the new home page is fully tested (Doug); see `OPEN-ITEMS.md` #109. Do not resume from this prompt.
 
 Operating mode: DETAIL.
 

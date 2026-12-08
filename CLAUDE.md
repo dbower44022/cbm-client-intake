@@ -1640,13 +1640,15 @@ the strength of it.
   access; a new application in `_apps_for` needs its row in
   `portal.router.ROUTE_TEAM_SETTINGS`. **Stop 1 passed on the
   Association 12-08-26** (v0.408.1 moved the signed-in corner to the top
-  right). Phase 2's prompt approved 12-08-26, not started (#108).
+  right). **Phase 2, retakes and history, built 12-08-26 (v0.409.0,
+  migration 0060), not pushed**; stop 2 owed after the push (#108).
 - **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
   Association 12-07-26**: the Overdue reminder on the home page
   (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;
-  `portal/needs.overdue_items`). Before production's switch, a per-kind row
-  limit on the Reminders panel (Doug, option C); owed in #109, resume
-  prompt `prompts/overdue-reminder-row-limit-resume-prompt.md`.
+  `portal/needs.overdue_items`). The per-kind row limit (v0.408.0) passed
+  on the Association 12-08-26. Production's switch is held until the new
+  home page (`HOME_V2`) is fully tested and on there (Doug, 12-08-26);
+  owed in #109.
 - **v0.401.2, v0.403.1 to v0.403.3, v0.405.0 and v0.405.1 (2026-12-07) are
   pushed and live everywhere main deploys**: the Association's events check
   (#106) passed after five fixes — the emailed cancel link asks first, a full
