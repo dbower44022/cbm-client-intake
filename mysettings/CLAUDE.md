@@ -1,6 +1,6 @@
 # mysettings/ — My settings
 
-Last Updated: 12-04-26 01:23 · Revision 1.0
+Last Updated: 12-07-26 23:17 · Revision 1.1
 
 Every signed-in member's own settings page (`/mysettings/`). Plan and
 rulings MS1 to MS7: `prds/member-settings-plan.md`. Member guide:
@@ -31,6 +31,9 @@ session works in this folder.
   confirmed at stop 2).
 - **The reset link** reuses `assignments.auth.request_password_reset`; a
   CRM that answers late is said to lack its mail server, not to be down.
+  **With `APP_PASSWORD_MAIL` on it is the application's own link**
+  (`passwords.service.send_link`, as the provisioning administrator, the
+  member's own account only; `prds/crm-email-elimination-plan.md`).
 - **Details saves** send only what changed, read back, name a field the CRM
   dropped, and log old and new values (ruling Q5.4) under app *My settings*.
 - **Text size leaves the name menu while the switch is on** (Doug, after
@@ -42,4 +45,5 @@ session works in this folder.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-07-26 23:17 | Claude (Claude Code) | The reset link is the application's own with `APP_PASSWORD_MAIL` on. |
 | 1.0 | 12-04-26 01:23 | Claude (Claude Code) | Created with phase 4, after stops 1 to 3 passed. |

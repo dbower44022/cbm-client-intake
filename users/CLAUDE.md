@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-07-26 22:14 · Revision 1.9
+Last Updated: 12-07-26 23:17 · Revision 2.0
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -49,8 +49,10 @@ edited and examined from the application. Plan and rulings:
   **With `APP_PASSWORD_MAIL` on, *Send password link* is the application's
   own** (`passwords/`, v0.404.0, `prds/crm-email-elimination-plan.md`): the
   link is emailed through Gmail and the person chooses the password on the
-  application's page; the CRM sends nothing. The rest follow in phases 2
-  and 3.
+  application's page; the CRM sends nothing. **So is *Generate password***,
+  shown as *Stop the password and email a link* (the actions read carries
+  `appPasswordMail`): an unusable password is set first, then the link
+  goes; no password is emailed. The welcome email follows in phase 3.
 - **The account actions sit in the Other actions menu beside Edit**, each in
   a pop-up that explains it and offers it or Cancel (Doug, 12-04-26;
   `actions.js`). **They are the CRM's own endpoints** (phase 3), called
@@ -109,6 +111,7 @@ edited and examined from the application. Plan and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.0 | 12-07-26 23:17 | Claude (Claude Code) | Generate password is the application's link with `APP_PASSWORD_MAIL` on. |
 | 1.9 | 12-07-26 22:14 | Claude (Claude Code) | v0.404.0: Send password link is the application's own with `APP_PASSWORD_MAIL` on. |
 | 1.8 | 12-05-26 01:10 | Claude (Claude Code) | The delete-check rule, the search by type, the health report's Kind, and how the switches were set at production and Boston. |
 | 1.7 | 12-04-26 15:35 | Claude (Claude Code) | v0.390.0: phase 4, the account health report. |
