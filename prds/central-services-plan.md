@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 14:25 · Revision 0.3 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 15:30 · Revision 0.4 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -18,9 +18,11 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS4 — The central deployment runs in the Association's DigitalOcean account and tracks the `release` branch (Doug, 12-08-26, option A).** It updates on the Sunday 17:00 UTC train with the chapters. The Association's test application, which tracks `main`, also switches on the central role and is the test copy of the central system. Rejected: tracking `main` (B) and a pinned tag promoted by hand (C). Consequence: the central API must accept requests from chapters both behind it (older releases) and ahead of it (Cleveland's production, which tracks `main`). The account was decided by Claude, announced the same day.
 
+**CS5 — Each chapter is a record in the central database, and a chapter's application proves which chapter it is with a token obtained by enrollment (Doug, 12-08-26, option B with a chapter record).** The central administrator creates the chapter's record and is shown a short, single-use, expiring enrollment code. The chapter's administrator enters the code in the chapter's System Settings; on first contact the chapter's application trades it for a long token, which the central system stores only as a SHA-256 hash (the Server Administration pattern, `servers/service.py`). Revoking the token cuts off one chapter alone; a lost token means a new code and a new enrollment. Rejected: a key pasted by hand (A) and signed requests (C). Accepted consequence: the token proves which chapter is speaking, not which person; the central system takes the chapter's word for who reported.
+
 ## Open questions, in the order they will be discussed
 
-1. How a chapter's application proves who it is to the central system (CS5).
+1. What the chapter record holds (CS6).
 2. How people sign in to the central system's user interface, and who may.
 3. Who may report, and from where.
 4. What a report captures.
@@ -33,6 +35,7 @@ The first service is the reporting and management of problems and enhancements. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-08-26 15:30 | Claude (Claude Code) | CS5 recorded: the chapter record and enrollment. |
 | 0.3 | 12-08-26 14:25 | Claude (Claude Code) | CS4 recorded: the Association's account, the `release` branch, the test application as the test copy. |
 | 0.2 | 12-08-26 14:12 | Claude (Claude Code) | CS2 (this repository, central role) and CS3 (own PostgreSQL database) recorded; open questions renumbered. |
 | 0.1 | 12-08-26 14:05 | Claude (Claude Code) | Created. CS1 recorded; open questions listed. |
