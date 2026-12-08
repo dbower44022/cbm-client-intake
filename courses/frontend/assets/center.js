@@ -3,7 +3,11 @@
    other teams it is for named on its row. The filter (Available, Completed,
    All) and the search box work in the browser on what /api/courses/center
    returned. Built with DOM calls, never innerHTML from data. Buttons are
-   never disabled or hidden (the root CLAUDE.md convention). */
+   never disabled or hidden (the root CLAUDE.md convention).
+
+   Phase 2: Other actions ▾ holds Restart (completed courses) and History
+   (any course with a completion); each opens a pop-up, never the browser's
+   confirm or alert (the Manage view's action rules, v0.394.0). */
 (function () {
   "use strict";
 
@@ -43,6 +47,128 @@
   function notice(text) {
     $("notice").textContent = text || "";
     $("notice").hidden = !text;
+  }
+
+  // --- Other actions ▾ and the pop-up --------------------------------------
+  function closeMenus() {
+    Array.prototype.forEach.call(document.querySelectorAll(".tcc__menu"), function (m) { m.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tcc__menuwrap > button"), function (b) {
+      b.setAttribute("aria-expanded", "false");
+    });
+  }
+  document.addEventListener("click", closeMenus);
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape") return;
+    closeMenus();
+    if (!$("popup").hidden) closePopup();
+  });
+
+  function otherActions(title, items) {
+    var wrap = el("span", "tcc__menuwrap");
+    var more = el("button", "cbm-action--second", "Other actions ▾");
+    more.type = "button";
+    more.setAttribute("aria-haspopup", "menu");
+    more.setAttribute("aria-expanded", "false");
+    more.setAttribute("aria-label", "Other actions for " + title);
+    var ul = el("ul", "tcc__menu");
+    ul.setAttribute("role", "menu");
+    ul.hidden = true;
+    items.forEach(function (it) {
+      var li = el("li");
+      li.setAttribute("role", "none");
+      var b = el("button", "", it.label);
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.addEventListener("click", function (ev) { ev.stopPropagation(); closeMenus(); it.run(); });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    more.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var open = ul.hidden;
+      closeMenus();
+      if (open) { ul.hidden = false; more.setAttribute("aria-expanded", "true"); }
+    });
+    wrap.appendChild(more);
+    wrap.appendChild(ul);
+    return wrap;
+  }
+
+  var lastFocus = null;
+  function popupMsg(text) {
+    $("popupMsg").textContent = text || "";
+    $("popupMsg").hidden = !text;
+  }
+  function openPopup(title, body, actions) {
+    lastFocus = document.activeElement;
+    $("popupTitle").textContent = title;
+    var b = $("popupBody");
+    b.textContent = "";
+    body.forEach(function (n) { b.appendChild(n); });
+    popupMsg("");
+    var act = $("popupActions");
+    act.textContent = "";
+    (actions || []).forEach(function (a) { act.appendChild(a); });
+    var cancel = el("button", "cbm-action--second", actions && actions.length ? "Cancel" : "Close");
+    cancel.type = "button";
+    cancel.addEventListener("click", closePopup);
+    act.appendChild(cancel);
+    $("popup").hidden = false;
+    (act.firstChild || $("popupClose")).focus();
+  }
+  function closePopup() {
+    $("popup").hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  // Restart (decision 6): what it clears, what it keeps, then Restart or Cancel.
+  function restartPopup(c) {
+    var go = el("button", "cbm-action", "Restart");
+    go.type = "button";
+    go.addEventListener("click", function () {
+      var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
+      api("/" + encodeURIComponent(c.id) + "/restart", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ asUser: data.user.id, asName: data.user.name })
+      }).then(function () {
+        done();
+        closePopup();
+        reload("You restarted " + c.title + ". Continue opens it at the first step; your earlier completions are kept.");
+      }).catch(function (e) {
+        done();
+        popupMsg(e.message);
+      });
+    });
+    openPopup("Restart " + c.title, [
+      el("p", "", "Restart clears your ticks and your checkpoint answers in this course at revision " + c.revision + ", so you can work it again from the first step."),
+      el("p", "", "It keeps every completion and its date. They stay in History, and finishing the course again records another completion beside them."),
+    ], [go]);
+  }
+
+  // A completion's date and time in the member's own time, MM-DD-YY HH:MM:
+  // two completions on one day must not read the same.
+  function when(h) {
+    var d = new Date(h.completedAt);
+    if (isNaN(d.getTime())) return h.date;
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    return two(d.getMonth() + 1) + "-" + two(d.getDate()) + "-" + two(d.getFullYear() % 100) +
+      " " + two(d.getHours()) + ":" + two(d.getMinutes());
+  }
+
+  // History: every completion of the course, newest first.
+  function historyPopup(c) {
+    var ul = el("ul", "tcc-history");
+    c.history.forEach(function (h) {
+      var li = el("li");
+      li.appendChild(el("span", "tcc-history__rev", "Revision " + h.revision + ", attempt " + h.attempt));
+      li.appendChild(el("span", "tcc-history__date", "Completed " + when(h)));
+      ul.appendChild(li);
+    });
+    var n = c.history.length;
+    openPopup("History of " + c.title, [
+      el("p", "", n === 1 ? "You have completed this course once." : "You have completed this course " + n + " times, newest first."),
+      ul,
+    ], []);
   }
 
   function pill(tone, text) { return el("span", "cbm-pill cbm-tone--" + tone, text); }
@@ -102,7 +228,10 @@
     go.setAttribute("aria-label", label + " " + c.title);
     go.addEventListener("click", function () { window.location.href = c.url; });
     acts.appendChild(go);
-    // Restart and History go in Other actions here in phase 2.
+    var items = [];
+    if (c.status.state === "completed") items.push({ label: "Restart", run: function () { restartPopup(c); } });
+    if (c.history && c.history.length) items.push({ label: "History", run: function () { historyPopup(c); } });
+    if (items.length) acts.appendChild(otherActions(c.title, items));
     li.appendChild(acts);
     return li;
   }
@@ -141,6 +270,16 @@
     none.hidden = count > 0;
   }
 
+  // After a restart: read the list again and keep the filter and search.
+  function reload(text) {
+    var p = api("/center").then(function (d) {
+      data = d;
+      draw();
+      notice(text);
+    }).catch(function (e) { notice("The list could not be read again: " + e.message + " Reload the page."); });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("groups"), p);
+  }
+
   function start() {
     var p = api("/center").then(function (d) {
       data = d;
@@ -171,6 +310,8 @@
       .catch(function () {})
       .then(function () { location.href = "/"; });
   });
+  $("popupClose").addEventListener("click", closePopup);
+  $("popupBackdrop").addEventListener("click", closePopup);
   $("filter").addEventListener("change", function () { if (data) draw(); });
   $("search").addEventListener("input", function () { if (data) draw(); });
   start();

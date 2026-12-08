@@ -50,14 +50,30 @@ class MemoryCourseStore:
 
     async def complete(self, user_id: str, user_name: str, course_id: str, revision: str,
                        answers: dict, now: Optional[datetime] = None) -> tuple[dict, bool]:
-        for r in self.done:
-            if (r["user_id"], r["course_id"], r["revision"]) == (user_id, course_id, revision):
-                return dict(r), False
+        # The store's attempt rule: the newest attempt not restarted is
+        # returned; a restarted one is followed by the next attempt.
+        mine = [r for r in self.done
+                if (r["user_id"], r["course_id"], r["revision"]) == (user_id, course_id, revision)]
+        newest = max(mine, key=lambda r: r.get("attempt", 1)) if mine else None
+        if newest is not None and not newest.get("restarted_at"):
+            return dict(newest), False
         row = {"id": str(uuid.uuid4()), "user_id": user_id, "user_name": user_name,
                "course_id": course_id, "revision": revision, "completed_at": now or _now(),
-               "answers": answers}
+               "answers": answers, "restarted_at": None,
+               "attempt": newest.get("attempt", 1) + 1 if newest is not None else 1}
         self.done.append(row)
         return dict(row), True
+
+    async def restart(self, user_id: str, course_id: str, completion_id: str,
+                      now: Optional[datetime] = None) -> int:
+        for r in self.done:
+            if (r["id"], r["user_id"], r["course_id"]) == (completion_id, user_id, course_id) \
+                    and not r.get("restarted_at"):
+                r["restarted_at"] = now or _now()
+                self.rows = [x for x in self.rows
+                             if not (x["user_id"] == user_id and x["course_id"] == course_id)]
+                return 1
+        return 0
 
     async def completions(self, user_id: str) -> list[dict[str, Any]]:
         return sorted((dict(r) for r in self.done if r["user_id"] == user_id),

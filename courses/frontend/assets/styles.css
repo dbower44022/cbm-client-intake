@@ -212,5 +212,36 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tcc__minutes { flex: 0 0 9rem; color: var(--cbm-text-muted, #555); font-variant-numeric: tabular-nums; }
 .tcc__state { flex: 0 0 16rem; font-weight: 600; display: grid; gap: 0.1rem; }
 .tcc__off { font-weight: 400; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__acts { flex: 0 0 17rem; margin-left: auto; display: flex; justify-content: flex-end; gap: 0.5rem; }
+.tcc__acts { flex: 0 0 auto; min-width: 17rem; margin-left: auto; display: flex; flex-wrap: wrap;
+  justify-content: flex-end; gap: 0.5rem; }
+
+/* Other actions ▾ and the pop-up (phase 2), as in the Analytics Manage view. */
+.tcc__menuwrap { position: relative; display: inline-block; }
+.tcc__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; margin: 0;
+  padding: 0.25rem 0; min-width: 10rem; background: #fff; border: 1px solid var(--cbm-panel-border, #c8d0da);
+  border-radius: 8px; box-shadow: 0 6px 18px rgba(16, 32, 64, 0.15); }
+.tcc__menu[hidden] { display: none; }
+.tcc__menu button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0;
+  padding: 0.5rem 0.9rem; cursor: pointer; color: var(--cbm-navy, #00205B); }
+.tcc__menu button:hover, .tcc__menu button:focus-visible { background: #f0f5fa; }
+.tcc-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center;
+  padding: calc(8 * var(--cbm-vh, 1vh)) 1rem; }
+.tcc-modal[hidden] { display: none !important; }
+.tcc-modal__backdrop { position: absolute; inset: 0; background: rgba(16, 32, 64, 0.45); }
+.tcc-modal__card { position: relative; background: #fff; border-radius: 12px; width: min(640px, calc(96 * var(--cbm-vw, 1vw)));
+  max-height: calc(84 * var(--cbm-vh, 1vh)); display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(16, 32, 64, 0.3); }
+.tcc-modal__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--cbm-line, #eef1f5); }
+.tcc-modal__head h2 { margin: 0; font-size: 1.2rem; color: var(--cbm-navy, #00205B); }
+.tcc-modal__close { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #667; }
+.tcc-modal__body { padding: 1.25rem; overflow-y: auto; }
+.tcc-modal__body p { margin: 0 0 0.75rem; }
+.tcc-modal__msg { margin: 0 1.25rem 0.5rem; }
+.tcc-modal__msg[hidden] { display: none; }
+.tcc-modal__actions { display: flex; justify-content: flex-end; gap: 0.6rem; padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--cbm-line, #eef1f5); }
+.tcc-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.tcc-history li { display: flex; gap: 1rem; padding: 0.45rem 0.6rem; border-radius: 6px; background: #f6f8fb; }
+.tcc-history__rev { flex: 1 1 auto; font-weight: 600; }
+.tcc-history__date { font-variant-numeric: tabular-nums; }
 .tcc__none { color: var(--cbm-text-muted, #555); }

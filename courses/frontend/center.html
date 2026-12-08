@@ -55,6 +55,21 @@
       <p class="tcc__none" id="noneText" hidden></p>
     </section>
 
+    <!-- Restart and History (phase 2): every action opens this pop-up,
+         never the browser's confirm or alert (the action rules, v0.394.0). -->
+    <div class="tcc-modal" id="popup" hidden role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+      <div class="tcc-modal__backdrop" id="popupBackdrop"></div>
+      <div class="tcc-modal__card" role="document">
+        <div class="tcc-modal__head">
+          <h2 id="popupTitle"></h2>
+          <button type="button" class="tcc-modal__close" id="popupClose" aria-label="Close">×</button>
+        </div>
+        <div class="tcc-modal__body" id="popupBody"></div>
+        <p class="tc__error tcc-modal__msg" id="popupMsg" role="alert" hidden></p>
+        <div class="tcc-modal__actions" id="popupActions"></div>
+      </div>
+    </div>
+
     <footer class="cbm-footer">
       <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
     </footer>

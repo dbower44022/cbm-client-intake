@@ -5,6 +5,38 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.409.0] — 2026-12-08
+
+**feat(courses): the Training center's retakes and history** (phase 2 of
+`prds/training-center-plan.md`, decisions 6 and 7; `TRAINING_CENTER`, off
+except at the Association; #108).
+- **Migration `0060_training_attempt`**: `training_completion` gains
+  `attempt` (every existing row is attempt 1) and `restarted_at`; its key
+  `uq_training_completion` becomes (user, course, revision, attempt). The
+  downgrade keeps the newest attempt of each (user, course, revision) and
+  restores the three-column key; up and down tested on rows.
+- **`POST /api/courses/{id}/restart`**: clears the member's ticks and
+  answers in the course and marks the completion it starts from; every
+  completion is kept. Same gate as `/mine`, behind `TRAINING_CENTER`, with
+  the same-person check; refused (409, in words) unless the course is
+  completed at its current revision and not already restarted.
+- **The attempt rule** (announced): Finish returns the newest attempt at
+  the revision when it has not been restarted, so a second press still
+  records nothing; after a restart it records the next attempt with its own
+  date. Two presses racing after a restart aim at the same attempt and the
+  key keeps one.
+- **While retaking**, the member's own status reads *In progress, N of M*
+  with Continue, and the course page opens at the first step with a notice
+  that the earlier completion is kept. Everything else still counts the
+  restarted completion (announced): the reminder and *Updated* stay off,
+  onboarding (TR10) answers *already ticked* and writes nothing, and the
+  training report counts the person once, as completed, by their newest
+  completion.
+- **Other actions ▾** on a course row: *Restart* (completed courses) and
+  *History* (any course with a completion), each in a pop-up. History lists
+  every completion newest first with its revision, attempt and date; the
+  report's answers view shows the attempt too.
+
 ## [0.408.1] — 2026-12-08
 
 **fix(courses): the Training center's signed-in corner sits at the top

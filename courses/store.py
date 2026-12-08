@@ -3,9 +3,11 @@
 
 - ``training_progress``: one row per step ticked or checkpoint answered, by
   user, course and item; saved as the trainee goes (decision 6).
-- ``training_completion``: one row per user, course and revision, with the
-  checkpoint answers copied in, so a later edit of the course never changes
-  what was recorded.
+- ``training_completion``: one row per user, course, revision and attempt,
+  with the checkpoint answers copied in, so a later edit of the course never
+  changes what was recorded. A retake (training center phase 2, decision 6)
+  sets ``restarted_at`` on the completion it starts from; the next Finish
+  records the next attempt.
 - ``training_dismissal``: a reminder dismissed until the next significant
   revision (phase 2): one row per user, course and N.
 - ``training_onboarding_write``: the TR10 writes and their outcome (phase 4).
@@ -54,7 +56,10 @@ training_completion = Table(
     Column("revision", String(16), nullable=False),
     Column("completed_at", DateTime(timezone=True), nullable=False),
     Column("answers", Text, nullable=False, server_default="{}"),
-    UniqueConstraint("user_id", "course_id", "revision", name="uq_training_completion"),
+    Column("attempt", Integer, nullable=False, server_default="1"),
+    Column("restarted_at", DateTime(timezone=True)),
+    UniqueConstraint("user_id", "course_id", "revision", "attempt",
+                     name="uq_training_completion"),
     Index("ix_training_completion_course", "course_id", "completed_at"),
 )
 
@@ -173,13 +178,27 @@ class CourseStore:
     async def complete(self, user_id: str, user_name: str, course_id: str, revision: str,
                        answers: dict[str, Any], now: Optional[datetime] = None
                        ) -> tuple[dict[str, Any], bool]:
-        """Record the completion; ``(row, created)``. A second press at the same
-        revision returns the first row and False."""
+        """Record the completion; ``(row, created)``.
+
+        The attempt rule (training center phase 2): the newest attempt at this
+        revision not restarted is returned with False, so a second press of
+        Finish never records twice; a restarted one (or none) is followed by
+        the next attempt number. Two presses racing after a restart both aim
+        at the same attempt, and the key keeps one."""
         now = now or _now()
-        row = {"id": str(uuid.uuid4()), "user_id": user_id, "user_name": user_name or "",
-               "course_id": course_id, "revision": revision, "completed_at": now,
-               "answers": json.dumps(answers)}
+        key = and_(training_completion.c.user_id == user_id,
+                   training_completion.c.course_id == course_id,
+                   training_completion.c.revision == revision)
         async with self._engine.begin() as conn:
+            newest = (await conn.execute(select(training_completion).where(key)
+                                         .order_by(training_completion.c.attempt.desc())
+                                         .limit(1))).mappings().first()
+            if newest is not None and newest["restarted_at"] is None:
+                return _completion(newest), False
+            attempt = int(newest["attempt"]) + 1 if newest is not None else 1
+            row = {"id": str(uuid.uuid4()), "user_id": user_id, "user_name": user_name or "",
+                   "course_id": course_id, "revision": revision, "completed_at": now,
+                   "answers": json.dumps(answers), "attempt": attempt}
             got = (await conn.execute(
                 pg_insert(training_completion).values(**row)
                 .on_conflict_do_nothing(constraint="uq_training_completion")
@@ -187,10 +206,27 @@ class CourseStore:
             if got is not None:
                 return _completion(got), True
             old = (await conn.execute(select(training_completion).where(and_(
+                key, training_completion.c.attempt == attempt)))).mappings().first()
+        return _completion(old), False
+
+    async def restart(self, user_id: str, course_id: str, completion_id: str,
+                      now: Optional[datetime] = None) -> int:
+        """A retake (decision 6): mark the completion it starts from and
+        clear every tick and answer the person has in the course, in one
+        transaction. Every completion stays. The number of completions
+        marked (0 when it was already restarted, or is not theirs)."""
+        async with self._engine.begin() as conn:
+            res = await conn.execute(training_completion.update().where(and_(
+                training_completion.c.id == completion_id,
                 training_completion.c.user_id == user_id,
                 training_completion.c.course_id == course_id,
-                training_completion.c.revision == revision)))).mappings().first()
-        return _completion(old), False
+                training_completion.c.restarted_at.is_(None))).values(restarted_at=now or _now()))
+            marked = int(res.rowcount or 0)
+            if marked:
+                await conn.execute(delete(training_progress).where(and_(
+                    training_progress.c.user_id == user_id,
+                    training_progress.c.course_id == course_id)))
+        return marked
 
     async def completions(self, user_id: str) -> list[dict[str, Any]]:
         """Every completion of one person, newest first."""

@@ -18,6 +18,11 @@ completing it needs. The router calls these; nothing else decides them.
   entry (TR4).
 - **Completed** (TR1): every step ticked and every checkpoint answered. The
   answers are copied into the completion; they are not marked.
+- **A retake** (training center phase 2, decision 6): a restarted completion
+  still counts as completed for the reminder, *Updated*, onboarding (TR10)
+  and the training report, which counts each person once, by their newest
+  completion. Only the member's own status reads *In progress* until they
+  finish again.
 """
 from __future__ import annotations
 
@@ -77,12 +82,32 @@ def stale_keys(course: Course, rows: list[dict[str, Any]]) -> list[str]:
     return [r["item_key"] for r in rows if major_of(r["revision"]) != course.major]
 
 
+def retaking(course: Course, completions: list[dict[str, Any]]) -> bool:
+    """The member restarted the course from its current completion and has
+    not finished it again."""
+    completion = current_completion(course, completions)
+    return bool(completion and completion.get("restarted_at"))
+
+
+def history(course: Course, completions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every completion of the course, newest first: the History pop-up."""
+    rows = sorted((c for c in completions if c["course_id"] == course.id),
+                  key=lambda c: c["completed_at"], reverse=True)
+    return [{"revision": c["revision"], "attempt": int(c.get("attempt") or 1),
+             "date": _date(c["completed_at"]), "completedAt": c["completed_at"].isoformat()}
+            for c in rows]
+
+
 def status(course: Course, rows: list[dict[str, Any]],
            completions: list[dict[str, Any]]) -> dict[str, Any]:
-    """One course's status for one member, as the list shows it."""
+    """One course's status for one member, as the list shows it. A course
+    being retaken reads *In progress* with its tick count, even at 0."""
     total = len(course.items)
     done = len(live_progress(course, rows))
     completion = current_completion(course, completions)
+    if completion and completion.get("restarted_at"):
+        return {"state": "in_progress", "words": f"In progress, {done} of {total}",
+                "done": done, "total": total, "retake": True}
     if completion:
         state = "completed"
         words = f"Completed {completion['revision']} on {_date(completion['completed_at'])}"
@@ -90,7 +115,7 @@ def status(course: Course, rows: list[dict[str, Any]],
         state, words = "in_progress", f"In progress, {done} of {total}"
     else:
         state, words = "not_started", "Not started"
-    return {"state": state, "words": words, "done": done, "total": total}
+    return {"state": state, "words": words, "done": done, "total": total, "retake": False}
 
 
 def dismissed(course: Course, dismissals: list[dict[str, Any]]) -> bool:
@@ -231,8 +256,10 @@ def center(user: dict[str, Any], settings: Settings, progress: dict[str, list[di
                          "new": mk["new"], "updated": mk["updated"], "change": mk["change"],
                          # The reminder turned off at this revision, on a course
                          # not yet completed at it: Remind me again shows.
-                         "dismissed": st["state"] != "completed" and dismissed(course, dismissals),
-                         "alsoFor": also})
+                         "dismissed": (st["state"] != "completed" and not st["retake"]
+                                       and dismissed(course, dismissals)),
+                         "alsoFor": also,
+                         "history": history(course, completions)})
         out.append({"team": g["team"], "courses": rows})
     return out
 
@@ -391,7 +418,8 @@ def person_answers(course: Course, progress: list[dict[str, Any]],
     done = []
     for c in sorted(completions, key=lambda c: c["completed_at"], reverse=True):
         answers = c.get("answers") or {}
-        done.append({"revision": c["revision"], "date": _date(c["completed_at"]),
+        done.append({"revision": c["revision"], "attempt": int(c.get("attempt") or 1),
+                     "date": _date(c["completed_at"]),
                      "answers": [{"key": k, "question": v.get("question", ""),
                                   "section": v.get("section", ""), "answer": v.get("answer", "")}
                                  for k, v in answers.items()]})

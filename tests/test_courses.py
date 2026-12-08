@@ -190,7 +190,8 @@ def test_status_missing_and_stale(tmp_path):
     rows = [_row("1.1"), _row("cp-1", "1.1", "R-1"), _row("2.1", "0.9")]
     assert service.stale_keys(course, rows) == ["2.1"]
     st = service.status(course, rows, [])
-    assert st == {"state": "in_progress", "words": "In progress, 2 of 5", "done": 2, "total": 5}
+    assert st == {"state": "in_progress", "words": "In progress, 2 of 5", "done": 2, "total": 5,
+                  "retake": False}
     gaps = service.missing(course, rows)
     assert [s["key"] for s in gaps["steps"]] == ["1.2", "2.1"]
     assert [c["key"] for c in gaps["checkpoints"]] == ["cp-2"]

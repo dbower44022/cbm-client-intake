@@ -53,6 +53,30 @@ async def test_a_completion_is_recorded_once_per_revision():
     assert [c["revision"] for c in await store.completions("u1")] == ["2.0", "1.0"]
 
 
+async def test_a_retake_records_the_next_attempt_and_keeps_the_guard():
+    """Training center phase 2: a second press returns the first row; a
+    restart clears the course's ticks and opens the next attempt."""
+    store = await _fresh()
+    first, created = await store.complete("u1", "Kitty", "c", "1.0", {})
+    assert created and first["attempt"] == 1 and first["restarted_at"] is None
+    again, created = await store.complete("u1", "Kitty", "c", "1.0", {})
+    assert not created and again["id"] == first["id"]
+    await store.save_item("u1", "c", "1.0", "1.1")
+    await store.save_item("u2", "c", "1.0", "1.1")
+    assert await store.restart("u2", "c", first["id"]) == 0          # not theirs
+    assert len(await store.progress("u2", "c")) == 1
+    assert await store.restart("u1", "c", first["id"]) == 1
+    assert await store.progress("u1", "c") == []
+    assert len(await store.progress("u2", "c")) == 1
+    assert await store.restart("u1", "c", first["id"]) == 0          # already restarted
+    second, created = await store.complete("u1", "Kitty", "c", "1.0", {})
+    assert created and second["attempt"] == 2
+    same, created = await store.complete("u1", "Kitty", "c", "1.0", {})
+    assert not created and same["id"] == second["id"]
+    rows = await store.completions("u1")
+    assert [(r["attempt"], bool(r["restarted_at"])) for r in rows] == [(2, False), (1, True)]
+
+
 async def test_a_dismissal_is_recorded_once_per_significant_revision():
     store = await _fresh()
     first = await store.dismiss("u1", "c", 1)

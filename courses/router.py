@@ -99,7 +99,8 @@ def _same_person(user: dict[str, Any], as_user: Optional[str], as_name: Optional
 def _completion_view(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     if not row:
         return None
-    return {"revision": row["revision"], "completedAt": row["completed_at"].isoformat(),
+    return {"revision": row["revision"], "attempt": int(row.get("attempt") or 1),
+            "completedAt": row["completed_at"].isoformat(),
             "date": service._date(row["completed_at"])}
 
 
@@ -388,6 +389,13 @@ async def course_page(course_id: str, request: Request) -> dict:
                   "so your earlier ticks and answers were cleared. Please start again.")
     live = service.live_progress(course, rows)
     completion = service.current_completion(course, await store.completions(_uid(user)))
+    if completion and completion.get("restarted_at"):
+        # A retake (training center phase 2): the page is worked again from
+        # its first step, and says the earlier completion is kept.
+        notice = notice or (f"You are taking this course again. Your completion of revision "
+                            f"{completion['revision']} on {service._date(completion['completed_at'])} "
+                            "is kept in your history.")
+        completion = None
     return {
         **service.page(course, settings),
         "user": {"id": _uid(user), "name": _name(user)},
@@ -471,6 +479,43 @@ async def _onboarding(user: dict[str, Any], course: Course, settings: Settings,
         log.exception("courses: the onboarding tick after %s's completion of %s failed",
                       _uid(user), course.id)
         return {"state": "failed", "words": onboarding.WORDS_FAILED}
+
+
+RESTART_REFUSED = ("{title} can be restarted only once you have completed it at its current "
+                   "revision ({revision}). {why}")
+
+
+@router.post("/{course_id}/restart")
+async def restart(course_id: str, request: Request, body: Optional[CompleteIn] = None) -> dict:
+    """Restart a completed course (prds/training-center-plan.md, decision 6):
+    the member's ticks and answers in it are cleared and every completion is
+    kept; finishing it again records the next attempt. Same gate as
+    ``/mine``, behind ``TRAINING_CENTER`` too, read per request: off, 404.
+    Refused (409, with the reason) unless the course is completed at its
+    current significant revision and not already restarted. No CRM call and
+    no action log entry (decision 12)."""
+    user, settings = _member(request)
+    if not settings.training_center:
+        raise HTTPException(status_code=404, detail="Not found.")
+    body = body or CompleteIn()
+    _same_person(user, body.asUser, body.asName)
+    store = _store(settings)
+    course = _course(course_id, user, settings)
+    title = service.summary(course, settings)["title"]
+    completion = service.current_completion(course, await store.completions(_uid(user)))
+    why = ""
+    if completion is None:
+        why = "You have not completed it at this revision yet."
+    elif completion.get("restarted_at"):
+        why = "You have already restarted it; continue it from the Training center."
+    if not why and not await store.restart(_uid(user), course.id, completion["id"]):
+        why = "It was restarted a moment ago, perhaps in another window."
+    if why:
+        raise HTTPException(status_code=409, detail=RESTART_REFUSED.format(
+            title=title, revision=course.revision, why=why))
+    log.info("courses: %s restarted %s (from %s attempt %s)", _uid(user), course.id,
+             completion["revision"], completion.get("attempt") or 1)
+    return {"restarted": True, "course": course.id, "revision": course.revision}
 
 
 @router.post("/{course_id}/dismiss")
