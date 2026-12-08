@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.408.1] — 2026-12-08
+
+**fix(courses): the Training center's signed-in corner sits at the top
+right, with a Sign out button** (Doug, 12-08-26, during stop 1: he could
+not tell who was signed in). The *Signed in as* line wrapped under the
+long subtitle in small grey text. The title block now takes the room and
+the corner keeps its own line at the top right, as in every other
+application; *Sign out* ends the portal session and returns to the
+sign-in page. The shared stylesheet moves the same corner on the course
+page and the training report. Code in dc319553, pushed 12-08-26 00:47;
+this entry and the version follow it. Stop 1 passed on the Association
+12-08-26 as Kitty Cat (#108).
+
+
 ## [0.408.0] — 2026-12-08
 
 **feat(portal): the Reminders panel shows three rows of each kind, then
