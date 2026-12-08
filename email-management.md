@@ -1,5 +1,7 @@
 # Email Management — how CBM's email works, end to end
 
+Last Updated: 12-08-26 02:30 · Revision 1.1 — change log at the end.
+
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
 document: it maps the whole system and covers each surface; two companion
@@ -224,8 +226,8 @@ Cmd+Enter) sends from anywhere in the dialog.
 
 ## 5. Templates and signatures
 
-**Templates** are authored in EspoCRM (Emails → Email Templates) and appear
-in every compose's searchable **Template** picker. The CRM fills the
+**Templates** are kept in the CRM and appear in every compose's searchable
+**Template** picker. The CRM fills the
 placeholders — `{Person.name}`, `{Parent.*}`, `{CMentorProfile.*}` — against
 the record and recipient, and the app loads the result as an editable
 draft:
@@ -243,6 +245,41 @@ draft:
   (or any other category) appear everywhere.
 - Don't put sign-offs in templates — the app appends the sender's signature
   below the rendered draft automatically.
+
+**Writing and changing templates** is done in the application's **template
+editor**, never in the CRM (`prds/email-template-editor-plan.md`; switch
+*Email template editor* in System Settings, off by default). It is for staff,
+not mentors (ruling E2), and opens from the applications that use templates
+(ruling E1):
+
+- An **Email templates** button in the top right corner of Event
+  Administration (showing its eight event emails first), Marketing
+  Management and Submission Admin.
+- **Manage templates** in the template picker of the staff email windows:
+  Submission Admin, the quick email of Client Administration and Mentor
+  Administration, and Marketing Management's lead email. Client Management,
+  Partner Management and Funder Management have no such button.
+
+The editor lists the templates with **Search** and **Category**, and on a
+template's page edits its **Name**, **Subject**, **Category**, **Body** and
+**Attachments**; **Save** sends only what changed, **Preview** fills the
+saved template for a contact you choose, and **Other actions ▾** holds
+**Delete**, which asks first. Rules it keeps:
+
+- **Named templates** — the eight event emails, `MentorAssignmentNotice` and
+  the information-request reply (`InfoRequestReply`, or the name in the
+  setting *Canned reply template*) — cannot be renamed or deleted, because a
+  feature finds each by its name. The reason shows beside the name.
+- **Double curly brackets are refused** (`{{eventName}}`), with the
+  square-bracket form named (`[[eventName]]`): EspoCRM 10 erases them.
+- **No pictures in the body**, because recipients cannot see them; attach
+  the file instead. Fonts, sizes and colours are dropped on save, as they
+  are on use.
+- **Your CRM role decides** what you may create, change or delete; a
+  refusal names the missing permission. Choosing a category needs the role
+  to read *Email Template Categories*.
+- **Every create, save and delete is recorded** in the action history, with
+  the old and new name, subject and category.
 
 **Signatures** are per-person: mentors edit theirs in **My Mentor Profile →
 Email signature**; other staff use EspoCRM → Preferences → Email Signature.
@@ -393,7 +430,8 @@ compose link falling back to your desktop mail program).
 | Unread badges (grid chips, tile badge) | The database (they ride the durable store; migration 0010) |
 | Daily unread digest | `COMMS_DIGEST=true` + `OPS_MAILBOX` (the send identity) + `APP_BASE_URL` (for record deep links), all on the worker; `COMMS_DIGEST_HOUR`/`COMMS_DIGEST_TZ` set the send time (default 7am America/New_York) |
 | Attach from documents / forward attachments | `GDRIVE_DOCS` on for documents; forward attachments need only Gmail on |
-| Templates | Authored in EspoCRM; the user's role can read EmailTemplate |
+| Templates | Kept in the CRM; the user's role can read EmailTemplate |
+| Writing templates in the application | `EMAIL_TEMPLATE_EDITOR=true` (web); the member is in a team of Event Administration, Marketing Management, Submission Admin, Client Administration or Mentor Administration; their role may create and edit EmailTemplate, and read EmailTemplateCategory to choose a category |
 | Signatures | The user's EspoCRM Preferences signature (mentors: My Mentor Profile) |
 | Submission Admin shared identity | info@cbmentors.org as a real licensed Workspace mailbox + `OPS_MAILBOX=info@cbmentors.org` (web + worker); `OPS_MAILBOX_NAME` overrides the display name |
 | Inbound info@ capture | The shared mailbox above; `OPS_INBOUND_SECONDS` tunes the poll (default 5 min) |
@@ -436,3 +474,10 @@ logs (not the email) record which admin sent it.
 became a held submission in Submission Admin (approve it to create CRM
 records). If it was a reply to an existing submission conversation, it's on
 that submission.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-08-26 02:30 | Claude (Claude Code) | § 5: templates are written and changed in the application's template editor, not the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0); its requirement row added. Revision block added. |
+| 1.0 | — | — | The guide as it stood before this change log. |

@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 12-07-26 13:50 · Revision 1.4 — change log at the end.
+Last Updated: 12-08-26 02:30 · Revision 1.5 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -451,8 +451,8 @@ never drift out of step with the records they count.
 ## Follow-up emails — what's needed before they work
 
 Every event email goes out as the shared **info@** identity from an **email
-template in EspoCRM**, so the wording is yours to change in the CRM at any
-time. There are eight, named exactly:
+template** kept in the CRM, so the wording is yours to change at any time,
+in the application. There are eight, named exactly:
 
 - **The registrant's confirmation** (switch: *Registration confirmation emails*
   in System Settings): `EventConfirmation` — the ticket, sent when a
@@ -467,8 +467,28 @@ time. There are eight, named exactly:
   `EventNoShow` · `EventMentorCTA` · `EventSurvey`.
 
 An engineer seeds all eight with plain default wording once
-(`scripts/seed_event_templates.py`); after that, edit them in the CRM. In the
-wording, EspoCRM's own placeholders work as usual (one pair of curly
+(`scripts/seed_event_templates.py`); after that, change them in the
+application:
+
+1. In Event Administration, click **Email templates** in the top right corner,
+   beside *Signed in as*.
+   The template editor opens showing the event emails only. **Show every
+   template** lists the rest.
+2. Click a template's name. Change its **Subject** and **Body**, attach or
+   remove files under **Attachments**, then click **Save**.
+3. Click **Preview**, choose a contact, and read the email the CRM fills in
+   for that person. Placeholders the CRM could not fill are listed; the
+   square-bracket ones are named as filled when the event email is sent.
+
+The eight names cannot be changed and the templates cannot be deleted in the
+editor, because the event emails find them by name; the editor says so beside
+the name. A picture cannot go in the body, because recipients cannot see it:
+attach the file instead. The **Email templates** button shows only while the
+*Email template editor* switch is on in System Settings and you belong to a
+team that may use it. Who may change or delete which template is decided by
+your CRM role; a refusal names the missing permission.
+
+In the wording, EspoCRM's own placeholders work as usual (one pair of curly
 brackets, such as `{Contact.firstName}`), and these are filled by the
 application, written in **square brackets**: `[[firstName]]`,
 `[[eventName]]`, `[[when]]`, `[[where]]`, `[[joinBlock]]` (a ready "Join
@@ -476,7 +496,8 @@ online" line, empty when there is no link), `[[joinUrl]]`, `[[cancelUrl]]`,
 `[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]`. **Never write them in
 double curly brackets** (`{{eventName}}`): EspoCRM 10 treats that as its own
 syntax and erases it, so the email goes out with no date, join link or cancel
-link. The Event hosting card on Feature readiness flags a template written
+link. The editor refuses to save a template written that way and names the
+square-bracket form of each placeholder. The Event hosting card on Feature readiness flags a template written
 that way and offers **Rewrite the placeholders**. Until a template exists,
 that send refuses and names the missing template — it will never improvise an
 email in CBM's name.
@@ -526,6 +547,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-08-26 02:30 | Claude (Claude Code) | *Follow-up emails*: the templates are changed in the application's template editor (the *Email templates* button), not in the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0). |
 | 1.4 | 12-07-26 13:50 | Claude (Claude Code) | The application's placeholders are written `[[eventName]]`; double curly brackets are erased by EspoCRM 10 (v0.403.2). |
 | 1.3 | 12-06-26 21:42 | Claude (Claude Code) | Cancelling: the email's link opens a page that asks before it cancels (v0.401.2). |
 | 1.2 | 11-17-26 12:25 | Claude (Claude Code) | The Zoom cancellation by Status corrected: the form has no Status field; In-Person cancels, and a CRM-side Cancelled reaches Zoom at the next save. |
