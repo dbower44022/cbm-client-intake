@@ -1,8 +1,8 @@
 # Email templates in the application — plan
 
-Last Updated: 12-08-26 01:24 · Revision 0.3 — see change log at the end.
+Last Updated: 12-08-26 01:27 · Revision 1.0 — see change log at the end.
 
-**Status: E1 and E2 ruled; the plan as a whole awaits Doug's approval. Nothing is built.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
+**Status: approved by Doug 12-08-26 01:27. Nothing is built; phase 1's prompt is next.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
 
 ## 1. Purpose
 
@@ -55,6 +55,7 @@ Recommended and chosen: **B**. Staff meet templates where they use them, and the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-08-26 01:27 | Claude (Claude Code) | Approved by Doug as written. |
 | 0.3 | 12-08-26 01:24 | Claude (Claude Code) | E2 ruled A by Doug: staff only; decision 12 added, the Manage templates button in the staff applications only. |
 | 0.2 | 12-08-26 01:21 | Claude (Claude Code) | E1 ruled B by Doug: one shared editor, opened from Event Administration, Marketing Management, Submission Admin and the email window's template picker. |
 | 0.1 | 12-08-26 01:17 | Claude (Claude Code) | First draft, after Doug's rule that users never sign in to the CRM (12-08-26, option A). E1 and E2 open. |
