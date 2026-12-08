@@ -1,6 +1,6 @@
 # Kickoff prompt — central services, phase 1: the central foundation and the chapter record
 
-Last Updated: 12-08-26 17:45 · Revision 0.1 — see change log at the end.
+Last Updated: 12-08-26 17:41 · Revision 0.1 — see change log at the end.
 
 **Draft for Doug's approval.** Once approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
@@ -53,4 +53,4 @@ Wait for Doug's result before closing the phase. Report the boot-without-a-CRM l
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-08-26 17:45 | Claude (Claude Code) | Drafted from plan revision 1.0, approved by Doug 12-08-26. |
+| 0.1 | 12-08-26 17:41 | Claude (Claude Code) | Drafted from plan revision 1.0, approved by Doug 12-08-26. |
