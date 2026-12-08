@@ -1645,4 +1645,14 @@ the strength of it.
   `portal/needs.overdue_items`). Before production's switch, a per-kind row
   limit on the Reminders panel (Doug, option C); owed in #109, resume
   prompt `prompts/overdue-reminder-row-limit-resume-prompt.md`.
+- **v0.401.2, v0.403.1 to v0.403.3, v0.405.0 and v0.405.1 (2026-12-07) are
+  pushed and live everywhere main deploys**: the Association's events check
+  (#106) passed after five fixes — the emailed cancel link asks first, a full
+  event offers the waiting list, event-email placeholders are `[[token]]`
+  (EspoCRM 10 erased `{{…}}`), the worker signs cancel links, and the
+  confirmation ledger field is writable on the Association. The Association
+  re-baselined 12-08-26 02:46 UTC. The *Writing email templates* course is
+  draft 0.1 behind Event Administration's Training button; Doug's rehearsal
+  owed (resume prompt `prompts/email-templates-course-resume.md`). Boston's
+  catch-up (placeholders, ledger field) rides the 12-13 release.
 Everything else still owed is in `OPEN-ITEMS.md`.
