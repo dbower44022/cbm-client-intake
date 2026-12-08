@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 15:40 · Revision 0.5 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 16:30 · Revision 0.6 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -22,10 +22,12 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS6 — The chapter record holds identity, contacts and what the chapter sends; the fleet console and the chapter information form follow, in that order (Doug, 12-08-26, "A, then B and C").** First build: name, abbreviation, short name, status, application and CRM web addresses, support contacts, enrollment and token state, and from each request the version and release tag last run and when the chapter was last heard from. Later, B: the central system polls each chapter's `/healthz` and becomes the phase 5 fleet console. This moves phase 5 from CRMBuilder (`prds/chapter-network/DECISIONS.md` proposal 8, 08-31-26), which must be updated when B is planned. Then C: the chapter information form (deployment guide step 8) is filled in on the central system and the values file is generated from the record. Until C, chapter details exist in both the values file and the record.
 
+**CS7 — People sign in through their own chapter's application (Doug, 12-08-26, option B).** A *Central services* tile in the chapter's application opens the central screens; the chapter's application vouches for the person with a short-lived signed hand-off over its enrollment token (CS5). The central system keeps the list of who may use it and in what role, by chapter and user name. Access ends when a person's chapter sign-in ends. People with no chapter, such as Association officers, sign in on the central deployment itself, treated as a chapter; what that deployment checks their sign-in against is open (question 2 below). Rejected: the central system's own accounts (A) and Google sign-in (C).
+
 ## Open questions, in the order they will be discussed
 
-1. How people sign in to the central system's user interface, and who may (CS7).
-2. Who may report, and from where.
+1. Who may report, and from where (CS8).
+2. What the central deployment checks an Association-only person's sign-in against: a small CRM of its own, or Google sign-in for those few people. Reopens CS3 a little.
 3. What a report captures.
 4. The life of a report: triage, statuses, assignment, replies to the reporter.
 5. What the reporter sees afterwards.
@@ -36,6 +38,7 @@ The first service is the reporting and management of problems and enhancements. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-08-26 16:30 | Claude (Claude Code) | CS7 recorded: sign-in through the chapter's application. Open question added for Association-only people. |
 | 0.5 | 12-08-26 15:40 | Claude (Claude Code) | CS6 recorded: the chapter record's first contents; fleet console and chapter information form to follow. |
 | 0.4 | 12-08-26 15:30 | Claude (Claude Code) | CS5 recorded: the chapter record and enrollment. |
 | 0.3 | 12-08-26 14:25 | Claude (Claude Code) | CS4 recorded: the Association's account, the `release` branch, the test application as the test copy. |
