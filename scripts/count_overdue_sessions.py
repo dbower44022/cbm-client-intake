@@ -13,7 +13,11 @@ reports:
 - the total, per application, and by age (up to 30 days, 31 to 90, 91 to
   365, over a year);
 - per manager: how many rows each person's Reminders would show (a session
-  counts once for its manager and once for each co-manager);
+  counts once for its manager and once for each co-manager). A client
+  session counts only for the people assigned to it, because the Mentor
+  Role reads sessions at "own": a co-mentor missing from a session's
+  assigned users cannot see it, so no reminder lists it to them (found
+  12-07-26 at the Association's live check). Those are reported apart;
 - sessions no manager would see (a record with no manager).
 
 It writes nothing. Credentials, in order:
@@ -92,7 +96,8 @@ async def scheduled_before(client: EspoClient, now: datetime) -> list[dict[str, 
     while True:
         data = await client.list(
             "CSession",
-            select=f"name,status,sessionType,dateStart,dateEnd,{fks}",
+            select=f"name,status,sessionType,dateStart,dateEnd,assignedUsersIds,"
+                   f"assignedUsersNames,{fks}",
             where=[{"type": "equals", "attribute": "status", "value": "Scheduled"},
                    {"type": "before", "attribute": "dateStart", "value": stamp}],
             order_by="dateStart", order="asc", max_size=PAGE, offset=offset,
@@ -149,6 +154,7 @@ async def run(env_file: str | None) -> int:
 
     per_manager: dict[str, Counter] = defaultdict(Counter)
     unmanaged = 0
+    unseen: Counter = Counter()   # a co-mentor not assigned to the session
     cache: dict[tuple[str, str], list[str]] = {}
     for s, cfg, _ in overdue:
         rid = s[cfg.session_parent_fk]
@@ -159,6 +165,12 @@ async def run(env_file: str | None) -> int:
                 print(f"  ! could not read {cfg.parent_entity} {rid}: {exc}")
                 cache[(cfg.slug, rid)] = []
         names = cache[(cfg.slug, rid)]
+        if cfg is MENTOR:
+            readers = set((s.get("assignedUsersNames") or {}).values())
+            for n in names:
+                if n not in readers:
+                    unseen[n] += 1
+            names = [n for n in names if n in readers]
         if not names:
             unmanaged += 1
         for n in names:
@@ -170,7 +182,12 @@ async def run(env_file: str | None) -> int:
     for name, c in sorted(per_manager.items(), key=lambda kv: -sum(kv[1].values())):
         print(f"  {sum(c.values()):4d}  {name}  "
               f"({c.get('Client', 0)} / {c.get('Partner', 0)} / {c.get('Funder', 0)})")
-    print(f"\nOverdue sessions on a record with no manager (shown to nobody): {unmanaged}")
+    print(f"\nOverdue sessions shown to nobody (no manager, or none assigned to it): {unmanaged}")
+    print("\nClient sessions a manager or co-mentor cannot see (not assigned to the session):")
+    if not unseen:
+        print("  none")
+    for name, n in unseen.most_common():
+        print(f"  {n:4d}  {name}")
     return 0
 
 
