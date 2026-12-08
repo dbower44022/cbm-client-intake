@@ -1632,4 +1632,11 @@ the strength of it.
   1.4.1 on Cleveland's production and the Association. The three live CRM
   servers hardened 12-07-26 (#103 (e), #94 closed). Owed: Boston's agent
   after the 12-13 train (`prompts/server-admin-boston-agent-prompt.md`).
+- **v0.406.0 (2026-12-07) is pushed** (12-07-26 23:38, with v0.407.0
+  above it): the Training center phase 1 (`TRAINING_CENTER`, off;
+  `prds/training-center-plan.md`). `/courses/` lists every course by team
+  while it is on; `teams:` in `course.yaml` changes the group, never
+  access; a new application in `_apps_for` needs its row in
+  `portal.router.ROUTE_TEAM_SETTINGS`. Owed: stop 1 on the Association
+  (#108).
 Everything else still owed is in `OPEN-ITEMS.md`.

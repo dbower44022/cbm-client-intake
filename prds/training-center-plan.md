@@ -1,8 +1,8 @@
 # The Training center — plan
 
-Last Updated: 12-07-26 22:44 · Revision 1.0 — see change log at the end.
+Last Updated: 12-08-26 00:08 · Revision 1.1 — see change log at the end.
 
-**Status: approved by Doug as written, 12-07-26. Nothing is built.** Phase 1's prompt: `prompts/training-center-phase-1-prompt-v0.1.md`. Open item `OPEN-ITEMS.md` #108.
+**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 owed.** Stop 1's step page: `prompts/training-center-stop1-runbook.html` (https://claude.ai/artifact/PDBGRQnGWiiE3Yti1f3xA3), as Kitty Cat on the Association. Phase 2's prompt is written after stop 1 passes. Open item `OPEN-ITEMS.md` #108.
 
 This plan extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12). It does not reopen those rulings. The Training center is one page that lists every course a member may take, opened from the menu under the member's name on the home page.
 
@@ -74,5 +74,6 @@ Required or assigned courses, and quizzes (TR1, TR2). A Training center entry on
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-08-26 00:08 | Claude (Claude Code) | Status: phase 1 built (v0.406.0). Announced in the build: an application for administrators only groups under *CRM administrators*; courses in a group are in title order; *Updated* counts a completion at an earlier significant revision, not a dismissal; phase 1 shows no Other actions ▾ until phase 2 fills it. |
 | 1.0 | 12-07-26 22:44 | Doug | Approved as written. |
 | 0.1 | 12-07-26 22:44 | Claude (Claude Code) | First draft, from Doug's request and rulings TC1 and TC2 (12-07-26). |
