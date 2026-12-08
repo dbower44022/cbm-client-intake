@@ -1639,7 +1639,7 @@ the strength of it.
   access; a new application in `_apps_for` needs its row in
   `portal.router.ROUTE_TEAM_SETTINGS`. **Stop 1 passed on the
   Association 12-08-26** (v0.408.1 moved the signed-in corner to the top
-  right). Owed: phase 2's prompt (#108).
+  right). Phase 2's prompt approved 12-08-26, not started (#108).
 - **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
   Association 12-07-26**: the Overdue reminder on the home page
   (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;

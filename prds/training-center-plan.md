@@ -2,7 +2,7 @@
 
 Last Updated: 12-08-26 00:58 · Revision 1.2 — see change log at the end.
 
-**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Next: phase 2's prompt. Open item `OPEN-ITEMS.md` #108.
+**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Phase 2's prompt is approved (`prompts/training-center-phase-2-prompt-v0.1.md`, 12-08-26); not started. Open item `OPEN-ITEMS.md` #108.
 
 This plan extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12). It does not reopen those rulings. The Training center is one page that lists every course a member may take, opened from the menu under the member's name on the home page.
 
