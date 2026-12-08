@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 18:35 · Revision 0.18 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 17:40 · Revision 0.19 — draft for Doug's review: requirements decided (CS1 to CS20), build plan proposed.
 
 ## Purpose
 
@@ -48,29 +48,62 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS19 — An ordinary member sees their own reports and every report across the network, and can search and follow them (Doug, 12-08-26, option B).** As the member types a title, the report form shows similar open reports and offers *This is my problem too*, which makes the member a follower instead of filing a new report. Enhancements can be supported the same way, and the committee sees the count. Screenshots and record ids stay limited as CS11 rules. Rejected: own reports only (A) and own chapter's reports (C). Accepted consequences: the largest screen set of the three, and every member reads every report's words, which makes the warning against typing client names more important. Still to settle as detail: followers get Reminders on status changes; whether support counts are shown to members.
 
-## Open questions, in the order they will be discussed
+**CS20 — A chapter's application keeps a report and sends it when it can (Doug, 12-08-26, option B).** The report, its screenshot included, is saved first in the chapter's own database, as public-form submissions are captured before any CRM call. The chapter's worker delivers it to the central system with retries and back-off. *My reports* shows "waiting to send" until it arrives. Reading the network's reports while the central system is down shows a plain "central services are unavailable" message. A report stuck past a limit raises the chapter's alert. Rejected: refusing and asking to try later (A) and falling back to email (C). Still to settle as detail: the alert's limit; whether a waiting report can be edited.
 
-1. What happens when the central system is unreachable (CS20).
+## Build plan
+
+The plan is built in six phases. Each phase ends at a **stop**: work pauses there until Doug has checked the phase and says to go on. Approving this plan approves these stops; between two stops, work proceeds without asking. Every phase is built dark behind its switch, switched on and checked on the Association's test application first (CS4), and follows the project's conventions (`busy.js` and `textsize.js` first, the shared grid, pop-ups for actions, buttons never disabled, the action log, the `{{org}}` token).
+
+Names, decided by Claude and open to Doug: the central side is the package `central/`, switched on by `CENTRAL_SERVICES`; the chapter side is the package `reporting/`, switched on by `CENTRAL_REPORTING`, with the central system's address and the enrollment code in System Settings.
+
+**Phase 1 — the central foundation and the chapter record.** The `central/` package and its tables: chapters (CS6, first contents), enrollment codes and tokens stored as hashes (CS5). The administrator's screens: the chapter grid and a chapter's page, *Add a chapter*, *Issue an enrollment code*, *Revoke*. The chapter side: the setting that takes the enrollment code, the trade for a token, and a handshake on every request that sends the chapter's version and release tag. The written API versioning rule (CS2, CS4). **Stop 1:** on the Association's test application, Doug adds a chapter record, enrolls the Association's own test application against it, and sees its version and last contact appear.
+
+**Phase 2 — signing in to the central screens.** The *Central services* tile and the signed hand-off from a chapter's application (CS7). The people list with its roles: administrator, support team, committee, and member, which every enrolled chapter's signed-in people hold by default. The Association-only people's sign-in on a host chapter (CS9). **Stop 2:** Doug opens the central screens from the tile as an administrator and as a real non-admin member, and sees each role's limits.
+
+**Phase 3 — reporting from every page.** The *Report a problem or idea* button on every staff and mentor page through one shared script (CS8). The form: *Problem* or *Idea*, title, the four questions, the automatic context and the browser's recent errors (CS10), and the automatic screenshot shown before sending, with a remove button and the warning against typing client names. The chapter-side queue table, its migration and the worker's delivery with retries and the stuck-report alert (CS20). The central side stores reports and screenshots and applies the visibility rule in every answer (CS11). **Stop 3:** Doug files a problem and an idea from two applications, including one while the central system is switched off, and sees all of them arrive.
+
+**Phase 4 — the support team's and the committee's screens.** The report grid with filters by kind, status, chapter, priority, owner and target release. A report's page: the two status sets (CS13) with each change limited by role (CS14), priority (CS16), owner and its automatic hand-over (CS17), target release (CS15), duplicate linking, internal notes, the conversation (CS18) and the change history. The review view for the committee: what is new, what is under review, and what missed its target release. **Stop 4:** Doug triages, prioritises, schedules and closes the reports from stop 3 as support team, committee and administrator.
+
+**Phase 5 — the member's side.** *My reports* in the chapter's application, the network-wide list with search, the similar-report suggestions as a title is typed, *This is my problem too*, following and support counts (CS19). New messages and status changes appear in the home page's Reminders for reporters and followers. **Stop 5:** Doug, as a real non-admin member, follows a report, answers a question from the support team, and sees the status change reach Reminders.
+
+**Phase 6 — production and documentation.** The central deployment in the Association's DigitalOcean account, tracking `release`, with its own database (CS3, CS4); this creates paid infrastructure, so it waits for Doug's go in words. Cleveland's production, Boston and Lakeside enrolled. The user guide and the administrator's guide; the package's `CLAUDE.md`; the 09-18-26 ruling in `prds/chapter-network/DECISIONS.md` and deployment guide step 18 updated (CS12). **Stop 6:** a report filed at Cleveland's production reaches the production central system, and Doug closes the arc.
+
+**Later arcs, in Doug's order (CS6):** the fleet console on the central system, then the chapter information form, then shared resources such as mentors.
+
+## Details to settle in the phase they belong to
+
+Each is decided by Claude and announced in its phase, unless it passes the two-part test, in which case it is brought to Doug.
+
+1. How the screenshot is taken automatically: a vendored page-drawing script (no browser prompt, not pixel-perfect) or the browser's screen-capture request (exact, but the browser asks each time). Phase 3; likely brought to Doug.
+2. The enrollment code's lifetime, and whether one token serves every future central service (phase 1).
+3. The hand-off's lifetime (phase 2).
+4. Whether enhancements carry a priority (phase 4).
+5. Whether the reporter sees the owner's name; bulk reassignment (phase 4).
+6. Whether an urgent problem may go to an out-of-turn release, and who decides (phase 4).
+7. How many browser errors are attached, the screenshot's size limit and how long screenshots are kept (phase 3).
+8. Whether support counts are shown to members (phase 5).
+9. The stuck-report alert's limit; editing a report that is waiting to send (phase 3).
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.18 | 12-08-26 18:35 | Claude (Claude Code) | CS19 recorded: members see and follow every report. |
-| 0.17 | 12-08-26 18:25 | Claude (Claude Code) | CS18 recorded: conversation inside the application only. |
-| 0.16 | 12-08-26 18:15 | Claude (Claude Code) | CS17 recorded: one owner per report. |
-| 0.15 | 12-08-26 18:05 | Claude (Claude Code) | CS16 recorded: priority set at triage on four levels. |
-| 0.14 | 12-08-26 17:55 | Claude (Claude Code) | CS15 recorded: a target release. |
-| 0.13 | 12-08-26 17:45 | Claude (Claude Code) | CS14 recorded: the support team and the committee. |
-| 0.12 | 12-08-26 17:35 | Claude (Claude Code) | CS13 recorded: separate status sets, with Approved for enhancements. |
-| 0.11 | 12-08-26 17:25 | Claude (Claude Code) | CS12 recorded: ClickUp retired for requests. The report's life split into three questions. |
-| 0.10 | 12-08-26 17:15 | Claude (Claude Code) | CS11 recorded: screenshot and record id limited. ClickUp moved ahead of the report's life, which depends on it. |
-| 0.9 | 12-08-26 17:05 | Claude (Claude Code) | CS10 recorded: structured questions and an automatic screenshot. Screenshot visibility added as CS11. |
-| 0.8 | 12-08-26 16:55 | Claude (Claude Code) | CS9 recorded: Association-only people sign in through a chapter's application; CS7 points to it. |
-| 0.7 | 12-08-26 16:45 | Claude (Claude Code) | CS8 recorded: every signed-in person reports, straight to the central queue. |
-| 0.6 | 12-08-26 16:30 | Claude (Claude Code) | CS7 recorded: sign-in through the chapter's application. Open question added for Association-only people. |
-| 0.5 | 12-08-26 15:40 | Claude (Claude Code) | CS6 recorded: the chapter record's first contents; fleet console and chapter information form to follow. |
-| 0.4 | 12-08-26 15:30 | Claude (Claude Code) | CS5 recorded: the chapter record and enrollment. |
-| 0.3 | 12-08-26 14:25 | Claude (Claude Code) | CS4 recorded: the Association's account, the `release` branch, the test application as the test copy. |
-| 0.2 | 12-08-26 14:12 | Claude (Claude Code) | CS2 (this repository, central role) and CS3 (own PostgreSQL database) recorded; open questions renumbered. |
-| 0.1 | 12-08-26 14:05 | Claude (Claude Code) | Created. CS1 recorded; open questions listed. |
+| 0.19 | 12-08-26 17:40 | Claude (Claude Code) | CS20 recorded. Change-log times corrected to the clock (revisions 0.1 to 0.18 had carried estimated times). Build plan proposed: six phases with their stops, package and switch names, and the details owed in each phase. |
+| 0.18 | 12-08-26 17:36 | Claude (Claude Code) | CS19 recorded: members see and follow every report. |
+| 0.17 | 12-08-26 17:32 | Claude (Claude Code) | CS18 recorded: conversation inside the application only. |
+| 0.16 | 12-08-26 17:27 | Claude (Claude Code) | CS17 recorded: one owner per report. |
+| 0.15 | 12-08-26 17:25 | Claude (Claude Code) | CS16 recorded: priority set at triage on four levels. |
+| 0.14 | 12-08-26 17:17 | Claude (Claude Code) | CS15 recorded: a target release. |
+| 0.13 | 12-08-26 17:14 | Claude (Claude Code) | CS14 recorded: the support team and the committee. |
+| 0.12 | 12-08-26 17:12 | Claude (Claude Code) | CS13 recorded: separate status sets, with Approved for enhancements. |
+| 0.11 | 12-08-26 17:09 | Claude (Claude Code) | CS12 recorded: ClickUp retired for requests. The report's life split into three questions. |
+| 0.10 | 12-08-26 17:05 | Claude (Claude Code) | CS11 recorded: screenshot and record id limited. ClickUp moved ahead of the report's life, which depends on it. |
+| 0.9 | 12-08-26 16:54 | Claude (Claude Code) | CS10 recorded: structured questions and an automatic screenshot. Screenshot visibility added as CS11. |
+| 0.8 | 12-08-26 16:50 | Claude (Claude Code) | CS9 recorded: Association-only people sign in through a chapter's application; CS7 points to it. |
+| 0.7 | 12-08-26 16:44 | Claude (Claude Code) | CS8 recorded: every signed-in person reports, straight to the central queue. |
+| 0.6 | 12-08-26 16:24 | Claude (Claude Code) | CS7 recorded: sign-in through the chapter's application. Open question added for Association-only people. |
+| 0.5 | 12-08-26 16:20 | Claude (Claude Code) | CS6 recorded: the chapter record's first contents; fleet console and chapter information form to follow. |
+| 0.4 | 12-08-26 15:25 | Claude (Claude Code) | CS5 recorded: the chapter record and enrollment. |
+| 0.3 | 12-08-26 15:16 | Claude (Claude Code) | CS4 recorded: the Association's account, the `release` branch, the test application as the test copy. |
+| 0.2 | 12-08-26 14:19 | Claude (Claude Code) | CS2 (this repository, central role) and CS3 (own PostgreSQL database) recorded; open questions renumbered. |
+| 0.1 | 12-08-26 14:03 | Claude (Claude Code) | Created. CS1 recorded; open questions listed. |
