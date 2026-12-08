@@ -1,6 +1,6 @@
 # Plan: the CRM sends no email
 
-Last Updated: 12-07-26 21:49 · Revision 0.2 (E1 ruled A) · Operating mode: DETAIL
+Last Updated: 12-07-26 21:49 · Revision 0.3 (E1 ruled A; phase 0 done) · Operating mode: DETAIL
 
 ## 1. Purpose
 
@@ -79,6 +79,17 @@ Work stops for Doug's go-ahead after each stop below. Between two stops, work pr
 5. **Phase 4 — the documents** (`user-administration.md`, `my-settings.md`, `SYSTEM-SETTINGS-SETUP.md`, the chapter deployment guide's mail step) **and production.** **Stop 4:** the switch on in production, after Doug's go.
 6. **Phase 5 — CRM mail off.** The count of Email records sent from EspoCRM's own screens first; then each CRM, one at a time (E2). **Stop 5:** all CRMs done.
 
+## 5a. Phase 0 findings (12-07-26 21:49, the Association's CRM, EspoCRM 10.1.5)
+
+Tried on a throwaway regular account, `pwprobe.claude`, made for the test and deleted after it. No training sign-in was touched.
+
+- A User created with neither a password nor `sendAccessInfo` is accepted (200) and cannot sign in (401). A welcome link can therefore follow the create.
+- An administrator `PUT User/{id}` with `password` and `passwordConfirm` sets the password (200), and the new password signs in at once.
+- **Setting a password ends every existing sign-in of that account**: the token made before the change answered 401 after it, and the old password stopped working. A reset therefore also signs the person out of the application at its next CRM call. That is the intended effect for places 1 to 4.
+- **The CRM does not check its own password rules on an administrator set**: a one-letter password was accepted. The application must check them itself before it sets anything. The Association's CRM has no rules configured at all (every `passwordStrength*` setting empty).
+
+Consequence for the build, announced: the set-password page applies the CRM's rules when it has any, and never less than a floor of 10 characters. With no floor, a one-letter password would be accepted on the Association.
+
 ## 6. Risks
 
 - A bug in the set-password page is a sign-in takeover. Mitigation: hashed single-use tokens, short expiry, rate limits, a focused security review before stop 1.
@@ -89,5 +100,6 @@ Work stops for Doug's go-ahead after each stop below. Between two stops, work pr
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-07-26 21:49 | Claude (Claude Code) | Phase 0 done: § 5a. Admin set works, ends existing sign-ins, skips the CRM's password rules; a 10-character floor announced. |
 | 0.2 | 12-07-26 21:49 | Claude (Claude Code) | E1 ruled A by Doug. Phase 0 uses a throwaway account, not a training sign-in. |
 | 0.1 | 12-07-26 21:48 | Claude (Claude Code) | First draft, from the read-only mail checks on the Association's and Cleveland production's CRMs (12-07-26). E1 awaits Doug's ruling. |
