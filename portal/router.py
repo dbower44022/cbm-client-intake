@@ -9,7 +9,8 @@ never the security boundary.
 
 Entitlements (team names come from settings, so they match the app gates):
 - any signed-in user: the public intake-form links
-- Mentor Team: a link to the CRM itself + ``/mentorprofile/`` (My Mentor Profile)
+- Mentor Team: ``/mentorprofile/`` (My Mentor Profile). No link to the CRM
+  itself for anyone: users never sign in to the CRM (Doug, 12-08-26, option A of #110 (8)).
 - Client Administration Team: ``/assignments/``
 - Mentor Administration Team: ``/mentoradmin/``
 - Marketing Admin Team: ``/ops/`` (Submission Admin) + ``/events/`` (Event Administration)
@@ -281,8 +282,7 @@ def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
 
 
 def _home_payload(user: dict[str, Any], request: Request, settings: Settings) -> dict:
-    mentor = is_member(user, [settings.mentor_team_name])
-    payload = _home_payload_v1(user, request, settings, mentor)
+    payload = _home_payload_v1(user, request, settings)
     # The new home page (HOME_V2, phase 1). Read per request; off, the page
     # renders exactly as before and only this flag is added.
     payload["homeV2"] = bool(settings.home_v2)
@@ -305,7 +305,7 @@ def _home_payload(user: dict[str, Any], request: Request, settings: Settings) ->
 
 
 def _home_payload_v1(
-    user: dict[str, Any], request: Request, settings: Settings, mentor: bool
+    user: dict[str, Any], request: Request, settings: Settings
 ) -> dict:
     return {
         "user": {
@@ -315,9 +315,6 @@ def _home_payload_v1(
         },
         "directories": _directories_for(user, settings),
         "apps": _apps_for(user, settings),
-        # The CRM itself, for mentors (and admins) — the deploy's own target,
-        # so the crm-test app links to crm-test and prod to production.
-        "crmUrl": settings.espo_base_url if mentor else None,
         # The documentation site — every signed-in user gets it (the app user
         # guides live there). Empty setting => no link.
         "docsUrl": settings.docs_site_url or None,

@@ -88,7 +88,7 @@ def test_login_returns_entitlements_and_sets_session(monkeypatch):
         {"title": "Client Administration", "url": "/assignments/", "target": "cbm-assignments"}
     ]
     assert data["directories"] == []  # not on the workspace (Mentor) team
-    assert data["crmUrl"] is None  # not on the Mentor Team
+    assert "crmUrl" not in data  # no link to the CRM for anyone (Doug, 12-08-26)
     assert {f["url"] for f in data["forms"]} == {"/info-request/", "/volunteer/"}
 
 
@@ -128,13 +128,13 @@ def test_mentor_team_sees_crm_forms_and_mentor_sessions(monkeypatch):
         "/directory/companies/", "/directory/contacts/",
         "/directory/mentors/", "/directory/partners/",
     ]
-    assert data["crmUrl"]  # the deploy's CRM base URL
+    assert "crmUrl" not in data  # not even for the Mentor Team (Doug, 12-08-26)
     assert len(data["forms"]) == 2
 
 
 def test_no_team_user_sees_only_public_forms(monkeypatch):
     data = _login_payload(monkeypatch, _user())
-    assert data["apps"] == [] and data["crmUrl"] is None
+    assert data["apps"] == [] and "crmUrl" not in data
     assert len(data["forms"]) == 2
 
 
@@ -165,7 +165,7 @@ def test_admin_sees_everything(monkeypatch):
         "/assignments/", "/mentoradmin/", "/ops/", "/mentorprofile/",
         "/mentorsessions/", "/partnersessions/", "/sponsorsessions/",
     ]
-    assert data["crmUrl"]
+    assert "crmUrl" not in data  # administrators too (Doug, 12-08-26, option A)
 
 
 def test_multiple_teams_union(monkeypatch):
@@ -176,7 +176,7 @@ def test_multiple_teams_union(monkeypatch):
     assert [a["url"] for a in data["apps"]] == [
         "/assignments/", "/ops/", "/mentorprofile/", "/mentorsessions/",
     ]
-    assert data["crmUrl"]
+    assert "crmUrl" not in data
 
 
 def test_session_picks_up_new_team_memberships(monkeypatch):

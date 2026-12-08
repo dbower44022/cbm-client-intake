@@ -269,7 +269,6 @@
       a.addEventListener("click", function () { acct.shut(); });
       acct.menu.appendChild(a);
     }
-    if (data.crmUrl) outLink("{{abbr}} CRM", data.crmUrl);
     if (data.docsUrl) outLink("{{abbr}} Documentation", data.docsUrl);
     // Text size lives in My settings while that page is on (Doug, 12-03-26,
     // after stop 1); the menu keeps it only where My settings is off, so a

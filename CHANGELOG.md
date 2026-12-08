@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.409.2] — 2026-12-08
+
+**fix(portal): the home page no longer links to the CRM** (Doug's ruling
+12-08-26, option A of `OPEN-ITEMS.md` #110 (8): removed for everyone,
+administrators included). The *CRM* entry in the new home page's account
+menu and the *CRM* section of the old home page are gone, and `crmUrl` is no
+longer in the home page's data. The Analytics tables' record links are a
+separate item, #110 (9).
+
 ## [0.409.1] — 2026-12-08
 
 **fix: no screen sends a member into the CRM** (Doug's rule 12-08-26: users

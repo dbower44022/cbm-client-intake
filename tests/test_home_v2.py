@@ -62,7 +62,7 @@ def test_off_the_payload_is_todays(monkeypatch):
         session = c.get("/api/portal/session").json()
     assert session["homeV2"] is False and "home" not in session
     # Everything today's page draws is still in the payload.
-    for key in ("apps", "directories", "forms", "docsUrl", "crmUrl",
+    for key in ("apps", "directories", "forms", "docsUrl",
                 "analyticsEnabled", "eventsCalendar", "birthdays"):
         assert key in session, key
 
@@ -72,7 +72,7 @@ def test_off_the_page_keeps_todays_view(monkeypatch):
         html = c.get("/").text
     for needle in ('id="homeView"', 'id="appsList"', 'id="directoriesList"',
                    'id="eventsRail"', 'id="analyticsSection"', 'id="formsList"',
-                   'id="crmList"', 'id="docsList"', 'id="logoutBtn"'):
+                   'id="docsList"', 'id="logoutBtn"'):
         assert needle in html, needle
     # busy.js still loads first; the frame's script loads before app.js calls it.
     assert html.index("/shared/busy.js") < html.index("/portal/home.js") < html.index("/portal/app.js")

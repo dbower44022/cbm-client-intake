@@ -181,8 +181,6 @@
     fillTiles("appsSection", "appsList", data.apps || []);
     badgeMyEmailTile();
     badgeAttentionTiles();
-    fillList("crmSection", "crmList",
-      data.crmUrl ? [{ title: "{{abbr}} CRM", url: data.crmUrl }] : [], true);
     fillList("docsSection", "docsList",
       data.docsUrl ? [{ title: "{{abbr}} Documentation", url: data.docsUrl }] : [], true);
     fillList("formsSection", "formsList", data.forms || [], true);
