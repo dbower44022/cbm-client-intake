@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 15:30 · Revision 0.4 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 15:40 · Revision 0.5 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -20,21 +20,23 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS5 — Each chapter is a record in the central database, and a chapter's application proves which chapter it is with a token obtained by enrollment (Doug, 12-08-26, option B with a chapter record).** The central administrator creates the chapter's record and is shown a short, single-use, expiring enrollment code. The chapter's administrator enters the code in the chapter's System Settings; on first contact the chapter's application trades it for a long token, which the central system stores only as a SHA-256 hash (the Server Administration pattern, `servers/service.py`). Revoking the token cuts off one chapter alone; a lost token means a new code and a new enrollment. Rejected: a key pasted by hand (A) and signed requests (C). Accepted consequence: the token proves which chapter is speaking, not which person; the central system takes the chapter's word for who reported.
 
+**CS6 — The chapter record holds identity, contacts and what the chapter sends; the fleet console and the chapter information form follow, in that order (Doug, 12-08-26, "A, then B and C").** First build: name, abbreviation, short name, status, application and CRM web addresses, support contacts, enrollment and token state, and from each request the version and release tag last run and when the chapter was last heard from. Later, B: the central system polls each chapter's `/healthz` and becomes the phase 5 fleet console. This moves phase 5 from CRMBuilder (`prds/chapter-network/DECISIONS.md` proposal 8, 08-31-26), which must be updated when B is planned. Then C: the chapter information form (deployment guide step 8) is filled in on the central system and the values file is generated from the record. Until C, chapter details exist in both the values file and the record.
+
 ## Open questions, in the order they will be discussed
 
-1. What the chapter record holds (CS6).
-2. How people sign in to the central system's user interface, and who may.
-3. Who may report, and from where.
-4. What a report captures.
-5. The life of a report: triage, statuses, assignment, replies to the reporter.
-6. What the reporter sees afterwards.
-7. What happens to ClickUp and the committee's two-weekly review.
-8. What happens when the central system is unreachable.
+1. How people sign in to the central system's user interface, and who may (CS7).
+2. Who may report, and from where.
+3. What a report captures.
+4. The life of a report: triage, statuses, assignment, replies to the reporter.
+5. What the reporter sees afterwards.
+6. What happens to ClickUp and the committee's two-weekly review.
+7. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-08-26 15:40 | Claude (Claude Code) | CS6 recorded: the chapter record's first contents; fleet console and chapter information form to follow. |
 | 0.4 | 12-08-26 15:30 | Claude (Claude Code) | CS5 recorded: the chapter record and enrollment. |
 | 0.3 | 12-08-26 14:25 | Claude (Claude Code) | CS4 recorded: the Association's account, the `release` branch, the test application as the test copy. |
 | 0.2 | 12-08-26 14:12 | Claude (Claude Code) | CS2 (this repository, central role) and CS3 (own PostgreSQL database) recorded; open questions renumbered. |
