@@ -6,7 +6,7 @@ found; move resolved items to the bottom with the resolution date.
 
 ## Needs a fix / decision
 
-108. **The Training center — plan approved, phase 1 not started** (12-07-26 22:44; plan `prds/training-center-plan.md`, rulings TC1 and TC2, approved by Doug as written). One page listing every course a member may take, grouped by team, opened from the menu under the member's name; behind `TRAINING_CENTER`, off. Next: Doug approves `prompts/training-center-phase-1-prompt-v0.1.md`, then a fresh session builds phase 1 to stop 1.
+108. **The Training center — plan approved, phase 1 not started** (12-07-26 22:44; plan `prds/training-center-plan.md`, rulings TC1 and TC2, approved by Doug as written). One page listing every course a member may take, grouped by team, opened from the menu under the member's name; behind `TRAINING_CENTER`, off. Phase 1's prompt `prompts/training-center-phase-1-prompt-v0.1.md` approved 12-07-26; next, a fresh session builds phase 1 to stop 1.
 
 107. **The CRM sends no email — phase 1 built, stop 1 owed** (12-07-26 22:14; plan `prds/crm-email-elimination-plan.md`, E1 = A by Doug 12-07-26). v0.404.0, local commit, not pushed: the application's own set-password links behind `APP_PASSWORD_MAIL` (off), first used by User Administration's *Send password link*. **Owed:** (1) push; (2) stop 1 on the Association: switch on at `/setup`, send a link to a sign-in with a real address, set a password with it; (3) phases 2 to 5 — the portal's and My settings' reset, *Generate password*, the two welcome emails, the documents, production, then each CRM's info@ sending switched off with Doug's go; (4) Boston's and Lakeside's CRMs not yet read for other mail.
 
