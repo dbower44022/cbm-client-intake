@@ -1184,6 +1184,11 @@ def create_app(
         # User Administration (prds/user-administration-plan.md). Always
         # mounted; USER_ADMIN is read per request.
         from users import api_router as users_router
+        # The email template editor (prds/email-template-editor-plan.md).
+        # Always mounted; EMAIL_TEMPLATE_EDITOR is read per request.
+        from comms.template_editor_router import router as template_editor_router
+
+        app.include_router(template_editor_router)
 
         app.include_router(users_router)
         # My settings (prds/member-settings-plan.md). Always mounted;

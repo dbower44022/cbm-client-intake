@@ -41,6 +41,7 @@
       </nav>
       <div class="cm__usercorner" id="userCorner" hidden>
         <span class="cm__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary" data-template-door="all" hidden>Email templates</button>
         <a class="cbm-button cbm-button--secondary" href="/">Portal</a>
       </div>
     </header>
@@ -909,6 +910,7 @@
   <!-- The shared date-and-time control: the Calls tab's Call again time. -->
   <script src="/shared/datetime.js"></script>
   <script src="app.js"></script>
+  <script src="/shared/template-door.js"></script>
   <!-- The Lists and Calls tabs keep their own scripts; both load after app.js
        and reach the page through window.CBMMarketing. -->
   <script src="/shared/splitpane.js"></script>

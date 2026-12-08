@@ -609,5 +609,5 @@ from comms.quicksend import (  # noqa: E402  (needs router + helpers above)
 # Phase 2, Doug's ruling 2026-07-21); per-user cbmEmail fallback otherwise.
 register_quicksend(
     router, _require_user, client_for, _crm_failure,
-    shared_mailbox=shared_staff_mailbox,
+    shared_mailbox=shared_staff_mailbox, manage_templates=True,
 )

@@ -886,6 +886,12 @@ Umbrella reference: **`email-management.md`**. Deep dives:
   `customizable:false`, so a custom field is impossible
   ([[espo-system-entities-not-customizable]]). `{CMentorProfile.*}` resolves
   because the parse passes the record's manager profile as `relatedType/Id`.
+- **The template editor** (`EMAIL_TEMPLATE_EDITOR`, off; plan
+  `prds/email-template-editor-plan.md`; `comms/template_editor.py`, page
+  `frontend/shared/template-editor.html`): staff write templates in the
+  application. **A template the code finds by its name goes in
+  `named_templates()`**, the one list the editor protects from rename and
+  delete — a test fails on a name used but missing there.
 - **Signatures** come from the user's EspoCRM `Preferences.signature` and are
   re-appended below a rendered template — so templates must not carry sign-offs.
 - **Email attachments auto-file** to the record's Documents tab, received

@@ -214,6 +214,7 @@
       "font:inherit;padding:5px 12px;cursor:pointer}" +
       // Searchable template dropdown.
       ".qm-combo{position:relative}" +
+      ".qm-manage{margin-top:6px;align-self:flex-start}" +
       ".qm-combo ul{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:40;max-height:14rem;" +
       "overflow:auto;background:var(--cbm-surface,#fff);border:1px solid var(--cbm-border,#cbd5e0);" +
       "border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,.18);margin:0;padding:4px 0;list-style:none}" +
@@ -438,6 +439,18 @@
       .then(function (d) {
         tplAll = d.templates || [];
         if (tplAll.length) tplRow.hidden = false;
+        // Manage templates (prds/email-template-editor-plan.md, decision 12):
+        // only the staff applications' windows get it, and only while the
+        // editor is on — the server sends manageUrl then and never otherwise.
+        if (d.manageUrl) {
+          var manage = document.createElement("button"); manage.type = "button";
+          manage.className = "qm-attach-btn qm-manage"; manage.textContent = "Manage templates";
+          manage.addEventListener("click", function () {
+            window.open(d.manageUrl, "cbm-email-templates");
+          });
+          tplRow.insertBefore(manage, tplNote);
+          tplRow.hidden = false;
+        }
         if (opts.template && !restoredDraft) {
           var want = String(opts.template).trim().toLowerCase();
           var match = tplAll.filter(function (t) {

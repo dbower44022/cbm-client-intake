@@ -658,6 +658,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A page listing every change by one person, or in a date range, across "
             "every record, with a CSV export. For the System Management Team; "
             "administrators always see it."),
+    _s("email_template_editor", GROUP_FEATURES, "Email template editor", kind="bool",
+       help="Staff write, change and delete the CRM's email templates in the application, "
+            "opened from Event Administration, Marketing Management, Submission Admin and "
+            "the Manage templates button in the staff email windows. Templates the "
+            "applications find by name cannot be renamed or deleted there. Off, no door shows."),
     _s("user_admin", GROUP_FEATURES, "User Administration", kind="bool",
        help="A page for CRM administrators only: every CRM user account, its teams, roles "
             "and what it may do in words, and the person behind it (mentor profile, "

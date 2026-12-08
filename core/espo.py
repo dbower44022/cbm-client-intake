@@ -159,14 +159,14 @@ def validation_message(exc: Exception) -> Optional[str]:
 # The operation prefix every EspoError message starts with ("get Entity/id
 # failed: …", "relate Entity/id/link failed: …") — parsed by forbidden_hint.
 _FORBIDDEN_OP_RE = re.compile(
-    r"^(get|list_related|list|find|create|update|relate|unrelate)\s+([A-Za-z0-9_]+)"
+    r"^(get|list_related|list|find|create|update|delete|relate|unrelate)\s+([A-Za-z0-9_]+)"
 )
 
 # The EspoCRM permission each operation needs: link changes (relate/unrelate)
 # require EDIT on the records being linked, not a separate grant.
 _OP_PERMISSION = {
     "get": "read", "list": "read", "list_related": "read", "find": "read",
-    "create": "create", "update": "edit", "relate": "edit", "unrelate": "edit",
+    "create": "create", "update": "edit", "delete": "delete", "relate": "edit", "unrelate": "edit",
 }
 
 

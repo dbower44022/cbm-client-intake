@@ -86,9 +86,16 @@ async def outreach_templates(request: Request) -> dict[str, Any]:
     settings = get_settings()
     _require_outreach(settings)
     try:
-        return await outreach.marketing_templates(client)
+        out = await outreach.marketing_templates(client)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load email templates")
+    # Marketing Management is a staff application: its email window offers
+    # Manage templates while the editor is on (plan decision 12).
+    from comms.template_editor_router import PAGE_URL, allowed
+
+    if allowed(user, settings):
+        out["manageUrl"] = PAGE_URL
+    return out
 
 
 class TemplateParseIn(BaseModel):

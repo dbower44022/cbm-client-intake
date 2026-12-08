@@ -1171,4 +1171,5 @@ async def _ops_after_send(request: Request, body, result: dict) -> None:
 register_quicksend(
     router, _require_user, client_for, _crm_failure,
     shared_mailbox=_ops_shared_mailbox, after_send=_ops_after_send,
+    manage_templates=True,
 )

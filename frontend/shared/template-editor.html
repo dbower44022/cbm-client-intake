@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{org}} — Email templates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
+  <link rel="stylesheet" href="/shared/template-editor.css" />
+</head>
+<body class="cbm-page">
+  <!-- The email template editor (prds/email-template-editor-plan.md, phase 1).
+       One shared page, opened from Event Administration, Marketing Management,
+       Submission Admin and the staff email windows (ruling E1 B). -->
+  <main class="cbm-container te">
+    <header class="te__header">
+      <div>
+        <h1>Email templates</h1>
+        <p class="te__sub">The ready-written emails the applications send and offer in their email windows.</p>
+      </div>
+      <div class="te__header-user">
+        <span class="te__who">Signed in as <strong id="whoName"></strong></span>
+        <a class="te__home" href="/">Home</a>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="form-error" id="msgText" role="alert"></p>
+      <p><a href="/">Return to the home page</a></p>
+    </section>
+
+    <section id="listView" class="cbm-panel te__panel" hidden>
+      <div class="te__bar">
+        <p class="te__scope" id="scopeLine" hidden>
+          <span id="scopeText"></span>
+          <button type="button" class="cbm-button cbm-button--secondary te__sm" id="scopeAllBtn">Show every template</button>
+        </p>
+        <label class="te__f" id="catFilterWrap"><span>Category</span>
+          <select id="catFilter"><option value="">Any category</option></select>
+        </label>
+        <label class="te__f te__f--grow"><span>Search</span>
+          <input type="search" id="q" placeholder="Part of a template's name" autocomplete="off" />
+        </label>
+        <p class="te__count" id="count" role="status"></p>
+        <button type="button" class="cbm-button" id="newBtn">New template</button>
+      </div>
+      <p class="te__missing" id="missingNote" hidden></p>
+      <div class="te__gridwrap">
+        <table class="te__grid" id="grid">
+          <thead><tr>
+            <th data-col="name">Name</th>
+            <th data-col="subject">Subject</th>
+            <th data-col="category" data-sortable="false" title="The CRM cannot sort templates by category name">Category</th>
+            <th data-col="modifiedAt">Last changed</th>
+            <th data-col="modifiedBy" data-sortable="false" title="The CRM cannot sort templates by who changed them">Changed by</th>
+          </tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+      <div class="te__pager">
+        <button type="button" class="cbm-button cbm-button--secondary te__sm" id="prevBtn">Previous</button>
+        <span id="pageText"></span>
+        <button type="button" class="cbm-button cbm-button--secondary te__sm" id="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <section id="editView" hidden>
+      <p class="te__actions">
+        <button type="button" class="cbm-button cbm-button--secondary te__sm" id="backBtn">Back to the list</button>
+      </p>
+      <p class="te__saved" id="savedNote" role="status" hidden></p>
+      <div class="te__head">
+        <h2 class="te__name"><span id="tName"></span> <span class="cbm-pill cbm-tone--navy" id="tNamed" hidden>Found by name</span></h2>
+        <div class="te__btns">
+          <button type="button" class="cbm-button" id="saveBtn">Save</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="previewBtn">Preview</button>
+          <div class="te__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary te__menubtn" id="otherBtn" aria-haspopup="menu" aria-expanded="false">Other actions ▾</button>
+            <ul class="te__menu" id="otherMenu" role="menu" hidden>
+              <li role="none"><button type="button" role="menuitem" id="deleteItem">Delete</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="form-error" id="editError" role="alert" hidden></p>
+      <div class="te__form">
+        <section class="cbm-panel te__panel te__fields">
+          <label class="te__ef"><span>Name</span>
+            <input type="text" id="fName" autocomplete="off" />
+          </label>
+          <p class="te__why" id="nameWhy" hidden></p>
+          <label class="te__ef"><span>Subject</span>
+            <input type="text" id="fSubject" autocomplete="off" />
+          </label>
+          <label class="te__ef" id="catWrap"><span>Category</span>
+            <select id="fCategory"><option value="">No category</option></select>
+          </label>
+          <p class="te__why" id="catWhy" hidden></p>
+          <div class="te__ef"><span>Attachments</span>
+            <ul class="te__atts" id="atts"></ul>
+            <p class="te__actions">
+              <button type="button" class="cbm-button cbm-button--secondary te__sm" id="attachBtn">Attach a file</button>
+              <input type="file" id="attachFile" hidden />
+            </p>
+          </div>
+          <div class="te__help">
+            <p><strong>Placeholders.</strong> One pair of curly brackets is filled by the CRM, for example <code>{Person.firstName}</code>. Two pairs of square brackets are filled by the event emails, for example <code>[[eventName]]</code>. Never use two pairs of curly brackets: the CRM erases them.</p>
+            <p><strong>Pictures.</strong> A picture cannot go in the body, because recipients cannot see it. Attach the file instead.</p>
+          </div>
+        </section>
+        <section class="cbm-panel te__panel te__bodywrap">
+          <div class="te__ef"><span>Body</span>
+            <div id="bodyHost"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <dialog class="te__dlg" id="dlg" aria-labelledby="dlgTitle">
+      <h2 class="te__dlg-title" id="dlgTitle"></h2>
+      <div class="te__dlg-body" id="dlgBody"></div>
+      <div class="te__dlg-msg" id="dlgMsg" role="alert" hidden></div>
+      <div class="te__dlg-foot" id="dlgFoot"></div>
+    </dialog>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/shared/vendor/jodit/jodit.min.js"></script>
+  <script src="/shared/richtext.js"></script>
+  <script src="/shared/template-editor.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

@@ -561,6 +561,16 @@
           tplCombo.setOptions(tplAll.map(function (t) { return { id: t.id, label: t.name }; }));
           tplWrap.hidden = false;
         }
+        // Manage templates (prds/email-template-editor-plan.md, decision 12):
+        // the server sends manageUrl only for a staff application's window
+        // while the editor is on — never in Client, Partner or Funder Management.
+        if (r && r.manageUrl) {
+          var manage = document.createElement("button"); manage.type = "button";
+          manage.className = "cbm-button cbm-button--secondary sx__manage-tpl"; manage.textContent = "Manage templates";
+          manage.addEventListener("click", function () { window.open(r.manageUrl, "cbm-email-templates"); });
+          tplLine.appendChild(manage);
+          tplWrap.hidden = false;
+        }
       }).catch(function () { /* no picker — compose works without it */ });
     }
     // Signature (the user's EspoCRM Preferences signature, riding /mailbox):

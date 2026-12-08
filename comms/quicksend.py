@@ -96,6 +96,7 @@ def register_quicksend(
     include_mailbox: bool = True,
     shared_mailbox: Callable[[Any], tuple[str, str] | None] | None = None,
     after_send: Callable[..., Any] | None = None,
+    manage_templates: bool = False,
 ) -> None:
     """Attach the quick-send endpoints to a staff app's router.
 
@@ -112,6 +113,10 @@ def register_quicksend(
     ``after_send(request, body, result)`` (async, best-effort) runs after a
     successful send — /ops uses it to anchor the sent message's Gmail thread
     to ``body.submissionId``. A hook failure never fails the send response.
+
+    ``manage_templates=True`` (the staff applications only, plan decision 12)
+    adds ``manageUrl`` to the template list while the template editor is on
+    and the member may open it; the window then offers *Manage templates*.
     """
 
     def _sending_on() -> Any:
@@ -178,9 +183,15 @@ def register_quicksend(
             settings = _sending_on()
             client = client_for(settings, user)
             try:
-                return await comms_templates.list_templates(client, q=q)
+                out = await comms_templates.list_templates(client, q=q)
             except EspoError as exc:
                 raise crm_failure(request, exc, "Could not load email templates")
+            if manage_templates:
+                from .template_editor_router import PAGE_URL, allowed
+
+                if allowed(user, settings):
+                    out["manageUrl"] = PAGE_URL
+            return out
 
     @router.post("/emailtemplates/{template_id}/parse")
     async def quick_email_template_parse(

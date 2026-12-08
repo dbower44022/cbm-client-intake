@@ -5,6 +5,57 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.410.0] — 2026-12-08
+
+**feat(comms): the email template editor** (phase 1 of
+`prds/email-template-editor-plan.md`, rulings E1 B and E2 A;
+`EMAIL_TEMPLATE_EDITOR`, off; #110 (1)). Staff write, change and delete the
+CRM's email templates in the application, so no one signs in to the CRM for
+it.
+- **The switch `EMAIL_TEMPLATE_EDITOR`** (Features, read per request), with
+  its row in the System Settings fixture. Off: no door shows and
+  `/email-templates/api` answers 404.
+- **The server**, `comms/template_editor.py` and
+  `comms/template_editor_router.py`, every call as the signed-in member:
+  list (Search, Category, paged at 50, never above 200), read, create, save
+  (only changed fields), delete, Preview through the CRM's own `prepare`
+  against a contact the member picks (leftover placeholders listed, `[[…]]`
+  named as filled at send), attachments add and remove, the category list.
+  Who may open it (announced): a member of a team of an application with a
+  door — Event Administration, Marketing Management, Submission Admin,
+  Client Administration, Mentor Administration; administrators pass.
+- **Refusals in words**: a `{{name}}` in the subject or body is refused
+  with its `[[name]]` form (EspoCRM 10 erases double curly brackets); a
+  pasted or CRM-stored picture is refused; a name another template has is
+  refused; a 403 names the missing grant (`forbidden_hint` now reads a
+  delete too); a 404 says the template is gone. Fonts, sizes and colours
+  are dropped on save, as the email windows drop them on use.
+- **Named templates** (decision 3): `named_templates()` is the one list —
+  the eight event templates (`events/email_templates.NAMES`),
+  `MentorAssignmentNotice` and the setting `OPS_REPLY_TEMPLATE`, read per
+  call. Their name is read-only with the reason beside it; Delete explains
+  why it cannot. A test fails if a name the code uses is missing.
+- **The editor**, one shared page: `frontend/shared/template-editor.html`,
+  `.js`, `.css` — the shared grid, the panel look, CBMRichText with
+  pictures refused, Save, Preview, Other actions ▾ with Delete, every
+  action in a pop-up.
+- **The doors** (decision 12): an *Email templates* button in Event
+  Administration (its eight templates), Marketing Management and
+  Submission Admin (`frontend/shared/template-door.js`, shown only while
+  the member may open the editor), and *Manage templates* in the template
+  picker of the staff email windows — Submission Admin, Client and Mentor
+  Administration (`register_quicksend(manage_templates=True)`) and
+  Marketing Management's lead email. Never in Client, Partner or Funder
+  Management.
+- **The action log** (decision 9): create, save, delete and each
+  attachment change write a `CActionLog` row with old and new name,
+  subject and category (`{"from", "to"}`); a body change is noted, not
+  stored. No stream note: `EmailTemplate` has no stream, and the log's
+  record link does not list it, so the template rides in the details.
+- **Found on the Association's CRM** (12-08-26, plan § 5): the Marketing
+  Admin Role has no `EmailTemplateCategory` grant, so Mark Marketing cannot
+  pick a category; the editor says so in words. A handoff is owed.
+
 ## [0.409.3] — 2026-12-08
 
 **fix(events): the Topics help no longer sends staff into the CRM.** It now

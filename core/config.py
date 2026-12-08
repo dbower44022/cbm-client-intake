@@ -481,6 +481,12 @@ class Settings(BaseSettings):
     # Gated to SYSTEM_MANAGEMENT_ALLOWED_TEAMS (administrators always pass).
     # Off by default; read per request.
     activity_page: bool = False
+    # The email template editor (prds/email-template-editor-plan.md, phase 1):
+    # staff write, change and delete the CRM's email templates in the
+    # application, from doors in Event Administration, Marketing Management,
+    # Submission Admin and the staff email windows. Off: no door shows and
+    # /email-templates/api answers 404. Read per request.
+    email_template_editor: bool = False
     # Server Administration (prds/server-admin-plan.md): the page at /servers/,
     # the agent's report endpoint and the worker's silence alarm and roll-up.
     # Off: all of it answers 404 and the worker skips it. Read per request.

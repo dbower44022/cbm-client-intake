@@ -1,8 +1,8 @@
 # Email templates in the application — plan
 
-Last Updated: 12-08-26 01:27 · Revision 1.0 — see change log at the end.
+Last Updated: 12-08-26 02:17 · Revision 1.1 — see change log at the end.
 
-**Status: approved by Doug 12-08-26 01:27. Nothing is built; phase 1's prompt is next.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
+**Status: approved by Doug 12-08-26 01:27. Phase 1 built 12-08-26 (v0.410.0, not pushed); stop 1 owed.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
 
 ## 1. Purpose
 
@@ -48,6 +48,9 @@ Recommended and chosen: **B**. Staff meet templates where they use them, and the
 ## 5. Phases and stopping points
 
 1. **Phase 1 — the editor**: list, open, edit, create, delete, preview, the named-template guard and the double-bracket refusal, at the door or doors E1 chooses. **Stop 1**: Doug checks it on the Association's system as a Marketing Admin training sign-in, by a runbook.
+   - **Read on the Association's CRM before building, 12-08-26** (EspoCRM 10.1.5, as `crm.config`, read only). `EmailTemplate` fields: name (required), subject, body (wysiwyg), isHtml, category (link to `EmailTemplateCategory`, a category tree), attachments (`attachmentMultiple`, link `attachments`, Attachment children), status (enum Active / Inactive), oneOff, description, assignedUser, teams. Scope: `customizable: false`, field-level ACL off, no stream. Grants: **Marketing Admin Role** — EmailTemplate create yes, read all, edit all, delete own; **no `EmailTemplateCategory` grant**. Mentor Role: templates create, read team, edit team, delete own; categories read all. Standard User, Partner and Sponsor Manager roles: templates read all, edit no. The Marketing Admin Team carries the Marketing Admin Role only, so **Mark Marketing cannot read the category list**: the editor shows the reason in words and saves without a category. A handoff granting that role read on `EmailTemplateCategory` is owed (open item #110). The CRM held 11 templates: the eight event templates, `MentorAssignmentNotice`, `Appointment Reminder` and `Case-to-Email auto-reply`; categories *Client Services* and *Client Communication*.
+   - **What the editor offers**: name, subject, category, body, attachments. Status, one-off, description, assigned user and teams are not offered (not asked for; the CRM's defaults stand).
+   - **Built (v0.410.0)**: the page `/shared/template-editor.html` (`?set=events` from Event Administration), the API `/email-templates/api`, the switch, the doors and the action log, as `CHANGELOG.md` 0.410.0 lists. Announced in the build: the editor opens for a member of any door application's team (no new setting); a name another template already has is refused; the action log has no stream note because `EmailTemplate` has no stream.
 2. **Phase 2 — the guides**: `event-administration.md` § *Follow-up emails* and `email-management.md` point to the editor, not the CRM. **Stop 2**: Doug reads the changed sections.
 3. **Phase 3 — the course rewritten**: `training/email-templates/` done entirely in the application, raised to 1.0. **Stop 3**: Doug's rehearsal, the report the course's resume prompt asks for.
 
@@ -55,6 +58,7 @@ Recommended and chosen: **B**. Staff meet templates where they use them, and the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-08-26 02:17 | Claude (Claude Code) | Phase 1 built (v0.410.0): the CRM read of 12-08-26 and what was built, under § 5 phase 1. |
 | 1.0 | 12-08-26 01:27 | Claude (Claude Code) | Approved by Doug as written. |
 | 0.3 | 12-08-26 01:24 | Claude (Claude Code) | E2 ruled A by Doug: staff only; decision 12 added, the Manage templates button in the staff applications only. |
 | 0.2 | 12-08-26 01:21 | Claude (Claude Code) | E1 ruled B by Doug: one shared editor, opened from Event Administration, Marketing Management, Submission Admin and the email window's template picker. |
