@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-08-26 17:55 · Revision 0.14 — draft, requirements being gathered one decision at a time.
+Last Updated: 12-08-26 18:05 · Revision 0.15 — draft, requirements being gathered one decision at a time.
 
 ## Purpose
 
@@ -40,18 +40,20 @@ The first service is the reporting and management of problems and enhancements. 
 
 **CS15 — *Scheduled* and *Planned* point at a target release (Doug, 12-08-26, option A).** The committee schedules a problem, or plans an enhancement, for a Sunday release train, for example "the 12-20 release". The reporter sees that date. A missed target is moved by hand to a later release. Rejected: a two-week review cycle (B) and a ranked list with no dates (C). Accepted consequences: a weekly promise is visible to every reporter, and missed targets must be moved. Still to settle as detail: whether an urgent problem may go to an out-of-turn release.
 
+**CS16 — The support team sets priority at triage on a defined four-level scale; the reporter's urgency is kept alongside (Doug, 12-08-26, option B).** *Critical*: work has stopped, or data is being lost or exposed; it may go to an out-of-turn release. *High*: a main task is impaired with no reasonable workaround. *Normal*: a workaround exists. *Low*: cosmetic or a minor annoyance. Rejected: the reporter's urgency as the priority (A) and the committee setting it at the review (C). Still to settle as detail: the committee may change a priority at the review; whether enhancements carry a priority (Claude's view: problems only).
+
 ## Open questions, in the order they will be discussed
 
-1. Priority: who sets it, and its scale (CS16).
-2. Assignment.
-3. Replies and conversation between the reporter and the support team.
-4. What the reporter sees afterwards.
-5. What happens when the central system is unreachable.
+1. Assignment (CS17).
+2. Replies and conversation between the reporter and the support team.
+3. What the reporter sees afterwards.
+4. What happens when the central system is unreachable.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.15 | 12-08-26 18:05 | Claude (Claude Code) | CS16 recorded: priority set at triage on four levels. |
 | 0.14 | 12-08-26 17:55 | Claude (Claude Code) | CS15 recorded: a target release. |
 | 0.13 | 12-08-26 17:45 | Claude (Claude Code) | CS14 recorded: the support team and the committee. |
 | 0.12 | 12-08-26 17:35 | Claude (Claude Code) | CS13 recorded: separate status sets, with Approved for enhancements. |
