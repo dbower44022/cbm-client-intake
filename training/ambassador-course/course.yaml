@@ -5,8 +5,9 @@ id: ambassador-demo
 title: The Ambassador Program — demo
 minutes: 25
 markdown: ambassador-demo.md
-# Ambassador Activity and its review list (TR3).
-applications: [ambassador]
+# Ambassador Activity and its review list, and Analytics' Ambassador Program
+# page (step 4.5; stop 1 of the grid plan, 12-09-26).
+applications: [ambassador, analytics]
 # The guides the help agent reads (TR11; read from phase 2 of the training app).
 guides: [ambassador-program.md, ambassador-program-overview.md]
 # What it teaches and who it is for (TCG7): the About column and the search.

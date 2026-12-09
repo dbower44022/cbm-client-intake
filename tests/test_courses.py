@@ -184,7 +184,7 @@ def test_revision_is_read_from_the_markdown_only(tmp_path):
 def test_the_evaluation_demo_is_a_course():
     courses = discover()
     demo = courses["evaluation-demo"]
-    assert demo.applications == ("assignments", "mentorsessions", "mentoradmin")
+    assert demo.applications == ("assignments", "mentorsessions", "mentoradmin", "analytics")
     assert demo.draft and demo.minutes == 90
     assert sum(1 for i in demo.items if i["kind"] == "checkpoint") == 8
     text = demo.markdown.read_text(encoding="utf-8")
@@ -546,7 +546,9 @@ APP_PAGES = {
     "servers": "servers/frontend/index.html",
     "users": "users/frontend/index.html",
     "events": "events/frontend/index.html",
+    "ops": "ops/frontend/index.html",
     "analytics": "analytics/frontend/index.html",
+    "news": "news/frontend/index.html",
 }
 
 

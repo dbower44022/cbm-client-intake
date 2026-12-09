@@ -34,12 +34,13 @@ def test_no_crm_sign_in_or_crm_screen_anywhere_in_the_course():
                 assert not found, f"{path.name} names a CRM screen: {found.group(0)!r}"
 
 
-def test_the_course_is_released_and_stays_behind_event_administration():
+def test_the_course_is_released_behind_event_administration_and_submission_admin():
     course = catalog.load_course(FOLDER)
-    assert course is not None
+    # Where the course is offered is Doug's decision (phase 3 prompt; Submission Admin
+    # added at stop 1 of the grid plan, 12-09-26).
     assert not course.draft and course.major >= 1
     # Changing where the course is offered is Doug's decision (phase 3 prompt).
-    assert course.applications == ("events",)
+    assert course.applications == ("events", "ops")
     # The returning reminder's words for the current revision exist.
     assert course.changes.get(course.revision)
 

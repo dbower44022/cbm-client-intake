@@ -29,13 +29,6 @@ NOT_COURSES = {
     "prompts": "kickoff prompts for writing courses",
 }
 
-#: Folders awaiting Doug's answer at stop 1 of the grid plan (decision 7):
-#: each becomes a served course or moves out of training/. Empty this set
-#: when the answer is applied; never add a folder to it.
-AWAITING_STOP_1 = {
-    "chapter-news-course",
-    "events-marketing-manager",
-}
 
 
 def _course_folders() -> list[pathlib.Path]:
@@ -54,14 +47,14 @@ def _metas() -> dict[str, dict]:
 
 def test_every_folder_is_a_course_or_listed_as_not_one():
     missing = [f.name for f in _course_folders() if not (f / "course.yaml").is_file()
-               and f.name not in NOT_COURSES and f.name not in AWAITING_STOP_1]
+               and f.name not in NOT_COURSES]
     assert not missing, (f"{missing} under training/ hold no course.yaml: make each a served "
                          "course or move it out of training/ (decision 7)")
 
 
 def test_the_not_courses_lists_name_real_folders_that_are_not_courses():
     names = {f.name for f in _course_folders()}
-    for name in NOT_COURSES.keys() | AWAITING_STOP_1:
+    for name in NOT_COURSES:
         assert name in names, f"{name} is listed but is not a folder under training/"
         assert not (TRAINING_DIR / name / "course.yaml").is_file(), f"{name} is a course now"
 
