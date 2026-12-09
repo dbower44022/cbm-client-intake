@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics upgrade stop 3</title>
+<meta name="claude:search" content="A step-by-step checklist page for testing an analytics upgrade on a test system: fiscal quarters, comparison with an earlier period, baselines, opening the records behind a figure, Excel downloads, dashboard filters, a richer metric builder and a chat agent that drafts charts. Each step has a tick box, copy buttons and the expected result, with a progress count and a reset button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm checklist for one person working through it at a desk.
+   IDEA: a printed station timetable — each step a numbered line you tick off.
+   PICTURE: the progress rail and the open step, large and plain.
+   COLOUR and TYPE: white and black with signal red for warnings, Archivo.
+   LAYOUT: one column of steps, full width; sections divided by thick rules. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d8d8d8,#333);--red:#e4002b;--code:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;flex:1 1 320px}
+.prog{display:flex;align-items:center;gap:12px}
+.bar{width:180px;height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);width:0}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:8px max(4vw,16px) 100vh}
+.intro{max-width:80ch;margin:18px 0}
+.before{border-left:6px solid var(--ink);padding:10px 16px;background:var(--code);margin:16px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:15px}
+.toc a{color:var(--ink)}
+h2{font-size:22px;font-stretch:112%;margin:32px 0 6px;padding-top:10px;border-top:3px solid var(--ink);scroll-margin-top:90px}
+.step{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 14px;scroll-margin-top:96px}
+.num{font-size:24px;font-weight:800;font-stretch:120%;line-height:1}
+.step.done .body>*:not(.head){display:none}
+.step.done .num,.step.done .title{color:var(--mute)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.head input{width:22px;height:22px;accent-color:var(--ink)}
+.title{font-weight:700}
+.k{color:var(--mute);font-size:14px;margin:8px 0 2px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:4px 0}
+.copy code{flex:1;background:var(--code);padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{min-width:84px}
+.warn{color:var(--red);font-weight:700}
+.mark{border:3px solid var(--red);padding:8px 12px;margin:6px 0}
+.check{border:2px solid var(--ink);padding:12px 16px;margin:18px 0}
+@media(max-width:600px){.step{grid-template-columns:44px minmax(0,1fr)}.num{font-size:19px}.bar{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Analytics upgrade: stop 3, the comprehensive test</h1>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="count">0 of 0 done</span><button id="reset" type="button">Reset</button></div>
+</header>
+<main>
+<p class="intro">The whole analytics upgrade (rulings AU2 to AU9 of the plan) on the Business Mentors Association's system, after Doug pushes the build. Three sign-ins play the three parts: <b>Mark Marketing</b> as an Analytics Admin Team member (the author), <b>Joe Mentor</b> as a real non-admin viewer, and <b>Mentor Admin</b> as a member of a full-list team. Section 1 switches the upgrade on as <b>Admin</b>. Draft 0.1, for use only after the push. Last Updated: 12-09-26 01:31 · Revision 0.1 (first version).</p>
+<div class="before"><b>Before you start.</b> Chrome on your desktop computer (host name doug-System-Product-Name). Follow this page in a normal window. Every section runs in its own private window and starts by signing in. Passwords are the Association's training sign-ins in your password manager. The Association's footer must read v0.421.0 or later (the version that carries the whole upgrade).
+<div class="toc" id="toc"></div></div>
+<div id="steps"></div>
+</main>
+<script>
+{
+const B = "https://apps.businessmentorsassociation.org";
+const S = [];
+const sec = t => S.push({sec: t});
+const chk = t => S.push({chk: t});
+let ids = 0;
+const st = (t, where, act, copy, exp, fail, why) => S.push({id: "s" + (++ids), t, where, act, copy: copy || [], exp, fail: fail || "If not, stop and tell me exactly what you see.", why});
+
+// Every section signs in on its own, in a fresh private window.
+function signIn(name, user, landing, landingExp) {
+  st("Open a private window", "Chrome on your desktop computer (host name doug-System-Product-Name).", "Press Ctrl+Shift+N.", [], "A new dark window saying You've gone Incognito.", "", "Keeps " + name + "'s sign-in apart from every other window.");
+  st("Open the Association's applications", "The private window, the address bar.", "Paste the address below and press Enter.", [B + "/"], "The sign-in box.", "If a home page opens without asking, stop and tell me whose name its header bar shows.", "Starts a fresh sign-in.");
+  st("Type " + name + "'s username", "The private window, the sign-in box, the Username field.", "Click the Username field and paste the value below.", [user], "The Username field shows " + user + ".", "", "Names the sign-in this section uses.");
+  st("Type " + name + "'s password", "The private window, the sign-in box, the Password field.", "Paste " + name + "'s password for the Association from your password manager.", [], "The Password field shows dots.", "", "Completes the sign-in.");
+  st("Sign in", "The private window, the sign-in box.", "Click Sign in.", [], "The home page, its header bar naming " + name + ".", "If the sign-in is refused, stop and tell me the message.", "Signs in as " + name + ".");
+  st("Open " + landing, "The private window, the address bar.", "Paste the address below and press Enter.", [B + (landing === "System Settings" ? "/setup/" : landing === "User Administration" ? "/users/" : "/analytics/")], landingExp, "", "Opens the application this section works in.");
+}
+// One System Settings change: search, open, value, reason, Save.
+function setting(label, key, how, value, reason) {
+  st("Find " + label, "The private window, System Settings, the Settings tab, the search box reading Filter settings… above the settings.", "Click the search box and paste the setting's key below.", [key], "One row, whose name reads " + label + ".", "If no row is listed, stop and tell me: the build may not be deployed.", "Finds the setting.");
+  st("Open " + label, "The private window, System Settings, the row " + label + ".", "Click the name " + label + ".", [], "A pop-up titled " + label + ", with a Value box, a Reason box and the buttons Cancel, Reset to deployment value and Save.", "", "Opens the setting's Change pop-up.");
+  st("Set " + label, "The pop-up " + label + ", the Value box.", how, how.indexOf("Choose") === 0 ? [] : [value], "The Value box shows " + value + ".", "", "The new value.");
+  st("Give the reason", "The pop-up " + label + ", the Reason box.", "Click the Reason box and paste the reason below.", [reason], "The Reason box shows the reason.", "", "Recorded in the setting's history.");
+  st("Save " + label, "The pop-up " + label + ".", "Click Save.", [], "The pop-up closes and the row " + label + " shows " + value + " with the source Override.", "If a red message appears in the pop-up, stop and tell me its words.", "Changes the setting; read on the next request, no restart. Undo: open the row again and click Reset to deployment value.");
+}
+const RSN = "Analytics upgrade stop 3 on the Association";
+
+sec("Section 1 — switch the upgrade on, as Admin");
+signIn("Admin", "admin", "System Settings", "System Settings, with the tabs Settings, Feature readiness, Environment diff, Operations and History, and the footer reading v0.421.0 or later.");
+setting("Fiscal year first month", "analytics_fiscal_year_start_month", "Choose July in the Value list.", "July", RSN);
+setting("Analytics upgrade", "analytics_upgrade", "Choose On in the Value list.", "On", RSN);
+setting("Analytics agent", "analytics_agent", "Choose On in the Value list.", "On", RSN);
+setting("Analytics agent — full-figure teams", "analytics_agent_full_teams", "Select everything in the Value box (Ctrl+A) and paste the value below.", "Mentor Administration Team", RSN);
+setting("Analytics — view", "analytics_view_allowed_teams", "Select everything in the Value box (Ctrl+A) and paste the value below. (This replaces the list of teams who may view Analytics; Reset to deployment value undoes it.)", "Analytics Admin Team, Mentor Team", RSN);
+st("Open User Administration", "The private window, the address bar.", "Paste the address below and press Enter.", [B + "/users/"], "User Administration's list of accounts.", "", "Mark Marketing joins the Analytics Admin Team, which has no members on the Association (read 12-09-26).");
+st("Find Mark Marketing", "The private window, User Administration, the search box above the list.", "Click the search box and paste the value below.", ["mark.marketing@bma.test"], "One row: Mark Marketing.", "", "Finds the author's account.");
+st("Open Mark Marketing's account", "The private window, User Administration, the row Mark Marketing.", "Click Mark Marketing.", [], "Mark Marketing's account, with the tabs Details, Permissions, The person and Preferences, and an Edit button.", "", "Opens the account.");
+st("Edit the account", "The private window, Mark Marketing's account.", "Click Edit.", [], "A form with a box headed Teams and Access Control and a table of teams.", "", "Opens the account form.");
+st("Tick the Analytics Admin Team", "The form, the box Teams and Access Control, the Teams table, the row Analytics Admin Team.", "Tick the box in the Member column of that row. Leave every other row as it is.", [], "Analytics Admin Team ticked, and Marketing Admin Team still ticked.", "", "Makes Mark Marketing an analytics author.");
+st("Save the account", "The form.", "Click Save at the foot of the form.", [], "Mark Marketing's account again; its Teams read Analytics Admin Team and Marketing Admin Team.", "If a red message appears, stop and tell me its words.", "Saves the team. Undo: Edit, untick it, Save.");
+st("Close the private window", "The private window.", "Press Ctrl+Shift+W.", [], "The private window is gone.", "", "Ends Admin's sign-in.");
+chk("Send back: section 1 done, the footer version System Settings showed, and any red message.");
+
+sec("Section 2 — build the test metrics, as Mark Marketing (the author)");
+signIn("Mark Marketing", "mark.marketing@bma.test", "Analytics", "The Analytics page, with Time range, Compare with, Refresh, Manage and Ask the Analytics agent.");
+st("Read the fiscal choices (AU2)", "The private window, Analytics, the Time range list.", "Click the Time range list and read it; then press Escape.", [], "Groups Fiscal quarters (This quarter (Q2 FY2027), Last quarter (Q1 FY2027), Q4 FY2026 and earlier quarters back to Q1 FY2025), Fiscal years (Fiscal year to date (FY2027), Last fiscal year (FY2026), FY2025 and earlier) and Rolling (Last 7 days to All time, then Custom range…).", "", "A July first month names December 2026 Q2 FY2027.");
+st("Open Manage", "The private window, Analytics.", "Click Manage.", [], "The Metric library, with + New metric.", "", "Where metrics are built.");
+const nm = n => "Upgrade check — " + n;
+// Metric 1
+st("Start the trend metric", "The private window, Analytics, Manage, the Metrics tab.", "Click + New metric.", [], "A pop-up titled New metric.", "", "Builds a monthly trend of sessions.");
+st("Name the trend", "The pop-up New metric, the Name box.", "Paste the value below.", [nm("sessions per month")], "The Name box shows it.", "", "");
+st("Choose Sessions", "The pop-up New metric, the Record type list.", "Choose Sessions.", [], "Record type reads Sessions.", "", "");
+st("Choose Over time", "The pop-up New metric, the Measure list.", "Choose Over time.", [], "A Date field list, an Interval list and a Running total box appear.", "If the Measure list reads Over time (monthly) or shows no Interval, stop and tell me: the upgrade is off.", "AU8: a trend's interval.");
+st("Choose the date", "The pop-up New metric, the Date field list.", "Choose Created At (datetime).", [], "Date field reads Created At (datetime).", "", "");
+st("Choose the month", "The pop-up New metric, the Interval list.", "Choose Month. Leave Running total unticked.", [], "Interval reads Month.", "", "");
+st("Save the trend", "The pop-up New metric.", "Click Save metric.", [], "The pop-up closes; the library lists Upgrade check — sessions per month.", "If a red message appears in the pop-up, stop and tell me its words.", "");
+// Metric 2
+st("Start the running total", "The private window, Analytics, Manage, the Metrics tab.", "Click + New metric.", [], "A pop-up titled New metric.", "", "A running total by fiscal quarter.");
+st("Name the running total", "The pop-up New metric, the Name box.", "Paste the value below.", [nm("sessions running total")], "The Name box shows it.", "", "");
+st("Choose Sessions", "The pop-up New metric, the Record type list.", "Choose Sessions.", [], "Record type reads Sessions.", "", "");
+st("Choose Over time", "The pop-up New metric, the Measure list.", "Choose Over time.", [], "Date field, Interval and Running total appear.", "", "");
+st("Choose the date", "The pop-up New metric, the Date field list.", "Choose Created At (datetime).", [], "Date field reads Created At (datetime).", "", "");
+st("Choose the fiscal quarter", "The pop-up New metric, the Interval list.", "Choose Fiscal quarter.", [], "Interval reads Fiscal quarter.", "", "");
+st("Tick Running total", "The pop-up New metric.", "Tick Running total.", [], "Running total ticked.", "", "");
+st("Save the running total", "The pop-up New metric.", "Click Save metric.", [], "The library lists Upgrade check — sessions running total.", "If a red message appears in the pop-up, stop and tell me its words.", "");
+// Share shortcut
+st("Start the share", "The private window, Analytics, Manage, the Metrics tab.", "Click + New metric.", [], "A pop-up titled New metric.", "", "AU8's shortcut: two counts and the share at once.");
+st("Choose Ratio of two metrics", "The pop-up New metric, the Measure list.", "Choose Ratio of two metrics.", [], "Divide, By and The result is lists, and a button Share of these records…; Record type and Filters are hidden.", "", "");
+st("Open the shortcut", "The pop-up New metric.", "Click Share of these records….", [], "A pop-up titled Share of these records, with Name, Record type, two filter areas and Save the share.", "", "");
+st("Name the share", "The pop-up Share of these records, the Name box.", "Select everything in the box (Ctrl+A) and paste the value below.", [nm("active share")], "The Name box shows it.", "", "");
+st("Choose Client Engagements", "The pop-up Share of these records, the Record type list.", "Choose Client Engagements.", [], "Record type reads Client Engagements, and under The share is the records where one filter row.", "If the filter row disappears after choosing, click the + Add filter under The share is the records where.", "");
+st("Set the share's field", "The pop-up Share of these records, the filter row under The share is the records where, its first list.", "Choose Engagement Status.", [], "The first list reads Engagement Status.", "", "");
+st("Set the share's operator", "The same filter row, its second list.", "Choose =.", [], "The second list reads =.", "", "");
+st("Set the share's value", "The same filter row, its text box.", "Paste the value below.", ["Active"], "The text box shows Active.", "", "");
+st("Save the share", "The pop-up Share of these records.", "Click Save the share.", [], "The pop-up closes; a notice reads The share and its two counts are saved in the library. The library lists Upgrade check — active share, Upgrade check — active share — all records and Upgrade check — active share — the share.", "If a red message appears in the pop-up, stop and tell me its words.", "");
+// Funnel
+st("Start the funnel", "The private window, Analytics, Manage, the Metrics tab.", "Click + New metric.", [], "A pop-up titled New metric.", "", "A funnel of two saved counts.");
+st("Name the funnel", "The pop-up New metric, the Name box.", "Paste the value below.", [nm("engagement funnel")], "The Name box shows it.", "", "");
+st("Choose Funnel of metrics", "The pop-up New metric, the Measure list.", "Choose Funnel of metrics.", [], "Steps, first to last, with two step lists.", "", "");
+st("Set step 1", "The pop-up New metric, Steps, the first list.", "Choose Upgrade check — active share — all records.", [], "The first step reads it.", "", "");
+st("Set step 2", "The pop-up New metric, Steps, the second list.", "Choose Upgrade check — active share — the share.", [], "The second step reads it.", "", "");
+st("Preview the funnel", "The pop-up New metric.", "Click Preview.", [], "Under Preview, two bars: Upgrade check — active share — all records 18 and Upgrade check — active share — the share 7, between them ↓ 38.9% continue.", "If the figures differ, tell me what they read.", "Counts read 12-09-26: 18 engagements, 7 Active.");
+st("Save the funnel", "The pop-up New metric.", "Click Save metric.", [], "The library lists Upgrade check — engagement funnel.", "If a red message appears, stop and tell me its words.", "");
+// Matrix
+st("Start the two-field grouping", "The private window, Analytics, Manage, the Metrics tab.", "Click + New metric.", [], "A pop-up titled New metric.", "", "Grouping by two fields.");
+st("Name the grouping", "The pop-up New metric, the Name box.", "Paste the value below.", [nm("status by cadence")], "The Name box shows it.", "", "");
+st("Choose Client Engagements", "The pop-up New metric, the Record type list.", "Choose Client Engagements.", [], "Record type reads Client Engagements.", "", "");
+st("Choose Group by a field", "The pop-up New metric, the Measure list.", "Choose Group by a field.", [], "A Group by field list and a Then by (optional) list.", "", "");
+st("Choose the first field", "The pop-up New metric, the Group by field list.", "Choose Engagement Status (enum).", [], "It reads Engagement Status (enum).", "", "");
+st("Choose the second field", "The pop-up New metric, the Then by (optional) list.", "Choose Meeting Cadence (enum).", [], "It reads Meeting Cadence (enum); Show as offers Stacked bars, Side-by-side bars and Table.", "", "");
+st("Save the grouping", "The pop-up New metric.", "Click Save metric.", [], "The library lists Upgrade check — status by cadence.", "If a red message appears, stop and tell me its words.", "");
+// Baseline
+st("Open the trend's menu", "The private window, Analytics, Manage, the Metrics tab, the row Upgrade check — sessions per month.", "Click Other actions ▾ on that row.", [], "A menu with Baseline and Delete.", "", "AU4: a baseline.");
+st("Open Baseline", "The same menu.", "Click Baseline.", [], "A pop-up titled Baseline of “Upgrade check — sessions per month”, Higher is better chosen, and one row for FY 2027.", "", "");
+st("Type the year's figure", "The pop-up Baseline, the FY 2027 row, the Year box.", "Paste the value below.", ["400"], "Year shows 400.", "", "");
+st("Type the Q2 figure", "The pop-up Baseline, the FY 2027 row, the Q2 box.", "Paste the value below.", ["120"], "Q2 shows 120.", "", "A quarter figure wins for its quarter.");
+st("Save the baseline", "The pop-up Baseline.", "Click Save baseline.", [], "The pop-up closes; a notice reads The baseline of “Upgrade check — sessions per month” is saved.", "If a red message appears, stop and tell me its words.", "Recorded in the action history with from and to.");
+chk("Send back: the funnel preview's two figures and its percentage, and any red message.");
+
+sec("Section 3 — build the test page, as Mark Marketing");
+signIn("Mark Marketing", "mark.marketing@bma.test", "Analytics", "The Analytics page with Manage.");
+st("Open Manage", "The private window, Analytics.", "Click Manage.", [], "The Metric library.", "", "");
+st("Open Pages", "The private window, Analytics, Manage.", "Click the Pages tab.", [], "The Pages list and + New page.", "", "");
+st("Start the page", "The private window, Analytics, Manage, Pages.", "Click + New page.", [], "A pop-up titled New page, with Title, Subtitle, Where it appears, Default time range, Default comparison, Teams that see full lists, Filters, Who can view and Panels.", "If Default comparison is missing, stop and tell me: the upgrade is off.", "");
+st("Title the page", "The pop-up New page, the Title box.", "Paste the value below.", ["Upgrade check"], "Title shows Upgrade check.", "", "");
+st("Choose the default range", "The pop-up New page, the Default time range list.", "Choose This fiscal quarter.", [], "It reads This fiscal quarter.", "", "");
+st("Choose the default comparison", "The pop-up New page, the Default comparison list.", "Choose Previous period.", [], "It reads Previous period.", "", "AU3.");
+st("Name the full-list team", "The pop-up New page, the Teams that see full lists box.", "Paste the value below.", ["Mentor Administration Team"], "The box shows it.", "", "AU5: Mentor Admin sees every record behind a figure here.");
+st("Add the Mentor filter", "The pop-up New page, under Filters.", "Click + Add filter.", [], "A filter row: Record type, Field, Label, Values offered, Default, Remove.", "", "AU7.");
+st("Choose the Mentor filter's record type", "The new filter row, the Record type list.", "Choose Client Engagements.", [], "Record type reads Client Engagements.", "", "");
+st("Choose the Mentor filter's field", "The same filter row, the Field list.", "Choose Mentor Profile (CMentorProfile).", [], "Field reads Mentor Profile (CMentorProfile); Values offered lists the mentors.", "", "");
+st("Label the Mentor filter", "The same filter row, the Label box.", "Select everything in the box (Ctrl+A) and paste the value below.", ["Mentor"], "Label shows Mentor. Leave Values offered unselected and Default at All (no default).", "", "");
+st("Add the Industry filter", "The pop-up New page, under Filters.", "Click + Add filter.", [], "A second filter row.", "", "");
+st("Choose the Industry filter's record type", "The second filter row, the Record type list.", "Choose Companies.", [], "Record type reads Companies.", "", "");
+st("Choose the Industry filter's field", "The second filter row, the Field list.", "Choose Industry.", [], "Field reads Industry; Values offered lists the industries.", "", "");
+st("Label the Industry filter", "The second filter row, the Label box.", "Select everything in the box (Ctrl+A) and paste the value below.", ["Industry"], "Label shows Industry.", "", "");
+const panels = [
+  ["Upgrade check — sessions per month", "Sessions per month", "Line", "6"],
+  ["Upgrade check — sessions running total", "Sessions running total", "Line", "6"],
+  ["Upgrade check — active share", "Share active", "Number", "4"],
+  ["Upgrade check — engagement funnel", "Engagement funnel", "Funnel", "4"],
+  ["Engagements by status", "Engagements by status", "Bars", "4"],
+  ["Upgrade check — status by cadence", "Status by cadence", "Stacked bars", "6"],
+  ["Items awaiting processing", "Items awaiting processing", "Table", "6"],
+];
+panels.forEach((p, i) => {
+  const n = i + 1;
+  st("Add panel " + n, "The pop-up New page, under Panels.", "Click + Add panel.", [], "A new Panel box at the bottom, numbered " + n + " from the top.", "", "");
+  st("Panel " + n + ": metric", "The Panel box " + n + ", the Metric list.", "Choose " + p[0] + ".", [], "Metric reads " + p[0] + ".", "", "");
+  st("Panel " + n + ": title", "The Panel box " + n + ", the Title box.", "Paste the value below.", [p[1]], "Title shows " + p[1] + ".", "", "");
+  st("Panel " + n + ": show as", "The Panel box " + n + ", the Show as list.", "Choose " + p[2] + ".", [], "Show as reads " + p[2] + ".", "", "");
+  st("Panel " + n + ": width", "The Panel box " + n + ", the Width box.", "Select everything in the box (Ctrl+A) and paste the value below.", [p[3]], "Width shows " + p[3] + ".", "", "");
+});
+st("Save the page", "The pop-up New page.", "Click Save page.", [], "The pop-up closes; the Pages list shows Upgrade check with 7 panels.", "If a red message appears, stop and tell me its words.", "");
+st("Close the private window", "The private window.", "Press Ctrl+Shift+W.", [], "The private window is gone.", "", "");
+chk("Send back: section 3 done, and any red message.");
+
+sec("Section 4 — the page as the author: fiscal periods, comparison, baseline, records, downloads, filters");
+signIn("Mark Marketing", "mark.marketing@bma.test", "Analytics", "The Analytics page.");
+st("Open the test page", "The private window, Analytics, the page tabs.", "Click the tab Upgrade check.", [], "Time range reads This quarter (Q2 FY2027); Compare with reads Previous period (page default); a grey bar with the lists Mentor and Industry and Clear filters; seven panels.", "", "AU2, AU3, AU7.");
+st("Read Sessions per month", "The page Upgrade check, the panel Sessions per month.", "Read the chart and the lines under it.", [], "Points Oct 2026 0, Nov 2026 85, Dec 2026 0; a dashed gold baseline line; a red pill reading 85 · baseline N · M% below, where on December 9 N is 91 (Q2's 120 spread over the 70 days run of its 92); under it Previous period: 0 ▲ 85, and a line Oct 1, 2026 to Dec N, 2026 against Jul 1, 2026 to Sep N, 2026.", "", "AU3 day for day, AU4 spread by days, quarter figure winning.");
+st("Hover the comparison", "The panel Sessions per month, the line starting Previous period.", "Rest the mouse on that line for two seconds.", [], "A tip naming both date spans and The whole earlier period (Jul 1, 2026 to Sep 30, 2026): 0.", "", "AU3: the earlier period's full total.");
+st("Read Share active", "The page Upgrade check, the panel Share active.", "Read the panel.", [], "38.9% and, under it, No comparison.", "", "AU8 ratio; a figure that does not follow the range has no comparison.");
+st("Hover No comparison", "The panel Share active, the words No comparison.", "Rest the mouse on them for two seconds.", [], "A tip: This figure does not follow the date range, so it has no earlier period to compare with.", "", "");
+st("Switch to the same period last year", "The page Upgrade check, the Compare with list.", "Choose Same period last year.", [], "Sessions per month now reads Same period last year: 0 ▲ 85, against Oct 1, 2025 to Dec N, 2025.", "", "");
+st("Choose last quarter", "The page Upgrade check, the Time range list.", "Choose Last quarter (Q1 FY2027).", [], "Sessions per month shows Jul 2026, Aug 2026, Sep 2026 at 0, and the spans read whole quarters (Jul 1, 2026 to Sep 30, 2026).", "", "A completed period compares whole to whole.");
+st("Choose a custom range", "The page Upgrade check, the Time range list.", "Choose Custom range…; then in From type 11/01/2026 and in To type 11/30/2026; then click Apply.", [], "Time range shows the custom choice; Sessions per month shows Nov 2026 85.", "", "Calendar periods through the custom range.");
+st("Back to this quarter", "The page Upgrade check, the Time range list.", "Choose This quarter (Q2 FY2027).", [], "Sessions per month shows Oct 2026, Nov 2026 and Dec 2026 again, with the baseline pill.", "", "");
+st("Open the records behind a bar", "The page Upgrade check, the panel Engagements by status.", "Click the bar Active.", [], "A pop-up titled Engagements by status — Active, a heading reading 7 records (or 7 records; N within your access), the CRM's own columns, and each name a link.", "", "AU5: read as Mark Marketing.");
+st("Open a record from the list", "The pop-up, the first name in the list.", "Click the name.", [], "A new tab opens Client Administration on that engagement, never the CRM.", "", "");
+st("Close the new tab", "The new tab.", "Press Ctrl+W.", [], "Back on the pop-up.", "", "");
+st("Download the records", "The pop-up Engagements by status — Active.", "Click Other actions ▾, then Export to Excel.", [], "A file engagements-by-status-active-MM-DD-YY.xlsx downloads.", "", "AU6.");
+st("Open the download", "The Downloads bar or folder.", "Open the file in Excel or Google Sheets.", [], "Sheet Records: a bold, frozen header row; dates as dates. Sheet About: what it holds, made by Mark Marketing.", "", "");
+st("Close the pop-up", "The pop-up.", "Click Close.", [], "The page Upgrade check.", "", "");
+st("Download a panel", "The panel Sessions per month.", "Click Other actions ▾ in the panel's header, then Export to Excel.", [], "A file sessions-per-month-MM-DD-YY.xlsx downloads, with sheets Figures (Period, Value, Earlier period, Earlier value, Baseline), Records (85 sessions) and About.", "", "AU6: figures as shown, with comparison and baseline.");
+st("Open the share's records", "The page Upgrade check, the panel Share active.", "Click the figure 38.9%.", [], "A pop-up titled Share active listing the 7 Active engagements (a ratio opens its first part).", "", "AU8: a ratio's drill-down opens its numerator's records.");
+st("Close the pop-up", "The pop-up.", "Click Close.", [], "The page Upgrade check.", "", "");
+st("Filter by a mentor", "The page Upgrade check, the grey filter bar, the Mentor list.", "Choose Joe Mentor.", [], "Panels redraw; Sessions per month's baseline line reads The baseline is hidden while a filter is set: it was set for the whole; Items awaiting processing reads Not filtered by Mentor; the address bar contains f.mentor=.", "", "AU7: one link reaches sessions; baseline hidden.");
+st("Copy the filtered address", "The private window, the address bar.", "Select the address (Ctrl+L) and copy it (Ctrl+C).", [], "The address is copied.", "", "AU7: the filter rides the address.");
+st("Open it in a new tab", "The private window.", "Press Ctrl+T, paste (Ctrl+V) and press Enter.", [], "The page Upgrade check opens with Mentor reading Joe Mentor.", "", "");
+st("Close the new tab", "The new tab.", "Press Ctrl+W.", [], "Back on the first tab.", "", "");
+st("Clear the filters", "The page Upgrade check, the grey filter bar.", "Click Clear filters.", [], "Mentor and Industry read All; the baseline is back.", "", "");
+st("Close the private window", "The private window.", "Press Ctrl+Shift+W.", [], "The private window is gone.", "", "");
+chk("Send back: the baseline pill and the comparison lines of Sessions per month, the heading of the Engagements by status — Active pop-up, and whether both downloads opened.");
+
+sec("Section 5 — the real non-admin viewer, as Joe Mentor");
+signIn("Joe Mentor", "joe.mentor@bma.test", "Analytics", "The Analytics page, with no Manage button, and an Ask the Analytics agent button.");
+st("Open the test page", "The private window, Analytics, the page tabs.", "Click the tab Upgrade check.", [], "The same seven panels and figures as the author saw (organisation-wide figures).", "If the page is missing or a panel says it cannot be computed, stop and tell me.", "AU5: a figure stays organisation-wide.");
+st("Open the records behind the bar Active", "The page Upgrade check, the panel Engagements by status.", "Click the bar Active.", [], "A heading reading 7 records; N within your access (or none are within your access), listing only Joe Mentor's own.", "", "AU5: read as the viewer, the rest counted.");
+st("Download what Joe Mentor sees", "The pop-up.", "Click Other actions ▾, then Export to Excel.", [], "The download's Records sheet holds only the rows in the pop-up.", "", "AU5 and AU6.");
+st("Close the pop-up", "The pop-up.", "Click Close.", [], "The page Upgrade check.", "", "");
+st("Open the agent", "The private window, Analytics.", "Click Ask the Analytics agent.", [], "A pane on the right: Analytics agent, Conversation list, Charts here are computed with your own CRM access.", "If the pane says the agent is unavailable, stop and tell me its words.", "AU9.");
+st("Ask for a chart", "The agent pane, the box Describe the chart you want.", "Paste the text below, then click Send.", ["Sessions per month this fiscal year, as a line"], "Within about a minute, the agent's answer and a chart under it, reading computed with your own CRM access.", "If an error shows, stop and tell me its words.", "");
+st("Refine it", "The agent pane, the box Describe the chart you want.", "Paste the text below, then click Send.", ["Make it a running total by fiscal quarter"], "A new answer and an updated chart.", "", "Refined by conversation.");
+st("Check what a viewer may do", "The agent pane, under the chart.", "Read the buttons.", [], "Ask an author to add this and Other actions ▾ (holding Export to Excel); no Save to library and no Add to a page.", "", "AU9: a viewer cannot save to a shared page.");
+st("Send it to the authors", "The agent pane.", "Click Ask an author to add this, then in the pop-up click Send to the authors.", [], "A notice: Sent. The analytics authors will see it under Manage, Suggestions.", "", "");
+st("Close the private window", "The private window.", "Press Ctrl+Shift+W.", [], "The private window is gone.", "", "");
+chk("Send back: the heading of Joe Mentor's Engagements by status — Active pop-up, and the agent's two answers in your words.");
+
+sec("Section 6 — the full-list team, as Mentor Admin");
+signIn("Mentor Admin", "mentor.admin@bma.test", "Analytics", "The Analytics page.");
+st("Open the test page", "The private window, Analytics, the page tabs.", "Click the tab Upgrade check.", [], "The seven panels.", "", "");
+st("Open the records behind the bar Active", "The page Upgrade check, the panel Engagements by status.", "Click the bar Active.", [], "A heading reading 7 records · full list, listing all seven.", "", "AU5: the page's full-list team.");
+st("Close the pop-up", "The pop-up.", "Click Close.", [], "The page.", "", "");
+st("Ask the agent", "The private window, Analytics.", "Click Ask the Analytics agent, paste the text below in Describe the chart you want, then click Send.", ["Engagements by mentor, ranked"], "A ranked chart naming the mentors, reading computed with the organisation-wide figures; the agent's own words name no mentor.", "", "AU9: the full-figure team; record names never reach the agent.");
+st("Close the private window", "The private window.", "Press Ctrl+Shift+W.", [], "The private window is gone.", "", "");
+chk("Send back: the heading of Mentor Admin's Engagements by status — Active pop-up, and the agent's answer.");
+
+sec("Section 7 — the author takes the suggestion, as Mark Marketing");
+signIn("Mark Marketing", "mark.marketing@bma.test", "Analytics", "The Analytics page.");
+st("Open Suggestions", "The private window, Analytics.", "Click Manage, then the Suggestions tab.", [], "A row: the running total chart, Asked by Joe Mentor.", "", "AU9.");
+st("Read the conversation", "The Suggestions row.", "Click Other actions ▾, then Read the conversation; then click Close.", [], "Joe Mentor's two requests and the agent's answers.", "", "");
+st("Open it in the builder", "The Suggestions row.", "Click Open in the metric builder.", [], "A pop-up New metric from the Analytics agent, with Over time, Fiscal quarter and Running total ticked.", "", "");
+st("Close the builder unsaved", "The pop-up.", "Click Cancel.", [], "The Suggestions tab.", "", "");
+st("Dismiss the suggestion", "The Suggestions row.", "Click Other actions ▾, then Dismiss, then Dismiss in the pop-up.", [], "The list reads No suggestions.", "", "");
+st("Back to the dashboards", "Analytics, Manage.", "Click ← Back to dashboards, then Ask the Analytics agent.", [], "The agent pane, with Save to library and Add to a page under a chart once there is one.", "", "");
+st("Ask for a chart", "The agent pane, the box Describe the chart you want.", "Paste the text below, then click Send.", ["Engagements by status as a pie"], "A pie chart and the buttons Save to library and Add to a page.", "", "");
+st("Add it to the test page", "The agent pane.", "Click Add to a page, choose Upgrade check in the Dashboard page list, click Add to the page.", [], "A notice: Added to the page. Open the page to see it.", "", "AU9: authors add to a page.");
+st("See it on the page", "Analytics, the tab Upgrade check.", "Close the agent pane (Close), then click Refresh.", [], "An eighth panel at the bottom, the agent's pie.", "", "");
+st("Close the private window", "The private window.", "Press Ctrl+Shift+W.", [], "The private window is gone.", "", "");
+chk("Send back: section 7 done. Claude then reads the action history (baselines, downloads, the agent's questions and saved results) and the web log, and reports.");
+// The page counts every step it drew.
+window.__S = S;
+const KEY = "analytics-upgrade-stop3-v1";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { done = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let secNo = 0, n = 0;
+const toc = [];
+document.getElementById("steps").innerHTML = S.map(s => {
+  if (s.sec) { secNo++; n = 0; toc.push(`<a href="#sec${secNo}">${esc(s.sec.split(" — ")[0])}</a>`); return `<h2 id="sec${secNo}">${esc(s.sec)}</h2>`; }
+  if (s.chk) return `<div class="check"><b>Checkpoint.</b> ${esc(s.chk)}</div>`;
+  n++;
+  return `<section class="step" id="${s.id}"><div class="num">${secNo}.${n}</div><div class="body">
+   <div class="head"><label><input type="checkbox" data-id="${s.id}"><span class="title">${esc(s.t)}</span></label></div>
+   <div class="k">Where</div><div>${esc(s.where)}</div>
+   <div class="k">Action</div><div>${esc(s.act)}</div>
+   ${s.copy.map(c => `<div class="copy"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`).join("")}
+   <div class="k">You should see</div><div>${esc(s.exp)}</div>
+   ${s.fail ? `<div class="k">If not</div><div class="warn">${esc(s.fail)}</div>` : ""}
+   ${s.why ? `<div class="k">What it does</div><div>${esc(s.why)}</div>` : ""}</div></section>`;
+}).join("");
+document.getElementById("toc").innerHTML = toc.join("");
+const boxes = [...document.querySelectorAll("input[data-id]")];
+function paint() {
+  boxes.forEach(b => { b.checked = !!done[b.dataset.id]; b.closest(".step").classList.toggle("done", b.checked); });
+  const c = boxes.filter(b => b.checked).length;
+  document.getElementById("count").textContent = `${c} of ${boxes.length} done`;
+  document.getElementById("barFill").style.width = (100 * c / boxes.length) + "%";
+}
+boxes.forEach((b, i) => b.addEventListener("change", () => {
+  done[b.dataset.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  paint();
+  if (b.checked) {
+    const next = boxes.slice(i + 1).find(x => !x.checked);
+    if (next) requestAnimationFrame(() => next.closest(".step").scrollIntoView({block: "start"}));
+  }
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  done = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); window.scrollTo(0, 0);
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-copy]"); if (!t) return;
+  try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Copied"; }
+  catch (err) { t.textContent = "Select it"; }
+  setTimeout(() => { t.textContent = "Copy"; }, 1500);
+});
+paint();
+}
+</script>
+</body>
+</html>

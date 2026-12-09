@@ -4724,6 +4724,9 @@
   async function fetchDashboard(entity, id) {
     var url = "/analytics/api/record/" + encodeURIComponent(entity) + "/" +
       encodeURIComponent(id);
+    // The page's filters (the analytics upgrade, AU7).
+    var fq = window.CBMDrill ? CBMDrill.recordQuery(entity) : "";
+    if (fq) url += "?" + fq;
     var r = await (window.CBMBusy ? CBMBusy.fetch(url) : fetch(url));
     var body = await r.json();
     if (!r.ok) throw new Error((body && body.detail) || ("Request failed (" + r.status + ")"));
@@ -4749,7 +4752,11 @@
       // Engagements open here in Client Management, where a mentor can read
       // them, rather than in Client Administration (#110 (9)).
       var pages = SLUG === "mentorsessions" ? { CEngagement: "/mentorsessions/record/{id}" } : null;
-      try { CBMCharts.renderPanel(bodyEl, p, { pages: pages }); }
+      // The analytics upgrade: a figure opens its records (AU5), read as the viewer.
+      var onDrill = body.upgrade && window.CBMDrill && body.page ? CBMDrill.handler({ page: body.page.key,
+        record: { entity: body.record.entity, id: body.record.id }, pages: pages }) : null;
+      if (onDrill) CBMDrill.panelMenu(head2, p, { page: body.page.key, record: { entity: body.record.entity, id: body.record.id } });
+      try { CBMCharts.renderPanel(bodyEl, p, { pages: pages, onDrill: onDrill }); }
       catch (e) { bodyEl.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
       grid.appendChild(art);
     });
@@ -4767,6 +4774,7 @@
     try {
       // Primary dashboard: this record's own scope.
       var primary = await fetchDashboard(entity, currentDetail.id);
+      if (window.CBMDrill) CBMDrill.filterBar(grid, primary, function () { renderAnalytics(true); });
       if (primary.available) {
         // A record page with two dashboards labels each; a page with only its
         // own leaves it unlabeled to keep the layout compact.

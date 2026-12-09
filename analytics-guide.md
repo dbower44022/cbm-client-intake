@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-08-26 16:51 · Revision 1.6 — see the change log at the end.
+Last Updated: 12-09-26 01:18 · Revision 1.7 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -259,8 +259,8 @@ dashboard. (Built-in **metrics** work the same way — **Customize** to edit,
 - **A metric that can't be computed** (CRM hiccup, a data source that isn't
   configured) shows a short message in its panel — it never breaks the rest of the
   page.
-- **Not yet available:** clicking a chart to "drill down" into the underlying rows,
-  exporting to CSV/Excel, and personal (per-user) dashboards. Tables already link
+- **Not available:** personal (per-user) dashboards. Opening the records
+  behind a figure and Excel downloads come with the analytics upgrade (§9). Tables already link
   each row to its page in the applications: an engagement, partner, funder,
   company, contact, mentor or event opens its own page; a session, contribution
   or survey response opens the engagement, funder or event it belongs to; a
@@ -296,6 +296,116 @@ dashboard. It's marked "Show on portal home" by whoever built the page.
 
 ---
 
+## 9. The analytics upgrade
+
+Everything in this section appears only where a CRM administrator has switched on **Analytics upgrade** at System Settings, and the Analytics agent (§9.8) only where **Analytics agent** is switched on too. With them off, Analytics is exactly as the sections above describe.
+
+### 9.1 Fiscal quarters and years
+
+**For viewers.** The *Time range* list starts with fiscal periods: this quarter, last quarter, each earlier quarter back two fiscal years, fiscal year to date, last fiscal year and the fiscal years before it. The rolling ranges (Last 7, 30 and 90 days, Last 12 months, All time) follow.
+
+A fiscal year is named by the calendar year in which it ends. With a July start, July 2026 to June 2027 is FY2027, and December 8, 2026 falls in Q2 FY2027. Early in a fiscal year the name therefore reads a year ahead.
+
+*Custom range…* asks for a From day and a To day, both included, then Apply. Use it for any calendar period, such as the calendar year 2025.
+
+**For authors.** In the page editor, *Default time range* offers the fiscal periods relative to the day the page is viewed. A page saved earlier with *This quarter* or *Year to date* now opens on this fiscal quarter or fiscal year to date; with a January start they are the same days.
+
+**For administrators.** The fiscal year's first month is *Fiscal year first month* at System Settings. It is January until set, which makes the fiscal year the calendar year.
+
+### 9.2 Comparing with an earlier period
+
+**For viewers.** *Compare with*, beside the time range, offers Nothing, Previous period, or Same period last year. The page opens on its author's choice, marked *(page default)*; change it for your own view.
+
+Each figure that follows the date range then shows the earlier figure, the difference and the percentage, for example *Same period last year: 52 ▲ 8 (+15.4%)*, with the two date spans beneath it.
+
+A period not yet over is compared with the same days of the earlier period. On December 8, Q2 FY2027 so far (October 1 to December 8) is compared with October 1 to December 8, 2025, never with the whole of last year's Q2. Hover over the comparison to see the earlier period's full total.
+
+A completed period is compared whole to whole. A custom or rolling range is compared with the equal span just before it, or the same dates a year earlier.
+
+A trend draws the earlier period as a second, lighter line. A bar chart shows each bar's change beside its value.
+
+A figure that does not follow the date range (a count of how things stand now, a breakdown of all records) shows *No comparison*; hover over it for the reason. A list has no figure to compare.
+
+**For authors.** Set the page's *Default comparison* in the page editor.
+
+### 9.3 Baselines
+
+**For viewers.** A figure with a baseline shows it beside the figure, for example *60 · baseline 57 · 5% above*, green on the good side and red on the other. Hover over it to see whether higher or lower is better and how the baseline was worked out. A trend draws the baseline as a dashed gold line.
+
+The baseline is hidden while a filter is set (§9.6), because it was set for the whole.
+
+**For authors.** In Manage, Metrics, open a metric's *Other actions ▾* and choose *Baseline*. Choose whether higher or lower is better, then give each fiscal year its figure. For a seasonal metric, also give quarter figures; a quarter figure wins for its quarter. *+ Add a fiscal year* adds a row; a year left out carries the last earlier year's figures forward.
+
+For a count that builds up over time (one that follows the date range), the yearly figure is spread evenly over the days: 300 a year gives about 57 for October 1 to December 8. For a count of how things stand now, or a percentage, the figure is taken as written for the quarter or fiscal year the range ends in.
+
+Every baseline saved is recorded in the action history, with the figures before and after.
+
+### 9.4 Opening the records behind a figure
+
+**For viewers.** Click a number, a bar, a pie slice, a point on a trend or a name in a ranking. A pop-up lists the records behind it, with the same columns as the CRM's own list for that record type. Each name opens the record's page in the applications.
+
+The list is read with your own CRM access. When some records lie outside it, the heading says so, for example *14 records; none are within your access*. A page's author may name teams that see full lists; CRM administrators always do.
+
+*Show more* reads the next hundred records. A figure calculated in code from several sources cannot list its records; clicking it says so.
+
+On a record's Analytics tab, the list is always read with your own access.
+
+**For authors.** In the page editor, *Teams that see full lists* names the teams whose members see every record behind a figure on that page.
+
+### 9.5 Excel downloads
+
+**For viewers.** Every panel has *Other actions ▾*, *Export to Excel*. The workbook's *Figures* sheet holds the figures as shown, with the comparison and the baseline; its *Records* sheet holds the records behind them that you could see; its *About* sheet says what it holds and when it was made.
+
+Every records list (§9.4) has the same menu, which downloads its records.
+
+Dates are real dates, ZIP codes and telephone numbers stay text, and the header row is bold and frozen. Times are in UTC, as the column heading says. Every download is recorded in the action history.
+
+### 9.6 Dashboard filters
+
+**For viewers.** A page whose author added filters shows them as drop-down lists at the top. Each narrows every panel at once; *Clear filters* resets them.
+
+A panel the filter cannot reach says *Not filtered by …* under it. A filter reaches a panel whose records are its record type, or link to it: a Mentor filter on engagements also narrows sessions, through their engagement.
+
+The page's address carries the date range, the comparison and the filters, so a filtered view can be bookmarked or sent. A filtered figure is computed when viewed, so it may take a moment longer.
+
+On a record's Analytics tab, the filters work the same way; they last while the page is open.
+
+**For authors.** In the page editor, under *Filters*, *+ Add filter* asks for a record type, a field (an option list, a yes-or-no field, or a link such as Mentor), a label, the values it offers (choose none to offer every value) and an optional default. Viewers cannot add filters of their own.
+
+### 9.7 The richer builder
+
+**For authors.** The metric builder gains these, each saved like any other metric:
+
+*Ratio of two metrics* divides one saved metric by another, shown as a percentage or a number, across record types, such as sessions per active client. A zero divisor shows "—". Clicking a ratio opens its first metric's records.
+
+*Share of these records…*, a button on a ratio, builds the common case in one step: it saves a count of all the records, a count of the share of them, and the share as a percentage.
+
+*Funnel of metrics* draws an ordered list of saved metrics as narrowing bars, with the share that continues from each step. Clicking a step opens its own records.
+
+*Then by*, on *Group by a field*, groups by a second field; show it as stacked bars, side-by-side bars or a table.
+
+*Over time* has an *Interval*: Follow the date range (the default), day, week, month, fiscal quarter or fiscal year. *Running total* adds each period to the ones before it. A trend saved before the upgrade keeps its month.
+
+Comparisons, baselines and filters apply to ratios and funnels too. A ratio or a funnel is built from metrics that are not themselves ratios or funnels.
+
+### 9.8 The Analytics agent
+
+**For viewers.** *Ask the Analytics agent* opens a pane on the right. Describe the chart you want in plain words, for example *new client engagements each month this fiscal year, by industry*, and Send. The agent drafts the chart in the metric builder's form and shows it. Refine it in later messages: *by quarter instead*, *only active clients*.
+
+The agent sees the CRM's record types, fields and option lists, and the totals of its own charts. It never sees your records: names of people and companies reach it as *item 1*, *item 2*.
+
+The chart is computed with your own CRM access and says so, so it may count fewer records than the pages beside it. Members of the teams named at System Settings get the organisation-wide figures.
+
+Under the chart: *Ask an author to add this* sends it to the analytics authors; *Other actions ▾*, *Export to Excel* downloads it. The *Conversation* list reopens earlier conversations. A conversation you neither send nor save is deleted 30 days after its last message.
+
+**For authors.** You also get *Save to library* and *Add to a page*, which saves it and places it at the end of a dashboard page, and, under *Other actions ▾*, *Open in the metric builder*.
+
+Manage gains a *Suggestions* tab: the charts viewers asked you to add. *Open in the metric builder* opens one unsaved, to adjust and save; *Other actions ▾* reads the conversation or dismisses the suggestion.
+
+The agent has its own monthly budget. Once spent, the pane says the agent is unavailable until the first of the month. Every question and every saved chart is recorded in the action history.
+
+---
+
 *Related: the deployment/activation runbook is `ANALYTICS-SETUP.md`. The design and
 build record is `prds/analytics-app-plan.md`.*
 
@@ -303,6 +413,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-09-26 01:18 | Claude (Claude Code) | §9, the analytics upgrade, for viewers and authors: fiscal periods, comparison, baselines, the records behind a figure, Excel downloads, dashboard filters, the richer builder and the Analytics agent (v0.413.0 to v0.421.0, `prds/analytics-upgrade-plan.md`). §7's limits updated. |
 | 1.6 | 12-08-26 16:51 | Claude (Claude Code) | Table rows open pages in the applications, never the CRM (v0.410.1; Doug's option A of `OPEN-ITEMS.md` #110 (9), 12-08-26). |
 | 1.5 | 12-05-26 00:52 | Claude (Claude Code) | §5.2 and §5.3: the panel buttons are named Up and Down (v0.395.2). |
 | 1.4 | 12-04-26 23:12 | Claude (Claude Code) | §5.1 and §5.2: Edit buttons, Other actions ▾ and pop-ups replace the links; the Pages list's search and filters (v0.394.0). |

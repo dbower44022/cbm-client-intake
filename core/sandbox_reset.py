@@ -133,6 +133,13 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "app_setting_history",
         "analytics_metric",
         "analytics_page",
+        # The analytics upgrade: baselines and which side is good are
+        # authored like metrics; the agent's spend is real money its monthly
+        # budget reads; its conversations delete themselves after 30 days.
+        "analytics_baseline",
+        "analytics_metric_goal",
+        "analytics_agent_spend",
+        "analytics_agent_draft",
         "app_config",
         "email_sync_state",
         "worker_heartbeat",

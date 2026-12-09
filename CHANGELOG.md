@@ -5,7 +5,7 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
-## [0.413.0] — 2026-12-09
+## [0.423.0] — 2026-12-09
 
 **feat(mentoradmin): Add a member** (phase 2 of
 `prds/member-onboarding-plan.md`, `OPEN-ITEMS.md` #102 decision C, ruled
@@ -40,6 +40,298 @@ Administration Role may create Contacts and mentor profiles).
 - `core/schema_contract.py` lists Member for `Contact.cContactType`.
 - The setting `MEMBER_ADD` on System Settings, Features group.
 
+
+## [0.422.1] — 2026-12-09
+
+**change(passwords): the least *Minimum password length* may be is 6, not
+8** (Doug, 12-09-26 01:10, before stop 2 of
+`prds/crm-email-elimination-plan.md`, `OPEN-ITEMS.md` #107). No switch, no
+migration, no CRM change.
+
+- `passwords/service.LOWEST_MIN_LENGTH` is 6: a stored value below 6 is
+  read as 6. System Settings refuses 5 or less at save with "6 characters
+  is the least it may be." (`setup/verify.py`); the setting's help says
+  "6 or more."
+- **Unchanged**: the default stays 10, and the Association's value stays 10
+  (no override). A chapter that wants 6 sets it at System Settings → Email →
+  Sign-in emails → *Minimum password length*.
+
+## [0.422.0] — 2026-12-09
+
+**feat(events): cancel an event from Event Administration** (phase 1 of
+`prds/events/event-cancellation-plan.md`, rulings C1 and C2; `OPEN-ITEMS.md`
+#110 (6); dark behind `EVENT_CANCEL`). Until now an event could only be
+cancelled in the CRM. *Cancel event* in the event's new *Other actions ▾*
+opens a pop-up with the date, the counts registered and waiting, what will
+happen and an optional reason; one action then sets the status to Cancelled,
+deletes the Zoom event **without Zoom's own email**, and sends every
+Registered and Waitlisted registrant the new `EventCancelled` template from
+the shared mailbox, each recorded on the `followUpsSent` ledger as
+`Event Cancelled` after its send (feature-detected; CRM handoff
+`cevent-cancelled-ledger-crm-handoff.md`). A started or already cancelled
+event is refused (409); there is no undo. `events/cancel.py`;
+`GET`/`POST /events/api/events/{id}/cancel`.
+
+- `EventCancelled` is the ninth event template: seeded by
+  `scripts/seed_event_templates.py` and Feature readiness's fix button,
+  protected by the template editor, and `[[cancelReason]]` joins the
+  application's placeholders. Readiness counts the templates from the list.
+- Readiness's fix message now sends staff to Email templates in Event
+  Administration, not the CRM.
+- `zoom_sync.sync_event_webinar(notify_registrants=…)`; every other path
+  keeps Zoom's email as before.
+
+## [0.421.0] — 2026-12-09
+
+**docs(analytics): the analytics upgrade's documents** (part 9 of
+`prds/analytics-upgrade-plan.md`). No code change but the local preview's
+fixes below.
+
+- **`analytics-guide.md` 1.7**: § 9, one section per feature, each for
+  viewers and for authors, one line per paragraph; § 7's limits updated.
+- **`ANALYTICS-SETUP.md` 1.1**: § 9, the six settings, the three
+  migrations, switching on, rollback, the log lines and troubleshooting;
+  revision control added.
+- **`analytics/CLAUDE.md`**, new: the package's modules and the rules of
+  the upgrade and the agent. The root `CLAUDE.md` points to it.
+- **`OPEN-ITEMS.md` #112**: stops 3 and 4 and Cleveland's fiscal first
+  month.
+- **Found in the local preview** (each screen checked against a fake CRM,
+  both switches on and off): the panel menu made compact, a spread
+  baseline shown in whole numbers, the baseline pop-up's table and the page
+  editor's filter rows fitted to the pop-up, a records list or an agent
+  preview naming the date range only when its figure follows it, *Over
+  time* no longer called monthly once it has an interval, and a ratio's
+  result choice no longer a second *Show as*.
+- **Found by the full suite**: the sandbox reset keeps the four new
+  tables (`core/sandbox_reset.py`: baselines and their goals are authored,
+  the agent's spend is money its budget reads, its conversations delete
+  themselves after 30 days); the equivalence test's fake CRM reads the
+  clock once, so it never differs from itself across a second.
+
+## [0.420.0] — 2026-12-09
+
+**feat(analytics): the Analytics agent** (part 8 of
+`prds/analytics-upgrade-plan.md`, ruling AU9; behind `ANALYTICS_AGENT`,
+off). Migration `0063_analytics_agent`.
+
+- **Ask the Analytics agent**, a chat pane on the Analytics page for every
+  analytics viewer: a viewer describes a chart in words; the agent drafts a
+  metric in the metric builder's own form, checks it through the builder,
+  and answers with a preview; the conversation refines it.
+- **What the agent sees** (`analytics/agent.py`): the builder's record
+  types, their fields, option lists and links, and the saved metric
+  library, read from the CRM's structure; and the totals of its own
+  drafts, where every label that is a record's name (a ranking, a
+  breakdown by a link or a text field) becomes "item 1", "item 2", option
+  labels and dates are kept, and a list's rows are never sent, only how
+  many. Text from the CRM's structure is data, never an instruction.
+- **Whose figures**: a preview is computed with the viewer's own CRM
+  access and says so; *Analytics agent — full-figure teams*
+  (`ANALYTICS_AGENT_FULL_TEAMS`) and CRM administrators get the
+  organisation-wide figures.
+- **What a viewer can do with it**: *Export to Excel*, and *Ask an author
+  to add this*, which sends it to the new **Suggestions** tab in Manage
+  (open it in the metric builder, read the conversation, or dismiss it).
+  Authors also get *Save to library* and *Add to a page* (a built-in page
+  becomes its editable copy).
+- **The call** follows `courses/helpagent.py`: the same Claude connection,
+  its own monthly budget (`ANALYTICS_AGENT_MONTHLY_BUDGET`, $25; once
+  spent, unavailable until the first of the month) and model
+  (`ANALYTICS_AGENT_MODEL`; empty, the training help model), and the same
+  limits per answer on cost, time and tool calls.
+- **Kept**: each conversation and its latest draft
+  (`analytics_agent_draft`), deleted 30 days after its last change unless
+  sent to the authors or saved; what each question cost
+  (`analytics_agent_spend`, no words). Each question, suggestion and saved
+  result is recorded in the action history.
+
+## [0.419.0] — 2026-12-09
+
+**feat(analytics): the richer builder** (part 7 of
+`prds/analytics-upgrade-plan.md`, ruling AU8; behind `ANALYTICS_UPGRADE`,
+off). No migration.
+
+- **Ratios** (`analytics/composite.py`): one saved metric divided by
+  another, shown as a number or a percentage, across record types
+  ("sessions per active client"). A zero divisor shows "—". A ratio's
+  drill-down opens its numerator's records.
+- **Share of these records**: on a ratio, one step builds and saves both
+  counts (all the records, and the share of them) and the share as a
+  percentage (`POST /analytics/api/admin/metrics/share`).
+- **Funnels**: an ordered list of saved metrics drawn as narrowing bars,
+  with the share that continues from each step; a step opens its own
+  metric's records.
+- **Grouping by two fields**: a new result shape, `matrix`, drawn as
+  stacked bars, side-by-side bars or a table (in the shared grid); a cell
+  opens its records.
+- **A trend's interval**: day, week (from Monday), month, fiscal quarter,
+  fiscal year, or *Follow the date range* (the default for a new trend);
+  the fiscal buckets come from `analytics/fiscal.py`. **Running total** is
+  a tick box on any trend. Every trend saved before keeps the month.
+- **Comparisons, baselines and filters apply to ratios and funnels**: a
+  filter narrows each part on its own, and a part it cannot reach is named.
+  A part is never itself a ratio or a funnel, checked on saving.
+- **Every existing metric computes exactly as before**:
+  `tests/test_analytics_builder_unchanged.py` runs each built-in metric's
+  definition and a saved metric of every kind through the builder of
+  v0.411.0 and this one, with the upgrade off and on, and compares.
+
+## [0.418.0] — 2026-12-09
+
+**feat(analytics): dashboard filters** (part 6 of
+`prds/analytics-upgrade-plan.md`, ruling AU7; behind `ANALYTICS_UPGRADE`,
+off). No migration (the filters are kept in the page's `options`).
+
+- **The page editor's Filters**: the author adds a filter by record type
+  and field (an option list, a yes-or-no field or a link, such as
+  Industry on Company or Mentor on Engagement), its label, the values it
+  offers (none chosen means every value) and an optional default.
+  Viewers cannot add their own.
+- **A filter bar at the top of the page**: one drop-down list per filter,
+  *All* first, and *Clear filters*. Each narrows every panel at once. The
+  values ride the page's address (`?page=…&range=…&compare=…&f.<key>=…`),
+  so a filtered view can be bookmarked or sent; the range and comparison
+  ride it too.
+- **Reach** (`analytics/filters.py`): directly, or through one link, as
+  rankings do (RK3). A panel the filter cannot reach, or a figure
+  calculated in code, says *Not filtered by …*. Through a link, a short
+  list of ids rides the query and a long one is applied while the records
+  are read.
+- **A filtered figure is computed when viewed**, never cached. The
+  comparison still applies; the baseline is hidden. The drill-down and
+  the download are narrowed the same way.
+- **Record views' Analytics tabs take the same filters**, drawn above the
+  panels; there the values last while the page is open (a record page's
+  address belongs to the record).
+
+## [0.417.0] — 2026-12-09
+
+**feat(analytics): Excel downloads** (part 5 of
+`prds/analytics-upgrade-plan.md`, ruling AU6; behind `ANALYTICS_UPGRADE`,
+off). No migration.
+
+- **Every panel and every drill-down list has Other actions ▾ → Export to
+  Excel**, on the Analytics page and on every record view's Analytics tab.
+- **A panel's workbook** (`POST /analytics/api/export/panel`): *Figures*,
+  the figures as shown with the comparison and the baseline; *Records*, the
+  records behind them, only the rows the viewer could see (AU5); *About*,
+  the page, the date range, the comparison, the record count, who made it
+  and when.
+- **A drill-down list's workbook** (`POST /analytics/api/export/drill`):
+  every record the viewer could see behind the click, and *About*.
+- **`analytics/export.py`**, written with openpyxl (already a
+  dependency): dates are dates (a datetime column's heading says UTC), ZIP
+  codes, telephone numbers and other codes stay text, the header row is
+  bold and frozen, and every text cell is written as text, so a value
+  beginning with `=` is never a formula.
+- **Each download is recorded** in the action history (*Analytics
+  Exported*, with the row count).
+
+## [0.416.0] — 2026-12-09
+
+**feat(analytics): drill-down** (part 4 of `prds/analytics-upgrade-plan.md`,
+ruling AU5; behind `ANALYTICS_UPGRADE`, off). No migration.
+
+- **A number, a bar, a slice, a trend point or a ranked name opens the
+  records behind it** in a pop-up, on the Analytics page and on every
+  record view's Analytics tab (Mentor Administration, Client, Partner and
+  Funder Management, View Contact and View Company). Keyboard too: Tab to
+  it, Enter.
+- **`POST /analytics/api/drill`** (`analytics/drill.py`): the records are
+  the metric's own where clauses (`builder.base_filters`, now shared by
+  the figure and the list) narrowed to what was clicked: a bar's value,
+  *(none)* or *Other*, a point's days, a ranked person through one link or
+  two. A built-in reads through its builder definition. A figure
+  calculated in code that cannot name its records answers the click in
+  words.
+- **Read as the viewer** (AU5): the list says how many records lie outside
+  the viewer's access (*14 records; none are within your access*). A
+  page's *Teams that see full lists* (page editor, stored in the page's
+  options) and CRM administrators get the full list, read with the
+  organisation-wide key. A record tab's list is always read as the viewer.
+- **The list** has the CRM's own list layout for the record type, read
+  live, in the shared grid, 100 rows at a time with *Show more*; each row
+  opens the record's page in the applications, never the CRM.
+
+## [0.415.0] — 2026-12-09
+
+**feat(analytics): baselines** (part 3 of `prds/analytics-upgrade-plan.md`,
+ruling AU4; behind `ANALYTICS_UPGRADE`, off). Migration
+`0062_analytics_baseline`.
+
+- **Two tables**, keyed by the metric's key so a built-in carries a
+  baseline without being changed: `analytics_baseline` (one figure per
+  fiscal year, quarter 0, and optional quarter figures 1 to 4) and
+  `analytics_metric_goal` (higher or lower is better).
+- **The Manage view's metric rows** gain *Baseline* under Other actions ▾
+  (Analytics Admin Team): which side is good, and a row per fiscal year
+  with the year's figure and Q1 to Q4. A list is refused in words. Each
+  save is recorded in the action history (*Analytics Baseline Saved*) with
+  each year's figures `{"from", "to"}`.
+- **The rule, in `analytics/fiscal.py`**: a metric that follows the date
+  range has its yearly figure spread by days (300 a year gives about 57 for
+  October 1 to December 8), quarter figures winning where given, the
+  days-so-far rule inside a quarter; an unset year carries the last earlier
+  year's figures forward. A current-state metric and a percentage take the
+  figure as written for the quarter or fiscal year the range ends in.
+- **What a panel shows**: *60 · baseline 57 · 5% above*, green on the good
+  side, red on the other; a trend draws the baseline as a dashed line, each
+  point spread over its own days. Hidden, in words, while a dashboard
+  filter is set (AU7) and for All time.
+
+## [0.414.0] — 2026-12-09
+
+**feat(analytics): compare with an earlier period** (part 2 of
+`prds/analytics-upgrade-plan.md`, ruling AU3; behind `ANALYTICS_UPGRADE`,
+off). Migration `0061_analytics_page_options`.
+
+- **Compare with** beside the date range: nothing, the previous period, or
+  the same period last year. The page's author sets the default in the
+  page editor (*Default comparison*, stored in the page's new `options`);
+  any viewer may change it.
+- **The earlier span comes from `analytics/fiscal.py`**: a period not yet
+  over is compared with the same days of the earlier period (December 8,
+  Q2 FY2027 so far, against October 1 to December 8, 2025; day 69 of Q2
+  against day 69 of Q1), a completed period whole to whole, a rolling or
+  custom range with the equal span before it or the same dates a year
+  earlier. All time has no comparison and says so.
+- **Every metric that follows the date range computes twice**; the earlier
+  result is cached under its own span (`cmp@<start>:<end>`). While the
+  period is not over, the earlier period's whole span is computed too.
+- **What a panel shows** (`frontend/shared/charts.js`, so record tabs get
+  it too): *Previous period: 52 ▲ 8 (+15.4%)* under the figure, the two
+  date spans beneath it, and on hover both spans and the earlier period's
+  full total. A trend draws the earlier period as a second, lighter line;
+  a bar shows its change. A metric that does not follow the date range
+  shows *No comparison*, its reason on hover. A list has none.
+- Off, every panel computes once, exactly as before.
+
+## [0.413.0] — 2026-12-09
+
+**feat(analytics): the fiscal calendar** (part 1 of
+`prds/analytics-upgrade-plan.md`, ruling AU2; behind `ANALYTICS_UPGRADE`,
+off). No migration.
+
+- **`analytics/fiscal.py`** holds every fiscal date the application
+  computes: a fiscal year set by its first month, starting on the 1st and
+  named by the calendar year in which it ends (with July, December 8, 2026
+  is Q2 FY2027), quarters Q1 to Q4 from the first month, leap years, and
+  the picker's choices. Tested for all twelve first months
+  (`tests/test_analytics_fiscal.py`).
+- **Two settings** at System Settings, under Analytics: *Analytics
+  upgrade* (`ANALYTICS_UPGRADE`) and *Fiscal year first month*
+  (`ANALYTICS_FISCAL_YEAR_START_MONTH`, January by default, so nothing
+  changes until it is set). Both read per request.
+- **The period picker**, while the switch is on: this quarter, last
+  quarter, each earlier quarter back two fiscal years, fiscal year to date,
+  last fiscal year and eight earlier fiscal years, then the rolling ranges
+  and *Custom range…*, two days with the end day included. A page saved
+  with *This quarter* or *Year to date* opens on its fiscal twin; the page
+  editor offers the fiscal defaults.
+- **The cache keys a fiscal period on its days**, so a new quarter or a
+  changed first month never serves the last one's figures.
+- Off, the ranges, the picker and the cache keys are exactly as before.
 
 ## [0.412.0] — 2026-12-09
 

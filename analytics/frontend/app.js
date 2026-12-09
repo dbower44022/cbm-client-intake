@@ -12,17 +12,29 @@
     quarter: "This quarter", ytd: "Year to date", last12mo: "Last 12 months",
     all: "All time",
   };
+  // The upgrade's page defaults (AU2): periods relative to the viewing day.
+  var UPGRADE_DEFAULTS = { fq: "This fiscal quarter", "fq-1": "Last fiscal quarter",
+    fytd: "Fiscal year to date", "fy-1": "Last fiscal year", last7d: "Last 7 days",
+    last30d: "Last 30 days", last90d: "Last 90 days", last12mo: "Last 12 months", all: "All time" };
+  var LEGACY_TO_FISCAL = { quarter: "fq", ytd: "fytd" };
   var SHAPE_BY_KIND = { count: "scalar", sum: "scalar", avg: "scalar",
-    group_by: "breakdown", bucket: "series", list: "rows", rank: "breakdown" };
+    group_by: "breakdown", bucket: "series", list: "rows", rank: "breakdown",
+    ratio: "scalar", funnel: "breakdown" };
+  // The richer builder (AU8), offered while the analytics upgrade is on.
+  var UPGRADE_KIND_OPTS = [["ratio", "Ratio of two metrics"], ["funnel", "Funnel of metrics"]];
+  var INTERVAL_OPTS = [["auto", "Follow the date range"], ["day", "Day"], ["week", "Week"],
+    ["month", "Month"], ["quarter", "Fiscal quarter"], ["fiscal_year", "Fiscal year"]];
   var KIND_OPTS = [["count", "Count of records"], ["sum", "Sum of a field"],
     ["avg", "Average of a field"], ["group_by", "Group by a field"],
     ["bucket", "Over time (monthly)"], ["list", "List of records"],
     ["rank", "Ranking (highest first)"]];
   var VIZ_BY_SHAPE = { scalar: [["stat", "Number"]],
     series: [["line", "Line"], ["area", "Area"], ["bar", "Bars"]],
-    breakdown: [["bar", "Bars"], ["pie", "Pie"], ["rank", "Ranked list"]], rows: [["table", "Table"]] };
-  // A ranking offers its own two displays, the ranked list first.
-  var VIZ_BY_KIND = { rank: [["rank", "Ranked list"], ["bar", "Bars"]] };
+    breakdown: [["bar", "Bars"], ["pie", "Pie"], ["rank", "Ranked list"]], rows: [["table", "Table"]],
+    matrix: [["stacked", "Stacked bars"], ["grouped", "Side-by-side bars"], ["table", "Table"]] };
+  // A ranking offers its own two displays, the ranked list first; a funnel too.
+  var VIZ_BY_KIND = { rank: [["rank", "Ranked list"], ["bar", "Bars"]],
+    funnel: [["funnel", "Funnel"], ["bar", "Bars"]] };
   var RANK_TOP_DEFAULT = 10;
   var OPERATORS = [["equals", "="], ["notEquals", "≠"], ["in", "in (comma list)"],
     ["greaterThan", ">"], ["lessThan", "<"],
@@ -31,7 +43,8 @@
   var REL_OPS = { relativeAfter: 1, relativeBefore: 1 };
   var DATE_UNITS = [["day", "days"], ["week", "weeks"], ["month", "months"]];
   // The metric library's shapes, in the words the page shows.
-  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List", ranking: "Ranking" };
+  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List", ranking: "Ranking",
+    matrix: "Breakdown by two fields", ratio: "Ratio", funnel: "Funnel" };
   var SOURCE_LABELS = { yours: "Yours", builtin: "Built-in", changed: "Built-in (changed)" };
   var NO_ENTITY = "_none";
   var NO_ENTITY_LABEL = "Built-in calculation";
@@ -110,14 +123,98 @@
     state.pages.forEach(function (p) {
       tabs.appendChild(h("button", {
         class: "an__tab" + (p.key === state.pageKey ? " is-active" : ""),
-        role: "tab", onClick: function () { state.pageKey = p.key; loadPage(); },
+        role: "tab", onClick: function () { state.pageKey = p.key; state.compare = null; state.filters = {}; state.filterKeys = []; loadPage(); },
       }, p.title));
     });
   }
   function renderRangeSelect(tr) {
     var sel = $("rangeSelect"); sel.innerHTML = "";
-    (tr.presets || []).forEach(function (key) { sel.appendChild(opt(key, RANGE_LABELS[key] || key, key === tr.key)); });
-    state.range = tr.key;
+    var isCustom = String(tr.key || "").indexOf("custom") === 0;
+    if (tr.options) {
+      // The analytics upgrade (AU2): fiscal quarters and years, the rolling
+      // ranges and a custom range, each with the server's own words.
+      var groups = {};
+      tr.options.forEach(function (o) {
+        var g = groups[o.group];
+        if (!g) { g = groups[o.group] = h("optgroup", { label: o.group }); sel.appendChild(g); }
+        g.appendChild(opt(o.key, o.label, o.key === tr.key || (isCustom && o.key === "custom")));
+      });
+      if (!isCustom && !tr.options.some(function (o) { return o.key === tr.key; }))
+        sel.appendChild(opt(tr.key, tr.label, true));   // a page default no longer listed
+    } else {
+      (tr.presets || []).forEach(function (key) { sel.appendChild(opt(key, RANGE_LABELS[key] || key, key === tr.key)); });
+    }
+    state.range = isCustom ? "custom" : tr.key;
+    show($("customRange"), isCustom);
+    if (isCustom) {
+      if (tr.start) $("customFrom").value = tr.start.slice(0, 10);
+      if (tr.end) $("customTo").value = tr.end.slice(0, 10);
+    }
+  }
+  function renderCompareSelect(cmp) {
+    var wrap = $("compareWrap");
+    if (!cmp) { show(wrap, false); return; }
+    var sel = $("compareSelect"); sel.innerHTML = "";
+    cmp.options.forEach(function (o) {
+      sel.appendChild(opt(o.key, o.label + (o.key === cmp.default ? " (page default)" : ""), o.key === cmp.mode));
+    });
+    state.compare = cmp.mode;
+    sel.title = cmp.reason || cmp.label || "";
+    show(wrap, true);
+  }
+  // --- dashboard filters (AU7) ----------------------------------------------
+  // The author's drop-down lists; each narrows every panel at once. Their
+  // values ride the page's address, so a filtered view can be bookmarked.
+  function renderFilterBar(bar) {
+    var host = $("filterBar"); host.innerHTML = "";
+    if (!bar || !bar.length) { show(host, false); state.filterKeys = []; return; }
+    state.filters = state.filters || {};
+    state.filterKeys = bar.map(function (f) { return f.key; });
+    bar.forEach(function (f) {
+      var sel = h("select", { "aria-label": f.label });
+      sel.appendChild(opt("", "All", !f.value));
+      f.options.forEach(function (o) { sel.appendChild(opt(o.value, o.label, o.value === f.value)); });
+      state.filters[f.key] = f.value || "";
+      sel.onchange = function () { state.filters[f.key] = sel.value; loadPage(); };
+      host.appendChild(h("label", { class: "an__fitem" }, h("span", {}, f.label), sel));
+    });
+    var clear = h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+      onClick: function () { (state.filterKeys || []).forEach(function (k) { state.filters[k] = ""; }); loadPage(); } }, "Clear filters");
+    host.appendChild(clear);
+    show(host, true);
+  }
+  function filterValues() {
+    var out = {};
+    (state.filterKeys || []).forEach(function (k) { out[k] = (state.filters || {})[k] || ""; });
+    Object.keys(state.filters || {}).forEach(function (k) { if (!(k in out)) out[k] = state.filters[k]; });
+    return out;
+  }
+  function filterQuery() {
+    var f = filterValues();
+    return Object.keys(f).map(function (k) { return "&f." + encodeURIComponent(k) + "=" + encodeURIComponent(f[k]); }).join("");
+  }
+  // The view in the address bar: page, range, comparison and filters.
+  function syncAddress() {
+    if (!state.upgrade || !window.history || !history.replaceState) return;
+    var q = "?page=" + encodeURIComponent(state.pageKey || "") + "&" + rangeQuery();
+    history.replaceState(null, "", location.pathname + q);
+  }
+  function rangeQuery() {
+    var q = state.range ? "range=" + encodeURIComponent(state.range) : "";
+    if (state.compare) q += "&compare=" + encodeURIComponent(state.compare);
+    q += filterQuery();
+    q = q.replace(/^&/, "");
+    if (state.range === "custom") {
+      q += "&from=" + encodeURIComponent($("customFrom").value || "") +
+        "&to=" + encodeURIComponent($("customTo").value || "");
+    }
+    return q;
+  }
+  function applyCustomRange() {
+    var f = $("customFrom").value, t = $("customTo").value;
+    if (!f || !t) { notice("Choose both a From day and a To day, then click Apply."); return; }
+    if (f > t) { notice("The From day is after the To day. Change one of them, then click Apply."); return; }
+    state.range = "custom"; loadPage();
   }
   function panelCard(panel) {
     var span = Math.max(3, Math.min(12, panel.width || 4));
@@ -128,9 +225,20 @@
       h("header", { class: "an-panel__head" }, h("h3", {}, panel.title), h("span", { class: "an-panel__meta" }, meta)),
       body);
     art.style.setProperty("--span", span);
-    try { CBMCharts.renderPanel(body, panel, { crmUrl: state.crmUrl }); }
+    if (state.upgrade && window.CBMDrill) CBMDrill.panelMenu(art.querySelector(".an-panel__head"), panel, { page: state.pageKey, query: viewQuery });
+    try { CBMCharts.renderPanel(body, panel, { crmUrl: state.crmUrl, onDrill: drillHandler() }); }
     catch (e) { body.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
     return art;
+  }
+  // Drill-down (AU5): every figure, bar, slice and point opens its records.
+  function viewQuery() {
+    var q = { range: state.range || null, compare: state.compare || null, filters: filterValues() };
+    if (state.range === "custom") { q.from = $("customFrom").value || null; q.to = $("customTo").value || null; }
+    return q;
+  }
+  function drillHandler() {
+    if (!state.upgrade || !window.CBMDrill) return null;
+    return CBMDrill.handler({ page: state.pageKey, query: viewQuery });
   }
   function renderPanels(body) {
     var grid = $("panelGrid"); grid.innerHTML = "";
@@ -142,11 +250,14 @@
     if (!state.pageKey) return;
     show($("loadingState"), true); notice(""); renderTabs();
     try {
-      var qs = state.range ? "?range=" + encodeURIComponent(state.range) : "";
+      var rq = rangeQuery();
+      var qs = rq ? "?" + rq : "";
       var body = await busyOver($("panelGrid"), force
         ? api("/pages/" + state.pageKey + "/refresh" + qs, { method: "POST" })
         : api("/pages/" + state.pageKey + qs));
-      renderRangeSelect(body.timeRange); renderPanels(body);
+      renderRangeSelect(body.timeRange); renderCompareSelect(body.compare); renderFilterBar(body.filters);
+      renderPanels(body); syncAddress();
+      if (body.compare && body.compare.reason) notice(body.compare.reason);
     } catch (e) { if (e.message !== "unauth") notice(e.message); }
     finally { show($("loadingState"), false); }
   }
@@ -170,7 +281,10 @@
   function switchMTab(tab) {
     document.querySelectorAll(".an__mtab").forEach(function (b) { b.classList.toggle("is-active", b.dataset.mtab === tab); });
     show($("mPanelMetrics"), tab === "metrics"); show($("mPanelPages"), tab === "pages");
-    if (tab === "metrics") loadMetrics(); else loadPagesAdmin();
+    show($("mPanelSuggestions"), tab === "suggestions");
+    if (tab === "metrics") loadMetrics();
+    else if (tab === "suggestions") { if (window.CBMAgent) CBMAgent.loadSuggestions(); }
+    else loadPagesAdmin();
   }
 
   // --- metrics list ---
@@ -180,7 +294,8 @@
     try { data = await busyOver(host, api("/admin/metrics")); } catch (e) { host.innerHTML = ""; host.appendChild(h("p", { class: "an__empty" }, e.message)); return; }
     state.metricShapes = {}; state.allMetrics = [];
     (data.builtins || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.allMetrics.push({ key: m.key, name: m.name, builtin: true, applies_to: m.applies_to || ["system"] }); });
-    (data.metrics || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] }); });
+    state.metricKinds = state.metricKinds || {};
+    (data.metrics || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.metricKinds[m.key] = ((m.definition || {}).aggregation || {}).kind; state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] }); });
     state.recordTypes = data.recordTypes || [];
     host.innerHTML = "";
     var typeLabel = {};
@@ -196,7 +311,8 @@
       var entity = m.entity || NO_ENTITY;
       var entityText = m.entity ? (typeLabel[m.entity] || m.entity) : NO_ENTITY_LABEL;
       var used = m.usedBy || [];
-      var shapeKey = ((m.definition || {}).aggregation || {}).kind === "rank" ? "ranking" : m.result_shape;
+      var mk = ((m.definition || {}).aggregation || {}).kind;
+      var shapeKey = mk === "rank" ? "ranking" : (mk === "ratio" || mk === "funnel") ? mk : m.result_shape;
       var tr = h("tr", {},
         h("td", {}, nameCell), h("td", { class: "an__mono" }, m.key),
         h("td", {}, entityText),
@@ -215,10 +331,10 @@
     // built-in also offers "Reset to default").
     (data.metrics || []).forEach(function (m) {
       var name = m.overridesBuiltin ? h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")) : m.name;
-      var actions = rowActions("Edit", function () { openMetricEditor(m); }, m.overridesBuiltin
+      var actions = rowActions("Edit", function () { openMetricEditor(m); }, withUpgrade(m, m.overridesBuiltin
         ? [{ label: "Reset to default", run: function () { resetMetric(m); } },
            { label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]
-        : [{ label: "Delete", danger: true, run: function () { deleteMetric(m); } }]);
+        : [{ label: "Delete", danger: true, run: function () { deleteMetric(m); } }]));
       tb.appendChild(libRow(m, m.overridesBuiltin ? "changed" : "yours", name, actions));
     });
     // Built-in metrics behave like the rest: Edit (if it fits the builder) +
@@ -228,7 +344,7 @@
       // Edit is always offered; a built-in that reads the app's own data
       // says why it cannot be redefined, in a pop-up (buttons never hidden).
       var actions = rowActions("Edit", function () { m.editable ? customizeMetric(m) : explainAppData(m); },
-        [{ label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]);
+        withUpgrade(m, [{ label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]));
       tb.appendChild(libRow(m, "builtin",
         h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")), actions));
     });
@@ -286,7 +402,7 @@
     fillSelect("mfApplies", "Anywhere", appliesPairs);
     fillSelect("mfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
     fillSelect("mfUsed", "Used or not", [["yes", "Used on a page"], ["no", "Not on any page"]]);
-    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows", "ranking"].filter(function (k) { return shapes[k]; })
+    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows", "ranking", "matrix", "ratio", "funnel"].filter(function (k) { return shapes[k]; })
       .map(function (k) { return [k, SHAPE_LABELS[k]]; }));
     var search = $("mfSearch"); if (search) search.value = (state.metricFilter || {}).search || "";
   }
@@ -368,6 +484,86 @@
     return [main, h("span", { class: "an__menuwrap" }, more, ul)];
   }
 
+  // The upgrade's actions on a metric row, first in Other actions.
+  function withUpgrade(m, items) {
+    if (!state.upgrade) return items;
+    return [{ label: "Baseline", run: function () { openBaselineEditor(m); } }].concat(items);
+  }
+
+  // --- baselines (the analytics upgrade, AU4) --------------------------------
+  // One figure per fiscal year, optional quarter figures that win where
+  // given, and whether higher or lower is better.
+  async function openBaselineEditor(m) {
+    var data;
+    try { data = await api("/admin/baselines/" + encodeURIComponent(m.key)); }
+    catch (e) { notice(e.message); return; }
+    var form = h("div", { class: "an__form" });
+    if (data.shape === "rows") {
+      openModal("Baseline of “" + data.name + "”", h("p", {}, "This metric is a list of records. A list has no figure to set a baseline for."), []);
+      return;
+    }
+    var higher = h("input", { type: "radio", name: "anBetter", value: "higher" });
+    var lower = h("input", { type: "radio", name: "anBetter", value: "lower" });
+    (data.higherIsBetter ? higher : lower).checked = true;
+    form.appendChild(h("div", { class: "an__form-label" }, "Which side is good"));
+    form.appendChild(h("label", { class: "an__chk" }, higher, h("span", {}, "Higher is better")));
+    form.appendChild(h("label", { class: "an__chk" }, lower, h("span", {}, "Lower is better")));
+    form.appendChild(h("p", { class: "an__hint" }, data.timeAware
+      ? "This metric follows the date range, so its yearly figure is spread over the days of the range chosen. Quarter figures, where given, win for their quarter."
+      : "This metric counts how things stand now, so its figure is shown as written for the quarter or fiscal year the range ends in."));
+    var table = h("table", { class: "an__mtable an__btable" }, h("thead", {}, h("tr", {},
+      h("th", { "data-col": "fy" }, "Fiscal year"), h("th", { "data-col": "year" }, "Year"),
+      h("th", { "data-col": "q1" }, "Q1"), h("th", { "data-col": "q2" }, "Q2"),
+      h("th", { "data-col": "q3" }, "Q3"), h("th", { "data-col": "q4" }, "Q4"),
+      h("th", { "data-col": "actions" }, ""))));
+    var tb = h("tbody"); table.appendChild(tb);
+    var byYear = {};
+    (data.figures || []).forEach(function (f) { (byYear[f.fiscal_year] = byYear[f.fiscal_year] || {})[f.quarter] = f.value; });
+    function yearRow(fy, vals) {
+      vals = vals || {};
+      var fyIn = h("input", { type: "number", class: "an__b-fy", value: fy, step: "1", "aria-label": "Fiscal year" });
+      var cells = [0, 1, 2, 3, 4].map(function (q) {
+        return h("input", { type: "number", step: "any", class: "an__b-v", "data-q": String(q),
+          value: vals[q] != null ? String(vals[q]) : "", "aria-label": q ? "Q" + q : "Year" });
+      });
+      var tr = h("tr", {}, h("td", {}, h("span", {}, "FY"), fyIn));
+      cells.forEach(function (c) { tr.appendChild(h("td", {}, c)); });
+      tr.appendChild(h("td", {}, h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+        onClick: function () { tr.remove(); } }, "Remove")));
+      tb.appendChild(tr);
+    }
+    Object.keys(byYear).sort().forEach(function (fy) { yearRow(fy, byYear[fy]); });
+    if (!Object.keys(byYear).length) yearRow(data.currentFiscalYear);
+    form.appendChild(table);
+    form.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn",
+      onClick: function () {
+        var last = 0;
+        tb.querySelectorAll(".an__b-fy").forEach(function (i) { last = Math.max(last, parseInt(i.value, 10) || 0); });
+        yearRow(last ? last + 1 : data.currentFiscalYear);
+      } }, "+ Add a fiscal year"));
+    form.appendChild(h("p", { class: "an__hint" }, "A fiscal year with no figure carries the last earlier year's figures forward. Leave a quarter empty to spread the year's figure over it."));
+    async function save() {
+      var figures = [];
+      var bad = "";
+      tb.querySelectorAll("tr").forEach(function (tr) {
+        var fy = parseInt(tr.querySelector(".an__b-fy").value, 10);
+        tr.querySelectorAll(".an__b-v").forEach(function (inp) {
+          if (inp.value === "") return;
+          if (!fy) { bad = "Each row needs its fiscal year."; return; }
+          figures.push({ fiscal_year: fy, quarter: parseInt(inp.dataset.q, 10), value: parseFloat(inp.value) });
+        });
+      });
+      if (bad) { notice(bad); return; }
+      try {
+        await api("/admin/baselines/" + encodeURIComponent(m.key), { method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ higher_is_better: higher.checked, figures: figures }) });
+        closeModal(); notice("The baseline of “" + data.name + "” is saved.");
+      } catch (e) { notice(e.message); }
+    }
+    openModal("Baseline of “" + data.name + "”", form, [h("button", { class: "cbm-button", onClick: save }, "Save baseline")]);
+  }
+
   // A pop-up that says what an action will do, and does it on the button.
   // A refusal stays in the pop-up, in words.
   function confirmAction(title, text, label, danger, run) {
@@ -407,7 +603,8 @@
 
   // --- metric editor ---
   function openMetricEditor(metric) {
-    var editing = !!metric;
+    // A draft from the Analytics agent opens unsaved: it has no id (AU9).
+    var editing = !!(metric && metric.id);
     var def = (metric && metric.definition) || {};
     var agg = def.aggregation || {};
     var fieldsCache = {};
@@ -415,8 +612,97 @@
 
     var nameInput = h("input", { type: "text", value: (metric && metric.name) || "", placeholder: "e.g. Active partners" });
     var entitySel = h("select", {});
+    var entityRow = labeled("Record type", entitySel);
+    var filtersBox;
     var kindSel = h("select", {});
-    KIND_OPTS.forEach(function (k) { kindSel.appendChild(opt(k[0], k[1], agg.kind === k[0])); });
+    KIND_OPTS.concat(state.upgrade ? UPGRADE_KIND_OPTS : []).forEach(function (k) {
+      // With the upgrade a trend has an interval, so it is no longer only monthly.
+      var label = state.upgrade && k[0] === "bucket" ? "Over time" : k[1];
+      kindSel.appendChild(opt(k[0], label, agg.kind === k[0]));
+    });
+    // --- the richer builder's controls (AU8) ---
+    var field2Sel = h("select", {});
+    var field2Row = labeled("Then by (optional)", field2Sel);
+    var intervalSel = h("select", {});
+    INTERVAL_OPTS.forEach(function (o) {
+      // A trend saved before the upgrade keeps the month (AU8).
+      var cur = agg.kind === "bucket" ? (agg.interval || "month") : "auto";
+      intervalSel.appendChild(opt(o[0], o[1], o[0] === cur));
+    });
+    var cumBox = h("input", { type: "checkbox" });
+    if (agg.cumulative) cumBox.checked = true;
+    var bucketWrap = h("div", { class: "an__form" }, labeled("Interval", intervalSel),
+      h("label", { class: "an__chk" }, cumBox, h("span", {}, "Running total")));
+    function partOptions(sel, cur, label) {
+      sel.innerHTML = "";
+      if (label) sel.appendChild(opt("", label, !cur));
+      state.allMetrics.forEach(function (m) {
+        var k = (state.metricKinds || {})[m.key];
+        if (k === "ratio" || k === "funnel" || state.metricShapes[m.key] === "rows" || state.metricShapes[m.key] === "matrix") return;
+        if (metric && m.key === metric.key) return;
+        sel.appendChild(opt(m.key, m.name, m.key === cur));
+      });
+    }
+    var numSel = h("select", {}), denSel = h("select", {});
+    var asSel = h("select", {}, opt("percent", "A percentage", agg.as !== "number"), opt("number", "A number", agg.as === "number"));
+    var shareBtn = h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+      onClick: function () { openShareShortcut(); } }, "Share of these records…");
+    var ratioWrap = h("div", { class: "an__form" }, labeled("Divide", numSel), labeled("By", denSel),
+      labeled("The result is", asSel),
+      h("p", { class: "an__hint" }, "Both metrics are computed over the same date range and filters. A zero divisor shows “—”. To compare a share of records with all of them in one step, use Share of these records."),
+      shareBtn);
+    var stepsHost = h("div", { class: "an__steps" });
+    function stepRow(cur) {
+      var sel = h("select", { class: "an__step" }); partOptions(sel, cur);
+      var row = h("div", { class: "an__filter" }, sel,
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { if (row.previousElementSibling) stepsHost.insertBefore(row, row.previousElementSibling); } }, "↑ Up"),
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { row.remove(); } }, "Remove"));
+      return row;
+    }
+    var funnelWrap = h("div", { class: "an__form" }, h("div", { class: "an__form-label" }, "Steps, first to last"), stepsHost,
+      h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: function () { stepsHost.appendChild(stepRow()); } }, "+ Add step"),
+      h("p", { class: "an__hint" }, "Each step is a saved metric. The funnel shows each step's figure and the share that continues from the step before."));
+    function refreshUpgrade() {
+      var k = kindSel.value;
+      var composite = k === "ratio" || k === "funnel";
+      show(field2Row, state.upgrade && k === "group_by");
+      show(bucketWrap, state.upgrade && k === "bucket");
+      show(ratioWrap, k === "ratio");
+      show(funnelWrap, k === "funnel");
+      show(entityRow, !composite); show(filtersBox, !composite);
+      if (k === "ratio" && !numSel.options.length) { partOptions(numSel, agg.numerator, "Choose a metric"); partOptions(denSel, agg.denominator, "Choose a metric"); }
+      if (k === "funnel" && !stepsHost.children.length) {
+        (agg.steps && agg.steps.length ? agg.steps : ["", ""]).forEach(function (s) { stepsHost.appendChild(stepRow(s)); });
+      }
+      var f2cur = field2Sel.value || agg.field2 || "";
+      field2Sel.innerHTML = ""; field2Sel.appendChild(opt("", "Nothing: one field", !f2cur));
+      (fieldsCache[entitySel.value] || []).forEach(function (f) { field2Sel.appendChild(opt(f.name, f.label + " (" + f.type + ")", f.name === f2cur)); });
+    }
+    // "Share of these records" (AU8): both counts and the percentage, saved at once.
+    function openShareShortcut() {
+      var nameIn = h("input", { type: "text", value: nameInput.value, placeholder: "e.g. Share of engagements that are active" });
+      var entSel = h("select", {});
+      Array.prototype.forEach.call(entitySel.options, function (o) { entSel.appendChild(opt(o.value, o.text, o.value === entitySel.value)); });
+      var wholeHost = h("div", { class: "an__filters" }), partHost = h("div", { class: "an__filters" });
+      function frow(host) { return function () { host.appendChild(filterRowFor(entSel.value)); }; }
+      var form2 = h("div", { class: "an__form" }, labeled("Name", nameIn), labeled("Record type", entSel),
+        h("div", { class: "an__form-label" }, "All records are those where (leave empty for every record)"), wholeHost,
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: frow(wholeHost) }, "+ Add filter"),
+        h("div", { class: "an__form-label" }, "The share is the records where"), partHost,
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: frow(partHost) }, "+ Add filter"),
+        h("p", { class: "an__hint" }, "Saves three metrics: a count of all the records, a count of the share, and the share as a percentage, named as above."));
+      entSel.onchange = function () { wholeHost.innerHTML = ""; partHost.innerHTML = ""; ensureFields(entSel.value); };
+      partHost.appendChild(filterRowFor(entSel.value));
+      async function saveShare() {
+        if (!nameIn.value.trim()) { notice("Give the share a name."); return; }
+        try {
+          await api("/admin/metrics/share", jsonBody({ name: nameIn.value.trim(), entity: entSel.value,
+            filters: collectFilterRows(wholeHost), part_filters: collectFilterRows(partHost), cache_mode: cacheSel.value }));
+          closeModal(); loadMetrics(); notice("The share and its two counts are saved in the library.");
+        } catch (e) { notice(e.message); }
+      }
+      openModal("Share of these records", form2, [h("button", { class: "cbm-button", onClick: saveShare }, "Save the share")]);
+    }
     var fieldWrap = h("div", { class: "an__field-row" });
     var fieldSel = h("select", {});
     var filtersHost = h("div", { class: "an__filters" });
@@ -516,6 +802,7 @@
     }
     function refreshViz() {
       var shape = SHAPE_BY_KIND[kindSel.value];
+      if (kindSel.value === "group_by" && field2Sel.value) shape = "matrix";
       vizSel.innerHTML = "";
       (VIZ_BY_KIND[kindSel.value] || VIZ_BY_SHAPE[shape] || []).forEach(function (v) { vizSel.appendChild(opt(v[0], v[1], (metric && metric.default_viz) === v[0])); });
     }
@@ -529,6 +816,7 @@
       }
       refreshFieldSel();
       refreshRank();
+      refreshUpgrade();
       // context-param datalist (belongsTo link ids)
       ctxList.innerHTML = "";
       (linksCache[ent] || []).forEach(function (ln) { ctxList.appendChild(opt(ln.param, ln.label + " → " + ln.foreign)); });
@@ -539,10 +827,17 @@
       });
     }
 
-    function filterRow(clause) {
+    async function ensureFields(ent) {
+      if (fieldsCache[ent]) return;
+      try { var resp = await api("/admin/fields?entity=" + encodeURIComponent(ent)); fieldsCache[ent] = resp.fields || []; }
+      catch (e) { fieldsCache[ent] = []; notice(e.message); }
+    }
+    function filterRowFor(ent) { return filterRow(null, ent); }
+    function collectFilterRows(host) { return readFilterRows(host); }
+    function filterRow(clause, ent) {
       clause = clause || {};
       var fsel = h("select", { class: "an__f-field" });
-      (fieldsCache[entitySel.value] || []).forEach(function (f) { fsel.appendChild(opt(f.name, f.label, f.name === clause.attribute)); });
+      (fieldsCache[ent || entitySel.value] || []).forEach(function (f) { fsel.appendChild(opt(f.name, f.label, f.name === clause.attribute)); });
       var osel = h("select", { class: "an__f-op" });
       OPERATORS.forEach(function (o) { osel.appendChild(opt(o[0], o[1], o[0] === clause.type)); });
       var val = h("input", { type: "text", class: "an__f-val", value: Array.isArray(clause.value) ? clause.value.join(", ") : (clause.value != null ? clause.value : "") });
@@ -563,10 +858,10 @@
       return row;
     }
 
-    function collectDefinition() {
-      var kind = kindSel.value;
+    function readFilterRows(host) {
       var filters = [];
-      filtersHost.querySelectorAll(".an__filter").forEach(function (row) {
+      host.querySelectorAll(".an__filter").forEach(function (row) {
+        if (!row.querySelector(".an__f-field")) return;
         var attr = row.querySelector(".an__f-field").value;
         var type = row.querySelector(".an__f-op").value;
         var raw = row.querySelector(".an__f-val").value;
@@ -579,7 +874,22 @@
         else if (type !== "isNull" && type !== "isNotNull") clause.value = raw;
         filters.push(clause);
       });
+      return filters;
+    }
+    function collectDefinition() {
+      var kind = kindSel.value;
+      var filters = (kind === "ratio" || kind === "funnel") ? [] : readFilterRows(filtersHost);
       var aggregation = { kind: kind };
+      if (kind === "ratio") { aggregation.numerator = numSel.value; aggregation.denominator = denSel.value; aggregation.as = asSel.value; }
+      if (kind === "funnel") {
+        aggregation.steps = [];
+        stepsHost.querySelectorAll(".an__step").forEach(function (s) { if (s.value) aggregation.steps.push(s.value); });
+      }
+      if (state.upgrade && kind === "group_by" && field2Sel.value) aggregation.field2 = field2Sel.value;
+      if (state.upgrade && kind === "bucket") {
+        aggregation.interval = intervalSel.value;
+        if (cumBox.checked) aggregation.cumulative = true;
+      }
       if (["sum", "avg", "group_by"].indexOf(kind) >= 0) aggregation.field = fieldSel.value;
       var definition = { filters: filters, aggregation: aggregation };
       if (kind === "bucket") definition.time_field = fieldSel.value || "createdAt";
@@ -615,6 +925,8 @@
       } catch (e) { previewHost.innerHTML = ""; previewHost.appendChild(h("p", { class: "anc-err" }, e.message)); }
     }
     function rankProblem() {
+      if (kindSel.value === "ratio" && (!numSel.value || !denSel.value)) return "Choose the metric to divide and the metric to divide by.";
+      if (kindSel.value === "funnel" && collectDefinition().aggregation.steps.length < 2) return "A funnel needs at least two steps.";
       if (kindSel.value !== "rank") return "";
       if (!rankBySel.value) return "Choose who the ranking ranks by. This record type has no one to rank by; pick another record type.";
       if (rankMeasureSel.value === "sum" && !rankFieldSel.value) return "Choose the numeric field to total, or rank on the number of records.";
@@ -632,13 +944,17 @@
 
     // assemble
     form.appendChild(labeled("Name", nameInput));
-    form.appendChild(labeled("Record type", entitySel));
+    form.appendChild(entityRow);
     form.appendChild(labeled("Measure", kindSel));
     fieldWrap.appendChild(h("label", { class: "an__field-label" }, "Field"));
     fieldWrap.appendChild(fieldSel);
     form.appendChild(fieldWrap);
     form.appendChild(rankWrap);
-    var filtersBox = h("div", {}, h("div", { class: "an__form-label" }, "Filters"), filtersHost,
+    form.appendChild(field2Row);
+    form.appendChild(bucketWrap);
+    form.appendChild(ratioWrap);
+    form.appendChild(funnelWrap);
+    filtersBox = h("div", {}, h("div", { class: "an__form-label" }, "Filters"), filtersHost,
       h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: function () { filtersHost.appendChild(filterRow()); } }, "+ Add filter"));
     form.appendChild(filtersBox);
     form.appendChild(labeled("Show as", vizSel));
@@ -649,7 +965,8 @@
     form.appendChild(h("div", { class: "an__form-label" }, "Preview"));
     form.appendChild(previewHost);
 
-    kindSel.onchange = function () { refreshFieldSel(); refreshRank(); refreshViz(); };
+    kindSel.onchange = function () { refreshFieldSel(); refreshRank(); refreshUpgrade(); refreshViz(); };
+    field2Sel.onchange = refreshViz;
     entitySel.onchange = loadFields;
 
     // load entities, build the applies-to checkboxes, then fields + filters
@@ -668,10 +985,10 @@
       return loadFields();
     }).then(function () {
       (def.filters || []).forEach(function (cl) { filtersHost.appendChild(filterRow(cl)); });
-      refreshFieldSel(); refreshRank(); refreshViz();
+      refreshFieldSel(); refreshRank(); refreshUpgrade(); refreshViz();
     });
 
-    openModal(editing ? "Edit metric" : "New metric", form, [
+    openModal(editing ? "Edit metric" : (metric ? "New metric from the Analytics agent" : "New metric"), form, [
       h("button", { class: "cbm-button cbm-button--secondary", onClick: preview }, "Preview"),
       h("button", { class: "cbm-button", onClick: save }, "Save metric"),
     ]);
@@ -789,8 +1106,10 @@
   async function primeMetrics() {
     var data = await api("/admin/metrics");
     state.metricShapes = {}; state.allMetrics = [];
+    state.metricKinds = state.metricKinds || {};
     (data.builtins || []).concat(data.metrics || []).forEach(function (m) {
       state.metricShapes[m.key] = m.result_shape;
+      state.metricKinds[m.key] = ((m.definition || {}).aggregation || {}).kind;
       state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] });
     });
     state.recordTypes = data.recordTypes || [];
@@ -827,7 +1146,18 @@
     scopeSel.onchange = rebuildPanelMetrics;
     var rangeSel = h("select", {});
     var curRange = (page && page.default_range) || "last12mo";
-    ["last7d", "last30d", "last90d", "quarter", "ytd", "last12mo", "all"].forEach(function (k) { rangeSel.appendChild(opt(k, RANGE_LABELS[k], curRange === k)); });
+    if (state.upgrade) {
+      // A page's default is a period relative to the day it is viewed.
+      if (UPGRADE_DEFAULTS[curRange] == null && LEGACY_TO_FISCAL[curRange]) curRange = LEGACY_TO_FISCAL[curRange];
+      Object.keys(UPGRADE_DEFAULTS).forEach(function (k) { rangeSel.appendChild(opt(k, UPGRADE_DEFAULTS[k], curRange === k)); });
+    } else {
+      ["last7d", "last30d", "last90d", "quarter", "ytd", "last12mo", "all"].forEach(function (k) { rangeSel.appendChild(opt(k, RANGE_LABELS[k], curRange === k)); });
+    }
+    var pageOpts = (page && page.options) || {};
+    var compareSel = h("select", {});
+    [["none", "Nothing"], ["previous", "Previous period"], ["year", "Same period last year"]].forEach(function (c) {
+      compareSel.appendChild(opt(c[0], c[1], (pageOpts.compare || "none") === c[0]));
+    });
     var teamInput = h("input", { type: "text", value: (page && (page.team_gate || []).join(", ")) || "", placeholder: "Teams (comma) — blank = default view team" });
     var portalBox = h("input", { type: "checkbox" });
     if (page && page.portal_dashboard) portalBox.checked = true;
@@ -842,7 +1172,7 @@
       metricsForScope().forEach(function (m) { msel.appendChild(opt(m.key, m.name, m.key === p.metric_key)); });
       var title = h("input", { type: "text", class: "an__p-title", value: p.title || "", placeholder: "Panel title" });
       var vsel = h("select", { class: "an__p-viz" });
-      function fillViz() { var shape = state.metricShapes[msel.value] || "scalar"; vsel.innerHTML = ""; (VIZ_BY_SHAPE[shape] || [["stat", "Number"]]).forEach(function (v) { vsel.appendChild(opt(v[0], v[1], v[0] === p.viz)); }); }
+      function fillViz() { var shape = state.metricShapes[msel.value] || "scalar"; var kind = (state.metricKinds || {})[msel.value]; vsel.innerHTML = ""; (VIZ_BY_KIND[kind] || VIZ_BY_SHAPE[shape] || [["stat", "Number"]]).forEach(function (v) { vsel.appendChild(opt(v[0], v[1], v[0] === p.viz)); }); }
       msel.onchange = fillViz; fillViz();
       var width = h("input", { type: "number", class: "an__p-width", min: "3", max: "12", value: p.width || 4, title: "Width (3–12)" });
       var vis = h("input", { type: "text", class: "an__p-vis", value: (p.visibility || []).join(", "), placeholder: "Visible to teams (comma) — blank = all" });
@@ -876,7 +1206,7 @@
       return { title: titleInput.value.trim(), subtitle: subInput.value.trim(),
         scope: scopeSel.value, portal_dashboard: portalBox.checked,
         default_range: rangeSel.value, team_gate: teamInput.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
-        panels: panels };
+        panels: panels, options: state.upgrade ? collectOptions() : null };
     }
     async function save() {
       var p = collect();
@@ -892,6 +1222,85 @@
     form.appendChild(labeled("Subtitle", subInput));
     form.appendChild(labeled("Where it appears", scopeSel));
     form.appendChild(labeled("Default time range", rangeSel));
+    // The upgrade's page options (AU3): kept with the page, not as settings.
+    function collectOptions() {
+      var o = {};
+      Object.keys(pageOpts).forEach(function (k) { o[k] = pageOpts[k]; });
+      o.compare = compareSel.value;
+      o.full_list_teams = fullInput.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      o.filters = collectFilters();
+      return o;
+    }
+    // The page's filters (AU7): a record type, one of its option lists,
+    // yes-or-no fields or links, a label, the values offered and a default.
+    var filtersHostP = h("div", { class: "an__pfilters" });
+    function filterRowP(f) {
+      f = f || {};
+      var entSel = h("select", { "aria-label": "Record type" });
+      (state.recordTypes || []).forEach(function (rt) { entSel.appendChild(opt(rt.entity, rt.label, rt.entity === f.entity)); });
+      var fieldSel = h("select", { "aria-label": "Field" });
+      var labelIn = h("input", { type: "text", value: f.label || "", placeholder: "Label, e.g. Industry" });
+      var valuesSel = h("select", { multiple: "multiple", size: "4", "aria-label": "Values offered" });
+      var defSel = h("select", { "aria-label": "Default" });
+      var kinds = {};
+      async function loadFieldsP() {
+        fieldSel.innerHTML = "";
+        try {
+          var d = await api("/admin/filter-fields?entity=" + encodeURIComponent(entSel.value));
+          (d.fields || []).forEach(function (x) { kinds[x.field] = x.kind; fieldSel.appendChild(opt(x.field, x.label, x.field === f.field)); });
+          if (!(d.fields || []).length) fieldSel.appendChild(opt("", d.reason || "This record type has no field a filter can use", true));
+        } catch (e) { notice(e.message); }
+        await loadValuesP();
+      }
+      async function loadValuesP() {
+        valuesSel.innerHTML = ""; defSel.innerHTML = "";
+        defSel.appendChild(opt("", "All (no default)", !f.default));
+        if (!fieldSel.value) return;
+        var chosenVals = {};
+        (f.field === fieldSel.value ? (f.values || []) : []).forEach(function (v) { chosenVals[v.value] = 1; });
+        try {
+          var d = await api("/admin/filter-options?entity=" + encodeURIComponent(entSel.value) +
+            "&field=" + encodeURIComponent(fieldSel.value) + "&kind=" + encodeURIComponent(kinds[fieldSel.value] || "enum"));
+          (d.options || []).forEach(function (o) {
+            var oo = opt(o.value, o.label, !!chosenVals[o.value]); valuesSel.appendChild(oo);
+            defSel.appendChild(opt(o.value, o.label, o.value === f.default));
+          });
+        } catch (e) { notice(e.message); }
+      }
+      entSel.onchange = function () { f = {}; loadFieldsP(); };
+      fieldSel.onchange = function () { if (!labelIn.value) labelIn.value = fieldSel.options[fieldSel.selectedIndex].text.replace(/ \(.*\)$/, ""); loadValuesP(); };
+      var row = h("div", { class: "an__pfilter" },
+        labeled("Record type", entSel), labeled("Field", fieldSel), labeled("Label", labelIn),
+        labeled("Values offered (none chosen = every value)", valuesSel), labeled("Default", defSel),
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { row.remove(); } }, "Remove"));
+      row._collect = function () {
+        if (!fieldSel.value) return null;
+        var vals = [];
+        Array.prototype.forEach.call(valuesSel.options, function (o) { if (o.selected) vals.push({ value: o.value, label: o.text }); });
+        return { entity: entSel.value, field: fieldSel.value, kind: kinds[fieldSel.value] || "enum",
+          label: labelIn.value.trim(), values: vals, default: defSel.value };
+      };
+      loadFieldsP();
+      return row;
+    }
+    function collectFilters() {
+      var out = [];
+      filtersHostP.querySelectorAll(".an__pfilter").forEach(function (r) { var c = r._collect(); if (c) out.push(c); });
+      return out;
+    }
+    (pageOpts.filters || []).forEach(function (f) { filtersHostP.appendChild(filterRowP(f)); });
+    var fullInput = h("input", { type: "text", value: (pageOpts.full_list_teams || []).join(", "),
+      placeholder: "Teams (comma) — blank = each viewer sees the records within their own access" });
+    if (state.upgrade) {
+      form.appendChild(labeled("Default comparison", compareSel));
+      form.appendChild(labeled("Teams that see full lists", fullInput));
+      form.appendChild(h("p", { class: "an__hint" }, "When a viewer opens the records behind a figure, the list is read with their own access and says how many records lie outside it. Members of these teams see every record. CRM administrators always do."));
+      form.appendChild(h("div", { class: "an__form-label" }, "Filters"));
+      form.appendChild(h("p", { class: "an__hint" }, "Each filter is a drop-down list at the top of the page that narrows every panel at once. A panel whose records are not the filter's record type, and do not link to it, says it is not filtered."));
+      form.appendChild(filtersHostP);
+      form.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn",
+        onClick: function () { filtersHostP.appendChild(filterRowP()); } }, "+ Add filter"));
+    }
     form.appendChild(labeled("Who can view", teamInput));
     form.appendChild(portalWrap);
     syncPortalOption();
@@ -902,6 +1311,12 @@
     (page && page.panels || []).forEach(function (pn) { panelsHost.appendChild(panelRow(pn)); });
 
     openModal(editing ? "Edit page" : "New page", form, [h("button", { class: "cbm-button", onClick: save }, "Save page")]);
+  }
+
+  // An agent draft in the editor's shape: unsaved, so Save creates it.
+  function agentMetric(m) {
+    return { name: m.name, description: m.description, entity: m.entity, definition: m.definition,
+      default_viz: m.viz, cache_mode: "cached", applies_to: ["system"] };
   }
 
   // --- modal + small helpers ---
@@ -927,6 +1342,18 @@
     state.pages = session.pages || [];
     state.canAuthor = !!session.canAuthor;
     state.authoringAvailable = !!session.authoringAvailable;
+    state.upgrade = !!session.upgrade;
+    // What the Analytics agent's pane reads of this page (AU9).
+    window.CBMAnalytics = {
+      view: function () { return viewQuery(); },
+      pages: function () { return state.pages; },
+      openBuilder: function (m) {
+        if (!m) return;
+        if (!state.allMetrics.length) primeMetrics().then(function () { openMetricEditor(agentMetric(m)); }).catch(function () { openMetricEditor(agentMetric(m)); });
+        else openMetricEditor(agentMetric(m));
+      },
+    };
+    if (window.CBMAgent) CBMAgent.boot(session);
     $("whoName").textContent = session.name || session.userName;
     show($("userCorner"), true);
 
@@ -944,7 +1371,15 @@
     $("newPageBtn").onclick = function () { openPageEditor(null); };
     $("editorBackdrop").onclick = closeModal;
     $("editorClose").onclick = closeModal;
-    $("rangeSelect").onchange = function () { state.range = this.value; loadPage(); };
+    $("rangeSelect").onchange = function () {
+      if (this.value === "custom") {
+        // A custom range waits for its two days and Apply.
+        show($("customRange"), true); $("customFrom").focus(); return;
+      }
+      state.range = this.value; show($("customRange"), false); loadPage();
+    };
+    $("customApply").onclick = applyCustomRange;
+    $("compareSelect").onchange = function () { state.compare = this.value; loadPage(); };
     $("refreshBtn").onclick = function () { loadPage(true); };
     $("logoutBtn").onclick = async function () { try { await api("/logout", { method: "POST" }); } catch (e) {} location.href = "/"; };
 
@@ -952,7 +1387,21 @@
       return fail("You don't have access to any analytics pages yet.");
     }
     show($("dashView"), true);
-    if (state.pages.length) { state.pageKey = state.pages[0].key; loadPage(); }
+    // A bookmarked or sent view (the upgrade): page, range, comparison, filters.
+    var addr = new URLSearchParams(location.search);
+    if (state.upgrade) {
+      state.filters = {};
+      addr.forEach(function (v, k) { if (k.indexOf("f.") === 0) state.filters[k.slice(2)] = v; });
+      if (addr.get("range")) state.range = addr.get("range");
+      if (addr.get("compare")) state.compare = addr.get("compare");
+      if (addr.get("from")) $("customFrom").value = addr.get("from");
+      if (addr.get("to")) $("customTo").value = addr.get("to");
+    }
+    var wanted = addr.get("page");
+    if (state.pages.length) {
+      state.pageKey = state.pages.some(function (p) { return p.key === wanted; }) ? wanted : state.pages[0].key;
+      loadPage();
+    }
     else { $("panelGrid").innerHTML = '<p class="an__empty">No pages yet — use Manage to create one.</p>'; }
   }
 

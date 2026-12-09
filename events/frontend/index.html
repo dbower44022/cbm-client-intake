@@ -139,6 +139,14 @@
           <button type="button" class="cbm-button cbm-button--secondary" id="recordingBtn">Add recording</button>
           <!-- M10: shown while EVENT_PROMOTE is on; it validates on click. -->
           <button type="button" class="cbm-button" id="promoteBtn" hidden>Promote this event</button>
+          <!-- Shown while EVENT_CANCEL is on (prds/events/event-cancellation-plan.md). -->
+          <div class="ev__menuwrap" id="otherWrap" hidden>
+            <button type="button" class="cbm-button cbm-button--secondary" id="otherBtn"
+                    aria-haspopup="true" aria-expanded="false">Other actions ▾</button>
+            <ul class="ev__menu" id="otherMenu" hidden>
+              <li><button type="button" id="cancelEventItem">Cancel event</button></li>
+            </ul>
+          </div>
         </div>
       </div>
 

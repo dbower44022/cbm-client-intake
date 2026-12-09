@@ -1,8 +1,8 @@
 # Cancelling an event in Event Administration — plan
 
-Last Updated: 12-08-26 11:57 · Revision 1.0 — see change log at the end.
+Last Updated: 12-09-26 00:35 · Revision 1.1 — see change log at the end.
 
-**Status: approved by Doug 12-08-26 11:57. Nothing is built; phase 1's prompt is `prompts/event-cancellation-phase-1-prompt-v0.1.md`.** Open item `OPEN-ITEMS.md` #110 (6). Doug's rule, 12-08-26: users never sign in to the CRM (scope option A: staff and mentors).
+**Status: phase 1 built (v0.422.0, 12-09-26, `EVENT_CANCEL` off); stop 0's CRM change applied on the Association 12-09-26 00:48; stop 1 owed.** Open item `OPEN-ITEMS.md` #110 (6). Doug's rule, 12-08-26: users never sign in to the CRM (scope option A: staff and mentors).
 
 ## 1. Purpose
 
@@ -54,6 +54,7 @@ Built after the template editor's phase 1 has left Event Administration.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-09-26 00:35 | Claude (Claude Code) | Phase 1 built as v0.422.0. |
 | 1.0 | 12-08-26 11:57 | Claude (Claude Code) | Approved by Doug as written. |
 | 0.3 | 12-08-26 11:37 | Claude (Claude Code) | C2 ruled A by Doug: no undo. |
 | 0.2 | 12-08-26 11:36 | Claude (Claude Code) | C1 ruled A by Doug: our own `EventCancelled` email to every registrant, Zoom's email off. |

@@ -303,9 +303,13 @@
     msg.hidden = false; msg.textContent = "Loading…";
     try {
       var url = "/analytics/api/record/" + encodeURIComponent(session.entity) + "/" + encodeURIComponent(RECORD_ID);
+      // The page's filters (the analytics upgrade, AU7).
+      var fq = window.CBMDrill ? CBMDrill.recordQuery(session.entity) : "";
+      if (fq) url += "?" + fq;
       var r = await (window.CBMBusy ? CBMBusy.fetch(url) : fetch(url));
       var body = await r.json();
       if (!r.ok) throw new Error((body && body.detail) || ("Request failed (" + r.status + ")"));
+      if (window.CBMDrill) CBMDrill.filterBar(grid, body, function () { renderAnalytics(true); });
       if (!body.available) {
         var kindLabel = (session && session.title) ? session.title.toLowerCase() : "this record type";
         msg.textContent = "No analytics have been set up for " + kindLabel + " yet. " +
@@ -323,7 +327,11 @@
         var h = document.createElement("h3"); h.textContent = p.title; head.appendChild(h);
         var bodyEl = document.createElement("div"); bodyEl.className = "an-panel__body";
         art.appendChild(head); art.appendChild(bodyEl);
-        try { CBMCharts.renderPanel(bodyEl, p, { crmUrl: body.crmUrl }); }
+        // The analytics upgrade: a figure opens its records (AU5), read as the viewer.
+        var onDrill = body.upgrade && window.CBMDrill && body.page ? CBMDrill.handler({ page: body.page.key,
+          record: { entity: session.entity, id: RECORD_ID } }) : null;
+        if (onDrill) CBMDrill.panelMenu(head, p, { page: body.page.key, record: { entity: session.entity, id: RECORD_ID } });
+        try { CBMCharts.renderPanel(bodyEl, p, { crmUrl: body.crmUrl, onDrill: onDrill }); }
         catch (e) { bodyEl.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
         grid.appendChild(art);
       });

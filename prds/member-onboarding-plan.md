@@ -60,7 +60,7 @@ This only widens who is recognised as a member, so it needs no switch.
 - `update_mentor`: a change of `mentorType` between Mentor and Member swaps the Contact's type; best-effort, reported in the save response.
 - The setting goes in the settings registry and its fixture, with its row on System Settings.
 
-**Built 12-09-26 as v0.413.0** in the worktree `~/work/member-add`, branch `feat/member-add`, not pushed. Also in it: ruling 137 (Member counts like Mentor in rulings 21 and 37, Doug's "a" 12-09-26), `core/schema_contract.py` lists Member, and the switch sits in System Settings' *Mentor logins* area.
+**Built 12-09-26 as v0.423.0** in the worktree `~/work/member-add`, branch `feat/member-add`, not pushed. Also in it: ruling 137 (Member counts like Mentor in rulings 21 and 37, Doug's "a" 12-09-26), `core/schema_contract.py` lists Member, and the switch sits in System Settings' *Mentor logins* area.
 
 **Stop 2.** Live check on the Association's system with the switch on there, signed in as a real non-administrator in the Mentor Administration Team. A runbook page is provided. The test records are deleted afterwards, after Doug's yes.
 
@@ -94,7 +94,7 @@ This only widens who is recognised as a member, so it needs no switch.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.4 | 12-09-26 02:10 | Claude (Claude Code) | Phase 2 built (v0.413.0); ruling 137; no team stamp, with the reason. |
+| 0.4 | 12-09-26 02:10 | Claude (Claude Code) | Phase 2 built (v0.423.0); ruling 137; no team stamp, with the reason. |
 | 0.3 | 12-09-26 01:04 | Claude (Claude Code) | Phase 1 built (v0.412.0); the schema contract's Member moved to Phase 2. |
 | 0.2 | 12-09-26 00:45 | Claude (Claude Code) | Phase 0 result: all four CRMs ready, no handoff. Plan approved as written by Doug 12-09-26. |
 | 0.1 | 12-09-26 00:40 | Claude (Claude Code) | Written after Doug ruled decisions C and B of #102 (both option A, 12-09-26). |

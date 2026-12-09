@@ -28,6 +28,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Float,
     Index,
     Integer,
     MetaData,
@@ -100,15 +101,94 @@ analytics_page = Table(
     Column("portal_dashboard", Boolean, nullable=False, server_default="false"),
     Column("default_range", String(32), nullable=False, server_default="last12mo"),
     Column("panels", Text, nullable=False, server_default="[]"),      # JSON list
+    # The analytics upgrade: what is stored with a page (default comparison,
+    # full-list teams, filters), a JSON object. Migration 0061.
+    Column("options", Text, nullable=False, server_default="{}"),     # JSON object
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("created_by", String(128)),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     Column("updated_by", String(128)),
 )
 
+# Baselines (the analytics upgrade, AU4; migration 0062). One figure per
+# metric per fiscal year (quarter 0) and optional quarter figures (1 to 4),
+# keyed by the metric's key so a built-in carries one unchanged.
+analytics_baseline = Table(
+    "analytics_baseline",
+    metadata,
+    Column("metric_key", String(128), primary_key=True),
+    Column("fiscal_year", Integer, primary_key=True),
+    Column("quarter", Integer, primary_key=True),
+    Column("value", Float, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("updated_by", String(128)),
+)
+# Whether higher or lower is better for a metric (AU4).
+analytics_metric_goal = Table(
+    "analytics_metric_goal",
+    metadata,
+    Column("metric_key", String(128), primary_key=True),
+    Column("higher_is_better", Boolean, nullable=False, server_default="true"),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("updated_by", String(128)),
+)
+
+
+# The Analytics agent (the analytics upgrade, AU9; migration 0063). A
+# conversation and its latest draft; what each question cost.
+analytics_agent_draft = Table(
+    "analytics_agent_draft",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("user_id", String(128), nullable=False),
+    Column("user_name", String(255)),
+    Column("title", String(255), nullable=False, server_default=""),
+    Column("turns", Text, nullable=False, server_default="[]"),     # JSON list
+    Column("draft", Text),                                          # JSON object
+    Column("status", String(16), nullable=False, server_default="draft"),
+    Column("metric_key", String(128)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Index("ix_analytics_agent_draft_user", "user_id", "updated_at"),
+    Index("ix_analytics_agent_draft_status", "status"),
+)
+analytics_agent_spend = Table(
+    "analytics_agent_spend",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("user_id", String(128), nullable=False),
+    Column("asked_at", DateTime(timezone=True), nullable=False),
+    Column("cost", Float, nullable=False, server_default="0"),
+    Index("ix_analytics_agent_spend_at", "asked_at"),
+)
+_AGENT_JSON = ("turns", "draft")
+#: A draft neither suggested nor saved is deleted this long after its last change (AU9).
+AGENT_DRAFT_DAYS = 30
+
+
+def _month_start(now: datetime) -> datetime:
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def baseline_sets(rows: list[dict], goals: list[dict]) -> dict[str, dict]:
+    """Baseline rows and goals -> ``{metric_key: {"higher": bool, "yearly":
+    {fy: v}, "quarterly": {(fy, q): v}}}``."""
+    out: dict[str, dict] = {}
+    for g in goals:
+        out.setdefault(g["metric_key"], {"higher": True, "yearly": {}, "quarterly": {}})[
+            "higher"] = bool(g["higher_is_better"])
+    for r in rows:
+        b = out.setdefault(r["metric_key"], {"higher": True, "yearly": {}, "quarterly": {}})
+        if int(r["quarter"] or 0) == 0:
+            b["yearly"][int(r["fiscal_year"])] = float(r["value"])
+        else:
+            b["quarterly"][(int(r["fiscal_year"]), int(r["quarter"]))] = float(r["value"])
+    return out
+
+
 # The definition columns that carry JSON text (decoded on read).
 _METRIC_JSON = ("definition", "applies_to")
-_PAGE_JSON = ("team_gate", "panels")
+_PAGE_JSON = ("team_gate", "panels", "options")
 
 
 def _now() -> datetime:
@@ -343,6 +423,105 @@ class AnalyticsStore:
             )
         return res.rowcount > 0
 
+    # --- baselines (the analytics upgrade, AU4) ------------------------------
+    async def baselines(self, metric_keys: Optional[list[str]] = None) -> dict[str, dict]:
+        """Every baseline and goal, or those of some metrics (:func:`baseline_sets`)."""
+        qb, qg = select(analytics_baseline), select(analytics_metric_goal)
+        if metric_keys is not None:
+            qb = qb.where(analytics_baseline.c.metric_key.in_(metric_keys))
+            qg = qg.where(analytics_metric_goal.c.metric_key.in_(metric_keys))
+        async with self._engine.begin() as conn:
+            rows = [dict(r) for r in (await conn.execute(qb)).mappings().all()]
+            goals = [dict(r) for r in (await conn.execute(qg)).mappings().all()]
+        return baseline_sets(rows, goals)
+
+    async def set_baselines(self, metric_key: str, figures: list[dict], *,
+                            higher_is_better: bool, user: str) -> None:
+        """Replace one metric's figures and goal in one transaction.
+        ``figures``: ``[{"fiscal_year", "quarter" (0 = the year), "value"}]``."""
+        now = _now()
+        async with self._engine.begin() as conn:
+            await conn.execute(delete(analytics_baseline).where(
+                analytics_baseline.c.metric_key == metric_key))
+            if figures:
+                await conn.execute(analytics_baseline.insert(), [
+                    {"metric_key": metric_key, "fiscal_year": int(f["fiscal_year"]),
+                     "quarter": int(f.get("quarter") or 0), "value": float(f["value"]),
+                     "updated_at": now, "updated_by": user} for f in figures])
+            stmt = pg_insert(analytics_metric_goal).values(
+                metric_key=metric_key, higher_is_better=bool(higher_is_better),
+                updated_at=now, updated_by=user).on_conflict_do_update(
+                index_elements=[analytics_metric_goal.c.metric_key],
+                set_={"higher_is_better": bool(higher_is_better), "updated_at": now,
+                      "updated_by": user})
+            await conn.execute(stmt)
+
+    # --- the Analytics agent (AU9) ------------------------------------------
+    async def agent_save(self, row: dict[str, Any]) -> dict[str, Any]:
+        """Create or replace one draft (by id)."""
+        now = _now()
+        vals = dict(row)
+        vals.setdefault("id", str(uuid.uuid4()))
+        vals.setdefault("created_at", now)
+        vals["updated_at"] = now
+        for c in _AGENT_JSON:
+            if c in vals and not isinstance(vals[c], str) and vals[c] is not None:
+                vals[c] = json.dumps(vals[c])
+        stmt = pg_insert(analytics_agent_draft).values(**vals).on_conflict_do_update(
+            index_elements=[analytics_agent_draft.c.id],
+            set_={k: v for k, v in vals.items() if k not in ("id", "created_at")})
+        async with self._engine.begin() as conn:
+            await conn.execute(stmt)
+        return await self.agent_get(vals["id"])
+
+    async def agent_get(self, draft_id: str) -> Optional[dict[str, Any]]:
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(analytics_agent_draft).where(
+                analytics_agent_draft.c.id == draft_id))).mappings().first()
+        return _decode(dict(r), _AGENT_JSON) if r else None
+
+    async def agent_list(self, user_id: Optional[str] = None,
+                         status: Optional[str] = None) -> list[dict[str, Any]]:
+        q = select(analytics_agent_draft).order_by(analytics_agent_draft.c.updated_at.desc())
+        if user_id is not None:
+            q = q.where(analytics_agent_draft.c.user_id == user_id)
+        if status is not None:
+            q = q.where(analytics_agent_draft.c.status == status)
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(q)).mappings().all()
+        return [_decode(dict(r), _AGENT_JSON) for r in rows]
+
+    async def agent_delete(self, draft_id: str) -> bool:
+        async with self._engine.begin() as conn:
+            res = await conn.execute(delete(analytics_agent_draft).where(
+                analytics_agent_draft.c.id == draft_id))
+        return res.rowcount > 0
+
+    async def agent_prune(self, now: Optional[datetime] = None) -> int:
+        """Delete drafts neither suggested nor saved, 30 days after their last change."""
+        from datetime import timedelta
+
+        cut = (now or _now()) - timedelta(days=AGENT_DRAFT_DAYS)
+        async with self._engine.begin() as conn:
+            res = await conn.execute(delete(analytics_agent_draft).where(
+                analytics_agent_draft.c.status == "draft",
+                analytics_agent_draft.c.updated_at < cut))
+        return res.rowcount or 0
+
+    async def agent_spend(self, user_id: str, cost: float) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(analytics_agent_spend.insert().values(
+                id=str(uuid.uuid4()), user_id=user_id, asked_at=_now(), cost=float(cost or 0)))
+
+    async def agent_spent_this_month(self, now: Optional[datetime] = None) -> float:
+        from sqlalchemy import func
+
+        first = _month_start(now or _now())
+        async with self._engine.begin() as conn:
+            total = (await conn.execute(select(func.coalesce(func.sum(analytics_agent_spend.c.cost), 0.0))
+                                        .where(analytics_agent_spend.c.asked_at >= first))).scalar()
+        return float(total or 0.0)
+
     async def metric_key_in_use(self, key: str) -> list[str]:
         """Page keys whose inline panels reference this metric key (delete guard)."""
         pages = await self.list_pages()
@@ -360,6 +539,10 @@ class MemoryAnalyticsStore:
         self._rows: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._metrics: dict[str, dict[str, Any]] = {}   # id -> decoded metric
         self._pages: dict[str, dict[str, Any]] = {}     # id -> decoded page
+        self._baselines: list[dict[str, Any]] = []      # AU4 figures
+        self._goals: dict[str, dict[str, Any]] = {}     # metric_key -> goal
+        self._drafts: dict[str, dict[str, Any]] = {}    # AU9 conversations
+        self._spend: list[tuple[datetime, float]] = []
 
     async def create_all(self) -> None:  # parity, no-op
         return None
@@ -463,6 +646,60 @@ class MemoryAnalyticsStore:
 
     async def delete_page(self, page_id):
         return self._pages.pop(page_id, None) is not None
+
+    # --- the Analytics agent ---------------------------------------------------
+    async def agent_save(self, row):
+        now = _now()
+        vals = dict(row)
+        vals.setdefault("id", str(uuid.uuid4()))
+        old = self._drafts.get(vals["id"]) or {}
+        vals.setdefault("created_at", old.get("created_at") or now)
+        vals["updated_at"] = now
+        self._drafts[vals["id"]] = json.loads(json.dumps({**old, **vals}, default=str))
+        self._drafts[vals["id"]]["updated_at"] = now
+        self._drafts[vals["id"]]["created_at"] = vals["created_at"]
+        return dict(self._drafts[vals["id"]])
+
+    async def agent_get(self, draft_id):
+        r = self._drafts.get(draft_id)
+        return dict(r) if r else None
+
+    async def agent_list(self, user_id=None, status=None):
+        rows = [dict(r) for r in self._drafts.values()
+                if (user_id is None or r["user_id"] == user_id) and (status is None or r.get("status") == status)]
+        return sorted(rows, key=lambda r: r["updated_at"], reverse=True)
+
+    async def agent_delete(self, draft_id):
+        return self._drafts.pop(draft_id, None) is not None
+
+    async def agent_prune(self, now=None):
+        from datetime import timedelta
+
+        cut = (now or _now()) - timedelta(days=AGENT_DRAFT_DAYS)
+        gone = [k for k, r in self._drafts.items() if r.get("status", "draft") == "draft" and r["updated_at"] < cut]
+        for k in gone:
+            self._drafts.pop(k)
+        return len(gone)
+
+    async def agent_spend(self, user_id, cost):
+        self._spend.append((_now(), float(cost or 0)))
+
+    async def agent_spent_this_month(self, now=None):
+        first = _month_start(now or _now())
+        return sum(c for at, c in self._spend if at >= first)
+
+    async def baselines(self, metric_keys=None):
+        rows = [r for r in self._baselines if metric_keys is None or r["metric_key"] in metric_keys]
+        goals = [g for g in self._goals.values() if metric_keys is None or g["metric_key"] in metric_keys]
+        return baseline_sets(rows, goals)
+
+    async def set_baselines(self, metric_key, figures, *, higher_is_better, user):
+        self._baselines = [r for r in self._baselines if r["metric_key"] != metric_key]
+        self._baselines += [{"metric_key": metric_key, "fiscal_year": int(f["fiscal_year"]),
+                             "quarter": int(f.get("quarter") or 0), "value": float(f["value"])}
+                            for f in figures]
+        self._goals[metric_key] = {"metric_key": metric_key,
+                                   "higher_is_better": bool(higher_is_better)}
 
     async def metric_key_in_use(self, key):
         return [

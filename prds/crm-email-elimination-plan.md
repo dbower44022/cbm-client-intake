@@ -1,6 +1,6 @@
 # Plan: the CRM sends no email
 
-Last Updated: 12-08-26 00:11 · Revision 0.7 (E1 ruled A; phase 2 live on the Association, stop 2 owed) · Operating mode: DETAIL
+Last Updated: 12-09-26 01:15 · Revision 0.8 (the floor lowered to 6; stop 2 running) · Operating mode: DETAIL
 
 ## 1. Purpose
 
@@ -88,7 +88,7 @@ Tried on a throwaway regular account, `pwprobe.claude`, made for the test and de
 - **Setting a password ends every existing sign-in of that account**: the token made before the change answered 401 after it, and the old password stopped working. A reset therefore also signs the person out of the application at its next CRM call. That is the intended effect for places 1 to 4.
 - **The CRM does not check its own password rules on an administrator set**: a one-letter password was accepted. The application must check them itself before it sets anything. The Association's CRM has no rules configured at all (every `passwordStrength*` setting empty).
 
-Consequence for the build: the set-password page applies the CRM's rules when it has any, and never less than a floor. With no floor, a one-letter password would be accepted on the Association. **The floor is a setting** (Doug, 12-07-26): `PASSWORD_MIN_LENGTH`, System Settings → Email → Sign-in emails → *Minimum password length*, default 10, refused below 8 at save and never read below 8.
+Consequence for the build: the set-password page applies the CRM's rules when it has any, and never less than a floor. With no floor, a one-letter password would be accepted on the Association. **The floor is a setting** (Doug, 12-07-26): `PASSWORD_MIN_LENGTH`, System Settings → Email → Sign-in emails → *Minimum password length*, default 10, refused below 6 at save and never read below 6 (lowered from 8 by Doug, 12-09-26, v0.422.1).
 
 ## 6. Risks
 
@@ -100,6 +100,7 @@ Consequence for the build: the set-password page applies the CRM's rules when it
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-09-26 01:15 | Claude (Claude Code) | #107 (1) ruled 1 (Doug, 12-09-26 00:27): `pwtest.stop2` made on the Association for stop 2 (id `3f31610d98821e020`, 00:56). The floor of *Minimum password length* lowered from 8 to 6 (Doug, 12-09-26, v0.422.1); default still 10. |
 | 0.7 | 12-08-26 00:11 | Claude (Claude Code) | Phase 2 live on the Association (v0.407.0); stop 2 waits on the second-account ruling. |
 | 0.6 | 12-07-26 23:17 | Claude (Claude Code) | Phase 2 built; the minimum length a setting (Doug). |
 | 0.5 | 12-07-26 22:52 | Claude (Claude Code) | Stop 1 passed on the Association (Doug). |

@@ -844,6 +844,35 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The API key of the read-only API user on the training system's CRM "
             "(traininghelp, role Training Help Read Role). Never the application's own "
             "key: it must not be able to write."),
+    _s("analytics_upgrade", GROUP_FEATURES, "Analytics upgrade", kind="bool",
+       help="Fiscal periods, comparison with an earlier period, baselines, opening the "
+            "records behind a figure, Excel downloads, dashboard filters and the richer "
+            "metric builder in Analytics. Off, Analytics is exactly as before."),
+    _s("analytics_fiscal_year_start_month", GROUP_FEATURES, "Fiscal year first month",
+       kind="choice", choices=tuple(str(m) for m in range(1, 13)),
+       choice_labels=tuple((str(i + 1), n) for i, n in enumerate((
+           "January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"))),
+       help="The month the fiscal year starts in, always on the 1st. A fiscal year is "
+            "named by the year it ends in: with July, July 2026 to June 2027 is FY2027. "
+            "January makes the fiscal year the calendar year. Used while the analytics "
+            "upgrade is on."),
+    _s("analytics_agent", GROUP_FEATURES, "Analytics agent", kind="bool",
+       help="A chat pane on the Analytics page: a viewer describes a chart in words and "
+            "Claude drafts it in the metric builder's own form, with a preview. Claude sees "
+            "the CRM's record types, fields and option lists and the totals of its own "
+            "drafts, never the records. Off, the pane is not shown."),
+    _s("analytics_agent_full_teams", GROUP_FEATURES, "Analytics agent — full-figure teams",
+       kind="csv",
+       help="Teams whose agent charts are computed with the organisation-wide key. Everyone "
+            "else's are computed with their own CRM access and say so. Copy each team's "
+            "name exactly; separate them with commas."),
+    _s("analytics_agent_monthly_budget", GROUP_FEATURES, "Analytics agent monthly budget",
+       kind="float", unit="$",
+       help="What the Analytics agent may spend on the Anthropic key in a calendar month. "
+            "Once spent, the pane says the agent is unavailable until the first of the month."),
+    _s("analytics_agent_model", GROUP_FEATURES, "Analytics agent model",
+       help="The Claude model the Analytics agent answers with. Empty: the training help model."),
     _s("portal_events_window_days", GROUP_FEATURES, "Portal calendar window", kind="int",
        unit="days",
        help="How many days ahead the rail lists in full; events beyond fold behind "
@@ -862,6 +891,10 @@ SETTINGS: tuple[SettingSpec, ...] = (
        choices=HOSTING_METHODS, choice_labels=HOSTING_METHOD_LABELS, component="both",
        help="The hosting method a new members-only event starts with. Staff can "
             "still choose another for each event."),
+    _s("event_cancel", GROUP_FEATURES, "Cancel an event", kind="bool",
+       help="Adds Cancel event to an event's Other actions in Event Administration: "
+            "the event is cancelled, its Zoom event deleted, and every registered "
+            "and waiting person sent the EventCancelled email. It cannot be undone."),
     _s("events_other_platform", GROUP_FEATURES, "Events on another platform", kind="bool",
        component="both",
        help="Lets an event be hosted on another platform (Teams, Google Meet, a "
@@ -1015,7 +1048,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="Days the link in a new sign-in's welcome email works."),
     _s("password_min_length", GROUP_EMAIL, "Minimum password length", kind="int",
        unit="characters", component="web",
-       help="The fewest characters a password chosen with the application's link may have. The CRM's own password rules (CRM Administration → Authentication) apply too; this is the least, whatever they say. 8 or more."),
+       help="The fewest characters a password chosen with the application's link may have. The CRM's own password rules (CRM Administration → Authentication) apply too; this is the least, whatever they say. 6 or more."),
     _s("alert_email_to", GROUP_EMAIL, "Alert recipients", kind="csv", component="both"),
     _s("alert_email_from", GROUP_EMAIL, "Alert sender", component="both",
        help="Must be a real licensed mailbox; falls back to the shared mailbox."),

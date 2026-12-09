@@ -34,18 +34,34 @@
   }
   function fmtVal(n, format) {
     if (n == null || isNaN(n)) return "—";
+    if (format === "percent") return Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%";
     if (format === "currency") return "$" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
     return fmtNum(n);
   }
   function clear(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
   }
+  // Drill-down (AU5): a clickable element opens the records behind it. Only
+  // when the host passes ctx.onDrill; otherwise nothing changes.
+  var DRILL_TIP = "Open the records behind this";
+  function drillable(node, drill, item) {
+    if (!drill) return node;
+    node.classList.add("anc-drill");
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "button");
+    if (!node.getAttribute("title")) node.setAttribute("title", DRILL_TIP);
+    node.addEventListener("click", function (ev) { ev.stopPropagation(); drill(item); });
+    node.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); drill(item); }
+    });
+    return node;
+  }
 
   // --- stat ------------------------------------------------------------------
-  function renderStat(host, data) {
+  function renderStat(host, data, drill) {
     var wrap = el("div", "anc-stat");
     var v = data && data.value != null ? data.value : null;
-    wrap.appendChild(el("div", "anc-stat__value", fmtVal(v, data && data.format)));
+    wrap.appendChild(drillable(el("div", "anc-stat__value", fmtVal(v, data && data.format)), drill, {}));
     if (data && data.unit) wrap.appendChild(el("div", "anc-stat__unit", data.unit));
     if (data && data.prior != null && v != null) {
       var delta = v - data.prior;
@@ -57,15 +73,22 @@
   }
 
   // --- series (line / area) --------------------------------------------------
-  function renderSeries(host, data, viz) {
+  function renderSeries(host, data, viz, extra) {
     var pts = (data && data.points) || [];
     if (!pts.length) {
       host.appendChild(el("p", "anc-empty", "No data in this range."));
       return;
     }
+    extra = extra || {};
+    // The comparison's earlier period (AU3), drawn by position as a second,
+    // lighter line, and the baseline (AU4) as a dashed line.
+    var earlier = extra.earlier || [];
+    var base = extra.baseline || [];
     var W = 640, H = 240, padL = 44, padR = 16, padT = 16, padB = 34;
     var innerW = W - padL - padR, innerH = H - padT - padB;
-    var max = Math.max.apply(null, pts.map(function (p) { return p.value; }));
+    var max = Math.max.apply(null, pts.map(function (p) { return p.value; })
+      .concat(earlier.map(function (p) { return p.value || 0; }))
+      .concat(base.map(function (b) { return b || 0; })));
     max = max <= 0 ? 1 : max;
     var stepX = pts.length > 1 ? innerW / (pts.length - 1) : 0;
     function x(i) { return padL + stepX * i; }
@@ -85,6 +108,19 @@
       })).textContent = fmtVal(val, data.format);
     });
 
+    if (earlier.length) {
+      var ec = earlier.slice(0, pts.length).map(function (p, i) { return x(i) + "," + y(p.value || 0); });
+      if (ec.length > 1) svg.appendChild(svgEl("polyline", { points: ec.join(" "), class: "anc-line anc-line--earlier" }));
+      earlier.slice(0, pts.length).forEach(function (p, i) {
+        var d = svgEl("circle", { cx: x(i), cy: y(p.value || 0), r: 2.5, class: "anc-dot anc-dot--earlier" });
+        var tt = svgEl("title", {}); tt.textContent = "Earlier, " + p.label + ": " + fmtVal(p.value, data.format);
+        d.appendChild(tt); svg.appendChild(d);
+      });
+    }
+    if (base.length) {
+      var bc = base.slice(0, pts.length).map(function (b, i) { return x(i) + "," + y(b || 0); });
+      if (bc.length > 1) svg.appendChild(svgEl("polyline", { points: bc.join(" "), class: "anc-line anc-line--baseline" }));
+    }
     var coords = pts.map(function (p, i) { return x(i) + "," + y(p.value); });
     if (viz === "area") {
       var poly = "M" + padL + "," + y(0) + " L" + coords.join(" L") +
@@ -93,11 +129,12 @@
     }
     svg.appendChild(svgEl("polyline", { points: coords.join(" "), class: "anc-line" }));
     pts.forEach(function (p, i) {
-      var dot = svgEl("circle", { cx: x(i), cy: y(p.value), r: 3, class: "anc-dot" });
+      var dot = svgEl("circle", { cx: x(i), cy: y(p.value), r: extra.drill ? 5 : 3, class: "anc-dot" });
       var t = svgEl("title", {});
       t.textContent = p.label + ": " + fmtVal(p.value, data.format);
       dot.appendChild(t);
       svg.appendChild(dot);
+      if (extra.drill) drillable(dot, extra.drill, { bucket: p.bucket, label: p.label, start: p.start, end: p.end });
     });
     // sparse x labels (first, middle, last)
     var idxs = pts.length <= 3 ? pts.map(function (_, i) { return i; })
@@ -117,7 +154,8 @@
   }
 
   // --- breakdown (bar / pie) -------------------------------------------------
-  function renderBars(host, items, format) {
+  function renderBars(host, items, format, earlier, drill) {
+    var shown = items.map(function (it) { return String(it.label); });
     var max = Math.max.apply(null, items.map(function (i) { return i.value; }));
     max = max <= 0 ? 1 : max;
     var list = el("div", "anc-bars");
@@ -130,13 +168,23 @@
       fill.style.background = PALETTE[i % PALETTE.length];
       track.appendChild(fill);
       row.appendChild(track);
-      row.appendChild(el("span", "anc-bar__val", fmtVal(it.value, format)));
+      var val = el("span", "anc-bar__val", fmtVal(it.value, format));
+      var was = earlier ? earlier[String(it.id || it.label)] : undefined;
+      if (earlier) {
+        // The comparison (AU3): what this bar was in the earlier period.
+        var d = (it.value || 0) - (was || 0);
+        val.appendChild(el("span", "anc-bar__cmp", " " + (d > 0 ? "▲" : d < 0 ? "▼" : "=") + (d ? fmtNum(Math.abs(d)) : "")));
+        val.title = "Earlier: " + fmtVal(was == null ? 0 : was, format);
+      }
+      row.appendChild(val);
+      drillable(row, drill, { label: it.label, id: it.id, shown: shown });
       list.appendChild(row);
     });
     host.appendChild(list);
   }
 
-  function renderPie(host, items, format) {
+  function renderPie(host, items, format, drill) {
+    var shown = items.map(function (it) { return String(it.label); });
     var total = items.reduce(function (s, i) { return s + (i.value || 0); }, 0);
     if (total <= 0) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
     var R = 80, C = 100, sw = 34, circ = 2 * Math.PI * R;
@@ -159,6 +207,7 @@
         " (" + Math.round(frac * 100) + "%)";
       seg.appendChild(t);
       svg.appendChild(seg);
+      drillable(seg, drill, { label: it.label, id: it.id, shown: shown });
       offset += frac * circ;
     });
     var wrap = el("div", "anc-pie");
@@ -171,6 +220,7 @@
       li.appendChild(dot);
       li.appendChild(el("span", "anc-legend__label", it.label));
       li.appendChild(el("span", "anc-legend__val", fmtVal(it.value, format)));
+      drillable(li, drill, { label: it.label, id: it.id, shown: shown });
       legend.appendChild(li);
     });
     wrap.appendChild(legend);
@@ -189,7 +239,7 @@
     });
   }
 
-  function renderRanked(host, items, format) {
+  function renderRanked(host, items, format, drill) {
     var ranks = places(items);
     var table = el("table", "anc-table anc-rank");
     var thead = el("thead"), htr = el("tr");
@@ -206,7 +256,7 @@
       var td = el("td", "anc-rank__place", (tied ? "=" : "") + ranks[i]);
       td.setAttribute("data-sort", String(ranks[i]));
       tr.appendChild(td);
-      tr.appendChild(el("td", null, it.label == null ? "" : String(it.label)));
+      tr.appendChild(drillable(el("td", null, it.label == null ? "" : String(it.label)), drill, { label: it.label, id: it.id }));
       tr.appendChild(el("td", "is-right", fmtVal(it.value, format)));
       tbody.appendChild(tr);
     });
@@ -218,12 +268,129 @@
     }
   }
 
-  function renderBreakdown(host, data, viz) {
+  // --- funnel (AU8): narrowing bars, the conversion between steps ----------
+  function renderFunnel(host, items, format, drill) {
+    var top = Math.max.apply(null, items.map(function (i) { return i.value || 0; }));
+    top = top <= 0 ? 1 : top;
+    var list = el("div", "anc-funnel");
+    items.forEach(function (it, i) {
+      if (i > 0) {
+        list.appendChild(el("div", "anc-funnel__conv",
+          it.conversion == null ? "↓" : "↓ " + Number(it.conversion).toLocaleString() + "% continue"));
+      }
+      var row = el("div", "anc-funnel__step");
+      var bar = el("div", "anc-funnel__bar");
+      bar.style.width = Math.max(2, (it.value || 0) / top * 100) + "%";
+      bar.style.background = PALETTE[i % PALETTE.length];
+      bar.appendChild(el("span", "anc-funnel__val", fmtVal(it.value, format)));
+      row.appendChild(el("span", "anc-funnel__label", it.label));
+      row.appendChild(el("div", "anc-funnel__track")).appendChild(bar);
+      drillable(row, drill, { label: it.label, key: it.key });
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+  }
+
+  // --- grouping by two fields (AU8): stacked, side by side, or a table ------
+  function renderMatrix(host, data, viz, drill) {
+    var cols = (data && data.columns) || [], rows = (data && data.rows) || [];
+    if (!rows.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
+    var fmt = data.format;
+    if (viz === "table") {
+      var table = el("table", "anc-table");
+      var thead = el("thead"), htr = el("tr");
+      htr.appendChild(el("th", null, ""));
+      cols.forEach(function (c) { var th = el("th", "is-right", c); th.setAttribute("data-col", c); htr.appendChild(th); });
+      htr.appendChild(el("th", "is-right", "Total"));
+      thead.appendChild(htr); table.appendChild(thead);
+      var tb = el("tbody");
+      rows.forEach(function (r) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, r.label));
+        r.values.forEach(function (v, i) {
+          tr.appendChild(drillable(el("td", "is-right", fmtVal(v, fmt)), v ? drill : null, { label: r.label, col: cols[i] }));
+        });
+        tr.appendChild(drillable(el("td", "is-right", fmtVal(r.total, fmt)), drill, { label: r.label }));
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb); host.appendChild(table);
+      if (window.CBMGrid) { try { window.CBMGrid.enhance(table, { key: "analytics.matrix" }); } catch (_) { /* plain */ } }
+      return;
+    }
+    var max = 1;
+    rows.forEach(function (r) {
+      max = Math.max(max, viz === "grouped" ? Math.max.apply(null, r.values.concat([0])) : (r.total || 0));
+    });
+    var list = el("div", "anc-bars");
+    rows.forEach(function (r) {
+      var row = el("div", "anc-bar" + (viz === "grouped" ? " anc-bar--grouped" : ""));
+      row.appendChild(el("span", "anc-bar__label", r.label));
+      var track = el("span", "anc-bar__track anc-bar__track--split");
+      r.values.forEach(function (v, i) {
+        if (!v) return;
+        var seg = el("span", "anc-bar__seg");
+        seg.style.width = (v / max) * 100 + "%";
+        seg.style.background = PALETTE[i % PALETTE.length];
+        seg.title = r.label + " · " + cols[i] + ": " + fmtVal(v, fmt);
+        drillable(seg, drill, { label: r.label, col: cols[i] });
+        track.appendChild(seg);
+      });
+      row.appendChild(track);
+      row.appendChild(el("span", "anc-bar__val", fmtVal(r.total, fmt)));
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+    var legend = el("div", "anc-legend anc-legend--row");
+    cols.forEach(function (c, i) {
+      var li = el("div", "anc-legend__item");
+      var dot = el("span", "anc-legend__dot"); dot.style.background = PALETTE[i % PALETTE.length];
+      li.appendChild(dot); li.appendChild(el("span", "anc-legend__label", c));
+      legend.appendChild(li);
+    });
+    host.appendChild(legend);
+  }
+
+  function renderBreakdown(host, data, viz, extra) {
     var items = (data && data.items) || [];
     if (!items.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
-    if (viz === "pie") renderPie(host, items, data.format);
-    else if (viz === "rank") renderRanked(host, items, data.format);
-    else renderBars(host, items, data.format);
+    var drill = extra && extra.drill;
+    if (viz === "funnel" || (data.funnel && viz !== "bar" && viz !== "pie")) renderFunnel(host, items, data.format, drill);
+    else if (viz === "pie") renderPie(host, items, data.format, drill);
+    else if (viz === "rank") renderRanked(host, items, data.format, drill);
+    else renderBars(host, items, data.format, extra && extra.earlier, drill);
+  }
+
+  // --- the comparison and the baseline (the analytics upgrade) ---------------
+  function pctText(p) { return p == null ? "" : " (" + (p > 0 ? "+" : "") + p.toLocaleString() + "%)"; }
+
+  /* "Earlier 52 · ▲ 8 (+15.4%)", its hover naming both spans and, while the
+   * period is not over, the earlier period's full total (AU3). A figure with
+   * no comparison says so, its reason on hover. */
+  function renderComparison(host, cmp, format) {
+    if (!cmp) return;
+    if (!cmp.available) {
+      var none = el("p", "anc-cmp anc-cmp--none", "No comparison");
+      none.title = cmp.reason || "";
+      none.tabIndex = 0;
+      host.appendChild(none);
+      return;
+    }
+    var s = cmp.summary || {};
+    var line = el("p", "anc-cmp");
+    line.appendChild(el("span", "anc-cmp__label", cmp.modeLabel + ": "));
+    line.appendChild(el("strong", null, fmtVal(s.earlier, format)));
+    if (s.diff != null) {
+      var dir = s.diff > 0 ? "is-up" : s.diff < 0 ? "is-down" : "is-flat";
+      line.appendChild(el("span", "anc-cmp__diff " + dir,
+        " " + (s.diff > 0 ? "▲ " : s.diff < 0 ? "▼ " : "= ") + fmtVal(Math.abs(s.diff), format) + pctText(s.pct)));
+    }
+    var tip = "This period: " + (cmp.currentSpan || "") + ". Compared with " + (cmp.earlierSpan || "") + ".";
+    if (cmp.partial && cmp.fullTotal != null)
+      tip += " The whole earlier period (" + cmp.fullSpan + "): " + fmtVal(cmp.fullTotal, format) + ".";
+    line.title = tip;
+    line.tabIndex = 0;
+    host.appendChild(line);
+    host.appendChild(el("p", "anc-cmp__spans", cmp.currentSpan + " against " + cmp.earlierSpan));
   }
 
   // --- rows (table) ----------------------------------------------------------
@@ -376,11 +543,40 @@
       return;
     }
     var shape = res.shape, data = res.data, viz = panel.viz;
-    if (shape === "scalar") renderStat(host, data);
-    else if (shape === "series") renderSeries(host, data, viz);
-    else if (shape === "breakdown") renderBreakdown(host, data, viz);
+    var cmp = panel.comparison && panel.comparison.available ? panel.comparison : null;
+    var base = panel.baseline && !panel.baseline.hidden ? panel.baseline : null;
+    var drill = ctx && ctx.onDrill ? function (item) { ctx.onDrill(panel, item); } : null;
+    if (shape === "scalar") renderStat(host, data, drill);
+    else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points, drill: drill });
+    else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill });
     else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"));
+    else if (shape === "matrix") renderMatrix(host, data, viz, drill);
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
+    renderBaseline(host, panel.baseline, data && data.format);
+    renderComparison(host, panel.comparison, data && data.format);
+    // A dashboard filter that cannot reach this panel says so (AU7).
+    if (panel.filtered && panel.filtered.missed && panel.filtered.missed.length)
+      host.appendChild(el("p", "anc-cmp anc-cmp--none", "Not filtered by " + panel.filtered.missed.join(", ")));
+  }
+
+  /* "60 · baseline 57 · 5% above", green on the good side, red on the other
+   * (AU4). Hidden while a filter is set, in words. */
+  function renderBaseline(host, b, format) {
+    if (!b) return;
+    if (b.hidden) { host.appendChild(el("p", "anc-base anc-base--hidden", b.reason || "No baseline.")); return; }
+    var line = el("p", "anc-base anc-base--" + b.side);
+    var word = b.diff > 0 ? "above" : b.diff < 0 ? "below" : "on";
+    // A spread baseline is a fraction of a count: shown whole, as the figure is.
+    var whole = format !== "percent" && Math.abs(b.value) >= 10;
+    if (whole) b = Object.assign({}, b, { value: Math.round(b.value), diff: Math.round(b.diff) });
+    var amount = b.pct != null ? Math.abs(b.pct).toLocaleString() + "% " : fmtVal(Math.abs(b.diff), format) + " ";
+    line.textContent = fmtVal(b.figure, format) + " · baseline " + fmtVal(b.value, format) + " · " +
+      (b.diff === 0 ? "on the baseline" : amount + word);
+    line.title = (b.higherIsBetter ? "Higher is better." : "Lower is better.") +
+      (b.asWritten ? " The baseline is the figure as written for the period." :
+        " The baseline is the yearly figure spread over the days of the range.");
+    line.tabIndex = 0;
+    host.appendChild(line);
   }
 
   window.CBMCharts = { renderPanel: renderPanel, renderLines: renderLines, PALETTE: PALETTE };

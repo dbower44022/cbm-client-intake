@@ -121,10 +121,21 @@ TEMPLATES: list[dict[str, str]] = [
             SIGN_OFF,
         ]),
     },
+    {
+        "name": "EventCancelled",
+        "subject": "Cancelled: [[eventName]]",
+        "body": "".join([
+            _p("Hello [[firstName]],"),
+            _p("We are sorry: <strong>[[eventName]]</strong>, planned for [[when]], has been cancelled."),
+            _p("[[cancelReason]]"),
+            _p("You do not need to do anything. We hope to see you at another of our events."),
+            SIGN_OFF,
+        ]),
+    },
 ]
 
 
-#: The eight names, in the order above.
+#: The nine names, in the order above (EventCancelled since 12-09-26).
 NAMES: tuple[str, ...] = tuple(t["name"] for t in TEMPLATES)
 
 
@@ -189,7 +200,7 @@ async def old_style(client: Any) -> list[str]:
 
 
 async def rewrite_tokens(client: Any, *, apply: bool = True) -> dict[str, list[str]]:
-    """Rewrite the application's placeholders in the eight event templates
+    """Rewrite the application's placeholders in the nine event templates
     from ``{{token}}`` to ``[[token]]``. Only those names change; the staff's
     wording and the CRM's own placeholders are untouched. ``{"rewritten":
     [...], "unchanged": [...]}``; with ``apply`` False, ``rewritten`` lists

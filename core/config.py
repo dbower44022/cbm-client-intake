@@ -379,7 +379,7 @@ class Settings(BaseSettings):
     password_welcome_link_days: int = 7
     # The fewest characters a password chosen with the application's link may
     # have, on top of the CRM's own rules (which the CRM skips when the
-    # application sets the password). Never below 8 (Doug, 12-07-26).
+    # application sets the password). Never below 6 (Doug, 12-09-26; was 8).
     password_min_length: int = 10
     # Intake-receipt reconciliation (the CRM-as-source-of-truth sweep, Doug's
     # 2026-07-27 redesign): every app-store submission row is compared against
@@ -815,6 +815,11 @@ class Settings(BaseSettings):
     # carries the link. Off: such an event's link cannot be typed, so a public
     # one is never shown (D3-1). Read per request (events/hosting.py).
     events_other_platform: bool = False
+    # Cancelling an event from Event Administration (prds/events/
+    # event-cancellation-plan.md, rulings C1 and C2): one action sets the
+    # status, deletes the Zoom event without Zoom's email and sends our
+    # EventCancelled email to every registrant. Read per request.
+    event_cancel: bool = False
     # --- Mailing service (Constant Contact, Phase C of the mailing-list arc) ---
     # The CRM is the system of record; the mailing service mirrors it (plan
     # § 11.4). One account per deployment, connected from /setup through OAuth2;
@@ -1192,6 +1197,27 @@ class Settings(BaseSettings):
     # Team(s) allowed to VIEW analytics pages (per-panel visibility layers on
     # top). Defaults to the same team as authoring — widen per deploy if desired.
     analytics_view_allowed_teams: str = "Analytics Admin Team"
+    # The analytics upgrade (prds/analytics-upgrade-plan.md, rulings AU1 to
+    # AU9): fiscal periods, comparison, baselines, drill-down, export,
+    # dashboard filters and the richer builder. Off: Analytics is exactly as
+    # before. Read per request.
+    analytics_upgrade: bool = False
+    # The fiscal year's first month, 1 to 12 (AU2). January: the calendar year.
+    analytics_fiscal_year_start_month: int = 1
+    # The Analytics agent (AU9): a viewer describes a chart in words and gets a
+    # metric drafted in the builder's form, with a preview. Its own switch.
+    analytics_agent: bool = False
+    # Teams whose agent charts are computed with the organisation-wide key;
+    # everyone else's with their own CRM access (AU9, mirroring AU5).
+    analytics_agent_full_teams: str = ""
+    # What the agent may spend in a calendar month, in dollars.
+    analytics_agent_monthly_budget: float = 25.0
+    # The model it answers with. Empty: the training help model.
+    analytics_agent_model: str = ""
+
+    @property
+    def analytics_agent_full_teams_list(self) -> list[str]:
+        return [t.strip() for t in self.analytics_agent_full_teams.split(",") if t.strip()]
 
     # --- Encrypted runtime config (core/app_config.py) ---
     # Fernet key (urlsafe base64, 32 bytes) used to encrypt secrets stored in the

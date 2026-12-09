@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop 2: three password places</title>
+<meta name="claude:search" content="A step-by-step runbook with one tick box per step, for checking a web application's password-reset places: a minimum length setting, a forgotten-password form, a reset link from a member's own settings, and an administrator's action that stops a password. Steps are grouped by place, each with copy buttons, a progress count and a reset button. Resembles a printed checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain working checklist, calm and exact.
+   IDEA: a printed runbook card with tick boxes, steps grouped by place.
+   PICTURE: the checklist itself, first screen.
+   COLOUR and TYPE: stone ground, black ink, brick accent for warnings; Schibsted Grotesk.
+   LAYOUT: one column of sections, full width, progress bar sticky on top. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5b5650,#a59f97);--line:light-dark(#cfcac2,#3a3530);--brick:#c8371e;--ok:light-dark(#2f6b3a,#7fc08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{padding:28px max(4vw,16px) 12px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0;max-width:70ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.meter{flex:1 1 200px;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.count{font-weight:700;white-space:nowrap}
+button{font:inherit;cursor:pointer}
+.reset{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:4px;padding:8px 14px;min-height:44px}
+main{padding:8px max(4vw,16px) 64px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:18px 0;padding:18px clamp(14px,2.5vw,28px)}
+h2{font-size:24px;margin:0 0 6px}
+.why{color:var(--mute);margin:0 0 12px}
+.before li{margin:6px 0}
+ol.steps{list-style:none;margin:0;padding:0}
+.step{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.step input[type=checkbox]{width:28px;height:28px;margin:4px 0 0;accent-color:var(--ink);cursor:pointer}
+.n{font-weight:700;margin-right:6px}
+.step.done .body>*:not(.head){display:none}
+.step.done .head{color:var(--mute);text-decoration:line-through}
+.body p{margin:6px 0}
+.see{border-left:3px solid var(--ok);padding-left:10px}
+.fail{border-left:3px solid var(--brick);padding-left:10px}
+.warn{background:color-mix(in srgb,var(--brick) 12%,transparent);border-left:3px solid var(--brick);padding:8px 10px}
+.what{color:var(--mute);font-size:15px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:8px 0;flex-wrap:wrap}
+.copy code{flex:1 1 260px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{background:var(--ink);color:var(--bg);border:0;border-radius:4px;padding:0 16px;min-height:44px}
+.report{border:2px solid var(--ink);border-radius:6px;padding:12px 16px;margin-top:14px}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stop 2: the three other password places</h1>
+  <p class="sub">The CRM email plan, phase 2, on the Business Mentors Association's system. Last updated 12-09-26 01:16 · revision 1.1 (the least allowed minimum is now 6, version 0.422.1). Do not start until I confirm 0.422.1 is live there. Read 12-09-26 00:58: “Sign-in emails from the application” is On and “Minimum password length” is 10 characters (all read 12-09-26 00:58). The test account pwtest.stop2 (Password Test) was made at 00:56 for section D and is deleted after this stop.</p>
+</header>
+<div class="bar"><div class="meter"><i id="fill"></i></div><span class="count" id="count">0 of 0 done</span><button class="reset" id="reset" type="button">Reset all ticks</button></div>
+<main>
+  <section>
+    <h2>Before you start</h2>
+    <ul class="before">
+      <li>Use Google Chrome on your desktop computer.</li>
+      <li>Have the password for the Association application's built-in <strong>admin</strong> sign-in ready, from your password manager.</li>
+      <li>Have the Gmail mailbox for <strong>doug.bower@mentorsassociation.org</strong> open in a tab of an ordinary (not Incognito) Chrome window. Every email in this test arrives there, including the ones addressed to doug.bower+wrong@ and doug.bower+pwstop2@.</li>
+      <li>Close every Chrome Incognito window that is open now.</li>
+    </ul>
+    <p class="warn">Sections B and C each change the real password of your own sign-in, Doug Bower (doug.bower@mentorsassociation.org), on the Association's system, and sign it out everywhere. This cannot be undone, only changed again. Save each new password in your password manager before you set it. Sections A and E change “Minimum password length” and then put it back to 10.</p>
+    <p class="what">Each account gets at most three links an hour. If you repeat a section, a fourth link in the same hour is not sent; tell me rather than trying again.</p>
+  </section>
+  <div id="sections"></div>
+</main>
+<script>
+{
+const KEY = "stop2-password-places-v1";
+const BASE = "https://apps.businessmentorsassociation.org";
+const ME = "doug.bower@mentorsassociation.org";
+const FORGOT = "If that user name and email address belong to a sign-in here, an email with a link to choose a new password is on its way. The link works once. If nothing arrives within a few minutes, check your spam folder, then ask an administrator.";
+const fresh = (sec, who) => [
+  {h:"Close every Incognito window", where:"Chrome, every Incognito window", act:"Close each Incognito window that is open.", see:"No Incognito window is open. Your ordinary window with Gmail stays open.", what:"Ends any sign-in left in an Incognito window, so this section starts clean."},
+  {h:"Open a fresh Incognito window", where:"Chrome, your ordinary window", act:"Press Ctrl+Shift+N.", see:"A dark window that says “You've gone Incognito”.", what:"A browser with no sign-in, for " + who + "."}
+];
+const signIn = (sec, n, user, pw, lands) => [
+  {h:"Type the user name", where:"The Incognito window from step " + sec + "2, the sign-in box, the Username box", act:"Paste the value below.", copy:user, see:"Username shows " + user + ".", what:"The sign-in this section uses."},
+  {h:"Type the password and sign in", where:"The Incognito window from step " + sec + "2, the sign-in box, the Password box", act:pw + " Then click Sign in.", see:lands, what:"Signs in."}
+];
+const settingSteps = sec => [
+  {h:"Open the Email sub-tab", where:"The Incognito window, System Settings, the Settings tab, the row of sub-tabs under the “Filter settings…” box", act:"Click Email.", see:"The Email sub-tab is selected. Lower down is a heading “Sign-in emails”, with four rows: “Sign-in emails from the application” (On), “Minimum password length”, “New sign-in link lifetime” and “Password link lifetime”.", what:"Shows the email settings."},
+  {h:"Open “Minimum password length”", where:"The Incognito window, System Settings, Settings tab, Email sub-tab, under the heading “Sign-in emails”", act:"Click the name “Minimum password length”.", see:"A dialog titled “Minimum password length”, with a Value box, a Reason box and the buttons Cancel and Save.", what:"Opens the setting for a change."}
+];
+const S = [
+ {id:"A", title:"A. The minimum — an Incognito window, signed in as Admin",
+  why:"The fewest characters a password chosen with the application's link may have. It may not be set below 6.",
+  steps:[
+  ...fresh("A", "Admin"),
+  {h:"Open System Settings", where:"The Incognito window from step A2, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/setup/", see:"A sign-in box with Username and Password, under the name Business Mentors Association.", what:"System Settings asks you to sign in first."},
+  ...signIn("A", 4, "admin", "Type the admin password from your password manager.", "The System Settings page opens on its Settings tab."),
+  ...settingSteps("A"),
+  {h:"Read the value now", where:"The dialog “Minimum password length”, the Value box and the line under it", act:"Read them; change nothing.", see:"The Value box shows 10, and the line under it reads: The deployment value is \"10\".", fail:"If the value is not 10, stop and tell me the value: section E puts back what it was.", what:"The value section E puts back."},
+  {h:"Type 5", where:"The dialog “Minimum password length”, the Value box", act:"Select everything in the Value box and paste the value below over it.", copy:"5", see:"The Value box shows 5.", what:"A value below the lowest allowed."},
+  {h:"Type the reason", where:"The dialog “Minimum password length”, the Reason box", act:"Paste the value below.", copy:"Stop 2 of the CRM email plan", see:"The Reason box shows the text.", what:"Recorded in the setting's history."},
+  {h:"Try to save 5", where:"The dialog “Minimum password length”", act:"Click Save.", see:"The dialog stays open. A red line above the buttons reads: Minimum password length was not saved — 6 characters is the least it may be.", fail:"If the dialog closes, 5 was saved: stop and tell me. If the red line says 8 characters, the new version is not live yet: stop and tell me.", what:"Proves a value below 6 is refused."},
+  {h:"Type 12", where:"The dialog “Minimum password length”, the Value box", act:"Select everything in the Value box and paste the value below over it.", copy:"12", see:"The Value box shows 12. The Reason box still shows the text from step A10.", what:"The value used for the rest of this test."},
+  {h:"Save 12", where:"The dialog “Minimum password length”", act:"Click Save.", warn:"Changes the setting for everyone on the Association's system: a password chosen with a link now needs 12 characters. Undo: section E.", see:"The dialog closes. The row “Minimum password length” reads 12 characters and is marked as changed.", what:"Every set-password page now asks for at least 12 characters."}
+ ]},
+ {id:"B", title:"B. “Forgot your password?” — a fresh Incognito window, signed out",
+  why:"The portal's sign-in page answers in the same words whether or not the user name and address match, and emails a link only when they do.",
+  steps:[
+  ...fresh("B", "the signed-out test"),
+  {h:"Open the portal", where:"The Incognito window from step B2, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/", see:"The portal's sign-in box: Username, Password, Sign in, and the link “Forgot your password?” under it.", what:"The page members sign in on."},
+  {h:"Open “Forgot your password?”", where:"The Incognito window, the portal's sign-in box", act:"Click “Forgot your password?”.", see:"A box headed “Reset your password”, with the boxes Username and Email address and the button “Email me a reset link”.", what:"The form that asks for a link."},
+  {h:"Type your user name", where:"The Incognito window, the box “Reset your password”, the Username box", act:"Select everything in the Username box and paste the value below over it.", copy:ME, see:"Username shows " + ME + ".", what:"Your sign-in, Doug Bower."},
+  {h:"Type a WRONG address", where:"The Incognito window, the box “Reset your password”, the Email address box", act:"Paste the value below.", copy:"doug.bower+wrong@mentorsassociation.org", see:"Email address shows doug.bower+wrong@mentorsassociation.org.", what:"An address that is not the one on your account. Mail to it would still reach your Gmail, so a wrong send would show."},
+  {h:"Ask with the wrong address", where:"The Incognito window, the box “Reset your password”", act:"Click “Email me a reset link”.", see:"A line under the boxes reads: " + FORGOT, what:"The answer when nothing matches."},
+  {h:"Check no email came", where:"Your ordinary Chrome window, the Gmail tab for " + ME + ", the inbox and Spam", act:"Wait 3 minutes, then look for an email with the subject “Choose a new Business Mentors Association password” sent after step B7.", see:"No such email. (The newest one, if any, is from stop 1 on 12-08-26.)", fail:"If one arrived, stop and tell me who it was addressed to and when.", what:"Proves a wrong address gets no link."},
+  {h:"Type the RIGHT address", where:"The Incognito window, the box “Reset your password”, the Email address box", act:"Select everything in the Email address box and paste the value below over it.", copy:ME, see:"Email address shows " + ME + ".", what:"The address on your account."},
+  {h:"Ask with the right address", where:"The Incognito window, the box “Reset your password”", act:"Click “Email me a reset link”.", see:"The same words as step B7: " + FORGOT, fail:"If the words differ from step B7 in any way, stop and tell me both.", what:"The answer is the same, so the form never tells a stranger whether a sign-in exists."},
+  {h:"Find the email", where:"Your ordinary Chrome window, the Gmail tab, the inbox", act:"Look for a new email.", see:"Within about a minute: from info@mentorsassociation.org (shown as Business Mentors Association), to " + ME + ", subject “Choose a new Business Mentors Association password”, saying the link works once, for 2 hours. Exactly one such email since step B7. Check Spam if it is not in the inbox.", what:"Proves only the right address got a link."},
+  {h:"Save a new password in your password manager first", where:"Your password manager, the Business Mentors Association entry for " + ME, act:"Make a new password of at least 12 characters and save it in that entry.", see:"The entry holds the new password.", what:"So you never lose the new password."},
+  {h:"Open the link", where:"Your ordinary Chrome window, Gmail, the email from step B11", act:"Click “Choose your password”.", see:"A new tab titled “Business Mentors Association — Choose your password”, showing “For the sign-in " + ME + "” and “Your password needs: at least 12 characters”.", fail:"If it says “at least 10 characters”, the setting from section A did not take: stop and tell me.", what:"The application's own set-password page."},
+  {h:"Type an 11-character password", where:"The tab “Choose your password”, the box “New password”", act:"Paste the value below.", copy:"Elevenchar1", see:"Dots in the box.", what:"One character short of the minimum."},
+  {h:"Type it again", where:"The tab “Choose your password”, the box “The same password again”", act:"Paste the value below.", copy:"Elevenchar1", see:"Dots in the box.", what:"The two boxes must match."},
+  {h:"Try to set it", where:"The tab “Choose your password”", act:"Click “Set my password”.", see:"The form stays. A red line above the button reads: The password was not set: it needs at least 12 characters.", fail:"If it says “Your password is set”, the 11-character password was accepted: stop and tell me.", what:"Proves the minimum is enforced. Nothing was changed."},
+  {h:"Type the new password", where:"The tab “Choose your password”, the box “New password”", act:"Select everything in the box and paste the new password from your password manager (step B12) over it.", see:"Dots in the box.", what:"The password to set."},
+  {h:"Type it again", where:"The tab “Choose your password”, the box “The same password again”", act:"Select everything in the box and paste the same new password over it.", see:"Dots in the box.", what:"Guards against a typing mistake."},
+  {h:"Set it", where:"The tab “Choose your password”", act:"Click “Set my password”.", warn:"Changes your real password for Doug Bower and signs that sign-in out everywhere. It cannot be undone, only changed again.", see:"The heading “Your password is set”, the line “Your password is set. You can sign in with it now.” and a “Go to sign in” button.", what:"The application sets the password in the CRM."},
+  {h:"Open the portal in the Incognito window", where:"The Incognito window from step B2, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/", see:"The portal's sign-in box.", what:"Back to signing in, still with no sign-in in this window."},
+  {h:"Type your user name", where:"The Incognito window, the portal's sign-in box, the Username box", act:"Select everything in the Username box and paste the value below over it.", copy:ME, see:"Username shows " + ME + ".", what:"Your sign-in."},
+  {h:"Sign in with the new password", where:"The Incognito window, the portal's sign-in box, the Password box", act:"Paste the new password from step B12, then click Sign in.", see:"The portal's home page, with the name Doug Bower at the top.", what:"Proves the password set by the link signs in to the application."}
+ ]},
+ {id:"C", title:"C. My settings → Password → “Email me a reset link instead” — your ordinary window, signed in as Doug Bower",
+  why:"A member who is signed in but has forgotten their current password asks for a link from their own settings.",
+  steps:[
+  {h:"Close every Incognito window", where:"Chrome, every Incognito window", act:"Close each Incognito window that is open.", see:"No Incognito window is open. Your ordinary window with Gmail stays open.", what:"Leaves only your ordinary window."},
+  {h:"Open My settings", where:"Your ordinary Chrome window, a new tab (Ctrl+T), its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/mysettings/", see:"Either a sign-in box, or the page “My settings” with a name at the top.", what:"Your own settings page."},
+  {h:"Sign out if it is someone else", where:"Your ordinary window, the tab from step C2", act:"If the page shows My settings under any name other than Doug Bower, open the menu under that name at the top right and click Sign out, then paste the address from step C2 again and press Enter. If it shows a sign-in box or Doug Bower, do nothing.", see:"A sign-in box, or My settings under Doug Bower.", what:"Makes sure this window acts as you."},
+  {h:"Sign in as Doug Bower", where:"Your ordinary window, the tab from step C2, the sign-in box", act:"If a sign-in box shows: paste the user name below into Username, paste the password from step B12 into Password, and click Sign in. If My settings already shows Doug Bower, skip this.", copy:ME, see:"The page “My settings”, with the name Doug Bower at the top.", what:"Signs in with the password set in section B."},
+  {h:"Find the Password panel", where:"Your ordinary window, My settings", act:"Scroll to the panel headed Password.", see:"The boxes Current password, New password and New password again, a “Change my password” button, and below them the button “Email me a reset link instead”. The line above that button still says “The CRM can email you a link”: that wording is out of date and is fixed later.", what:"Where the reset link is asked for."},
+  {h:"Ask for the link", where:"Your ordinary window, My settings, the Password panel", act:"Click “Email me a reset link instead”.", see:"A line under the button reads: A reset link is on its way to " + ME + ". Follow it to choose a new password.", fail:"If it begins “Three links were sent”, the hourly limit is reached: stop and tell me.", what:"The application makes a link and emails it; the CRM sends nothing."},
+  {h:"Find the email", where:"Your ordinary Chrome window, the Gmail tab, the inbox", act:"Look for a new email.", see:"Within about a minute: from Business Mentors Association, subject “Choose a new Business Mentors Association password”. Check Spam if it is not in the inbox.", what:"Proves the link was sent."},
+  {h:"Save another new password in your password manager first", where:"Your password manager, the Business Mentors Association entry for " + ME, act:"Make a new password of at least 12 characters, different from step B12, and save it in that entry.", see:"The entry holds the new password.", what:"So you never lose it."},
+  {h:"Open the link", where:"Your ordinary window, Gmail, the email from step C7", act:"Click “Choose your password”.", see:"A new tab “Choose your password”, for the sign-in " + ME + ", needing at least 12 characters.", what:"The set-password page."},
+  {h:"Type the new password", where:"The tab “Choose your password”, the box “New password”", act:"Paste the password from step C8.", see:"Dots in the box.", what:"The password to set."},
+  {h:"Type it again", where:"The tab “Choose your password”, the box “The same password again”", act:"Paste the same password.", see:"Dots in the box.", what:"Guards against a typing mistake."},
+  {h:"Set it", where:"The tab “Choose your password”", act:"Click “Set my password”.", warn:"Changes your real password for Doug Bower again and signs it out everywhere, this window included. It cannot be undone, only changed again.", see:"“Your password is set. You can sign in with it now.”", what:"Sets the password in the CRM."},
+  {h:"Open My settings again", where:"Your ordinary window, the tab from step C2, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/mysettings/", see:"A sign-in box: the new password ended the old sign-in.", fail:"If My settings opens without asking, tell me; then continue.", what:"Shows the reset ended the sign-in."},
+  {h:"Sign in with the newest password", where:"Your ordinary window, the tab from step C2, the sign-in box", act:"Paste the user name below into Username, paste the password from step C8 into Password, and click Sign in.", copy:ME, see:"My settings under Doug Bower.", what:"Proves the password set from My settings signs in to the application."}
+ ]},
+ {id:"D", title:"D. User Administration → pwtest.stop2 → “Stop the password and email a link” — an Incognito window, signed in as Admin",
+  why:"An administrator stops someone's password at once; no password is emailed, only a link. pwtest.stop2 is a test account with no team and no role; its email goes to your Gmail through doug.bower+pwstop2@.",
+  steps:[
+  ...fresh("D", "Admin"),
+  {h:"Open User Administration", where:"The Incognito window from step D2, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/users/", see:"A sign-in box with Username and Password.", what:"User Administration asks you to sign in first."},
+  ...signIn("D", 4, "admin", "Type the admin password from your password manager.", "User Administration's list of accounts, with a Search box above it."),
+  {h:"Search for the test account", where:"The Incognito window, User Administration, the Search box", act:"Paste the value below.", copy:"pwtest", see:"One row: Password Test, user name pwtest.stop2, email doug.bower+pwstop2@mentorsassociation.org, Status Active, no teams.", what:"Finds the test account."},
+  {h:"Open the account", where:"The Incognito window, User Administration, the list", act:"Click Password Test.", see:"The account's page, with an Edit button and an “Other actions ▾” button.", what:"Opens the account."},
+  {h:"Open the actions menu", where:"The Incognito window, User Administration, Password Test's account page", act:"Click “Other actions ▾”.", see:"A menu; one item is “Stop the password and email a link”.", fail:"If the item reads “Email a new password” instead, the setting is off: stop and tell me.", what:"Shows the account actions."},
+  {h:"Choose the action", where:"The Incognito window, the “Other actions ▾” menu", act:"Click “Stop the password and email a link”.", see:"A pop-up titled “Stop the password of Password Test”. It says the current password is replaced straight away and a link is emailed, no password is emailed; “The link goes to: doug.bower+pwstop2@mentorsassociation.org”; the warning “Their current password stops working at once, before the email arrives.”; and the buttons “Stop the password and email a link” and Cancel.", what:"Explains the action before it runs. Note anything in the words that reads wrong."},
+  {h:"Run it", where:"The Incognito window, the pop-up “Stop the password of Password Test”", act:"Click “Stop the password and email a link”.", warn:"Replaces the test account's password at once. It is a test account, deleted after this stop; nothing to undo.", see:"The message: The old password no longer works. A link to choose a new one was emailed to doug.bower+pwstop2@mentorsassociation.org.", what:"The application replaces the password, then emails the link through Gmail."},
+  {h:"Find the email", where:"Your ordinary Chrome window, the Gmail tab, the inbox", act:"Look for a new email.", see:"Within about a minute: from Business Mentors Association, to doug.bower+pwstop2@mentorsassociation.org, subject “Choose a new Business Mentors Association password”, opening “Hello Password,” and naming the sign-in pwtest.stop2. Check Spam if it is not in the inbox.", what:"Proves the link went to the test account's address."},
+  {h:"Open the link", where:"Your ordinary window, Gmail, the email from step D11", act:"Click “Choose your password”.", see:"A new tab “Choose your password”, “For the sign-in pwtest.stop2”, needing at least 12 characters.", what:"The set-password page for the test account."},
+  {h:"Type the test password", where:"The tab “Choose your password” for pwtest.stop2, the box “New password”", act:"Paste the value below. It is for this test account only, which is deleted after this stop.", copy:"Stop2-throwaway-pw", see:"Dots in the box.", what:"The password to set."},
+  {h:"Type it again", where:"The tab “Choose your password” for pwtest.stop2, the box “The same password again”", act:"Paste the value below.", copy:"Stop2-throwaway-pw", see:"Dots in the box.", what:"The two boxes must match."},
+  {h:"Set it", where:"The tab “Choose your password” for pwtest.stop2", act:"Click “Set my password”.", see:"“Your password is set. You can sign in with it now.”", what:"Sets the test account's password."},
+  {h:"Close every Incognito window", where:"Chrome, every Incognito window", act:"Close each Incognito window that is open.", see:"No Incognito window is open.", what:"Signs Admin out of this test."},
+  {h:"Open a fresh Incognito window", where:"Chrome, your ordinary window", act:"Press Ctrl+Shift+N.", see:"A dark window that says “You've gone Incognito”.", what:"A browser with no sign-in, for pwtest.stop2."},
+  {h:"Open the portal", where:"The Incognito window from step D17, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/", see:"The portal's sign-in box.", what:"The page members sign in on."},
+  {h:"Type the test user name", where:"The Incognito window, the portal's sign-in box, the Username box", act:"Paste the value below.", copy:"pwtest.stop2", see:"Username shows pwtest.stop2.", what:"The test account."},
+  {h:"Sign in as the test account", where:"The Incognito window, the portal's sign-in box, the Password box", act:"Paste the value below, then click Sign in.", copy:"Stop2-throwaway-pw", see:"The portal's home page with the name Password Test at the top. It has no team, so it shows few or no applications.", what:"Proves the link set a password that signs in to the application."}
+ ]},
+ {id:"E", title:"E. Put the minimum back — a fresh Incognito window, signed in as Admin",
+  why:"Returns “Minimum password length” to 10, its value before section A.",
+  steps:[
+  ...fresh("E", "Admin"),
+  {h:"Open System Settings", where:"The Incognito window from step E2, its address bar", act:"Paste the address below and press Enter.", copy:BASE+"/setup/", see:"A sign-in box with Username and Password.", what:"System Settings asks you to sign in first."},
+  ...signIn("E", 4, "admin", "Type the admin password from your password manager.", "The System Settings page opens on its Settings tab."),
+  ...settingSteps("E"),
+  {h:"Check the line under the Value box", where:"The dialog “Minimum password length”", act:"Read the line under the Value box.", see:"The Value box shows 12, and the line reads: This is currently overridden. The deployment overlay says \"10\" — resetting returns it to that. A button “Reset to deployment value” sits between Cancel and Save.", what:"Confirms what the reset will return to."},
+  {h:"Type the reason", where:"The dialog “Minimum password length”, the Reason box", act:"Paste the value below.", copy:"Stop 2 done: back to the deployment value", see:"The Reason box shows the text.", what:"Recorded in the setting's history."},
+  {h:"Reset it", where:"The dialog “Minimum password length”", act:"Click “Reset to deployment value”.", warn:"Changes the setting for everyone back to 10 characters. Undo: set 12 again as in section A.", see:"The dialog closes. The row “Minimum password length” reads 10 characters and is no longer marked as changed.", what:"Puts the setting back as it was before this test."},
+  {h:"Close every Incognito window", where:"Chrome, every Incognito window", act:"Close each Incognito window that is open.", see:"No Incognito window is open.", what:"Signs Admin out."}
+ ]}
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+const total = S.reduce((n, s) => n + s.steps.length, 0);
+const REPORT = {
+  A:"Checkpoint: send me the red line from step A11, or tell me if any step in this section did not show what it says.",
+  B:"Checkpoint: send me the words from steps B7 and B10 (or “the same”), whether any email came in step B8, the arrival time from step B11, and the red line from step B16.",
+  C:"Checkpoint: send me the line from step C6, the arrival time from step C7, and what step C13 showed.",
+  D:"Checkpoint: send me the pop-up's words from step D9 if any read wrong, the message from step D10, the arrival time from step D11, and what step D20 showed.",
+  E:"Send back: what step E10 showed, and done. I then delete pwtest.stop2, read it back gone, and record stop 2."
+};
+document.getElementById("sections").innerHTML = S.map(s => `
+ <section id="sec-${s.id}"><h2>${esc(s.title)}</h2><p class="why">${esc(s.why)}</p>
+ <ol class="steps">${s.steps.map((t, i) => { const id = s.id + (i + 1); return `
+  <li class="step" id="st-${id}"><input type="checkbox" data-id="${id}" aria-label="Step ${id} done">
+   <div class="body"><p class="head"><span class="n">${id}.</span><strong>${esc(t.h)}</strong></p>
+    <p><strong>Where:</strong> ${esc(t.where)}</p>
+    <p><strong>Do:</strong> ${esc(t.act)}</p>
+    ${t.copy ? `<div class="copy"><code>${esc(t.copy)}</code><button type="button" data-copy="${esc(t.copy)}">Copy</button></div>` : ""}
+    ${t.warn ? `<p class="warn"><strong>Changes something:</strong> ${esc(t.warn)}</p>` : ""}
+    <p class="see"><strong>You should see:</strong> ${esc(t.see)}</p>
+    <p class="fail"><strong>If not:</strong> ${esc(t.fail || "stop and tell me exactly what you see.")}</p>
+    <p class="what">What it does: ${esc(t.what)}</p></div></li>`; }).join("")}</ol>
+ <div class="report"><strong>${esc(REPORT[s.id])}</strong></div>
+ </section>`).join("");
+function paint() {
+  let n = 0;
+  document.querySelectorAll(".step input").forEach(b => { const on = !!done[b.dataset.id]; b.checked = on; b.closest(".step").classList.toggle("done", on); if (on) n++; });
+  document.getElementById("count").textContent = `${n} of ${total} done`;
+  document.getElementById("fill").style.width = (100 * n / total) + "%";
+}
+document.addEventListener("change", e => {
+  const b = e.target.closest(".step input"); if (!b) return;
+  done[b.dataset.id] = b.checked; if (!b.checked) delete done[b.dataset.id]; save(); paint();
+  if (b.checked) {
+    const next = [...document.querySelectorAll(".step")].find(li => !li.classList.contains("done"));
+    if (next) requestAnimationFrame(() => { const top = next.getBoundingClientRect().top + scrollY - document.querySelector(".bar").offsetHeight - 8; scrollTo({ top, behavior: "auto" }); });
+  }
+});
+document.addEventListener("click", e => {
+  const c = e.target.closest("button[data-copy]");
+  if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = "Copied"; setTimeout(() => c.textContent = "Copy", 1500); }, () => { c.textContent = "Select and copy"; }); }
+  if (e.target.id === "reset") { done = {}; save(); paint(); scrollTo({ top: 0 }); }
+});
+paint();
+}
+</script>
+</body>
+</html>

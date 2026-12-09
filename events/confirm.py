@@ -88,6 +88,8 @@ LEDGER_FIELD = "confirmationSentAt"
 TOKEN_NAMES = (
     "firstName", "lastName", "eventName", "when", "where", "joinUrl", "joinBlock",
     "cancelUrl", "eventUrl", "recordingUrl", "orgName", "orgAbbr",
+    # Only in EventCancelled: the reason staff typed, or empty.
+    "cancelReason",
 )
 
 _APP_TOKEN = re.compile(

@@ -16,6 +16,7 @@ from core.branding import render_text
 
 import asyncio
 import logging
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -23,6 +24,7 @@ from assignments.auth import is_member
 
 from typing import Callable
 
+from . import fiscal
 from .registry import (
     MetricContext,
     MetricSpec,
@@ -64,16 +66,39 @@ def _granularity(start: Optional[datetime], end: datetime) -> str:
     return "month"
 
 
+#: The upgrade's presets (AU2): the rolling ones stay, the calendar quarter
+#: and year to date give way to the fiscal choices, and a custom range keeps
+#: every calendar period reachable.
+UPGRADE_ROLLING = ("last7d", "last30d", "last90d", "last12mo", "all")
+#: A page saved with a calendar preset opens on its fiscal twin once the
+#: upgrade is on; with the default January start they are the same days.
+LEGACY_TO_FISCAL = {"quarter": "fq", "ytd": "fytd"}
+
+
+def fiscal_month(settings) -> Optional[int]:
+    """The fiscal year's first month while ANALYTICS_UPGRADE is on, else None
+    (the calendar presets, exactly as before)."""
+    if not getattr(settings, "analytics_upgrade", False):
+        return None
+    return fiscal.valid_month(getattr(settings, "analytics_fiscal_year_start_month", 1))
+
+
 def build_time_range(
     key: Optional[str],
     *,
     custom_from: Optional[str] = None,
     custom_to: Optional[str] = None,
     now: Optional[datetime] = None,
+    fiscal_first_month: Optional[int] = None,
 ) -> TimeRange:
-    """Resolve a range key (or a custom from/to pair) into a concrete window."""
+    """Resolve a range key (or a custom from/to pair) into a concrete window.
+
+    ``fiscal_first_month`` (from :func:`fiscal_month`) turns on the fiscal
+    presets of AU2; None keeps the calendar presets exactly as they were."""
     now = now or _now()
     key = key or DEFAULT_RANGE
+    if fiscal_first_month:
+        return _fiscal_time_range(key, custom_from, custom_to, now, fiscal_first_month)
 
     if key == "custom" and (custom_from or custom_to):
         start = _parse_dt(custom_from)
@@ -97,8 +122,48 @@ def build_time_range(
     return TimeRange(key, label, start, now, _granularity(start, now))
 
 
+def _fiscal_time_range(key: str, custom_from, custom_to, now: datetime, fm: int) -> TimeRange:
+    """The upgrade's ranges: fiscal periods, the rolling presets, all time
+    and a custom range whose end day is included."""
+    key = LEGACY_TO_FISCAL.get(key, key)
+    today = now.astimezone(timezone.utc).date()
+    if key == "custom" and (custom_from or custom_to):
+        start = _parse_dt(custom_from)
+        end_day = fiscal.to_day(_parse_dt(custom_to))
+        # A custom range names whole days: its end day is included.
+        end = min(fiscal.day_last_moment(end_day + timedelta(days=1)), now) if end_day else now
+        ck = f"custom:{custom_from or ''}:{custom_to or ''}"
+        label = "Custom range"
+        if start is not None and end_day is not None:
+            label = fiscal.Span(start.date(), end_day + timedelta(days=1)).label()
+        return TimeRange(ck, label, start, end, _granularity(start, end), fiscal_month=fm)
+    period = fiscal.resolve(key, today, fm)
+    if period is not None:
+        start = fiscal.day_start(period.full.start)
+        end = now if period.current else fiscal.day_last_moment(period.full.end)
+        ck = f"{key}@{period.full.start.isoformat()}:{fiscal.to_day(end).isoformat()}"
+        return TimeRange(period.key, period.label, start, end, _granularity(start, end),
+                         cache_key=ck, period=period, fiscal_month=fm)
+    tr = build_time_range(key if key in UPGRADE_ROLLING else DEFAULT_RANGE, now=now)
+    tr.fiscal_month = fm
+    return tr
+
+
+def range_options(tr: TimeRange, now: Optional[datetime] = None) -> list[dict[str, str]]:
+    """Every choice the period picker offers, with its words and its group."""
+    if not tr.fiscal_month:
+        return [{"key": k, "label": k, "group": ""} for k in RANGE_PRESETS]
+    today = (now or _now()).astimezone(timezone.utc).date()
+    rolling = {k: lbl for k, (lbl, _) in _RANGE_DAYS.items()}
+    rolling["all"] = "All time"
+    out = fiscal.picker(today, tr.fiscal_month)
+    out += [{"key": k, "label": rolling[k], "group": "Rolling"} for k in UPGRADE_ROLLING]
+    out.append({"key": "custom", "label": "Custom range…", "group": "Rolling"})
+    return out
+
+
 def range_payload(tr: TimeRange) -> dict[str, Any]:
-    return {
+    body = {
         "key": tr.key,
         "label": tr.label,
         "start": tr.start.isoformat() if tr.start else None,
@@ -106,6 +171,11 @@ def range_payload(tr: TimeRange) -> dict[str, Any]:
         "granularity": tr.granularity,
         "presets": list(RANGE_PRESETS),
     }
+    if tr.fiscal_month:
+        # The upgrade's picker: its choices carry their own words.
+        body["options"] = range_options(tr)
+        body["fiscalFirstMonth"] = tr.fiscal_month
+    return body
 
 
 def _parse_dt(value: Optional[str]) -> Optional[datetime]:
@@ -132,7 +202,7 @@ def _context_key(ctx: MetricContext) -> str:
 def _range_key(spec: MetricSpec, ctx: MetricContext) -> str:
     if not spec.time_aware or ctx.time_range is None:
         return "all"
-    return ctx.time_range.key
+    return ctx.time_range.store_key
 
 
 # --- resolution --------------------------------------------------------------
@@ -201,7 +271,7 @@ async def invalidate_page_cache(
         spec = lookup(panel.metric_key)
         if spec is None or spec.cache_mode != "cached":
             continue
-        rk = time_range.key if spec.time_aware else "all"
+        rk = time_range.store_key if spec.time_aware else "all"
         await store.invalidate(spec.key, context_key, rk)
 
 
@@ -230,6 +300,7 @@ def page_spec_from_row(row: dict) -> PageSpec:
         portal_dashboard=bool(row.get("portal_dashboard")),
         default_range=row.get("default_range") or "last12mo",
         panels=panels,
+        options=row.get("options") if isinstance(row.get("options"), dict) else {},
     )
 
 
@@ -245,10 +316,21 @@ async def render_page(
     force: bool = False,
     metric_lookup: Optional[Callable[[str], Optional[MetricSpec]]] = None,
     submission_store=None,
+    compare_mode: Optional[str] = None,
+    baselines: Optional[dict[str, dict]] = None,
+    filtered: bool = False,
+    active_filters: Optional[list] = None,
 ) -> dict[str, Any]:
-    """Resolve every panel the viewer may see; panels compute concurrently."""
+    """Resolve every panel the viewer may see; panels compute concurrently.
+
+    ``compare_mode`` (the analytics upgrade, AU3) computes every metric that
+    follows the date range a second time over the earlier span; None or
+    "none" computes each panel once, exactly as before."""
     lookup = metric_lookup or get_metric
+    from . import compare
     from .registry import switched_off
+
+    cmp_plan = compare.plan(time_range, compare_mode or fiscal.COMPARE_NONE)
 
     visible = [
         p
@@ -270,9 +352,20 @@ async def render_page(
             submission_store=submission_store,
             time_range=time_range,
             record=record,
+            lookup=lookup,
         )
+        narrowed = None
+        if active_filters:
+            # A dashboard filter (AU7): the figure computed live, narrowed.
+            from . import filters as flt
+
+            n_spec, n_ctx, n = await flt.narrow_spec(spec, replace(ctx, lookup=lookup),
+                                                     active_filters, lookup)
+            if n_spec is not None:
+                spec, ctx = n_spec, n_ctx
+            narrowed = {"applied": n.applied if n_spec is not None else [], "missed": n.missed}
         result = await resolve_metric(spec, ctx, force=force)
-        return {
+        out = {
             "key": panel.key,
             "title": panel.title,
             "viz": panel.viz,
@@ -280,9 +373,30 @@ async def render_page(
             "config": panel.config,
             "result": result,
         }
+        if narrowed is not None:
+            # A ratio or a funnel names the filters its parts could not take.
+            extra = ((result or {}).get("data") or {}).get("missedFilters") or []
+            if extra:
+                narrowed["missed"] = sorted(set(narrowed["missed"]) | set(extra))
+            out["filtered"] = narrowed
+        if cmp_plan.mode != fiscal.COMPARE_NONE:
+            earlier = full = None
+            if spec.time_aware and cmp_plan.earlier is not None:
+                earlier, full = await asyncio.gather(
+                    resolve_metric(spec, _with_range(ctx, cmp_plan.earlier), force=force),
+                    resolve_metric(spec, _with_range(ctx, cmp_plan.full), force=force)
+                    if cmp_plan.full is not None else _none(),
+                )
+            compare.attach(out, cmp_plan, earlier, full, time_aware=spec.time_aware)
+        if baselines and time_range.fiscal_month:
+            from . import baselines as bl
+
+            bl.attach(out, baselines.get(spec.key), time_range,
+                      time_aware=spec.time_aware, filtered=filtered or bool(active_filters))
+        return out
 
     panels = [p for p in await asyncio.gather(*(_one(p) for p in visible)) if p is not None]
-    return {
+    body = {
         "page": {
             "key": page.key,
             "title": page.title,
@@ -293,3 +407,21 @@ async def render_page(
         "timeRange": range_payload(time_range),
         "panels": list(panels),
     }
+    if time_range.fiscal_month:
+        body["compare"] = {
+            "mode": cmp_plan.mode,
+            "label": cmp_plan.label(),
+            "reason": cmp_plan.reason,
+            "default": compare.mode_of((page.options or {}).get("compare")),
+            "options": [{"key": k, "label": fiscal.COMPARE_LABELS[k]} for k in fiscal.COMPARE_MODES],
+        }
+    return body
+
+
+def _with_range(ctx: MetricContext, tr: TimeRange) -> MetricContext:
+    """The same context over another range (the comparison's earlier span)."""
+    return replace(ctx, time_range=tr)
+
+
+async def _none():
+    return None

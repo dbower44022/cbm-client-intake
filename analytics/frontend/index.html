@@ -36,12 +36,31 @@
       <div class="an__controls">
         <label class="an__rangelabel" for="rangeSelect">Time range</label>
         <select id="rangeSelect" aria-label="Time range"></select>
+        <!-- A custom range (the analytics upgrade, AU2): whole days, the end
+             day included. Shown only while Custom range is chosen. -->
+        <span class="an__custom" id="customRange" hidden>
+          <label class="an__rangelabel" for="customFrom">From</label>
+          <input type="date" id="customFrom" />
+          <label class="an__rangelabel" for="customTo">To</label>
+          <input type="date" id="customTo" />
+          <button type="button" class="cbm-button cbm-button--secondary" id="customApply">Apply</button>
+        </span>
+        <!-- The comparison (AU3): shown while the analytics upgrade is on. -->
+        <span class="an__compare" id="compareWrap" hidden>
+          <label class="an__rangelabel" for="compareSelect">Compare with</label>
+          <select id="compareSelect" aria-label="Compare with"></select>
+        </span>
         <span class="an__spacer"></span>
         <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
         <!-- Manage sits with the dashboard's own controls, not in the header
              (Doug, 12-04-26); the Manage view hides it with this row. -->
         <button type="button" class="cbm-button cbm-button--secondary" id="manageBtn" hidden>Manage</button>
+        <!-- The Analytics agent (AU9): shown while its switch is on. -->
+        <button type="button" class="cbm-button" id="agentBtn" hidden>Ask the Analytics agent</button>
       </div>
+
+      <!-- Dashboard filters (AU7): the page's author chooses them. -->
+      <div class="an__fbar" id="filterBar" role="group" aria-label="Filters" hidden></div>
 
       <p class="an__notice" id="notice" role="status" hidden></p>
       <p class="an__loading" id="loadingState">Loading…</p>
@@ -56,6 +75,7 @@
         <nav class="an__mtabs" role="tablist">
           <button type="button" class="an__mtab is-active" data-mtab="metrics">Metrics</button>
           <button type="button" class="an__mtab" data-mtab="pages">Pages</button>
+          <button type="button" class="an__mtab" data-mtab="suggestions" id="suggestionsTab" hidden>Suggestions</button>
         </nav>
       </div>
 
@@ -93,7 +113,32 @@
         </div>
         <div id="pageList"></div>
       </div>
+
+      <!-- Charts viewers asked an author to add (the Analytics agent, AU9). -->
+      <div id="mPanelSuggestions" hidden>
+        <div class="an__mtoolbar"><h2>Suggestions</h2></div>
+        <div id="suggestionList"></div>
+      </div>
     </section>
+
+    <!-- The Analytics agent's chat pane (AU9). -->
+    <aside class="an__agent" id="agentPane" hidden aria-labelledby="agentTitle">
+      <div class="an__agent-head">
+        <h2 id="agentTitle">Analytics agent</h2>
+        <span class="an__agent-headacts" id="agentHeadActs"></span>
+        <button type="button" class="cbm-button cbm-button--secondary" id="agentClose">Close</button>
+      </div>
+      <label class="an__lbl"><span>Conversation</span><select id="agentDrafts"></select></label>
+      <p class="an__hint" id="agentAccess"></p>
+      <div class="an__agent-turns" id="agentTurns" aria-live="polite"></div>
+      <div class="an__agent-preview" id="agentPreview" hidden></div>
+      <div class="an__agent-acts" id="agentActs"></div>
+      <p class="an__notice" id="agentNotice" role="status" hidden></p>
+      <label class="an__lbl"><span>Describe the chart you want</span>
+        <textarea id="agentInput" rows="3" maxlength="2000" placeholder="For example: new client engagements each month this fiscal year, by industry"></textarea></label>
+      <div class="an__agent-send"><button type="button" class="cbm-button" id="agentSend">Send</button></div>
+      <p class="an__hint">The agent sees the CRM's record types, fields and option lists and the totals of its own charts, never your records. Conversations you do not save or send to an author are deleted after 30 days.</p>
+    </aside>
 
     <!-- Editor modal (metric builder / page composer) -->
     <div class="an__modal" id="editorModal" hidden role="dialog" aria-modal="true" aria-labelledby="editorTitle">
@@ -121,7 +166,9 @@
   <link rel="stylesheet" href="/shared/grid.css" />
   <script src="/shared/grid.js"></script>
   <script src="/shared/charts.js"></script>
+  <script src="/shared/analytics-drill.js"></script>
   <script src="app.js"></script>
+  <script src="agent.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
 </html>

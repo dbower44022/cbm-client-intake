@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event cancellation stop 1</title>
+<meta name="claude:search" content="A step-by-step check page for cancelling an event in an events administration screen, on a training system. Each step has a done box, a copy button for every value, what you should see and what to do if not. A runbook with a progress count and a reset button.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Cancelling an event — stop 1, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-09-26 00:54 · plan prds/events/event-cancellation-plan.md, phase 1 · release v0.422.0</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Mark Marketing's training password (username mark.marketing@bma.test, in Proton Pass), the doug@dougbower.com inbox open, and about 20 minutes. v0.422.0 must be pushed and live on the Association; step 1.3 checks its footer. The Event Cancelled ledger option is already on the Association's CRM (applied 12-09-26 00:48).
+    <p class="why" style="margin:.5rem 0 0">Section 1 runs in an ordinary window as Admin; sections 2 to 5 in a private window as Mark Marketing. The test event is in person, so no Zoom event is involved; the Zoom part is covered by the automated tests. The second registrant, on bma.test, is refused by the Sandbox address domain guard: that refusal is expected.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-09-26 00:54</strong> — First version, for v0.422.0 (cancelling an event, phase 1). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ {
+  "title": "1. In System Settings as Admin: switch on Cancel an event and create its template",
+  "why": "An ordinary Chrome window, signed in as Admin (username admin). Only an administrator can change a setting or create an email template.",
+  "steps": [
+   {
+    "head": "In Chrome, in an ordinary window, open a new tab with the address below.",
+    "expect": "The System Settings page, or a sign-in page (then do the next step).",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/setup/"
+    ]
+   },
+   {
+    "head": "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.",
+    "expect": "The System Settings page. If no sign-in page appeared, tick this step.",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "admin"
+    ]
+   },
+   {
+    "head": "Scroll to the foot of the page and read the version.",
+    "expect": "v0.422.0 or later.",
+    "fail": "If it is lower, wait ten minutes and reload with Ctrl+Shift+R. If it stays lower, stop and tell me the version."
+   },
+   {
+    "head": "On the System Settings page, click in the Filter settings… box and type the words below.",
+    "expect": "The list narrows to one row, Cancel an event, reading Off.",
+    "fail": "If there is no such row, stop and tell me what the list shows.",
+    "entries": [
+     "Cancel an event"
+    ]
+   },
+   {
+    "head": "Click the name Cancel an event in its row.",
+    "expect": "A pop-up headed Change setting, with help text beginning Adds Cancel event to an event's Other actions.",
+    "fail": "If no pop-up opens, stop and tell me what you see."
+   },
+   {
+    "head": "In the Change setting pop-up, in the Value list, choose the value below.",
+    "expect": "Value reads On.",
+    "fail": "If the Value list has no On, stop and tell me what it offers.",
+    "entries": [
+     "On"
+    ]
+   },
+   {
+    "head": "In the Change setting pop-up, click in Reason and type the text below.",
+    "expect": "Reason holds the text.",
+    "fail": "If there is no Reason box, carry on to the next step.",
+    "entries": [
+     "Event cancellation stop 1"
+    ]
+   },
+   {
+    "head": "In the Change setting pop-up, click Save.",
+    "expect": "The pop-up closes and the Cancel an event row reads On.",
+    "fail": "If a red message appears in the pop-up, stop and tell me its words.",
+    "warn": "It adds Cancel event to Event Administration for everyone on the Association's system. To undo it, open the same row and choose Off."
+   },
+   {
+    "head": "At the top of the System Settings page, click the tab Feature readiness.",
+    "expect": "The Feature readiness tab, with a card headed Event hosting.",
+    "fail": "If there is no Event hosting card, stop and tell me the cards' headings."
+   },
+   {
+    "head": "In the Event hosting card, find the row Event email templates.",
+    "expect": "It reads 1 of 9 missing (EventCancelled), with a button Create the missing templates. (It is a new template, so it is missing until you create it.)",
+    "fail": "If more than one is missing, carry on: the next steps create them all. If the row says all 9 present, tick this step and the next two."
+   },
+   {
+    "head": "In that row, click Create the missing templates.",
+    "expect": "A line asking you to click again, which names EventCancelled.",
+    "fail": "If a red message appears, stop and tell me its words."
+   },
+   {
+    "head": "Click Create the missing templates again.",
+    "expect": "A message beginning Created 1: EventCancelled. Edit their wording with Email templates in Event Administration. The row then reads all 9 present.",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "warn": "It creates one email template in the Association's CRM, with default wording. To remove it later, delete it with Email templates in Event Administration."
+   }
+  ],
+  "report": "Send me: \"section 1 done\", the version from step 1.3, and the words of step 1.12's message."
+ },
+ {
+  "title": "2. In a private window as Mark Marketing: make a test event with two registrants",
+  "why": "A private window, so the Admin sign-in is not touched. Mark Marketing is the Marketing Admin training sign-in (username mark.marketing@bma.test, password in Proton Pass).",
+  "steps": [
+   {
+    "head": "In Chrome, press Ctrl+Shift+N to open a private (Incognito) window.",
+    "expect": "A dark window saying You've gone Incognito.",
+    "fail": "If no private window opens, stop and tell me."
+   },
+   {
+    "head": "In the private window, type the address below in the address bar and press Enter.",
+    "expect": "The sign-in page of the Association's applications.",
+    "fail": "If a page appears already signed in, stop and tell me whose name is at the top right.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/events/"
+    ]
+   },
+   {
+    "head": "On the sign-in page, in Username type the username below, type Mark Marketing's password in Password, and click Sign in.",
+    "expect": "Event Administration, with Mark Marketing's name at the top right.",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "mark.marketing@bma.test"
+    ]
+   },
+   {
+    "head": "In Event Administration's list header, click + New event.",
+    "expect": "A wide pop-up for a new event.",
+    "fail": "If nothing opens, stop and tell me what you see."
+   },
+   {
+    "head": "In the new event pop-up, click in Title and type the text below.",
+    "expect": "Title holds the text.",
+    "fail": "If there is no Title box, stop and tell me.",
+    "entries": [
+     "DB cancellation test 12-10"
+    ]
+   },
+   {
+    "head": "In the new event pop-up, in Format, choose the value below.",
+    "expect": "Format reads In-Person. The Hosting method choices do not appear.",
+    "fail": "If the list has no In-Person, stop and tell me what it offers.",
+    "entries": [
+     "In-Person"
+    ]
+   },
+   {
+    "head": "In the new event pop-up, in Starts, type the date below in the Date box.",
+    "expect": "The date shows 12/10/2026 and a grid of half-hour times appears.",
+    "fail": "If the box will not take it, stop and tell me what it shows.",
+    "entries": [
+     "12/10/2026"
+    ]
+   },
+   {
+    "head": "In the Starts time grid, click the time below.",
+    "expect": "10:00 AM is highlighted.",
+    "fail": "If there is no 10:00 AM, choose any morning time and tell me which.",
+    "entries": [
+     "10:00 AM"
+    ]
+   },
+   {
+    "head": "In the new event pop-up, click in Location and type the text below.",
+    "expect": "Location holds the text.",
+    "fail": "If there is no Location box, carry on to the next step.",
+    "entries": [
+     "Test room"
+    ]
+   },
+   {
+    "head": "In the new event pop-up, in the Publishing group, tick Show this event.",
+    "expect": "Show this event is ticked.",
+    "fail": "If there is no such box, stop and tell me the Publishing group's fields."
+   },
+   {
+    "head": "In the Publishing group, in Audience, choose the value below.",
+    "expect": "Audience reads Public.",
+    "fail": "If the list has no Public, stop and tell me what it offers.",
+    "entries": [
+     "Public"
+    ]
+   },
+   {
+    "head": "At the foot of the pop-up, click Save.",
+    "expect": "The pop-up closes and the event's page opens, titled DB cancellation test 12-10, with buttons ending in Other actions ▾.",
+    "fail": "If the save asks a question first, read it, click Save again, and tell me its words. If there is no Other actions ▾, stop: the switch from section 1 has not reached this page; reload with Ctrl+Shift+R and look again.",
+    "warn": "It creates a test event on the Association's system. It stays, cancelled, after this check."
+   },
+   {
+    "head": "On the event's page, click the tab Registrants, then click + Add registrant.",
+    "expect": "A pop-up headed Add registrant.",
+    "fail": "If nothing opens, stop and tell me what you see."
+   },
+   {
+    "head": "In the Add registrant pop-up, type the values below: First name, Last name, Email, one per box in that order, then click Add.",
+    "expect": "The pop-up closes and Doug Bower is listed as Registered. If confirmation emails are on, doug@dougbower.com also receives a You're registered email.",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "Doug",
+     "Bower",
+     "doug@dougbower.com"
+    ]
+   },
+   {
+    "head": "Click + Add registrant again. Type the values below: First name, Last name, Email, then click Add.",
+    "expect": "Test Trainee is listed as Registered too: two registered.",
+    "fail": "If the email is refused, clear the Email box, click Add without it, and tell me the message.",
+    "entries": [
+     "Test",
+     "Trainee",
+     "cancel.test@bma.test"
+    ]
+   }
+  ],
+  "report": "Send me: \"section 2 done\", and any question the save asked."
+ },
+ {
+  "title": "3. The event is on the public page before the cancellation",
+  "why": "Same private window, in a new tab. The public workshops and webinars page lists upcoming public events.",
+  "steps": [
+   {
+    "head": "In the private window, open a new tab with the address below.",
+    "expect": "The public workshops and webinars page.",
+    "fail": "If it does not open, stop and tell me what you see.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/webinars/"
+    ]
+   },
+   {
+    "head": "In the calendar of upcoming events, look for DB cancellation test 12-10.",
+    "expect": "It is listed, on Thursday 12-10-26 at 10:00 AM.",
+    "fail": "If it is not listed, tell me, and carry on: section 5 then checks only that it stays off the page."
+   }
+  ],
+  "report": "Send me: \"section 3 done\", and whether the event was listed."
+ },
+ {
+  "title": "4. Cancel the event",
+  "why": "Back on the event's page in the private window (the first tab).",
+  "steps": [
+   {
+    "head": "On the event's page, click Other actions ▾.",
+    "expect": "A menu with one item, Cancel event.",
+    "fail": "If the menu does not open, stop and tell me."
+   },
+   {
+    "head": "In the menu, click Cancel event.",
+    "expect": "A pop-up headed Cancel event: Cancel DB cancellation test 12-10, Thursday… ?; 2 registered and 0 on the waiting list.; a line ending All 2 are sent the EventCancelled email.; This cannot be undone.; a Reason box; and the buttons Cancel the event and Keep the event.",
+    "fail": "If the pop-up says email is not set up, or names other counts, stop and tell me its exact words."
+   },
+   {
+    "head": "In the Cancel event pop-up, click in the Reason box and type the text below.",
+    "expect": "The box holds the text.",
+    "fail": "If there is no Reason box, carry on to the next step.",
+    "entries": [
+     "Test of cancelling an event: the room is unavailable."
+    ]
+   },
+   {
+    "head": "Click Cancel the event.",
+    "expect": "A pop-up headed Event cancelled: The event is cancelled.; It had no Zoom event.; 1 email(s) sent, 1 could not be sent.; 1 email(s) could not be sent; their addresses are listed.; and a line beginning cancel.test@bma.test: send failed: Not sent, the training address refusal.",
+    "fail": "If any line differs, stop and tell me every line of the pop-up.",
+    "warn": "It cancels the test event, takes it off every page and emails doug@dougbower.com. It cannot be undone."
+   },
+   {
+    "head": "In the Event cancelled pop-up, click Close.",
+    "expect": "The event's page again.",
+    "fail": "If the pop-up stays open, press Escape."
+   },
+   {
+    "head": "Click Other actions ▾, then Cancel event, a second time.",
+    "expect": "A pop-up saying This event is already cancelled., with a Close button.",
+    "fail": "If it offers to cancel again, stop and tell me."
+   },
+   {
+    "head": "Click Close.",
+    "expect": "The pop-up closes.",
+    "fail": "If it does not close, press Escape."
+   }
+  ],
+  "report": "Send me: \"section 4 done\", and every line of the Event cancelled pop-up from step 4.4."
+ },
+ {
+  "title": "5. What the cancellation left behind",
+  "why": "The public page, the inbox and the registration's record.",
+  "steps": [
+   {
+    "head": "In the private window, click the tab with the public page and reload it with Ctrl+Shift+R.",
+    "expect": "DB cancellation test 12-10 is no longer listed.",
+    "fail": "If it is still listed, wait one minute, reload again, and if it stays, stop and tell me."
+   },
+   {
+    "head": "In the doug@dougbower.com inbox, find the newest email from the Association.",
+    "expect": "An email with the subject Cancelled: DB cancellation test 12-10, from the Association's shared mailbox, saying the event planned for Thursday 12-10 at 10:00 AM has been cancelled, with your reason from step 4.3 under it.",
+    "fail": "If no email arrives within five minutes, look in spam, then stop and tell me. If the reason is missing or shows [[cancelReason]], tell me exactly what the email says."
+   },
+   {
+    "head": "Back on the event's page in the private window, click the tab Registrants and read the Emails column.",
+    "expect": "Doug Bower's row names Event Cancelled. Test Trainee's row does not.",
+    "fail": "If Doug Bower's row does not name it, stop and tell me what the column shows."
+   },
+   {
+    "head": "Close the private window.",
+    "expect": "The private window is gone.",
+    "fail": "If it will not close, close its tabs one by one."
+   }
+  ],
+  "report": "Send me: \"section 5 done\", the email's subject, and what the Emails column shows for each registrant."
+ }
+]
+
+(function () {
+  var KEY = "event-cancel-stop1-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

@@ -32,7 +32,7 @@ log = logging.getLogger("cbm_intake.passwords")
 #: The least a chosen password may have, whatever the CRM says (plan § 5a):
 #: the default of ``PASSWORD_MIN_LENGTH``, and the lowest it may be set to.
 MIN_LENGTH = 10
-LOWEST_MIN_LENGTH = 8
+LOWEST_MIN_LENGTH = 6
 MAX_LENGTH = 256
 #: Links made for one account in one hour, beyond which no more are made.
 MAX_LINKS_PER_HOUR = 3
@@ -74,7 +74,7 @@ def lifetime(settings: Any, purpose: str) -> timedelta:
 
 def min_length(settings: Any) -> int:
     """``PASSWORD_MIN_LENGTH``, never below ``LOWEST_MIN_LENGTH`` (Doug,
-    12-07-26: a setting, refused below 8 at System Settings)."""
+    12-07-26: a setting; refused below 6 at System Settings, Doug 12-09-26)."""
     try:
         n = int(getattr(settings, "password_min_length", MIN_LENGTH) or MIN_LENGTH)
     except (TypeError, ValueError):

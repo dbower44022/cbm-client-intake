@@ -1058,6 +1058,8 @@
     card.style.width = ""; card.style.height = "";
     bodyBuilder($("modalBody"));
     $("modalSave").textContent = saveLabel || "Save";
+    // "Cancel" beside "Cancel the event" would read as the same thing.
+    $("modalCancel").textContent = opts.cancelLabel || "Cancel";
     modalSave = onSave;
     $("modal").hidden = false;
     $("modalBody").scrollTop = 0;
@@ -2173,6 +2175,100 @@
     } catch (e) { notice(e.message, "error"); }
   }
 
+  /* ---------- Cancel event (prds/events/event-cancellation-plan.md) ---------- */
+  function cancelOn() { return !!(state.session && state.session.cancelEnabled); }
+
+  function textP(host, text, cls) {
+    var p = document.createElement("p"); p.textContent = text;
+    if (cls) p.className = cls;
+    host.appendChild(p); return p;
+  }
+
+  async function openCancel() {
+    var raw = (state.current && state.current.event && state.current.event.raw) || {};
+    if (!raw.id) { notice("Open an event first.", "error"); return; }
+    var info;
+    try { info = await api("/events/" + encodeURIComponent(raw.id) + "/cancel"); }
+    catch (e) { notice(e.message, "error"); return; }
+    if (info.refusal) {
+      openModal("Cancel event", function (host) {
+        host.classList.add("ev__cancel");
+        textP(host, info.refusal);
+      }, async function () { closeModal(); }, "Close");
+      return;
+    }
+    var c = info.counts || {};
+    var told = (c.registered || 0) + (c.waitlisted || 0);
+    var reasonBox;
+    openModal("Cancel event", function (host) {
+      host.classList.add("ev__cancel");
+      textP(host, "Cancel " + (info.name || "this event") + (info.when ? ", " + info.when : "") + "?");
+      textP(host, (c.registered || 0) + " registered and " + (c.waitlisted || 0) + " on the waiting list.");
+      var what = "The event is taken off every page and stops taking registrations.";
+      if (info.zoom) what += " Its Zoom event is deleted, without Zoom's own email.";
+      what += told
+        ? (info.emailReady
+            ? " All " + told + " are sent the EventCancelled email."
+            : " Email is not set up on this system, so nobody will be told: tell them another way.")
+        : " Nobody is registered, so no email is sent.";
+      textP(host, what);
+      textP(host, "This cannot be undone.", "ev__modal-msg--warn");
+      var label = document.createElement("label");
+      label.textContent = "Reason, shown in the email (optional)";
+      reasonBox = document.createElement("textarea");
+      reasonBox.id = "cancelReason";
+      label.appendChild(reasonBox);
+      host.appendChild(label);
+    }, async function () {
+      var result = await api("/events/" + encodeURIComponent(raw.id) + "/cancel", {
+        method: "POST", body: JSON.stringify({ reason: reasonBox ? reasonBox.value : "" }),
+      });
+      showCancelResult(result);
+      await refreshDetail();
+    }, "Cancel the event", { cancelLabel: "Keep the event" });
+  }
+
+  function showCancelResult(result) {
+    var emails = result.emails || {};
+    openModal("Event cancelled", function (host) {
+      host.classList.add("ev__cancel");
+      var z = result.zoom || {};
+      textP(host, "The event is cancelled.");
+      textP(host, z.action === "cancelled" ? "Its Zoom event is deleted."
+                : (z.ok ? "It had no Zoom event." : "Its Zoom event could not be deleted."));
+      textP(host, (emails.sent || 0) + " email(s) sent"
+            + (emails.failed ? ", " + emails.failed + " could not be sent" : "")
+            + (emails.skipped ? ", " + emails.skipped + " skipped" : "") + ".");
+      (result.warnings || []).forEach(function (w) { textP(host, w, "ev__modal-msg--warn"); });
+      var odd = (emails.results || []).filter(function (r) { return !r.ok; });
+      if (odd.length) {
+        var ul = document.createElement("ul"); ul.className = "ev__cancel-result";
+        odd.forEach(function (r) {
+          var li = document.createElement("li");
+          li.textContent = (r.to || "(no address)") + ": " + (r.error || r.skipped || "");
+          ul.appendChild(li);
+        });
+        host.appendChild(ul);
+      }
+    }, async function () { closeModal(); }, "Close");
+  }
+
+  function wireOtherActions() {
+    var btn = $("otherBtn"), menu = $("otherMenu");
+    function close() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+      btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+    });
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    $("cancelEventItem").addEventListener("click", function () {
+      close();
+      openCancel().catch(function (e) { notice(e.message, "error"); });
+    });
+  }
+
   /* ---------- boot ---------- */
 
   function wire() {
@@ -2197,6 +2293,7 @@
     $("campRefreshBtn").addEventListener("click", function () {
       renderEventCampaigns().catch(function (e) { notice(e.message, "error"); });
     });
+    wireOtherActions();
     $("addRegBtn").addEventListener("click", function () { addRegistrant(false); });
     $("walkInBtn").addEventListener("click", function () { addRegistrant(true); });
 
@@ -2233,6 +2330,7 @@
       $("whoName").textContent = state.session.name || state.session.userName || "";
       $("userCorner").hidden = false;
       $("promoteBtn").hidden = !promoteOn();
+      $("otherWrap").hidden = !cancelOn();
       $("campaignsTabBtn").hidden = !promoteOn();
       $("historyTabBtn").hidden = !historyOn();
       $("feedbackTabBtn").hidden = !feedbackOn();

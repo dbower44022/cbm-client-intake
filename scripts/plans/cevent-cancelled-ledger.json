@@ -1,0 +1,14 @@
+{
+  "name": "cevent-cancelled-ledger",
+  "description": "Cancelling an event (prds/events/event-cancellation-plan.md, ruling C1): the Event Cancelled ledger value on CEventRegistration.followUpsSent, written after a registrant is sent the cancellation email, so a retry never sends twice.",
+  "entities": [],
+  "fields": [],
+  "links": [],
+  "enumOptions": [
+    {
+      "entity": "CEventRegistration",
+      "field": "followUpsSent",
+      "add": ["Event Cancelled"]
+    }
+  ]
+}

@@ -76,7 +76,8 @@ AREAS: tuple[Area, ...] = (
            lead="mailing_sync"),
     )),
     Area(AREA_EVENTS, (
-        _h("Events", "events_enabled event_presenters event_promote events_confirmations",
+        _h("Events", "events_enabled event_presenters event_promote events_confirmations "
+           "event_cancel",
            lead="events_enabled"),
         _h("Hosting",
            "zoom_events zoom_meetings_events events_default_method_public "
@@ -115,7 +116,9 @@ AREAS: tuple[Area, ...] = (
            "integrity_digest_to login_integrity_hour login_integrity_tz integrity_shared_accounts "
            "integrity_excluded_logins integrity_app_addresses",
            lead="login_integrity_check"),
-        _h("Analytics", "analytics_enabled analytics_refresh_seconds analytics_default_cache_ttl_seconds",
+        _h("Analytics", "analytics_enabled analytics_refresh_seconds analytics_default_cache_ttl_seconds "
+           "analytics_upgrade analytics_fiscal_year_start_month analytics_agent "
+           "analytics_agent_full_teams analytics_agent_monthly_budget analytics_agent_model",
            lead="analytics_enabled"),
     )),
     Area(AREA_EMAIL, (

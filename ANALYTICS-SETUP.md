@@ -1,5 +1,7 @@
 # Analytics — Deployment & Activation Runbook
 
+Last Updated: 12-09-26 01:20 · Revision 1.1 — see the change log at the end.
+
 Engineer-facing guide to turning the **Analytics** app on for a deployment. The
 code ships **gated OFF** (`ANALYTICS_ENABLED` defaults `false`), so pushing/deploying
 it changes nothing until you activate it. Plan/design: `prds/analytics-app-plan.md`.
@@ -228,5 +230,47 @@ Endpoints at a glance:
 
 ---
 
+## 9. The analytics upgrade and the Analytics agent
+
+The upgrade (`prds/analytics-upgrade-plan.md`, rulings AU1 to AU9) ships with both switches off. Every setting below is read per request and set at **System Settings, Settings, Staff and mentor tools, Analytics**; no restart and no overlay change are needed. The user guide is `analytics-guide.md` § 9.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `ANALYTICS_UPGRADE` | `false` | Fiscal periods, comparison, baselines, the records behind a figure, Excel downloads, dashboard filters and the richer builder. Off, Analytics is exactly as before. |
+| `ANALYTICS_FISCAL_YEAR_START_MONTH` | `1` (January) | The fiscal year's first month; a fiscal year is named by the year it ends in. January makes it the calendar year. Cleveland's month is still to be decided (`OPEN-ITEMS.md` #112). |
+| `ANALYTICS_AGENT` | `false` | The Analytics agent's pane, for every analytics viewer. Needs an Anthropic key (`ANTHROPIC_API_KEY`) and the analytics database. |
+| `ANALYTICS_AGENT_FULL_TEAMS` | empty | Teams whose agent charts use the organisation-wide figures; everyone else's use their own CRM access. CRM administrators always get the full figures. |
+| `ANALYTICS_AGENT_MONTHLY_BUDGET` | `25` | Dollars the agent may spend in a calendar month (UTC); once spent, unavailable until the first. |
+| `ANALYTICS_AGENT_MODEL` | empty | The Claude model; empty means the training help model (`TRAINING_HELP_MODEL`). |
+
+A page's default comparison, its full-list teams and its filters are not settings: each page's author sets them in the page editor, and they are stored in the page's `options`.
+
+**Migrations** (run by the PRE_DEPLOY `migrate` job, like every other): `0061_analytics_page_options` (a page's options), `0062_analytics_baseline` (baselines and which side is good), `0063_analytics_agent` (the agent's conversations and spend). Each has a working downgrade.
+
+**Switching on, in order:** set the fiscal first month; switch on `ANALYTICS_UPGRADE`; open Analytics as an Analytics Admin Team member and check a page; then, if wanted, switch on `ANALYTICS_AGENT` and name the full-figure teams.
+
+**Rollback** is switching the setting off. Baselines, page options and agent conversations stay in the database and come back when it is switched on again. A ratio or funnel metric saved while it was on keeps computing; it cannot be edited until the switch is on again.
+
+**What to look for in the web log:** `analytics agent: answered, $0.0123` per question; `analytics drill failed` for a CRM refusal while listing records; `analytics: baselines unreadable` when the baseline table is missing (the page still shows, without baselines).
+
+**Troubleshooting**
+
+| Symptom | Likely cause / fix |
+|---|---|
+| **No *Compare with*, no fiscal periods** | `ANALYTICS_UPGRADE` is off. |
+| **The agent pane says it is unavailable** | `ANALYTICS_AGENT` is off, no Anthropic key, or the month's budget is spent (raise `ANALYTICS_AGENT_MONTHLY_BUDGET` or wait for the first). |
+| **No *Ask the Analytics agent* button** | `ANALYTICS_AGENT` is off, or the deployment has no `DATABASE_URL`. |
+| **A drill-down list says none are within your access** | The viewer's CRM role does not read those records. Name their team in the page's *Teams that see full lists*, if they should see them. |
+| **A filter says *Not filtered by …* on a panel** | The panel's records are neither the filter's record type nor linked to it, or the panel is calculated in code. By design. |
+
+---
+
 *Deployment mechanics common to all apps (overlays, `doctl`, the migrate job,
 custom domains, rollback) live in `DEPLOYMENT.md`.*
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-09-26 01:20 | Claude (Claude Code) | § 9, the analytics upgrade and the Analytics agent: the six settings, the three migrations, switching on, rollback, the log lines and troubleshooting (v0.413.0 to v0.421.0). Revision header and this change log added. |
+| 1.0 | — | — | The runbook before revision control. |

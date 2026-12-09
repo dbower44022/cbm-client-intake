@@ -23,6 +23,18 @@ def matches(r, clause):
         return bool(have)
     if typ == "in":
         return have in set(val)
+    if typ == "notIn":
+        return have is not None and have not in set(val)
+    if typ == "isNotNull":
+        return have is not None
+    if typ == "isFalse":
+        return not have
+    if typ == "arrayAnyOf":
+        return bool(set(have or []) & set(val))
+    if typ == "greaterThan":
+        return (have or "") > val if isinstance(val, str) else (have or 0) > val
+    if typ == "lessThan":
+        return (have or "") < val if isinstance(val, str) else (have or 0) < val
     if typ == "greaterThanOrEquals":
         return (have or "") >= val
     if typ == "lessThanOrEquals":
