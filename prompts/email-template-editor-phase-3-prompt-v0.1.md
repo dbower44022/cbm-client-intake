@@ -1,8 +1,8 @@
 # Kickoff prompt — email templates in the application, phase 3: the course rewritten
 
-Last Updated: 12-09-26 00:20 · Revision 0.1 — see change log at the end.
+Last Updated: 12-09-26 00:17 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
+**Approved by Doug as written, 12-09-26.** Start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
 ---
 
@@ -56,4 +56,5 @@ Commit, then hand Doug a step-by-step page (the `instruction-discipline` skill) 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-09-26 00:20 | Claude (Claude Code) | Drafted after stops 1 and 2 passed (Doug, 12-09-26: "go"). |
+| 1.0 | 12-09-26 00:17 | Doug | Approved as written. |
+| 0.1 | 12-09-26 00:15 | Claude (Claude Code) | Drafted after stops 1 and 2 passed (Doug, 12-09-26: "go"). |
