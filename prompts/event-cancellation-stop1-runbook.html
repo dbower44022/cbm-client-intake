@@ -55,19 +55,19 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Cancelling an event — stop 1, on the Association's system</h1>
-  <p class="meta">Runbook · version 1.0 · last updated 12-09-26 00:54 · plan prds/events/event-cancellation-plan.md, phase 1 · release v0.413.0</p>
+  <p class="meta">Runbook · version 1.0 · last updated 12-09-26 00:54 · plan prds/events/event-cancellation-plan.md, phase 1 · release v0.422.0</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
   <div class="box">
-    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Mark Marketing's training password (username mark.marketing@bma.test, in Proton Pass), the doug@dougbower.com inbox open, and about 20 minutes. v0.413.0 must be pushed and live on the Association; step 1.3 checks its footer. The Event Cancelled ledger option is already on the Association's CRM (applied 12-09-26 00:48).
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Mark Marketing's training password (username mark.marketing@bma.test, in Proton Pass), the doug@dougbower.com inbox open, and about 20 minutes. v0.422.0 must be pushed and live on the Association; step 1.3 checks its footer. The Event Cancelled ledger option is already on the Association's CRM (applied 12-09-26 00:48).
     <p class="why" style="margin:.5rem 0 0">Section 1 runs in an ordinary window as Admin; sections 2 to 5 in a private window as Mark Marketing. The test event is in person, so no Zoom event is involved; the Zoom part is covered by the automated tests. The second registrant, on bma.test, is refused by the Sandbox address domain guard: that refusal is expected.</p>
   </div>
 
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.0 · 12-09-26 00:54</strong> — First version, for v0.413.0 (cancelling an event, phase 1). Owner: Doug Bower.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-09-26 00:54</strong> — First version, for v0.422.0 (cancelling an event, phase 1). Owner: Doug Bower.</p></div>
 </div>
 
 <script>
@@ -94,7 +94,7 @@ var SECTIONS = [
    },
    {
     "head": "Scroll to the foot of the page and read the version.",
-    "expect": "v0.413.0 or later.",
+    "expect": "v0.422.0 or later.",
     "fail": "If it is lower, wait ten minutes and reload with Ctrl+Shift+R. If it stays lower, stop and tell me the version."
    },
    {
