@@ -1083,6 +1083,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "Mentor Administration gets an Add a member button: it makes the person's contact and a mentor profile typed Member, then the usual provisioning gives them a mailbox and a login. User Administration's New Account then sends a person there. Off: members are made as before.",
+     "key": "member_add",
+     "kind": "bool",
+     "label": "Add members in Mentor Administration",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Features",

@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.413.0] — 2026-12-09
+
+**feat(mentoradmin): Add a member** (phase 2 of
+`prds/member-onboarding-plan.md`, `OPEN-ITEMS.md` #102 decision C, ruled
+12-09-26; behind `MEMBER_ADD`, off, read per request). No migration, no CRM
+change (Stop 0: all four CRMs allow Contact type Member, and the Mentor
+Administration Role may create Contacts and mentor profiles).
+
+- **Add a member** on Mentor Administration's list, shown when the switch is
+  on: first name, last name, personal email, phone (optional), and a start
+  of Accepted-Provisional (the mailbox now) or Active (the mailbox and the
+  sign-in now). `POST /mentoradmin/api/mentors`, as the staff member:
+  the #104 question first (an email whose Contact links a profile, or that
+  is a profile's CBM email, is refused with that profile named and an *Open
+  that profile* button; nothing written); then the Contact, found by email
+  or created, blanks filled, typed Member; then a mentor profile typed
+  Member linked to it. The profile opens and the existing provisioning runs
+  in the status window. An address on the chapter's own mail domain is
+  refused: the mailbox is the provisioning's to make. Recorded in the
+  action history with every field's from and to.
+- **The Contact's type follows the profile's type**: a save that moves a
+  profile's type to or from Member swaps Mentor and Member on the linked
+  Contact, one value only (`service.swap_contact_member_type`); a failure
+  is a warning, never a failed save.
+- **Ruling 137** (`prds/prospect-marketing/rulings.md`, Doug's "a"):
+  Member counts like Mentor in rulings 21 and 37. Appending Member removes
+  Prospect, and the information request and registration doors leave a
+  member's marketing stage alone (`core/crm_upsert.RELATIONSHIP_TYPES`).
+  The ready-made lists keep the four types stored by migration 0039.
+- **The repeat-profile check is one copy**,
+  `core/crm_upsert.existing_mentor_profile`, used by the volunteer form and
+  Add a member.
+- `core/schema_contract.py` lists Member for `Contact.cContactType`.
+- The setting `MEMBER_ADD` on System Settings, Features group.
+
+
 ## [0.412.0] — 2026-12-09
 
 **feat(members): a Contact typed Member is one of the chapter's own

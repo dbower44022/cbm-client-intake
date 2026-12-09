@@ -260,7 +260,7 @@ def stamp_new(payload: dict[str, Any], attr: Attribution, *, stage: Optional[str
 
 def holds_relationship(record: dict[str, Any]) -> bool:
     """True when the record's Contact or Company type already holds Client,
-    Partner, Sponsor or Mentor (ruling 37)."""
+    Partner, Sponsor, Mentor or Member (rulings 37 and 137)."""
     for type_field in (CONTACT_TYPE_FIELD, COMPANY_TYPE_FIELD):
         if RELATIONSHIP_TYPES.intersection(record.get(type_field) or []):
             return True

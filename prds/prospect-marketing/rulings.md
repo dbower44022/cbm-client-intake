@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-04-26 11:26 · Revision 1.56 — change log at the end.
+Last Updated: 12-09-26 01:51 · Revision 1.57 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1460,6 +1460,19 @@ a list is and how it behaves.
      the fallback. (12-04-26)
      (12-04-26)
 
+137. **Member counts like Mentor in rulings 21 and 37** (Doug's "a",
+     12-09-26; `OPEN-ITEMS.md` #102, `prds/member-onboarding-plan.md`
+     Phase 2). A Contact typed Member is one of the chapter's own people
+     (#102 ruling B, 12-09-26), so Member joins the relationship types of
+     both rules: appending Member removes Prospect (the relabel of ruling
+     21), and the information request and registration doors leave
+     `cFunnelStage` untouched on a matched Contact whose `cContactType`
+     holds Member (ruling 37). Administrator stays outside both rules:
+     staff are not a marketing relationship. A Contact typed Member that
+     already holds a stage keeps it; nothing is rewritten. Standing cost:
+     a Member who is also still being marketed to no longer advances on the
+     ladder from those doors. (12-09-26)
+
 ---
 
 ## Requirements — the Campaign Management application
@@ -1580,8 +1593,8 @@ other source consumes a service before mentoring.
 | Field | Value |
 |---|---|
 | Document | Prospect Marketing — rulings |
-| Version | 1.56 |
-| Last Updated | 12-04-26 11:26 |
+| Version | 1.57 |
+| Last Updated | 12-09-26 01:51 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 | Source | `history/prospect-marketing-plan.md` v0.6 (10-14-26 21:55), sections *Doug's rulings (2026-08-11)*, *Doug's rulings (2026-10-13 and 2026-10-14)*, *The ladder as it stands*, *The walk, source by source*, *Doug's requirements (10-14-26)* |
 
@@ -1589,6 +1602,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.57 | 12-09-26 01:51 | Claude (Claude Code) | Ruling 137 appended: Member counts like Mentor in rulings 21 and 37 (Doug's "a", #102). |
 | 1.56 | 12-04-26 11:26 | Claude (Claude Code) | Ruling 136 appended: closed engagements are backfilled with their close date from the CRM's status-change notes (Doug's "a"). |
 | 1.55 | 12-04-26 11:15 | Claude (Claude Code) | Ruling 135 appended: the retired lead-model options and fields are removed from each CRM after a zero count (Doug's "a"). Revision table brought up to date (read 1.52). |
 | 1.54 | 12-04-26 10:45 | Claude (Claude Code) | Ruling 134 appended: New code moves into an Other actions menu on the contact's record page, in a pop-up (Doug's "a"). |

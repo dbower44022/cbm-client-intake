@@ -211,6 +211,8 @@ async def session(request: Request) -> dict:
         "feedbackEnabled": get_settings().feedback_surveys,
         # The Ambassador tab (Ambassador Program PRD § 5.3), read-only.
         "ambassadorEnabled": get_settings().ambassador_program,
+        # True => the Add a member button (#102, MEMBER_ADD).
+        "memberAdd": get_settings().member_add,
     }
 
 
@@ -223,6 +225,47 @@ async def mentors(request: Request) -> dict:
         return await assign_service.list_all_mentors(client)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load mentors")
+
+
+class MemberIn(BaseModel):
+    firstName: str = ""
+    lastName: str = ""
+    emailAddress: str = ""
+    phoneNumber: str = ""
+    mentorStatus: str = ""
+
+
+@router.post("/mentors")
+async def add_member(body: MemberIn, request: Request) -> dict:
+    """Add a member who does not mentor (#102 decision C, behind MEMBER_ADD):
+    the Contact and a mentor profile typed Member, as the staff member. The
+    page then opens the profile and runs the usual provisioning."""
+    settings = get_settings()
+    user = _require_user(request)
+    if not settings.member_add:
+        raise HTTPException(status_code=404, detail="Not found.")
+    client = client_for(settings, user)
+    try:
+        out = await service.add_member(client, body.model_dump())
+    except service.MemberExists as exc:
+        raise HTTPException(status_code=409, detail={
+            "message": str(exc), "mentorId": exc.profile_id, "name": exc.profile_name})
+    except service.MentorAdminError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not add the member")
+    log.info("member CMentorProfile/%s added by %s (contact %s, %s)",
+             out["id"], user["userName"], out["contactId"], out["contact"])
+    contact_words = ("a new contact" if out["contact"] == "created"
+                     else "the existing contact with that email")
+    await _record(
+        client, user, out["id"], category=action_log.CAT_RECORD_EDIT,
+        action=action_log.ACT_RECORD_CREATED,
+        summary=f"Member added in Mentor Administration, with {contact_words}.",
+        details={"fields": out["fields"], "contactId": out["contactId"],
+                 "contact": out["contact"]},
+    )
+    return {"id": out["id"], "contact": out["contact"], "warnings": out["warnings"]}
 
 
 @router.post("/mentors/status-check")

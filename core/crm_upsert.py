@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Awaitable, Callable, Iterable, Optional
 
-from .espo import EspoApi, EspoError, validation_field
+from .espo import EspoApi, EspoError, EspoTransportError, validation_field
 
 log = logging.getLogger("cbm_intake.crm_upsert")
 
@@ -97,10 +97,12 @@ CONTACT_TYPE_FIELD = "cContactType"
 # The Prospect relabel (prds/prospect-marketing/build-plan.md § 1.9, ruling 21):
 # ``Prospect`` is the type a promoted business or person carries BEFORE any
 # relationship exists. Appending a RELATIONSHIP type replaces it — the one
-# sanctioned type rewrite. ``Presenter``, ``Member``, ``Donor`` and
-# ``Administrator`` are not relationship types for this rule and leave it.
+# sanctioned type rewrite. ``Member`` joined the set by ruling 137 (12-09-26,
+# #102): a member is one of the chapter's own people, like a mentor, for this
+# rule and for ruling 37's. ``Presenter``, ``Donor`` and ``Administrator`` are
+# not relationship types for these rules and leave it.
 PROSPECT_TYPE = "Prospect"
-RELATIONSHIP_TYPES = frozenset({"Client", "Partner", "Sponsor", "Mentor"})
+RELATIONSHIP_TYPES = frozenset({"Client", "Partner", "Sponsor", "Mentor", "Member"})
 
 
 def merged_types(types: Any, new_type: str) -> Optional[list[str]]:
@@ -208,6 +210,50 @@ class MentorProfileConflict(HoldForReview):
             f"This person already has a mentor profile: {profile_name or 'unnamed'}"
             f"{status}, CMentorProfile/{profile_id}. Matched by {matched_by}."
         )
+
+
+_PROFILE_SELECT = "id,name,mentorStatus"
+
+
+async def existing_mentor_profile(
+    client: EspoApi, email: str, *, by_cbm_email: bool = True,
+) -> Optional[MentorProfileConflict]:
+    """The mentor profile this address already has, as the hold to raise, or None.
+
+    Two questions (Doug, 12-05-26): does the Contact with this email already
+    link a mentor profile, and is any profile's CBM email this address? A
+    lookup the CRM refuses (a grant, a field it lacks) is logged and answers
+    None — the caller goes on as before rather than losing the work. A CRM
+    that cannot be reached raises, so a delivery is retried.
+
+    ``by_cbm_email=False`` asks only the first question: Submission Admin's
+    *Make a second profile anyway* answers the second, never the first.
+    Shared by the volunteer form and Mentor Administration's *Add a member*
+    (#102, 12-09-26).
+    """
+    from .branding import abbr
+
+    try:
+        contact = await client.find_one("Contact", "emailAddress", email, select="id")
+        if contact:
+            prof = await client.find_one("CMentorProfile", "contactRecordId", contact["id"],
+                                         select=_PROFILE_SELECT)
+            if prof:
+                return MentorProfileConflict(
+                    prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
+                    f"the contact with the email {email}", by_contact=True)
+        if not by_cbm_email:
+            return None
+        prof = await client.find_one("CMentorProfile", "cbmEmail", email, select=_PROFILE_SELECT)
+        if prof:
+            return MentorProfileConflict(
+                prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
+                f"its {abbr()} email, {email}")
+    except EspoTransportError:
+        raise
+    except EspoError as exc:
+        log.warning("mentor profile check skipped for %s: %s", email, exc)
+    return None
 
 
 def conflicting_website(existing: dict[str, Any], website: Any) -> Optional[str]:

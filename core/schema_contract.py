@@ -89,5 +89,7 @@ EXPECTED_ENUMS: dict[tuple[str, str], list[str]] = {
     # "Sponsor" added 2026-07-18 (P2, reliability review): the sponsor
     # orchestrator has written cContactType=["Sponsor"] since the CRM gained
     # the option 2026-06-22, but the drift check never pre-warned on it.
-    ("Contact", "cContactType"): ["Client", "Mentor", "Partner", "Donor", "Sponsor", "Prospect"],
+    # "Member" added 12-09-26 (#102): Mentor Administration's Add a member
+    # writes it; read on all four live CRMs that day.
+    ("Contact", "cContactType"): ["Client", "Mentor", "Partner", "Donor", "Sponsor", "Prospect", "Member"],
 }

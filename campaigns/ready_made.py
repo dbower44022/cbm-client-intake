@@ -26,7 +26,7 @@ import logging
 from typing import Any, Optional
 
 from core.config import Settings
-from core.crm_upsert import CONTACT_TYPE_FIELD, PROSPECT_TYPE, RELATIONSHIP_TYPES
+from core.crm_upsert import CONTACT_TYPE_FIELD, PROSPECT_TYPE
 
 from . import config as cfg
 
@@ -48,8 +48,13 @@ def _match(type_: str, *conds: tuple[str, str, Any]) -> dict[str, Any]:
 
 #: A contact who already holds a relationship is not marketed to as a
 #: prospect (the information request and registration rule, kept by every
-#: kind's old selection).
-_HOLDS_RELATIONSHIP = _match("contact", (CONTACT_TYPE_FIELD, "anyOf", sorted(RELATIONSHIP_TYPES)))
+#: kind's old selection). The four types are written out, not read from
+#: ``RELATIONSHIP_TYPES``: migration 0039 stored these recipes in every
+#: database, and ``ensure`` never rewrites a stored row, so the code copy must
+#: stay what was stored. Ruling 137 (Member) needs no change here: these
+#: lists take Prospect-typed contacts, and appending Member removes Prospect.
+_HOLDS_RELATIONSHIP = _match("contact", (CONTACT_TYPE_FIELD, "anyOf",
+                                         ["Client", "Mentor", "Partner", "Sponsor"]))
 _PROSPECT = (CONTACT_TYPE_FIELD, "anyOf", [PROSPECT_TYPE])
 
 #: The five lists, in the order the picker shows them.

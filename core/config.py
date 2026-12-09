@@ -432,6 +432,13 @@ class Settings(BaseSettings):
     # Submission Admin instead of making a second profile. Off by default;
     # read per delivery, by the worker and the immediate delivery alike.
     volunteer_profile_hold: bool = False
+    # MEMBER_ADD (#102, prds/member-onboarding-plan.md phases 2 and 3; Doug,
+    # 12-09-26): Mentor Administration's Add a member makes a Contact and a
+    # mentor profile typed Member, which the existing provisioning then gives
+    # a mailbox and a login; and User Administration's New Account sends a
+    # person there instead of making a bare login. Off by default; read per
+    # request.
+    member_add: bool = False
     # Step 4 (plan § 4.2), the integrity check. LOGIN_INTEGRITY_CHECK (4a):
     # once a day, at LOGIN_INTEGRITY_HOUR in LOGIN_INTEGRITY_TZ, the worker
     # reads every mentor profile, login and mentor Contact under the key-based

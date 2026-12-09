@@ -91,6 +91,10 @@
 .modal-card ul { margin: 0.3rem 0 1.1rem; padding-left: 1.2rem; }
 .modal-card li { margin: 0.3rem 0; color: var(--cbm-text); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+/* Add a member (#102): the pop-up's fields. */
+.ma__addmember { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; margin: 0.4rem 0 0.8rem; }
+.ma__addmember-field { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 500; color: var(--cbm-navy); }
+.ma__addmember-field input, .ma__addmember-field select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--cbm-border, #ccc); border-radius: var(--cbm-radius); }
 
 /* live provisioning status window */
 .prov-steps { list-style: none; margin: 0.4rem 0 1rem; padding: 0; }

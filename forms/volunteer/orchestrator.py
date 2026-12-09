@@ -32,7 +32,7 @@ from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
 from core.branding import abbr
 from core.config import get_settings
-from core.crm_upsert import MentorProfileConflict, find_create_or_fill
+from core.crm_upsert import MentorProfileConflict, existing_mentor_profile, find_create_or_fill
 from core.enum_filter import EnumSanitizer
 from core.espo import EspoApi, EspoError, EspoTransportError
 from core.phone import e164_or_none
@@ -214,44 +214,9 @@ async def _create_mentor_profile(
     return created["id"]
 
 
-_PROFILE_SELECT = "id,name,mentorStatus"
-
-
-async def _existing_mentor_profile(
-    client: EspoApi, email: str, *, by_cbm_email: bool = True,
-) -> Optional[MentorProfileConflict]:
-    """The mentor profile this sender already has, as the hold to raise, or None.
-
-    Two questions (Doug, 12-05-26): does the Contact with this email already
-    link a mentor profile, and is any profile's CBM email this address? A
-    lookup the CRM refuses (a grant, a field it lacks) is logged and answers
-    None — the application is delivered as before rather than lost. A CRM
-    that cannot be reached raises, so the delivery is retried.
-
-    ``by_cbm_email=False`` asks only the first question: Submission Admin's
-    *Make a second profile anyway* answers the second, never the first.
-    """
-    try:
-        contact = await client.find_one(CONTACT, "emailAddress", email, select="id")
-        if contact:
-            prof = await client.find_one(MENTOR_PROFILE, P_CONTACT_LINK, contact["id"],
-                                         select=_PROFILE_SELECT)
-            if prof:
-                return MentorProfileConflict(
-                    prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
-                    f"the contact with the email {email}", by_contact=True)
-        if not by_cbm_email:
-            return None
-        prof = await client.find_one(MENTOR_PROFILE, P_CBM_EMAIL, email, select=_PROFILE_SELECT)
-        if prof:
-            return MentorProfileConflict(
-                prof["id"], prof.get("name") or "", prof.get("mentorStatus") or "",
-                f"its {abbr()} email, {email}")
-    except EspoTransportError:
-        raise
-    except EspoError as exc:
-        log.warning("volunteer profile check skipped for %s: %s", email, exc)
-    return None
+# The repeat-profile check is shared with Mentor Administration's Add a member
+# (#102, 12-09-26): one copy, in core/crm_upsert.
+_existing_mentor_profile = existing_mentor_profile
 
 
 async def submit_application(sub: VolunteerApplication, client: EspoApi) -> dict[str, str]:

@@ -169,7 +169,8 @@ def _crm(**kw) -> Crm:
     (["Prospect"], "Partner", ["Partner"]),
     (["Prospect", "Other"], "Sponsor", ["Other", "Sponsor"]),
     (["Prospect"], "Presenter", ["Prospect", "Presenter"]),   # not a relationship type
-    (["Prospect"], "Member", ["Prospect", "Member"]),
+    (["Prospect"], "Member", ["Member"]),                        # ruling 137
+    (["Prospect"], "Administrator", ["Prospect", "Administrator"]),  # staff: not a relationship
     (["Sponsor"], "Partner", ["Sponsor", "Partner"]),           # nothing else is ever removed
     (["Client"], "Client", None),                                # already there: no write
     ([], "Client", ["Client"]),
@@ -455,6 +456,8 @@ async def test_info_request_leaves_the_rung_of_a_promoted_company_with_a_relatio
 def test_holds_relationship():
     from campaigns.attribution import holds_relationship
     assert holds_relationship({"cContactType": ["Mentor"]})
+    assert holds_relationship({"cContactType": ["Member"]})  # ruling 137
+    assert not holds_relationship({"cContactType": ["Administrator"]})
     assert holds_relationship({"cCompanyType": ["Prospect", "Sponsor"]})
     assert not holds_relationship({"cContactType": ["Prospect", "Presenter"]})
     assert not holds_relationship({"cContactType": None})

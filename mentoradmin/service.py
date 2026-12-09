@@ -456,6 +456,145 @@ async def _check_cbm_email_change(client: MentorClient, mentor_id: str, value: A
     return address
 
 
+# --- Add a member (#102, prds/member-onboarding-plan.md phase 2) --------------
+
+#: The statuses Add a member may start a profile at: Accepted-Provisional (the
+#: mailbox first, the usual way) or Active (both stages at once; the
+#: provisional period is optional for a member, Doug 12-09-26).
+MEMBER_START_STATUSES = (STATUS_ACCEPTED_PROVISIONAL, STATUS_ACTIVE)
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class MemberExists(MentorAdminError):
+    """The address already has a mentor profile (the #104 question, asked
+    first). Carries the profile so the page can open it."""
+
+    def __init__(self, profile_id: str, profile_name: str, matched_by: str) -> None:
+        self.profile_id = profile_id
+        self.profile_name = profile_name
+        super().__init__(
+            f"{profile_name or 'Someone'} already has a mentor profile, matched by "
+            f"{matched_by}. Open that profile instead of adding a second one.")
+
+
+def _member_fields(raw: dict[str, Any]) -> dict[str, str]:
+    """The four inputs, trimmed and checked; raises naming what is missing."""
+    f = {k: str(raw.get(k) or "").strip() for k in
+         ("firstName", "lastName", "emailAddress", "phoneNumber", "mentorStatus")}
+    missing = [label for key, label in (("firstName", "a first name"),
+                                        ("lastName", "a last name"),
+                                        ("emailAddress", "a personal email address"))
+               if not f[key]]
+    if missing:
+        raise MentorAdminError("To add a member, give " + " and ".join(missing) + ".")
+    f["emailAddress"] = f["emailAddress"].lower()
+    if not _EMAIL_RE.match(f["emailAddress"]):
+        raise MentorAdminError(f"{f['emailAddress']} is not an email address.")
+    domain = cbm_email_domain()
+    if domain and f["emailAddress"].endswith("@" + domain):
+        raise MentorAdminError(
+            f"Give the person's own email address, not one on @{domain}: "
+            "the chapter's mailbox is made for them by the provisioning.")
+    if not f["mentorStatus"]:
+        f["mentorStatus"] = STATUS_ACCEPTED_PROVISIONAL
+    if f["mentorStatus"] not in MEMBER_START_STATUSES:
+        raise MentorAdminError(
+            "A new member starts at " + " or ".join(MEMBER_START_STATUSES) + ".")
+    return f
+
+
+async def add_member(client: MentorClient, raw: dict[str, Any]) -> dict[str, Any]:
+    """Make a member who does not mentor: the person's Contact (found by email
+    or created; blank fields filled, nothing overwritten) typed Member, and a
+    mentor profile typed Member linked to it, at Accepted-Provisional or
+    Active. Runs as the staff member. The mailbox and the login are the
+    existing provisioning's, started by the page from the new profile.
+
+    The #104 question comes first: an address whose Contact links a profile,
+    or that is a profile's CBM email, raises :class:`MemberExists` before
+    any write. Returns ``{"id", "contactId", "contact": "created"|"matched",
+    "fields": {...from/to...}, "warnings": [...]}``.
+    """
+    from core.crm_upsert import (
+        CONTACT_TYPE_FIELD, existing_mentor_profile, find_create_or_fill, merge_contact_type,
+    )
+    from core.member_kinds import FIELD as TYPE_FIELD, MEMBER_TYPE
+
+    f = _member_fields(raw)
+    held = await existing_mentor_profile(client, f["emailAddress"])
+    if held is not None:
+        raise MemberExists(held.profile_id, held.profile_name, held.matched_by)
+
+    warnings: list[str] = []
+    payload: dict[str, Any] = {
+        "firstName": f["firstName"], "lastName": f["lastName"],
+        "emailAddress": f["emailAddress"], CONTACT_TYPE_FIELD: [MEMBER_TYPE],
+    }
+    if f["phoneNumber"]:
+        from core.phone import e164_or_none
+
+        phone = e164_or_none(f["phoneNumber"])
+        if phone:
+            payload["phoneNumber"] = phone
+        else:
+            warnings.append(f"The phone number {f['phoneNumber']} was not usable and was left out.")
+
+    async def _type_member(existing: dict[str, Any]) -> None:
+        await merge_contact_type(client, existing, MEMBER_TYPE)
+
+    contact_id, how = await find_create_or_fill(
+        client, CONTACT_ENTITY, match_attr="emailAddress", match_value=f["emailAddress"],
+        create_payload=payload, fill_keys=("firstName", "lastName", "phoneNumber"),
+        select_extra=(CONTACT_TYPE_FIELD,), on_match=_type_member,
+    )
+    profile = {
+        "name": f"{f['firstName']} {f['lastName']}",
+        "contactRecordId": contact_id,
+        "mentorStatus": f["mentorStatus"],
+        TYPE_FIELD: MEMBER_TYPE,
+    }
+    created = await client.create(MENTOR_PROFILE, profile)
+    fields = {k: {"from": None, "to": v} for k, v in profile.items() if k != "contactRecordId"}
+    return {"id": created["id"], "contactId": contact_id,
+            "contact": "created" if how == "created" else "matched",
+            "fields": fields, "warnings": warnings}
+
+
+async def swap_contact_member_type(
+    client: MentorClient, mentor_id: str, before: Any, after: Any,
+) -> list[str]:
+    """When a profile's type crosses between Member and a mentoring type, the
+    linked Contact's type follows (Doug, 12-09-26): Member replaces Mentor, or
+    Mentor replaces Member. Only that one value changes; nothing else on the
+    Contact's type is touched. Best-effort: a failure is a warning, never a
+    failed save. Returns the warnings."""
+    from core.crm_upsert import CONTACT_TYPE_FIELD
+    from core.member_kinds import MEMBER_TYPE
+
+    to_member = after == MEMBER_TYPE and before != MEMBER_TYPE
+    from_member = before == MEMBER_TYPE and after != MEMBER_TYPE
+    if not (to_member or from_member):
+        return []
+    try:
+        prof = await client.get(MENTOR_PROFILE, mentor_id, select="contactRecordId")
+        contact_id = prof.get("contactRecordId")
+        if not contact_id:
+            return []
+        contact = await client.get(CONTACT_ENTITY, contact_id, select=CONTACT_TYPE_FIELD)
+        types = [t for t in (contact.get(CONTACT_TYPE_FIELD) or []) if t]
+        drop, add = ("Mentor", MEMBER_TYPE) if to_member else (MEMBER_TYPE, "Mentor")
+        new = [t for t in types if t != drop]
+        if add not in new:
+            new.append(add)
+        if new != types:
+            await client.update(CONTACT_ENTITY, contact_id, {CONTACT_TYPE_FIELD: new})
+    except EspoError as exc:
+        log.warning("mentor %s: the contact's type did not follow the profile: %s", mentor_id, exc)
+        return ["The profile's type was saved, but the contact's type could not be changed to "
+                "match. Change it in the contact, or save the type again."]
+    return []
+
+
 async def update_mentor(
     client: MentorClient,
     mentor_id: str,
@@ -528,8 +667,18 @@ async def update_mentor(
             select="mentorStatus,assignedUserId,assignedUsersIds,assignedUsersNames",
         )
 
+    type_before = None
+    if "mentorType" in payload:
+        try:
+            type_before = (await client.get(MENTOR_PROFILE, mentor_id, select="mentorType")
+                           ).get("mentorType")
+        except EspoError as exc:
+            log.warning("mentor %s: type before the save unreadable: %s", mentor_id, exc)
     if payload:
         await client.update(MENTOR_PROFILE, mentor_id, payload)
+    if "mentorType" in payload:
+        warnings += await swap_contact_member_type(
+            client, mentor_id, type_before, payload["mentorType"])
     if contact_payload:
         await client.update(CONTACT_ENTITY, contact_id, contact_payload)
         # User Administration U6: the Contact owns the login's name and phone.
