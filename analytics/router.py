@@ -452,6 +452,8 @@ async def record_view(
     body["available"] = True
     body["record"] = record
     body["crmUrl"] = settings.espo_base_url
+    # The analytics upgrade: the record tab's panels open their records (AU5).
+    body["upgrade"] = bool(settings.analytics_upgrade)
     body["pages"] = [{"key": p.key, "title": p.title} for p in pages]
     return body
 
@@ -896,6 +898,14 @@ def page_options(raw: dict) -> dict:
             raise HTTPException(status_code=422, detail="The default comparison must be "
                                 "nothing, the previous period or the same period last year.")
         out["compare"] = cmp
+    # AU5: teams that see full drill-down lists on this page, read with the
+    # organisation-wide key. CRM administrators always do.
+    teams = (raw or {}).get("full_list_teams") or []
+    if isinstance(teams, str):
+        teams = teams.split(",")
+    teams = [str(x).strip() for x in teams if str(x).strip()]
+    if teams:
+        out["full_list_teams"] = teams
     return out
 
 
@@ -1185,3 +1195,126 @@ async def admin_put_baseline(key: str, body: BaselineIn, request: Request) -> di
     await _log_authoring(user, action_log.ACT_ANALYTICS_BASELINE_SAVED, key,
                          f"Saved the baseline of “{spec.name}”", details={"fields": changed})
     return {"status": "saved", "figures": figures, "higherIsBetter": body.higher_is_better}
+
+
+# =============================================================================
+# Drill-down (the analytics upgrade, AU5): the records behind a figure.
+# =============================================================================
+class DrillIn(BaseModel):
+    page: str
+    panel: str
+    item: dict = Field(default_factory=dict)
+    range_key: Optional[str] = Field(None, alias="range")
+    frm: Optional[str] = Field(None, alias="from")
+    to: Optional[str] = None
+    record: Optional[dict] = None          # {"entity", "id"} on a record tab
+    offset: int = 0
+
+    model_config = {"populate_by_name": True}
+
+
+def _full_list(user: dict, page: PageSpec) -> bool:
+    """CRM administrators and the page's full-list teams see full lists (AU5)."""
+    if user.get("isAdmin"):
+        return True
+    teams = (page.options or {}).get("full_list_teams") or []
+    return bool(teams) and is_member(user, list(teams))
+
+
+async def _drill_context(body: DrillIn, request: Request):
+    """Gate the click exactly as the page it came from, and return what the
+    drill-down needs: (user, settings, page, panel, spec, time range, record)."""
+    from .registry import switched_off as _off
+
+    settings = get_settings()
+    _upgrade_on()
+    store = _store(request)
+    record = None
+    if body.record:
+        user = _signed_in(request)
+        entity, rid = str(body.record.get("entity") or ""), str(body.record.get("id") or "")
+        if entity not in _BUILDER_ENTITY_SET or not rid:
+            raise HTTPException(status_code=404, detail="Unknown record type.")
+        try:
+            await client_for(settings, user).get(entity, rid, select="id")
+        except EspoError as exc:
+            raise _record_crm_failure(request, exc)
+        page = await _resolve_page(body.page, store)
+        if page is None or page.scope != entity or not _can_view_record_page(user, page, settings):
+            raise HTTPException(status_code=404, detail="Analytics page not found.")
+        record = RecordRef(entity=entity, record_id=rid, value=rid)
+    else:
+        user = _require_user(request)
+        page = await _resolve_page(body.page, store)
+        if page is None or page.scope != "system":
+            raise HTTPException(status_code=404, detail="Analytics page not found.")
+        if not _can_view_page(user, page, settings):
+            raise HTTPException(status_code=403, detail="You don't have access to this analytics page.")
+    panel = next((p for p in page.panels if p.key == body.panel), None)
+    if panel is None or (panel.visibility and not is_member(user, list(panel.visibility))) \
+            or _off(panel.metric_key, settings):
+        raise HTTPException(status_code=404, detail="That panel is not on this page.")
+    lookup = await _metric_lookup(store)
+    spec = lookup(panel.metric_key)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="That panel's metric no longer exists.")
+    tr = build_time_range(body.range_key or page.default_range, custom_from=body.frm,
+                          custom_to=body.to, fiscal_first_month=fiscal_month(settings))
+    return user, settings, page, panel, spec, tr, record, lookup
+
+
+async def _drill_query(spec, item, ctx, lookup):
+    """The records behind a click; a ratio opens its numerator's (AU8)."""
+    from . import drill
+
+    for _ in range(3):
+        try:
+            return spec, await drill.query_for(spec, item, ctx)
+        except drill.CannotDrill as exc:
+            if str(exc) != "ratio":
+                raise
+            num = (((spec.drill_row() or {}).get("definition") or {}).get("aggregation") or {}).get("numerator")
+            nxt = lookup(num) if num else None
+            if nxt is None:
+                raise drill.CannotDrill(drill.CANNOT_NAME)
+            spec, item = nxt, {}
+    raise drill.CannotDrill(drill.CANNOT_NAME)
+
+
+async def drill_listing(body: DrillIn, request: Request, *, all_rows: bool = False):
+    """The drill-down list for one click (shared with the export, part 5)."""
+    from . import drill
+    from .registry import MetricContext
+
+    user, settings, page, panel, spec, tr, record, lookup = await _drill_context(body, request)
+    org = _system_client(settings)
+    if settings.espo_dry_run or org is None:
+        return panel, spec, {"available": False, "reason": drill.NO_CRM}
+    full = record is None and _full_list(user, page)
+    reader = org if full else client_for(settings, user)
+    ctx = MetricContext(settings=settings, espo=org, time_range=tr, record=record)
+    try:
+        spec, q = await _drill_query(spec, body.item, ctx, lookup)
+    except drill.CannotDrill as exc:
+        return panel, spec, {"available": False, "reason": str(exc)}
+    try:
+        listing = await drill.read(q, reader=reader, org_espo=org, full=full,
+                                   offset=max(0, int(body.offset or 0)), all_rows=all_rows)
+    except EspoError as exc:
+        if auth.session_expired(exc):
+            clear_session(request)
+            raise HTTPException(status_code=401, detail="Your session has expired — please sign in again.")
+        log.warning("analytics drill failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Could not read the records just now — try again.")
+    out = listing.payload()
+    out["available"] = True
+    out["title"] = panel.title
+    out["range"] = tr.label
+    return panel, spec, out
+
+
+@router.post("/drill")
+async def drill_down(body: DrillIn, request: Request) -> dict:
+    """The records behind a figure, a bar or a slice (AU5), a page at a time."""
+    _, _, out = await drill_listing(body, request)
+    return out

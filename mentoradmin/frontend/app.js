@@ -796,7 +796,10 @@
         var art = document.createElement("article"); art.className = "an-panel";
         art.style.setProperty("--span", span);
         art.appendChild(head); art.appendChild(bodyEl);
-        try { CBMCharts.renderPanel(bodyEl, p, { crmUrl: body.crmUrl }); }
+        // The analytics upgrade: a figure opens its records (AU5), read as the viewer.
+        var onDrill = body.upgrade && window.CBMDrill && body.page ? CBMDrill.handler({ page: body.page.key,
+          record: { entity: "CMentorProfile", id: current.id } }) : null;
+        try { CBMCharts.renderPanel(bodyEl, p, { crmUrl: body.crmUrl, onDrill: onDrill }); }
         catch (e) { bodyEl.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
         grid.appendChild(art);
       });

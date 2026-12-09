@@ -1,0 +1,209 @@
+/* CBMDrill — the records behind an analytics figure, bar or slice
+ * (prds/analytics-upgrade-plan.md, AU5). Shared by the Analytics page and the
+ * record views' Analytics tabs; loaded after charts.js.
+ *
+ *   CBMDrill.handler(base)  -> function (panel, item) for CBMCharts' ctx.onDrill.
+ *     base = { page: "<page key>", query: function () { return {range, from, to,
+ *              filters} }, record: { entity, id } (record tabs only),
+ *              pages: { CEngagement: "/mentorsessions/record/{id}" } (optional) }
+ *
+ * A pop-up lists the records with the CRM's own list layout in the shared grid,
+ * a page at a time (Show more), says how many lie outside the viewer's access,
+ * and opens each row's page in the applications, never the CRM. A figure that
+ * cannot name its records answers in words. Other actions ▾ holds Export
+ * (AU6) once the page offers it.
+ */
+(function () {
+  "use strict";
+
+  var API = "/analytics/api";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  async function post(path, body) {
+    var opts = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    var r = await (window.CBMBusy ? CBMBusy.fetch(API + path, opts) : fetch(API + path, opts));
+    var data = null;
+    try { data = await r.json(); } catch (e) { /* not JSON */ }
+    if (r.status === 401) { location.href = "/?next=" + encodeURIComponent(location.pathname + location.search); throw new Error("unauth"); }
+    if (!r.ok) throw new Error((data && data.detail) || ("Request failed (" + r.status + ")"));
+    return data;
+  }
+
+  function fmt(v, type) {
+    if (v == null || v === "") return "—";
+    if (Array.isArray(v)) return v.join(", ");
+    if ((type === "date" || type === "datetime" || type === "datetimeOptional") && typeof v === "string") {
+      var m = v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+      if (m) {
+        var d = m[4] != null ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3]);
+        return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+      }
+    }
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (typeof v === "number") return v.toLocaleString();
+    return String(v);
+  }
+
+  function rowHref(pages, r) {
+    var tpl = pages && r.pageEntity && pages[r.pageEntity];
+    if (tpl && r.pageId) return tpl.replace("{id}", encodeURIComponent(r.pageId));
+    return r.href || null;
+  }
+
+  // One pop-up at a time, reused.
+  var dlg = null;
+  function dialog() {
+    if (dlg) return dlg;
+    dlg = el("dialog", "and__dialog");
+    dlg.setAttribute("aria-labelledby", "andTitle");
+    var head = el("div", "and__head");
+    var titles = el("div", "and__titles");
+    var h = el("h3", "and__title"); h.id = "andTitle";
+    titles.appendChild(h);
+    titles.appendChild(el("p", "and__sub"));
+    head.appendChild(titles);
+    var acts = el("div", "and__acts");
+    head.appendChild(acts);
+    dlg.appendChild(head);
+    var body = el("div", "and__body");
+    dlg.appendChild(body);
+    var foot = el("div", "and__foot");
+    var close = el("button", "cbm-button cbm-button--secondary", "Close");
+    close.type = "button";
+    close.addEventListener("click", function () { dlg.close(); });
+    foot.appendChild(close);
+    dlg.appendChild(foot);
+    dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
+    document.body.appendChild(dlg);
+    return dlg;
+  }
+
+  // Other actions ▾ in the pop-up's header (Doug's rule: every action a
+  // button or a menu item, never a link, nothing hidden or disabled).
+  function actionsMenu(host, items) {
+    host.innerHTML = "";
+    if (!items.length) return;
+    var wrap = el("span", "and__menuwrap");
+    var btn = el("button", "cbm-button cbm-button--secondary", "Other actions ▾");
+    btn.type = "button"; btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
+    var ul = el("ul", "and__menu"); ul.setAttribute("role", "menu"); ul.hidden = true;
+    items.forEach(function (it) {
+      var li = el("li"); li.setAttribute("role", "none");
+      var b = el("button", null, it.label); b.type = "button"; b.setAttribute("role", "menuitem");
+      b.addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); it.run(); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      ul.hidden = !ul.hidden; btn.setAttribute("aria-expanded", ul.hidden ? "false" : "true");
+    });
+    dialog().addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); });
+    wrap.appendChild(btn); wrap.appendChild(ul);
+    host.appendChild(wrap);
+  }
+
+  function itemWords(item) {
+    if (!item) return "";
+    return item.label != null ? String(item.label) : "";
+  }
+
+  async function open(base, panel, item) {
+    var d = dialog();
+    var title = d.querySelector(".and__title"), sub = d.querySelector(".and__sub");
+    var body = d.querySelector(".and__body"), acts = d.querySelector(".and__acts");
+    title.textContent = panel.title + (itemWords(item) ? " — " + itemWords(item) : "");
+    sub.textContent = ""; body.innerHTML = ""; acts.innerHTML = "";
+    if (!d.open) d.showModal();
+    var q = (base.query && base.query()) || {};
+    var req = { page: base.page, panel: panel.key, item: item || {}, range: q.range || null,
+      from: q.from || null, to: q.to || null, filters: q.filters || null, record: base.record || null, offset: 0 };
+    var table = null, tbody = null, grid = null, more = null, cols = [];
+    function addRows(rows) {
+      rows.forEach(function (r) {
+        var tr = el("tr");
+        cols.forEach(function (c) {
+          var td = el("td");
+          var href = c.link === "record" ? rowHref(base.pages, r) : null;
+          if (href) {
+            var a = el("a", "anc-link", fmt(r[c.key], c.type));
+            a.href = href; a.target = "_blank"; a.rel = "noopener";
+            td.appendChild(a);
+          } else {
+            td.textContent = fmt(r[c.key], c.type);
+            if (c.type === "date" || c.type === "datetime") td.setAttribute("data-sort", r[c.key] || "");
+          }
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      if (grid) grid.refresh();
+    }
+    async function load() {
+      var out = await post("/drill", req);
+      if (!out.available) {
+        body.innerHTML = "";
+        body.appendChild(el("p", "and__reason", out.reason));
+        return null;
+      }
+      return out;
+    }
+    var first;
+    try {
+      first = await (window.CBMBusy && CBMBusy.loading ? CBMBusy.loading(body, load()) : load());
+    } catch (e) {
+      if (e.message !== "unauth") { body.innerHTML = ""; body.appendChild(el("p", "anc-err", e.message)); }
+      return;
+    }
+    if (!first) return;
+    sub.textContent = first.heading + (first.range ? " · " + first.range : "") +
+      (first.readAs === "full" ? " · full list" : "");
+    if (first.note) body.appendChild(el("p", "and__note", first.note));
+    if (!first.rows.length) {
+      body.appendChild(el("p", "anc-empty", first.outside ? "None of these records is within your access." : "No records."));
+    }
+    cols = first.columns || [];
+    table = el("table", "anc-table and__table");
+    var thead = el("thead"), htr = el("tr");
+    cols.forEach(function (c) { var th = el("th", null, c.label); th.setAttribute("data-col", c.key); htr.appendChild(th); });
+    thead.appendChild(htr); table.appendChild(thead);
+    tbody = el("tbody"); table.appendChild(tbody);
+    if (first.rows.length) body.appendChild(table);
+    if (window.CBMGrid && first.rows.length) {
+      try { grid = window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity }); } catch (_) { grid = null; }
+    }
+    addRows(first.rows);
+    var next = first.nextOffset;
+    if (next != null) {
+      more = el("button", "cbm-button cbm-button--secondary and__more", "Show more");
+      more.type = "button";
+      more.addEventListener("click", async function () {
+        if (next == null) { more.textContent = "Every record is shown"; return; }
+        req.offset = next;
+        var done = window.CBMBusy ? CBMBusy.start(more) : function () {};
+        try {
+          var page = await post("/drill", req);
+          addRows(page.rows || []);
+          next = page.nextOffset;
+          if (next == null) more.textContent = "Every record is shown";
+        } catch (e) { body.appendChild(el("p", "anc-err", e.message)); }
+        finally { done(); }
+      });
+      body.appendChild(more);
+    }
+    var items = [];
+    if (base.exportList) items.push({ label: "Export to Excel", run: function () { base.exportList(req); } });
+    actionsMenu(acts, items);
+  }
+
+  function handler(base) {
+    return function (panel, item) { open(base, panel, item); };
+  }
+
+  window.CBMDrill = { handler: handler, open: open };
+})();

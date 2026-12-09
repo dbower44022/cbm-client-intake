@@ -162,6 +162,23 @@ class MetricSpec:
     # builder DB metric (entity + filters + aggregation). Code metrics whose logic
     # can't be expressed by the builder (store/computed) leave this None.
     builder_definition: Optional[dict] = None
+    # The stored row a builder metric runs (set by ``builder.builder_spec``);
+    # the drill-down reads its records from it (AU5).
+    definition_row: Optional[dict] = None
+
+    def drill_row(self) -> Optional[dict]:
+        """The builder row whose records lie behind this metric's figure: its
+        own, or one made from a built-in's builder definition. None for a
+        figure calculated in code that cannot name its records."""
+        if self.definition_row is not None:
+            return self.definition_row
+        d = self.builder_definition
+        if not d or not d.get("entity"):
+            return None
+        return {"key": self.key, "entity": d["entity"], "context_param": d.get("context_param"),
+                "definition": {"filters": d.get("filters", []),
+                               "aggregation": d.get("aggregation", {}),
+                               "time_field": d.get("time_field")}}
 
 
 METRIC_REGISTRY: dict[str, MetricSpec] = {}

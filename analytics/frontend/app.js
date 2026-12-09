@@ -179,9 +179,19 @@
       h("header", { class: "an-panel__head" }, h("h3", {}, panel.title), h("span", { class: "an-panel__meta" }, meta)),
       body);
     art.style.setProperty("--span", span);
-    try { CBMCharts.renderPanel(body, panel, { crmUrl: state.crmUrl }); }
+    try { CBMCharts.renderPanel(body, panel, { crmUrl: state.crmUrl, onDrill: drillHandler() }); }
     catch (e) { body.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
     return art;
+  }
+  // Drill-down (AU5): every figure, bar, slice and point opens its records.
+  function viewQuery() {
+    var q = { range: state.range || null };
+    if (state.range === "custom") { q.from = $("customFrom").value || null; q.to = $("customTo").value || null; }
+    return q;
+  }
+  function drillHandler() {
+    if (!state.upgrade || !window.CBMDrill) return null;
+    return CBMDrill.handler({ page: state.pageKey, query: viewQuery });
   }
   function renderPanels(body) {
     var grid = $("panelGrid"); grid.innerHTML = "";
@@ -1041,9 +1051,16 @@
       var o = {};
       Object.keys(pageOpts).forEach(function (k) { o[k] = pageOpts[k]; });
       o.compare = compareSel.value;
+      o.full_list_teams = fullInput.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
       return o;
     }
-    if (state.upgrade) form.appendChild(labeled("Default comparison", compareSel));
+    var fullInput = h("input", { type: "text", value: (pageOpts.full_list_teams || []).join(", "),
+      placeholder: "Teams (comma) — blank = each viewer sees the records within their own access" });
+    if (state.upgrade) {
+      form.appendChild(labeled("Default comparison", compareSel));
+      form.appendChild(labeled("Teams that see full lists", fullInput));
+      form.appendChild(h("p", { class: "an__hint" }, "When a viewer opens the records behind a figure, the list is read with their own access and says how many records lie outside it. Members of these teams see every record. CRM administrators always do."));
+    }
     form.appendChild(labeled("Who can view", teamInput));
     form.appendChild(portalWrap);
     syncPortalOption();

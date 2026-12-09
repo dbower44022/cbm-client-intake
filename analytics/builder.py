@@ -340,15 +340,14 @@ async def _execute_rank(entity: str, agg: dict[str, Any], filters: list[dict[str
     return breakdown(rank_items(totals, names, top))
 
 
-async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
+def base_filters(row: dict[str, Any], ctx: MetricContext) -> list[dict[str, Any]]:
+    """The where clauses every computation of a builder metric starts from:
+    its own filters, the record it is shown on, relative dates resolved, and
+    the standing rules for Sessions and Mentors. The drill-down
+    (``analytics/drill.py``) reads a figure's records with exactly these."""
     entity = row.get("entity")
-    fallback_shape = row.get("result_shape") or SHAPE_SCALAR
-    if not entity:
-        return unavailable(fallback_shape, "This metric has no entity configured.")
     defn = row.get("definition") or {}
     filters = [dict(f) for f in (defn.get("filters") or [])]
-    agg = defn.get("aggregation") or {}
-    kind = agg.get("kind")
 
     # Record-scoped injection (Phase C): the page injects the current record id.
     cp = row.get("context_param")
@@ -369,6 +368,18 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
     # totals, groups, lists or ranks them (core/member_kinds, #102).
     if entity == "CMentorProfile":
         filters.append(member_kinds.where_mentoring_profile())
+    return filters
+
+
+async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
+    entity = row.get("entity")
+    fallback_shape = row.get("result_shape") or SHAPE_SCALAR
+    if not entity:
+        return unavailable(fallback_shape, "This metric has no entity configured.")
+    defn = row.get("definition") or {}
+    agg = defn.get("aggregation") or {}
+    kind = agg.get("kind")
+    filters = base_filters(row, ctx)
 
     if kind == "count":
         n = await crm.count(ctx.espo, entity, filters)
@@ -447,7 +458,7 @@ def builder_spec(row: dict[str, Any]) -> MetricSpec:
         return await execute(row, ctx)
 
     shape = row.get("result_shape") or SHAPE_SCALAR
-    return MetricSpec(
+    spec = MetricSpec(
         key=row["key"],
         name=row.get("name") or row["key"],
         compute=compute,
@@ -460,3 +471,5 @@ def builder_spec(row: dict[str, Any]) -> MetricSpec:
         time_aware=bool(row.get("time_aware")),
         description=row.get("description") or "",
     )
+    spec.definition_row = row
+    return spec

@@ -40,12 +40,27 @@
   function clear(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
   }
+  // Drill-down (AU5): a clickable element opens the records behind it. Only
+  // when the host passes ctx.onDrill; otherwise nothing changes.
+  var DRILL_TIP = "Open the records behind this";
+  function drillable(node, drill, item) {
+    if (!drill) return node;
+    node.classList.add("anc-drill");
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "button");
+    if (!node.getAttribute("title")) node.setAttribute("title", DRILL_TIP);
+    node.addEventListener("click", function (ev) { ev.stopPropagation(); drill(item); });
+    node.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); drill(item); }
+    });
+    return node;
+  }
 
   // --- stat ------------------------------------------------------------------
-  function renderStat(host, data) {
+  function renderStat(host, data, drill) {
     var wrap = el("div", "anc-stat");
     var v = data && data.value != null ? data.value : null;
-    wrap.appendChild(el("div", "anc-stat__value", fmtVal(v, data && data.format)));
+    wrap.appendChild(drillable(el("div", "anc-stat__value", fmtVal(v, data && data.format)), drill, {}));
     if (data && data.unit) wrap.appendChild(el("div", "anc-stat__unit", data.unit));
     if (data && data.prior != null && v != null) {
       var delta = v - data.prior;
@@ -113,11 +128,12 @@
     }
     svg.appendChild(svgEl("polyline", { points: coords.join(" "), class: "anc-line" }));
     pts.forEach(function (p, i) {
-      var dot = svgEl("circle", { cx: x(i), cy: y(p.value), r: 3, class: "anc-dot" });
+      var dot = svgEl("circle", { cx: x(i), cy: y(p.value), r: extra.drill ? 5 : 3, class: "anc-dot" });
       var t = svgEl("title", {});
       t.textContent = p.label + ": " + fmtVal(p.value, data.format);
       dot.appendChild(t);
       svg.appendChild(dot);
+      if (extra.drill) drillable(dot, extra.drill, { bucket: p.bucket, label: p.label, start: p.start, end: p.end });
     });
     // sparse x labels (first, middle, last)
     var idxs = pts.length <= 3 ? pts.map(function (_, i) { return i; })
@@ -137,7 +153,8 @@
   }
 
   // --- breakdown (bar / pie) -------------------------------------------------
-  function renderBars(host, items, format, earlier) {
+  function renderBars(host, items, format, earlier, drill) {
+    var shown = items.map(function (it) { return String(it.label); });
     var max = Math.max.apply(null, items.map(function (i) { return i.value; }));
     max = max <= 0 ? 1 : max;
     var list = el("div", "anc-bars");
@@ -159,12 +176,14 @@
         val.title = "Earlier: " + fmtVal(was == null ? 0 : was, format);
       }
       row.appendChild(val);
+      drillable(row, drill, { label: it.label, id: it.id, shown: shown });
       list.appendChild(row);
     });
     host.appendChild(list);
   }
 
-  function renderPie(host, items, format) {
+  function renderPie(host, items, format, drill) {
+    var shown = items.map(function (it) { return String(it.label); });
     var total = items.reduce(function (s, i) { return s + (i.value || 0); }, 0);
     if (total <= 0) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
     var R = 80, C = 100, sw = 34, circ = 2 * Math.PI * R;
@@ -187,6 +206,7 @@
         " (" + Math.round(frac * 100) + "%)";
       seg.appendChild(t);
       svg.appendChild(seg);
+      drillable(seg, drill, { label: it.label, id: it.id, shown: shown });
       offset += frac * circ;
     });
     var wrap = el("div", "anc-pie");
@@ -199,6 +219,7 @@
       li.appendChild(dot);
       li.appendChild(el("span", "anc-legend__label", it.label));
       li.appendChild(el("span", "anc-legend__val", fmtVal(it.value, format)));
+      drillable(li, drill, { label: it.label, id: it.id, shown: shown });
       legend.appendChild(li);
     });
     wrap.appendChild(legend);
@@ -217,7 +238,7 @@
     });
   }
 
-  function renderRanked(host, items, format) {
+  function renderRanked(host, items, format, drill) {
     var ranks = places(items);
     var table = el("table", "anc-table anc-rank");
     var thead = el("thead"), htr = el("tr");
@@ -234,7 +255,7 @@
       var td = el("td", "anc-rank__place", (tied ? "=" : "") + ranks[i]);
       td.setAttribute("data-sort", String(ranks[i]));
       tr.appendChild(td);
-      tr.appendChild(el("td", null, it.label == null ? "" : String(it.label)));
+      tr.appendChild(drillable(el("td", null, it.label == null ? "" : String(it.label)), drill, { label: it.label, id: it.id }));
       tr.appendChild(el("td", "is-right", fmtVal(it.value, format)));
       tbody.appendChild(tr);
     });
@@ -249,9 +270,10 @@
   function renderBreakdown(host, data, viz, extra) {
     var items = (data && data.items) || [];
     if (!items.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
-    if (viz === "pie") renderPie(host, items, data.format);
-    else if (viz === "rank") renderRanked(host, items, data.format);
-    else renderBars(host, items, data.format, extra && extra.earlier);
+    var drill = extra && extra.drill;
+    if (viz === "pie") renderPie(host, items, data.format, drill);
+    else if (viz === "rank") renderRanked(host, items, data.format, drill);
+    else renderBars(host, items, data.format, extra && extra.earlier, drill);
   }
 
   // --- the comparison and the baseline (the analytics upgrade) ---------------
@@ -439,9 +461,10 @@
     var shape = res.shape, data = res.data, viz = panel.viz;
     var cmp = panel.comparison && panel.comparison.available ? panel.comparison : null;
     var base = panel.baseline && !panel.baseline.hidden ? panel.baseline : null;
-    if (shape === "scalar") renderStat(host, data);
-    else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points });
-    else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items });
+    var drill = ctx && ctx.onDrill ? function (item) { ctx.onDrill(panel, item); } : null;
+    if (shape === "scalar") renderStat(host, data, drill);
+    else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points, drill: drill });
+    else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill });
     else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"));
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
     renderBaseline(host, panel.baseline, data && data.format);

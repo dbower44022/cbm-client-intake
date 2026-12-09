@@ -4749,7 +4749,10 @@
       // Engagements open here in Client Management, where a mentor can read
       // them, rather than in Client Administration (#110 (9)).
       var pages = SLUG === "mentorsessions" ? { CEngagement: "/mentorsessions/record/{id}" } : null;
-      try { CBMCharts.renderPanel(bodyEl, p, { pages: pages }); }
+      // The analytics upgrade: a figure opens its records (AU5), read as the viewer.
+      var onDrill = body.upgrade && window.CBMDrill && body.page ? CBMDrill.handler({ page: body.page.key,
+        record: { entity: body.record.entity, id: body.record.id }, pages: pages }) : null;
+      try { CBMCharts.renderPanel(bodyEl, p, { pages: pages, onDrill: onDrill }); }
       catch (e) { bodyEl.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
       grid.appendChild(art);
     });

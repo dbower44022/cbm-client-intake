@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.416.0] — 2026-12-09
+
+**feat(analytics): drill-down** (part 4 of `prds/analytics-upgrade-plan.md`,
+ruling AU5; behind `ANALYTICS_UPGRADE`, off). No migration.
+
+- **A number, a bar, a slice, a trend point or a ranked name opens the
+  records behind it** in a pop-up, on the Analytics page and on every
+  record view's Analytics tab (Mentor Administration, Client, Partner and
+  Funder Management, View Contact and View Company). Keyboard too: Tab to
+  it, Enter.
+- **`POST /analytics/api/drill`** (`analytics/drill.py`): the records are
+  the metric's own where clauses (`builder.base_filters`, now shared by
+  the figure and the list) narrowed to what was clicked: a bar's value,
+  *(none)* or *Other*, a point's days, a ranked person through one link or
+  two. A built-in reads through its builder definition. A figure
+  calculated in code that cannot name its records answers the click in
+  words.
+- **Read as the viewer** (AU5): the list says how many records lie outside
+  the viewer's access (*14 records; none are within your access*). A
+  page's *Teams that see full lists* (page editor, stored in the page's
+  options) and CRM administrators get the full list, read with the
+  organisation-wide key. A record tab's list is always read as the viewer.
+- **The list** has the CRM's own list layout for the record type, read
+  live, in the shared grid, 100 rows at a time with *Show more*; each row
+  opens the record's page in the applications, never the CRM.
+
 ## [0.415.0] — 2026-12-09
 
 **feat(analytics): baselines** (part 3 of `prds/analytics-upgrade-plan.md`,
