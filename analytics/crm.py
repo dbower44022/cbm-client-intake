@@ -126,3 +126,44 @@ def bucket_by_month(records: list[dict[str, Any]], field: str, time_range) -> li
             continue
         counts[month_key(dt)] = counts.get(month_key(dt), 0) + 1
     return fill_month_series(counts, time_range)
+
+
+def bucket_by_interval(records: list[dict[str, Any]], field: str, time_range, interval: str,
+                       *, cumulative: bool = False, first_month: int = 1) -> list[dict[str, Any]]:
+    """Count records per day, week, month, fiscal quarter or fiscal year over
+    the range, filling empty buckets with 0 (the analytics upgrade, AU8).
+    Each point carries its days (``start``, ``end`` exclusive) so a
+    drill-down and a baseline know them. ``cumulative`` makes it a running
+    total. The buckets come from :mod:`analytics.fiscal`."""
+    from datetime import timedelta as _td
+
+    from . import fiscal
+
+    days = []
+    for r in records:
+        dt = parse_crm_dt(r.get(field))
+        if dt is not None:
+            days.append(dt.date())
+    start = getattr(time_range, "start", None)
+    end = getattr(time_range, "end", None) or datetime.now(timezone.utc)
+    first = fiscal.to_day(start) if start is not None else (min(days) if days else None)
+    last = fiscal.to_day(end)
+    if first is None:
+        return []
+    spans = fiscal.buckets(first, last, interval, first_month)
+    import bisect
+
+    starts = [s.start for s in spans]
+    counts = [0] * len(spans)
+    for d in days:
+        if d < first or d > last:
+            continue
+        i = bisect.bisect_right(starts, d) - 1
+        if 0 <= i < len(spans) and d < spans[i].end:
+            counts[i] += 1
+    out, run = [], 0
+    for s, c in zip(spans, counts):
+        run = run + c if cumulative else c
+        out.append({"bucket": s.start.isoformat(), "label": fiscal.bucket_label(s.start, interval, first_month),
+                    "value": run, "start": s.start.isoformat(), "end": s.end.isoformat()})
+    return out

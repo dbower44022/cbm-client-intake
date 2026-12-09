@@ -36,12 +36,15 @@ from . import crm
 from .links import parent_fields
 from .registry import (
     SHAPE_BREAKDOWN,
+    SHAPE_MATRIX,
     SHAPE_ROWS,
     SHAPE_SCALAR,
     SHAPE_SERIES,
     VIZ_BAR,
+    VIZ_FUNNEL,
     VIZ_LINE,
     VIZ_RANK,
+    VIZ_STACKED,
     VIZ_STAT,
     VIZ_TABLE,
     MetricContext,
@@ -55,11 +58,16 @@ from .registry import (
 )
 
 AGG_KINDS = ("count", "sum", "avg", "group_by", "bucket", "list", "rank")
+# The analytics upgrade (AU8): metrics built from saved metrics. Offered only
+# while ANALYTICS_UPGRADE is on.
+UPGRADE_KINDS = ("ratio", "funnel")
+ALL_KINDS = AGG_KINDS + UPGRADE_KINDS
 
 _SHAPE_FOR_KIND = {
     "count": SHAPE_SCALAR, "sum": SHAPE_SCALAR, "avg": SHAPE_SCALAR,
     "group_by": SHAPE_BREAKDOWN, "bucket": SHAPE_SERIES, "list": SHAPE_ROWS,
     "rank": SHAPE_BREAKDOWN,
+    "ratio": SHAPE_SCALAR, "funnel": SHAPE_BREAKDOWN,
 }
 # Kinds that compute over the page's date range (the rest use their filters).
 TIME_AWARE_KINDS = ("bucket", "rank")
@@ -117,21 +125,39 @@ def shape_for_kind(kind: str) -> Optional[str]:
     return _SHAPE_FOR_KIND.get(kind)
 
 
+def shape_for(agg: dict[str, Any]) -> Optional[str]:
+    """The result shape of an aggregation: a grouping by two fields is a
+    matrix (AU8); everything else follows its kind."""
+    if agg.get("kind") == "group_by" and agg.get("field2"):
+        return SHAPE_MATRIX
+    return shape_for_kind(agg.get("kind"))
+
+
 def default_viz_for_shape(shape: str) -> str:
     return _DEFAULT_VIZ.get(shape, VIZ_STAT)
 
 
-def default_viz_for_kind(kind: str) -> str:
-    """A ranking opens as a ranked list; every other kind by its shape."""
-    return VIZ_RANK if kind == "rank" else default_viz_for_shape(shape_for_kind(kind) or SHAPE_SCALAR)
+def default_viz_for_kind(kind: str, agg: Optional[dict[str, Any]] = None) -> str:
+    """A ranking opens as a ranked list, a funnel as a funnel, a grouping by
+    two fields as stacked bars; every other kind by its shape."""
+    if kind == "rank":
+        return VIZ_RANK
+    if kind == "funnel":
+        return VIZ_FUNNEL
+    if agg and shape_for(agg) == SHAPE_MATRIX:
+        return VIZ_STACKED
+    return default_viz_for_shape(shape_for_kind(kind) or SHAPE_SCALAR)
 
 
-def is_time_aware(agg: dict[str, Any]) -> bool:
+def is_time_aware(agg: dict[str, Any], parts_time_aware: bool = False) -> bool:
     """Whether a builder metric follows the page's date range: "Over time"
-    always; a ranking when its author picked a date (RK2)."""
+    always; a ranking when its author picked a date (RK2); a ratio or a
+    funnel when any of its parts does (``parts_time_aware``, AU8)."""
     kind = agg.get("kind")
     if kind == "rank":
         return bool(agg.get("time_field"))
+    if kind in UPGRADE_KINDS:
+        return parts_time_aware
     return kind in TIME_AWARE_KINDS
 
 
@@ -374,6 +400,11 @@ def base_filters(row: dict[str, Any], ctx: MetricContext) -> list[dict[str, Any]
 async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
     entity = row.get("entity")
     fallback_shape = row.get("result_shape") or SHAPE_SCALAR
+    kind0 = ((row.get("definition") or {}).get("aggregation") or {}).get("kind")
+    if kind0 in UPGRADE_KINDS:
+        from . import composite
+
+        return await composite.execute(row, ctx)
     if not entity:
         return unavailable(fallback_shape, "This metric has no entity configured.")
     defn = row.get("definition") or {}
@@ -398,6 +429,9 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
                 continue
         v = sum(vals) if kind == "sum" else (sum(vals) / len(vals) if vals else 0)
         return scalar(round(v, 2), unit=agg.get("unit"))
+
+    if kind == "group_by" and agg.get("field2"):
+        return await _execute_matrix(entity, agg, filters, ctx)
 
     if kind == "group_by":
         field = agg.get("field")
@@ -425,7 +459,20 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
     if kind == "bucket":
         tf = row.get("time_field") or defn.get("time_field") or "createdAt"
         recs = await crm.sweep(ctx.espo, entity, tf + ",id", where=filters, order_by=tf, order="asc")
-        return series(crm.bucket_by_month(recs, tf, ctx.time_range))
+        interval = agg.get("interval") or "month"
+        cumulative = bool(agg.get("cumulative"))
+        if interval == "month" and not cumulative:
+            # Every trend saved before the upgrade: exactly as it was (AU8).
+            return series(crm.bucket_by_month(recs, tf, ctx.time_range))
+        if interval == "auto":
+            interval = getattr(ctx.time_range, "granularity", None) or "month"
+        tr = ctx.time_range
+        res = series(crm.bucket_by_interval(
+            recs, tf, tr, interval if interval in _INTERVALS else "month", cumulative=cumulative,
+            first_month=(getattr(tr, "fiscal_month", 0) or 1)))
+        res.data["cumulative"] = cumulative
+        res.data["interval"] = interval
+        return res
 
     if kind == "list":
         select_fields = agg.get("select") or ["name", "createdAt"]
@@ -449,6 +496,41 @@ async def execute(row: dict[str, Any], ctx: MetricContext) -> MetricResult:
         return rows(columns, out)
 
     return unavailable(fallback_shape, f"Unknown aggregation {kind!r}.")
+
+
+_INTERVALS = ("day", "week", "month", "quarter", "fiscal_year")
+
+
+async def _execute_matrix(entity: str, agg: dict[str, Any], filters: list[dict[str, Any]],
+                          ctx: MetricContext) -> MetricResult:
+    """Records counted by two fields (AU8): one row per value of the first,
+    one column per value of the second, both largest first."""
+    f1, f2 = agg.get("field"), agg.get("field2")
+    if not f1 or not f2:
+        return unavailable(SHAPE_MATRIX, "This metric needs two group-by fields.")
+    recs = await crm.sweep(ctx.espo, entity, f"{f1},{f2},id", where=filters)
+
+    def key(v):
+        return "(none)" if v in (None, "") else str(v)
+
+    cells: dict[tuple[str, str], int] = {}
+    rtot: dict[str, int] = {}
+    ctot: dict[str, int] = {}
+    for r in recs:
+        a, b = key(r.get(f1)), key(r.get(f2))
+        cells[(a, b)] = cells.get((a, b), 0) + 1
+        rtot[a] = rtot.get(a, 0) + 1
+        ctot[b] = ctot.get(b, 0) + 1
+    rows_ = sorted(rtot, key=lambda k: (-rtot[k], k))
+    cols = sorted(ctot, key=lambda k: (-ctot[k], k))
+    topn = agg.get("topN")
+    if isinstance(topn, int) and topn > 0:
+        rows_ = rows_[:topn]
+    return MetricResult(SHAPE_MATRIX, {
+        "rowField": f1, "colField": f2, "columns": cols,
+        "rows": [{"label": a, "values": [cells.get((a, b), 0) for b in cols], "total": rtot[a]}
+                 for a in rows_],
+        "format": "number"})
 
 
 def builder_spec(row: dict[str, Any]) -> MetricSpec:

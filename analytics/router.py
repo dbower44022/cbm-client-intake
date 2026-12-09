@@ -30,7 +30,9 @@ from . import computed  # noqa: F401 — registers operational/computed metrics
 from . import dashboard  # noqa: F401 — importing registers the metrics + seeded page
 from .builder import (
     AGG_KINDS,
+    UPGRADE_KINDS,
     builder_spec,
+    shape_for,
     default_viz_for_kind,
     is_time_aware,
     ranks_engagement_mentor,
@@ -632,23 +634,26 @@ class MetricIn(BaseModel):
 def _metric_values_from(body: MetricIn) -> dict:
     """Validate + normalize a MetricIn into a stored metric row's values.
     Server derives result_shape + time_aware from the aggregation kind."""
-    if body.entity not in _BUILDER_ENTITY_SET:
-        raise HTTPException(status_code=422, detail=f"Unsupported entity {body.entity!r}.")
     agg = (body.definition or {}).get("aggregation") or {}
     kind = agg.get("kind")
-    if kind not in AGG_KINDS:
+    upgrade = bool(get_settings().analytics_upgrade)
+    kinds = AGG_KINDS + (UPGRADE_KINDS if upgrade else ())
+    if kind not in kinds:
         raise HTTPException(
             status_code=422,
-            detail=f"Aggregation kind must be one of: {', '.join(AGG_KINDS)}.",
+            detail=f"Aggregation kind must be one of: {', '.join(kinds)}.",
         )
+    if kind not in UPGRADE_KINDS and body.entity not in _BUILDER_ENTITY_SET:
+        raise HTTPException(status_code=422, detail=f"Unsupported entity {body.entity!r}.")
     if kind in ("sum", "avg", "group_by") and not agg.get("field"):
         raise HTTPException(status_code=422, detail=f"A {kind} metric needs a field.")
     if kind == "rank":
         _validate_rank(agg, body.entity)
-    shape = shape_for_kind(kind)
-    viz = body.default_viz or default_viz_for_kind(kind)
+    _validate_upgrade_options(agg, upgrade)
+    shape = shape_for(agg)
+    viz = body.default_viz or default_viz_for_kind(kind, agg)
     if viz not in COMPATIBLE_VIZ.get(shape, ()):
-        viz = default_viz_for_kind(kind)
+        viz = default_viz_for_kind(kind, agg)
     if body.cache_mode not in ("live", "cached"):
         raise HTTPException(status_code=422, detail="cache_mode must be 'live' or 'cached'.")
     applies = [a for a in (body.applies_to or ["system"]) if a] or ["system"]
@@ -677,6 +682,61 @@ def _metric_values_from(body: MetricIn) -> dict:
         "refresh_seconds": 0,
         "time_aware": is_time_aware(agg),
     }
+
+
+def _validate_upgrade_options(agg: dict, upgrade: bool) -> None:
+    """The richer builder's options (AU8), only while the upgrade is on."""
+    from .builder import _INTERVALS
+
+    used = [k for k in ("field2", "interval", "cumulative") if agg.get(k)]
+    if used and not upgrade:
+        raise HTTPException(status_code=422, detail="Those builder options need the analytics upgrade.")
+    if agg.get("interval") not in (None, "", "auto") + _INTERVALS:
+        raise HTTPException(status_code=422, detail="A trend's interval is day, week, month, "
+                            "quarter, fiscal year, or follow the date range.")
+    if agg.get("field2") and agg.get("kind") != "group_by":
+        raise HTTPException(status_code=422, detail="Only a grouping takes a second field.")
+    if agg.get("field2") and agg.get("field2") == agg.get("field"):
+        raise HTTPException(status_code=422, detail="Group by two different fields.")
+    if agg.get("kind") == "ratio":
+        if not agg.get("numerator") or not agg.get("denominator"):
+            raise HTTPException(status_code=422, detail="A ratio needs a metric to divide and one to divide by.")
+        if agg.get("as") not in (None, "", "number", "percent"):
+            raise HTTPException(status_code=422, detail="A ratio shows as a number or a percentage.")
+    if agg.get("kind") == "funnel":
+        steps = [s for s in agg.get("steps") or [] if s]
+        if len(steps) < 2:
+            raise HTTPException(status_code=422, detail="A funnel needs at least two steps.")
+
+
+async def _check_parts(values: dict, store) -> dict:
+    """A ratio's or a funnel's parts (AU8): saved metrics that give one
+    figure, never themselves a ratio or a funnel. Sets the record type (the
+    numerator's, or the first step's) and whether it follows the date range."""
+    agg = (values.get("definition") or {}).get("aggregation") or {}
+    if agg.get("kind") not in UPGRADE_KINDS:
+        return values
+    keys = ([agg.get("numerator"), agg.get("denominator")] if agg["kind"] == "ratio"
+            else [s for s in agg.get("steps") or [] if s])
+    lookup = await _metric_lookup(store)
+    timed = False
+    entity = None
+    for k in keys:
+        spec = lookup(k)
+        if spec is None:
+            raise HTTPException(status_code=422, detail=f"There is no metric {k!r} in the library.")
+        row = spec.drill_row() or {}
+        if ((row.get("definition") or {}).get("aggregation") or {}).get("kind") in UPGRADE_KINDS:
+            raise HTTPException(status_code=422, detail=f"“{spec.name}” is itself a ratio or a funnel; "
+                                "use the metrics it is built from.")
+        if spec.shape not in ("scalar", "series", "breakdown"):
+            raise HTTPException(status_code=422, detail=f"“{spec.name}” is a list or a table; a ratio "
+                                "or a funnel needs metrics that give one figure.")
+        timed = timed or spec.time_aware
+        entity = entity or row.get("entity")
+    values["time_aware"] = timed
+    values["entity"] = entity if entity in _BUILDER_ENTITY_SET else None
+    return values
 
 
 def _validate_rank(agg: dict, entity: str) -> None:
@@ -767,7 +827,7 @@ async def admin_list_metrics(request: Request) -> dict:
 async def admin_create_metric(body: MetricIn, request: Request) -> dict:
     user = _admin(request)
     store = _admin_store(request)
-    values = _metric_values_from(body)
+    values = await _check_parts(_metric_values_from(body), store)
     key = _slug(values["name"])
     if not key:
         raise HTTPException(status_code=422, detail="A metric needs a name.")
@@ -788,7 +848,7 @@ async def admin_update_metric(metric_id: str, body: MetricIn, request: Request) 
     existing = await store.get_metric(metric_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Metric not found.")
-    values = _metric_values_from(body)  # key is immutable
+    values = await _check_parts(_metric_values_from(body), store)  # key is immutable
     values["updated_by"] = user["userName"]
     row = await store.update_metric(metric_id, values)
     await _log_authoring(user, action_log.ACT_ANALYTICS_METRIC_SAVED, existing["key"], f"Updated metric “{values['name']}”")
@@ -828,20 +888,22 @@ class PreviewIn(BaseModel):
 async def admin_preview(body: PreviewIn, request: Request) -> dict:
     """Compute a draft metric live (no save) so the builder can show a preview."""
     _admin(request)
-    if body.entity not in _BUILDER_ENTITY_SET:
-        raise HTTPException(status_code=422, detail=f"Unsupported entity {body.entity!r}.")
+    settings = get_settings()
     agg = (body.definition or {}).get("aggregation") or {}
     kind = agg.get("kind")
-    if kind not in AGG_KINDS:
-        raise HTTPException(status_code=422, detail=f"Aggregation kind must be one of: {', '.join(AGG_KINDS)}.")
+    kinds = AGG_KINDS + (UPGRADE_KINDS if settings.analytics_upgrade else ())
+    if kind not in UPGRADE_KINDS and body.entity not in _BUILDER_ENTITY_SET:
+        raise HTTPException(status_code=422, detail=f"Unsupported entity {body.entity!r}.")
+    if kind not in kinds:
+        raise HTTPException(status_code=422, detail=f"Aggregation kind must be one of: {', '.join(kinds)}.")
     if kind == "rank":
         _validate_rank(agg, body.entity)
-    shape = shape_for_kind(kind)
-    settings = get_settings()
+    _validate_upgrade_options(agg, bool(settings.analytics_upgrade))
+    shape = shape_for(agg)
     row = {
         "key": "__preview__", "name": "Preview", "entity": body.entity,
         "definition": body.definition or {}, "result_shape": shape,
-        "default_viz": default_viz_for_kind(kind), "source": "crm",
+        "default_viz": default_viz_for_kind(kind, agg), "source": "crm",
         "applies_to": ["system"], "context_param": body.context_param,
         "cache_mode": "live", "refresh_seconds": 0, "time_aware": is_time_aware(agg),
     }
@@ -852,7 +914,8 @@ async def admin_preview(body: PreviewIn, request: Request) -> dict:
     from .registry import MetricContext
 
     tr = build_time_range(body.range_key or "last12mo", fiscal_first_month=fiscal_month(settings))
-    ctx = MetricContext(settings=settings, espo=espo, store=None, time_range=tr)
+    ctx = MetricContext(settings=settings, espo=espo, store=None, time_range=tr,
+                        lookup=await _metric_lookup(_store(request)))
     result = await spec.compute(ctx)
     from datetime import datetime, timezone
 
@@ -1318,12 +1381,14 @@ async def _drill_query(spec, item, ctx, lookup):
         try:
             return spec, await drill.query_for(spec, item, ctx)
         except drill.CannotDrill as exc:
-            if str(exc) != "ratio":
+            if str(exc) not in ("ratio", "funnel"):
                 raise
-            num = (((spec.drill_row() or {}).get("definition") or {}).get("aggregation") or {}).get("numerator")
-            nxt = lookup(num) if num else None
+            agg = ((spec.drill_row() or {}).get("definition") or {}).get("aggregation") or {}
+            part = agg.get("numerator") if str(exc) == "ratio" else (item or {}).get("key")
+            nxt = lookup(part) if part else None
             if nxt is None:
-                raise drill.CannotDrill(drill.CANNOT_NAME)
+                raise drill.CannotDrill(drill.CANNOT_NAME if str(exc) == "ratio" else
+                                        "Click one step of the funnel to open its records.")
             spec, item = nxt, {}
     raise drill.CannotDrill(drill.CANNOT_NAME)
 
@@ -1499,3 +1564,54 @@ async def admin_filter_options(request: Request, entity: str = Query(...), field
         raise HTTPException(status_code=400, detail="Unsupported filter.")
     f = flt.Filter("x", field, entity, field, kind)
     return {"options": await flt.options_for(f, _system_client(get_settings()))}
+
+
+# =============================================================================
+# The ratio shortcut (the analytics upgrade, AU8): "Share of these records".
+# =============================================================================
+class ShareIn(BaseModel):
+    name: str = Field(min_length=1)
+    entity: str
+    filters: list[dict] = Field(default_factory=list)        # the whole: every record counted
+    part_filters: list[dict] = Field(default_factory=list)   # the part: added to the whole's
+    cache_mode: str = "cached"
+
+
+@router.post("/admin/metrics/share")
+async def admin_share_metric(body: ShareIn, request: Request) -> dict:
+    """Build and save both parts and the ratio in one step: a count of the
+    records, a count of the share of them, and the share as a percentage."""
+    user = _admin(request)
+    _upgrade_on()
+    store = _admin_store(request)
+    if body.entity not in _BUILDER_ENTITY_SET:
+        raise HTTPException(status_code=422, detail=f"Unsupported entity {body.entity!r}.")
+    if not body.part_filters:
+        raise HTTPException(status_code=422, detail="Say which records make the share: add at least "
+                            "one filter under “The share is the records where”.")
+    name = body.name.strip()
+    names = {"all": f"{name} — all records", "part": f"{name} — the share", "ratio": name}
+    keys = {k: _slug(v) for k, v in names.items()}
+    for k in keys.values():
+        if not k or k in METRIC_REGISTRY or await store.get_metric_by_key(k):
+            raise HTTPException(status_code=409, detail=f"A metric with key {k!r} already exists. "
+                                "Choose another name.")
+    base = {"source": "crm", "result_shape": "scalar", "default_viz": "stat", "entity": body.entity,
+            "applies_to": ["system"], "context_param": None,
+            "cache_mode": body.cache_mode if body.cache_mode in ("live", "cached") else "cached",
+            "refresh_seconds": 0, "time_aware": False,
+            "created_by": user["userName"], "updated_by": user["userName"]}
+    whole = list(body.filters)
+    rows = []
+    for k, filters in (("all", whole), ("part", whole + list(body.part_filters))):
+        rows.append(await store.create_metric(dict(base, key=keys[k], name=names[k],
+            description="Made by “Share of these records”.",
+            definition={"filters": filters, "aggregation": {"kind": "count"}})))
+    ratio = await store.create_metric(dict(base, key=keys["ratio"], name=names["ratio"],
+        description=f"The share: “{names['part']}” of “{names['all']}”.",
+        definition={"filters": [], "aggregation": {"kind": "ratio", "numerator": keys["part"],
+                                                    "denominator": keys["all"], "as": "percent"}}))
+    for r in rows + [ratio]:
+        await _log_authoring(user, action_log.ACT_ANALYTICS_METRIC_SAVED, r["key"],
+                             f"Created metric “{r['name']}” (Share of these records)")
+    return {"metric": ratio, "parts": rows}

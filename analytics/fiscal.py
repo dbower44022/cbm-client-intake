@@ -349,3 +349,61 @@ def as_written(yearly: dict[int, float], quarterly: dict[tuple[int, int], float]
     if (src, q) in quarterly:
         return quarterly[(src, q)]
     return yearly.get(src)
+
+
+# --- AU8: a trend's interval ----------------------------------------------------------
+
+INTERVALS = ("day", "week", "month", "quarter", "fiscal_year")
+
+
+def bucket_start(d: date, interval: str, first_month) -> date:
+    """The first day of the bucket a day falls in. Weeks start on Monday;
+    quarters and years are fiscal (AU2)."""
+    fm = valid_month(first_month)
+    if interval == "day":
+        return d
+    if interval == "week":
+        return d - timedelta(days=d.weekday())
+    if interval == "quarter":
+        fy, q = quarter_of(d, fm)
+        return quarter_start(fy, q, fm)
+    if interval == "fiscal_year":
+        return year_start(fiscal_year(d, fm), fm)
+    return date(d.year, d.month, 1)
+
+
+def bucket_next(start: date, interval: str) -> date:
+    if interval == "day":
+        return start + timedelta(days=1)
+    if interval == "week":
+        return start + timedelta(days=7)
+    if interval == "quarter":
+        return _add_months(start, 3)
+    if interval == "fiscal_year":
+        return _add_months(start, 12)
+    return _add_months(start, 1)
+
+
+def bucket_label(start: date, interval: str, first_month) -> str:
+    fm = valid_month(first_month)
+    if interval == "day":
+        return fmt_day(start)
+    if interval == "week":
+        return f"Week of {start:%b} {start.day}, {start.year}"
+    if interval == "quarter":
+        return quarter_label(*quarter_of(start, fm))
+    if interval == "fiscal_year":
+        return year_label(fiscal_year(start, fm))
+    return f"{start:%b} {start.year}"
+
+
+def buckets(first: date, last: date, interval: str, first_month) -> list[Span]:
+    """Every bucket from the one holding ``first`` to the one holding
+    ``last``, in order."""
+    out = []
+    s = bucket_start(first, interval, first_month)
+    while s <= last:
+        n = bucket_next(s, interval)
+        out.append(Span(s, n))
+        s = n
+    return out

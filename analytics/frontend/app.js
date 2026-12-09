@@ -18,16 +18,23 @@
     last30d: "Last 30 days", last90d: "Last 90 days", last12mo: "Last 12 months", all: "All time" };
   var LEGACY_TO_FISCAL = { quarter: "fq", ytd: "fytd" };
   var SHAPE_BY_KIND = { count: "scalar", sum: "scalar", avg: "scalar",
-    group_by: "breakdown", bucket: "series", list: "rows", rank: "breakdown" };
+    group_by: "breakdown", bucket: "series", list: "rows", rank: "breakdown",
+    ratio: "scalar", funnel: "breakdown" };
+  // The richer builder (AU8), offered while the analytics upgrade is on.
+  var UPGRADE_KIND_OPTS = [["ratio", "Ratio of two metrics"], ["funnel", "Funnel of metrics"]];
+  var INTERVAL_OPTS = [["auto", "Follow the date range"], ["day", "Day"], ["week", "Week"],
+    ["month", "Month"], ["quarter", "Fiscal quarter"], ["fiscal_year", "Fiscal year"]];
   var KIND_OPTS = [["count", "Count of records"], ["sum", "Sum of a field"],
     ["avg", "Average of a field"], ["group_by", "Group by a field"],
     ["bucket", "Over time (monthly)"], ["list", "List of records"],
     ["rank", "Ranking (highest first)"]];
   var VIZ_BY_SHAPE = { scalar: [["stat", "Number"]],
     series: [["line", "Line"], ["area", "Area"], ["bar", "Bars"]],
-    breakdown: [["bar", "Bars"], ["pie", "Pie"], ["rank", "Ranked list"]], rows: [["table", "Table"]] };
-  // A ranking offers its own two displays, the ranked list first.
-  var VIZ_BY_KIND = { rank: [["rank", "Ranked list"], ["bar", "Bars"]] };
+    breakdown: [["bar", "Bars"], ["pie", "Pie"], ["rank", "Ranked list"]], rows: [["table", "Table"]],
+    matrix: [["stacked", "Stacked bars"], ["grouped", "Side-by-side bars"], ["table", "Table"]] };
+  // A ranking offers its own two displays, the ranked list first; a funnel too.
+  var VIZ_BY_KIND = { rank: [["rank", "Ranked list"], ["bar", "Bars"]],
+    funnel: [["funnel", "Funnel"], ["bar", "Bars"]] };
   var RANK_TOP_DEFAULT = 10;
   var OPERATORS = [["equals", "="], ["notEquals", "≠"], ["in", "in (comma list)"],
     ["greaterThan", ">"], ["lessThan", "<"],
@@ -36,7 +43,8 @@
   var REL_OPS = { relativeAfter: 1, relativeBefore: 1 };
   var DATE_UNITS = [["day", "days"], ["week", "weeks"], ["month", "months"]];
   // The metric library's shapes, in the words the page shows.
-  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List", ranking: "Ranking" };
+  var SHAPE_LABELS = { scalar: "Number", series: "Trend over time", breakdown: "Breakdown", rows: "List", ranking: "Ranking",
+    matrix: "Breakdown by two fields", ratio: "Ratio", funnel: "Funnel" };
   var SOURCE_LABELS = { yours: "Yours", builtin: "Built-in", changed: "Built-in (changed)" };
   var NO_ENTITY = "_none";
   var NO_ENTITY_LABEL = "Built-in calculation";
@@ -283,7 +291,8 @@
     try { data = await busyOver(host, api("/admin/metrics")); } catch (e) { host.innerHTML = ""; host.appendChild(h("p", { class: "an__empty" }, e.message)); return; }
     state.metricShapes = {}; state.allMetrics = [];
     (data.builtins || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.allMetrics.push({ key: m.key, name: m.name, builtin: true, applies_to: m.applies_to || ["system"] }); });
-    (data.metrics || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] }); });
+    state.metricKinds = state.metricKinds || {};
+    (data.metrics || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.metricKinds[m.key] = ((m.definition || {}).aggregation || {}).kind; state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] }); });
     state.recordTypes = data.recordTypes || [];
     host.innerHTML = "";
     var typeLabel = {};
@@ -299,7 +308,8 @@
       var entity = m.entity || NO_ENTITY;
       var entityText = m.entity ? (typeLabel[m.entity] || m.entity) : NO_ENTITY_LABEL;
       var used = m.usedBy || [];
-      var shapeKey = ((m.definition || {}).aggregation || {}).kind === "rank" ? "ranking" : m.result_shape;
+      var mk = ((m.definition || {}).aggregation || {}).kind;
+      var shapeKey = mk === "rank" ? "ranking" : (mk === "ratio" || mk === "funnel") ? mk : m.result_shape;
       var tr = h("tr", {},
         h("td", {}, nameCell), h("td", { class: "an__mono" }, m.key),
         h("td", {}, entityText),
@@ -389,7 +399,7 @@
     fillSelect("mfApplies", "Anywhere", appliesPairs);
     fillSelect("mfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
     fillSelect("mfUsed", "Used or not", [["yes", "Used on a page"], ["no", "Not on any page"]]);
-    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows", "ranking"].filter(function (k) { return shapes[k]; })
+    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows", "ranking", "matrix", "ratio", "funnel"].filter(function (k) { return shapes[k]; })
       .map(function (k) { return [k, SHAPE_LABELS[k]]; }));
     var search = $("mfSearch"); if (search) search.value = (state.metricFilter || {}).search || "";
   }
@@ -598,8 +608,93 @@
 
     var nameInput = h("input", { type: "text", value: (metric && metric.name) || "", placeholder: "e.g. Active partners" });
     var entitySel = h("select", {});
+    var entityRow = labeled("Record type", entitySel);
+    var filtersBox;
     var kindSel = h("select", {});
-    KIND_OPTS.forEach(function (k) { kindSel.appendChild(opt(k[0], k[1], agg.kind === k[0])); });
+    KIND_OPTS.concat(state.upgrade ? UPGRADE_KIND_OPTS : []).forEach(function (k) { kindSel.appendChild(opt(k[0], k[1], agg.kind === k[0])); });
+    // --- the richer builder's controls (AU8) ---
+    var field2Sel = h("select", {});
+    var field2Row = labeled("Then by (optional)", field2Sel);
+    var intervalSel = h("select", {});
+    INTERVAL_OPTS.forEach(function (o) {
+      // A trend saved before the upgrade keeps the month (AU8).
+      var cur = agg.kind === "bucket" ? (agg.interval || "month") : "auto";
+      intervalSel.appendChild(opt(o[0], o[1], o[0] === cur));
+    });
+    var cumBox = h("input", { type: "checkbox" });
+    if (agg.cumulative) cumBox.checked = true;
+    var bucketWrap = h("div", { class: "an__form" }, labeled("Interval", intervalSel),
+      h("label", { class: "an__chk" }, cumBox, h("span", {}, "Running total")));
+    function partOptions(sel, cur, label) {
+      sel.innerHTML = "";
+      if (label) sel.appendChild(opt("", label, !cur));
+      state.allMetrics.forEach(function (m) {
+        var k = (state.metricKinds || {})[m.key];
+        if (k === "ratio" || k === "funnel" || state.metricShapes[m.key] === "rows" || state.metricShapes[m.key] === "matrix") return;
+        if (metric && m.key === metric.key) return;
+        sel.appendChild(opt(m.key, m.name, m.key === cur));
+      });
+    }
+    var numSel = h("select", {}), denSel = h("select", {});
+    var asSel = h("select", {}, opt("percent", "A percentage", agg.as !== "number"), opt("number", "A number", agg.as === "number"));
+    var shareBtn = h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+      onClick: function () { openShareShortcut(); } }, "Share of these records…");
+    var ratioWrap = h("div", { class: "an__form" }, labeled("Divide", numSel), labeled("By", denSel),
+      labeled("Show as", asSel),
+      h("p", { class: "an__hint" }, "Both metrics are computed over the same date range and filters. A zero divisor shows “—”. To compare a share of records with all of them in one step, use Share of these records."),
+      shareBtn);
+    var stepsHost = h("div", { class: "an__steps" });
+    function stepRow(cur) {
+      var sel = h("select", { class: "an__step" }); partOptions(sel, cur);
+      var row = h("div", { class: "an__filter" }, sel,
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { if (row.previousElementSibling) stepsHost.insertBefore(row, row.previousElementSibling); } }, "↑ Up"),
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { row.remove(); } }, "Remove"));
+      return row;
+    }
+    var funnelWrap = h("div", { class: "an__form" }, h("div", { class: "an__form-label" }, "Steps, first to last"), stepsHost,
+      h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: function () { stepsHost.appendChild(stepRow()); } }, "+ Add step"),
+      h("p", { class: "an__hint" }, "Each step is a saved metric. The funnel shows each step's figure and the share that continues from the step before."));
+    function refreshUpgrade() {
+      var k = kindSel.value;
+      var composite = k === "ratio" || k === "funnel";
+      show(field2Row, state.upgrade && k === "group_by");
+      show(bucketWrap, state.upgrade && k === "bucket");
+      show(ratioWrap, k === "ratio");
+      show(funnelWrap, k === "funnel");
+      show(entityRow, !composite); show(filtersBox, !composite);
+      if (k === "ratio" && !numSel.options.length) { partOptions(numSel, agg.numerator, "Choose a metric"); partOptions(denSel, agg.denominator, "Choose a metric"); }
+      if (k === "funnel" && !stepsHost.children.length) {
+        (agg.steps && agg.steps.length ? agg.steps : ["", ""]).forEach(function (s) { stepsHost.appendChild(stepRow(s)); });
+      }
+      var f2cur = field2Sel.value || agg.field2 || "";
+      field2Sel.innerHTML = ""; field2Sel.appendChild(opt("", "Nothing: one field", !f2cur));
+      (fieldsCache[entitySel.value] || []).forEach(function (f) { field2Sel.appendChild(opt(f.name, f.label + " (" + f.type + ")", f.name === f2cur)); });
+    }
+    // "Share of these records" (AU8): both counts and the percentage, saved at once.
+    function openShareShortcut() {
+      var nameIn = h("input", { type: "text", value: nameInput.value, placeholder: "e.g. Share of engagements that are active" });
+      var entSel = h("select", {});
+      Array.prototype.forEach.call(entitySel.options, function (o) { entSel.appendChild(opt(o.value, o.text, o.value === entitySel.value)); });
+      var wholeHost = h("div", { class: "an__filters" }), partHost = h("div", { class: "an__filters" });
+      function frow(host) { return function () { host.appendChild(filterRowFor(entSel.value)); }; }
+      var form2 = h("div", { class: "an__form" }, labeled("Name", nameIn), labeled("Record type", entSel),
+        h("div", { class: "an__form-label" }, "All records are those where (leave empty for every record)"), wholeHost,
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: frow(wholeHost) }, "+ Add filter"),
+        h("div", { class: "an__form-label" }, "The share is the records where"), partHost,
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: frow(partHost) }, "+ Add filter"),
+        h("p", { class: "an__hint" }, "Saves three metrics: a count of all the records, a count of the share, and the share as a percentage, named as above."));
+      entSel.onchange = function () { wholeHost.innerHTML = ""; partHost.innerHTML = ""; ensureFields(entSel.value); };
+      partHost.appendChild(filterRowFor(entSel.value));
+      async function saveShare() {
+        if (!nameIn.value.trim()) { notice("Give the share a name."); return; }
+        try {
+          await api("/admin/metrics/share", jsonBody({ name: nameIn.value.trim(), entity: entSel.value,
+            filters: collectFilterRows(wholeHost), part_filters: collectFilterRows(partHost), cache_mode: cacheSel.value }));
+          closeModal(); loadMetrics(); notice("The share and its two counts are saved in the library.");
+        } catch (e) { notice(e.message); }
+      }
+      openModal("Share of these records", form2, [h("button", { class: "cbm-button", onClick: saveShare }, "Save the share")]);
+    }
     var fieldWrap = h("div", { class: "an__field-row" });
     var fieldSel = h("select", {});
     var filtersHost = h("div", { class: "an__filters" });
@@ -699,6 +794,7 @@
     }
     function refreshViz() {
       var shape = SHAPE_BY_KIND[kindSel.value];
+      if (kindSel.value === "group_by" && field2Sel.value) shape = "matrix";
       vizSel.innerHTML = "";
       (VIZ_BY_KIND[kindSel.value] || VIZ_BY_SHAPE[shape] || []).forEach(function (v) { vizSel.appendChild(opt(v[0], v[1], (metric && metric.default_viz) === v[0])); });
     }
@@ -712,6 +808,7 @@
       }
       refreshFieldSel();
       refreshRank();
+      refreshUpgrade();
       // context-param datalist (belongsTo link ids)
       ctxList.innerHTML = "";
       (linksCache[ent] || []).forEach(function (ln) { ctxList.appendChild(opt(ln.param, ln.label + " → " + ln.foreign)); });
@@ -722,10 +819,17 @@
       });
     }
 
-    function filterRow(clause) {
+    async function ensureFields(ent) {
+      if (fieldsCache[ent]) return;
+      try { var resp = await api("/admin/fields?entity=" + encodeURIComponent(ent)); fieldsCache[ent] = resp.fields || []; }
+      catch (e) { fieldsCache[ent] = []; notice(e.message); }
+    }
+    function filterRowFor(ent) { return filterRow(null, ent); }
+    function collectFilterRows(host) { return readFilterRows(host); }
+    function filterRow(clause, ent) {
       clause = clause || {};
       var fsel = h("select", { class: "an__f-field" });
-      (fieldsCache[entitySel.value] || []).forEach(function (f) { fsel.appendChild(opt(f.name, f.label, f.name === clause.attribute)); });
+      (fieldsCache[ent || entitySel.value] || []).forEach(function (f) { fsel.appendChild(opt(f.name, f.label, f.name === clause.attribute)); });
       var osel = h("select", { class: "an__f-op" });
       OPERATORS.forEach(function (o) { osel.appendChild(opt(o[0], o[1], o[0] === clause.type)); });
       var val = h("input", { type: "text", class: "an__f-val", value: Array.isArray(clause.value) ? clause.value.join(", ") : (clause.value != null ? clause.value : "") });
@@ -746,10 +850,10 @@
       return row;
     }
 
-    function collectDefinition() {
-      var kind = kindSel.value;
+    function readFilterRows(host) {
       var filters = [];
-      filtersHost.querySelectorAll(".an__filter").forEach(function (row) {
+      host.querySelectorAll(".an__filter").forEach(function (row) {
+        if (!row.querySelector(".an__f-field")) return;
         var attr = row.querySelector(".an__f-field").value;
         var type = row.querySelector(".an__f-op").value;
         var raw = row.querySelector(".an__f-val").value;
@@ -762,7 +866,22 @@
         else if (type !== "isNull" && type !== "isNotNull") clause.value = raw;
         filters.push(clause);
       });
+      return filters;
+    }
+    function collectDefinition() {
+      var kind = kindSel.value;
+      var filters = (kind === "ratio" || kind === "funnel") ? [] : readFilterRows(filtersHost);
       var aggregation = { kind: kind };
+      if (kind === "ratio") { aggregation.numerator = numSel.value; aggregation.denominator = denSel.value; aggregation.as = asSel.value; }
+      if (kind === "funnel") {
+        aggregation.steps = [];
+        stepsHost.querySelectorAll(".an__step").forEach(function (s) { if (s.value) aggregation.steps.push(s.value); });
+      }
+      if (state.upgrade && kind === "group_by" && field2Sel.value) aggregation.field2 = field2Sel.value;
+      if (state.upgrade && kind === "bucket") {
+        aggregation.interval = intervalSel.value;
+        if (cumBox.checked) aggregation.cumulative = true;
+      }
       if (["sum", "avg", "group_by"].indexOf(kind) >= 0) aggregation.field = fieldSel.value;
       var definition = { filters: filters, aggregation: aggregation };
       if (kind === "bucket") definition.time_field = fieldSel.value || "createdAt";
@@ -798,6 +917,8 @@
       } catch (e) { previewHost.innerHTML = ""; previewHost.appendChild(h("p", { class: "anc-err" }, e.message)); }
     }
     function rankProblem() {
+      if (kindSel.value === "ratio" && (!numSel.value || !denSel.value)) return "Choose the metric to divide and the metric to divide by.";
+      if (kindSel.value === "funnel" && collectDefinition().aggregation.steps.length < 2) return "A funnel needs at least two steps.";
       if (kindSel.value !== "rank") return "";
       if (!rankBySel.value) return "Choose who the ranking ranks by. This record type has no one to rank by; pick another record type.";
       if (rankMeasureSel.value === "sum" && !rankFieldSel.value) return "Choose the numeric field to total, or rank on the number of records.";
@@ -815,13 +936,17 @@
 
     // assemble
     form.appendChild(labeled("Name", nameInput));
-    form.appendChild(labeled("Record type", entitySel));
+    form.appendChild(entityRow);
     form.appendChild(labeled("Measure", kindSel));
     fieldWrap.appendChild(h("label", { class: "an__field-label" }, "Field"));
     fieldWrap.appendChild(fieldSel);
     form.appendChild(fieldWrap);
     form.appendChild(rankWrap);
-    var filtersBox = h("div", {}, h("div", { class: "an__form-label" }, "Filters"), filtersHost,
+    form.appendChild(field2Row);
+    form.appendChild(bucketWrap);
+    form.appendChild(ratioWrap);
+    form.appendChild(funnelWrap);
+    filtersBox = h("div", {}, h("div", { class: "an__form-label" }, "Filters"), filtersHost,
       h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn", onClick: function () { filtersHost.appendChild(filterRow()); } }, "+ Add filter"));
     form.appendChild(filtersBox);
     form.appendChild(labeled("Show as", vizSel));
@@ -832,7 +957,8 @@
     form.appendChild(h("div", { class: "an__form-label" }, "Preview"));
     form.appendChild(previewHost);
 
-    kindSel.onchange = function () { refreshFieldSel(); refreshRank(); refreshViz(); };
+    kindSel.onchange = function () { refreshFieldSel(); refreshRank(); refreshUpgrade(); refreshViz(); };
+    field2Sel.onchange = refreshViz;
     entitySel.onchange = loadFields;
 
     // load entities, build the applies-to checkboxes, then fields + filters
@@ -851,7 +977,7 @@
       return loadFields();
     }).then(function () {
       (def.filters || []).forEach(function (cl) { filtersHost.appendChild(filterRow(cl)); });
-      refreshFieldSel(); refreshRank(); refreshViz();
+      refreshFieldSel(); refreshRank(); refreshUpgrade(); refreshViz();
     });
 
     openModal(editing ? "Edit metric" : "New metric", form, [
@@ -972,8 +1098,10 @@
   async function primeMetrics() {
     var data = await api("/admin/metrics");
     state.metricShapes = {}; state.allMetrics = [];
+    state.metricKinds = state.metricKinds || {};
     (data.builtins || []).concat(data.metrics || []).forEach(function (m) {
       state.metricShapes[m.key] = m.result_shape;
+      state.metricKinds[m.key] = ((m.definition || {}).aggregation || {}).kind;
       state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] });
     });
     state.recordTypes = data.recordTypes || [];
@@ -1036,7 +1164,7 @@
       metricsForScope().forEach(function (m) { msel.appendChild(opt(m.key, m.name, m.key === p.metric_key)); });
       var title = h("input", { type: "text", class: "an__p-title", value: p.title || "", placeholder: "Panel title" });
       var vsel = h("select", { class: "an__p-viz" });
-      function fillViz() { var shape = state.metricShapes[msel.value] || "scalar"; vsel.innerHTML = ""; (VIZ_BY_SHAPE[shape] || [["stat", "Number"]]).forEach(function (v) { vsel.appendChild(opt(v[0], v[1], v[0] === p.viz)); }); }
+      function fillViz() { var shape = state.metricShapes[msel.value] || "scalar"; var kind = (state.metricKinds || {})[msel.value]; vsel.innerHTML = ""; (VIZ_BY_KIND[kind] || VIZ_BY_SHAPE[shape] || [["stat", "Number"]]).forEach(function (v) { vsel.appendChild(opt(v[0], v[1], v[0] === p.viz)); }); }
       msel.onchange = fillViz; fillViz();
       var width = h("input", { type: "number", class: "an__p-width", min: "3", max: "12", value: p.width || 4, title: "Width (3–12)" });
       var vis = h("input", { type: "text", class: "an__p-vis", value: (p.visibility || []).join(", "), placeholder: "Visible to teams (comma) — blank = all" });

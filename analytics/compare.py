@@ -23,6 +23,7 @@ from typing import Any, Optional
 from . import fiscal
 from .registry import (
     SHAPE_BREAKDOWN,
+    SHAPE_MATRIX,
     SHAPE_ROWS,
     SHAPE_SCALAR,
     SHAPE_SERIES,
@@ -110,6 +111,8 @@ def total(payload: Optional[dict[str, Any]]) -> Optional[float]:
             items = data.get("items") or []
             return float(items[-1].get("value") or 0) if items else None
         return float(sum(i.get("value") or 0 for i in data.get("items") or []))
+    if shape == SHAPE_MATRIX:
+        return float(sum(r.get("total") or sum(r.get("values") or []) for r in data.get("rows") or []))
     return None
 
 

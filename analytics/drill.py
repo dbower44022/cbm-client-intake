@@ -80,9 +80,10 @@ async def query_for(spec: MetricSpec, item: dict[str, Any], ctx: MetricContext,
     defn = row.get("definition") or {}
     agg = defn.get("aggregation") or {}
     kind = agg.get("kind")
-    if kind == "ratio":
-        # A ratio's drill-down opens its numerator's records (AU8).
-        raise CannotDrill("ratio")     # resolved by the caller, which knows the library
+    if kind in ("ratio", "funnel"):
+        # A ratio opens its numerator's records, a funnel step its own metric's
+        # (AU8); the caller, which knows the library, resolves them.
+        raise CannotDrill(kind)
     entity = row.get("entity")
     where = base_filters(row, ctx)
     q = Query(entity, where)
@@ -90,7 +91,15 @@ async def query_for(spec: MetricSpec, item: dict[str, Any], ctx: MetricContext,
     tr = ctx.time_range
     item = item or {}
 
-    if kind == "group_by":
+    if kind == "group_by" and agg.get("field2"):
+        # A cell of a grouping by two fields (AU8): its row and its column.
+        for fld, val in ((agg.get("field"), item.get("label")), (agg.get("field2"), item.get("col"))):
+            if val is None:
+                continue
+            q.where.append({"type": "isNull", "attribute": fld} if val == "(none)"
+                           else {"type": "equals", "attribute": fld, "value": str(val)})
+        q.subtitle = " · ".join(str(v) for v in (item.get("label"), item.get("col")) if v is not None)
+    elif kind == "group_by":
         fld = agg.get("field")
         if item.get("label") is not None:
             label = str(item["label"])

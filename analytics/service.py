@@ -352,6 +352,7 @@ async def render_page(
             submission_store=submission_store,
             time_range=time_range,
             record=record,
+            lookup=lookup,
         )
         narrowed = None
         if active_filters:
@@ -373,6 +374,10 @@ async def render_page(
             "result": result,
         }
         if narrowed is not None:
+            # A ratio or a funnel names the filters its parts could not take.
+            extra = ((result or {}).get("data") or {}).get("missedFilters") or []
+            if extra:
+                narrowed["missed"] = sorted(set(narrowed["missed"]) | set(extra))
             out["filtered"] = narrowed
         if cmp_plan.mode != fiscal.COMPARE_NONE:
             earlier = full = None

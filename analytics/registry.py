@@ -23,6 +23,8 @@ SHAPE_SCALAR = "scalar"       # one number (+ optional prior for a delta)
 SHAPE_SERIES = "series"       # ordered [{bucket,label,value}] over time
 SHAPE_BREAKDOWN = "breakdown" # [{label,value}] over categories
 SHAPE_ROWS = "rows"           # {columns, rows} record list
+# The analytics upgrade (AU8): grouping by two fields.
+SHAPE_MATRIX = "matrix"       # {rowLabel, colLabel, columns, rows:[{label, values}]}
 
 # --- metric sources ----------------------------------------------------------
 SRC_CRM = "crm"               # EspoCRM entities
@@ -37,13 +39,18 @@ VIZ_BAR = "bar"
 VIZ_PIE = "pie"
 VIZ_TABLE = "table"
 VIZ_RANK = "rank"      # a breakdown drawn as a numbered list: place, name, value
+# The analytics upgrade (AU8).
+VIZ_FUNNEL = "funnel"    # a funnel's steps as narrowing bars, with conversions
+VIZ_STACKED = "stacked"  # two-field grouping: stacked bars
+VIZ_GROUPED = "grouped"  # two-field grouping: side-by-side bars
 
 # Which viz types each result shape may be rendered with (composer + validation).
 COMPATIBLE_VIZ: dict[str, tuple[str, ...]] = {
     SHAPE_SCALAR: (VIZ_STAT,),
     SHAPE_SERIES: (VIZ_LINE, VIZ_AREA, VIZ_BAR),
-    SHAPE_BREAKDOWN: (VIZ_BAR, VIZ_PIE, VIZ_RANK),
+    SHAPE_BREAKDOWN: (VIZ_BAR, VIZ_PIE, VIZ_RANK, VIZ_FUNNEL),
     SHAPE_ROWS: (VIZ_TABLE,),
+    SHAPE_MATRIX: (VIZ_STACKED, VIZ_GROUPED, VIZ_TABLE),
 }
 
 

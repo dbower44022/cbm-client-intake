@@ -5,6 +5,37 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.419.0] — 2026-12-09
+
+**feat(analytics): the richer builder** (part 7 of
+`prds/analytics-upgrade-plan.md`, ruling AU8; behind `ANALYTICS_UPGRADE`,
+off). No migration.
+
+- **Ratios** (`analytics/composite.py`): one saved metric divided by
+  another, shown as a number or a percentage, across record types
+  ("sessions per active client"). A zero divisor shows "—". A ratio's
+  drill-down opens its numerator's records.
+- **Share of these records**: on a ratio, one step builds and saves both
+  counts (all the records, and the share of them) and the share as a
+  percentage (`POST /analytics/api/admin/metrics/share`).
+- **Funnels**: an ordered list of saved metrics drawn as narrowing bars,
+  with the share that continues from each step; a step opens its own
+  metric's records.
+- **Grouping by two fields**: a new result shape, `matrix`, drawn as
+  stacked bars, side-by-side bars or a table (in the shared grid); a cell
+  opens its records.
+- **A trend's interval**: day, week (from Monday), month, fiscal quarter,
+  fiscal year, or *Follow the date range* (the default for a new trend);
+  the fiscal buckets come from `analytics/fiscal.py`. **Running total** is
+  a tick box on any trend. Every trend saved before keeps the month.
+- **Comparisons, baselines and filters apply to ratios and funnels**: a
+  filter narrows each part on its own, and a part it cannot reach is named.
+  A part is never itself a ratio or a funnel, checked on saving.
+- **Every existing metric computes exactly as before**:
+  `tests/test_analytics_builder_unchanged.py` runs each built-in metric's
+  definition and a saved metric of every kind through the builder of
+  v0.411.0 and this one, with the upgrade off and on, and compares.
+
 ## [0.418.0] — 2026-12-09
 
 **feat(analytics): dashboard filters** (part 6 of

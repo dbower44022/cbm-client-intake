@@ -85,7 +85,7 @@ async def refresh_system_metrics(settings: Settings) -> dict[str, Any]:
                     continue
                 ctx = MetricContext(
                     settings=settings, espo=espo, store=store,
-                    submission_store=sub_store, time_range=tr,
+                    submission_store=sub_store, time_range=tr, lookup=lookup,
                 )
                 payload = await resolve_metric(spec, ctx, force=True)
                 if payload.get("error"):

@@ -34,6 +34,7 @@
   }
   function fmtVal(n, format) {
     if (n == null || isNaN(n)) return "—";
+    if (format === "percent") return Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%";
     if (format === "currency") return "$" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
     return fmtNum(n);
   }
@@ -267,11 +268,94 @@
     }
   }
 
+  // --- funnel (AU8): narrowing bars, the conversion between steps ----------
+  function renderFunnel(host, items, format, drill) {
+    var top = Math.max.apply(null, items.map(function (i) { return i.value || 0; }));
+    top = top <= 0 ? 1 : top;
+    var list = el("div", "anc-funnel");
+    items.forEach(function (it, i) {
+      if (i > 0) {
+        list.appendChild(el("div", "anc-funnel__conv",
+          it.conversion == null ? "↓" : "↓ " + Number(it.conversion).toLocaleString() + "% continue"));
+      }
+      var row = el("div", "anc-funnel__step");
+      var bar = el("div", "anc-funnel__bar");
+      bar.style.width = Math.max(2, (it.value || 0) / top * 100) + "%";
+      bar.style.background = PALETTE[i % PALETTE.length];
+      bar.appendChild(el("span", "anc-funnel__val", fmtVal(it.value, format)));
+      row.appendChild(el("span", "anc-funnel__label", it.label));
+      row.appendChild(el("div", "anc-funnel__track")).appendChild(bar);
+      drillable(row, drill, { label: it.label, key: it.key });
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+  }
+
+  // --- grouping by two fields (AU8): stacked, side by side, or a table ------
+  function renderMatrix(host, data, viz, drill) {
+    var cols = (data && data.columns) || [], rows = (data && data.rows) || [];
+    if (!rows.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
+    var fmt = data.format;
+    if (viz === "table") {
+      var table = el("table", "anc-table");
+      var thead = el("thead"), htr = el("tr");
+      htr.appendChild(el("th", null, ""));
+      cols.forEach(function (c) { var th = el("th", "is-right", c); th.setAttribute("data-col", c); htr.appendChild(th); });
+      htr.appendChild(el("th", "is-right", "Total"));
+      thead.appendChild(htr); table.appendChild(thead);
+      var tb = el("tbody");
+      rows.forEach(function (r) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, r.label));
+        r.values.forEach(function (v, i) {
+          tr.appendChild(drillable(el("td", "is-right", fmtVal(v, fmt)), v ? drill : null, { label: r.label, col: cols[i] }));
+        });
+        tr.appendChild(drillable(el("td", "is-right", fmtVal(r.total, fmt)), drill, { label: r.label }));
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb); host.appendChild(table);
+      if (window.CBMGrid) { try { window.CBMGrid.enhance(table, { key: "analytics.matrix" }); } catch (_) { /* plain */ } }
+      return;
+    }
+    var max = 1;
+    rows.forEach(function (r) {
+      max = Math.max(max, viz === "grouped" ? Math.max.apply(null, r.values.concat([0])) : (r.total || 0));
+    });
+    var list = el("div", "anc-bars");
+    rows.forEach(function (r) {
+      var row = el("div", "anc-bar" + (viz === "grouped" ? " anc-bar--grouped" : ""));
+      row.appendChild(el("span", "anc-bar__label", r.label));
+      var track = el("span", "anc-bar__track anc-bar__track--split");
+      r.values.forEach(function (v, i) {
+        if (!v) return;
+        var seg = el("span", "anc-bar__seg");
+        seg.style.width = (v / max) * 100 + "%";
+        seg.style.background = PALETTE[i % PALETTE.length];
+        seg.title = r.label + " · " + cols[i] + ": " + fmtVal(v, fmt);
+        drillable(seg, drill, { label: r.label, col: cols[i] });
+        track.appendChild(seg);
+      });
+      row.appendChild(track);
+      row.appendChild(el("span", "anc-bar__val", fmtVal(r.total, fmt)));
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+    var legend = el("div", "anc-legend anc-legend--row");
+    cols.forEach(function (c, i) {
+      var li = el("div", "anc-legend__item");
+      var dot = el("span", "anc-legend__dot"); dot.style.background = PALETTE[i % PALETTE.length];
+      li.appendChild(dot); li.appendChild(el("span", "anc-legend__label", c));
+      legend.appendChild(li);
+    });
+    host.appendChild(legend);
+  }
+
   function renderBreakdown(host, data, viz, extra) {
     var items = (data && data.items) || [];
     if (!items.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
     var drill = extra && extra.drill;
-    if (viz === "pie") renderPie(host, items, data.format, drill);
+    if (viz === "funnel" || (data.funnel && viz !== "bar" && viz !== "pie")) renderFunnel(host, items, data.format, drill);
+    else if (viz === "pie") renderPie(host, items, data.format, drill);
     else if (viz === "rank") renderRanked(host, items, data.format, drill);
     else renderBars(host, items, data.format, extra && extra.earlier, drill);
   }
@@ -466,6 +550,7 @@
     else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points, drill: drill });
     else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill });
     else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"));
+    else if (shape === "matrix") renderMatrix(host, data, viz, drill);
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
     renderBaseline(host, panel.baseline, data && data.format);
     renderComparison(host, panel.comparison, data && data.format);
