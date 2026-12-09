@@ -157,6 +157,7 @@ def due_courses(user: dict[str, Any], settings: Settings, completions: list[dict
 
 def summary(course: Course, settings: Settings) -> dict[str, Any]:
     return {"id": course.id, "title": branding.render(course.title, settings, branding.MODE_TEXT),
+            "summary": branding.render(course.summary, settings, branding.MODE_TEXT),
             "minutes": course.minutes, "revision": course.revision, "draft": course.draft,
             "applications": list(course.applications), "url": f"/courses/{course.id}"}
 

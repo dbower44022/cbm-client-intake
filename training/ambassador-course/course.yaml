@@ -9,3 +9,7 @@ markdown: ambassador-demo.md
 applications: [ambassador]
 # The guides the help agent reads (TR11; read from phase 2 of the training app).
 guides: [ambassador-program.md, ambassador-program-overview.md]
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "Log an activity, a meeting and a referral as a member, then close a follow-up and read the figures as the program team. For members and the Ambassador program team."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Mentor Team, Marketing Admin Team]

@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.425.0] — 2026-12-09
+
+**feat(courses): every course declares a summary and its teams** (phase 1
+of `prds/training-center-grid-plan.md`, rulings TCG6 and TCG7, plan
+§ 5.5; `OPEN-ITEMS.md` #113). No switch, no migration, no CRM change.
+
+- `courses/catalog.py` reads a required `summary:` (one or two plain
+  sentences, `{{org}}` and `{{abbr}}` branded like the title) and makes
+  `teams:` required. A `course.yaml` missing either is not served, and
+  the log names the missing line. `service.summary` carries the branded
+  summary.
+- `tests/test_course_governance.py`, over `training/`: every course has a
+  summary and a `teams:` line; no team is a mismatch (each opens at least
+  one of the course's applications by the default team settings, an
+  administrators-only application counting as *CRM administrators*); every
+  `course.yaml` is served; every folder under `training/` is a course or
+  listed as not one (`prompts/`). `chapter-news-course/` and
+  `events-marketing-manager/` are listed as awaiting Doug's answer at
+  stop 1, and leave the list when it is applied.
+- All seven served courses carry the two lines; no course's applications
+  changed (the proposals are for stop 1). The example in
+  `training/CLAUDE.md` carries them too.
+- **The Training center's panels may regroup when this is pushed**: until
+  phase 2 retires the panels, a course is listed under the named teams the
+  member belongs to, and five courses name teams for the first time.
+
 ## [0.424.0] — 2026-12-09
 
 **feat(training): two Analytics courses, behind a Training button on the

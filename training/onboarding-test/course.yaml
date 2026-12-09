@@ -10,3 +10,7 @@ minutes: 3
 markdown: onboarding-test.md
 applications: [mentorsessions]
 onboarding: mentor
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "A three-minute test of the mentor onboarding tick, for the training system only. It teaches nothing."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Mentor Team]

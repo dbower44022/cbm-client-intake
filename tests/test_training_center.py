@@ -27,7 +27,8 @@ def _course(tmp_path, cid="small", rev="2.1", apps="assignments", teams=None, lo
     md.write_text(md.read_text() + log, encoding="utf-8")
     if teams is not None:
         y = d / "course.yaml"
-        y.write_text(y.read_text() + f"teams: {teams}\n", encoding="utf-8")
+        lines = [ln for ln in y.read_text().splitlines() if not ln.startswith("teams:")]
+        y.write_text("\n".join(lines) + f"\nteams: {teams}\n", encoding="utf-8")
     return d
 
 
@@ -64,8 +65,34 @@ def test_teams_are_read_from_the_course_yaml(tmp_path):
     assert c.teams == ("Mentor Team", "Partner Management Team")
     c = load_course(_course(tmp_path, cid="two", teams="Mentor Team, Ops Team"))
     assert c.teams == ("Mentor Team", "Ops Team")
-    assert load_course(_course(tmp_path, cid="three")).teams == ()
     assert c.published[2] == date(2026, 12, 1)
+
+
+def test_a_course_without_teams_or_summary_is_not_served(tmp_path, caplog):
+    """TCG6 and TCG7: both lines are required; the log names the missing one."""
+    caplog.set_level("WARNING", logger="cbm_intake.courses")
+    for cid, line in (("noteams", "teams:"), ("nosummary", "summary:")):
+        y = _course(tmp_path, cid=cid) / "course.yaml"
+        y.write_text("".join(ln for ln in y.read_text().splitlines(keepends=True)
+                             if not ln.startswith(line)), encoding="utf-8")
+        assert load_course(y.parent) is None
+        assert f"no '{line}' line" in caplog.text
+    y = _course(tmp_path, cid="blank", teams="[]") / "course.yaml"
+    assert load_course(y.parent) is None
+
+
+def test_the_summary_is_read_and_branded(tmp_path, monkeypatch):
+    from courses import service
+
+    y = _course(tmp_path, cid="brand") / "course.yaml"
+    y.write_text(y.read_text().replace("summary: A small course for the tests.",
+                                       "summary: >\n  For {{abbr}} staff\n  of {{org}}."),
+                 encoding="utf-8")
+    c = load_course(y.parent)
+    assert c.summary == "For {{abbr}} staff of {{org}}."
+    monkeypatch.setenv("ORGANIZATION_NAME", "Lakeside Mentors")
+    monkeypatch.setenv("ORGANIZATION_ABBREVIATION", "LBM")
+    assert service.summary(c, Settings())["summary"] == "For LBM staff of Lakeside Mentors."
 
 
 def test_center_and_record_are_not_course_ids(tmp_path):

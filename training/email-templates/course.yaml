@@ -4,3 +4,7 @@ minutes: 45
 markdown: email-templates.md
 applications: [events]
 guides: [email-management.md, communications-tab.md, event-administration.md, submission-admin.md]
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "Read, write, preview, use and delete an email template in the applications, and the two kinds of placeholder and why double curly brackets are refused. For staff who write {{org}}'s emails."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Marketing Admin Team]

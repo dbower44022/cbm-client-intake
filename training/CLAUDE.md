@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-09-26 05:06 · Revision 2.5
+Last Updated: 12-09-26 16:10 · Revision 2.6
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -79,8 +79,14 @@ markdown: evaluation-demo.md   # may be left out when the folder holds one .md
 applications: [assignments, mentorsessions, mentoradmin]   # routes (TR3)
 onboarding: mentor             # optional; a decision, see below
 guides: [business-evaluation-guide.md]   # optional; what I need help reads
-teams: [Mentor Team]           # optional; the Training center's group, never access
+summary: The whole evaluation journey, one part at a time. For Client Administration staff and mentors.   # required
+teams: [Client Administration Team, Mentor Team]   # required; the jobs it is for, never access
 ```
+
+**`summary:` and `teams:` are required** (rulings TCG6 and TCG7 of
+`prds/training-center-grid-plan.md`): a course missing either is not served,
+and `tests/test_course_governance.py` fails. The writer's guide to both is
+owed in phase 4 of that plan.
 
 - **`id`** must be unique and may not be `report`, `assets`, `api`, `mine`,
   `center` or `record`.
@@ -332,6 +338,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.6 | 12-09-26 16:10 | Claude (Claude Code) | The example `course.yaml` carries the two required lines, `summary:` and `teams:` (the Training center as one grid, phase 1). |
 | 2.5 | 12-09-26 05:06 | Claude (Claude Code) | The `Analytics author` training sign-in role, for the two Analytics courses. |
 | 2.4 | 12-09-26 00:27 | Claude (Claude Code) | The one-window case: a course taken as its own exercise sign-in (the email templates course 1.0). `{{training_crm_url}}` no longer used by any course. |
 | 2.3 | 12-09-26 00:04 | Claude (Claude Code) | `teams:` in `course.yaml` (the Training center, TC1); `center` and `record` added to the reserved ids. |

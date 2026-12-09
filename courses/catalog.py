@@ -10,11 +10,16 @@ A course is a folder under ``training/`` holding its Markdown and a small
     applications: [assignments, mentorsessions, mentoradmin]
     onboarding: mentor        # optional (TR10, phase 4)
     guides: [business-evaluation-guide.md]   # optional: what help reads (TR11, phase 5)
-    teams: [Mentor Team]      # optional: the Training center's group (TC1)
+    summary: One or two plain sentences on what it teaches and who it is for.
+    teams: [Mentor Team]      # the jobs the course is for
 
-``teams:`` changes only the group a course is listed under on the Training
-center (prds/training-center-plan.md, ruling TC1, decision 1), never who may
-take it: that still follows the applications' team gates (TR2).
+``summary:`` and ``teams:`` are required (prds/training-center-grid-plan.md,
+rulings TCG6 and TCG7): a course missing either is logged naming the missing
+line and not served. The summary is branded with ``{{org}}`` and ``{{abbr}}``
+like the title. ``teams:`` names the jobs the course is for, never who may
+take it: that still follows the applications' team gates (TR2), and
+``tests/test_course_governance.py`` fails on a team that cannot open any of
+the course's applications.
 
 ``guides:`` names repository files only, by their path from the repository
 root (decided at stop 5a, 12-02-26): a guide published on the documentation
@@ -60,9 +65,11 @@ class Course:
     onboarding: str = ""
     #: The repository guides the help agent reads (TR11).
     guides: tuple[str, ...] = ()
-    #: The Training center's groups for this course, replacing the worked-out
-    #: teams for a member in one of them (TC1). Never access.
+    #: The teams the course is for (TCG6; required). Never access.
     teams: tuple[str, ...] = ()
+    #: One or two plain sentences on what it teaches and who it is for (TCG7;
+    #: required). May hold ``{{org}}`` and ``{{abbr}}``.
+    summary: str = ""
     #: The day each significant revision N was first published (decision 4).
     published: dict = field(default_factory=dict, compare=False, repr=False)
     #: The change log, revision to entry (TR4's returning reminder).
@@ -140,10 +147,17 @@ def load_course(folder: Path) -> Optional[Course]:
         # Team names hold spaces, so a written-out list splits on commas only.
         teams = teams.split(",")
     teams = tuple(dict.fromkeys(str(t).strip() for t in teams if str(t).strip()))
+    if not teams:
+        log.warning("courses: %s has no 'teams:' line naming the teams it is for", meta_path)
+        return None
+    summary = " ".join(str(meta.get("summary") or "").split())
+    if not summary:
+        log.warning("courses: %s has no 'summary:' line saying what it teaches", meta_path)
+        return None
     return Course(id=cid, title=str(meta.get("title") or doc["title"]).strip(),
                   minutes=minutes, applications=apps, markdown=md_path, revision=revision,
                   onboarding=str(meta.get("onboarding") or "").strip(), guides=guides,
-                  teams=teams, changes=render.change_log(md_text),
+                  teams=teams, summary=summary, changes=render.change_log(md_text),
                   published=render.published_dates(md_text), doc=doc)
 
 
