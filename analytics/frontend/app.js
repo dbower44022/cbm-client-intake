@@ -281,7 +281,10 @@
   function switchMTab(tab) {
     document.querySelectorAll(".an__mtab").forEach(function (b) { b.classList.toggle("is-active", b.dataset.mtab === tab); });
     show($("mPanelMetrics"), tab === "metrics"); show($("mPanelPages"), tab === "pages");
-    if (tab === "metrics") loadMetrics(); else loadPagesAdmin();
+    show($("mPanelSuggestions"), tab === "suggestions");
+    if (tab === "metrics") loadMetrics();
+    else if (tab === "suggestions") { if (window.CBMAgent) CBMAgent.loadSuggestions(); }
+    else loadPagesAdmin();
   }
 
   // --- metrics list ---
@@ -600,7 +603,8 @@
 
   // --- metric editor ---
   function openMetricEditor(metric) {
-    var editing = !!metric;
+    // A draft from the Analytics agent opens unsaved: it has no id (AU9).
+    var editing = !!(metric && metric.id);
     var def = (metric && metric.definition) || {};
     var agg = def.aggregation || {};
     var fieldsCache = {};
@@ -980,7 +984,7 @@
       refreshFieldSel(); refreshRank(); refreshUpgrade(); refreshViz();
     });
 
-    openModal(editing ? "Edit metric" : "New metric", form, [
+    openModal(editing ? "Edit metric" : (metric ? "New metric from the Analytics agent" : "New metric"), form, [
       h("button", { class: "cbm-button cbm-button--secondary", onClick: preview }, "Preview"),
       h("button", { class: "cbm-button", onClick: save }, "Save metric"),
     ]);
@@ -1305,6 +1309,12 @@
     openModal(editing ? "Edit page" : "New page", form, [h("button", { class: "cbm-button", onClick: save }, "Save page")]);
   }
 
+  // An agent draft in the editor's shape: unsaved, so Save creates it.
+  function agentMetric(m) {
+    return { name: m.name, description: m.description, entity: m.entity, definition: m.definition,
+      default_viz: m.viz, cache_mode: "cached", applies_to: ["system"] };
+  }
+
   // --- modal + small helpers ---
   function labeled(label, control) { return h("label", { class: "an__lbl" }, h("span", {}, label), control); }
   function openModal(title, bodyEl, actions) {
@@ -1329,6 +1339,17 @@
     state.canAuthor = !!session.canAuthor;
     state.authoringAvailable = !!session.authoringAvailable;
     state.upgrade = !!session.upgrade;
+    // What the Analytics agent's pane reads of this page (AU9).
+    window.CBMAnalytics = {
+      view: function () { return viewQuery(); },
+      pages: function () { return state.pages; },
+      openBuilder: function (m) {
+        if (!m) return;
+        if (!state.allMetrics.length) primeMetrics().then(function () { openMetricEditor(agentMetric(m)); }).catch(function () { openMetricEditor(agentMetric(m)); });
+        else openMetricEditor(agentMetric(m));
+      },
+    };
+    if (window.CBMAgent) CBMAgent.boot(session);
     $("whoName").textContent = session.name || session.userName;
     show($("userCorner"), true);
 

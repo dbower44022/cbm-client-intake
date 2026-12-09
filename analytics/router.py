@@ -254,6 +254,8 @@ async def session(request: Request) -> dict:
         "authoringAvailable": store is not None,
         # The analytics upgrade (AU1): its controls show only while it is on.
         "upgrade": bool(settings.analytics_upgrade),
+        # The Analytics agent (AU9): its pane shows only while it is on.
+        "agent": bool(settings.analytics_agent) and store is not None,
     }
 
 
@@ -1615,3 +1617,375 @@ async def admin_share_metric(body: ShareIn, request: Request) -> dict:
         await _log_authoring(user, action_log.ACT_ANALYTICS_METRIC_SAVED, r["key"],
                              f"Created metric “{r['name']}” (Share of these records)")
     return {"metric": ratio, "parts": rows}
+
+
+# =============================================================================
+# The Analytics agent (the analytics upgrade, AU9).
+# =============================================================================
+def _anthropic(request: Request, settings: Settings):
+    factory = getattr(request.app.state, "anthropic_client", None)
+    if factory is not None:
+        return factory()
+    import anthropic
+
+    return anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, timeout=120.0, max_retries=1)
+
+
+def _uid(user: dict) -> str:
+    return str(user.get("userId") or user.get("userName") or "")
+
+
+def _agent_gate(request: Request):
+    """Every analytics viewer may use the agent (AU9), while its switch is on
+    and the analytics database is there to keep the drafts."""
+    settings = get_settings()
+    if not settings.analytics_agent:
+        raise HTTPException(status_code=404, detail="The Analytics agent is switched off.")
+    user = _require_user(request)
+    store = _store(request)
+    if store is None or not hasattr(store, "agent_save"):
+        raise HTTPException(status_code=503, detail="The Analytics agent needs the analytics database.")
+    return user, settings, store
+
+
+def _agent_full(user: dict, settings: Settings) -> bool:
+    """CRM administrators and ANALYTICS_AGENT_FULL_TEAMS compute agent charts
+    with the organisation-wide key; everyone else with their own access."""
+    return bool(user.get("isAdmin")) or is_member(user, settings.analytics_agent_full_teams_list)
+
+
+def _access_words(full: bool) -> str:
+    return "the organisation-wide figures" if full else "your own CRM access"
+
+
+async def _agent_state(request: Request, settings: Settings, store) -> tuple[bool, str]:
+    from . import agent
+
+    words = agent.unavailable_reason(
+        settings, has_client=getattr(request.app.state, "anthropic_client", None) is not None)
+    if not words:
+        try:
+            spent = await store.agent_spent_this_month()
+        except Exception:  # noqa: BLE001 — a database fault never opens the budget
+            log.exception("analytics agent: the month's spend could not be read")
+            return False, agent.UNAVAILABLE
+        if spent >= float(settings.analytics_agent_monthly_budget or 0):
+            words = agent.SPENT
+    return not words, words
+
+
+def _draft_view(row: dict, user: dict, settings: Settings) -> dict:
+    d = row.get("draft") or {}
+    return {"id": row["id"], "title": row.get("title") or "", "turns": row.get("turns") or [],
+            "metric": d.get("metric"), "preview": d.get("preview"), "status": row.get("status"),
+            "metricKey": row.get("metric_key"), "userName": row.get("user_name"),
+            "updatedAt": str(row.get("updated_at") or ""),
+            "computedWith": d.get("computedWith") or _access_words(_agent_full(user, settings))}
+
+
+async def _own_draft(store, draft_id: str, user: dict) -> dict:
+    row = await store.agent_get(draft_id)
+    if row is None or row.get("user_id") != _uid(user):
+        raise HTTPException(status_code=404, detail="That conversation is not yours, or it was deleted.")
+    return row
+
+
+@router.get("/agent")
+async def agent_home(request: Request) -> dict:
+    """Whether the agent can answer, and the viewer's own conversations."""
+    user, settings, store = _agent_gate(request)
+    try:
+        await store.agent_prune()
+    except Exception as exc:  # noqa: BLE001 — the pane still opens
+        log.warning("analytics agent: prune failed: %s", exc)
+    ok, words = await _agent_state(request, settings, store)
+    rows = await store.agent_list(_uid(user))
+    return {"available": ok, "words": words, "canAuthor": _can_author(user, settings),
+            "computedWith": _access_words(_agent_full(user, settings)),
+            "drafts": [{"id": r["id"], "title": r.get("title") or "", "status": r.get("status"),
+                        "updatedAt": str(r.get("updated_at") or "")} for r in rows]}
+
+
+@router.get("/agent/drafts/{draft_id}")
+async def agent_draft(draft_id: str, request: Request) -> dict:
+    user, settings, store = _agent_gate(request)
+    return _draft_view(await _own_draft(store, draft_id, user), user, settings)
+
+
+@router.delete("/agent/drafts/{draft_id}")
+async def agent_delete(draft_id: str, request: Request) -> dict:
+    user, _, store = _agent_gate(request)
+    await _own_draft(store, draft_id, user)
+    await store.agent_delete(draft_id)
+    return {"status": "deleted"}
+
+
+class AskIn(BaseModel):
+    message: str = Field(max_length=2000)
+    draft_id: Optional[str] = None
+    range_key: Optional[str] = Field(None, alias="range")
+    frm: Optional[str] = Field(None, alias="from")
+    to: Optional[str] = None
+
+    model_config = {"populate_by_name": True}
+
+
+async def _agent_session(request: Request, user: dict, settings: Settings, store, body: AskIn):
+    """The agent's tools for one question: the CRM's structure through the
+    organisation-wide key (metadata only), previews as the viewer (AU9)."""
+    from . import agent
+    from .registry import MetricContext
+
+    org = _system_client(settings)
+    if org is None:
+        raise HTTPException(status_code=503, detail="The Analytics agent needs a CRM connection.")
+    full = _agent_full(user, settings)
+    reader = org if full else client_for(settings, user)
+    tr = build_time_range(body.range_key or "last12mo", custom_from=body.frm, custom_to=body.to,
+                          fiscal_first_month=fiscal_month(settings))
+    labels = dict(_builder_entities())
+    field_cache: dict[str, dict] = {}
+
+    async def record_types():
+        return [{"recordType": e, "name": lbl} for e, lbl in _builder_entities()]
+
+    async def fields(rt: str):
+        if rt not in labels:
+            raise ValueError(f"{rt} is not a record type a metric can count. Use list_record_types.")
+        if rt not in field_cache:
+            defs = await org.metadata(f"entityDefs.{rt}.fields") or {}
+            links = await org.metadata(f"entityDefs.{rt}.links") or {}
+            out = []
+            for name, spec in defs.items():
+                if not isinstance(spec, dict) or spec.get("disabled"):
+                    continue
+                ftype = spec.get("type")
+                if ftype not in _FIELD_TYPES and ftype != "link":
+                    continue
+                f = {"name": name, "type": ftype}
+                if ftype in _ENUM_TYPES:
+                    f["options"] = [str(o) for o in (spec.get("options") or [])][:agent.OPTIONS_MAX]
+                out.append(f)
+            out.sort(key=lambda f: f["name"])
+            field_cache[rt] = {"recordType": rt, "name": labels[rt], "fields": out,
+                               "links": sorted([{"link": n, "to": d.get("entity")} for n, d in links.items()
+                                                if isinstance(d, dict) and d.get("type") == "belongsTo"
+                                                and d.get("entity")], key=lambda x: x["link"])}
+        return field_cache[rt]
+
+    async def metrics():
+        rows = await store.list_metrics()
+        out = [{"key": r["key"], "name": r["name"], "shape": r.get("result_shape"), "recordType": r.get("entity")}
+               for r in rows if r.get("source") != SUPPRESSED]
+        have = {m["key"] for m in out}
+        out += [{"key": s.key, "name": s.name, "shape": s.shape,
+                 "recordType": (s.builder_definition or {}).get("entity")}
+                for s in METRIC_REGISTRY.values() if s.key not in have and not switched_off(s.key, settings)]
+        return out
+
+    lookup = await _metric_lookup(store)
+
+    async def preview(draft: dict):
+        try:
+            mi = MetricIn(name=str(draft.get("name") or "Draft"), description=str(draft.get("description") or ""),
+                          entity=str(draft.get("entity") or ""), definition=draft.get("definition") or {},
+                          default_viz=draft.get("viz"))
+            values = await _check_parts(_metric_values_from(mi), store)
+        except HTTPException as exc:
+            raise ValueError(f"The builder refused the draft: {exc.detail}")
+        except Exception as exc:  # noqa: BLE001 — a malformed draft
+            raise ValueError(f"The draft is not in the builder's form: {exc}")
+        row = dict(values, key="__agent__", cache_mode="live")
+        spec = builder_spec(row)
+        ctx = MetricContext(settings=settings, espo=reader, store=None, time_range=tr, lookup=lookup)
+        from datetime import datetime, timezone
+
+        result = (await spec.compute(ctx)).as_payload(computed_at=datetime.now(timezone.utc), cached=False)
+        agg = (values.get("definition") or {}).get("aggregation") or {}
+        types = {}
+        if values.get("entity"):
+            types = {f["name"]: f["type"] for f in (await fields(values["entity"]))["fields"]}
+        shown = {"name": values["name"], "viz": values["default_viz"], "shape": values["result_shape"],
+                 "result": result, "range": tr.label}
+        metric = {"name": values["name"], "description": values.get("description") or "",
+                  "entity": values.get("entity"), "definition": values["definition"],
+                  "viz": values["default_viz"]}
+        return {"metric": metric, "shown": shown}, agent.masked(result, agent.label_kinds(
+            values.get("entity") or "", agg, types))
+
+    return agent.Session(record_types=record_types, fields=fields, metrics=metrics, preview=preview,
+                         range_label=tr.label, access=_access_words(full),
+                         upgrade=bool(settings.analytics_upgrade)), full
+
+
+@router.post("/agent/ask")
+async def agent_ask(body: AskIn, request: Request) -> dict:
+    """One question to the agent: a draft and a preview, refined by
+    conversation (AU9). Recorded in the action history."""
+    from datetime import datetime, timezone
+
+    from . import agent
+
+    user, settings, store = _agent_gate(request)
+    question = (body.message or "").strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Describe the chart you want first.")
+    ok, words = await _agent_state(request, settings, store)
+    if not ok:
+        return {"answered": False, "words": words}
+    row = await _own_draft(store, body.draft_id, user) if body.draft_id else {
+        "user_id": _uid(user), "user_name": user.get("name") or user.get("userName"),
+        "title": question[:120], "turns": [], "draft": {}, "status": "draft"}
+    current = (row.get("draft") or {}).get("metric")
+    session, full = await _agent_session(request, user, settings, store, body)
+    outcome = await agent.answer(_anthropic(request, settings), session, question,
+                                 model=agent.model_of(settings), draft=current,
+                                 turns=row.get("turns") or [])
+    try:
+        await store.agent_spend(_uid(user), outcome.cost)
+    except Exception:  # noqa: BLE001 — the viewer still gets the answer
+        log.exception("analytics agent: the cost could not be kept")
+    now = datetime.now(timezone.utc).isoformat()
+    turns = list(row.get("turns") or [])
+    turns.append({"role": "member", "text": question, "at": now})
+    reply = outcome.answer or ("The agent could not answer just now. Try again in a minute. (" + outcome.error + ")")
+    turns.append({"role": "agent", "text": reply, "at": now})
+    draft = dict(row.get("draft") or {})
+    if outcome.preview:
+        draft.update(outcome.preview)       # {"metric", "shown"}
+        draft["preview"] = draft.pop("shown")
+        draft["computedWith"] = _access_words(full)
+    saved = await store.agent_save({k: v for k, v in dict(row, turns=turns, draft=draft).items()
+                                    if k not in ("updated_at",)})
+    await _log_authoring(user, action_log.ACT_ANALYTICS_AGENT_ASKED, saved["id"],
+                         "Asked the Analytics agent", details={"question": question[:500],
+                                                              "cost": round(outcome.cost, 4)})
+    log.info("analytics agent: %s, $%.4f", "answered" if outcome.answer else "failed", outcome.cost)
+    return {"answered": bool(outcome.answer), "draft": _draft_view(saved, user, settings)}
+
+
+@router.post("/agent/drafts/{draft_id}/suggest")
+async def agent_suggest(draft_id: str, request: Request) -> dict:
+    """"Ask an author to add this": the draft goes to the Manage view (AU9)."""
+    user, settings, store = _agent_gate(request)
+    row = await _own_draft(store, draft_id, user)
+    if not (row.get("draft") or {}).get("metric"):
+        raise HTTPException(status_code=422, detail="There is no chart in this conversation yet.")
+    saved = await store.agent_save({"id": row["id"], "user_id": row["user_id"], "status": "suggested"})
+    await _log_authoring(user, action_log.ACT_ANALYTICS_AGENT_SAVED, draft_id,
+                         "Suggested an Analytics agent chart to the authors")
+    return {"draft": _draft_view(saved, user, settings)}
+
+
+class AgentSaveIn(BaseModel):
+    name: Optional[str] = None
+    page_key: Optional[str] = None
+
+
+async def _save_agent_metric(row: dict, user: dict, store, name: Optional[str]) -> dict:
+    """The draft saved to the library, through the builder's own checks."""
+    m = (row.get("draft") or {}).get("metric")
+    if not m:
+        raise HTTPException(status_code=422, detail="There is no chart in this conversation yet.")
+    if row.get("metric_key") and await store.get_metric_by_key(row["metric_key"]):
+        return await store.get_metric_by_key(row["metric_key"])
+    values = await _check_parts(_metric_values_from(MetricIn(
+        name=(name or m.get("name") or "Agent chart").strip(), description=m.get("description") or "",
+        entity=m.get("entity") or "", definition=m.get("definition") or {}, default_viz=m.get("viz"))), store)
+    key = base = _slug(values["name"]) or "agent_chart"
+    n = 2
+    while key in METRIC_REGISTRY or await store.get_metric_by_key(key):
+        key, n = f"{base}_{n}", n + 1
+    values.update(key=key, created_by=user["userName"], updated_by=user["userName"])
+    metric = await store.create_metric(values)
+    await _log_authoring(user, action_log.ACT_ANALYTICS_AGENT_SAVED, key,
+                         f"Saved the Analytics agent's chart “{values['name']}” to the library")
+    return metric
+
+
+@router.post("/agent/drafts/{draft_id}/save")
+async def agent_save_to_library(draft_id: str, body: AgentSaveIn, request: Request) -> dict:
+    """Authors: Save to library (AU9)."""
+    user, settings, store = _agent_gate(request)
+    if not _can_author(user, settings):
+        raise HTTPException(status_code=403, detail="Saving to the library is for the analytics authors. "
+                            "Use Ask an author to add this.")
+    row = await _own_draft(store, draft_id, user)
+    metric = await _save_agent_metric(row, user, store, body.name)
+    saved = await store.agent_save({"id": row["id"], "user_id": row["user_id"], "status": "saved",
+                                    "metric_key": metric["key"]})
+    return {"metric": metric, "draft": _draft_view(saved, user, settings)}
+
+
+@router.post("/agent/drafts/{draft_id}/add-to-page")
+async def agent_add_to_page(draft_id: str, body: AgentSaveIn, request: Request) -> dict:
+    """Authors: Add to a page (AU9): saved to the library, then placed as a
+    panel at the end of the page (a built-in page becomes its editable copy)."""
+    user, settings, store = _agent_gate(request)
+    if not _can_author(user, settings):
+        raise HTTPException(status_code=403, detail="Adding to a page is for the analytics authors. "
+                            "Use Ask an author to add this.")
+    row = await _own_draft(store, draft_id, user)
+    page_row = await store.get_page_by_key(body.page_key or "")
+    if page_row is None and get_page(body.page_key or "") is not None:
+        page_row = (await customize_page(body.page_key, request))["page"]
+    if page_row is None or (page_row.get("scope") or "system") != "system":
+        raise HTTPException(status_code=404, detail="Choose a dashboard page.")
+    metric = await _save_agent_metric(row, user, store, body.name)
+    panels = list(page_row.get("panels") or [])
+    panels.append({"key": _slug(metric["name"]) or metric["key"], "title": metric["name"],
+                   "metric_key": metric["key"], "viz": metric["default_viz"], "width": 6,
+                   "visibility": None, "config": {}})
+    await store.update_page(page_row["id"], {"panels": panels, "updated_by": user["userName"]})
+    await _log_authoring(user, action_log.ACT_ANALYTICS_PAGE_SAVED, page_row["key"],
+                         f"Added the Analytics agent's chart “{metric['name']}” to “{page_row['title']}”")
+    saved = await store.agent_save({"id": row["id"], "user_id": row["user_id"], "status": "saved",
+                                    "metric_key": metric["key"]})
+    return {"metric": metric, "page": page_row["key"], "draft": _draft_view(saved, user, settings)}
+
+
+@router.post("/agent/drafts/{draft_id}/export")
+async def agent_export(draft_id: str, request: Request):
+    """The agent's chart as an Excel workbook (AU6, AU9)."""
+    from . import export
+
+    user, settings, store = _agent_gate(request)
+    row = await _own_draft(store, draft_id, user)
+    d = row.get("draft") or {}
+    if not d.get("preview"):
+        raise HTTPException(status_code=422, detail="There is no chart in this conversation yet.")
+    shown = d["preview"]
+    data = export.panel_workbook(
+        {"title": shown.get("name"), "result": shown.get("result")},
+        {"available": False, "reason": "An agent chart has no record list. Once an author adds it "
+                                       "to a page, click its figure to open the records."},
+        page_title="Analytics agent", range_label=shown.get("range") or "",
+        who=user.get("name") or user.get("userName") or "")
+    await _log_export(user, "agent", f"the Analytics agent's chart “{shown.get('name')}”", 0)
+    return _xlsx(data, export.file_name(shown.get("name") or "agent-chart"))
+
+
+@router.get("/admin/suggestions")
+async def admin_suggestions(request: Request) -> dict:
+    """The Manage view's suggestions: agent charts viewers asked an author to add."""
+    user = _admin(request)
+    settings = get_settings()
+    store = _admin_store(request)
+    if not settings.analytics_agent or not hasattr(store, "agent_list"):
+        return {"suggestions": []}
+    rows = await store.agent_list(status="suggested")
+    return {"suggestions": [dict(_draft_view(r, user, settings), userName=r.get("user_name"))
+                            for r in rows]}
+
+
+@router.post("/admin/suggestions/{draft_id}/dismiss")
+async def admin_dismiss_suggestion(draft_id: str, request: Request) -> dict:
+    user = _admin(request)
+    store = _admin_store(request)
+    row = await store.agent_get(draft_id)
+    if row is None or row.get("status") != "suggested":
+        raise HTTPException(status_code=404, detail="That suggestion is gone.")
+    await store.agent_save({"id": row["id"], "user_id": row["user_id"], "status": "dismissed"})
+    await _log_authoring(user, action_log.ACT_ANALYTICS_AGENT_SAVED, draft_id,
+                         f"Dismissed the suggestion “{row.get('title') or ''}”")
+    return {"status": "dismissed"}

@@ -5,6 +5,43 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.420.0] — 2026-12-09
+
+**feat(analytics): the Analytics agent** (part 8 of
+`prds/analytics-upgrade-plan.md`, ruling AU9; behind `ANALYTICS_AGENT`,
+off). Migration `0063_analytics_agent`.
+
+- **Ask the Analytics agent**, a chat pane on the Analytics page for every
+  analytics viewer: a viewer describes a chart in words; the agent drafts a
+  metric in the metric builder's own form, checks it through the builder,
+  and answers with a preview; the conversation refines it.
+- **What the agent sees** (`analytics/agent.py`): the builder's record
+  types, their fields, option lists and links, and the saved metric
+  library, read from the CRM's structure; and the totals of its own
+  drafts, where every label that is a record's name (a ranking, a
+  breakdown by a link or a text field) becomes "item 1", "item 2", option
+  labels and dates are kept, and a list's rows are never sent, only how
+  many. Text from the CRM's structure is data, never an instruction.
+- **Whose figures**: a preview is computed with the viewer's own CRM
+  access and says so; *Analytics agent — full-figure teams*
+  (`ANALYTICS_AGENT_FULL_TEAMS`) and CRM administrators get the
+  organisation-wide figures.
+- **What a viewer can do with it**: *Export to Excel*, and *Ask an author
+  to add this*, which sends it to the new **Suggestions** tab in Manage
+  (open it in the metric builder, read the conversation, or dismiss it).
+  Authors also get *Save to library* and *Add to a page* (a built-in page
+  becomes its editable copy).
+- **The call** follows `courses/helpagent.py`: the same Claude connection,
+  its own monthly budget (`ANALYTICS_AGENT_MONTHLY_BUDGET`, $25; once
+  spent, unavailable until the first of the month) and model
+  (`ANALYTICS_AGENT_MODEL`; empty, the training help model), and the same
+  limits per answer on cost, time and tool calls.
+- **Kept**: each conversation and its latest draft
+  (`analytics_agent_draft`), deleted 30 days after its last change unless
+  sent to the authors or saved; what each question cost
+  (`analytics_agent_spend`, no words). Each question, suggestion and saved
+  result is recorded in the action history.
+
 ## [0.419.0] — 2026-12-09
 
 **feat(analytics): the richer builder** (part 7 of

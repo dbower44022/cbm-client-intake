@@ -1192,6 +1192,20 @@ class Settings(BaseSettings):
     analytics_upgrade: bool = False
     # The fiscal year's first month, 1 to 12 (AU2). January: the calendar year.
     analytics_fiscal_year_start_month: int = 1
+    # The Analytics agent (AU9): a viewer describes a chart in words and gets a
+    # metric drafted in the builder's form, with a preview. Its own switch.
+    analytics_agent: bool = False
+    # Teams whose agent charts are computed with the organisation-wide key;
+    # everyone else's with their own CRM access (AU9, mirroring AU5).
+    analytics_agent_full_teams: str = ""
+    # What the agent may spend in a calendar month, in dollars.
+    analytics_agent_monthly_budget: float = 25.0
+    # The model it answers with. Empty: the training help model.
+    analytics_agent_model: str = ""
+
+    @property
+    def analytics_agent_full_teams_list(self) -> list[str]:
+        return [t.strip() for t in self.analytics_agent_full_teams.split(",") if t.strip()]
 
     # --- Encrypted runtime config (core/app_config.py) ---
     # Fernet key (urlsafe base64, 32 bytes) used to encrypt secrets stored in the

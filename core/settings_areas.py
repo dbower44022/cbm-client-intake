@@ -116,7 +116,8 @@ AREAS: tuple[Area, ...] = (
            "integrity_excluded_logins integrity_app_addresses",
            lead="login_integrity_check"),
         _h("Analytics", "analytics_enabled analytics_refresh_seconds analytics_default_cache_ttl_seconds "
-           "analytics_upgrade analytics_fiscal_year_start_month",
+           "analytics_upgrade analytics_fiscal_year_start_month analytics_agent "
+           "analytics_agent_full_teams analytics_agent_monthly_budget analytics_agent_model",
            lead="analytics_enabled"),
     )),
     Area(AREA_EMAIL, (

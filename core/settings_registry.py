@@ -852,6 +852,22 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "named by the year it ends in: with July, July 2026 to June 2027 is FY2027. "
             "January makes the fiscal year the calendar year. Used while the analytics "
             "upgrade is on."),
+    _s("analytics_agent", GROUP_FEATURES, "Analytics agent", kind="bool",
+       help="A chat pane on the Analytics page: a viewer describes a chart in words and "
+            "Claude drafts it in the metric builder's own form, with a preview. Claude sees "
+            "the CRM's record types, fields and option lists and the totals of its own "
+            "drafts, never the records. Off, the pane is not shown."),
+    _s("analytics_agent_full_teams", GROUP_FEATURES, "Analytics agent — full-figure teams",
+       kind="csv",
+       help="Teams whose agent charts are computed with the organisation-wide key. Everyone "
+            "else's are computed with their own CRM access and say so. Copy each team's "
+            "name exactly; separate them with commas."),
+    _s("analytics_agent_monthly_budget", GROUP_FEATURES, "Analytics agent monthly budget",
+       kind="float", unit="$",
+       help="What the Analytics agent may spend on the Anthropic key in a calendar month. "
+            "Once spent, the pane says the agent is unavailable until the first of the month."),
+    _s("analytics_agent_model", GROUP_FEATURES, "Analytics agent model",
+       help="The Claude model the Analytics agent answers with. Empty: the training help model."),
     _s("portal_events_window_days", GROUP_FEATURES, "Portal calendar window", kind="int",
        unit="days",
        help="How many days ahead the rail lists in full; events beyond fold behind "
