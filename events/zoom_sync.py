@@ -183,13 +183,15 @@ async def sync_event_webinar(
     previous: Optional[dict[str, Any]] = None,
     force: bool = False,
     zoom: Optional[ZoomClient] = None,
+    notify_registrants: bool = True,
 ) -> dict[str, Any]:
     """Reconcile one event's Zoom webinar or meeting with its saved state.
 
     ``client`` is the CRM client used to write the id back. ``zoom`` is a
     test-injection seam that serves both products. Mutates ``event`` in place
     on success so the caller's response reflects the final record without a
-    re-read.
+    re-read. ``notify_registrants`` False deletes a Zoom event without Zoom's
+    own email: cancelling an event sends ours instead (ruling C1).
     """
     try:
         action, reason = decide(event, previous=previous, force=force)
@@ -220,7 +222,8 @@ async def sync_event_webinar(
         if action == "patch":
             return await _patch(event, api, reason, had)
         if action == "cancel":
-            return await _cancel(client, event, api, reason, had, previous)
+            return await _cancel(client, event, api, reason, had, previous,
+                                 notify_registrants=notify_registrants)
         if action == "replace":
             new_api = api_for(product)
             if new_api is None:
@@ -328,12 +331,13 @@ async def _patch(
 async def _cancel(
     client: Any, event: dict[str, Any], api: ZoomClient, reason: str,
     product: str = PRODUCT_WEBINAR, previous: Optional[dict[str, Any]] = None,
+    notify_registrants: bool = True,
 ) -> dict[str, Any]:
     webinar_id = event["zoomWebinarId"]
     if product == PRODUCT_MEETING:
-        await api.delete_meeting(webinar_id, notify_registrants=True)
+        await api.delete_meeting(webinar_id, notify_registrants=notify_registrants)
     else:
-        await api.delete_webinar(webinar_id, notify_registrants=True)
+        await api.delete_webinar(webinar_id, notify_registrants=notify_registrants)
     # Clear our side so a later re-publish creates a fresh webinar rather than
     # patching one Zoom has already forgotten. An Outside host's link is the
     # host's, and an Other platform's the shared one, saved a moment ago by

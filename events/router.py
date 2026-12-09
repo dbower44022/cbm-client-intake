@@ -32,6 +32,7 @@ from core.admin_client import admin_client_factory
 from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, is_forbidden, validation_failure
 
+from . import cancel as cancel_mod
 from . import config as cfg
 from . import hosting
 from . import notify
@@ -110,6 +111,10 @@ class RecordingIn(BaseModel):
     url: str = ""
 
 
+class CancelIn(BaseModel):
+    reason: str = ""
+
+
 class SponsorsIn(BaseModel):
     """``{link name: [record ids]}`` — the exact set each picker should hold."""
     links: dict[str, list[str]] = {}
@@ -177,6 +182,8 @@ async def session(request: Request) -> dict[str, Any]:
         "historyEnabled": history.history_on(settings),
         # Feedback surveys (phases 8 and 9): the event's Feedback tab.
         "feedbackEnabled": settings.feedback_surveys,
+        # Cancel event in Other actions (prds/events/event-cancellation-plan.md).
+        "cancelEnabled": cancel_mod.is_on(settings),
     }
 
 
@@ -463,6 +470,61 @@ async def set_sponsors(
             details={"links": touched},
         )
     return {"sponsors": sponsors, "changes": changes}
+
+
+@api_router.get("/events/{event_id}/cancel")
+async def cancel_preview(event_id: str, request: Request) -> dict[str, Any]:
+    """What Cancel event would do, for its pop-up: the date, who would be
+    told, and a refusal in words when it may not be cancelled. Writes nothing."""
+    _, client = await _actor(request)
+    settings = get_settings()
+    if not cancel_mod.is_on(settings):
+        raise HTTPException(status_code=404, detail="Cancelling an event is not switched on.")
+    try:
+        event = await client.get(cfg.EVENT, event_id, select=cfg.PUBLIC_SELECT)
+        registrations = await service.list_registrations(client, event_id) if event else []
+    except EspoError as exc:
+        raise _crm_failure(exc, "read the event") from exc
+    from . import confirm
+    return {
+        "refusal": cancel_mod.refusal(event),
+        "name": (event or {}).get("name") or "",
+        "when": confirm.when_text(event) if event else "",
+        "counts": cancel_mod.counts(registrations),
+        "zoom": bool(((event or {}).get("zoomWebinarId") or "").strip()),
+        "emailReady": notify.notify_active(settings),
+    }
+
+
+@api_router.post("/events/{event_id}/cancel")
+async def cancel_event(event_id: str, payload: CancelIn, request: Request) -> dict[str, Any]:
+    """Cancel the event (rulings C1, C2): status, Zoom without its email, our
+    EventCancelled email to every registrant. Cannot be undone."""
+    user, client = await _actor(request)
+    settings = get_settings()
+    if not cancel_mod.is_on(settings):
+        raise HTTPException(status_code=404, detail="Cancelling an event is not switched on.")
+    try:
+        result = await cancel_mod.cancel_event(settings, client, event_id,
+                                               reason=payload.reason)
+    except cancel_mod.CancelRefused as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except EspoError as exc:
+        raise _crm_failure(exc, "cancel the event") from exc
+    emails = result["emails"]
+    await record_action(
+        client, app=APP_EVENTS, category=CAT_STATUS, action="Event Cancelled",
+        parent_type=cfg.EVENT, parent_id=event_id,
+        summary=(f"Cancelled the event; {emails['sent']} registrant(s) emailed"
+                 + (f", {emails['failed']} not" if emails["failed"] else "")),
+        actor_id=user.get("userId", ""), actor_name=user.get("name", ""),
+        details={"fields": {"status": {"from": result["before"], "to": result["status"]}},
+                 "reason": payload.reason.strip(), "counts": result["counts"],
+                 "zoom": result["zoom"].get("action"), "emailsSent": emails["sent"],
+                 "emailsFailed": emails["failed"]},
+    )
+    event = result.pop("event")
+    return {**result, "raw": event}
 
 
 @api_router.post("/events/{event_id}/zoom")

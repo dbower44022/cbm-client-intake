@@ -28,7 +28,7 @@ from . import hosting
 
 log = logging.getLogger("cbm_intake.events.readiness")
 
-#: The eight EspoCRM email templates every event email is sent from
+#: The nine EspoCRM email templates every event email is sent from
 #: (events/email_templates.py holds their wording and creates missing ones).
 from .email_templates import NAMES as TEMPLATE_NAMES  # noqa: E402
 
@@ -133,7 +133,7 @@ def worker_rows(worker: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
 # --- the CRM -------------------------------------------------------------------
 
 async def template_row(crm: Any) -> dict[str, Any]:
-    """The eight event email templates, read by name."""
+    """The nine event email templates, read by name."""
     label = "Event email templates"
     if crm is None:
         return _row(label, None, "the CRM could not be read")
@@ -156,16 +156,16 @@ async def template_row(crm: Any) -> dict[str, Any]:
             stale = await old_style(crm)
         except Exception as exc:  # noqa: BLE001
             log.info("readiness: template wording unreadable: %s", exc)
-            return _row(label, True, "all 8 present")
+            return _row(label, True, f"all {len(TEMPLATE_NAMES)} present")
         if stale:
             return _row(label, False,
-                        f"{len(stale)} of 8 still write the application's placeholders as "
+                        f"{len(stale)} of {len(TEMPLATE_NAMES)} still write the application's placeholders as "
                         "{{eventName}}, which the CRM erases before they can be filled: "
                         "those emails go out with no date, join link or cancel link.",
                         _tokens_fix(stale))
-        return _row(label, True, "all 8 present")
+        return _row(label, True, f"all {len(TEMPLATE_NAMES)} present")
     return _row(label, False,
-                f"{len(missing)} of 8 missing ({', '.join(missing)}): every send of those "
+                f"{len(missing)} of {len(TEMPLATE_NAMES)} missing ({', '.join(missing)}): every send of those "
                 "kinds refuses until they exist.", _templates_fix(missing))
 
 
@@ -322,10 +322,10 @@ async def _fix_templates(settings: Any, admin_factory: Any) -> dict[str, Any]:
     admin = await factory()
     result = await email_templates.create_missing(admin)
     if not result["created"]:
-        return {"ok": True, "message": "All 8 templates were already there; nothing was created."}
+        return {"ok": True, "message": f"All {len(TEMPLATE_NAMES)} templates were already there; nothing was created."}
     return {"ok": True, "message": (f"Created {len(result['created'])}: "
-                                    f"{', '.join(result['created'])}. Edit their wording in "
-                                    "the CRM under Email Templates.")}
+                                    f"{', '.join(result['created'])}. Edit their wording with "
+                                    "Email templates in Event Administration.")}
 
 
 async def _fix_template_tokens(settings: Any, admin_factory: Any) -> dict[str, Any]:

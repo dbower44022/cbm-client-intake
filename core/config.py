@@ -808,6 +808,11 @@ class Settings(BaseSettings):
     # carries the link. Off: such an event's link cannot be typed, so a public
     # one is never shown (D3-1). Read per request (events/hosting.py).
     events_other_platform: bool = False
+    # Cancelling an event from Event Administration (prds/events/
+    # event-cancellation-plan.md, rulings C1 and C2): one action sets the
+    # status, deletes the Zoom event without Zoom's email and sends our
+    # EventCancelled email to every registrant. Read per request.
+    event_cancel: bool = False
     # --- Mailing service (Constant Contact, Phase C of the mailing-list arc) ---
     # The CRM is the system of record; the mailing service mirrors it (plan
     # § 11.4). One account per deployment, connected from /setup through OAuth2;

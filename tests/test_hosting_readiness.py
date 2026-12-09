@@ -104,7 +104,7 @@ class Crm:
 async def test_missing_templates_are_named():
     """The Association had none of the eight, 11-18-26."""
     row = await hosting_readiness.template_row(Crm(templates=("EventConfirmation",)))
-    assert row["ok"] is False and row["detail"].startswith("7 of 8 missing")
+    assert row["ok"] is False and row["detail"].startswith("8 of 9 missing")
     assert row["fix"]["action"] == "templates"
     ok = await hosting_readiness.template_row(Crm(templates=hosting_readiness.TEMPLATE_NAMES))
     assert ok["ok"] is True
@@ -255,8 +255,8 @@ async def test_the_templates_fix_creates_only_the_missing():
     async def factory():
         return admin
     result = await hosting_readiness.fix("templates", Settings(), admin_factory=factory)
-    assert result["ok"] and result["message"].startswith("Created 6:")
-    assert "EventConfirmation" not in admin.created and len(admin.created) == 6
+    assert result["ok"] and result["message"].startswith("Created 7:")
+    assert "EventConfirmation" not in admin.created and len(admin.created) == 7
 
 
 async def test_the_templates_fix_without_an_administrator_says_so():

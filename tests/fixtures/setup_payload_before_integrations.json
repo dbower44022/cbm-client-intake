@@ -1876,6 +1876,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "Adds Cancel event to an event's Other actions in Event Administration: the event is cancelled, its Zoom event deleted, and every registered and waiting person sent the EventCancelled email. It cannot be undone.",
+     "key": "event_cancel",
+     "kind": "bool",
+     "label": "Cancel an event",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "both",
      "editable": true,
      "group": "Features",

@@ -133,7 +133,7 @@ def test_every_name_the_code_uses_is_protected():
         used |= set(re.findall(r'template:\s*"([A-Za-z][A-Za-z0-9 ]*)"', path.read_text(encoding="utf-8")))
     used.add(Settings().ops_reply_template)
     assert used - set(named) == set()
-    assert len([n for n in named if n.startswith("Event")]) == 8
+    assert len([n for n in named if n.startswith("Event")]) == 9   # EventCancelled, 12-09-26
 
 
 def test_the_reply_template_name_is_read_per_call():

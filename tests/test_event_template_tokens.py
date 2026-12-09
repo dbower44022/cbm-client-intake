@@ -84,7 +84,7 @@ async def test_the_card_flags_old_placeholders_and_offers_the_rewrite():
     assert "erases" in row["detail"]
     assert row["fix"]["action"] == hosting_readiness.FIX_TEMPLATE_TOKENS
     clean = await hosting_readiness.template_row(Crm(_all_eight(set())))
-    assert clean["ok"] is True and clean["detail"] == "all 8 present"
+    assert clean["ok"] is True and clean["detail"] == "all 9 present"
 
 
 async def test_the_fix_rewrites_through_the_administrator():

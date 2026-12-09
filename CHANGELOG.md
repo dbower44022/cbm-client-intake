@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.422.0] — 2026-12-09
+
+**feat(events): cancel an event from Event Administration** (phase 1 of
+`prds/events/event-cancellation-plan.md`, rulings C1 and C2; `OPEN-ITEMS.md`
+#110 (6); dark behind `EVENT_CANCEL`). Until now an event could only be
+cancelled in the CRM. *Cancel event* in the event's new *Other actions ▾*
+opens a pop-up with the date, the counts registered and waiting, what will
+happen and an optional reason; one action then sets the status to Cancelled,
+deletes the Zoom event **without Zoom's own email**, and sends every
+Registered and Waitlisted registrant the new `EventCancelled` template from
+the shared mailbox, each recorded on the `followUpsSent` ledger as
+`Event Cancelled` after its send (feature-detected; CRM handoff
+`cevent-cancelled-ledger-crm-handoff.md`). A started or already cancelled
+event is refused (409); there is no undo. `events/cancel.py`;
+`GET`/`POST /events/api/events/{id}/cancel`.
+
+- `EventCancelled` is the ninth event template: seeded by
+  `scripts/seed_event_templates.py` and Feature readiness's fix button,
+  protected by the template editor, and `[[cancelReason]]` joins the
+  application's placeholders. Readiness counts the templates from the list.
+- Readiness's fix message now sends staff to Email templates in Event
+  Administration, not the CRM.
+- `zoom_sync.sync_event_webinar(notify_registrants=…)`; every other path
+  keeps Zoom's email as before.
+
 ## [0.421.0] — 2026-12-09
 
 **docs(analytics): the analytics upgrade's documents** (part 9 of

@@ -76,7 +76,8 @@ AREAS: tuple[Area, ...] = (
            lead="mailing_sync"),
     )),
     Area(AREA_EVENTS, (
-        _h("Events", "events_enabled event_presenters event_promote events_confirmations",
+        _h("Events", "events_enabled event_presenters event_promote events_confirmations "
+           "event_cancel",
            lead="events_enabled"),
         _h("Hosting",
            "zoom_events zoom_meetings_events events_default_method_public "

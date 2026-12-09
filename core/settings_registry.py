@@ -886,6 +886,10 @@ SETTINGS: tuple[SettingSpec, ...] = (
        choices=HOSTING_METHODS, choice_labels=HOSTING_METHOD_LABELS, component="both",
        help="The hosting method a new members-only event starts with. Staff can "
             "still choose another for each event."),
+    _s("event_cancel", GROUP_FEATURES, "Cancel an event", kind="bool",
+       help="Adds Cancel event to an event's Other actions in Event Administration: "
+            "the event is cancelled, its Zoom event deleted, and every registered "
+            "and waiting person sent the EventCancelled email. It cannot be undone."),
     _s("events_other_platform", GROUP_FEATURES, "Events on another platform", kind="bool",
        component="both",
        help="Lets an event be hosted on another platform (Teams, Google Meet, a "
