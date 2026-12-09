@@ -615,7 +615,11 @@
     var entityRow = labeled("Record type", entitySel);
     var filtersBox;
     var kindSel = h("select", {});
-    KIND_OPTS.concat(state.upgrade ? UPGRADE_KIND_OPTS : []).forEach(function (k) { kindSel.appendChild(opt(k[0], k[1], agg.kind === k[0])); });
+    KIND_OPTS.concat(state.upgrade ? UPGRADE_KIND_OPTS : []).forEach(function (k) {
+      // With the upgrade a trend has an interval, so it is no longer only monthly.
+      var label = state.upgrade && k[0] === "bucket" ? "Over time" : k[1];
+      kindSel.appendChild(opt(k[0], label, agg.kind === k[0]));
+    });
     // --- the richer builder's controls (AU8) ---
     var field2Sel = h("select", {});
     var field2Row = labeled("Then by (optional)", field2Sel);
@@ -644,7 +648,7 @@
     var shareBtn = h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
       onClick: function () { openShareShortcut(); } }, "Share of these records…");
     var ratioWrap = h("div", { class: "an__form" }, labeled("Divide", numSel), labeled("By", denSel),
-      labeled("Show as", asSel),
+      labeled("The result is", asSel),
       h("p", { class: "an__hint" }, "Both metrics are computed over the same date range and filters. A zero divisor shows “—”. To compare a share of records with all of them in one step, use Share of these records."),
       shareBtn);
     var stepsHost = h("div", { class: "an__steps" });

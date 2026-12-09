@@ -1433,7 +1433,8 @@ async def drill_listing(body: DrillIn, request: Request, *, all_rows: bool = Fal
     out = listing.payload()
     out["available"] = True
     out["title"] = panel.title
-    out["range"] = tr.label
+    # Only a figure that follows the date range is limited to it.
+    out["range"] = tr.label if spec.time_aware else ""
     return panel, spec, out
 
 
@@ -1806,7 +1807,7 @@ async def _agent_session(request: Request, user: dict, settings: Settings, store
         if values.get("entity"):
             types = {f["name"]: f["type"] for f in (await fields(values["entity"]))["fields"]}
         shown = {"name": values["name"], "viz": values["default_viz"], "shape": values["result_shape"],
-                 "result": result, "range": tr.label}
+                 "result": result, "range": tr.label if values.get("time_aware") else "All time"}
         metric = {"name": values["name"], "description": values.get("description") or "",
                   "entity": values.get("entity"), "definition": values["definition"],
                   "viz": values["default_viz"]}

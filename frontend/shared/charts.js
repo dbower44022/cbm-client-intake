@@ -566,6 +566,9 @@
     if (b.hidden) { host.appendChild(el("p", "anc-base anc-base--hidden", b.reason || "No baseline.")); return; }
     var line = el("p", "anc-base anc-base--" + b.side);
     var word = b.diff > 0 ? "above" : b.diff < 0 ? "below" : "on";
+    // A spread baseline is a fraction of a count: shown whole, as the figure is.
+    var whole = format !== "percent" && Math.abs(b.value) >= 10;
+    if (whole) b = Object.assign({}, b, { value: Math.round(b.value), diff: Math.round(b.diff) });
     var amount = b.pct != null ? Math.abs(b.pct).toLocaleString() + "% " : fmtVal(Math.abs(b.diff), format) + " ";
     line.textContent = fmtVal(b.figure, format) + " · baseline " + fmtVal(b.value, format) + " · " +
       (b.diff === 0 ? "on the baseline" : amount + word);

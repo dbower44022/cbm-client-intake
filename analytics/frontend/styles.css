@@ -157,14 +157,17 @@ body {
 .an__compare { display: inline-flex; align-items: center; gap: 0.4rem; }
 .an__compare[hidden] { display: none; }
 /* The baseline pop-up's table of fiscal years (AU4). */
-.an__btable input[type=number] { width: 7rem; }
+.an__btable { width: 100%; table-layout: fixed; }
+.an__btable input[type=number] { width: 100%; box-sizing: border-box; min-width: 3.5rem; }
 .an__btable td:first-child { white-space: nowrap; }
+.an__btable td:first-child input { width: calc(100% - 1.6rem); }
+.an__btable th:last-child, .an__btable td:last-child { width: 6.5rem; }
 /* Dashboard filters (AU7). */
 .an__fbar { display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; margin: -0.25rem 0 1rem;
   padding: 0.6rem 0.8rem; background: var(--cbm-line, #f3f5f8); border-radius: 8px; }
 .an__fbar[hidden] { display: none; }
 .an__fitem { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--cbm-slate-700, #556); }
-.an__pfilter { display: grid; grid-template-columns: repeat(5, minmax(9rem, 1fr)) auto; gap: 0.6rem;
+.an__pfilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem;
   align-items: end; padding: 0.6rem; border: 1px solid var(--cbm-border, #d8dee6); border-radius: 8px; margin-bottom: 0.5rem; }
 /* The Analytics agent's pane (AU9). */
 .an__agent { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: calc(42 * var(--cbm-vw, 1vw));
