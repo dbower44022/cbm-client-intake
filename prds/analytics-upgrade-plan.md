@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-08-26 23:43 · Revision 0.4 — see the change log at the end.
+Last Updated: 12-09-26 00:03 · Revision 0.5 — see the change log at the end.
 
-Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2) and partial-period comparison (AU3) and baselines (AU4) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
+Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2), partial-period comparison (AU3), baselines (AU4) and drill-down access (AU5) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
 
 ## 1. What is wanted
 
@@ -37,6 +37,8 @@ Doug also proposed an Analytics agent: "allow them to describe a graph or chart 
   Decided with it, without a ruling: a "Compare with" choice beside the date range offers nothing, the previous period, or the same period last year; the page's author sets the default and any viewer may change it; a completed period compares whole to whole; a trend chart draws the earlier period as a second, lighter line; a custom range compares with the equal span before it, or the same dates a year earlier; no projection in this build.
 - **AU4 — A baseline is one figure per fiscal year, with optional quarter figures** (Doug, 12-08-26, as recommended). For a count that builds up over time, the author enters a yearly figure; the baseline for any period is that figure spread evenly by days (300 a year gives about 57 for October 1 to December 8). For a seasonal metric the author may also enter quarter figures, which win where given; the days-so-far rule of AU3 applies inside a quarter. An unset year carries the last figure forward. Cost accepted: without quarter figures, a seasonal metric drifts below its baseline in one quarter and above in another.
   Decided with it, without a ruling: the Analytics Admin Team sets baselines; the author ticks whether higher or lower is better; a figure shows its baseline beside it ("60 · baseline 57 · 5% above"), green on the good side, red on the other; a current-state metric or a percentage takes its baseline as written, never spread; a trend chart draws the baseline as a dashed line, spread by month; a baseline change is recorded in the action history.
+- **AU5 — Drill-down lists are read as the viewer, unless the page names them a full-list team** (Doug, 12-08-26, option C). An organisation-wide figure stays computed with the organisation-wide key; the records behind it are read with the viewer's own CRM access, and the list says how many records lie outside it ("14 records; none are within your access"). A page's author may name teams that see full lists on that page, read with the organisation-wide key. CRM administrators always see full lists. Export follows the same rule. Cost accepted: two ways of reading records to build and test, and a mentor clicking an organisation-wide figure will often see a partial or empty list.
+  Decided with it, without a ruling: the list's columns are the CRM's own list layout for the record type, read live; each row opens the record's page in the application where one exists, never the CRM (Doug, 12-08-26: users never sign in to the CRM); a record tab's drill-down is read as the viewer, as its figures already are.
 
 ## 4. Decisions to take (in this order)
 
@@ -58,6 +60,7 @@ To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-09-26 00:03 | Claude (Claude Code) | AU5: drill-down lists read as the viewer, with full lists for teams a page names (D4, option C). |
 | 0.4 | 12-08-26 23:43 | Claude (Claude Code) | AU4: baselines are one yearly figure spread by days, with optional quarter figures (D3, as recommended). |
 | 0.3 | 12-08-26 23:34 | Claude (Claude Code) | AU3: a period not yet over is compared with the same days of the earlier period (D2, option A). |
 | 0.2 | 12-08-26 23:31 | Claude (Claude Code) | AU2: a fiscal year is named by the year in which it ends (D1, option A). |
