@@ -1,6 +1,6 @@
 # Members through onboarding — build plan
 
-Last Updated: 12-09-26 00:40 · Revision 0.1 — see change log at the end.
+Last Updated: 12-09-26 00:45 · Revision 0.2 — see change log at the end.
 
 Operating mode: DETAIL. Open item: `OPEN-ITEMS.md` #102. Related: #101 (User Administration's guide and course), #104 (the repeat volunteer hold).
 
@@ -36,6 +36,8 @@ On the Association's, Cleveland production's, Boston's and Lakeside's CRMs, read
 If any CRM lacks either, write one build handoff (`contact-ctype-member-crm-handoff.md`) in Entity Manager terms.
 
 **Stop 0.** Report what each CRM holds and, if needed, the handoff.
+
+**Result, 12-09-26 00:44 (read only).** All four CRMs are ready; no handoff is needed. On the Association's, Cleveland production's, Boston's and Lakeside's CRMs, `Contact.cContactType` allows Member (with Client, Mentor, Partner, Administrator, Presenter, Donor, Prospect and Sponsor), and the one role on the Mentor Administration Team, *Mentor Administration Role*, has create `yes` on Contact and CMentorProfile with assignment permission `all`. Production was read through Doug's administrator sign-in in Chrome; the other three with the administrator credentials in `~/.config/cbm-*/`. crm-test was not read (it is to be shut down).
 
 ### Phase 1 — one rule for "is one of our members" (no switch)
 
@@ -88,4 +90,5 @@ This only widens who is recognised as a member, so it needs no switch.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-09-26 00:45 | Claude (Claude Code) | Phase 0 result: all four CRMs ready, no handoff. Plan approved as written by Doug 12-09-26. |
 | 0.1 | 12-09-26 00:40 | Claude (Claude Code) | Written after Doug ruled decisions C and B of #102 (both option A, 12-09-26). |
