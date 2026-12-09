@@ -1,0 +1,57 @@
+# Partner manager access — a manager reaches their own partners
+
+Last Updated: 12-09-26 00:20 · Revision 0.1
+
+A mentor named as a partner's Partner Manager, or as one of its additional managers, gets full access to that partner and to no other. Funders work the same way. Requested by Doug 12-08-26, after Paul Klemme was refused when recording a session on Old Brooklyn Community Development Corporation (OBCDC), the partner he is named to manage. Operating mode: DETAIL. Nothing is built until Doug approves this plan. Approving it approves the stopping points in § 5.
+
+## 1. Rulings (Doug, 12-08-26)
+
+- **PM1 — A manager has full access to their own partners and none to any other.** The named Partner Manager and every additional manager can see and edit everything on that partner: Details, sessions, contacts, email, documents. They have no access to a partner they do not manage. The same applies to funders and their managers (the standing rule that Partner and Funder Management never differ).
+- **PM2 — Access ends completely and at once (option A).** When a person stops managing a partner, their login comes off the partner, its sessions (their own included), its contacts and its company. A contact or company they still reach through another partner they manage stays open to them. This is the same rule as removing a co-mentor in Client Management.
+- **PM3 — What a manager may do, and what stays with staff (the recommendation).** On a partner they manage, a manager may add an additional manager, remove one, and make someone else the Partner Manager (the former one stays on as an additional manager, ruling 10-12-26). Adding a brand-new partner with *+ Add partner* stays with staff. The cost, accepted: a manager can give access to anyone without staff seeing it; the History tab records each change.
+- **PM4 — The staff teams stay as they are at switch-on (option A).** Nobody is moved off the Partner Management Team or the Sponsor Management Team. Paul keeps access to every partner until Sharon takes him off the Partner Management Team by hand, after which he reaches OBCDC through the new manager team.
+
+## 2. Routine choices, announced
+
+- **Membership of the new team is automatic.** Naming someone Partner Manager or additional manager adds their login to the new team. The application does this with its provisioning administrator sign-in, so staff never edit teams by hand. When a person manages no partner any longer, the application takes them out of the team, so Partner Management drops off their home page rather than opening an empty grid.
+- **Names.** New teams: *Partner Manager Team* and *Sponsor Manager Team* (the CRM keeps "sponsor"; the screens say "Funder"). New roles: *Partner Manager Own Role* and *Sponsor Manager Own Role*. The existing *Partner Manager Role* already belongs to the staff team, which is why the new roles carry "Own". The staff teams and their roles are unchanged.
+- **Existing managers are stamped, at switch-on and nightly.** PM4 leaves the staff teams alone; it does not leave existing managers stranded. Every current Partner Manager and additional manager is stamped on their partners, and anyone not on a staff team is put in the new manager team. This runs in the nightly reconciliation (`assignments/stamps.py`, beside the domain-team pass), which also catches a manager changed in the CRM directly.
+- **One function grants and revokes.** Every place that changes who manages a partner calls one function, which brings the stamps and the team membership into line with the record's current managers: the Details picker, *Make primary* (`promote_comanager`), adding and removing an additional manager (`add_comentor`, `remove_comentor`), and the quick-add. A failure is reported in the response and repaired by the nightly pass; it never fails the user's save.
+- **What is stamped.** The manager's login goes into `assignedUsers` on the partner, its company, its contacts and its sessions. Removal takes it off each, except a company or contact the person still reaches through another partner or funder they manage, or through an engagement they mentor. A new partner session is stamped with every manager of the partner, as a client session is with every mentor of the engagement.
+- **Reading is limited by the application, editing by the CRM.** The Mentor Role reads every partner, company and contact at *all* (roles standard of 08-31-26), and roles add up, so a role at *own* cannot stop a mentor reading another partner in the CRM. Doug's rule of 12-08-26 is that users never sign in to the CRM. The application therefore limits a manager-team member who is not on a staff team to their own partners: the grid lists only the partners they manage (the `managedPartners` and `comanagedPartners` links), and every record endpoint refuses any other partner with the same 404 an unknown id gets. Editing is limited in the CRM by the new role at *own*. Lowering the Mentor Role's partner read is not proposed: engagements show their referring partner by it.
+- **Staff keep today's view.** A member of a staff team sees every partner, as now, whether or not they are also in a manager team.
+- **A switch, off by default:** `MANAGER_OWN_ACCESS`, read per request, with the two team names as settings (`PARTNER_MANAGER_TEAM_NAME`, `SPONSOR_MANAGER_TEAM_NAME`). Each new setting gets its row in the System Settings fixture. With the switch off, nothing changes. Turning it off again is the rollback; stamps already written stay, and are harmless.
+- **Funders in the same build.** Every step below is built once, keyed by `DomainConfig`, for both domains.
+- **History.** Every grant and revoke is recorded through `core/action_log.py`, with old and new values, so the History tab shows who gave or ended whose access.
+
+## 3. What is verified
+
+- The Partner Management application admits only members of `SESSION_PARTNER_ALLOWED_TEAMS` (default Partner Management Team), and its grid lists every partner the user's CRM role can read (`list_all`, ruling 07-18-26). Read in `sessions/config.py` and `sessions/router.py`, 12-08-26.
+- Naming a Partner Manager writes only `partnerManagerId`; no team or `assignedUsers` stamp follows (`promote_comanager`, `sessions/service.py`). Read 12-08-26.
+- In the roles standard of 08-31-26, the Partner Manager Role (staff) reads partners at *all* and edits them at *all*; the Mentor Role reads partners, companies and contacts at *all* and creates sessions, editing them at *own*.
+- Drive grants already follow the Partner Manager and additional managers (`docs/grants.py`), so documents need no change.
+
+## 4. What is not yet verified (checked at the start of the phase that needs it)
+
+- Whether `CPartnerProfile` and `CSponsorProfile` carry Multiple Assigned Users on each CRM (production, the Association, Boston, Lakeside). If one does not, the CRM change in phase 1 turns it on, and the plan returns to Doug before that is applied.
+- Each CRM's current roles against the 08-31-26 standard, for partners, funders, sessions, companies and contacts.
+- Who is on the two staff teams in each chapter, and how many partners and funders have a manager outside them. Read-only, as the org-wide key, before switch-on.
+- What Paul actually saw on 12-08-26. The log of that hour was lost to a deploy; it does not change the plan.
+
+## 5. Phases and stopping points
+
+1. **CRM change.** A handoff, `partner-manager-own-access-crm-handoff.md`, with a script in `scripts/` that is idempotent and runs as a dry run by default: the two teams, the two roles (partner or funder, company, contact and session at *own* for read, edit and stream; create for session, contact and company; delete at *no*), and Multiple Assigned Users where § 4 finds it missing. **Stop 1:** Doug reads the handoff and says go, in words, before it is applied on the Association's CRM.
+2. **The access engine.** The one grant-and-revoke function, its calls from every manager change, the nightly pass, the settings and the switch. Unit tests for every path, including the shared company or contact of PM2.
+3. **The application's limits.** The grid and every record endpoint limited to own partners for a manager-team member, the switch off. *+ Add partner* refused for a non-staff member with a message saying staff add partners. **Stop 2:** Doug's live check on the Association, signed in as a training mentor who is not on a staff team, by a runbook page: full access to one partner, none to another, an additional manager added and removed, access ended at once on removal; then the same for a funder.
+4. **Documents.** The Partner and Funder Management guide, the staff guide to naming managers, and `sessions/CLAUDE.md`. **Stop 3:** Doug's reading.
+5. **Rollout.** Production's CRM change and switch, with Doug's go in words for each; the first nightly pass read back; Sharon told she may take Paul off the Partner Management Team (PM4). Boston and Lakeside by the next release. **Stop 4:** Doug confirms with Paul.
+
+## 6. Later, by ruling
+
+- Nothing yet.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-09-26 00:20 | Claude (Claude Code) | First draft: rulings PM1 to PM4 (Doug, 12-08-26), the routine choices, the phases and four stopping points. |
