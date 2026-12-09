@@ -379,7 +379,7 @@ class Settings(BaseSettings):
     password_welcome_link_days: int = 7
     # The fewest characters a password chosen with the application's link may
     # have, on top of the CRM's own rules (which the CRM skips when the
-    # application sets the password). Never below 8 (Doug, 12-07-26).
+    # application sets the password). Never below 6 (Doug, 12-09-26; was 8).
     password_min_length: int = 10
     # Intake-receipt reconciliation (the CRM-as-source-of-truth sweep, Doug's
     # 2026-07-27 redesign): every app-store submission row is compared against

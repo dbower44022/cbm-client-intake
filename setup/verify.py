@@ -197,13 +197,13 @@ def _probe_nonempty(label: str, min_len: int = 1):
 
 
 async def _probe_password_min_length(_key: str, value: str) -> Result:
-    """``PASSWORD_MIN_LENGTH``: a whole number, 8 or more (Doug, 12-07-26)."""
+    """``PASSWORD_MIN_LENGTH``: a whole number, 6 or more (Doug, 12-09-26; was 8)."""
     try:
         n = int(value.strip())
     except ValueError:
-        return Result(FAILED, "give a whole number of characters, 8 or more.")
-    if n < 8:
-        return Result(FAILED, "8 characters is the least it may be.")
+        return Result(FAILED, "give a whole number of characters, 6 or more.")
+    if n < 6:
+        return Result(FAILED, "6 characters is the least it may be.")
     if n > 256:
         return Result(FAILED, "256 characters is the most a password may have.")
     return Result(OK, f"A password chosen with a link needs at least {n} characters.")

@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.422.1] — 2026-12-09
+
+**change(passwords): the least *Minimum password length* may be is 6, not
+8** (Doug, 12-09-26 01:10, before stop 2 of
+`prds/crm-email-elimination-plan.md`, `OPEN-ITEMS.md` #107). No switch, no
+migration, no CRM change.
+
+- `passwords/service.LOWEST_MIN_LENGTH` is 6: a stored value below 6 is
+  read as 6. System Settings refuses 5 or less at save with "6 characters
+  is the least it may be." (`setup/verify.py`); the setting's help says
+  "6 or more."
+- **Unchanged**: the default stays 10, and the Association's value stays 10
+  (no override). A chapter that wants 6 sets it at System Settings → Email →
+  Sign-in emails → *Minimum password length*.
+
 ## [0.422.0] — 2026-12-09
 
 **feat(events): cancel an event from Event Administration** (phase 1 of

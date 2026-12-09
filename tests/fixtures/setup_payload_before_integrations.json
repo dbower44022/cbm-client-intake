@@ -2836,7 +2836,7 @@
      "component": "web",
      "editable": true,
      "group": "Email",
-     "help": "The fewest characters a password chosen with the application's link may have. The CRM's own password rules (CRM Administration → Authentication) apply too; this is the least, whatever they say. 8 or more.",
+     "help": "The fewest characters a password chosen with the application's link may have. The CRM's own password rules (CRM Administration → Authentication) apply too; this is the least, whatever they say. 6 or more.",
      "key": "password_min_length",
      "kind": "int",
      "label": "Minimum password length",

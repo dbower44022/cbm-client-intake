@@ -326,20 +326,21 @@ def test_user_administration_sends_the_application_link_when_on(monkeypatch):
 
 # --- phase 2: the minimum, Generate password, Forgot your password, My settings --
 
-def test_the_minimum_is_a_setting_never_below_eight():
+def test_the_minimum_is_a_setting_never_below_six():
     from core.config import Settings as AppSettings
 
     assert service.min_length(AppSettings()) == 10
     assert service.min_length(AppSettings(password_min_length=14)) == 14
-    assert service.min_length(AppSettings(password_min_length=4)) == 8
+    assert service.min_length(AppSettings(password_min_length=4)) == 6
     assert service.problems("abcdefghijkl", {}, 14) == ["it needs at least 14 characters"]
     assert service.rules_in_words({}, 14) == ["at least 14 characters"]
 
 
-def test_system_settings_refuses_a_minimum_below_eight():
+def test_system_settings_refuses_a_minimum_below_six():
     from setup import verify
 
-    assert run(verify.probe("password_min_length", "7")).blocks_save
+    assert run(verify.probe("password_min_length", "5")).blocks_save
+    assert not run(verify.probe("password_min_length", "6")).blocks_save
     assert run(verify.probe("password_min_length", "ten")).blocks_save
     assert not run(verify.probe("password_min_length", "12")).blocks_save
 
