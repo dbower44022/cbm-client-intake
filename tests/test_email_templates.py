@@ -126,6 +126,59 @@ async def test_parse_neutralizes_template_fonts_but_keeps_structure():
     assert "Dear " in b and "James Koran" in b
 
 
+def test_blank_tokens_finds_a_placeholder_the_crm_filled_with_nothing():
+    """EspoCRM 10 blanks a {Person.*} whose address matches nobody (the
+    Association, 12-09-26: "Welcome," / "Dear ,"), so the literal-token check
+    alone never warned."""
+    assert tpl.blank_tokens("Welcome, {Person.firstName}", "Welcome, ") == ["{Person.firstName}"]
+    assert tpl.blank_tokens("Welcome, {Person.firstName}", "Welcome, Dana") == []
+    assert tpl.blank_tokens("<p>Dear {Person.firstName}, I am {User.name}.</p>",
+                            "<p>Dear , I am Mark Marketing.</p>") == ["{Person.firstName}"]
+    # side by side: one stretch for both, blank only when it is empty
+    assert tpl.blank_tokens("{Person.firstName}{Person.lastName}!", "Dana!") == []
+    assert tpl.blank_tokens("{Person.firstName}{Person.lastName}!", "!") == [
+        "{Person.firstName}", "{Person.lastName}"]
+    # a render that does not line up with the template reports nothing
+    assert tpl.blank_tokens("Hi {Person.firstName}", "Something else") == []
+    # still literal is leftover_tokens' business, not a blank
+    assert tpl.blank_tokens("Hi {Person.firstName}", "Hi {Person.firstName}") == []
+
+
+class _RawTemplateEspo(TemplateEspo):
+    def __init__(self, raw, **kw):
+        super().__init__(**kw)
+        self.raw = raw
+        self.raw_reads = 0
+
+    async def get(self, entity, record_id, select=None):
+        if entity == "EmailTemplate":
+            self.raw_reads += 1
+            if isinstance(self.raw, Exception):
+                raise self.raw
+            return dict(self.raw, id=record_id)
+        return await super().get(entity, record_id, select=select)
+
+
+async def test_parse_reports_blanked_placeholders_in_the_notice():
+    espo = _RawTemplateEspo(
+        {"subject": "Welcome, {Person.firstName}", "body": "<p>Dear {Person.firstName}, {Case.name}</p>"},
+        prepare={"subject": "Welcome, ", "body": "<p>Dear , {Case.name}</p>", "isHtml": True,
+                 "attachmentsIds": [], "attachmentsNames": {}})
+    out = await tpl.parse_template(espo, "t1", email_address="nobody@example.com")
+    assert out["leftoverTokens"] == ["{Case.name}", "{Person.firstName}"]
+
+
+async def test_parse_blank_check_is_best_effort_and_can_be_skipped():
+    prepare = {"subject": "Welcome, ", "body": "<p>x</p>", "isHtml": True,
+               "attachmentsIds": [], "attachmentsNames": {}}
+    refused = _RawTemplateEspo(EspoError("read EmailTemplate failed: HTTP 403"), prepare=prepare)
+    assert (await tpl.parse_template(refused, "t1"))["leftoverTokens"] == []
+    skipped = _RawTemplateEspo({"subject": "Welcome, {Person.firstName}", "body": "<p>x</p>"},
+                               prepare=prepare)
+    out = await tpl.parse_template(skipped, "t1", report_blanks=False)
+    assert out["leftoverTokens"] == [] and skipped.raw_reads == 0
+
+
 def test_leftover_tokens_found_and_deduped():
     tokens = tpl.leftover_tokens(
         "About {Case.name}", "<p>{Person.name}, case {Case.name} ({Case.number})</p>"

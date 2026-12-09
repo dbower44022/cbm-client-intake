@@ -1,6 +1,6 @@
 # Writing email templates
 
-Last Updated: 12-09-26 00:24 · Revision 1.0
+Last Updated: 12-09-26 01:36 · Revision 1.1
 
 An email template is a ready-written email kept in the CRM. The {{org}} applications use templates in two ways. Some screens let you **pick a template from a list** when you write an email: the email windows of Client, Partner and Funder Management, the quick email of Client and Mentor Administration, Submission Admin, the directory and a lead's outreach. Other features **look a template up by its exact name** and send it themselves: the eight event emails, the mentor assignment notice and the reply to an information request.
 
@@ -102,7 +102,7 @@ In this course you will read a real template, write one of your own from scratch
 - **Action:** Read the paragraph.
 - **You should see:** *One pair of curly brackets is filled by the CRM, for example {Person.firstName}. Two pairs of square brackets are filled by the event emails, for example [[eventName]]. Never use two pairs of curly brackets: the CRM erases them.*
 - **If not:** stop and ask for help with I need help.
-- **What it does:** the rule is on the page every time you write. Among the CRM's placeholders, {Person.…} is whoever the email is addressed to, {User.…} is the person sending it, and {Parent.…} is the record the email is written from. Which records are handed over depends on the screen; a placeholder the screen cannot fill stays in the email as it is written, and the email window warns you before sending.
+- **What it does:** the rule is on the page every time you write. Among the CRM's placeholders, {Person.…} is whoever the email is addressed to, {User.…} is the person sending it, and {Parent.…} is the record the email is written from. Which records are handed over depends on the screen. A placeholder the CRM cannot fill is left blank, and the email window names it in a notice, so read every email made from a template before sending it.
 
 ### 2.6 Go back to the list
 
@@ -294,9 +294,9 @@ Whitcomb
 
 - **Where:** the New email window, the box Template.
 - **Action:** Type your initials, then click your Practice template in the list.
-- **You should see:** the subject and message filled in from your template, with the signature below. If the address belongs to someone the CRM knows, their first name replaces {Person.firstName}; if not, the placeholder stays as written and a notice says *Some placeholders couldn't be filled*.
+- **You should see:** the subject and message filled in from your template, with I am Mark Marketing in the message. If the address belongs to someone the CRM knows, their first name replaces {Person.firstName}. If not, the CRM leaves a blank in its place: the subject reads *Welcome,*, the message starts *Dear ,*, and a notice under the Template box says *Some placeholders couldn't be filled: {Person.firstName} — review the draft before sending.*
 - **If not:** stop and ask for help with I need help.
-- **What it does:** shows your template in use, and what a placeholder the CRM cannot fill looks like.
+- **What it does:** shows your template in use, and why you read the draft before sending: a first name the CRM could not find is a gap you fill in by hand.
 
 ### 5.5 Cancel
 
@@ -372,5 +372,6 @@ Whitcomb
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-09-26 01:36 | Claude (Claude Code) | Wording only: a placeholder the CRM cannot fill is left blank, and the email window's notice names it (v0.422.2). |
 | 1.0 | 12-09-26 00:24 | Claude (Claude Code) | The course now stays inside the application: you open, write, preview and delete templates on the new Email templates page, opened from Event Administration, and never sign in to the CRM. New steps show the double-curly-bracket refusal, Preview, and why an event template cannot be deleted. |
 | 0.1 | 12-07-26 22:47 | Claude (Claude Code) | First draft, for the trainer's rehearsal: finding templates, reading a real one, writing, filling in and deleting a practice template. |

@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.422.2] — 2026-12-09
+
+**fix(comms): the email windows warn about a placeholder the CRM left
+blank** (Doug's option A, 12-09-26; found at stop 3 of
+`prds/email-template-editor-plan.md`, `OPEN-ITEMS.md` #110 (1)).
+
+- **EspoCRM 10 blanks an unresolved `{Person.*}`.** On the Association
+  (10.1.5), a template chosen in Submission Admin for an address no Contact,
+  Lead, User or Company holds came back *Welcome,* / *Dear ,* with no
+  notice: the notice only looked for placeholders left literal, which is
+  what 9.3 did. Every CRM but crm-test runs 10.1.5 since 12-06-26, so
+  Cleveland's production was affected too.
+- **`comms/templates.blank_tokens`** lines the raw template up against the
+  render, literal piece by literal piece in one pass, and reports each
+  placeholder that became nothing; a render that does not line up reports
+  nothing. `parse_template` reads the raw template once more (best-effort:
+  a refused read skips the check) and adds them to `leftoverTokens`, so
+  every email window's *Some placeholders couldn't be filled* notice and the
+  editor's Preview name them. Event emails sent by the worker skip the read
+  (`report_blanks=False`).
+- Not changed: *Send anyway* still holds back only a literal placeholder.
+- The course *Writing email templates* 1.1 (wording only) and
+  `communications-tab.md` 1.2 describe it.
+
 ## [0.422.1] — 2026-12-09
 
 **change(passwords): the least *Minimum password length* may be is 6, not

@@ -21,9 +21,14 @@ closing PRD open issues ET-OI-1 and ET-OI-4):
   Contact/Lead/Account/User (so a record-less quick-compose still
   personalizes — ET-OI-1). Both may be passed together. ACL applies
   server-side to the template AND each referenced record.
-- **Unresolved placeholders stay literal** (``{Person.name}``), they do not
-  render as blanks — ``leftover_tokens`` reports them so the UI can warn
-  (the ET-OI-2 notice) while never blocking (ET-B2).
+- **Unresolved placeholders: EspoCRM 10 blanks most of them.** On 9.3 an
+  unresolved ``{Person.name}`` stayed literal; on 10.1.5 a ``{Person.*}``
+  whose address matches nobody comes back EMPTY (seen on the Association
+  12-09-26: "Welcome," / "Dear ,"). So the notice (ET-OI-2) is built from
+  both: ``leftover_tokens`` (still literal) and ``blank_tokens`` (the raw
+  template read once and matched against the render — a placeholder that
+  became nothing). Never blocking (ET-B2); a failed raw read just skips
+  the blank check.
 - **Attachments are cloned per parse**: the returned ids are fresh Attachment
   copies owned by the acting user. Bytes are NOT downloaded here — chips only
   (ET-B3); the send path downloads at send time and a failure blocks the send
@@ -124,6 +129,49 @@ def sanitize_template_html(html: str) -> str:
     return html
 
 
+def blank_tokens(raw: str, rendered: str) -> list[str]:
+    """Placeholders of ``raw`` that the CRM filled with NOTHING in
+    ``rendered`` (EspoCRM 10 blanks a ``{Person.*}`` it cannot resolve).
+    The raw text's literal pieces are matched in order against the render,
+    each placeholder standing for any text; a placeholder whose stretch is
+    empty is reported. When the two cannot be lined up (the CRM changed
+    more than the placeholders), nothing is reported: the check never
+    invents a warning."""
+    tokens = _TOKEN.findall(raw or "")
+    if not tokens:
+        return []
+    parts = _TOKEN.split(raw or "")          # len(parts) == len(tokens) + 1
+    text = rendered or ""
+    if not text.startswith(parts[0]) or not text.endswith(parts[-1]):
+        return []
+    pos, stop = len(parts[0]), len(text) - len(parts[-1])
+    values = []
+    # Each literal piece in order, at its first place after the last one:
+    # one pass, no backtracking, whatever the template holds.
+    for piece in parts[1:-1]:
+        if not piece:
+            # Two placeholders side by side ({A}{B}): the render cannot say
+            # where one ends, so both share the stretch that follows.
+            values.append(None)
+            continue
+        at = text.find(piece, pos)
+        if at < 0 or at > stop:
+            return []
+        values.append(text[pos:at])
+        pos = at + len(piece)
+    if pos > stop:
+        return []
+    values.append(text[pos:stop])
+    for i in range(len(values) - 2, -1, -1):
+        if values[i] is None:
+            values[i] = values[i + 1]
+    seen: dict[str, None] = {}
+    for token, value in zip(tokens, values):
+        if not value.strip():
+            seen.setdefault(token)
+    return list(seen)
+
+
 def leftover_tokens(subject: str, body: str) -> list[str]:
     """Placeholder tokens EspoCRM could not resolve (missing person/record).
     Order-preserving, deduped."""
@@ -206,6 +254,7 @@ async def parse_template(
     email_address: Optional[str] = None,
     related_type: Optional[str] = None,
     related_id: Optional[str] = None,
+    report_blanks: bool = True,
 ) -> dict[str, Any]:
     """Render a template server-side into an editable draft payload.
 
@@ -224,7 +273,9 @@ async def parse_template(
     typing share one uniform default font and the recipient can't tell a
     template was used — ``attachments`` as
     ``[{id, name}]`` chips (ids only — bytes stay in the CRM until send,
-    ET-B3), and ``leftoverTokens`` for the unresolved-placeholder notice.
+    ET-B3), and ``leftoverTokens`` for the unresolved-placeholder notice:
+    those left literal, plus (``report_blanks``, one extra read of the
+    template) those the CRM filled with nothing.
     EspoErrors propagate — the routers map them (403 = no template access,
     ET-114's non-destructive error)."""
     out = await user_client.email_template_prepare(
@@ -237,6 +288,15 @@ async def parse_template(
     )
     subject = out.get("subject") or ""
     body = out.get("body") or ""
+    blanks: list[str] = []
+    if report_blanks:
+        try:
+            raw = await user_client.get("EmailTemplate", template_id, select="subject,body")
+            if isinstance(raw, dict):
+                blanks = (blank_tokens(raw.get("subject") or "", subject)
+                          + blank_tokens(raw.get("body") or "", body))
+        except Exception:  # noqa: BLE001 — best-effort: the notice is advisory
+            blanks = []
     if not out.get("isHtml", True):
         from core.email_clean import _text_to_html
 
@@ -251,5 +311,5 @@ async def parse_template(
         "subject": subject,
         "bodyHtml": body,
         "attachments": attachments,
-        "leftoverTokens": leftover_tokens(subject, body),
+        "leftoverTokens": list(dict.fromkeys(leftover_tokens(subject, body) + blanks)),
     }
