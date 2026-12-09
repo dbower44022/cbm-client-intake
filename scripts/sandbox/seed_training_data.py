@@ -106,7 +106,9 @@ CLIENTS: tuple[tuple[str, str, str, str, str, int], ...] = (
     ("Brightline Bakehouse", "Dana", "Whitcomb", "Retail bakery, 6 staff", "Active", 7),
     ("Copperkettle Brewing", "Marcus", "Elwell", "Craft brewery and taproom", "Active", 5),
     ("Fernwood Landscaping", "Rosa", "Ibarra", "Commercial grounds maintenance", "Active", 4),
-    ("Halstead Print Works", "Ted", "Grunwald", "Short-run commercial printing", "Assigned", 1),
+    # Active, not Assigned: it has a Completed session, and the application
+    # moves an engagement to Active on its first one (12-09-26).
+    ("Halstead Print Works", "Ted", "Grunwald", "Short-run commercial printing", "Active", 1),
     ("Marlow Pet Supply", "Alice", "Fenner", "Independent pet retailer", "Completed", 11),
     ("Nightjar Studios", "Devon", "Marsh", "Freelance design collective", "On-Hold", 3),
     # --- other mentors' books -------------------------------------------

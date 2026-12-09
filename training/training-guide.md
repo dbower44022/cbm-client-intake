@@ -142,7 +142,7 @@ have notes; `Whitmore Automotive` reads *"Unresponsive since spring. Consider
 closing."*
 
 **6. Right-click any row** for the full menu — Reassign, Repair assignment,
-Notes. Use `Halstead Print Works` for Reassign; it's assigned with a single
+Notes. Use `Halstead Print Works` for Reassign; it's Active with a single
 session, so the before-and-after is easy to see.
 
 ## Walkthrough — Mentor Administration
