@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.421.0] — 2026-12-09
+
+**docs(analytics): the analytics upgrade's documents** (part 9 of
+`prds/analytics-upgrade-plan.md`). No code change but the local preview's
+fixes below.
+
+- **`analytics-guide.md` 1.7**: § 9, one section per feature, each for
+  viewers and for authors, one line per paragraph; § 7's limits updated.
+- **`ANALYTICS-SETUP.md` 1.1**: § 9, the six settings, the three
+  migrations, switching on, rollback, the log lines and troubleshooting;
+  revision control added.
+- **`analytics/CLAUDE.md`**, new: the package's modules and the rules of
+  the upgrade and the agent. The root `CLAUDE.md` points to it.
+- **`OPEN-ITEMS.md` #112**: stops 3 and 4 and Cleveland's fiscal first
+  month.
+- **Found in the local preview** (each screen checked against a fake CRM,
+  both switches on and off): the panel menu made compact, a spread
+  baseline shown in whole numbers, the baseline pop-up's table and the page
+  editor's filter rows fitted to the pop-up, a records list or an agent
+  preview naming the date range only when its figure follows it, *Over
+  time* no longer called monthly once it has an interval, and a ratio's
+  result choice no longer a second *Show as*.
+- **Found by the full suite**: the sandbox reset keeps the four new
+  tables (`core/sandbox_reset.py`: baselines and their goals are authored,
+  the agent's spend is money its budget reads, its conversations delete
+  themselves after 30 days); the equivalence test's fake CRM reads the
+  clock once, so it never differs from itself across a second.
+
 ## [0.420.0] — 2026-12-09
 
 **feat(analytics): the Analytics agent** (part 8 of

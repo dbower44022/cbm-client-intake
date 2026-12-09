@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-09-26 00:41 · Revision 1.2 — see the change log at the end.
+Last Updated: 12-09-26 01:32 · Revision 1.3 — see the change log at the end.
 
-Status: approved by Doug 12-09-26. Rulings AU1 to AU9 taken 12-08-26 and 12-09-26. Nothing is built. Stop 1 passed 12-09-26 (build prompt `prompts/analytics-upgrade-build-prompt-v0.1.md` approved). The build session started 12-09-26 and runs to stop 2.
+Status: approved by Doug 12-09-26. Rulings AU1 to AU9 taken 12-08-26 and 12-09-26. Stop 1 passed 12-09-26 (build prompt `prompts/analytics-upgrade-build-prompt-v0.1.md` approved). **Built 12-09-26** (v0.413.0 to v0.421.0, all nine parts of § 5, both switches off); stop 2 reported to Doug the same day. Next: Doug's push, then stop 3 on the Business Mentors Association's system (`OPEN-ITEMS.md` #112).
 
 ## 1. What is wanted
 
@@ -85,6 +85,7 @@ One build, in this order, each part committed separately so a failure is easy to
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-09-26 01:32 | Claude (Claude Code) | Status: built, v0.413.0 to v0.421.0; stop 2 reported. |
 | 1.2 | 12-09-26 00:41 | Claude (Claude Code) | The build session started (Doug, 12-09-26). |
 | 1.1 | 12-09-26 00:33 | Claude (Claude Code) | Stop 1 passed: build prompt approved by Doug. |
 | 1.0 | 12-09-26 00:29 | Doug | Approved. |

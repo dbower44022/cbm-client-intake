@@ -662,6 +662,7 @@ in record — reply there"; full compose lives on the record page.
 
 ### Analytics — `/analytics`
 
+**Detail: `analytics/CLAUDE.md`** (the upgrade's modules, `analytics/fiscal.py`, and the Analytics agent's rules).
 A **metric library → panels → pages** engine, gated by `ANALYTICS_ENABLED`.
 Live on both environments. User guide: `analytics-guide.md`; activation runbook:
 `ANALYTICS-SETUP.md`; design record: `prds/analytics-app-plan.md`.

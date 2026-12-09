@@ -22,8 +22,13 @@ old = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(old)
 
 
+# One clock reading for every fake, so two fakes made a second apart hold
+# the same dates (a list ordered by date would otherwise differ).
+_NOW = datetime.now(timezone.utc)
+
+
 def _iso(days):
-    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+    return (_NOW - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
 
 
 class Fake:
