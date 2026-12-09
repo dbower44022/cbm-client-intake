@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-09-26 00:18 · Revision 0.9 — see the change log at the end.
+Last Updated: 12-09-26 00:29 · Revision 1.0 — see the change log at the end.
 
-Status: draft for approval. Rulings AU1 to AU9 taken 12-08-26 and 12-09-26. Nothing is built. Next: stop 1.
+Status: approved by Doug 12-09-26. Rulings AU1 to AU9 taken 12-08-26 and 12-09-26. Nothing is built. Next: the build prompt, `prompts/analytics-upgrade-build-prompt-v0.1.md`, for approval (stop 1).
 
 ## 1. What is wanted
 
@@ -85,6 +85,7 @@ One build, in this order, each part committed separately so a failure is easy to
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-09-26 00:29 | Doug | Approved. |
 | 0.9 | 12-09-26 00:18 | Claude (Claude Code) | AU9: the Analytics agent for every viewer, figures as the viewer except named teams (D8, option C). D9 answered from standing rules; § 5 the build, § 6 stopping points, § 7 found while planning. Draft for approval. |
 | 0.8 | 12-09-26 00:15 | Claude (Claude Code) | AU8: ratios and funnels built from saved metrics, with the Share shortcut (D7, option A). |
 | 0.7 | 12-09-26 00:13 | Claude (Claude Code) | AU7: a page's author chooses its filters (D6, option A). |
