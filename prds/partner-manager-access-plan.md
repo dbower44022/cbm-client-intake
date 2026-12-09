@@ -1,8 +1,8 @@
 # Partner manager access — a manager reaches their own partners
 
-Last Updated: 12-09-26 00:20 · Revision 0.1
+Last Updated: 12-09-26 00:25 · Revision 1.0
 
-A mentor named as a partner's Partner Manager, or as one of its additional managers, gets full access to that partner and to no other. Funders work the same way. Requested by Doug 12-08-26, after Paul Klemme was refused when recording a session on Old Brooklyn Community Development Corporation (OBCDC), the partner he is named to manage. Operating mode: DETAIL. Nothing is built until Doug approves this plan. Approving it approves the stopping points in § 5.
+A mentor named as a partner's Partner Manager, or as one of its additional managers, gets full access to that partner and to no other. Funders work the same way. Requested by Doug 12-08-26, after Paul Klemme was refused when recording a session on Old Brooklyn Community Development Corporation (OBCDC), the partner he is named to manage. Operating mode: DETAIL. **Approved by Doug 12-09-26**, with the stopping points in § 5. Phase 1's prompt: `prompts/partner-manager-access-phase-1-prompt-v0.1.md`.
 
 ## 1. Rulings (Doug, 12-08-26)
 
@@ -54,4 +54,5 @@ A mentor named as a partner's Partner Manager, or as one of its additional manag
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-09-26 00:25 | Claude (Claude Code) | Approved by Doug as written; phase 1 prompt drafted. |
 | 0.1 | 12-09-26 00:20 | Claude (Claude Code) | First draft: rulings PM1 to PM4 (Doug, 12-08-26), the routine choices, the phases and four stopping points. |
