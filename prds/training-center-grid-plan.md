@@ -1,8 +1,8 @@
 # The Training center as one grid — plan
 
-Last Updated: 12-09-26 13:38 · Revision 0.1 — see change log at the end.
+Last Updated: 12-09-26 13:45 · Revision 1.0 — see change log at the end.
 
-**Status: draft for Doug's review.** Nothing built. Open item `OPEN-ITEMS.md` #113.
+**Status: approved by Doug as written, 12-09-26.** Nothing built. Phase 1's prompt is approved (`prompts/training-center-grid-phase-1-prompt-v0.1.md`). Open item `OPEN-ITEMS.md` #113.
 
 This plan reworks the Training center (`prds/training-center-plan.md`, rulings TC1 and TC2, closed 12-09-26) and adds rules for how courses are declared. It extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12) and does not reopen those rulings, except where ruling TCG6 below amends TC1.
 
@@ -116,4 +116,5 @@ Topic categories (Doug chose job and screen, 12-09-26). Bulk actions. Courses a 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-09-26 13:45 | Doug | Approved as written. |
 | 0.1 | 12-09-26 13:38 | Claude (Claude Code) | First draft, from Doug's report and his rulings in the session of 12-09-26 (TCG1 to TCG7). |

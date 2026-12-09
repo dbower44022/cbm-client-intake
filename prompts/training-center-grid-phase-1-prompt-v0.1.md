@@ -1,8 +1,8 @@
 # Kickoff prompt — the Training center as one grid, phase 1: governance
 
-Last Updated: 12-09-26 13:45 · Revision 0.1 — see change log at the end.
+Last Updated: 12-09-26 13:45 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's review.** Once approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
+**Approved by Doug as written, 12-09-26.** Start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
 ---
 
@@ -43,4 +43,5 @@ Commit, then publish one review page (an artifact) for Doug: one section per cou
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-09-26 13:45 | Claude (Claude Code) | Drafted from plan revision 0.1, awaiting Doug's approval of the plan. |
+| 1.0 | 12-09-26 13:45 | Doug | Approved as written, with plan revision 1.0. |
+| 0.1 | 12-09-26 13:45 | Claude (Claude Code) | Drafted from plan revision 0.1. |
