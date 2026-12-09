@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics upgrade in Cleveland's production</title>
+<meta name="claude:search" content="A step-by-step checklist page for switching on an analytics upgrade in a production system: fiscal quarters, comparison with an earlier period, baselines, opening the records behind a figure, Excel downloads, dashboard filters, a richer metric builder and a chat agent that drafts charts. Each step has a tick box, copy buttons and the expected result, with a progress count and a reset button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm checklist for one person working through it at a desk.
+   IDEA: a printed station timetable — each step a numbered line you tick off.
+   PICTURE: the progress rail and the open step, large and plain.
+   COLOUR and TYPE: white and black with signal red for warnings, Archivo.
+   LAYOUT: one column of steps, full width; sections divided by thick rules. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d8d8d8,#333);--red:#e4002b;--code:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;flex:1 1 320px}
+.prog{display:flex;align-items:center;gap:12px}
+.bar{width:180px;height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);width:0}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:8px max(4vw,16px) 100vh}
+.intro{max-width:80ch;margin:18px 0}
+.before{border-left:6px solid var(--ink);padding:10px 16px;background:var(--code);margin:16px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:15px}
+.toc a{color:var(--ink)}
+h2{font-size:22px;font-stretch:112%;margin:32px 0 6px;padding-top:10px;border-top:3px solid var(--ink);scroll-margin-top:90px}
+.step{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 14px;scroll-margin-top:96px}
+.num{font-size:24px;font-weight:800;font-stretch:120%;line-height:1}
+.step.done .body>*:not(.head){display:none}
+.step.done .num,.step.done .title{color:var(--mute)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.head input{width:22px;height:22px;accent-color:var(--ink)}
+.title{font-weight:700}
+.k{color:var(--mute);font-size:14px;margin:8px 0 2px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:4px 0}
+.copy code{flex:1;background:var(--code);padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{min-width:84px}
+.warn{color:var(--red);font-weight:700}
+.mark{border:3px solid var(--red);padding:8px 12px;margin:6px 0}
+.check{border:2px solid var(--ink);padding:12px 16px;margin:18px 0}
+@media(max-width:600px){.step{grid-template-columns:44px minmax(0,1fr)}.num{font-size:19px}.bar{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Analytics upgrade: stop 4, switching it on in Cleveland's production</h1>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="count">0 of 0 done</span><button id="reset" type="button">Reset</button></div>
+</header>
+<main>
+<p class="intro">Switches on the analytics upgrade and the Analytics agent in Cleveland's production, after stop 3 passed on the Business Mentors Association's system. Sections 3 and 4 change four production settings; each step that changes one says how to undo it. Fiscal year first month stays January (Doug, 12-09-26), so a fiscal year is the calendar year. Last Updated: 12-09-26 16:40 · Revision 1.0 (first version).</p>
+<div class="before"><b>Before you start.</b> Chrome on your desktop computer (host name doug-System-Product-Name), an ordinary window. You need Admin's sign-in for Cleveland's production in your password manager.
+<div class="toc" id="toc"></div></div>
+<div id="steps"></div>
+</main>
+<script>
+{
+const B = "https://apps.clevelandbusinessmentors.org";
+const S = [];
+const sec = t => S.push({sec: t});
+const chk = t => S.push({chk: t});
+let ids = 0;
+const st = (t, where, act, copy, exp, fail, why) => S.push({id: "s" + (++ids), t, where, act, copy: copy || [], exp, fail: fail || "If not, stop and tell me exactly what you see.", why});
+const RSN = "Analytics upgrade stop 4: switched on in Cleveland's production (Doug, 12-09-26)";
+
+// One production setting change: search, open, value, reason, Save.
+function setting(label, key, how, value, before) {
+  st("Find " + label, "System Settings, the Settings tab, the box reading Filter settings… at the top.", "Clear the box, then click it and paste the setting's key below.", [key], "One row, whose name reads " + label + ", with its value " + before + ".", "If no row shows, or the value is not " + before + ", stop and tell me exactly what you see.", "Finds the setting.");
+  st("Open " + label, "System Settings, the row " + label + ".", "Click the name " + label + ".", [], "A pop-up titled " + label + ", with a Value box, a Reason box and the buttons Cancel, Reset to deployment value and Save.", "", "Opens the setting's Change pop-up.");
+  st("Set " + label, "The pop-up " + label + ", the Value box.", how, how.indexOf("Choose") === 0 ? [] : [value], "The Value box shows " + value + ".", "", "The new value.");
+  st("Give the reason", "The pop-up " + label + ", the Reason box.", "Click the Reason box and paste the reason below.", [RSN], "The Reason box shows the reason.", "", "Recorded in the setting's history.");
+  st("Save " + label, "The pop-up " + label + ".", "Click Save.", [], "The pop-up closes and the row " + label + " shows " + value + " with the source Override.", "If a red message appears in the pop-up, stop and tell me its words.", "CHANGES PRODUCTION. Read on the next request, no restart. Undo: open the row " + label + " again and click Reset to deployment value.");
+}
+
+sec("Section 1 — sign in to production's System Settings as Admin");
+st("Open production's System Settings", "Chrome on your desktop computer (host name doug-System-Product-Name), an ordinary window, the address bar.", "Paste the address below and press Enter.", [B + "/setup/"], "Either the sign-in box, or System Settings with a box reading Filter settings… at the top and the footer reading v0.423.2 (Production) or later. If System Settings shows and the name in its header reads Admin, skip to section 2.", "If the footer reads a version below 0.423.2, stop and tell me exactly what it reads.", "Opens Cleveland's production System Settings.");
+st("Type Admin's username", "The sign-in box, the Username field.", "Paste the username of Cleveland production's CRM administrator sign-in, Admin, from your password manager.", [], "The field shows the username.", "If there is no Username field, stop and tell me exactly what you see.", "System Settings is for CRM administrators only.");
+st("Type Admin's password", "The sign-in box, the Password field.", "Paste Admin's password for Cleveland's production from your password manager.", [], "The field shows dots.", "", "Completes the sign-in.");
+st("Sign in", "The sign-in box.", "Click Sign in.", [], "System Settings, on its Settings tab, with Admin in the header and the footer reading v0.423.2 (Production) or later.", "If the sign-in is refused, or the page says you are not allowed in, stop and tell me exactly what it says.", "Starts Admin's session.");
+
+sec("Section 2 — check the settings that stay as they are");
+st("Find Fiscal year first month", "System Settings, the Settings tab, the box reading Filter settings… at the top.", "Click the box and paste the setting's key below.", ["analytics_fiscal_year_start_month"], "One row, Fiscal year first month, with its value January.", "If the value is not January, stop and tell me exactly what it reads.", "January is Cleveland's fiscal first month (Doug, 12-09-26); nothing to change.");
+st("Find Analytics agent monthly budget", "System Settings, the Settings tab, the box reading Filter settings… at the top.", "Clear the box, then paste the setting's key below.", ["analytics_agent_monthly_budget"], "One row, Analytics agent monthly budget, with its value 25 (dollars).", "If the value is not 25, stop and tell me exactly what it reads.", "The most the agent may spend on the Anthropic key in a calendar month.");
+chk("Send back: sections 1 and 2 done, the footer version, and any value that differed.");
+
+sec("Section 3 — switch on the analytics upgrade");
+setting("Analytics upgrade", "analytics_upgrade", "Choose On in the Value list.", "On", "Off");
+chk("Send back: section 3 done, and any red message.");
+
+sec("Section 4 — switch on the Analytics agent");
+setting("Analytics agent — full-figure teams", "analytics_agent_full_teams", "Select everything in the Value box (Ctrl+A) and paste the value below.", "Analytics Admin Team", "empty");
+setting("Analytics agent", "analytics_agent", "Choose On in the Value list.", "On", "Off");
+chk("Send back: section 4 done, and any red message.");
+
+sec("Section 5 — check Analytics as Admin");
+st("Open Analytics", "The same window, the address bar.", "Paste the address below and press Enter.", [B + "/analytics/"], "Analytics, with the System Analytics dashboard, a Time range list, a Compare with list, and a button Ask the Analytics agent.", "If Compare with or Ask the Analytics agent is missing, stop and tell me exactly what you see.", "The upgrade and the agent are on.");
+st("Read the fiscal choices", "Analytics, the Time range list.", "Click the Time range list and read it; then press Escape.", [], "Groups Fiscal quarters (This quarter (Q4 FY2026), Last quarter (Q3 FY2026) and earlier quarters), Fiscal years (Fiscal year to date (FY2026), Last fiscal year (FY2025) and earlier) and Rolling (Last 7 days to All time, then Custom range…).", "", "With January, a fiscal year is the calendar year.");
+st("Open the agent pane", "Analytics, the row of buttons above the panels.", "Click Ask the Analytics agent.", [], "A pane on the right with a box headed Describe the chart you want and a Send button.", "", "Opens the agent.");
+st("Ask for a chart", "The agent pane, the box Describe the chart you want.", "Paste the text below, then click Send.", ["New client engagements per month this fiscal year, as a line"], "Within about a minute, the agent's answer and a line chart under it.", "If the pane says The Analytics agent is unavailable on this system just now, stop and tell me: production's web process may not hold the Anthropic key. If any other error shows, stop and tell me its words.", "Proves the agent reaches Claude from production. Costs a few cents against the monthly budget.");
+st("Close the agent pane", "The agent pane.", "Click Close at the top of the pane.", [], "The pane is gone and the dashboard fills the page.", "", "Leaves Analytics as staff will see it.");
+chk("Send back: section 5 done, what the Time range list showed, and whether the agent drew the chart.");
+// The page counts every step it drew.
+window.__S = S;
+const KEY = "analytics-upgrade-production-v1";
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { done = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let secNo = 0, n = 0;
+const toc = [];
+document.getElementById("steps").innerHTML = S.map(s => {
+  if (s.sec) { secNo++; n = 0; toc.push(`<a href="#sec${secNo}">${esc(s.sec.split(" — ")[0])}</a>`); return `<h2 id="sec${secNo}">${esc(s.sec)}</h2>`; }
+  if (s.chk) return `<div class="check"><b>Checkpoint.</b> ${esc(s.chk)}</div>`;
+  n++;
+  return `<section class="step" id="${s.id}"><div class="num">${secNo}.${n}</div><div class="body">
+   <div class="head"><label><input type="checkbox" data-id="${s.id}"><span class="title">${esc(s.t)}</span></label></div>
+   <div class="k">Where</div><div>${esc(s.where)}</div>
+   <div class="k">Action</div><div>${esc(s.act)}</div>
+   ${s.copy.map(c => `<div class="copy"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`).join("")}
+   <div class="k">You should see</div><div>${esc(s.exp)}</div>
+   ${s.fail ? `<div class="k">If not</div><div class="warn">${esc(s.fail)}</div>` : ""}
+   ${s.why ? `<div class="k">What it does</div><div>${esc(s.why)}</div>` : ""}</div></section>`;
+}).join("");
+document.getElementById("toc").innerHTML = toc.join("");
+const boxes = [...document.querySelectorAll("input[data-id]")];
+function paint() {
+  boxes.forEach(b => { b.checked = !!done[b.dataset.id]; b.closest(".step").classList.toggle("done", b.checked); });
+  const c = boxes.filter(b => b.checked).length;
+  document.getElementById("count").textContent = `${c} of ${boxes.length} done`;
+  document.getElementById("barFill").style.width = (100 * c / boxes.length) + "%";
+}
+boxes.forEach((b, i) => b.addEventListener("change", () => {
+  done[b.dataset.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  paint();
+  if (b.checked) {
+    const next = boxes.slice(i + 1).find(x => !x.checked);
+    if (next) requestAnimationFrame(() => next.closest(".step").scrollIntoView({block: "start"}));
+  }
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  done = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); window.scrollTo(0, 0);
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-copy]"); if (!t) return;
+  try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Copied"; }
+  catch (err) { t.textContent = "Select it"; }
+  setTimeout(() => { t.textContent = "Copy"; }, 1500);
+});
+paint();
+}
+</script>
+</body>
+</html>
