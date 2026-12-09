@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-08-26 23:31 · Revision 0.2 — see the change log at the end.
+Last Updated: 12-08-26 23:34 · Revision 0.3 — see the change log at the end.
 
-Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming ruled (AU2). The decisions in § 4 are being taken one at a time; nothing is built.
+Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2) and partial-period comparison (AU3) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
 
 ## 1. What is wanted
 
@@ -33,6 +33,8 @@ Doug also proposed an Analytics agent: "allow them to describe a graph or chart 
   Out of scope: personal dashboards, scheduled emailed reports, print and PDF (strawman items 8 to 10).
 - **AU2 — A fiscal year is named by the calendar year in which it ends** (Doug, 12-08-26, option A). With a July start, July 2026 to June 2027 is FY2027, and December 8, 2026 is Q2 FY2027. This matches the federal convention and the Form 990. Cost accepted: early in a fiscal year the label reads a year ahead. No setting changes the naming.
   Decided with it, without a ruling: the fiscal year is set by its first month and always starts on the 1st; one setting per deployment, in System Settings; default January, so nothing changes until it is set; quarters Q1 to Q4 count from the first month; the picker offers this quarter, last quarter, each earlier quarter back two fiscal years, fiscal year to date, last fiscal year and any earlier fiscal year; calendar periods remain reachable through the custom range. Cleveland's first month: asked 12-08-26, not yet answered.
+- **AU3 — A period not yet over is compared with the same days of the earlier period** (Doug, 12-08-26, option A). On December 8, Q2 FY2027 so far (October 1 to December 8) is compared with October 1 to December 8, 2025, never with the whole of Q2 FY2026. "Previous period" follows the same rule (day 69 of Q2 against day 69 of Q1). The label names both date spans, and hovering shows the earlier period's full total. Cost accepted: the earlier figure differs from last year's quarterly report until the period ends.
+  Decided with it, without a ruling: a "Compare with" choice beside the date range offers nothing, the previous period, or the same period last year; the page's author sets the default and any viewer may change it; a completed period compares whole to whole; a trend chart draws the earlier period as a second, lighter line; a custom range compares with the equal span before it, or the same dates a year earlier; no projection in this build.
 
 ## 4. Decisions to take (in this order)
 
@@ -54,5 +56,6 @@ To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-08-26 23:34 | Claude (Claude Code) | AU3: a period not yet over is compared with the same days of the earlier period (D2, option A). |
 | 0.2 | 12-08-26 23:31 | Claude (Claude Code) | AU2: a fiscal year is named by the year in which it ends (D1, option A). |
 | 0.1 | 12-08-26 23:26 | Claude (Claude Code) | First draft: what is wanted, what exists, ruling AU1 (scope: features 1 to 7 and the Analytics agent, one build), the decisions to take. |
