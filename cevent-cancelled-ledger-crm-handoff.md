@@ -22,7 +22,7 @@ Event Administration shows the ledger in the Registrants tab's Emails column.
 
 ## Order
 
-1. **The Business Mentors Association** — before the build's stop 1, with Doug's go:
+1. **The Business Mentors Association** — **done 12-09-26 00:48** with Doug's go ("both"), verified against the CRM's metadata:
    `scripts/apply_plan.sh bma scripts/plans/cevent-cancelled-ledger.json 93b2c0ad7f10`.
 2. **Production** at a Sunday slot, from inside the web container:
    `scripts/apply_crm_plan.py scripts/plans/cevent-cancelled-ledger.json --apply --production --expect 93b2c0ad7f10`.

@@ -2,7 +2,7 @@
 
 Last Updated: 12-09-26 00:35 · Revision 1.1 — see change log at the end.
 
-**Status: phase 1 built (v0.412.0, 12-09-26, `EVENT_CANCEL` off); stop 0's CRM change awaits Doug's go; stop 1 owed.** Open item `OPEN-ITEMS.md` #110 (6). Doug's rule, 12-08-26: users never sign in to the CRM (scope option A: staff and mentors).
+**Status: phase 1 built (v0.412.0, 12-09-26, `EVENT_CANCEL` off); stop 0's CRM change applied on the Association 12-09-26 00:48; stop 1 owed.** Open item `OPEN-ITEMS.md` #110 (6). Doug's rule, 12-08-26: users never sign in to the CRM (scope option A: staff and mentors).
 
 ## 1. Purpose
 
