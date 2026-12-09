@@ -1,12 +1,12 @@
 # Training courses — user guide
 
-Last Updated: 12-09-26 00:04 · Revision 2.0 — see change log at the end.
+Last Updated: 12-09-26 00:16 · Revision 2.1 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
 
 Training courses teach members to use the applications, step by step, inside the applications themselves. Each person's progress and completion are recorded. Part 1 is for members taking a course, and for the Training center, the one page that lists every course a member can take. Part 2 is for the team that reads the training report. Part 3 is for administrators. How a course is written is in `training/CLAUDE.md`; the design and Doug's rulings are in `prds/training-app-plan.md` and, for the Training center, `prds/training-center-plan.md`.
 
-**Status.** Revision 1.x approved by Doug 12-02-26. Revision 2.0, the Training center, is a draft for Doug's review.
+**Status.** Approved by Doug 12-02-26; revision 2.x, the Training center, approved by Doug 12-09-26.
 
 ## Terms
 
@@ -173,6 +173,7 @@ Every setting below is in **System Settings** (`/setup`), on the Settings tab, u
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-09-26 00:16 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center (12-09-26) and published to the documentation site (his OK). |
 | 2.0 | 12-09-26 00:04 | Claude (Claude Code) | The Training center (`prds/training-center-plan.md`, phases 1 to 3): new terms; *Finding your courses* rewritten; new sections *The Training center*, *Taking a course again* and *Your training record*; the report's button and its count of retakes; the two settings in Part 3. Every paragraph now on one line, with no other word changed. Draft for Doug's review (stop 4). |
 | 1.2 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders. Republished to the documentation site 12-03-26 (Doug's OK). |
 | 1.1 | 12-02-26 12:33 | Claude (Claude Code) | Published to the documentation site (Doug's OK, 12-02-26). |

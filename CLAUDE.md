@@ -1639,15 +1639,6 @@ the strength of it.
   1.4.1 on Cleveland's production and the Association. The three live CRM
   servers hardened 12-07-26 (#103 (e), #94 closed). Owed: Boston's agent
   after the 12-13 train (`prompts/server-admin-boston-agent-prompt.md`).
-- **The Training center, v0.406.0 to v0.411.0 (2026-12-07/08), all
-  pushed; stops 1 to 3 passed on the Association 12-08-26**
-  (`TRAINING_CENTER`, on at the Association, off elsewhere;
-  `prds/training-center-plan.md`): `/courses/` lists every course by
-  team while it is on; retakes and History (migration 0060); my training
-  record at `/courses/record`; the Reminders panel's link. `teams:` in
-  `course.yaml` changes the group, never access; a new application in
-  `_apps_for` needs its row in `portal.router.ROUTE_TEAM_SETTINGS`.
-  Phase 4, the documentation, is at stop 4 (#108).
 - **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
   Association 12-07-26**: the Overdue reminder on the home page
   (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;
