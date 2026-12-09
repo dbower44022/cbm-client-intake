@@ -1,0 +1,91 @@
+# Members through onboarding — build plan
+
+Last Updated: 12-09-26 00:40 · Revision 0.1 — see change log at the end.
+
+Operating mode: DETAIL. Open item: `OPEN-ITEMS.md` #102. Related: #101 (User Administration's guide and course), #104 (the repeat volunteer hold).
+
+## 1. What is settled
+
+Every user of the applications has three things: a Google Workspace mailbox, an EspoCRM account and a member record, which is a mentor profile (`CMentorProfile`). A member who does not mentor is typed *Member* on the profile and is never offered or counted as a mentor (`core/member_kinds.py`).
+
+**Decision C, ruled 12-09-26 (Doug, option A).** Mentor Administration gets *Add a member*. It finds or creates the person's Contact and creates a mentor profile typed Member. The existing two-stage provisioning then makes the mailbox (at Accepted-Provisional) and the EspoCRM login (at Approved or Active). User Administration's *New Account* stops for a person and sends the administrator to Mentor Administration. It still makes accounts that are not people, such as API users and `crm.config`. Ruling U3 of `prds/user-administration-plan.md` is reworded to match.
+
+**Decision B, ruled 12-09-26 (Doug, option A).** A member's Contact is typed *Member*. The four places that decide "this Contact is one of our members" use one shared rule that accepts Mentor, Member and Administrator, the set Marketing Management's audience already uses (`campaigns/audience.MEMBER_TYPES`).
+
+Follow-on detail, as presented with the two decisions and not objected to:
+
+- *Add a member* runs the #104 repeat-profile check first: an email that already has a profile is stopped and that profile is named.
+- A member may be set straight to Active, which runs both provisioning stages at once.
+- The Contact is found by email or created, and blank fields are filled, never overwritten (`core/crm_upsert.find_create_or_fill`).
+- The Contact's type is added, never replaced; a Contact that is also a Client keeps Client.
+- When Mentor Administration changes a profile's type between Mentor and Member, the Contact's type swaps to match; only that one value changes.
+- Existing members are brought in line by a script, dry run first, run on each CRM only with Doug's go.
+- Accounts that are not people are outside the three-things rule.
+
+## 2. Phases and stopping points
+
+Work pauses for Doug's go-ahead at each **Stop**. Between two stops, work proceeds without asking.
+
+### Phase 0 — read the four CRMs (read only)
+
+On the Association's, Cleveland production's, Boston's and Lakeside's CRMs, read:
+
+1. Whether *Member* is an allowed value of `Contact.cContactType`.
+2. Whether the roles of the Mentor Administration Team may create `Contact` and `CMentorProfile` records, and with which assignment permission. *Add a member* runs as the staff member, so a missing create grant is a 403.
+
+If any CRM lacks either, write one build handoff (`contact-ctype-member-crm-handoff.md`) in Entity Manager terms.
+
+**Stop 0.** Report what each CRM holds and, if needed, the handoff.
+
+### Phase 1 — one rule for "is one of our members" (no switch)
+
+- `core/member_kinds.py` gains `MEMBER_CONTACT_TYPES` (Mentor, Member, Administrator) and `is_member_contact(types)`.
+- The four checks use it: `sessions/details.py` (no member as a record contact), `comms/service.py` (a member's mail stays off records), `ambassador/lookup.py`, `feedback/sending.py` (no survey to a member). `campaigns/audience.MEMBER_TYPES` becomes the same set.
+- A test fails on a module that tests a Contact for "Mentor" by hand.
+- `core/schema_contract.py` lists Member for `cContactType` only if Phase 0 found it on every CRM.
+
+This only widens who is recognised as a member, so it needs no switch.
+
+**Stop 1.** Full test suite; Doug reviews the change before it is pushed.
+
+### Phase 2 — *Add a member* in Mentor Administration (switch `MEMBER_ADD`, off)
+
+- The repeat-profile check moves from `forms/volunteer/orchestrator._existing_mentor_profile` to `core/crm_upsert` so both use one copy.
+- `POST /mentoradmin/api/mentors`: first name, last name, personal email, phone and starting status (Accepted-Provisional by default, or Active). Order: the repeat-profile check; find or create the Contact; add *Member* to its type; create the profile typed Member, linked to the Contact, stamped with the team. Recorded through `core/action_log.py` with every field's `{"from", "to"}`.
+- The roster gets an *Add a member* button, never disabled, that opens a pop-up. On success the new profile opens, where the existing provisioning runs.
+- `update_mentor`: a change of `mentorType` between Mentor and Member swaps the Contact's type; best-effort, reported in the save response.
+- The setting goes in the settings registry and its fixture, with its row on System Settings.
+
+**Stop 2.** Live check on the Association's system with the switch on there, signed in as a real non-administrator in the Mentor Administration Team. A runbook page is provided. The test records are deleted afterwards, after Doug's yes.
+
+### Phase 3 — User Administration's *New Account* (same switch)
+
+- With `MEMBER_ADD` on, *New Account* for a Regular or Admin account asks whether the account is for a person. For a person, the page stops and links to Mentor Administration's *Add a member*. For a system account, the administrator ticks *Not a person: no mailbox and no member record*, and that answer goes into the action-log row. API accounts pass as today.
+- The check is made on the server, not only in the page.
+
+**Stop 3.** Live check on the Association as Admin, with a runbook page.
+
+### Phase 4 — existing members brought in line
+
+- `scripts/backfill_member_contact_type.py`, dry run by default: for every profile typed Member, add *Member* to its Contact's type. It never removes Mentor; it reports a Contact typed Mentor whose profile is Member, for Doug to rule on case by case.
+
+**Stop 4.** Doug reads each CRM's dry run and gives a go per CRM.
+
+### Phase 5 — documents
+
+- `prds/user-administration-plan.md` U3 reworded; `user-administration.md` and `training/user-administration-course/` brought in line (#101 (1) and (2)).
+- `mentor-administration.md` gains *Add a member*; `users/CLAUDE.md`, `mentoradmin/CLAUDE.md` and the root `CLAUDE.md` "Members who do not mentor" section updated.
+- `CHANGELOG.md` and `OPEN-ITEMS.md` #102 and #101.
+
+**Stop 5.** Doug reviews the documents; publishing to the documentation site is Doug's `--publish`.
+
+## 3. Not in this plan
+
+- Switching `MEMBER_ADD` on in Cleveland's production and at the chapters: a separate ruling after Stop 5.
+- Doug's own Association sign-in without a profile: left as it is.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-09-26 00:40 | Claude (Claude Code) | Written after Doug ruled decisions C and B of #102 (both option A, 12-09-26). |
