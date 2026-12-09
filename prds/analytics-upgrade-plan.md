@@ -1,0 +1,55 @@
+# Analytics upgrade — plan
+
+Last Updated: 12-08-26 23:26 · Revision 0.1 — see the change log at the end.
+
+Status: draft. Scope ruled by Doug 12-08-26 (AU1). The decisions in § 4 are being taken one at a time; nothing is built.
+
+## 1. What is wanted
+
+Doug, 12-08-26: some members think the chapter should use an outside Business Intelligence system instead of the built-in analytics. "I would like to improve the overall usability, and sophistication of our analytics to provide just about any analytics page/item that they could want." Two needs named: "allow a sys admin to define the fiscal calendar start, and then provide analytics by the current quarter, or any of the prior quarters in comparison", and "define a baseline for any analytic in order to compare the results vs the baseline value, or a prior period the year before."
+
+The members asking for an outside system named one feature, drill-down; Doug: "honestly I don't think they know what they want." The scope is therefore the gaps between the built-in analytics and a typical Business Intelligence system, chosen by Doug from a strawman list.
+
+Doug also proposed an Analytics agent: "allow them to describe a graph or chart in a discussion and have you generate it automatically."
+
+## 2. What exists today (read from the code 12-08-26)
+
+- A metric reads one record type, applies simple filters and returns one of: a count, a sum or average, a breakdown by one field, a monthly trend, a list, or a ranking (`analytics/builder.py`).
+- A page has one date range. The presets are Last 7, 30 and 90 days, This quarter, Year to date, Last 12 months and All time (`analytics/service.py`, `RANGE_PRESETS`). "This quarter" and "Year to date" are calendar-based.
+- Nothing compares one period with another, and no metric carries a baseline or target.
+- Not available (user guide § 7): drill-down, export, personal dashboards.
+
+## 3. Rulings
+
+- **AU1 — Scope** (Doug, 12-08-26). One build of seven features plus the Analytics agent, then one comprehensive test:
+  1. Fiscal calendar: an administrator sets when the fiscal year starts; the period picker offers this fiscal quarter, any earlier quarter, this fiscal year and earlier fiscal years.
+  2. Period comparison: each figure against the prior period or the same period a year earlier, as a difference and a percentage; trend charts draw the earlier period as a second line.
+  3. Baselines: any metric may carry a baseline; results show above or below it.
+  4. Drill-down: a number, bar or slice opens the records behind it, each linked to its page in the application.
+  5. Export: any panel and any drill-down list downloads as a spreadsheet.
+  6. Dashboard filters: a filter bar on a page narrows every panel at once.
+  7. A richer builder: ratios and percentages, grouping by two fields, trends by week, quarter or fiscal year, running totals, funnels.
+  8. The Analytics agent: a user describes a chart in words; the agent drafts a metric in the builder's own form with a preview; the user saves or adjusts it.
+  Out of scope: personal dashboards, scheduled emailed reports, print and PDF (strawman items 8 to 10).
+
+## 4. Decisions to take (in this order)
+
+- D1 — The fiscal year: how it is set and how it is named.
+- D2 — Comparing a period that is not over yet (this quarter so far against a whole earlier quarter, or against the same days of it).
+- D3 — Baselines: what kinds (one figure, a figure per period), who sets them, and whether "higher is better" is set per metric.
+- D4 — Drill-down: whose access decides which records a viewer sees behind an org-wide figure.
+- D5 — Export: format, and the same access question as D4.
+- D6 — Dashboard filters: chosen by the page's author, or by any viewer from any field.
+- D7 — The richer builder: which of the listed measures, and in what form.
+- D8 — The Analytics agent: who may use it, whether it reads data or only the structure, whether it saves or only drafts, and a spending limit.
+- D9 — Switches, where it is tested (the Association's system), and the stopping points.
+
+## 5. Stopping points
+
+To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-08-26 23:26 | Claude (Claude Code) | First draft: what is wanted, what exists, ruling AU1 (scope: features 1 to 7 and the Analytics agent, one build), the decisions to take. |
