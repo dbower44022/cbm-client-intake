@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 from assignments.service import ACCOUNT
 from core.espo import EspoError
+from core.member_kinds import is_member_contact
 from core.phone import to_e164
 
 from .config import CONTACT, MENTOR_PROFILE, DomainConfig
@@ -647,10 +648,7 @@ def _refuse_cbm_member(contact: dict[str, Any]) -> None:
     """Raise when the contact is a CBM member: members belong on the CBM
     contacts card, never as a record contact. Attached as one, a member's
     Contact used to gain the client's company (production, 11-06-26)."""
-    types = contact.get("cContactType") or []
-    if isinstance(types, str):
-        types = [types]
-    if "Mentor" in types:
+    if is_member_contact(contact.get("cContactType")):
         raise SessionError(
             f"{contact.get('name') or 'This person'} is a {abbr()} member. "
             f"Add them on the {abbr()} contacts card instead."

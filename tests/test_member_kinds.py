@@ -155,3 +155,83 @@ def test_a_ranking_never_credits_a_member():
     async def run():
         return await builder._member_ids(Fake())
     assert asyncio.run(run()) == {"m2"}
+
+
+# --- a Contact typed Member is one of our members (ruling B, 12-09-26) ---------------
+import re  # noqa: E402
+
+import pytest  # noqa: E402
+
+#: Every module that asks "is this Contact one of the chapter's own people".
+#: Each must go through core.member_kinds.is_member_contact (or its set).
+MEMBER_CONTACT_MODULES = (
+    "sessions/details.py",     # a member is never a record contact (#77)
+    "comms/service.py",        # a member's mail stays off records
+    "ambassador/lookup.py",    # the Ambassador Program's member lookup
+    "feedback/sending.py",     # a member is never surveyed
+    "campaigns/audience.py",   # Marketing Management's audience
+)
+#: Packages whose code must never test a Contact type for "Mentor" by hand.
+APP_PACKAGES = ("ambassador", "assignments", "campaigns", "comms", "core", "courses",
+                "directory", "docs", "evaluation", "events", "feedback", "forms",
+                "mentoradmin", "mentorprofile", "news", "ops", "portal", "sessions",
+                "users", "website")
+_BY_HAND = re.compile(r"""["']Mentor["']\s+(not\s+)?in\b""")
+
+
+def test_member_contact_modules_use_the_rule():
+    missing = [rel for rel in MEMBER_CONTACT_MODULES
+               if "MEMBER_CONTACT_TYPES" not in (ROOT / rel).read_text(encoding="utf-8")
+               and "is_member_contact" not in (ROOT / rel).read_text(encoding="utf-8")]
+    assert not missing, f"decide 'one of our members' without core/member_kinds: {missing}"
+
+
+def test_no_module_tests_for_mentor_by_hand():
+    found = []
+    for pkg in APP_PACKAGES:
+        base = ROOT / pkg
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*.py"):
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if _BY_HAND.search(line):
+                    found.append(f"{path.relative_to(ROOT)}:{n}")
+    assert not found, ("test a Contact with core.member_kinds.is_member_contact, "
+                       f"not by hand: {found}")
+
+
+@pytest.mark.parametrize("types, expected", [
+    (["Mentor"], True), (["Member"], True), (["Administrator"], True),
+    (["Client", "Member"], True), ("Member", True),
+    (["Client"], False), (["Prospect", "Presenter"], False), ([], False), (None, False), ("", False),
+])
+def test_is_member_contact(types, expected):
+    assert mk.is_member_contact(types) is expected
+
+
+def test_a_member_contact_is_refused_as_a_record_contact():
+    from sessions.details import SessionError, _refuse_cbm_member
+
+    with pytest.raises(SessionError):
+        _refuse_cbm_member({"name": "Angela Fournier", "cContactType": ["Member"]})
+    _refuse_cbm_member({"name": "Carla Client", "cContactType": ["Client"]})
+
+
+def test_a_member_contact_is_never_surveyed():
+    from types import SimpleNamespace
+
+    from feedback.sending import is_member
+
+    s = SimpleNamespace(mentor_email_domain="cbmentors.org")
+    assert is_member(s, {"types": ["Member"], "email": "angela@home.example"})
+    assert not is_member(s, {"types": ["Client"], "email": "carla@home.example"})
+
+
+def test_a_member_contact_is_a_member_address():
+    from types import SimpleNamespace
+
+    from ambassador.lookup import is_member_address
+
+    s = SimpleNamespace(mentor_email_domain="cbmentors.org")
+    assert is_member_address(s, "angela@home.example", ["Member"])
+    assert not is_member_address(s, "carla@home.example", ["Client"])

@@ -24,6 +24,7 @@ import re
 from typing import Any, Iterable, Optional
 
 from core.crm_upsert import website_key
+from core.member_kinds import is_member_contact
 from core.espo import EspoError
 
 from . import config as cfg
@@ -49,9 +50,10 @@ def is_free_mail(domain: str, free: Iterable[str]) -> bool:
 
 
 def is_member_address(settings: Any, email: str, types: Optional[Iterable[str]] = None) -> bool:
-    """A CBM member: a Mentor-typed contact, or an address on the
+    """A CBM member: a Contact typed Mentor, Member or Administrator
+    (``core.member_kinds.is_member_contact``), or an address on the
     organization's own mail domain."""
-    if "Mentor" in list(types or []):
+    if is_member_contact(list(types or [])):
         return True
     domain = (getattr(settings, "mentor_email_domain", "") or "").strip().lower()
     return bool(domain) and (email or "").strip().lower().endswith("@" + domain)

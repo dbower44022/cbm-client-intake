@@ -16,6 +16,12 @@ every builder metric on mentor profiles, rankings and co-mentor credit) and
 the mentor directory's availability card. The directory's Mentors grid lists
 members too, under All types and Member (Doug, 12-06-26).
 
+**A member's Contact is typed Member** (ruling B, 12-09-26), and every check
+that asks whether a Contact is one of the chapter's own people goes through
+:func:`is_member_contact`: a record contact refused (sessions), a member's mail
+kept off records (email), the Ambassador Program's lookup, feedback surveys
+never sent to a member, and Marketing Management's audience.
+
 ``tests/test_member_kinds.py`` lists those modules and fails when one stops
 using this module. A blank type counts as Mentor, the field's default, so no
 existing mentor disappears.
@@ -27,6 +33,23 @@ from typing import Any, Iterable
 
 MEMBER_TYPE = "Member"
 FIELD = "mentorType"
+
+#: Contact types (``cContactType``) that make a Contact one of the chapter's
+#: own people (Doug's ruling B of #102, 12-09-26). A member's Contact is typed
+#: Member, a mentor's Mentor; Administrator is the chapter's staff. Every
+#: "is this Contact one of our members" check reads this set through
+#: :func:`is_member_contact`, never a hand-written membership test on Mentor.
+MEMBER_CONTACT_TYPES = frozenset({"Mentor", MEMBER_TYPE, "Administrator"})
+
+
+def is_member_contact(types: Any) -> bool:
+    """True when a Contact's ``cContactType`` marks one of the chapter's own
+    people. Takes the stored value: a list, a single string or None."""
+    if not types:
+        return False
+    if isinstance(types, str):
+        types = [types]
+    return bool(MEMBER_CONTACT_TYPES & set(types))
 
 
 def is_member(profile: dict[str, Any] | None) -> bool:

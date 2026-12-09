@@ -16,6 +16,7 @@ from typing import Any, Optional
 
 from core.config import Settings, get_settings
 from core.espo import EspoError
+from core.member_kinds import is_member_contact
 from core.gmail import GmailClient, SandboxAddressRefused, build_mime, parse_message
 
 from . import crm
@@ -1289,7 +1290,7 @@ async def lookup_contact_by_email(user_client: Any, address: str) -> dict[str, A
     """CRM-wide lookup of an email address, for the compose dialog's router.
 
     Returns ``{"found": False}`` or ``{"found": True, "contact": {...}}`` with
-    ``isCbmMember`` set when the contact is CBM-side (a Mentor-typed contact or
+    ``isCbmMember`` set when the contact is CBM-side (a member-typed contact or
     a @cbmentors.org address) — those aren't client contacts, so the dialog
     offers only a plain send for them.
     """
@@ -1346,7 +1347,7 @@ async def lookup_contact_by_email(user_client: Any, address: str) -> dict[str, A
     types = c.get("cContactType") or []
     if isinstance(types, str):
         types = [types]
-    is_cbm = "Mentor" in types or _is_internal_address(address)
+    is_cbm = is_member_contact(types) or _is_internal_address(address)
     mentor_profile_id = None
     if is_cbm:
         # Personal-address path: find their profile through its Contact link

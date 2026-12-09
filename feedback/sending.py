@@ -28,6 +28,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Optional
 
 from core.espo import EspoError
+from core.member_kinds import is_member_contact
 
 from . import config as cfg
 from . import email as fb_email
@@ -94,9 +95,10 @@ def _training_address(settings: Any, email: str) -> bool:
 
 
 def is_member(settings: Any, who: dict[str, Any]) -> bool:
-    """A CBM member is never surveyed (decision 7): a Mentor-typed contact, or
-    an address on the organization's own mail domain."""
-    if "Mentor" in (who.get("types") or []):
+    """A CBM member is never surveyed (decision 7): a Contact typed Mentor,
+    Member or Administrator, or an address on the organization's own mail
+    domain."""
+    if is_member_contact(who.get("types")):
         return True
     domain = (getattr(settings, "mentor_email_domain", "") or "").strip().lower()
     return bool(domain) and norm_email(who.get("email") or "").endswith("@" + domain)

@@ -1,6 +1,6 @@
 # Members through onboarding — build plan
 
-Last Updated: 12-09-26 00:45 · Revision 0.2 — see change log at the end.
+Last Updated: 12-09-26 01:04 · Revision 0.3 — see change log at the end.
 
 Operating mode: DETAIL. Open item: `OPEN-ITEMS.md` #102. Related: #101 (User Administration's guide and course), #104 (the repeat volunteer hold).
 
@@ -44,11 +44,13 @@ If any CRM lacks either, write one build handoff (`contact-ctype-member-crm-hand
 - `core/member_kinds.py` gains `MEMBER_CONTACT_TYPES` (Mentor, Member, Administrator) and `is_member_contact(types)`.
 - The four checks use it: `sessions/details.py` (no member as a record contact), `comms/service.py` (a member's mail stays off records), `ambassador/lookup.py`, `feedback/sending.py` (no survey to a member). `campaigns/audience.MEMBER_TYPES` becomes the same set.
 - A test fails on a module that tests a Contact for "Mentor" by hand.
-- `core/schema_contract.py` lists Member for `cContactType` only if Phase 0 found it on every CRM.
+- `core/schema_contract.py` lists Member for `cContactType` in Phase 2, not here: the contract lists the values the application writes, and Phase 2 is the first writer. crm-test was not read in Phase 0.
 
 This only widens who is recognised as a member, so it needs no switch.
 
 **Stop 1.** Full test suite; Doug reviews the change before it is pushed.
+
+**Result, 12-09-26 01:03.** Built as v0.412.0, committed locally, not pushed. Full suite: 4999 passed, 60 skipped.
 
 ### Phase 2 — *Add a member* in Mentor Administration (switch `MEMBER_ADD`, off)
 
@@ -90,5 +92,6 @@ This only widens who is recognised as a member, so it needs no switch.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-09-26 01:04 | Claude (Claude Code) | Phase 1 built (v0.412.0); the schema contract's Member moved to Phase 2. |
 | 0.2 | 12-09-26 00:45 | Claude (Claude Code) | Phase 0 result: all four CRMs ready, no handoff. Plan approved as written by Doug 12-09-26. |
 | 0.1 | 12-09-26 00:40 | Claude (Claude Code) | Written after Doug ruled decisions C and B of #102 (both option A, 12-09-26). |

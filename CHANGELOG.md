@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.412.0] — 2026-12-09
+
+**feat(members): a Contact typed Member is one of the chapter's own
+people** (phase 1 of `prds/member-onboarding-plan.md`, Doug's ruling B of
+`OPEN-ITEMS.md` #102, 12-09-26). No switch, no migration, no CRM change
+(all four CRMs already allow Contact type Member; Stop 0, 12-09-26).
+
+- **One rule**, `core/member_kinds.is_member_contact` over
+  `MEMBER_CONTACT_TYPES` (Mentor, Member, Administrator, the set Marketing
+  Management's audience already used). Four checks looked only for Mentor
+  and now use it: a member is never added as a record contact
+  (`sessions/details._refuse_cbm_member`, #77), a member's mail stays off
+  records (`comms/service.lookup_contact_by_email`), the Ambassador
+  Program's member lookup (`ambassador/lookup.is_member_address`) and no
+  feedback survey to a member (`feedback/sending.is_member`).
+  `campaigns/audience.MEMBER_TYPES` is the same set.
+- **What changes for people**: a Contact typed Member or Administrator, and
+  no Mentor, was treated as an outside person by those four checks when
+  reached at a personal address. It is now a member.
+- **Guard test**: `tests/test_member_kinds.py` fails on a listed module
+  that stops using the rule, and on any application module that tests for
+  Mentor in a type list by hand.
+
+
 ## [0.411.0] — 2026-12-08
 
 **feat(courses): my training record and the home page's Training center

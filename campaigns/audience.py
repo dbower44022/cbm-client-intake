@@ -49,6 +49,7 @@ from typing import Any, Iterable, Optional
 from core.config import Settings
 from core.crm_upsert import CONTACT_TYPE_FIELD
 from core.espo import EspoError
+from core.member_kinds import MEMBER_CONTACT_TYPES
 from core.phone import e164_or_none
 from core.postal import Address
 
@@ -160,7 +161,7 @@ NAME_FIELDS = {"lead": "name,businessName", "contact": "name", "client": "name",
 
 #: Contact types that are the chapter's own people: emailed at their cbmEmail
 #: only (ruling 60, the standing cbm-members rule).
-MEMBER_TYPES = frozenset({"Mentor", "Member", "Administrator"})
+MEMBER_TYPES = MEMBER_CONTACT_TYPES
 #: The "No type" choice for the contact-type picker (ruling 60).
 NO_TYPE = "__none__"
 
