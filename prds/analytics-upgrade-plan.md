@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-09-26 00:03 · Revision 0.5 — see the change log at the end.
+Last Updated: 12-09-26 00:12 · Revision 0.6 — see the change log at the end.
 
-Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2), partial-period comparison (AU3), baselines (AU4) and drill-down access (AU5) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
+Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2), partial-period comparison (AU3), baselines (AU4), drill-down access (AU5) and export (AU6) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
 
 ## 1. What is wanted
 
@@ -39,6 +39,8 @@ Doug also proposed an Analytics agent: "allow them to describe a graph or chart 
   Decided with it, without a ruling: the Analytics Admin Team sets baselines; the author ticks whether higher or lower is better; a figure shows its baseline beside it ("60 · baseline 57 · 5% above"), green on the good side, red on the other; a current-state metric or a percentage takes its baseline as written, never spread; a trend chart draws the baseline as a dashed line, spread by month; a baseline change is recorded in the action history.
 - **AU5 — Drill-down lists are read as the viewer, unless the page names them a full-list team** (Doug, 12-08-26, option C). An organisation-wide figure stays computed with the organisation-wide key; the records behind it are read with the viewer's own CRM access, and the list says how many records lie outside it ("14 records; none are within your access"). A page's author may name teams that see full lists on that page, read with the organisation-wide key. CRM administrators always see full lists. Export follows the same rule. Cost accepted: two ways of reading records to build and test, and a mentor clicking an organisation-wide figure will often see a partial or empty list.
   Decided with it, without a ruling: the list's columns are the CRM's own list layout for the record type, read live; each row opens the record's page in the application where one exists, never the CRM (Doug, 12-08-26: users never sign in to the CRM); a record tab's drill-down is read as the viewer, as its figures already are.
+- **AU6 — An export is an Excel workbook (.xlsx)** (Doug, 12-09-26, option B). Dates are dates, ZIP codes and phone numbers stay text, the header row is bold and frozen; a panel's export carries its figures on one sheet and its records on a second. No CSV choice. Cost accepted: it differs from the existing training report and Marketing Management downloads, which stay CSV.
+  Decided with it, without a ruling: an export holds only the rows the viewer could see under AU5; every panel and every drill-down list has Export under Other actions ▾; a panel's export holds the figures as shown, with the comparison and the baseline; each export is recorded in the action history.
 
 ## 4. Decisions to take (in this order)
 
@@ -60,6 +62,7 @@ To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-09-26 00:12 | Claude (Claude Code) | AU6: exports are Excel workbooks (D5, option B). |
 | 0.5 | 12-09-26 00:03 | Claude (Claude Code) | AU5: drill-down lists read as the viewer, with full lists for teams a page names (D4, option C). |
 | 0.4 | 12-08-26 23:43 | Claude (Claude Code) | AU4: baselines are one yearly figure spread by days, with optional quarter figures (D3, as recommended). |
 | 0.3 | 12-08-26 23:34 | Claude (Claude Code) | AU3: a period not yet over is compared with the same days of the earlier period (D2, option A). |
