@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-09-26 14:05 · Revision 1.8 — see the change log at the end.
+Last Updated: 12-09-26 14:08 · Revision 1.9 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -79,7 +79,7 @@ Analytics also live **where you do the work**. Open a record, click its
 **Analytics** tab, and you see that record's own numbers — filtered to it
 automatically, with no set-up on your part.
 
-Five record types have one, and each ships with a dashboard already built:
+Six record types have one, and each ships with a dashboard already built:
 
 | Record | Where you'll find it | What it shows out of the box |
 |---|---|---|
@@ -88,6 +88,7 @@ Five record types have one, and each ships with a dashboard already built:
 | **Partner** | Partner Management | Clients referred, meetings held, referrals per month, recent meetings |
 | **Funder** | Funder Management | Total received, pledged & committed, received per month, recent contributions |
 | **Contact** | the Contacts directory, View Contact | Meetings attended, email conversations, meetings per month, recent meetings |
+| **Company** | the Companies directory: click the company's name | Contacts at the company, engagements as a client, activity over time, its contacts |
 
 Three things to know:
 
@@ -102,8 +103,7 @@ Three things to know:
   you want something different, edit the one that's there rather than creating a
   second — the app will point you back to it if you try.
 
-Companies and client business profiles don't have a tab yet: neither has a full
-record screen in the app to hang one on.
+A client business profile has no screen of its own, so its dashboard (*Client Analytics*: total engagements, currently active, sessions per month, its engagements) appears as a second section on the engagement's Analytics tab in Client Management.
 
 ---
 
@@ -421,6 +421,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-09-26 14:08 | Claude (Claude Code) | §3: the Company dashboard (opened from the Companies directory) and the Client dashboard (a second section on the engagement's tab) added; the sentence saying neither had a tab removed. |
 | 1.8 | 12-09-26 14:05 | Claude (Claude Code) | §1 rewritten from Doug's description of the three layers, corrected against the application: the result shapes and display types each allows, filters belonging to the metric and the page, a panel belonging to one page, and what a metric cannot do (it is not an SQL query). |
 | 1.7 | 12-09-26 01:18 | Claude (Claude Code) | §9, the analytics upgrade, for viewers and authors: fiscal periods, comparison, baselines, the records behind a figure, Excel downloads, dashboard filters, the richer builder and the Analytics agent (v0.413.0 to v0.421.0, `prds/analytics-upgrade-plan.md`). §7's limits updated. |
 | 1.6 | 12-08-26 16:51 | Claude (Claude Code) | Table rows open pages in the applications, never the CRM (v0.410.1; Doug's option A of `OPEN-ITEMS.md` #110 (9), 12-08-26). |
