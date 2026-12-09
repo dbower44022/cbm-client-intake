@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-09-26 00:15 · Revision 0.8 — see the change log at the end.
+Last Updated: 12-09-26 00:18 · Revision 0.9 — see the change log at the end.
 
-Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2), partial-period comparison (AU3), baselines (AU4), drill-down access (AU5), export (AU6), dashboard filters (AU7) and ratios and funnels (AU8) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
+Status: draft for approval. Rulings AU1 to AU9 taken 12-08-26 and 12-09-26. Nothing is built. Next: stop 1.
 
 ## 1. What is wanted
 
@@ -45,27 +45,47 @@ Doug also proposed an Analytics agent: "allow them to describe a graph or chart 
   Decided with it, without a ruling: a filter reaches a panel's records directly or through one link, as rankings do (RK3); a panel it cannot reach says "Not filtered by …"; a filtered figure is computed when viewed, not cached; comparisons still apply, a baseline shows only when no filter is set; the filter values ride the page's web address, so a filtered view can be bookmarked or sent; a filter may offer every value or an author-narrowed list, with an optional default; record Analytics tabs take filters the same way.
 - **AU8 — Ratios and funnels are built from saved metrics, with a shortcut** (Doug, 12-09-26, option A; the shortcut taken as recommended — to be confirmed). A ratio is one metric divided by another, shown as a number or a percentage; a funnel is an ordered list of metrics drawn as narrowing bars with the conversion between steps. Both work across record types ("sessions per active client"). On a ratio, "Share of these records" builds and saves both parts in one step. Cost accepted: without the shortcut, an author saves the parts before combining them.
   Decided with it, without a ruling: grouping by two fields (stacked bars, side-by-side bars, or a table); a trend's interval is day, week, month, quarter, fiscal year, or "follow the date range" (the default); a running total is a tick box on any trend; existing monthly trends keep the month interval; comparisons, baselines and filters apply to ratios and funnels; a zero denominator shows "—"; a ratio's drill-down opens its numerator's records.
+- **AU9 — Every analytics viewer may use the Analytics agent; its figures are computed as the viewer, except for named teams** (Doug, 12-09-26, option C). A viewer's chart is computed with their own CRM access and says so ("computed with your access"); a System Settings value names the teams whose agent charts use the organisation-wide key, mirroring AU5. A viewer cannot save to a shared page; "Ask an author to add this" sends the draft to the Manage view as a suggestion; the chart can be exported (AU6). Authors also get "Save to library" and "Add to a page". Cost accepted: a second team setting to keep right, and charts outside that team may undercount against the pages beside them.
+  Decided with it, without a ruling: the agent is a chat pane on the Analytics page that answers with a preview and a builder-form definition, refined by conversation; the model sees the CRM's structure (record types, fields, option lists) and the totals of its own drafts, never record rows; its own monthly budget (default $25) and model setting (default the "I need help" model) in System Settings, unavailable until the first of the month once spent; each question and saved result recorded in the action history; its own switch; unsaved drafts kept 30 days in the user's own history, then deleted.
 
-## 4. Decisions to take (in this order)
+## 4. Decisions
 
-- D1 — The fiscal year: how it is set and how it is named.
-- D2 — Comparing a period that is not over yet (this quarter so far against a whole earlier quarter, or against the same days of it).
-- D3 — Baselines: what kinds (one figure, a figure per period), who sets them, and whether "higher is better" is set per metric.
-- D4 — Drill-down: whose access decides which records a viewer sees behind an org-wide figure.
-- D5 — Export: format, and the same access question as D4.
-- D6 — Dashboard filters: chosen by the page's author, or by any viewer from any field.
-- D7 — The richer builder: which of the listed measures, and in what form.
-- D8 — The Analytics agent: who may use it, whether it reads data or only the structure, whether it saves or only drafts, and a spending limit.
-- D9 — Switches, where it is tested (the Association's system), and the stopping points.
+D1 to D8 are answered by AU2 to AU9. D9 (switches, test place, stopping points) has no open choice: it follows Doug's ruling of 12-08-26 (one build, then one comprehensive test) and the standing rule that every feature is switched on and checked on the Business Mentors Association's system first. Its content is §§ 5 to 7.
 
-## 5. Stopping points
+Open: Cleveland's fiscal year first month (asked 12-08-26). Not needed for the build; needed before the setting is entered in Cleveland's production.
 
-To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
+## 5. The build
+
+One build, in this order, each part committed separately so a failure is easy to place. Every part is dark until its switch is on.
+
+1. **Fiscal calendar** (AU2). Setting `ANALYTICS_FISCAL_YEAR_START_MONTH` (1 to 12, default 1). `analytics/service.build_time_range` gains the fiscal presets; the picker shows them. The existing calendar presets stay while the upgrade switch is off.
+2. **Comparison** (AU3). A `compare` choice (none, previous period, same period last year) beside the date range; a page's default is stored with the page. Every metric computes twice when a comparison is chosen; the cache key carries it. Figures show the difference and the percentage; trends draw the earlier period as a second line.
+3. **Baselines** (AU4). A new table for baselines (metric, fiscal year, optional quarter, value) and a "higher is better / lower is better" field on the metric. The Manage view edits them. Database migration; its revision id at most 32 characters.
+4. **Drill-down** (AU5). An endpoint that returns the records behind a figure, a bar or a slice; read as the viewer, or with the organisation-wide key for a page's full-list teams and CRM administrators. Columns from the CRM's list layout; rows link to the application's record pages. Uses the shared grid.
+5. **Export** (AU6). Excel workbooks for panels and drill-down lists, written with the library already in use; recorded in the action history.
+6. **Dashboard filters** (AU7). The page's author picks filter fields when composing it; the filter reaches each panel directly or through one link; unreachable panels say so; values ride the web address.
+7. **The richer builder** (AU8). Ratios and the "Share of these records" shortcut, funnels, grouping by two fields, the trend interval, the running total. Existing metrics keep their behaviour.
+8. **The Analytics agent** (AU9). A new module beside `courses/helpagent.py`, using the same Claude connection and budget pattern. Its only tools read the CRM's structure and preview a draft definition through the builder; it never reads record rows. Chat pane, suggestions queue in the Manage view, 30-day draft history.
+9. **Documents.** `analytics-guide.md` (each feature, for viewers and authors), `ANALYTICS-SETUP.md` (the settings and switches), `CHANGELOG.md`, an `OPEN-ITEMS.md` entry, and the System Settings rows for every new setting.
+
+**Switches** (all off by default): `ANALYTICS_UPGRADE` (parts 1 to 7), `ANALYTICS_AGENT` (part 8). **Settings**: `ANALYTICS_FISCAL_YEAR_START_MONTH`, `ANALYTICS_AGENT_FULL_TEAMS`, `ANALYTICS_AGENT_MONTHLY_BUDGET`, `ANALYTICS_AGENT_MODEL`. A page's full-list teams and default comparison are stored with the page, not as settings.
+
+## 6. Stopping points
+
+- **Stop 1 — the plan and the build prompt approved.** Doug approves this plan as 1.0, then the kickoff prompt for the build session.
+- **Stop 2 — the build is done.** All nine parts built, the whole test suite passing, each screen checked in a local preview, committed locally. Doug reviews and pushes; the push deploys everywhere `main` deploys, dark.
+- **Stop 3 — the comprehensive test.** On the Business Mentors Association's system, with both switches on there and the fiscal year set: a runbook page covering every ruling, run as an Analytics Admin Team member, as a real non-admin viewer, and as a member of a full-list team. Fixes found there are built and re-checked before the stop passes.
+- **Stop 4 — production.** Doug's decision when to switch on in Cleveland's production, and the guide's publication to the docs site.
+
+## 7. Found while planning, not in scope
+
+- The home page's "At the chapter" figures count the calendar year (`prds/home-page-plan.md`). Whether they should follow the fiscal year once it is set is a separate question for after this build.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-09-26 00:18 | Claude (Claude Code) | AU9: the Analytics agent for every viewer, figures as the viewer except named teams (D8, option C). D9 answered from standing rules; § 5 the build, § 6 stopping points, § 7 found while planning. Draft for approval. |
 | 0.8 | 12-09-26 00:15 | Claude (Claude Code) | AU8: ratios and funnels built from saved metrics, with the Share shortcut (D7, option A). |
 | 0.7 | 12-09-26 00:13 | Claude (Claude Code) | AU7: a page's author chooses its filters (D6, option A). |
 | 0.6 | 12-09-26 00:12 | Claude (Claude Code) | AU6: exports are Excel workbooks (D5, option B). |
