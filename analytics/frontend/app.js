@@ -179,13 +179,14 @@
       h("header", { class: "an-panel__head" }, h("h3", {}, panel.title), h("span", { class: "an-panel__meta" }, meta)),
       body);
     art.style.setProperty("--span", span);
+    if (state.upgrade && window.CBMDrill) CBMDrill.panelMenu(art.querySelector(".an-panel__head"), panel, { page: state.pageKey, query: viewQuery });
     try { CBMCharts.renderPanel(body, panel, { crmUrl: state.crmUrl, onDrill: drillHandler() }); }
     catch (e) { body.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
     return art;
   }
   // Drill-down (AU5): every figure, bar, slice and point opens its records.
   function viewQuery() {
-    var q = { range: state.range || null };
+    var q = { range: state.range || null, compare: state.compare || null };
     if (state.range === "custom") { q.from = $("customFrom").value || null; q.to = $("customTo").value || null; }
     return q;
   }

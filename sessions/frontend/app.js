@@ -4752,6 +4752,7 @@
       // The analytics upgrade: a figure opens its records (AU5), read as the viewer.
       var onDrill = body.upgrade && window.CBMDrill && body.page ? CBMDrill.handler({ page: body.page.key,
         record: { entity: body.record.entity, id: body.record.id }, pages: pages }) : null;
+      if (onDrill) CBMDrill.panelMenu(head2, p, { page: body.page.key, record: { entity: body.record.entity, id: body.record.id } });
       try { CBMCharts.renderPanel(bodyEl, p, { pages: pages, onDrill: onDrill }); }
       catch (e) { bodyEl.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
       grid.appendChild(art);

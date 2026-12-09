@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.417.0] — 2026-12-09
+
+**feat(analytics): Excel downloads** (part 5 of
+`prds/analytics-upgrade-plan.md`, ruling AU6; behind `ANALYTICS_UPGRADE`,
+off). No migration.
+
+- **Every panel and every drill-down list has Other actions ▾ → Export to
+  Excel**, on the Analytics page and on every record view's Analytics tab.
+- **A panel's workbook** (`POST /analytics/api/export/panel`): *Figures*,
+  the figures as shown with the comparison and the baseline; *Records*, the
+  records behind them, only the rows the viewer could see (AU5); *About*,
+  the page, the date range, the comparison, the record count, who made it
+  and when.
+- **A drill-down list's workbook** (`POST /analytics/api/export/drill`):
+  every record the viewer could see behind the click, and *About*.
+- **`analytics/export.py`**, written with openpyxl (already a
+  dependency): dates are dates (a datetime column's heading says UTC), ZIP
+  codes, telephone numbers and other codes stay text, the header row is
+  bold and frozen, and every text cell is written as text, so a value
+  beginning with `=` is never a formula.
+- **Each download is recorded** in the action history (*Analytics
+  Exported*, with the row count).
+
 ## [0.416.0] — 2026-12-09
 
 **feat(analytics): drill-down** (part 4 of `prds/analytics-upgrade-plan.md`,

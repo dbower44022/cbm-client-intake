@@ -1318,3 +1318,71 @@ async def drill_down(body: DrillIn, request: Request) -> dict:
     """The records behind a figure, a bar or a slice (AU5), a page at a time."""
     _, _, out = await drill_listing(body, request)
     return out
+
+
+# =============================================================================
+# Excel downloads (the analytics upgrade, AU6).
+# =============================================================================
+class ExportIn(DrillIn):
+    compare: Optional[str] = None
+
+
+def _xlsx(data: bytes, name: str):
+    from fastapi import Response
+
+    from .export import XLSX
+
+    return Response(data, media_type=XLSX,
+                    headers={"Content-Disposition": f'attachment; filename="{name}"',
+                             "Cache-Control": "no-store"})
+
+
+async def _log_export(user: dict, page: str, what: str, rows: int) -> None:
+    """Each download is recorded in the action history (AU6)."""
+    await _log_authoring(user, action_log.ACT_ANALYTICS_EXPORTED, page,
+                         f"Downloaded {what}", details={"rows": rows})
+
+
+@router.post("/export/panel")
+async def export_panel(body: ExportIn, request: Request):
+    """A panel's figures as shown (comparison and baseline included) and the
+    records behind them that the viewer could see (AU5, AU6)."""
+    from dataclasses import replace
+
+    from . import export
+
+    user, settings, page, panel, spec, tr, record, lookup = await _drill_context(body, request)
+    store = _store(request)
+    one = replace(page, panels=[panel])
+    espo = client_for(settings, user) if record is not None else _system_client(settings)
+    rendered = await render_page(
+        one, user=user, settings=settings, espo=espo, store=store, time_range=tr,
+        record=record, metric_lookup=lookup, submission_store=_sub_store(request),
+        compare_mode=_compare_mode(settings, page, body.compare),
+        baselines=await _page_baselines(settings, store, one))
+    shown = (rendered.get("panels") or [None])[0]
+    if shown is None:
+        raise HTTPException(status_code=404, detail="That panel is not on this page.")
+    _, _, records = await drill_listing(body.model_copy(update={"item": {}, "offset": 0}),
+                                        request, all_rows=True)
+    who = user.get("name") or user.get("userName") or ""
+    data = export.panel_workbook(shown, records, page_title=page.title, range_label=tr.label, who=who)
+    await _log_export(user, page.key, f"the panel “{panel.title}”",
+                      len(records.get("rows") or []) if records.get("available") else 0)
+    return _xlsx(data, export.file_name(panel.title))
+
+
+@router.post("/export/drill")
+async def export_drill(body: ExportIn, request: Request):
+    """A drill-down list, every row the viewer could see (AU5, AU6)."""
+    from . import export
+
+    panel, _, listing = await drill_listing(body.model_copy(update={"offset": 0}), request, all_rows=True)
+    user = current_user(request) or {}
+    if not listing.get("available"):
+        raise HTTPException(status_code=422, detail=listing.get("reason") or "Nothing to download.")
+    title = panel.title + (f" — {listing['subtitle']}" if listing.get("subtitle") else "")
+    data = export.list_workbook(listing, title=title, range_label=listing.get("range") or "",
+                                who=user.get("name") or user.get("userName") or "")
+    await _log_export(user, body.page, f"the records behind “{title}”", len(listing.get("rows") or []))
+    return _xlsx(data, export.file_name(title))

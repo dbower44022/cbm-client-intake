@@ -10,8 +10,8 @@
  * A pop-up lists the records with the CRM's own list layout in the shared grid,
  * a page at a time (Show more), says how many lie outside the viewer's access,
  * and opens each row's page in the applications, never the CRM. A figure that
- * cannot name its records answers in words. Other actions ▾ holds Export
- * (AU6) once the page offers it.
+ * cannot name its records answers in words. Other actions ▾ holds Export to
+ * Excel (AU6). CBMDrill.panelMenu puts the same menu on a panel's header.
  */
 (function () {
   "use strict";
@@ -103,7 +103,7 @@
       ev.stopPropagation();
       ul.hidden = !ul.hidden; btn.setAttribute("aria-expanded", ul.hidden ? "false" : "true");
     });
-    dialog().addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); });
+    document.addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); });
     wrap.appendChild(btn); wrap.appendChild(ul);
     host.appendChild(wrap);
   }
@@ -196,14 +196,66 @@
       });
       body.appendChild(more);
     }
-    var items = [];
-    if (base.exportList) items.push({ label: "Export to Excel", run: function () { base.exportList(req); } });
-    actionsMenu(acts, items);
+    actionsMenu(acts, [{ label: "Export to Excel", run: function () {
+      download("/export/drill", Object.assign({}, req, { offset: 0 }), acts);
+    } }]);
   }
 
   function handler(base) {
     return function (panel, item) { open(base, panel, item); };
   }
 
-  window.CBMDrill = { handler: handler, open: open };
+  // --- Excel downloads (AU6) -------------------------------------------------
+  function fileNameOf(r) {
+    var cd = r.headers.get("Content-Disposition") || "";
+    var m = cd.match(/filename="([^"]+)"/);
+    return m ? m[1] : "analytics.xlsx";
+  }
+  async function download(path, body, nearEl) {
+    var opts = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    var done = window.CBMBusy && nearEl ? CBMBusy.start(nearEl) : function () {};
+    try {
+      var r = await (window.CBMBusy ? CBMBusy.fetch(API + path, opts) : fetch(API + path, opts));
+      if (!r.ok) {
+        var msg = "The download failed (" + r.status + ").";
+        try { msg = (await r.json()).detail || msg; } catch (e) { /* not JSON */ }
+        throw new Error(msg);
+      }
+      var blob = await r.blob();
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileNameOf(r);
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) {
+      tell(e.message);
+    } finally { done(); }
+  }
+  // A failed download says so in a small pop-up, never the browser's alert.
+  function tell(text) {
+    var d = el("dialog", "and__dialog and__dialog--small");
+    d.appendChild(el("div", "and__body", text));
+    var foot = el("div", "and__foot");
+    var ok = el("button", "cbm-button", "Close"); ok.type = "button";
+    ok.addEventListener("click", function () { d.close(); d.remove(); });
+    foot.appendChild(ok); d.appendChild(foot);
+    document.body.appendChild(d); d.showModal();
+  }
+
+  /* Other actions ▾ on a panel's header: Export to Excel (AU6), the panel's
+   * figures as shown and the records behind them that the viewer could see. */
+  function panelMenu(headerEl, panel, base) {
+    if (!headerEl || !base) return;
+    var host = el("span", "and__panelacts");
+    headerEl.appendChild(host);
+    var items = [{ label: "Export to Excel", run: function () {
+      var q = (base.query && base.query()) || {};
+      download("/export/panel", { page: base.page, panel: panel.key, item: {}, range: q.range || null,
+        from: q.from || null, to: q.to || null, compare: q.compare || null, filters: q.filters || null,
+        record: base.record || null }, host);
+    } }].concat(base.extraItems ? base.extraItems(panel) : []);
+    actionsMenu(host, items);
+  }
+
+  window.CBMDrill = { handler: handler, open: open, panelMenu: panelMenu, download: download, tell: tell };
 })();

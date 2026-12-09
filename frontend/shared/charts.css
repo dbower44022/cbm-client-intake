@@ -157,3 +157,5 @@ circle.anc-drill:hover, circle.anc-drill:focus-visible { outline: none; stroke: 
 .and__reason, .and__note { margin: 0 0 .75rem; }
 .and__note { color: var(--cbm-slate-700, #556); font-style: italic; }
 .and__more { margin-top: .75rem; }
+.and__dialog--small { width: auto; min-width: 22rem; }
+.and__panelacts { margin-left: auto; }
