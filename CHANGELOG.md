@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.411.2] — 2026-12-09
+
+**fix(ops): Submission Admin's delivered records open in the applications,
+never the CRM** (`OPEN-ITEMS.md` #110 (4); Doug's rule 12-08-26). The
+Details tab's *Open … in the CRM* links become *Open the company*, *Open the
+contact*, *Open the engagement*, *Open the mentor*, *Open the partner* and
+*Open the funder*, from the same record pages as the Analytics tables
+(`analytics/links.PAGES`, sent as `recordPages` on `GET /ops/api/session` in
+place of `crmUrl`). A client profile and an information request have no page
+and get no link. `submission-admin.md` 1.1.
+
 ## [0.411.1] — 2026-12-09
 
 **docs(training): the *Writing email templates* course stays inside the

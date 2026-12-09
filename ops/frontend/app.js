@@ -84,7 +84,7 @@
   var countsCache = {};          // last /submissions counts, so chips redraw on filter
   var subGrid = null;            // the shared grid on the queue (CBMGrid)
   var corrGrid = null;           // the shared grid on Other correspondence
-  var config = null;             // /session payload (crmUrl, commsEnabled)
+  var config = null;             // /session payload (recordPages, commsEnabled)
   var current = null;            // the open submission row (full detail)
   var messages = null;           // cached conversation for the open submission
   var messagesReason = null;     // why the conversation is unavailable (if it is)
@@ -1111,11 +1111,16 @@
   }
 
   // result ids -> EspoCRM deep links (accountId -> #Account/view/<id> etc.).
+  // A delivery's result id -> the record type and the words for its link. A
+  // type with no page in the applications (client profile, information
+  // request) gets no link.
   var RESULT_ENTITIES = {
-    accountId: "Account", contactId: "Contact", clientProfileId: "CClientProfile",
-    engagementId: "CEngagement", mentorProfileId: "CMentorProfile",
-    partnerProfileId: "CPartnerProfile", sponsorProfileId: "CSponsorProfile",
-    informationRequestId: "CInformationRequest",
+    accountId: ["Account", "Open the company"], contactId: ["Contact", "Open the contact"],
+    clientProfileId: ["CClientProfile", ""], engagementId: ["CEngagement", "Open the engagement"],
+    mentorProfileId: ["CMentorProfile", "Open the mentor"],
+    partnerProfileId: ["CPartnerProfile", "Open the partner"],
+    sponsorProfileId: ["CSponsorProfile", "Open the funder"],
+    informationRequestId: ["CInformationRequest", ""],
   };
 
   function renderDetailsTab() {
@@ -1140,22 +1145,22 @@
     if (current.progress) body.appendChild(field("Progress (created so far)", JSON.stringify(current.progress, null, 2)));
     if (current.result) {
       body.appendChild(field("Result", JSON.stringify(current.result, null, 2)));
-      // Deep links into the CRM for the records this delivery created.
-      var crm = config && config.crmUrl;
-      if (crm) {
-        var links = document.createElement("div"); links.className = "crm-links";
-        Object.keys(current.result).forEach(function (k) {
-          var entity = RESULT_ENTITIES[k];
-          var id = current.result[k];
-          if (!entity || !id) return;
-          var a = document.createElement("a");
-          a.href = crm.replace(/\/$/, "") + "/#" + entity + "/view/" + id;
-          a.target = "_blank"; a.rel = "noopener";
-          a.textContent = "Open " + entity + " in the CRM ↗";
-          links.appendChild(a);
-        });
-        if (links.childNodes.length) body.appendChild(links);
-      }
+      // Links to the records this delivery created, on their pages in the
+      // applications; never the CRM (#110 (4)).
+      var pages = (config && config.recordPages) || {};
+      var links = document.createElement("div"); links.className = "record-links";
+      Object.keys(current.result).forEach(function (k) {
+        var spec = RESULT_ENTITIES[k];
+        var id = current.result[k];
+        var tpl = spec && pages[spec[0]];
+        if (!tpl || !spec[1] || !id || typeof id !== "string") return;
+        var a = document.createElement("a");
+        a.href = tpl.replace("{id}", encodeURIComponent(id));
+        a.target = "_blank"; a.rel = "noopener";
+        a.textContent = spec[1];
+        links.appendChild(a);
+      });
+      if (links.childNodes.length) body.appendChild(links);
     }
   }
 

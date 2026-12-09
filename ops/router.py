@@ -26,6 +26,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from analytics.links import PAGES as RECORD_PAGES
 from assignments import auth
 from assignments.auth import clear_session, current_user, is_member
 from assignments.espo_user import client_for
@@ -121,9 +122,10 @@ async def session(request: Request) -> dict:
         "userName": user["userName"],
         "name": user["name"],
         "isAdmin": user["isAdmin"],
-        # The deploy's CRM base URL, so the Details tab can link the records a
-        # delivery created (result ids) straight into EspoCRM.
-        "crmUrl": settings.espo_base_url,
+        # Where the records a delivery created open in the applications, by
+        # record type ("/directory/contacts/record/{id}" ...): never the CRM,
+        # users never sign in to it (Doug, 12-08-26, #110 (4)).
+        "recordPages": RECORD_PAGES,
         # True => the Communications tab talks to the real endpoints below;
         # false => it explains that email isn't enabled on this deployment.
         "commsEnabled": settings.gmail_sync,

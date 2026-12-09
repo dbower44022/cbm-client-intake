@@ -1,5 +1,7 @@
 # Submission Admin (`/ops`) — functional reference
 
+Last Updated: 12-09-26 00:15 · Revision 1.1 — see change log at the end.
+
 *For CBM staff on the Marketing Admin Team (CRM admins always have access).
 Sign in once at the portal (`/`); the Submission Admin tile appears if you're
 entitled. Rebuilt 2026-07-19 (v0.106.0–v0.108.0); the shared info@ mailbox
@@ -179,8 +181,11 @@ Three tabs, like the Client Management record pages.
 
 ### Details
 The raw record: the exact payload the form sent, delivery progress, the last
-error, and — once delivered — **links straight into EspoCRM** for each record
-the submission created (Contact, Account, information request, …).
+error, and — once delivered — **a link to each record the submission created,
+on its page in the applications**: the company, the contact, the engagement,
+the mentor, the partner or the funder. A client profile and an information
+request have no page of their own and get no link. Nothing links into the CRM
+(Doug, 12-08-26: users never sign in to it).
 
 ### Communications
 The full email history with the submitter, with readable cleaned bodies
@@ -274,3 +279,10 @@ they're in the queue.
   contact means someone is waiting again. If they ALSO filled the form, the
   two items show up separately; handle one and discard/resolve the other
   (the notes field is the place to say so).
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-09-26 00:15 | Claude (Claude Code) | Details: delivered records open on their pages in the applications, not in the CRM (v0.411.2, `OPEN-ITEMS.md` #110 (4)). Revision line and change log added. |
+| 1.0 | — | — | Earlier history is in git. |

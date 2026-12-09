@@ -260,11 +260,13 @@ def test_metrics(monkeypatch):
     assert m["needsAttention"] == 1 and "backlog" in m
 
 
-def test_session_carries_crm_url_and_comms_flag(monkeypatch):
+def test_session_carries_record_pages_and_comms_flag(monkeypatch):
     _authed(monkeypatch)
     with TestClient(_app(monkeypatch, FakeOpsStore())) as c:
         data = c.get("/ops/api/session").json()
-    assert "crmUrl" in data
+    # Delivered records open in the applications, never the CRM (#110 (4)).
+    assert "crmUrl" not in data
+    assert data["recordPages"]["Contact"] == "/directory/contacts/record/{id}"
     assert data["commsEnabled"] is False  # gmail off in tests
 
 
