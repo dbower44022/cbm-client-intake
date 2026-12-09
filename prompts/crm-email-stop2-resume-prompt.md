@@ -1,6 +1,8 @@
 # Resume prompt — the CRM sends no email, stop 2
 
-Last Updated: 12-08-26 00:15 · Revision 1.0
+Last Updated: 12-09-26 00:56 · Revision 1.1
+
+**Replaced 12-09-26 by `prompts/crm-email-stop2-prompt-v0.1.md`**, which carries Doug's ruling on the second account (option 1). Do not run this one.
 
 Operating mode: DETAIL.
 
@@ -16,4 +18,5 @@ Mind the shared git index: other sessions commit in this folder. Stage only your
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-09-26 00:56 | Claude (Claude Code) | Marked replaced by the approved stop 2 kickoff prompt. |
 | 1.0 | 12-08-26 00:15 | Claude (Claude Code) | Written at the end of the 12-07-26 session, before a reboot. |
