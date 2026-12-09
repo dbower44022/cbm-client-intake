@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-08-26 23:26 · Revision 0.1 — see the change log at the end.
+Last Updated: 12-08-26 23:31 · Revision 0.2 — see the change log at the end.
 
-Status: draft. Scope ruled by Doug 12-08-26 (AU1). The decisions in § 4 are being taken one at a time; nothing is built.
+Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming ruled (AU2). The decisions in § 4 are being taken one at a time; nothing is built.
 
 ## 1. What is wanted
 
@@ -31,6 +31,8 @@ Doug also proposed an Analytics agent: "allow them to describe a graph or chart 
   7. A richer builder: ratios and percentages, grouping by two fields, trends by week, quarter or fiscal year, running totals, funnels.
   8. The Analytics agent: a user describes a chart in words; the agent drafts a metric in the builder's own form with a preview; the user saves or adjusts it.
   Out of scope: personal dashboards, scheduled emailed reports, print and PDF (strawman items 8 to 10).
+- **AU2 — A fiscal year is named by the calendar year in which it ends** (Doug, 12-08-26, option A). With a July start, July 2026 to June 2027 is FY2027, and December 8, 2026 is Q2 FY2027. This matches the federal convention and the Form 990. Cost accepted: early in a fiscal year the label reads a year ahead. No setting changes the naming.
+  Decided with it, without a ruling: the fiscal year is set by its first month and always starts on the 1st; one setting per deployment, in System Settings; default January, so nothing changes until it is set; quarters Q1 to Q4 count from the first month; the picker offers this quarter, last quarter, each earlier quarter back two fiscal years, fiscal year to date, last fiscal year and any earlier fiscal year; calendar periods remain reachable through the custom range. Cleveland's first month: asked 12-08-26, not yet answered.
 
 ## 4. Decisions to take (in this order)
 
@@ -52,4 +54,5 @@ To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-08-26 23:31 | Claude (Claude Code) | AU2: a fiscal year is named by the year in which it ends (D1, option A). |
 | 0.1 | 12-08-26 23:26 | Claude (Claude Code) | First draft: what is wanted, what exists, ruling AU1 (scope: features 1 to 7 and the Analytics agent, one build), the decisions to take. |
