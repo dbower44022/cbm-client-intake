@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member onboarding stop 2</title>
+<meta name="claude:search" content="A step-by-step check page for adding a member who does not mentor in a staff application on a training system: switching the feature on, adding a test person, the refusal of a repeat, a type change, and cleaning up. Each step has a done box, copy buttons, what you should see and what to do if not.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Members through onboarding — stop 2, on the Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-09-26 03:55 · plan prds/member-onboarding-plan.md, phase 2 · release v0.423.0</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Mentor Admin's training password (username mentor.admin@bma.test, in Proton Pass), the sign-in of the Google Workspace administrator for mentorsassociation.org, and about 25 minutes. v0.423.0 must be live on the Association; step 1.3 checks its footer.
+    <p class="why" style="margin:.5rem 0 0">Section 1 runs in an ordinary window as Admin; sections 2 to 4 in a private window as Mentor Admin; section 5 in the Google Admin console. The test person is Mia Membertest, mia.membertest@example.com (a reserved address that never receives mail). Section 2 makes a real mailbox and a real CRM sign-in for her; section 5 and my deletes afterwards remove everything.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-09-26 03:55</strong> — First version, for v0.423.0 (Add a member, phase 2 of the member onboarding plan). Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+var SECTIONS = [
+ {
+  "title": "1. As Admin: check the version, switch on Add a member, check Email Setup",
+  "why": "An ordinary Chrome window, signed in as Admin (username admin) on the Association's system. Only an administrator can change a setting or read Email Setup.",
+  "steps": [
+   {
+    "head": "In Chrome, in an ordinary window, open a new tab with the address below.",
+    "expect": "The System Settings page, or a sign-in page (then do the next step).",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/setup/"
+    ]
+   },
+   {
+    "head": "Only if a sign-in page appeared: in Username type the username below, type Admin's password in Password, and click Sign in.",
+    "expect": "The System Settings page. If no sign-in page appeared, tick this step.",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "admin"
+    ]
+   },
+   {
+    "head": "On the System Settings page, scroll to the foot of the page and read the version.",
+    "expect": "v0.423.0 or later.",
+    "fail": "If it is lower, wait ten minutes and reload with Ctrl+Shift+R. If it stays lower, stop and tell me the version."
+   },
+   {
+    "head": "On the System Settings page, click in the Filter settings… box and type the words below.",
+    "expect": "The list narrows to one row, Add members in Mentor Administration, reading Off.",
+    "fail": "If there is no such row, stop and tell me what the list shows.",
+    "entries": [
+     "Add members in Mentor Administration"
+    ]
+   },
+   {
+    "head": "Click the name Add members in Mentor Administration in its row.",
+    "expect": "A pop-up headed Change setting, with help text beginning Mentor Administration gets an Add a member button.",
+    "fail": "If no pop-up opens, stop and tell me what you see."
+   },
+   {
+    "head": "In the Change setting pop-up, in the Value list, choose the value below.",
+    "expect": "Value reads On.",
+    "fail": "If the Value list has no On, stop and tell me what it offers.",
+    "entries": [
+     "On"
+    ]
+   },
+   {
+    "head": "In the Change setting pop-up, click in Reason and type the text below.",
+    "expect": "Reason holds the text.",
+    "fail": "If there is no Reason box, carry on to the next step.",
+    "entries": [
+     "Member onboarding stop 2"
+    ]
+   },
+   {
+    "head": "In the Change setting pop-up, click Save.",
+    "expect": "The pop-up closes and the Add members in Mentor Administration row reads On.",
+    "fail": "If a red message appears in the pop-up, stop and tell me its words.",
+    "warn": "It adds an Add a member button to Mentor Administration for everyone on the Association's system. To undo it, open the same row and choose Off."
+   },
+   {
+    "head": "In the same tab, open the address below.",
+    "expect": "Mentor Administration's list of mentors, with buttons at the top right including Add a member and Email Setup.",
+    "fail": "If there is no Add a member button, reload with Ctrl+Shift+R. If it is still missing, stop and tell me which buttons you see.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/mentoradmin/"
+    ]
+   },
+   {
+    "head": "In Mentor Administration, at the top right of the list, click Email Setup.",
+    "expect": "The Email Setup page, with a tick box near the foot of its form: Create the mailbox automatically when it is missing.",
+    "fail": "If no Email Setup page opens, stop and tell me what you see."
+   },
+   {
+    "head": "On the Email Setup page, read whether Create the mailbox automatically when it is missing is ticked. Do not change it.",
+    "expect": "It is ticked. Section 2 needs it, because Add a member is to make a real mailbox.",
+    "fail": "If it is not ticked, stop here and tell me. Do not tick it: that changes what every accepted mentor gets."
+   },
+   {
+    "head": "On the Email Setup page, click ← Back to list.",
+    "expect": "Mentor Administration's list again. Leave this window open; section 2 uses a private window.",
+    "fail": "If the list does not come back, close the tab; section 2 does not need it."
+   }
+  ],
+  "report": "Checkpoint 1 — send me: the version from step 1.3, and whether the mailbox box in step 1.11 was ticked."
+ },
+ {
+  "title": "2. As Mentor Admin: add Mia Membertest",
+  "why": "A private window, signed in as the training sign-in Mentor Admin (username mentor.admin@bma.test, password in Proton Pass). Mentor Admin is a regular user in the Mentor Administration Team, not an administrator, so this proves the button works for staff.",
+  "steps": [
+   {
+    "head": "In Chrome, press Ctrl+Shift+N to open a private window.",
+    "expect": "A dark private (Incognito) window.",
+    "fail": "If no private window opens, stop and tell me what you see."
+   },
+   {
+    "head": "In the private window, paste the address below into the address bar and press Enter.",
+    "expect": "The sign-in page of the Business Mentors Association's applications.",
+    "fail": "If another page opens, stop and tell me its heading.",
+    "entries": [
+     "https://apps.businessmentorsassociation.org/?next=/mentoradmin/"
+    ]
+   },
+   {
+    "head": "On the sign-in page, in Username type the username below, type Mentor Admin's password from Proton Pass in Password, and click Sign in.",
+    "expect": "Mentor Administration's list of mentors, with Signed in as Mentor Admin at the top left.",
+    "fail": "If a red message appears, stop and tell me its words.",
+    "entries": [
+     "mentor.admin@bma.test"
+    ]
+   },
+   {
+    "head": "In Mentor Administration, at the top right of the list, click Add a member.",
+    "expect": "A pop-up headed Add a member, with First name, Last name, Personal email, Phone (optional) and Start at, and the buttons Cancel and Add the member.",
+    "fail": "If there is no Add a member button, reload with Ctrl+Shift+R. If it is still missing, stop and tell me which buttons you see."
+   },
+   {
+    "head": "In the Add a member pop-up, leave every box empty and click Add the member.",
+    "expect": "A red line inside the pop-up, above the buttons: To add a member, give a first name and a last name and a personal email address. The pop-up stays open.",
+    "fail": "If the pop-up closes or the words differ, stop and tell me what you see."
+   },
+   {
+    "head": "In the Add a member pop-up, click in First name and type the name below.",
+    "expect": "First name holds Mia.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "Mia"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, click in Last name and type the name below.",
+    "expect": "Last name holds Membertest.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "Membertest"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, click in Personal email and type the address below.",
+    "expect": "Personal email holds the address. It is on example.com, which never receives mail.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "mia.membertest@example.com"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, click in Phone (optional) and type the number below.",
+    "expect": "Phone holds the number.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "216 555 0142"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, in the Start at list, choose the value below.",
+    "expect": "Start at reads Active: the mailbox and the sign-in now.",
+    "fail": "If the list does not offer it, stop and tell me what it offers.",
+    "entries": [
+     "Active: the mailbox and the sign-in now"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, click Add the member.",
+    "expect": "The pop-up closes. Mia Membertest's profile opens. A green notice at the top of the profile reads Member added, with a new contact. Setting up their login…, and a status window opens and runs its steps (a few seconds to a minute).",
+    "fail": "If a red line appears in the pop-up instead, stop and tell me its words.",
+    "warn": "It makes a real Contact, a mentor profile, a Google Workspace mailbox mia.membertest@mentorsassociation.org and a CRM sign-in on the Association's system. Section 5 removes them all."
+   },
+   {
+    "head": "In the status window, wait until it stops, then read every line.",
+    "expect": "Each line ends in a tick: the mailbox mia.membertest@mentorsassociation.org created, with a temporary password shown (you do not need to keep it), and a CRM login created and placed in the Mentor Team.",
+    "fail": "If any line ends in a cross, stop and copy the window's lines into a message to me."
+   },
+   {
+    "head": "Close the status window with its Close button.",
+    "expect": "Mia Membertest's profile, with the green notice still at the top.",
+    "fail": "If the window will not close, press Escape and tell me."
+   },
+   {
+    "head": "On Mia Membertest's profile, click the Status tab and read Status and Type.",
+    "expect": "Status reads Active and Type reads Member.",
+    "fail": "If either differs, stop and tell me what each reads."
+   }
+  ],
+  "report": "Checkpoint 2 — send me: the lines of the status window from step 2.12 (or \"all ticks\"), and Status and Type from step 2.14."
+ },
+ {
+  "title": "3. As Mentor Admin: adding her again is refused",
+  "why": "The same private window as section 2, still signed in as Mentor Admin (mentor.admin@bma.test). If you closed it, open a private window, open https://apps.businessmentorsassociation.org/?next=/mentoradmin/ and sign in as mentor.admin@bma.test first.",
+  "steps": [
+   {
+    "head": "On Mia Membertest's profile in Mentor Administration, click ← Back to list.",
+    "expect": "Mentor Administration's list of mentors.",
+    "fail": "If a pop-up asks about unsaved changes, click Discard changes."
+   },
+   {
+    "head": "In Mentor Administration, at the top right of the list, click Add a member.",
+    "expect": "The Add a member pop-up, every box empty.",
+    "fail": "If no pop-up opens, stop and tell me what you see."
+   },
+   {
+    "head": "In the Add a member pop-up, type the first name below in First name.",
+    "expect": "First name holds Mia.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "Mia"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, type the last name below in Last name.",
+    "expect": "Last name holds Membertest.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "Membertest"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, type the address below in Personal email.",
+    "expect": "Personal email holds the address.",
+    "fail": "If you cannot type in it, stop and tell me.",
+    "entries": [
+     "mia.membertest@example.com"
+    ]
+   },
+   {
+    "head": "In the Add a member pop-up, leave Phone empty and Start at as it is, and click Add the member.",
+    "expect": "A red line inside the pop-up: Mia Membertest already has a mentor profile, matched by the contact with the email mia.membertest@example.com. Open that profile instead of adding a second one. A button Open that profile appears beside Cancel.",
+    "fail": "If the pop-up closes, or a second profile opens, stop and tell me at once."
+   },
+   {
+    "head": "In the Add a member pop-up, click Open that profile.",
+    "expect": "The pop-up closes and Mia Membertest's profile opens.",
+    "fail": "If another profile opens, stop and tell me its name."
+   }
+  ],
+  "report": "Checkpoint 3 — send me: the red line's words from step 3.6, and whether step 3.7 opened her profile."
+ },
+ {
+  "title": "4. As Mentor Admin: her contact follows a change of type",
+  "why": "The same private window, on Mia Membertest's profile in Mentor Administration, signed in as Mentor Admin (mentor.admin@bma.test). After each save I read her contact on the CRM, so send me the checkpoint line after step 4.4 and wait for my answer before step 4.5.",
+  "steps": [
+   {
+    "head": "On Mia Membertest's profile in Mentor Administration, click the Status tab.",
+    "expect": "The Status tab, with Type reading Member.",
+    "fail": "If Type reads anything else, stop and tell me."
+   },
+   {
+    "head": "On the Status tab, in the Type list, choose the value below.",
+    "expect": "Type reads Mentor.",
+    "fail": "If the list does not offer it, stop and tell me what it offers.",
+    "entries": [
+     "Mentor"
+    ]
+   },
+   {
+    "head": "At the top right of the profile, click Save changes.",
+    "expect": "A pop-up headed This record is still incomplete may open first (her ethics, training and terms are not ticked): click Save anyway. Then a green notice at the top of the profile: Saved.",
+    "fail": "If a yellow or red notice appears, stop and tell me its words."
+   },
+   {
+    "head": "Send me the words below, then wait for my answer.",
+    "expect": "I read her contact and answer that its type is Mentor.",
+    "fail": "If I answer otherwise, stop.",
+    "entries": [
+     "4.3 saved as Mentor"
+    ]
+   },
+   {
+    "head": "On the Status tab, in the Type list, choose the value below.",
+    "expect": "Type reads Member.",
+    "fail": "If the list does not offer it, stop and tell me what it offers.",
+    "entries": [
+     "Member"
+    ]
+   },
+   {
+    "head": "At the top right of the profile, click Save changes.",
+    "expect": "A pop-up headed This record is still incomplete may open first (her ethics, training and terms are not ticked): click Save anyway. Then a green notice at the top of the profile: Saved.",
+    "fail": "If a yellow or red notice appears, stop and tell me its words."
+   }
+  ],
+  "report": "Checkpoint 4 — send me: \"4.6 saved as Member\". I read her contact again; it should read Member."
+ },
+ {
+  "title": "5. Clean up: the Google mailbox, then my deletes",
+  "why": "Chrome, in the Google Admin console of the Association's Google Workspace, signed in as the Workspace administrator you use for mentorsassociation.org. The CRM records and the sign-in are deleted by me afterwards, after your yes in chat to the list I send.",
+  "steps": [
+   {
+    "head": "In Chrome, in an ordinary window, open a new tab with the address below.",
+    "expect": "The Google Admin console's Users list for mentorsassociation.org, or Google's sign-in page.",
+    "fail": "If Google shows another account's console, switch account (the round picture at the top right) to the Association's Workspace administrator.",
+    "entries": [
+     "https://admin.google.com/ac/users"
+    ]
+   },
+   {
+    "head": "In the Users list, in the search box at the top, type the address below and press Enter.",
+    "expect": "One row: Mia Membertest, mia.membertest@mentorsassociation.org.",
+    "fail": "If there is no row, stop and tell me: the status window may not have made it.",
+    "entries": [
+     "mia.membertest@mentorsassociation.org"
+    ]
+   },
+   {
+    "head": "Point at the row Mia Membertest, click More options (the three dots at the row's right), then Delete user.",
+    "expect": "A Delete user dialog for mia.membertest@mentorsassociation.org.",
+    "fail": "If there is no Delete user, stop and tell me what the menu offers."
+   },
+   {
+    "head": "In the Delete user dialog, leave the data-transfer choices as they are and click DELETE USER.",
+    "expect": "The row leaves the list. Google keeps a deleted user restorable for 20 days.",
+    "fail": "If an error appears, stop and tell me its words.",
+    "warn": "It deletes the test mailbox mia.membertest@mentorsassociation.org. Undo: Users → Recently deleted → Restore, within 20 days."
+   },
+   {
+    "head": "In the private window signed in as Mentor Admin, click Sign out at the top right of Mentor Administration, then close the private window.",
+    "expect": "The private window is gone.",
+    "fail": "If it will not close, close it with its X."
+   }
+  ],
+  "report": "Checkpoint 5 — send me: \"mailbox deleted\". I then send you the list of CRM records and the sign-in to delete, and delete them only after your yes."
+ }
+]
+
+(function () {
+  var KEY = "member-onboarding-stop2-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

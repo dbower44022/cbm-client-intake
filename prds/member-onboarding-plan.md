@@ -62,7 +62,7 @@ This only widens who is recognised as a member, so it needs no switch.
 
 **Built 12-09-26 as v0.423.0** in the worktree `~/work/member-add`, branch `feat/member-add`, not pushed. Also in it: ruling 137 (Member counts like Mentor in rulings 21 and 37, Doug's "a" 12-09-26), `core/schema_contract.py` lists Member, and the switch sits in System Settings' *Mentor logins* area.
 
-**Stop 2.** Live check on the Association's system with the switch on there, signed in as a real non-administrator in the Mentor Administration Team. A runbook page is provided. The test records are deleted afterwards, after Doug's yes.
+**Stop 2.** Runbook `prompts/member-onboarding-stop2-runbook.html`, https://claude.ai/artifact/LCWj2pbJvSacNyjVjmKijy (Doug's choice A, 12-09-26: a full run with the test person Mia Membertest, real mailbox and sign-in, then cleaned up). Live check on the Association's system with the switch on there, signed in as a real non-administrator in the Mentor Administration Team. A runbook page is provided. The test records are deleted afterwards, after Doug's yes.
 
 ### Phase 3 — User Administration's *New Account* (same switch)
 
