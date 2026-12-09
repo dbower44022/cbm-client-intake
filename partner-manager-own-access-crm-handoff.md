@@ -1,6 +1,6 @@
 # CRM handoff — partner and funder managers reach their own records
 
-Last Updated: 12-09-26 00:36 · Revision 1.0 — see change log at the end.
+Last Updated: 12-09-26 00:51 · Revision 1.1 — see change log at the end.
 
 Phase 1 of `prds/partner-manager-access-plan.md`: the CRM change that lets a person named Partner Manager or additional manager of a partner edit that partner, its company, its contacts and its sessions, and nothing else. The same for a funder and its managers. Rulings PM1 to PM4 (Doug, 12-08-26). Multiple Assigned Users on partners and funders: Doug's option A, 12-09-26.
 
@@ -10,7 +10,7 @@ This change alone gives nobody any access. The teams start empty, and no record 
 
 | CRM | State | Evidence |
 |---|---|---|
-| The Business Mentors Association | **Dry run 12-09-26 00:35**: all six changes planned, nothing refused. Not applied: waits for Doug's go at stop 1. | `scripts/create_manager_own_access.py`, output in the plan's § 5, phase 1. |
+| The Business Mentors Association | **Done 12-09-26 00:51** (Doug's go, 12-09-26): Multiple Assigned Users on for partners and funders (0 single assignees to copy), both roles and both teams, no members. | `scripts/create_manager_own_access.py --apply`: "Applied and read back"; a second run: nothing to do; the org-wide key still reads partners (8) and funders (6), HTTP 200. |
 | Production | Not read. Waits for phase 5. Read its partners' and funders' single assigned user before applying: the quick-add has stamped the creator there since v0.195.0. | — |
 | Boston | Read 12-09-26: the same starting point as the Association, no partners or funders. Waits for phase 5. | Plan § 3. |
 | Lakeside | Read 12-09-26: the same starting point, one partner, no funders. Waits for phase 5. | Plan § 3. |
@@ -100,4 +100,5 @@ Sections 1.1 to 1.3, as written, as an Administrator-type login. Then the check 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-09-26 00:51 | Claude (Claude Code) | Applied on the Association (Doug's go, 12-09-26). |
 | 1.0 | 12-09-26 00:36 | Claude (Claude Code) | First issue, phase 1. Multiple Assigned Users included (Doug's option A, 12-09-26). Dry run on the Association. |

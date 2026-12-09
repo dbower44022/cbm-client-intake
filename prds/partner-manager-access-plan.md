@@ -1,6 +1,6 @@
 # Partner manager access — a manager reaches their own partners
 
-Last Updated: 12-09-26 00:36 · Revision 1.2
+Last Updated: 12-09-26 00:51 · Revision 1.3
 
 A mentor named as a partner's Partner Manager, or as one of its additional managers, gets full access to that partner and to no other. Funders work the same way. Requested by Doug 12-08-26, after Paul Klemme was refused when recording a session on Old Brooklyn Community Development Corporation (OBCDC), the partner he is named to manage. Operating mode: DETAIL. **Approved by Doug 12-09-26**, with the stopping points in § 5. Phase 1's prompt: `prompts/partner-manager-access-phase-1-prompt-v0.1.md`.
 
@@ -66,6 +66,8 @@ A mentor named as a partner's Partner Manager, or as one of its additional manag
    Dry run only. Re-run with --apply to make these changes.
    ```
 
+   **Stop 1 passed 12-09-26; applied on the Association's CRM 12-09-26 00:51** (Doug's go, in words): `--apply` made all six changes and read each back ("Applied and read back"); a second run found nothing to do; the org-wide key still reads partners (8) and funders (6), HTTP 200. Production, Boston and Lakeside wait for phase 5.
+
 2. **The access engine.** The one grant-and-revoke function, its calls from every manager change, the nightly pass, the settings and the switch. Unit tests for every path, including the shared company or contact of PM2.
 3. **The application's limits.** The grid and every record endpoint limited to own partners for a manager-team member, the switch off. *+ Add partner* refused for a non-staff member with a message saying staff add partners. **Stop 2:** Doug's live check on the Association, signed in as a training mentor who is not on a staff team, by a runbook page: full access to one partner, none to another, an additional manager added and removed, access ended at once on removal; then the same for a funder.
 4. **Documents.** The Partner and Funder Management guide, the staff guide to naming managers, and `sessions/CLAUDE.md`. **Stop 3:** Doug's reading.
@@ -79,6 +81,7 @@ A mentor named as a partner's Partner Manager, or as one of its additional manag
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-09-26 00:51 | Claude (Claude Code) | Stop 1 passed: applied and read back on the Association's CRM (Doug's go). Phase 2 next. |
 | 1.2 | 12-09-26 00:36 | Claude (Claude Code) | Doug's option A (12-09-26): Multiple Assigned Users on partners and funders, the single assignee copied first. Phase 1 built: handoff, script, tests; the dry run on the Association in § 5. Stop 1 waits. |
 | 1.1 | 12-09-26 00:33 | Claude (Claude Code) | Phase 1's CRM reads on the Association, Boston and Lakeside, in § 3 and § 4: Multiple Assigned Users is off on partners and funders on all three, so the plan returns to Doug before the handoff (the phase 1 prompt's stop rule). Production not yet read. |
 | 1.0 | 12-09-26 00:25 | Claude (Claude Code) | Approved by Doug as written; phase 1 prompt drafted. |
