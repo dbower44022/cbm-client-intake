@@ -1669,8 +1669,8 @@ the strength of it.
 - **v0.410.0 to v0.410.2 (2026-12-08) are pushed and live; stops 1 and 2
   passed 12-09-26**: the email template editor, phases 1 and 2
   (`EMAIL_TEMPLATE_EDITOR`, on at the Association only; the category grant
-  applied there 12-08-26). Phase 3, the course rewritten to stay in the
-  application, runs in its own session (prompt
-  `prompts/email-template-editor-phase-3-prompt-v0.1.md`, approved
-  12-09-26); stop 3 is Doug's rehearsal. Owed in #110 (1).
+  applied there 12-08-26). **v0.411.1 (12-09-26) is pushed**: phase 3,
+  the *Writing email templates* course rewritten to stay in the
+  application, revision 1.0. Stop 3, Doug's rehearsal on the Association,
+  is owed (#110 (1)).
 Everything else still owed is in `OPEN-ITEMS.md`.

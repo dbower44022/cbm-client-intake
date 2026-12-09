@@ -2,6 +2,8 @@
 
 Last Updated: 12-08-26 00:08 · Revision 1.0 — see change log at the end.
 
+**Superseded 12-09-26** by `prompts/email-template-editor-phase-3-prompt-v0.1.md`: the course no longer uses the CRM, so steps 1 and 2 below no longer apply.
+
 Operating mode: DETAIL.
 
 The *Writing email templates* course (`training/email-templates/`, draft 0.1, v0.405.0) is live on the Business Mentors Association's system behind Event Administration's **Training** button. Doug is rehearsing it. State and history: `OPEN-ITEMS.md` #106 item (7); `CHANGELOG.md` 0.405.0 and 0.405.1.
