@@ -1,8 +1,8 @@
 # Kickoff prompt — the CRM sends no email, stop 2
 
-Last Updated: 12-09-26 00:28 · Revision 0.1 — see change log at the end.
+Last Updated: 12-09-26 00:38 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line. This prompt replaces `prompts/crm-email-stop2-resume-prompt.md` (12-08-26), whose open question is now ruled.
+**Approved by Doug as written, 12-09-26.** Start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line. This prompt replaces `prompts/crm-email-stop2-resume-prompt.md` (12-08-26), whose open question is now ruled.
 
 ---
 
@@ -70,4 +70,5 @@ Each step changing something carries its warning and its undo. Before publishing
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-09-26 00:38 | Doug | Approved as written. |
 | 0.1 | 12-09-26 00:28 | Claude (Claude Code) | Drafted after Doug ruled #107 (1) as option 1 (12-09-26 00:27). Replaces the 12-08-26 resume prompt. |
