@@ -839,6 +839,19 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The API key of the read-only API user on the training system's CRM "
             "(traininghelp, role Training Help Read Role). Never the application's own "
             "key: it must not be able to write."),
+    _s("analytics_upgrade", GROUP_FEATURES, "Analytics upgrade", kind="bool",
+       help="Fiscal periods, comparison with an earlier period, baselines, opening the "
+            "records behind a figure, Excel downloads, dashboard filters and the richer "
+            "metric builder in Analytics. Off, Analytics is exactly as before."),
+    _s("analytics_fiscal_year_start_month", GROUP_FEATURES, "Fiscal year first month",
+       kind="choice", choices=tuple(str(m) for m in range(1, 13)),
+       choice_labels=tuple((str(i + 1), n) for i, n in enumerate((
+           "January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"))),
+       help="The month the fiscal year starts in, always on the 1st. A fiscal year is "
+            "named by the year it ends in: with July, July 2026 to June 2027 is FY2027. "
+            "January makes the fiscal year the calendar year. Used while the analytics "
+            "upgrade is on."),
     _s("portal_events_window_days", GROUP_FEATURES, "Portal calendar window", kind="int",
        unit="days",
        help="How many days ahead the rail lists in full; events beyond fold behind "

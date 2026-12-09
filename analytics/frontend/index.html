@@ -36,6 +36,15 @@
       <div class="an__controls">
         <label class="an__rangelabel" for="rangeSelect">Time range</label>
         <select id="rangeSelect" aria-label="Time range"></select>
+        <!-- A custom range (the analytics upgrade, AU2): whole days, the end
+             day included. Shown only while Custom range is chosen. -->
+        <span class="an__custom" id="customRange" hidden>
+          <label class="an__rangelabel" for="customFrom">From</label>
+          <input type="date" id="customFrom" />
+          <label class="an__rangelabel" for="customTo">To</label>
+          <input type="date" id="customTo" />
+          <button type="button" class="cbm-button cbm-button--secondary" id="customApply">Apply</button>
+        </span>
         <span class="an__spacer"></span>
         <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
         <!-- Manage sits with the dashboard's own controls, not in the header

@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.413.0] — 2026-12-09
+
+**feat(analytics): the fiscal calendar** (part 1 of
+`prds/analytics-upgrade-plan.md`, ruling AU2; behind `ANALYTICS_UPGRADE`,
+off). No migration.
+
+- **`analytics/fiscal.py`** holds every fiscal date the application
+  computes: a fiscal year set by its first month, starting on the 1st and
+  named by the calendar year in which it ends (with July, December 8, 2026
+  is Q2 FY2027), quarters Q1 to Q4 from the first month, leap years, and
+  the picker's choices. Tested for all twelve first months
+  (`tests/test_analytics_fiscal.py`).
+- **Two settings** at System Settings, under Analytics: *Analytics
+  upgrade* (`ANALYTICS_UPGRADE`) and *Fiscal year first month*
+  (`ANALYTICS_FISCAL_YEAR_START_MONTH`, January by default, so nothing
+  changes until it is set). Both read per request.
+- **The period picker**, while the switch is on: this quarter, last
+  quarter, each earlier quarter back two fiscal years, fiscal year to date,
+  last fiscal year and eight earlier fiscal years, then the rolling ranges
+  and *Custom range…*, two days with the end day included. A page saved
+  with *This quarter* or *Year to date* opens on its fiscal twin; the page
+  editor offers the fiscal defaults.
+- **The cache keys a fiscal period on its days**, so a new quarter or a
+  changed first month never serves the last one's figures.
+- Off, the ranges, the picker and the cache keys are exactly as before.
+
 ## [0.412.0] — 2026-12-09
 
 **feat(members): a Contact typed Member is one of the chapter's own

@@ -61,6 +61,18 @@ class TimeRange:
     start: Optional[datetime]   # None => unbounded (all time)
     end: Optional[datetime]     # None => now
     granularity: str            # 'day' | 'week' | 'month'
+    # The analytics upgrade (prds/analytics-upgrade-plan.md). Empty while the
+    # switch is off, so a range is exactly what it was.
+    cache_key: str = ""         # the cache's range key when it differs from ``key``
+    period: Any = None          # analytics.fiscal.Period for a fiscal preset
+    fiscal_month: int = 0       # the fiscal year's first month; 0 = the upgrade is off
+
+    @property
+    def store_key(self) -> str:
+        """What the cache keys a result on: the concrete span for a fiscal
+        preset, so a new quarter or a changed first month never serves the
+        last one's figures."""
+        return self.cache_key or self.key
 
 
 @dataclass

@@ -150,3 +150,7 @@ body {
 /* footer parity with the other apps (styles.css owns it — no wizard.css here) */
 .cbm-footer { margin-top: auto; padding-top: 1.5rem; color: var(--cbm-slate-700, #667); font-size: 0.8rem; text-align: center; }
 .cbm-footer__version::before { content: " · "; }
+
+/* The analytics upgrade: the custom range's two days (AU2). */
+.an__custom { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.an__custom[hidden] { display: none; }

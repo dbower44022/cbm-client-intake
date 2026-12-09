@@ -50,6 +50,7 @@ from .registry import (
 )
 from .service import (
     build_time_range,
+    fiscal_month,
     invalidate_page_cache,
     page_spec_from_row,
     render_page,
@@ -249,6 +250,8 @@ async def session(request: Request) -> dict:
         "canAuthor": _can_author(user, settings),
         # Authoring needs the durable store (definitions live there).
         "authoringAvailable": store is not None,
+        # The analytics upgrade (AU1): its controls show only while it is on.
+        "upgrade": bool(settings.analytics_upgrade),
     }
 
 
@@ -293,7 +296,8 @@ async def _render(
     if not _can_view_page(user, page, settings):
         raise HTTPException(status_code=403, detail="You don't have access to this analytics page.")
     time_range = build_time_range(
-        range_key or page.default_range, custom_from=frm, custom_to=to
+        range_key or page.default_range, custom_from=frm, custom_to=to,
+        fiscal_first_month=fiscal_month(settings),
     )
     espo = _system_client(settings)
     lookup = await _metric_lookup(store)
@@ -336,7 +340,7 @@ async def portal_dashboard(request: Request) -> dict:
     if not candidates:
         return {"available": False}
     page = candidates[0]
-    time_range = build_time_range(page.default_range)
+    time_range = build_time_range(page.default_range, fiscal_first_month=fiscal_month(settings))
     lookup = await _metric_lookup(store)
     body = await render_page(
         page, user=user, settings=settings, espo=_system_client(settings),
@@ -406,7 +410,8 @@ async def record_view(
     if not pages:
         return {"available": False, "record": record, "pages": []}
     selected = next((p for p in pages if p.key == page_key), pages[0])
-    time_range = build_time_range(range_key or selected.default_range)
+    time_range = build_time_range(range_key or selected.default_range,
+                                  fiscal_first_month=fiscal_month(settings))
     lookup = await _metric_lookup(store)
     ref = RecordRef(entity=entity, record_id=record_id, value=record_id)
     body = await render_page(
@@ -775,7 +780,7 @@ async def admin_preview(body: PreviewIn, request: Request) -> dict:
         raise HTTPException(status_code=503, detail="No CRM data source on this deployment.")
     from .registry import MetricContext
 
-    tr = build_time_range(body.range_key or "last12mo")
+    tr = build_time_range(body.range_key or "last12mo", fiscal_first_month=fiscal_month(settings))
     ctx = MetricContext(settings=settings, espo=espo, store=None, time_range=tr)
     result = await spec.compute(ctx)
     from datetime import datetime, timezone

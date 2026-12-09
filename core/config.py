@@ -1185,6 +1185,13 @@ class Settings(BaseSettings):
     # Team(s) allowed to VIEW analytics pages (per-panel visibility layers on
     # top). Defaults to the same team as authoring — widen per deploy if desired.
     analytics_view_allowed_teams: str = "Analytics Admin Team"
+    # The analytics upgrade (prds/analytics-upgrade-plan.md, rulings AU1 to
+    # AU9): fiscal periods, comparison, baselines, drill-down, export,
+    # dashboard filters and the richer builder. Off: Analytics is exactly as
+    # before. Read per request.
+    analytics_upgrade: bool = False
+    # The fiscal year's first month, 1 to 12 (AU2). January: the calendar year.
+    analytics_fiscal_year_start_month: int = 1
 
     # --- Encrypted runtime config (core/app_config.py) ---
     # Fernet key (urlsafe base64, 32 bytes) used to encrypt secrets stored in the

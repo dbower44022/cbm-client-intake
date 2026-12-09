@@ -12,6 +12,11 @@
     quarter: "This quarter", ytd: "Year to date", last12mo: "Last 12 months",
     all: "All time",
   };
+  // The upgrade's page defaults (AU2): periods relative to the viewing day.
+  var UPGRADE_DEFAULTS = { fq: "This fiscal quarter", "fq-1": "Last fiscal quarter",
+    fytd: "Fiscal year to date", "fy-1": "Last fiscal year", last7d: "Last 7 days",
+    last30d: "Last 30 days", last90d: "Last 90 days", last12mo: "Last 12 months", all: "All time" };
+  var LEGACY_TO_FISCAL = { quarter: "fq", ytd: "fytd" };
   var SHAPE_BY_KIND = { count: "scalar", sum: "scalar", avg: "scalar",
     group_by: "breakdown", bucket: "series", list: "rows", rank: "breakdown" };
   var KIND_OPTS = [["count", "Count of records"], ["sum", "Sum of a field"],
@@ -116,8 +121,42 @@
   }
   function renderRangeSelect(tr) {
     var sel = $("rangeSelect"); sel.innerHTML = "";
-    (tr.presets || []).forEach(function (key) { sel.appendChild(opt(key, RANGE_LABELS[key] || key, key === tr.key)); });
-    state.range = tr.key;
+    var isCustom = String(tr.key || "").indexOf("custom") === 0;
+    if (tr.options) {
+      // The analytics upgrade (AU2): fiscal quarters and years, the rolling
+      // ranges and a custom range, each with the server's own words.
+      var groups = {};
+      tr.options.forEach(function (o) {
+        var g = groups[o.group];
+        if (!g) { g = groups[o.group] = h("optgroup", { label: o.group }); sel.appendChild(g); }
+        g.appendChild(opt(o.key, o.label, o.key === tr.key || (isCustom && o.key === "custom")));
+      });
+      if (!isCustom && !tr.options.some(function (o) { return o.key === tr.key; }))
+        sel.appendChild(opt(tr.key, tr.label, true));   // a page default no longer listed
+    } else {
+      (tr.presets || []).forEach(function (key) { sel.appendChild(opt(key, RANGE_LABELS[key] || key, key === tr.key)); });
+    }
+    state.range = isCustom ? "custom" : tr.key;
+    show($("customRange"), isCustom);
+    if (isCustom) {
+      if (tr.start) $("customFrom").value = tr.start.slice(0, 10);
+      if (tr.end) $("customTo").value = tr.end.slice(0, 10);
+    }
+  }
+  function rangeQuery() {
+    if (!state.range) return "";
+    var q = "range=" + encodeURIComponent(state.range);
+    if (state.range === "custom") {
+      q += "&from=" + encodeURIComponent($("customFrom").value || "") +
+        "&to=" + encodeURIComponent($("customTo").value || "");
+    }
+    return q;
+  }
+  function applyCustomRange() {
+    var f = $("customFrom").value, t = $("customTo").value;
+    if (!f || !t) { notice("Choose both a From day and a To day, then click Apply."); return; }
+    if (f > t) { notice("The From day is after the To day. Change one of them, then click Apply."); return; }
+    state.range = "custom"; loadPage();
   }
   function panelCard(panel) {
     var span = Math.max(3, Math.min(12, panel.width || 4));
@@ -142,7 +181,8 @@
     if (!state.pageKey) return;
     show($("loadingState"), true); notice(""); renderTabs();
     try {
-      var qs = state.range ? "?range=" + encodeURIComponent(state.range) : "";
+      var rq = rangeQuery();
+      var qs = rq ? "?" + rq : "";
       var body = await busyOver($("panelGrid"), force
         ? api("/pages/" + state.pageKey + "/refresh" + qs, { method: "POST" })
         : api("/pages/" + state.pageKey + qs));
@@ -827,7 +867,13 @@
     scopeSel.onchange = rebuildPanelMetrics;
     var rangeSel = h("select", {});
     var curRange = (page && page.default_range) || "last12mo";
-    ["last7d", "last30d", "last90d", "quarter", "ytd", "last12mo", "all"].forEach(function (k) { rangeSel.appendChild(opt(k, RANGE_LABELS[k], curRange === k)); });
+    if (state.upgrade) {
+      // A page's default is a period relative to the day it is viewed.
+      if (UPGRADE_DEFAULTS[curRange] == null && LEGACY_TO_FISCAL[curRange]) curRange = LEGACY_TO_FISCAL[curRange];
+      Object.keys(UPGRADE_DEFAULTS).forEach(function (k) { rangeSel.appendChild(opt(k, UPGRADE_DEFAULTS[k], curRange === k)); });
+    } else {
+      ["last7d", "last30d", "last90d", "quarter", "ytd", "last12mo", "all"].forEach(function (k) { rangeSel.appendChild(opt(k, RANGE_LABELS[k], curRange === k)); });
+    }
     var teamInput = h("input", { type: "text", value: (page && (page.team_gate || []).join(", ")) || "", placeholder: "Teams (comma) — blank = default view team" });
     var portalBox = h("input", { type: "checkbox" });
     if (page && page.portal_dashboard) portalBox.checked = true;
@@ -927,6 +973,7 @@
     state.pages = session.pages || [];
     state.canAuthor = !!session.canAuthor;
     state.authoringAvailable = !!session.authoringAvailable;
+    state.upgrade = !!session.upgrade;
     $("whoName").textContent = session.name || session.userName;
     show($("userCorner"), true);
 
@@ -944,7 +991,14 @@
     $("newPageBtn").onclick = function () { openPageEditor(null); };
     $("editorBackdrop").onclick = closeModal;
     $("editorClose").onclick = closeModal;
-    $("rangeSelect").onchange = function () { state.range = this.value; loadPage(); };
+    $("rangeSelect").onchange = function () {
+      if (this.value === "custom") {
+        // A custom range waits for its two days and Apply.
+        show($("customRange"), true); $("customFrom").focus(); return;
+      }
+      state.range = this.value; show($("customRange"), false); loadPage();
+    };
+    $("customApply").onclick = applyCustomRange;
     $("refreshBtn").onclick = function () { loadPage(true); };
     $("logoutBtn").onclick = async function () { try { await api("/logout", { method: "POST" }); } catch (e) {} location.href = "/"; };
 

@@ -16,7 +16,7 @@ from core.espo import EspoClient
 
 from .builder import builder_spec
 from .registry import PAGE_REGISTRY, MetricContext, get_metric
-from .service import build_time_range, page_spec_from_row, resolve_metric
+from .service import build_time_range, fiscal_month, page_spec_from_row, resolve_metric
 from .store import make_analytics_store
 
 log = logging.getLogger("cbm_intake.analytics")
@@ -78,7 +78,7 @@ async def refresh_system_metrics(settings: Settings) -> dict[str, Any]:
         for page in pages:
             if page.scope != "system" or (page.switch and not getattr(settings, page.switch, False)):
                 continue
-            tr = build_time_range(page.default_range)
+            tr = build_time_range(page.default_range, fiscal_first_month=fiscal_month(settings))
             for panel in page.panels:
                 spec = lookup(panel.metric_key)
                 if spec is None or spec.cache_mode != "cached":
