@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-09-26 00:04 · Revision 2.3
+Last Updated: 12-09-26 00:27 · Revision 2.4
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -149,7 +149,9 @@ by both the course page and `scripts/build_runbook.py`.
   address* (`TRAINING_SYSTEM_URL`).
 - `{{training_crm_url}}`: the training system's CRM, from *Training system CRM
   address* (`TRAINING_SYSTEM_CRM_URL`), for a course whose steps happen in the
-  CRM itself (the email templates course, 12-07-26).
+  CRM itself. No course uses it since the email templates course 1.0
+  (12-09-26): users never sign in to the CRM (Doug's rule, 12-08-26), and
+  `tests/test_course_email_templates.py` keeps that course out of the CRM.
 - `{{app_url}}`: the address of the applications serving the course
   (`APP_BASE_URL`), for a course taken on the trainee's own chapter with
   their own sign-in rather than on the training system (User
@@ -177,6 +179,12 @@ the page asks for a reload. Since v0.403.0, with `SIGNIN_GUARD` on, every
 application page does the same (`core/signin_guard.py`), and the page stops
 with a pop-up the moment another tab signs in or out, so a course whose
 exercises run in the course's own window is stopped at once.
+
+**A course taken as its own exercise sign-in needs one window, not two**
+(the email templates course 1.0, 12-09-26): the trainee signs in once, as
+the training sign-in, in a private window, and the course page and every
+exercise are tabs of that window. No sign-in changes, so nothing is
+stopped. Its *Before you start* must say so instead.
 
 ### What help reads, and what the writer does for it
 
@@ -323,6 +331,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.4 | 12-09-26 00:27 | Claude (Claude Code) | The one-window case: a course taken as its own exercise sign-in (the email templates course 1.0). `{{training_crm_url}}` no longer used by any course. |
 | 2.3 | 12-09-26 00:04 | Claude (Claude Code) | `teams:` in `course.yaml` (the Training center, TC1); `center` and `record` added to the reserved ids. |
 | 2.2 | 12-07-26 23:05 | Claude (Claude Code) | The two windows: every page now stops on a sign-in change (`SIGNIN_GUARD`, v0.403.0). |
 | 2.1 | 12-04-26 19:16 | Claude (Claude Code) | The `{{app_url}}` token (v0.391.1), for User Administration's course on the trainee's own chapter. |

@@ -1,6 +1,6 @@
 # Email templates in the application — plan
 
-Last Updated: 12-09-26 00:16 · Revision 1.4 — see change log at the end.
+Last Updated: 12-09-26 00:27 · Revision 1.5 — see change log at the end.
 
 **Status: approved by Doug 12-08-26 01:27. Phase 1 built 12-08-26 (v0.410.0, not pushed); stop 1 owed. Phase 2 built 12-08-26 (the two guides); stop 2 owed.** Open item `OPEN-ITEMS.md` #110 (1). Doug's rule, 12-08-26: users never sign in to the CRM; every action they need is done in the application (scope option A: staff and mentors; CRM administrators keep doing configuration in the CRM).
 
@@ -52,12 +52,13 @@ Recommended and chosen: **B**. Staff meet templates where they use them, and the
    - **What the editor offers**: name, subject, category, body, attachments. Status, one-off, description, assigned user and teams are not offered (not asked for; the CRM's defaults stand).
    - **Built (v0.410.0)**: the page `/shared/template-editor.html` (`?set=events` from Event Administration), the API `/email-templates/api`, the switch, the doors and the action log, as `CHANGELOG.md` 0.410.0 lists. Announced in the build: the editor opens for a member of any door application's team (no new setting); a name another template already has is refused; the action log has no stream note because `EmailTemplate` has no stream.
 2. **Phase 2 — the guides**: `event-administration.md` § *Follow-up emails* and `email-management.md` point to the editor, not the CRM. **Stop 2**: Doug reads the changed sections. **Passed 12-09-26.** *Built 12-08-26*: `event-administration.md` 1.5 (§ *Follow-up emails*: the *Email templates* button, three steps, the named-template and picture rules, the double-bracket refusal) and `email-management.md` 1.1 (§ 5: *Writing and changing templates*, the doors, the editor's rules; a requirement row; a revision block, which it lacked).
-3. **Phase 3 — the course rewritten**: `training/email-templates/` done entirely in the application, raised to 1.0. **Stop 3**: Doug's rehearsal, the report the course's resume prompt asks for.
+3. **Phase 3 — the course rewritten**: `training/email-templates/` done entirely in the application, raised to 1.0. **Stop 3**: Doug's rehearsal on the Association's system, by a step-by-step page, reporting any screen that differed from the course. *Built 12-09-26 (v0.411.1)*: six sections in one private window as the Marketing Admin training sign-in (open the editor from Event Administration, read EventConfirmation, write a practice template with a category and the double-bracket refusal, Preview against Dana Whitcomb, use it in Submission Admin's email window, delete it and see EventReminder refuse); the *Assigned User* step dropped; revision 1.0; a test keeps CRM sign-ins and CRM screens out of the course. Stop 3 owed.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-09-26 00:27 | Claude (Claude Code) | Phase 3 built (v0.411.1): the course rewritten to stay in the application, revision 1.0. Stop 3 owed. |
 | 1.4 | 12-09-26 00:16 | Claude (Claude Code) | Stop 2 passed: Doug approved the two guide sections. Phase 3 next. |
 | 1.3 | 12-09-26 00:12 | Claude (Claude Code) | Stop 1 passed on the second run, after the v0.410.2 fix. Stop 2 owed. |
 | 1.2 | 12-08-26 02:30 | Claude (Claude Code) | Phase 2 built: the two guides point to the editor. Stop 2 owed. |

@@ -29,6 +29,37 @@ people** (phase 1 of `prds/member-onboarding-plan.md`, Doug's ruling B of
   Mentor in a type list by hand.
 
 
+## [0.411.1] — 2026-12-09
+
+**docs(training): the *Writing email templates* course stays inside the
+application, revision 1.0** (phase 3 of `prds/email-template-editor-plan.md`;
+`OPEN-ITEMS.md` #110 (1); Doug's rule 12-08-26, users never sign in to the
+CRM). No code change, no migration.
+
+- **`training/email-templates/email-templates.md` rewritten** in six
+  sections, the same 45 minutes, all in one private window as the Marketing
+  Admin training sign-in: open the Email templates page from Event
+  Administration (*Showing the event emails only*, *Show every template*);
+  read EventConfirmation (its read-only name and the placeholder rule); write
+  `XX Practice` with the category *Client Services*, a bold word, and a
+  deliberate `{{eventName}}` refused on save and removed; Preview against
+  Dana Whitcomb; use it in Submission Admin's email window (closed with
+  *Cancel*, then *Discard draft*: the window has no *Close* before sending,
+  which draft 0.1 said); delete it, and see EventReminder refuse deletion.
+  Every label taken from the editor's code and the stop 1 page Doug ran.
+  Dropped: the CRM sign-in, `{{training_crm_url}}`, every CRM screen, and
+  step 3.7's *Assigned User* check (the editor assigns a new template to its
+  maker since v0.410.2).
+- **Raised to 1.0**, so the course is no longer a draft and reminds the
+  members of Event Administration it is offered to. It stays behind Event
+  Administration's *Training* button (`applications: [events]`).
+- **`tests/test_course_email_templates.py`**: fails if the course folder
+  names `training_crm_url`, a CRM screen address (`/#Entity`) or the CRM's
+  own buttons, if the course falls back to a draft or leaves Event
+  Administration, or if a guide it lists points at the CRM's template screen.
+- `training/CLAUDE.md` 2.4: a course taken as its own exercise sign-in needs
+  one window, not two; `{{training_crm_url}}` has no course using it now.
+
 ## [0.411.0] — 2026-12-08
 
 **feat(courses): my training record and the home page's Training center
