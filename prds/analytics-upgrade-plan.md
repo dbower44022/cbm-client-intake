@@ -1,8 +1,8 @@
 # Analytics upgrade — plan
 
-Last Updated: 12-09-26 00:12 · Revision 0.6 — see the change log at the end.
+Last Updated: 12-09-26 00:13 · Revision 0.7 — see the change log at the end.
 
-Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2), partial-period comparison (AU3), baselines (AU4), drill-down access (AU5) and export (AU6) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
+Status: draft. Scope ruled by Doug 12-08-26 (AU1). Fiscal year naming (AU2), partial-period comparison (AU3), baselines (AU4), drill-down access (AU5), export (AU6) and dashboard filters (AU7) ruled. The decisions in § 4 are being taken one at a time; nothing is built.
 
 ## 1. What is wanted
 
@@ -41,6 +41,8 @@ Doug also proposed an Analytics agent: "allow them to describe a graph or chart 
   Decided with it, without a ruling: the list's columns are the CRM's own list layout for the record type, read live; each row opens the record's page in the application where one exists, never the CRM (Doug, 12-08-26: users never sign in to the CRM); a record tab's drill-down is read as the viewer, as its figures already are.
 - **AU6 — An export is an Excel workbook (.xlsx)** (Doug, 12-09-26, option B). Dates are dates, ZIP codes and phone numbers stay text, the header row is bold and frozen; a panel's export carries its figures on one sheet and its records on a second. No CSV choice. Cost accepted: it differs from the existing training report and Marketing Management downloads, which stay CSV.
   Decided with it, without a ruling: an export holds only the rows the viewer could see under AU5; every panel and every drill-down list has Export under Other actions ▾; a panel's export holds the figures as shown, with the comparison and the baseline; each export is recorded in the action history.
+- **AU7 — A page's author chooses which filters it offers** (Doug, 12-09-26, option A). The author picks the fields (for example Industry, Mentor, Referring partner); each appears as a drop-down list at the top of the page and narrows every panel at once. Viewers cannot add filters of their own. Cost accepted: a slice the author did not offer needs an author, or the Analytics agent.
+  Decided with it, without a ruling: a filter reaches a panel's records directly or through one link, as rankings do (RK3); a panel it cannot reach says "Not filtered by …"; a filtered figure is computed when viewed, not cached; comparisons still apply, a baseline shows only when no filter is set; the filter values ride the page's web address, so a filtered view can be bookmarked or sent; a filter may offer every value or an author-narrowed list, with an optional default; record Analytics tabs take filters the same way.
 
 ## 4. Decisions to take (in this order)
 
@@ -62,6 +64,7 @@ To be set at D9. Doug, 12-08-26: one build, then a comprehensive test.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-09-26 00:13 | Claude (Claude Code) | AU7: a page's author chooses its filters (D6, option A). |
 | 0.6 | 12-09-26 00:12 | Claude (Claude Code) | AU6: exports are Excel workbooks (D5, option B). |
 | 0.5 | 12-09-26 00:03 | Claude (Claude Code) | AU5: drill-down lists read as the viewer, with full lists for teams a page names (D4, option C). |
 | 0.4 | 12-08-26 23:43 | Claude (Claude Code) | AU4: baselines are one yearly figure spread by days, with optional quarter figures (D3, as recommended). |
