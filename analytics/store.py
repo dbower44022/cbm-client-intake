@@ -28,6 +28,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Float,
     Index,
     Integer,
     MetaData,
@@ -108,6 +109,46 @@ analytics_page = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False),
     Column("updated_by", String(128)),
 )
+
+# Baselines (the analytics upgrade, AU4; migration 0062). One figure per
+# metric per fiscal year (quarter 0) and optional quarter figures (1 to 4),
+# keyed by the metric's key so a built-in carries one unchanged.
+analytics_baseline = Table(
+    "analytics_baseline",
+    metadata,
+    Column("metric_key", String(128), primary_key=True),
+    Column("fiscal_year", Integer, primary_key=True),
+    Column("quarter", Integer, primary_key=True),
+    Column("value", Float, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("updated_by", String(128)),
+)
+# Whether higher or lower is better for a metric (AU4).
+analytics_metric_goal = Table(
+    "analytics_metric_goal",
+    metadata,
+    Column("metric_key", String(128), primary_key=True),
+    Column("higher_is_better", Boolean, nullable=False, server_default="true"),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("updated_by", String(128)),
+)
+
+
+def baseline_sets(rows: list[dict], goals: list[dict]) -> dict[str, dict]:
+    """Baseline rows and goals -> ``{metric_key: {"higher": bool, "yearly":
+    {fy: v}, "quarterly": {(fy, q): v}}}``."""
+    out: dict[str, dict] = {}
+    for g in goals:
+        out.setdefault(g["metric_key"], {"higher": True, "yearly": {}, "quarterly": {}})[
+            "higher"] = bool(g["higher_is_better"])
+    for r in rows:
+        b = out.setdefault(r["metric_key"], {"higher": True, "yearly": {}, "quarterly": {}})
+        if int(r["quarter"] or 0) == 0:
+            b["yearly"][int(r["fiscal_year"])] = float(r["value"])
+        else:
+            b["quarterly"][(int(r["fiscal_year"]), int(r["quarter"]))] = float(r["value"])
+    return out
+
 
 # The definition columns that carry JSON text (decoded on read).
 _METRIC_JSON = ("definition", "applies_to")
@@ -346,6 +387,39 @@ class AnalyticsStore:
             )
         return res.rowcount > 0
 
+    # --- baselines (the analytics upgrade, AU4) ------------------------------
+    async def baselines(self, metric_keys: Optional[list[str]] = None) -> dict[str, dict]:
+        """Every baseline and goal, or those of some metrics (:func:`baseline_sets`)."""
+        qb, qg = select(analytics_baseline), select(analytics_metric_goal)
+        if metric_keys is not None:
+            qb = qb.where(analytics_baseline.c.metric_key.in_(metric_keys))
+            qg = qg.where(analytics_metric_goal.c.metric_key.in_(metric_keys))
+        async with self._engine.begin() as conn:
+            rows = [dict(r) for r in (await conn.execute(qb)).mappings().all()]
+            goals = [dict(r) for r in (await conn.execute(qg)).mappings().all()]
+        return baseline_sets(rows, goals)
+
+    async def set_baselines(self, metric_key: str, figures: list[dict], *,
+                            higher_is_better: bool, user: str) -> None:
+        """Replace one metric's figures and goal in one transaction.
+        ``figures``: ``[{"fiscal_year", "quarter" (0 = the year), "value"}]``."""
+        now = _now()
+        async with self._engine.begin() as conn:
+            await conn.execute(delete(analytics_baseline).where(
+                analytics_baseline.c.metric_key == metric_key))
+            if figures:
+                await conn.execute(analytics_baseline.insert(), [
+                    {"metric_key": metric_key, "fiscal_year": int(f["fiscal_year"]),
+                     "quarter": int(f.get("quarter") or 0), "value": float(f["value"]),
+                     "updated_at": now, "updated_by": user} for f in figures])
+            stmt = pg_insert(analytics_metric_goal).values(
+                metric_key=metric_key, higher_is_better=bool(higher_is_better),
+                updated_at=now, updated_by=user).on_conflict_do_update(
+                index_elements=[analytics_metric_goal.c.metric_key],
+                set_={"higher_is_better": bool(higher_is_better), "updated_at": now,
+                      "updated_by": user})
+            await conn.execute(stmt)
+
     async def metric_key_in_use(self, key: str) -> list[str]:
         """Page keys whose inline panels reference this metric key (delete guard)."""
         pages = await self.list_pages()
@@ -363,6 +437,8 @@ class MemoryAnalyticsStore:
         self._rows: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._metrics: dict[str, dict[str, Any]] = {}   # id -> decoded metric
         self._pages: dict[str, dict[str, Any]] = {}     # id -> decoded page
+        self._baselines: list[dict[str, Any]] = []      # AU4 figures
+        self._goals: dict[str, dict[str, Any]] = {}     # metric_key -> goal
 
     async def create_all(self) -> None:  # parity, no-op
         return None
@@ -466,6 +542,19 @@ class MemoryAnalyticsStore:
 
     async def delete_page(self, page_id):
         return self._pages.pop(page_id, None) is not None
+
+    async def baselines(self, metric_keys=None):
+        rows = [r for r in self._baselines if metric_keys is None or r["metric_key"] in metric_keys]
+        goals = [g for g in self._goals.values() if metric_keys is None or g["metric_key"] in metric_keys]
+        return baseline_sets(rows, goals)
+
+    async def set_baselines(self, metric_key, figures, *, higher_is_better, user):
+        self._baselines = [r for r in self._baselines if r["metric_key"] != metric_key]
+        self._baselines += [{"metric_key": metric_key, "fiscal_year": int(f["fiscal_year"]),
+                             "quarter": int(f.get("quarter") or 0), "value": float(f["value"])}
+                            for f in figures]
+        self._goals[metric_key] = {"metric_key": metric_key,
+                                   "higher_is_better": bool(higher_is_better)}
 
     async def metric_key_in_use(self, key):
         return [

@@ -296,6 +296,18 @@ def _compare_mode(settings: Settings, page: PageSpec, asked: Optional[str]) -> O
     return (page.options or {}).get("compare") or "none"
 
 
+async def _page_baselines(settings: Settings, store, page: PageSpec) -> Optional[dict]:
+    """The baselines of a page's metrics (AU4), while the upgrade is on. A
+    database fault shows the page without them."""
+    if not settings.analytics_upgrade or store is None or not hasattr(store, "baselines"):
+        return None
+    try:
+        return await store.baselines([p.metric_key for p in page.panels])
+    except Exception as exc:  # noqa: BLE001 — a baseline never stops a page
+        log.warning("analytics: baselines unreadable: %s", exc)
+        return None
+
+
 async def _render(
     key: str, request: Request, range_key, frm, to, *, force: bool,
     compare: Optional[str] = None,
@@ -330,6 +342,7 @@ async def _render(
             metric_lookup=lookup,
             submission_store=_sub_store(request),
             compare_mode=_compare_mode(settings, page, compare),
+            baselines=await _page_baselines(settings, store, page),
         )
     except Exception as exc:  # noqa: BLE001 — per-metric errors are already handled inside
         log.warning("analytics render failed for %s: %s", key, exc)
@@ -434,6 +447,7 @@ async def record_view(
         time_range=time_range, record=ref, metric_lookup=lookup,
         submission_store=_sub_store(request),
         compare_mode=_compare_mode(settings, selected, compare),
+        baselines=await _page_baselines(settings, store, selected),
     )
     body["available"] = True
     body["record"] = record
@@ -473,7 +487,8 @@ def _humanize(name: str) -> str:
     return s[:1].upper() + s[1:] if s else name
 
 
-async def _log_authoring(user: dict, action: str, key: str, summary: str) -> None:
+async def _log_authoring(user: dict, action: str, key: str, summary: str,
+                         details: Optional[dict] = None) -> None:
     try:
         await action_log.log_action(
             app=action_log.APP_ANALYTICS,
@@ -483,6 +498,7 @@ async def _log_authoring(user: dict, action: str, key: str, summary: str) -> Non
             parent_id=key,
             summary=summary,
             actor_name=user.get("name") or user["userName"],
+            details=details,
         )
     except Exception as exc:  # noqa: BLE001 — reporting side channel
         log.warning("analytics action-log failed (%s %s): %s", action, key, exc)
@@ -1083,3 +1099,89 @@ async def restore_metric(key: str, request: Request) -> dict:
     await store.delete_metric(row["id"])
     await _log_authoring(user, action_log.ACT_ANALYTICS_METRIC_SAVED, key, f"Restored built-in metric “{key}”")
     return {"status": "restored"}
+
+
+# =============================================================================
+# Baselines (the analytics upgrade, AU4) — the Analytics Admin Team sets them.
+# =============================================================================
+def _upgrade_on() -> None:
+    if not get_settings().analytics_upgrade:
+        raise HTTPException(status_code=404, detail="The analytics upgrade is switched off.")
+
+
+def _baseline_text(bset: Optional[dict]) -> dict:
+    """A metric's baseline as words per year, for the action history."""
+    out: dict[str, str] = {}
+    if not bset:
+        return out
+    years = sorted(set(bset["yearly"]) | {y for (y, _) in bset["quarterly"]})
+    for fy in years:
+        parts = []
+        if fy in bset["yearly"]:
+            parts.append(f"year {bset['yearly'][fy]:g}")
+        parts += [f"Q{q} {bset['quarterly'][(fy, q)]:g}" for q in (1, 2, 3, 4)
+                  if (fy, q) in bset["quarterly"]]
+        out[f"FY{fy}"] = ", ".join(parts)
+    out["better"] = "higher" if bset.get("higher", True) else "lower"
+    return out
+
+
+async def _metric_for_baseline(store, key: str) -> MetricSpec:
+    spec = (await _metric_lookup(store))(key)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Metric not found.")
+    return spec
+
+
+@router.get("/admin/baselines/{key}")
+async def admin_get_baseline(key: str, request: Request) -> dict:
+    _admin(request)
+    _upgrade_on()
+    store = _admin_store(request)
+    spec = await _metric_for_baseline(store, key)
+    bset = (await store.baselines([key])).get(key) or {"higher": True, "yearly": {}, "quarterly": {}}
+    from . import fiscal
+    from datetime import datetime, timezone
+
+    fm = fiscal.valid_month(get_settings().analytics_fiscal_year_start_month)
+    figures = [{"fiscal_year": fy, "quarter": 0, "value": v} for fy, v in bset["yearly"].items()]
+    figures += [{"fiscal_year": fy, "quarter": q, "value": v}
+                for (fy, q), v in bset["quarterly"].items()]
+    return {"key": key, "name": spec.name, "shape": spec.shape, "timeAware": spec.time_aware,
+            "higherIsBetter": bset.get("higher", True),
+            "figures": sorted(figures, key=lambda f: (f["fiscal_year"], f["quarter"])),
+            "currentFiscalYear": fiscal.fiscal_year(datetime.now(timezone.utc).date(), fm)}
+
+
+class BaselineIn(BaseModel):
+    higher_is_better: bool = True
+    figures: list[dict] = Field(default_factory=list)
+
+
+@router.put("/admin/baselines/{key}")
+async def admin_put_baseline(key: str, body: BaselineIn, request: Request) -> dict:
+    """Replace a metric's baselines (AU4), recorded with the figures before
+    and after."""
+    from . import baselines as bl
+    from .registry import SHAPE_ROWS
+
+    user = _admin(request)
+    _upgrade_on()
+    store = _admin_store(request)
+    spec = await _metric_for_baseline(store, key)
+    if spec.shape == SHAPE_ROWS:
+        raise HTTPException(status_code=422, detail="A list has no figure to set a baseline for.")
+    try:
+        figures = bl.check_figures(body.figures)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    before = (await store.baselines([key])).get(key)
+    await store.set_baselines(key, figures, higher_is_better=body.higher_is_better,
+                              user=user["userName"])
+    after = (await store.baselines([key])).get(key)
+    old_t, new_t = _baseline_text(before), _baseline_text(after)
+    changed = {k: {"from": old_t.get(k, ""), "to": new_t.get(k, "")}
+               for k in sorted(set(old_t) | set(new_t)) if old_t.get(k) != new_t.get(k)}
+    await _log_authoring(user, action_log.ACT_ANALYTICS_BASELINE_SAVED, key,
+                         f"Saved the baseline of “{spec.name}”", details={"fields": changed})
+    return {"status": "saved", "figures": figures, "higherIsBetter": body.higher_is_better}

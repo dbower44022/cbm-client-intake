@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.415.0] — 2026-12-09
+
+**feat(analytics): baselines** (part 3 of `prds/analytics-upgrade-plan.md`,
+ruling AU4; behind `ANALYTICS_UPGRADE`, off). Migration
+`0062_analytics_baseline`.
+
+- **Two tables**, keyed by the metric's key so a built-in carries a
+  baseline without being changed: `analytics_baseline` (one figure per
+  fiscal year, quarter 0, and optional quarter figures 1 to 4) and
+  `analytics_metric_goal` (higher or lower is better).
+- **The Manage view's metric rows** gain *Baseline* under Other actions ▾
+  (Analytics Admin Team): which side is good, and a row per fiscal year
+  with the year's figure and Q1 to Q4. A list is refused in words. Each
+  save is recorded in the action history (*Analytics Baseline Saved*) with
+  each year's figures `{"from", "to"}`.
+- **The rule, in `analytics/fiscal.py`**: a metric that follows the date
+  range has its yearly figure spread by days (300 a year gives about 57 for
+  October 1 to December 8), quarter figures winning where given, the
+  days-so-far rule inside a quarter; an unset year carries the last earlier
+  year's figures forward. A current-state metric and a percentage take the
+  figure as written for the quarter or fiscal year the range ends in.
+- **What a panel shows**: *60 · baseline 57 · 5% above*, green on the good
+  side, red on the other; a trend draws the baseline as a dashed line, each
+  point spread over its own days. Hidden, in words, while a dashboard
+  filter is set (AU7) and for All time.
+
 ## [0.414.0] — 2026-12-09
 
 **feat(analytics): compare with an earlier period** (part 2 of

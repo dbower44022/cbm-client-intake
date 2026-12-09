@@ -144,6 +144,13 @@ ACT_ANALYTICS_METRIC_SAVED = "Analytics Metric Saved"
 ACT_ANALYTICS_METRIC_DELETED = "Analytics Metric Deleted"
 ACT_ANALYTICS_PAGE_SAVED = "Analytics Page Saved"
 ACT_ANALYTICS_PAGE_DELETED = "Analytics Page Deleted"
+# The analytics upgrade (prds/analytics-upgrade-plan.md): a baseline saved
+# (AU4), a download (AU6), and the Analytics agent's questions and saved
+# results (AU9).
+ACT_ANALYTICS_BASELINE_SAVED = "Analytics Baseline Saved"
+ACT_ANALYTICS_EXPORTED = "Analytics Exported"
+ACT_ANALYTICS_AGENT_ASKED = "Analytics Agent Asked"
+ACT_ANALYTICS_AGENT_SAVED = "Analytics Agent Result Saved"
 ACT_SETTING_CHANGED = "Setting Changed"
 ACT_SETTING_CLEARED = "Setting Reset to Default"
 ACT_JOB_DRY_RUN = "Maintenance Job Dry Run"

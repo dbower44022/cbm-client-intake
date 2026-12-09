@@ -156,3 +156,6 @@ body {
 .an__custom[hidden] { display: none; }
 .an__compare { display: inline-flex; align-items: center; gap: 0.4rem; }
 .an__compare[hidden] { display: none; }
+/* The baseline pop-up's table of fiscal years (AU4). */
+.an__btable input[type=number] { width: 7rem; }
+.an__btable td:first-child { white-space: nowrap; }

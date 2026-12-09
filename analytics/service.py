@@ -316,6 +316,8 @@ async def render_page(
     metric_lookup: Optional[Callable[[str], Optional[MetricSpec]]] = None,
     submission_store=None,
     compare_mode: Optional[str] = None,
+    baselines: Optional[dict[str, dict]] = None,
+    filtered: bool = False,
 ) -> dict[str, Any]:
     """Resolve every panel the viewer may see; panels compute concurrently.
 
@@ -367,6 +369,11 @@ async def render_page(
                     if cmp_plan.full is not None else _none(),
                 )
             compare.attach(out, cmp_plan, earlier, full, time_aware=spec.time_aware)
+        if baselines and time_range.fiscal_month:
+            from . import baselines as bl
+
+            bl.attach(out, baselines.get(spec.key), time_range,
+                      time_aware=spec.time_aware, filtered=filtered)
         return out
 
     panels = [p for p in await asyncio.gather(*(_one(p) for p in visible)) if p is not None]

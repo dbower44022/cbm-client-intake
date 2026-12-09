@@ -268,10 +268,10 @@
     // built-in also offers "Reset to default").
     (data.metrics || []).forEach(function (m) {
       var name = m.overridesBuiltin ? h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")) : m.name;
-      var actions = rowActions("Edit", function () { openMetricEditor(m); }, m.overridesBuiltin
+      var actions = rowActions("Edit", function () { openMetricEditor(m); }, withUpgrade(m, m.overridesBuiltin
         ? [{ label: "Reset to default", run: function () { resetMetric(m); } },
            { label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]
-        : [{ label: "Delete", danger: true, run: function () { deleteMetric(m); } }]);
+        : [{ label: "Delete", danger: true, run: function () { deleteMetric(m); } }]));
       tb.appendChild(libRow(m, m.overridesBuiltin ? "changed" : "yours", name, actions));
     });
     // Built-in metrics behave like the rest: Edit (if it fits the builder) +
@@ -281,7 +281,7 @@
       // Edit is always offered; a built-in that reads the app's own data
       // says why it cannot be redefined, in a pop-up (buttons never hidden).
       var actions = rowActions("Edit", function () { m.editable ? customizeMetric(m) : explainAppData(m); },
-        [{ label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]);
+        withUpgrade(m, [{ label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]));
       tb.appendChild(libRow(m, "builtin",
         h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")), actions));
     });
@@ -419,6 +419,86 @@
       if (open) { ul.hidden = false; more.setAttribute("aria-expanded", "true"); }
     });
     return [main, h("span", { class: "an__menuwrap" }, more, ul)];
+  }
+
+  // The upgrade's actions on a metric row, first in Other actions.
+  function withUpgrade(m, items) {
+    if (!state.upgrade) return items;
+    return [{ label: "Baseline", run: function () { openBaselineEditor(m); } }].concat(items);
+  }
+
+  // --- baselines (the analytics upgrade, AU4) --------------------------------
+  // One figure per fiscal year, optional quarter figures that win where
+  // given, and whether higher or lower is better.
+  async function openBaselineEditor(m) {
+    var data;
+    try { data = await api("/admin/baselines/" + encodeURIComponent(m.key)); }
+    catch (e) { notice(e.message); return; }
+    var form = h("div", { class: "an__form" });
+    if (data.shape === "rows") {
+      openModal("Baseline of “" + data.name + "”", h("p", {}, "This metric is a list of records. A list has no figure to set a baseline for."), []);
+      return;
+    }
+    var higher = h("input", { type: "radio", name: "anBetter", value: "higher" });
+    var lower = h("input", { type: "radio", name: "anBetter", value: "lower" });
+    (data.higherIsBetter ? higher : lower).checked = true;
+    form.appendChild(h("div", { class: "an__form-label" }, "Which side is good"));
+    form.appendChild(h("label", { class: "an__chk" }, higher, h("span", {}, "Higher is better")));
+    form.appendChild(h("label", { class: "an__chk" }, lower, h("span", {}, "Lower is better")));
+    form.appendChild(h("p", { class: "an__hint" }, data.timeAware
+      ? "This metric follows the date range, so its yearly figure is spread over the days of the range chosen. Quarter figures, where given, win for their quarter."
+      : "This metric counts how things stand now, so its figure is shown as written for the quarter or fiscal year the range ends in."));
+    var table = h("table", { class: "an__mtable an__btable" }, h("thead", {}, h("tr", {},
+      h("th", { "data-col": "fy" }, "Fiscal year"), h("th", { "data-col": "year" }, "Year"),
+      h("th", { "data-col": "q1" }, "Q1"), h("th", { "data-col": "q2" }, "Q2"),
+      h("th", { "data-col": "q3" }, "Q3"), h("th", { "data-col": "q4" }, "Q4"),
+      h("th", { "data-col": "actions" }, ""))));
+    var tb = h("tbody"); table.appendChild(tb);
+    var byYear = {};
+    (data.figures || []).forEach(function (f) { (byYear[f.fiscal_year] = byYear[f.fiscal_year] || {})[f.quarter] = f.value; });
+    function yearRow(fy, vals) {
+      vals = vals || {};
+      var fyIn = h("input", { type: "number", class: "an__b-fy", value: fy, step: "1", "aria-label": "Fiscal year" });
+      var cells = [0, 1, 2, 3, 4].map(function (q) {
+        return h("input", { type: "number", step: "any", class: "an__b-v", "data-q": String(q),
+          value: vals[q] != null ? String(vals[q]) : "", "aria-label": q ? "Q" + q : "Year" });
+      });
+      var tr = h("tr", {}, h("td", {}, h("span", {}, "FY"), fyIn));
+      cells.forEach(function (c) { tr.appendChild(h("td", {}, c)); });
+      tr.appendChild(h("td", {}, h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+        onClick: function () { tr.remove(); } }, "Remove")));
+      tb.appendChild(tr);
+    }
+    Object.keys(byYear).sort().forEach(function (fy) { yearRow(fy, byYear[fy]); });
+    if (!Object.keys(byYear).length) yearRow(data.currentFiscalYear);
+    form.appendChild(table);
+    form.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn",
+      onClick: function () {
+        var last = 0;
+        tb.querySelectorAll(".an__b-fy").forEach(function (i) { last = Math.max(last, parseInt(i.value, 10) || 0); });
+        yearRow(last ? last + 1 : data.currentFiscalYear);
+      } }, "+ Add a fiscal year"));
+    form.appendChild(h("p", { class: "an__hint" }, "A fiscal year with no figure carries the last earlier year's figures forward. Leave a quarter empty to spread the year's figure over it."));
+    async function save() {
+      var figures = [];
+      var bad = "";
+      tb.querySelectorAll("tr").forEach(function (tr) {
+        var fy = parseInt(tr.querySelector(".an__b-fy").value, 10);
+        tr.querySelectorAll(".an__b-v").forEach(function (inp) {
+          if (inp.value === "") return;
+          if (!fy) { bad = "Each row needs its fiscal year."; return; }
+          figures.push({ fiscal_year: fy, quarter: parseInt(inp.dataset.q, 10), value: parseFloat(inp.value) });
+        });
+      });
+      if (bad) { notice(bad); return; }
+      try {
+        await api("/admin/baselines/" + encodeURIComponent(m.key), { method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ higher_is_better: higher.checked, figures: figures }) });
+        closeModal(); notice("The baseline of “" + data.name + "” is saved.");
+      } catch (e) { notice(e.message); }
+    }
+    openModal("Baseline of “" + data.name + "”", form, [h("button", { class: "cbm-button", onClick: save }, "Save baseline")]);
   }
 
   // A pop-up that says what an action will do, and does it on the button.

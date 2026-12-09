@@ -121,3 +121,12 @@
 .anc-cmp__diff.is-down { color: #7a4a00; }
 .anc-cmp__spans { margin: 0.1rem 0 0; font-size: 0.78rem; color: var(--cbm-slate-700, #556); }
 .anc-bar__cmp { font-weight: 500; color: var(--cbm-slate-700, #556); font-size: 0.8rem; }
+
+/* --- the analytics upgrade: baselines (AU4) -------------------------------- */
+.anc-base { margin: 0.45rem 0 0; font-size: 0.88rem; font-weight: 600; cursor: help;
+  padding: 0.1rem 0.5rem; border-radius: 999px; display: inline-block; }
+.anc-base--good { color: #1a7a3a; background: #e6f4ea; }
+.anc-base--bad { color: #b3261e; background: #fbe9e7; }
+.anc-base--even { color: var(--cbm-ink, #1c2530); background: var(--cbm-line, #eef1f5); }
+.anc-base--hidden { font-weight: 400; font-style: italic; color: var(--cbm-slate-700, #556);
+  background: none; padding: 0; cursor: default; }

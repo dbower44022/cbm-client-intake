@@ -438,12 +438,31 @@
     }
     var shape = res.shape, data = res.data, viz = panel.viz;
     var cmp = panel.comparison && panel.comparison.available ? panel.comparison : null;
+    var base = panel.baseline && !panel.baseline.hidden ? panel.baseline : null;
     if (shape === "scalar") renderStat(host, data);
-    else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points });
+    else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points });
     else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items });
     else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"));
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
+    renderBaseline(host, panel.baseline, data && data.format);
     renderComparison(host, panel.comparison, data && data.format);
+  }
+
+  /* "60 · baseline 57 · 5% above", green on the good side, red on the other
+   * (AU4). Hidden while a filter is set, in words. */
+  function renderBaseline(host, b, format) {
+    if (!b) return;
+    if (b.hidden) { host.appendChild(el("p", "anc-base anc-base--hidden", b.reason || "No baseline.")); return; }
+    var line = el("p", "anc-base anc-base--" + b.side);
+    var word = b.diff > 0 ? "above" : b.diff < 0 ? "below" : "on";
+    var amount = b.pct != null ? Math.abs(b.pct).toLocaleString() + "% " : fmtVal(Math.abs(b.diff), format) + " ";
+    line.textContent = fmtVal(b.figure, format) + " · baseline " + fmtVal(b.value, format) + " · " +
+      (b.diff === 0 ? "on the baseline" : amount + word);
+    line.title = (b.higherIsBetter ? "Higher is better." : "Lower is better.") +
+      (b.asWritten ? " The baseline is the figure as written for the period." :
+        " The baseline is the yearly figure spread over the days of the range.");
+    line.tabIndex = 0;
+    host.appendChild(line);
   }
 
   window.CBMCharts = { renderPanel: renderPanel, renderLines: renderLines, PALETTE: PALETTE };

@@ -293,3 +293,59 @@ def earlier_for_span(current: Span, mode: str) -> Optional[Earlier]:
     else:
         return None
     return Earlier(span, span, False)
+
+
+# --- AU4: a baseline spread by days ----------------------------------------------------
+
+def spread(yearly: dict[int, float], quarterly: dict[tuple[int, int], float],
+           span: Span, first_month) -> Optional[float]:
+    """The baseline for a span: each day carries its fiscal year's figure
+    divided by that year's days, or its quarter's figure divided by that
+    quarter's days where the quarter has one (quarter figures win, AU4). A
+    fiscal year with no figure carries the last earlier year's figures
+    forward, quarters included. None when no day of the span has a figure."""
+    fm = valid_month(first_month)
+    if span.days <= 0:
+        return None
+    total, any_day = 0.0, False
+    d = span.start
+    while d < span.end:
+        fy, q = quarter_of(d, fm)
+        src = carried_year(yearly, quarterly, fy)
+        # Walk the rest of this quarter at once, to the span's end.
+        q_end = min(quarter_end(fy, q, fm), span.end)
+        n = (q_end - d).days
+        if src is not None:
+            if (src, q) in quarterly:
+                total += quarterly[(src, q)] * n / days_in_quarter(fy, q, fm)
+                any_day = True
+            elif src in yearly:
+                total += yearly[src] * n / days_in_year(fy, fm)
+                any_day = True
+        d = q_end
+    return round(total, 2) if any_day else None
+
+
+def carried_year(yearly: dict[int, float], quarterly: dict[tuple[int, int], float],
+                 fy: int) -> Optional[int]:
+    """The fiscal year whose figures apply to ``fy``: itself, or the last
+    earlier year with any figure (AU4, "an unset year carries the last figure
+    forward")."""
+    years = {y for y in yearly} | {y for (y, _) in quarterly}
+    earlier = [y for y in years if y <= fy]
+    return max(earlier) if earlier else None
+
+
+def as_written(yearly: dict[int, float], quarterly: dict[tuple[int, int], float],
+               day: date, first_month) -> Optional[float]:
+    """A current-state metric's or a percentage's baseline: the figure as
+    written for the quarter or fiscal year containing ``day``, never spread
+    (AU4). A quarter figure wins."""
+    fm = valid_month(first_month)
+    fy, q = quarter_of(day, fm)
+    src = carried_year(yearly, quarterly, fy)
+    if src is None:
+        return None
+    if (src, q) in quarterly:
+        return quarterly[(src, q)]
+    return yearly.get(src)
