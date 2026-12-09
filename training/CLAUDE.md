@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-09-26 00:27 · Revision 2.4
+Last Updated: 12-09-26 05:06 · Revision 2.5
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -160,8 +160,9 @@ by both the course page and `scripts/build_runbook.py`.
 - `{{signin:<role>}}`: that role's training sign-in, from *Training sign-ins*
   (`TRAINING_SIGNINS`), whose role names must match exactly. In use:
   `Client Administration`, `Mentor`, `Mentor Administration`, `Ambassador
-  program team`. A new role needs its entry added to the setting on the
-  training system.
+  program team`, `Analytics author` (the Analytics courses, 12-09-26: a member
+  of the Analytics Admin Team, Mark Marketing on the Association). A new role
+  needs its entry added to the setting on the training system.
 
 **Never write the training system's address or a sign-in into a course.**
 The repository is public. The page `build_runbook.py` makes prints each
@@ -331,6 +332,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.5 | 12-09-26 05:06 | Claude (Claude Code) | The `Analytics author` training sign-in role, for the two Analytics courses. |
 | 2.4 | 12-09-26 00:27 | Claude (Claude Code) | The one-window case: a course taken as its own exercise sign-in (the email templates course 1.0). `{{training_crm_url}}` no longer used by any course. |
 | 2.3 | 12-09-26 00:04 | Claude (Claude Code) | `teams:` in `course.yaml` (the Training center, TC1); `center` and `record` added to the reserved ids. |
 | 2.2 | 12-07-26 23:05 | Claude (Claude Code) | The two windows: every page now stops on a sign-in change (`SIGNIN_GUARD`, v0.403.0). |

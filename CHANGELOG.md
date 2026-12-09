@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.424.0] — 2026-12-09
+
+**feat(training): two Analytics courses, behind a Training button on the
+Analytics page** (Doug's choice B, 12-09-26: one course for viewers, one
+for authors; `OPEN-ITEMS.md` #112 (6)). No migration.
+
+- **The Analytics page carries the Training button** (`training.js` after
+  `textsize.js`, and the slot in its header), so a course listing
+  `analytics` is offered there. Nothing shows while *Training courses* is
+  off.
+- **Analytics — reading the dashboards** (`training/analytics-viewing-course/`,
+  25 minutes, as the *Mentor* training sign-in): fiscal periods, comparison,
+  a baseline, the records behind a figure and their download, filters and
+  the Analytics agent, on the trainer's page *Chapter activity TC*.
+- **Analytics — building metrics and pages** (`training/analytics-building-course/`,
+  60 minutes, as a new training sign-in role, *Analytics author*): a trend's
+  interval, a running total, *Share of these records*, a funnel, a baseline,
+  a page with a default comparison, a full-list team and filters, what its
+  viewers see, and an agent chart added to the page. Every name carries
+  the trainee's initials; the trainer's initials are TC.
+- **Both are drafts (0.1)**: listed as *Draft*, they remind nobody until a
+  rehearsal brings them to 1.0. They need the analytics upgrade and agent
+  on, the fiscal year starting in July, and the training sign-in entry
+  *Analytics author* on the training system.
+
 ## [0.423.2] — 2026-12-09
 
 **fix(analytics): the Analytics agent says when a viewer's own access

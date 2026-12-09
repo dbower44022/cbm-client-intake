@@ -121,7 +121,7 @@ wheels = [
 
 [[package]]
 name = "cbm-client-intake"
-version = "0.423.2"
+version = "0.424.0"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },

@@ -529,6 +529,7 @@ APP_PAGES = {
     "servers": "servers/frontend/index.html",
     "users": "users/frontend/index.html",
     "events": "events/frontend/index.html",
+    "analytics": "analytics/frontend/index.html",
 }
 
 
