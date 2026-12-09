@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.423.1] — 2026-12-09
+
+**fix(analytics): an Other actions ▾ menu on a table's last row is no
+longer cut off** (found by Doug at stop 3, step 7.8, of the analytics
+upgrade, 12-09-26; `OPEN-ITEMS.md` #112).
+
+- The Manage view's tables (`.an__mtable`: the metric library, the pages
+  and the new Suggestions tab) hid whatever spilled past their edge, to keep
+  their rounded corners. A row's menu opens below the row, so on the last
+  row, and on Suggestions with a single row, it was invisible. The table no
+  longer clips; the header cells carry the rounded corners instead.
+
 ## [0.423.0] — 2026-12-09
 
 **feat(mentoradmin): Add a member** (phase 2 of
