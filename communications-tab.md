@@ -1,6 +1,6 @@
 # The Communications Tab — how it works
 
-Last Updated: 12-08-26 02:09 · Revision 1.1 — see change log at the end.
+Last Updated: 12-09-26 01:40 · Revision 1.2 — see change log at the end.
 
 A plain-language functional reference for the **Communications** tab in the
 session tools (`/mentorsessions`, `/partnersessions`, `/sponsorsessions`),
@@ -256,8 +256,8 @@ editable draft — rewrite anything, change the subject, delete paragraphs.
 If you already had text in the window, the app asks **"Replace current
 content?"** first, and choosing a template never silently destroys a draft.
 
-**Placeholders template authors can rely on** (anything else stays as a
-literal `{…}` token):
+**Placeholders template authors can rely on** (anything else is left as a
+literal `{…}` token, or blank):
 
 | Placeholder | Fills in with |
 |---|---|
@@ -267,9 +267,12 @@ literal `{…}` token):
 | `{Parent.name}` (or any record field) | the engagement / partner / sponsor record itself |
 
 If a placeholder can't be filled (say the template mentions a field this
-record doesn't have), the draft keeps the literal `{Something.field}` token
-and the window shows a **review-before-send notice** listing them — read the
-draft over and fix or remove them before sending.
+record doesn't have, or the To address belongs to nobody the CRM knows), the
+draft either keeps the literal `{Something.field}` token or has a blank where
+the value should be ("Dear ,"), and the window shows a **review-before-send
+notice** listing them — read the draft over and fix or remove them before
+sending. Only a literal token also turns Send into "Send anyway"; a blank
+does not.
 
 **Attachments:** a template's standing attachments appear as **chips** under
 the message — click ✕ to drop any of them. You can also **attach your own
@@ -334,5 +337,6 @@ tab appears immediately.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-09-26 01:40 | Claude (Claude Code) | A placeholder the CRM cannot fill may come back blank (EspoCRM 10); the notice names it too (v0.422.2). |
 | 1.1 | 12-08-26 02:09 | Claude (Claude Code) | *Who sees what*: conversations are read here, never in the CRM (Doug, 12-08-26: users never sign in to the CRM; `OPEN-ITEMS.md` #110). Revision line and change log added. |
 | 1.0 | — | — | Earlier history is in git. |

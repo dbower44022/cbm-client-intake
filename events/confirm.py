@@ -292,7 +292,7 @@ async def _render(
 
     return await comms_templates.parse_template(
         client, template_id, parent_type=cfg.EVENT, parent_id=event["id"],
-        email_address=email,
+        email_address=email, report_blanks=False,
     )
 
 

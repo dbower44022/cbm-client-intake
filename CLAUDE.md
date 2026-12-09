@@ -882,7 +882,10 @@ Umbrella reference: **`email-management.md`**. Deep dives:
   bare `mailto:`** — record pages use the record-scoped compose, everywhere else
   uses the shared `quickmail.js` widget.
 - **Templates**: EspoCRM renders (`POST EmailTemplate/{id}/prepare`), the app
-  sends. Unresolved placeholders stay literal and the UI warns. The domain
+  sends. **EspoCRM 10 blanks an unresolved `{Person.*}`** (an address it
+  matches to nobody; seen 12-09-26), where 9.3 left it literal:
+  `templates.blank_tokens` matches the raw template against the render, so
+  the notice names blanked and literal ones alike (v0.422.2). The domain
   filter rides the **native template category** — `EmailTemplate` is
   `customizable:false`, so a custom field is impossible
   ([[espo-system-entities-not-customizable]]). `{CMentorProfile.*}` resolves
