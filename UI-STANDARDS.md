@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 13:31 · Revision 0.1 — see the change log at the end.
+Last Updated: 12-09-26 16:20 · Revision 0.2 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -12,6 +12,8 @@ The gate cannot see user interface written by Python code, such as the chapter w
 
 A rule that a machine can check also has a guard test, named under the rule. A rule with no test depends on the reader.
 
+**How a rule is written.** Each rule states the rule with its build notes, then **What the member sees**, written in full here rather than left in a plan, then its test. The plan a rule came from keeps the history and the reasons; when the two differ, this file governs, and the plan is corrected.
+
 **Changing this file.** Each rule has a number that never changes and is never reused. A new rule takes the next number. A withdrawn rule stays, marked withdrawn, with the date and the reason. Every change bumps the revision and adds a change log row.
 
 ## Page setup
@@ -22,11 +24,24 @@ Every application page loads `frontend/shared/busy.js` before any other script. 
 
 Wrap every grid or panel that waits on the server in `CBMBusy.loading(el, promise)`. Manual control: `var done = CBMBusy.start(btn); … done();`.
 
+**What the member sees.**
+- A button whose press goes to the server shows a spinner inside itself until the answer arrives (Doug, 07-20-26: "immediately after any button press a spinner is displayed so the user knows the press worked"). The button keeps its size.
+- A button that only changes the page, such as a tab or a Close, shows no spinner, because it already answers at once.
+- A page that is opening shows a *Loading…* pill until its first data arrives.
+- A grid or panel waiting on the server shows a spinner over itself, its old content dimmed, until the answer arrives.
+- A link or button that opens another page shows a spinner on itself until the browser leaves or the new tab opens.
+
 Test: `tests/test_home_mentoring.py::test_every_staff_page_applies_the_text_size_right_after_busy_js` for staff pages.
 
 ### UI-2 · `textsize.js` follows `busy.js`; no bare `vh` or `vw`
 
 Every staff and mentor page loads `frontend/shared/textsize.js` right after `busy.js` (Doug's ruling 11-18-26, v0.348.0). The member's text size, chosen on the home page, scales the page with CSS `zoom`. Zoom enlarges window units too, so a staff page's CSS or JavaScript never writes a bare `vh` or `vw`: write `calc(90 * var(--cbm-vh, 1vh))`. Public pages do not load `textsize.js`.
+
+**What the member sees.**
+- The home page offers three text sizes: Standard, Large and Larger (Doug, 11-18-26: "Most of our mentors are older so will probably like a larger font").
+- The chosen size is kept as the member's preference, so it follows them to any computer, and every staff and mentor page opens at that size.
+- At Large and Larger the whole page grows, as with the browser's own zoom, and a pop-up sized to the window still fits the window.
+- The public forms and pages always show Standard.
 
 Test: `tests/test_home_mentoring.py::test_every_staff_page_applies_the_text_size_right_after_busy_js`.
 
@@ -36,6 +51,10 @@ Every `<title>`, footer and piece of body text uses the `{{org}}` token for the 
 
 `CBM`, `cbm-`, `--cbm-*` and `data-cbm-*` are identifiers, not text, and are never renamed. Chapter colours come from `CHAPTER_TOKENS_URL`, a stylesheet that may redefine `--cbm-*` on `:root` and nothing else. CRM list values and the CRM's own field labels are data, not page text, and are exempt.
 
+**What the member sees.**
+- Every page, tab title and footer names the member's own chapter, as set at System Settings, and never another chapter's name.
+- A chapter's colour file changes the colours of every page; it never changes the layout or what a colour means (UI-6).
+
 Test: `tests/test_shared_branding.py` fails on a hardcoded name and on a page without the meta tag.
 
 ## Layout
@@ -44,11 +63,25 @@ Test: `tests/test_shared_branding.py` fails on a hardcoded name and on a page wi
 
 No page, form or panel has a maximum width. Members use 4K monitors; density comes from fields sized to their content that pack across the full width, never from a narrower page. This rule outranks any plan or prompt document: a width cap in a specification is flagged to Doug before it is built.
 
+**What the member sees.**
+- Every page fills the browser window, however wide.
+- A form packs its fields side by side, each sized to what it holds, rather than stacking full-width boxes in a narrow column (Doug, 07-14-26: a narrow page "just makes the app look like the 1990s").
+
 Test: none.
 
 ### UI-5 · Every grid uses the shared grid
 
 Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's ruling 10-27-26): `CBMGrid.enhance(table, {key, onSort})` gives resizable columns, alternating rows and sorting on several columns. A server-paged grid sorts through `onSort`; its unsortable columns carry `data-sortable="false"` and say why. A grid with a preview pane puts `frontend/shared/splitpane.js` between them. A long free-text column, such as a reason or a note, goes last, so the short fields read first. Plan: `prds/shared-grid-plan.md`.
+
+**What the member sees.**
+- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths in that browser, and *Reset columns* in the grid's footer restores them.
+- **Alternating rows.** Every second row is shaded. The selected row and a hovered row stay distinct from the shading.
+- **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with *Clear sort*. Numbers sort as numbers and dates as dates.
+- **A grid that pages on the server** sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
+- **The preview divider.** On a screen with a preview pane, a bar between the grid and the pane drags to resize both. With focus, the arrow keys move it; a double-click restores the default. Its position is remembered in that browser.
+- **Column order.** A long free-text column, such as a reason or a note, comes last, so the short fields read first.
+- **The toolbar** (Doug, 12-06-26, ruled for the Workspace Directories, as in Client Administration's Available Mentors): first the filters, one drop-down list each, then Search, then the View or Edit button.
+- **While it loads,** the grid shows the spinner of UI-1.
 
 Test: `tests/test_shared_grid.py` and the `tests/test_grid_*.py` files.
 
@@ -56,11 +89,28 @@ Test: `tests/test_shared_grid.py` and the `tests/test_grid_*.py` files.
 
 A screen reworked after the new home page takes its look from `frontend/shared/panel.css`, the shared panel standard.
 
+**What the member sees** (from `prds/home-page-plan.md` § 5):
+- The page behind the panels is a pale grey; each panel is white, with a 1-pixel border, 8-pixel corners and no shadow.
+- Rows inside a panel are separated by 1-pixel dividers, never by gaps.
+- A panel's title is 18-pixel bold navy text in normal capitalisation; a count may follow it as a small pill. A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
+- A row shows the record's name in strong text and the reason in body text. Only the single most urgent row in a list may carry the red tint.
+- The main button is gold with white text; a second button is white with a border. Every button is at least 40 pixels high.
+- **Colour means status and urgency, and nothing else.** Everything else is navy, grey or white. The five meanings are fixed, and a chapter's colour file cannot change them:
+  - red: overdue or at risk
+  - amber: missing, waiting, or must be acknowledged
+  - navy: information, such as an email, a summary, new or pinned
+  - green: healthy, such as Active
+  - purple: the staff work queue
+- Colour never carries meaning alone: every chip and pill also says its meaning in words. All text reaches a contrast of 4.5 to 1 with its background.
+- A panel with nothing to show says so in one plain line.
+
 Test: none.
 
 ### UI-7 · No purpose line under a panel title
 
 A panel's title is never followed by a one-line sentence saying what the panel is for (Doug, 12-03-26: "Do not add a one-line purpose ever"). Clarity comes from the title, the layout and the content. This is never offered as a fix.
+
+**What the member sees.** A panel's title, then its content. Nothing between them.
 
 Test: none.
 
@@ -70,6 +120,11 @@ Test: none.
 
 An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
 
+**What the member sees.**
+- Every button the screen offers is there and clickable, whatever the member's permissions and whatever they have filled in.
+- A click that cannot proceed shows a message saying why, in words such as "Choose a mentor first" or "You don't have permission to edit this record — ask staff if you need it". Nothing else happens.
+- A button that is sending shows its spinner (UI-1) and may refuse a second click until the answer arrives.
+
 Test: none across the product.
 
 ### UI-9 · An action is a button, never a link
@@ -78,11 +133,23 @@ An action is always a button, never text styled as a link (Doug, 11-15-26). Real
 
 Action buttons and menus sit on the right of the screen, on list pages as well as record pages. Items in a drop-down list carry no description beneath them; the pop-up the item opens says what it does (Doug, 12-04-26).
 
+**What the member sees.**
+- Every action looks like a button. Blue underlined text always goes to another page and never does anything else.
+- A screen's main action is one primary button. Every other action is in the drop-down list of the **Other Actions ▾** button beside it.
+- The action buttons are on the right of the screen.
+- A drop-down list shows only the actions' names.
+
 Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only.
 
 ### UI-10 · Every action opens a pop-up
 
 Every action opens a pop-up window, never a form drawn above the grid (Doug, 12-04-26). A confirmation is a pop-up too, never the browser's own `confirm`, `alert` or `prompt`. Worked example: `servers/frontend/app.js` (`modal()`).
+
+**What the member sees.**
+- Every action opens a pop-up window over the page: a title, the fields or the question, a place for a message, and the buttons at the foot.
+- The pop-up says what the action will do, which is why the drop-down list does not (UI-9).
+- A problem is shown inside the pop-up, which stays open so nothing typed is lost.
+- The browser's own grey dialog boxes never appear.
 
 Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only.
 
@@ -92,11 +159,22 @@ Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_b
 
 Every date or date-and-time field uses `frontend/shared/datetime.js` and `datetime.css`: a date input plus a half-hour slot grid with an "Other time" choice. Never a raw `datetime-local`. The control converts between local time and the CRM's UTC; `create({value})` takes a CRM stamp and `read(el)` returns one, so no page does date arithmetic. (A raw `datetime-local` once made every event the Events editor created four hours early.)
 
+**What the member sees.**
+- A date box beside a time box. Clicking the time box opens a grid of half-hour slots, Morning (8:00 to 11:30 AM) and Afternoon and evening (12:00 to 7:30 PM), in four columns, picked with one click.
+- An **Other time** choice takes any time typed by hand. There are no long minute lists.
+- Where the page can read the member's calendar, a slot that clashes with something already on it is tinted and says what clashes. The slot can still be chosen.
+- Every time is shown in the member's own local time.
+
 Test: `tests/test_shared_datetime.py` fails on any new quoted `"datetime-local"`.
 
 ### UI-12 · Every rich text field uses `CBMRichText`
 
 Every rich text field uses `frontend/shared/richtext.js`, wrapping the vendored Jodit editor; a page never builds its own `contenteditable`. Load `jodit.min.css`, `jodit.min.js` and `richtext.js` before the page's own script. The image rules, including the two editors that refuse images by ruling, are in the root `CLAUDE.md` Conventions section.
+
+**What the member sees.**
+- One editor, with the same toolbar, in every place that takes formatted text.
+- Pasted text arrives cleaned of anything unsafe.
+- An Insert image button appears only where the text's readers can see an image; the mentor's public website text and the email signature never take images. The signature editor has an **Insert logo** button instead, which places the chapter's public logo.
 
 Test: none found.
 
@@ -104,11 +182,25 @@ Test: none found.
 
 Every postal-address form wires `frontend/shared/address-paste.js` and `.css`: a whole address pasted into the first input splits across the street, second line, city, state and ZIP code inputs, with an Undo. Its writes send bubbling `input` and `change` events. Plan: `prds/address-paste-parsing-plan.md`.
 
+**What the member sees** (from the staff guide, `address-paste.md`):
+- A whole address copied from a website, an email signature or a map listing is pasted into the first address box, and the street, second line, city, state and ZIP code boxes fill themselves in. For example, `1234 Main St Suite 200, Cleveland, OH 44113` gives *1234 Main St* / *Suite 200* / *Cleveland* / *OH* / *44113*.
+- It copes with an address on one line or several, and a company name in front of it.
+- An **Undo** appears beside the boxes and puts back what was there.
+- Typing an address by hand is never touched. Anything that does not look like a United States address, or lacks a state or a ZIP code, is left alone.
+- Nothing leaves the browser: the address is not looked up or checked.
+
 Test: `tests/test_shared_address.py`; a new address page is added to `ADDRESS_PAGES` there.
 
 ### UI-14 · Every email address is a compose link
 
 Every email address shown on a staff page opens the application's own composer, never a bare `mailto:` link. Record pages use the record's composer; every other page uses the shared `quickmail.js` widget.
+
+**What the member sees.**
+- Clicking an email address opens a pop-up composer that sends from the member's own mailbox, or from the shared mailbox on staff tools, named on screen.
+- The composer is a large, resizable window with To, Cc and Bcc, a searchable template picker, attachments with their sizes and a 20 MB total, and Ctrl+Enter to send.
+- Closing it with a typed message asks first, and the draft is kept in that browser, so an accidental close never loses a message.
+- If the email sent but could not be recorded in the CRM, the composer says so and offers a retry.
+- Where sending is not available, the click opens the member's own email program instead.
 
 Test: `tests/test_shared_compose.py`, `tests/test_quicksend.py`.
 
@@ -118,11 +210,15 @@ Test: `tests/test_shared_compose.py`, `tests/test_quicksend.py`.
 
 Wherever a staff page shows questions with their answers, such as survey or profile answers, the answer is the prominent element: the question a small grey label, the answer dark and larger in a tinted box, each choice of a multiple-choice answer as its own chip, and "Not answered" pale and in italics (Doug, 11-16-26). Such a view is drawn from structured data, never from ready-made HTML. Worked example: `surveys.answers.answer_sections`.
 
+**What the member sees.** Each question as a small grey label; under it, the answer in larger dark text in a tinted box; a multiple-choice answer as one chip per choice; an unanswered question as pale italic "Not answered".
+
 Test: none.
 
 ### UI-16 · Lists put one item per line
 
 A list of three or more items on a page puts each item on its own line, never a run joined by commas or semicolons (Doug, 09-18-26).
+
+**What the member sees.** Three or more things are shown as a list, one per line, never as a long sentence of names separated by commas.
 
 Test: none.
 
@@ -132,10 +228,18 @@ Test: none.
 
 When a page guides a member through setting something up or fixing it, it shows one question or one action at a time, each saying what it is, why it matters and how to do it. The step is checked before the next appears, and the next depends on the result. A finished or discarded item shrinks to one line. A step whose effect the page already shows is never asked (Doug, 11-13-26: "Simple, Easy, Reliable"). Rulings W1 to W6 in `prds/integrations-tab-plan.md`.
 
+**What the member sees** (rulings W1 to W6):
+- One screen at a time, showing one question or one action, with what it is, why it matters and how to do it.
+- A step the application can check is checked on that screen before the next appears; a step done in another company's screens is confirmed with **Done**.
+- The wizard opens at the first step that fails its check; earlier steps count as done, and **Back** revisits any of them. With every check passing, it says the setup is complete and stops.
+- A failed step shows the check's own words and what to do, and offers **Ask Claude about this**; Claude answers only when asked.
+- A finished item shrinks to one line, and a step whose effect the page already shows is never asked.
+
 Test: none.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-09-26 16:20 | Claude (Claude Code) | Every rule gains **What the member sees**, written out in full from its plan, guide or component (Doug, 12-09-26: yes to expanding every rule). UI-5 gains the toolbar ruling for the Workspace Directories (Doug, 12-06-26), moved here from the root `CLAUDE.md`. No rule changed. |
 | 0.1 | 12-09-26 13:31 | Claude (Claude Code) | Created (Doug's decision, option C, with the gate). Gathers seventeen existing rules from the root `CLAUDE.md` and from Claude's memory folder on one computer; six of them (UI-7, UI-9, UI-10, UI-15, UI-16, UI-17) were held only in that memory folder until now. No new rule. |
