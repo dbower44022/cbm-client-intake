@@ -172,3 +172,25 @@ async def test_old_drafts_are_deleted_after_30_days_unless_suggested_or_saved():
     later = datetime.now(timezone.utc) + timedelta(days=31)
     assert await s.agent_prune(later) == 1
     assert await s.agent_get(old["id"]) is None and await s.agent_get(kept["id"]) is not None
+
+
+def test_a_refused_preview_says_so_and_the_author_can_still_save(monkeypatch):
+    """Stop 3, step 7.13: Mark Marketing's role reads no engagements. The
+    preview says so in words, and Save to library still works."""
+    from core.espo import EspoError
+
+    class Refuses(Meta):
+        async def list(self, *a, **k):
+            raise EspoError("list CEngagement failed: HTTP 403 Forbidden")
+
+    seen = []
+    _script(monkeypatch, [_resp(_tool("preview_draft", {"draft": BY_STATUS}), stop="tool_use"),
+                          _resp(_text("Your access does not read engagements."))], seen)
+    author = dict(_VIEWER, teams=["Analytics Admin Team"])
+    with TestClient(_app(monkeypatch, user=author, org=Meta(), viewer=Refuses())) as c:
+        d = c.post("/analytics/api/agent/ask", json={"message": "by status"}).json()["draft"]
+        assert "does not read Client Engagements records" in d["preview"]["result"]["error"]
+        sent = str([m for m in seen[-1]["messages"] if m["role"] == "user"])
+        assert "does not read Client Engagements records" in sent and "The tool failed" not in sent
+        r = c.post(f"/analytics/api/agent/drafts/{d['id']}/save", json={})
+        assert r.status_code == 200, r.text

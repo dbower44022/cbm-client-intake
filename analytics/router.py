@@ -1801,7 +1801,24 @@ async def _agent_session(request: Request, user: dict, settings: Settings, store
         ctx = MetricContext(settings=settings, espo=reader, store=None, time_range=tr, lookup=lookup)
         from datetime import datetime, timezone
 
-        result = (await spec.compute(ctx)).as_payload(computed_at=datetime.now(timezone.utc), cached=False)
+        from .registry import unavailable as _unavailable
+
+        try:
+            computed = await spec.compute(ctx)
+        except EspoError as exc:
+            # The preview is computed with the viewer's own access (AU9): a
+            # refusal is a fact to tell them, not a fault. The chart can
+            # still be saved: a dashboard page computes it organisation-wide.
+            what = labels.get(values.get("entity") or "", "these")
+            if is_forbidden(exc):
+                words = (f"Your own CRM access does not read {what} records, so this chart cannot "
+                         "be computed for you here. Saved to a dashboard page, it is computed with "
+                         "the organisation-wide figures.")
+            else:
+                log.warning("analytics agent preview failed: %s", exc)
+                words = "The CRM could not be read just now. Try again in a minute."
+            computed = _unavailable(values["result_shape"], words)
+        result = computed.as_payload(computed_at=datetime.now(timezone.utc), cached=False)
         agg = (values.get("definition") or {}).get("aggregation") or {}
         types = {}
         if values.get("entity"):

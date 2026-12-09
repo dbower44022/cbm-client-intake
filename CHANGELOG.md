@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.423.2] — 2026-12-09
+
+**fix(analytics): the Analytics agent says when a viewer's own access
+cannot read a chart's records** (found by Doug at stop 3, step 7.13, of
+the analytics upgrade, 12-09-26; `OPEN-ITEMS.md` #112).
+
+- An agent preview is computed with the viewer's own CRM access (AU9). Mark
+  Marketing's role reads no engagements, so the CRM refused the preview, and
+  the refusal reached the agent as "The tool failed", which it took for a
+  server fault ("the preview tool keeps failing").
+- Now a refused read gives the preview an answer in words: *Your own CRM
+  access does not read Client Engagements records, so this chart cannot be
+  computed for you here. Saved to a dashboard page, it is computed with the
+  organisation-wide figures.* The agent relays it, the pane shows it where
+  the chart would be, and an author can still save the chart to the library
+  or add it to a page. Any other CRM fault says to try again in a minute.
+
 ## [0.423.1] — 2026-12-09
 
 **fix(analytics): an Other actions ▾ menu on a table's last row is no
