@@ -173,8 +173,8 @@ body { margin: 0; display: flex; flex-direction: column; }
 .detail-field pre { background: var(--cbm-surface); border: 1px solid var(--cbm-border);
   border-radius: var(--cbm-radius); padding: 0.75rem; overflow: auto; margin: 0;
   font-size: 12px; white-space: pre-wrap; word-break: break-word; }
-.crm-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
-.crm-links a { font-size: var(--cbm-text-sm); }
+.record-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+.record-links a { font-size: var(--cbm-text-sm); }
 
 /* --- derived State cell (grid) --- */
 .state { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600;
