@@ -53,9 +53,11 @@ class CannotDrill(Exception):
 class Query:
     entity: str
     where: list[dict[str, Any]]
-    # Ids the records' link must be one of, when a ranking follows two links:
-    # (attribute, ids). Read in batches, since a request line has a limit.
-    id_set: Optional[tuple[str, list[str]]] = None
+    # Ids the records' links must be among, when a ranking follows two links
+    # or a filter reaches through a link: [(attribute, ids)]. A request line
+    # has a limit, so they are read in batches (one list) or narrowed while
+    # reading (more than one).
+    id_sets: list[tuple[str, list[str]]] = field(default_factory=list)
     note: str = ""
     subtitle: str = ""
 
@@ -129,7 +131,7 @@ async def query_for(spec: MetricSpec, item: dict[str, Any], ctx: MetricContext,
                 recs = await crm.sweep(ctx.espo, via, "id",
                                        where=[{"type": "equals", "attribute": by[1] + "Id",
                                                "value": pid}])
-                q.id_set = (by[0] + "Id", [r["id"] for r in recs if r.get("id")])
+                q.id_sets.append((by[0] + "Id", [r["id"] for r in recs if r.get("id")]))
             if agg.get("credit_comentors"):
                 q.note = COMENTOR_NOTE
     elif kind == "list":
@@ -150,29 +152,40 @@ def _last(d):
 
 # --- reading -------------------------------------------------------------------------
 
-async def _count(espo, q: Query) -> int:
-    if q.id_set is None:
-        return await crm.count(espo, q.entity, q.where)
-    attr, ids = q.id_set
-    n = 0
+async def _all(espo, q: Query, select: str) -> list[dict[str, Any]]:
+    """Every record of a query with id lists: the first list in batches, the
+    rest applied while reading."""
+    attr, ids = q.id_sets[0]
+    rest = [(a, set(i)) for a, i in q.id_sets[1:]]
+    sel = ",".join(dict.fromkeys(select.split(",") + [a for a, _ in rest]))
+    rows: list[dict[str, Any]] = []
     for i in range(0, len(ids), RANK_VIA_BATCH):
-        n += await crm.count(espo, q.entity, q.where + [
+        rows += await crm.sweep(espo, q.entity, sel, where=q.where + [
             {"type": "in", "attribute": attr, "value": ids[i:i + RANK_VIA_BATCH]}])
-    return n
+    return [r for r in rows if all(r.get(a) in s for a, s in rest)]
+
+
+async def _count(espo, q: Query) -> int:
+    if not q.id_sets:
+        return await crm.count(espo, q.entity, q.where)
+    if len(q.id_sets) == 1:
+        attr, ids = q.id_sets[0]
+        n = 0
+        for i in range(0, len(ids), RANK_VIA_BATCH):
+            n += await crm.count(espo, q.entity, q.where + [
+                {"type": "in", "attribute": attr, "value": ids[i:i + RANK_VIA_BATCH]}])
+        return n
+    return len(await _all(espo, q, "id"))
 
 
 async def _page(espo, q: Query, select: str, offset: int, limit: int,
                 order_by: str) -> tuple[list[dict[str, Any]], int]:
     """One page of records and the total, read with ``espo``."""
-    if q.id_set is None:
+    if not q.id_sets:
         env = await espo.list(q.entity, where=q.where, select=select, max_size=limit,
                               offset=offset, order_by=order_by, order="desc")
         return env.get("list") or [], int(env.get("total") or 0)
-    attr, ids = q.id_set
-    rows: list[dict[str, Any]] = []
-    for i in range(0, len(ids), RANK_VIA_BATCH):
-        rows += await crm.sweep(espo, q.entity, select, where=q.where + [
-            {"type": "in", "attribute": attr, "value": ids[i:i + RANK_VIA_BATCH]}])
+    rows = await _all(espo, q, select)
     rows.sort(key=lambda r: r.get(order_by) or "", reverse=True)
     return rows[offset:offset + limit], len(rows)
 
@@ -268,11 +281,13 @@ async def read(q: Query, *, reader, org_espo, full: bool, offset: int = 0,
     order_by = "createdAt"
     try:
         if all_rows:
-            rows, total = await _page(reader, q, select, 0, crm.SWEEP_PAGE * crm.SWEEP_MAX_PAGES,
-                                      order_by) if q.id_set is not None else (
-                await crm.sweep(reader, q.entity, select, where=q.where,
-                                order_by=order_by, order="desc"), None)
-            total = len(rows) if total is None else total
+            if q.id_sets:
+                rows, total = await _page(reader, q, select, 0, crm.SWEEP_PAGE * crm.SWEEP_MAX_PAGES,
+                                          order_by)
+            else:
+                rows = await crm.sweep(reader, q.entity, select, where=q.where,
+                                       order_by=order_by, order="desc")
+                total = len(rows)
         else:
             rows, total = await _page(reader, q, select, offset, limit, order_by)
     except EspoError as exc:

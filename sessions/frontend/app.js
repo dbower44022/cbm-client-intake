@@ -4724,6 +4724,9 @@
   async function fetchDashboard(entity, id) {
     var url = "/analytics/api/record/" + encodeURIComponent(entity) + "/" +
       encodeURIComponent(id);
+    // The page's filters (the analytics upgrade, AU7).
+    var fq = window.CBMDrill ? CBMDrill.recordQuery(entity) : "";
+    if (fq) url += "?" + fq;
     var r = await (window.CBMBusy ? CBMBusy.fetch(url) : fetch(url));
     var body = await r.json();
     if (!r.ok) throw new Error((body && body.detail) || ("Request failed (" + r.status + ")"));
@@ -4771,6 +4774,7 @@
     try {
       // Primary dashboard: this record's own scope.
       var primary = await fetchDashboard(entity, currentDetail.id);
+      if (window.CBMDrill) CBMDrill.filterBar(grid, primary, function () { renderAnalytics(true); });
       if (primary.available) {
         // A record page with two dashboards labels each; a page with only its
         // own leaves it unlabeled to keep the layout compact.

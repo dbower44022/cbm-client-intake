@@ -469,6 +469,9 @@
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
     renderBaseline(host, panel.baseline, data && data.format);
     renderComparison(host, panel.comparison, data && data.format);
+    // A dashboard filter that cannot reach this panel says so (AU7).
+    if (panel.filtered && panel.filtered.missed && panel.filtered.missed.length)
+      host.appendChild(el("p", "anc-cmp anc-cmp--none", "Not filtered by " + panel.filtered.missed.join(", ")));
   }
 
   /* "60 · baseline 57 · 5% above", green on the good side, red on the other

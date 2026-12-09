@@ -120,7 +120,7 @@
     title.textContent = panel.title + (itemWords(item) ? " — " + itemWords(item) : "");
     sub.textContent = ""; body.innerHTML = ""; acts.innerHTML = "";
     if (!d.open) d.showModal();
-    var q = (base.query && base.query()) || {};
+    var q = (base.query && base.query()) || (base.record ? { filters: recordFilterValues(base.record.entity) } : {});
     var req = { page: base.page, panel: panel.key, item: item || {}, range: q.range || null,
       from: q.from || null, to: q.to || null, filters: q.filters || null, record: base.record || null, offset: 0 };
     var table = null, tbody = null, grid = null, more = null, cols = [];
@@ -249,7 +249,7 @@
     var host = el("span", "and__panelacts");
     headerEl.appendChild(host);
     var items = [{ label: "Export to Excel", run: function () {
-      var q = (base.query && base.query()) || {};
+      var q = (base.query && base.query()) || (base.record ? { filters: recordFilterValues(base.record.entity) } : {});
       download("/export/panel", { page: base.page, panel: panel.key, item: {}, range: q.range || null,
         from: q.from || null, to: q.to || null, compare: q.compare || null, filters: q.filters || null,
         record: base.record || null }, host);
@@ -257,5 +257,39 @@
     actionsMenu(host, items);
   }
 
-  window.CBMDrill = { handler: handler, open: open, panelMenu: panelMenu, download: download, tell: tell };
+  // --- a record tab's filters (AU7) -------------------------------------------
+  // The record page's own address belongs to the record, so a record tab's
+  // filter values live here, per record type, for as long as the page is open.
+  var recordFilters = {};
+  function recordQuery(entity) {
+    var f = recordFilters[entity] || {};
+    return Object.keys(f).map(function (k) { return "f." + encodeURIComponent(k) + "=" + encodeURIComponent(f[k]); }).join("&");
+  }
+  /* Draw the page's filter bar just before ``gridEl`` (once; redrawn on each
+   * load) and call ``reload`` when a value changes. Nothing when the page
+   * offers no filters. */
+  function filterBar(gridEl, body, reload) {
+    if (!gridEl || !gridEl.parentNode) return;
+    var entity = body && body.record && body.record.entity;
+    var bar = gridEl.previousElementSibling && gridEl.previousElementSibling.classList.contains("and__fbar")
+      ? gridEl.previousElementSibling : null;
+    if (!body || !body.filters || !body.filters.length || !entity) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = el("div", "and__fbar"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters"); gridEl.parentNode.insertBefore(bar, gridEl); }
+    bar.innerHTML = "";
+    var mine = recordFilters[entity] = recordFilters[entity] || {};
+    body.filters.forEach(function (f) {
+      var lab = el("label", "and__fitem");
+      lab.appendChild(el("span", null, f.label));
+      var sel = el("select"); sel.setAttribute("aria-label", f.label);
+      var all = el("option", null, "All"); all.value = ""; sel.appendChild(all);
+      f.options.forEach(function (o) { var oo = el("option", null, o.label); oo.value = o.value; if (o.value === f.value) oo.selected = true; sel.appendChild(oo); });
+      mine[f.key] = f.value || "";
+      sel.addEventListener("change", function () { mine[f.key] = sel.value; reload(); });
+      lab.appendChild(sel); bar.appendChild(lab);
+    });
+  }
+  function recordFilterValues(entity) { return recordFilters[entity] || {}; }
+
+  window.CBMDrill = { handler: handler, open: open, panelMenu: panelMenu, download: download, tell: tell,
+    filterBar: filterBar, recordQuery: recordQuery, recordFilterValues: recordFilterValues };
 })();

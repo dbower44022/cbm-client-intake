@@ -308,6 +308,37 @@ async def _page_baselines(settings: Settings, store, page: PageSpec) -> Optional
         return None
 
 
+def _asked_filters(request: Request) -> dict[str, str]:
+    """The filter values the address carries: ``?f.<key>=<value>`` (AU7)."""
+    from .filters import URL_PREFIX
+
+    return {k[len(URL_PREFIX):]: v for k, v in request.query_params.items()
+            if k.startswith(URL_PREFIX)}
+
+
+async def _filter_state(settings: Settings, page: PageSpec, asked: dict[str, str]):
+    """The page's filters in force, as (Filter, value) pairs, and the filter
+    bar the page shows. Nothing while the upgrade is off or the page has none."""
+    from . import filters as flt
+
+    fl = flt.parse((page.options or {}).get("filters"))
+    if not settings.analytics_upgrade or not fl:
+        return [], None
+    org = _system_client(settings)
+    values = flt.chosen(fl, asked, use_defaults=True)
+    active, bar = [], []
+    for f in fl:
+        opts = await flt.options_for(f, org)
+        v = values.get(f.key, "")
+        if v and not flt.valid_value(f, v, opts):
+            v = ""
+        if v:
+            active.append((f, v))
+        bar.append({"key": f.key, "label": f.label, "options": opts, "value": v,
+                    "param": flt.URL_PREFIX + f.key})
+    return active, bar
+
+
 async def _render(
     key: str, request: Request, range_key, frm, to, *, force: bool,
     compare: Optional[str] = None,
@@ -326,6 +357,7 @@ async def _render(
     )
     espo = _system_client(settings)
     lookup = await _metric_lookup(store)
+    active, bar = await _filter_state(settings, page, _asked_filters(request))
     try:
         if force and store is not None:
             await invalidate_page_cache(
@@ -343,7 +375,8 @@ async def _render(
             submission_store=_sub_store(request),
             compare_mode=_compare_mode(settings, page, compare),
             baselines=await _page_baselines(settings, store, page),
-        )
+            active_filters=active,
+        ) | ({"filters": bar} if bar is not None else {})
     except Exception as exc:  # noqa: BLE001 — per-metric errors are already handled inside
         log.warning("analytics render failed for %s: %s", key, exc)
         raise HTTPException(status_code=502, detail="Could not load analytics — try again.")
@@ -442,13 +475,17 @@ async def record_view(
                                   fiscal_first_month=fiscal_month(settings))
     lookup = await _metric_lookup(store)
     ref = RecordRef(entity=entity, record_id=record_id, value=record_id)
+    active, bar = await _filter_state(settings, selected, _asked_filters(request))
     body = await render_page(
         selected, user=user, settings=settings, espo=client, store=store,
         time_range=time_range, record=ref, metric_lookup=lookup,
         submission_store=_sub_store(request),
         compare_mode=_compare_mode(settings, selected, compare),
         baselines=await _page_baselines(settings, store, selected),
+        active_filters=active,
     )
+    if bar is not None:
+        body["filters"] = bar
     body["available"] = True
     body["record"] = record
     body["crmUrl"] = settings.espo_base_url
@@ -906,6 +943,15 @@ def page_options(raw: dict) -> dict:
     teams = [str(x).strip() for x in teams if str(x).strip()]
     if teams:
         out["full_list_teams"] = teams
+    # AU7: the filters the page offers, chosen by its author.
+    from . import filters as flt
+
+    try:
+        fl = flt.check((raw or {}).get("filters"), _BUILDER_ENTITY_SET)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if fl:
+        out["filters"] = fl
     return out
 
 
@@ -1209,6 +1255,7 @@ class DrillIn(BaseModel):
     to: Optional[str] = None
     record: Optional[dict] = None          # {"entity", "id"} on a record tab
     offset: int = 0
+    filters: Optional[dict] = None         # {filter key: value}, the page's filter bar (AU7)
 
     model_config = {"populate_by_name": True}
 
@@ -1297,6 +1344,16 @@ async def drill_listing(body: DrillIn, request: Request, *, all_rows: bool = Fal
         spec, q = await _drill_query(spec, body.item, ctx, lookup)
     except drill.CannotDrill as exc:
         return panel, spec, {"available": False, "reason": str(exc)}
+    # The page's filters narrow the list as they narrow the figure (AU7).
+    active, _ = await _filter_state(settings, page, {k: str(v) for k, v in (body.filters or {}).items()})
+    if active:
+        from . import filters as flt
+
+        n = await flt.narrowing(q.entity, active, org)
+        q.where += n.clauses
+        q.id_sets += n.id_sets
+        if n.missed:
+            q.note = (q.note + " " if q.note else "") + "Not filtered by " + ", ".join(n.missed) + "."
     try:
         listing = await drill.read(q, reader=reader, org_espo=org, full=full,
                                    offset=max(0, int(body.offset or 0)), all_rows=all_rows)
@@ -1327,6 +1384,12 @@ class ExportIn(DrillIn):
     compare: Optional[str] = None
 
 
+async def _opts(f):
+    from . import filters as flt
+
+    return await flt.options_for(f, _system_client(get_settings()))
+
+
 def _xlsx(data: bytes, name: str):
     from fastapi import Response
 
@@ -1355,18 +1418,25 @@ async def export_panel(body: ExportIn, request: Request):
     store = _store(request)
     one = replace(page, panels=[panel])
     espo = client_for(settings, user) if record is not None else _system_client(settings)
+    active, _ = await _filter_state(settings, page, {k: str(v) for k, v in (body.filters or {}).items()})
     rendered = await render_page(
         one, user=user, settings=settings, espo=espo, store=store, time_range=tr,
         record=record, metric_lookup=lookup, submission_store=_sub_store(request),
         compare_mode=_compare_mode(settings, page, body.compare),
-        baselines=await _page_baselines(settings, store, one))
+        baselines=await _page_baselines(settings, store, one), active_filters=active)
     shown = (rendered.get("panels") or [None])[0]
     if shown is None:
         raise HTTPException(status_code=404, detail="That panel is not on this page.")
     _, _, records = await drill_listing(body.model_copy(update={"item": {}, "offset": 0}),
                                         request, all_rows=True)
     who = user.get("name") or user.get("userName") or ""
-    data = export.panel_workbook(shown, records, page_title=page.title, range_label=tr.label, who=who)
+    parts = []
+    for f, v in active:
+        shown_as = next((o["label"] for o in await _opts(f) if o["value"] == v), v)
+        parts.append(f"{f.label}: {shown_as}")
+    words = "; ".join(parts)
+    data = export.panel_workbook(shown, records, page_title=page.title, range_label=tr.label,
+                                 who=who, filters=words)
     await _log_export(user, page.key, f"the panel “{panel.title}”",
                       len(records.get("rows") or []) if records.get("available") else 0)
     return _xlsx(data, export.file_name(panel.title))
@@ -1386,3 +1456,46 @@ async def export_drill(body: ExportIn, request: Request):
                                 who=user.get("name") or user.get("userName") or "")
     await _log_export(user, body.page, f"the records behind “{title}”", len(listing.get("rows") or []))
     return _xlsx(data, export.file_name(title))
+
+
+@router.get("/admin/filter-fields")
+async def admin_filter_fields(request: Request, entity: str = Query(...)) -> dict:
+    """The fields a page filter may use on one record type (AU7): option
+    lists, yes-or-no fields and links."""
+    _admin(request)
+    _upgrade_on()
+    if entity not in _BUILDER_ENTITY_SET:
+        raise HTTPException(status_code=400, detail=f"Unsupported entity {entity!r}.")
+    espo = _system_client(get_settings())
+    if espo is None:
+        return {"fields": [], "reason": "CRM metadata isn't available on this deployment."}
+    try:
+        defs = await espo.metadata(f"entityDefs.{entity}.fields") or {}
+        links = await espo.metadata(f"entityDefs.{entity}.links") or {}
+    except EspoError as exc:
+        log.warning("analytics filter fields failed for %s: %s", entity, exc)
+        raise HTTPException(status_code=502, detail="Could not read CRM field metadata.")
+    out = []
+    for name, spec in defs.items():
+        ftype = (spec or {}).get("type") if isinstance(spec, dict) else None
+        if ftype in ("enum", "multiEnum", "bool"):
+            out.append({"field": name, "kind": ftype, "label": _humanize(name)})
+    for name, spec in links.items():
+        if isinstance(spec, dict) and spec.get("type") == "belongsTo" and spec.get("entity"):
+            out.append({"field": name, "kind": "link", "label": f"{_humanize(name)} ({spec['entity']})"})
+    out.sort(key=lambda f: f["label"])
+    return {"entity": entity, "fields": out}
+
+
+@router.get("/admin/filter-options")
+async def admin_filter_options(request: Request, entity: str = Query(...), field: str = Query(...),
+                               kind: str = Query(...)) -> dict:
+    """What one filter could offer, for narrowing and its default (AU7)."""
+    from . import filters as flt
+
+    _admin(request)
+    _upgrade_on()
+    if entity not in _BUILDER_ENTITY_SET or kind not in flt.KINDS:
+        raise HTTPException(status_code=400, detail="Unsupported filter.")
+    f = flt.Filter("x", field, entity, field, kind)
+    return {"options": await flt.options_for(f, _system_client(get_settings()))}

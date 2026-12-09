@@ -780,9 +780,13 @@
     grid.innerHTML = ""; msg.hidden = false; msg.textContent = "Loading…";
     try {
       var url = "/analytics/api/record/CMentorProfile/" + encodeURIComponent(current.id);
+      // The page's filters (the analytics upgrade, AU7).
+      var fq = window.CBMDrill ? CBMDrill.recordQuery("CMentorProfile") : "";
+      if (fq) url += "?" + fq;
       var r = await (window.CBMBusy ? CBMBusy.fetch(url) : fetch(url));
       var body = await r.json();
       if (!r.ok) throw new Error((body && body.detail) || ("Request failed (" + r.status + ")"));
+      if (window.CBMDrill) CBMDrill.filterBar(grid, body, function () { manaLoadedFor = null; loadMentorAnalytics(); });
       if (!body.available) {
         msg.textContent = "No analytics have been set up for mentors yet. An analytics author can add a Mentor page in the Analytics app.";
         return;

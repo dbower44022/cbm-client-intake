@@ -115,7 +115,7 @@
     state.pages.forEach(function (p) {
       tabs.appendChild(h("button", {
         class: "an__tab" + (p.key === state.pageKey ? " is-active" : ""),
-        role: "tab", onClick: function () { state.pageKey = p.key; state.compare = null; loadPage(); },
+        role: "tab", onClick: function () { state.pageKey = p.key; state.compare = null; state.filters = {}; state.filterKeys = []; loadPage(); },
       }, p.title));
     });
   }
@@ -154,10 +154,48 @@
     sel.title = cmp.reason || cmp.label || "";
     show(wrap, true);
   }
+  // --- dashboard filters (AU7) ----------------------------------------------
+  // The author's drop-down lists; each narrows every panel at once. Their
+  // values ride the page's address, so a filtered view can be bookmarked.
+  function renderFilterBar(bar) {
+    var host = $("filterBar"); host.innerHTML = "";
+    if (!bar || !bar.length) { show(host, false); state.filterKeys = []; return; }
+    state.filters = state.filters || {};
+    state.filterKeys = bar.map(function (f) { return f.key; });
+    bar.forEach(function (f) {
+      var sel = h("select", { "aria-label": f.label });
+      sel.appendChild(opt("", "All", !f.value));
+      f.options.forEach(function (o) { sel.appendChild(opt(o.value, o.label, o.value === f.value)); });
+      state.filters[f.key] = f.value || "";
+      sel.onchange = function () { state.filters[f.key] = sel.value; loadPage(); };
+      host.appendChild(h("label", { class: "an__fitem" }, h("span", {}, f.label), sel));
+    });
+    var clear = h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+      onClick: function () { (state.filterKeys || []).forEach(function (k) { state.filters[k] = ""; }); loadPage(); } }, "Clear filters");
+    host.appendChild(clear);
+    show(host, true);
+  }
+  function filterValues() {
+    var out = {};
+    (state.filterKeys || []).forEach(function (k) { out[k] = (state.filters || {})[k] || ""; });
+    Object.keys(state.filters || {}).forEach(function (k) { if (!(k in out)) out[k] = state.filters[k]; });
+    return out;
+  }
+  function filterQuery() {
+    var f = filterValues();
+    return Object.keys(f).map(function (k) { return "&f." + encodeURIComponent(k) + "=" + encodeURIComponent(f[k]); }).join("");
+  }
+  // The view in the address bar: page, range, comparison and filters.
+  function syncAddress() {
+    if (!state.upgrade || !window.history || !history.replaceState) return;
+    var q = "?page=" + encodeURIComponent(state.pageKey || "") + "&" + rangeQuery();
+    history.replaceState(null, "", location.pathname + q);
+  }
   function rangeQuery() {
-    if (!state.range) return "";
-    var q = "range=" + encodeURIComponent(state.range);
+    var q = state.range ? "range=" + encodeURIComponent(state.range) : "";
     if (state.compare) q += "&compare=" + encodeURIComponent(state.compare);
+    q += filterQuery();
+    q = q.replace(/^&/, "");
     if (state.range === "custom") {
       q += "&from=" + encodeURIComponent($("customFrom").value || "") +
         "&to=" + encodeURIComponent($("customTo").value || "");
@@ -186,7 +224,7 @@
   }
   // Drill-down (AU5): every figure, bar, slice and point opens its records.
   function viewQuery() {
-    var q = { range: state.range || null, compare: state.compare || null };
+    var q = { range: state.range || null, compare: state.compare || null, filters: filterValues() };
     if (state.range === "custom") { q.from = $("customFrom").value || null; q.to = $("customTo").value || null; }
     return q;
   }
@@ -209,7 +247,8 @@
       var body = await busyOver($("panelGrid"), force
         ? api("/pages/" + state.pageKey + "/refresh" + qs, { method: "POST" })
         : api("/pages/" + state.pageKey + qs));
-      renderRangeSelect(body.timeRange); renderCompareSelect(body.compare); renderPanels(body);
+      renderRangeSelect(body.timeRange); renderCompareSelect(body.compare); renderFilterBar(body.filters);
+      renderPanels(body); syncAddress();
       if (body.compare && body.compare.reason) notice(body.compare.reason);
     } catch (e) { if (e.message !== "unauth") notice(e.message); }
     finally { show($("loadingState"), false); }
@@ -1053,14 +1092,78 @@
       Object.keys(pageOpts).forEach(function (k) { o[k] = pageOpts[k]; });
       o.compare = compareSel.value;
       o.full_list_teams = fullInput.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      o.filters = collectFilters();
       return o;
     }
+    // The page's filters (AU7): a record type, one of its option lists,
+    // yes-or-no fields or links, a label, the values offered and a default.
+    var filtersHostP = h("div", { class: "an__pfilters" });
+    function filterRowP(f) {
+      f = f || {};
+      var entSel = h("select", { "aria-label": "Record type" });
+      (state.recordTypes || []).forEach(function (rt) { entSel.appendChild(opt(rt.entity, rt.label, rt.entity === f.entity)); });
+      var fieldSel = h("select", { "aria-label": "Field" });
+      var labelIn = h("input", { type: "text", value: f.label || "", placeholder: "Label, e.g. Industry" });
+      var valuesSel = h("select", { multiple: "multiple", size: "4", "aria-label": "Values offered" });
+      var defSel = h("select", { "aria-label": "Default" });
+      var kinds = {};
+      async function loadFieldsP() {
+        fieldSel.innerHTML = "";
+        try {
+          var d = await api("/admin/filter-fields?entity=" + encodeURIComponent(entSel.value));
+          (d.fields || []).forEach(function (x) { kinds[x.field] = x.kind; fieldSel.appendChild(opt(x.field, x.label, x.field === f.field)); });
+          if (!(d.fields || []).length) fieldSel.appendChild(opt("", d.reason || "This record type has no field a filter can use", true));
+        } catch (e) { notice(e.message); }
+        await loadValuesP();
+      }
+      async function loadValuesP() {
+        valuesSel.innerHTML = ""; defSel.innerHTML = "";
+        defSel.appendChild(opt("", "All (no default)", !f.default));
+        if (!fieldSel.value) return;
+        var chosenVals = {};
+        (f.field === fieldSel.value ? (f.values || []) : []).forEach(function (v) { chosenVals[v.value] = 1; });
+        try {
+          var d = await api("/admin/filter-options?entity=" + encodeURIComponent(entSel.value) +
+            "&field=" + encodeURIComponent(fieldSel.value) + "&kind=" + encodeURIComponent(kinds[fieldSel.value] || "enum"));
+          (d.options || []).forEach(function (o) {
+            var oo = opt(o.value, o.label, !!chosenVals[o.value]); valuesSel.appendChild(oo);
+            defSel.appendChild(opt(o.value, o.label, o.value === f.default));
+          });
+        } catch (e) { notice(e.message); }
+      }
+      entSel.onchange = function () { f = {}; loadFieldsP(); };
+      fieldSel.onchange = function () { if (!labelIn.value) labelIn.value = fieldSel.options[fieldSel.selectedIndex].text.replace(/ \(.*\)$/, ""); loadValuesP(); };
+      var row = h("div", { class: "an__pfilter" },
+        labeled("Record type", entSel), labeled("Field", fieldSel), labeled("Label", labelIn),
+        labeled("Values offered (none chosen = every value)", valuesSel), labeled("Default", defSel),
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn", onClick: function () { row.remove(); } }, "Remove"));
+      row._collect = function () {
+        if (!fieldSel.value) return null;
+        var vals = [];
+        Array.prototype.forEach.call(valuesSel.options, function (o) { if (o.selected) vals.push({ value: o.value, label: o.text }); });
+        return { entity: entSel.value, field: fieldSel.value, kind: kinds[fieldSel.value] || "enum",
+          label: labelIn.value.trim(), values: vals, default: defSel.value };
+      };
+      loadFieldsP();
+      return row;
+    }
+    function collectFilters() {
+      var out = [];
+      filtersHostP.querySelectorAll(".an__pfilter").forEach(function (r) { var c = r._collect(); if (c) out.push(c); });
+      return out;
+    }
+    (pageOpts.filters || []).forEach(function (f) { filtersHostP.appendChild(filterRowP(f)); });
     var fullInput = h("input", { type: "text", value: (pageOpts.full_list_teams || []).join(", "),
       placeholder: "Teams (comma) — blank = each viewer sees the records within their own access" });
     if (state.upgrade) {
       form.appendChild(labeled("Default comparison", compareSel));
       form.appendChild(labeled("Teams that see full lists", fullInput));
       form.appendChild(h("p", { class: "an__hint" }, "When a viewer opens the records behind a figure, the list is read with their own access and says how many records lie outside it. Members of these teams see every record. CRM administrators always do."));
+      form.appendChild(h("div", { class: "an__form-label" }, "Filters"));
+      form.appendChild(h("p", { class: "an__hint" }, "Each filter is a drop-down list at the top of the page that narrows every panel at once. A panel whose records are not the filter's record type, and do not link to it, says it is not filtered."));
+      form.appendChild(filtersHostP);
+      form.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn an__addbtn",
+        onClick: function () { filtersHostP.appendChild(filterRowP()); } }, "+ Add filter"));
     }
     form.appendChild(labeled("Who can view", teamInput));
     form.appendChild(portalWrap);
@@ -1131,7 +1234,21 @@
       return fail("You don't have access to any analytics pages yet.");
     }
     show($("dashView"), true);
-    if (state.pages.length) { state.pageKey = state.pages[0].key; loadPage(); }
+    // A bookmarked or sent view (the upgrade): page, range, comparison, filters.
+    var addr = new URLSearchParams(location.search);
+    if (state.upgrade) {
+      state.filters = {};
+      addr.forEach(function (v, k) { if (k.indexOf("f.") === 0) state.filters[k.slice(2)] = v; });
+      if (addr.get("range")) state.range = addr.get("range");
+      if (addr.get("compare")) state.compare = addr.get("compare");
+      if (addr.get("from")) $("customFrom").value = addr.get("from");
+      if (addr.get("to")) $("customTo").value = addr.get("to");
+    }
+    var wanted = addr.get("page");
+    if (state.pages.length) {
+      state.pageKey = state.pages.some(function (p) { return p.key === wanted; }) ? wanted : state.pages[0].key;
+      loadPage();
+    }
     else { $("panelGrid").innerHTML = '<p class="an__empty">No pages yet — use Manage to create one.</p>'; }
   }
 

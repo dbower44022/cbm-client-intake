@@ -96,6 +96,11 @@ class MetricContext:
     submission_store: Any = None               # SubmissionStore | None (Phase D)
     time_range: Optional[TimeRange] = None
     record: Optional[RecordRef] = None
+    # The analytics upgrade: the dashboard filters in force, as (Filter,
+    # value) pairs (AU7), and the metric library, for a ratio or a funnel
+    # built from other metrics (AU8).
+    filters: list = field(default_factory=list)
+    lookup: Any = None
 
 
 # --- results -----------------------------------------------------------------

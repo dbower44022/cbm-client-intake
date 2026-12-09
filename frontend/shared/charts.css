@@ -159,3 +159,6 @@ circle.anc-drill:hover, circle.anc-drill:focus-visible { outline: none; stroke: 
 .and__more { margin-top: .75rem; }
 .and__dialog--small { width: auto; min-width: 22rem; }
 .and__panelacts { margin-left: auto; }
+.and__fbar { display: flex; align-items: flex-end; gap: .75rem; flex-wrap: wrap; margin: 0 0 1rem;
+  padding: .6rem .8rem; background: var(--cbm-line, #f3f5f8); border-radius: 8px; }
+.and__fitem { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--cbm-slate-700, #556); }

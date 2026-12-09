@@ -16,6 +16,7 @@ from core.branding import render_text
 
 import asyncio
 import logging
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -318,6 +319,7 @@ async def render_page(
     compare_mode: Optional[str] = None,
     baselines: Optional[dict[str, dict]] = None,
     filtered: bool = False,
+    active_filters: Optional[list] = None,
 ) -> dict[str, Any]:
     """Resolve every panel the viewer may see; panels compute concurrently.
 
@@ -351,6 +353,16 @@ async def render_page(
             time_range=time_range,
             record=record,
         )
+        narrowed = None
+        if active_filters:
+            # A dashboard filter (AU7): the figure computed live, narrowed.
+            from . import filters as flt
+
+            n_spec, n_ctx, n = await flt.narrow_spec(spec, replace(ctx, lookup=lookup),
+                                                     active_filters, lookup)
+            if n_spec is not None:
+                spec, ctx = n_spec, n_ctx
+            narrowed = {"applied": n.applied if n_spec is not None else [], "missed": n.missed}
         result = await resolve_metric(spec, ctx, force=force)
         out = {
             "key": panel.key,
@@ -360,6 +372,8 @@ async def render_page(
             "config": panel.config,
             "result": result,
         }
+        if narrowed is not None:
+            out["filtered"] = narrowed
         if cmp_plan.mode != fiscal.COMPARE_NONE:
             earlier = full = None
             if spec.time_aware and cmp_plan.earlier is not None:
@@ -373,7 +387,7 @@ async def render_page(
             from . import baselines as bl
 
             bl.attach(out, baselines.get(spec.key), time_range,
-                      time_aware=spec.time_aware, filtered=filtered)
+                      time_aware=spec.time_aware, filtered=filtered or bool(active_filters))
         return out
 
     panels = [p for p in await asyncio.gather(*(_one(p) for p in visible)) if p is not None]
@@ -401,8 +415,6 @@ async def render_page(
 
 def _with_range(ctx: MetricContext, tr: TimeRange) -> MetricContext:
     """The same context over another range (the comparison's earlier span)."""
-    from dataclasses import replace
-
     return replace(ctx, time_range=tr)
 
 

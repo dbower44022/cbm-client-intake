@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.418.0] — 2026-12-09
+
+**feat(analytics): dashboard filters** (part 6 of
+`prds/analytics-upgrade-plan.md`, ruling AU7; behind `ANALYTICS_UPGRADE`,
+off). No migration (the filters are kept in the page's `options`).
+
+- **The page editor's Filters**: the author adds a filter by record type
+  and field (an option list, a yes-or-no field or a link, such as
+  Industry on Company or Mentor on Engagement), its label, the values it
+  offers (none chosen means every value) and an optional default.
+  Viewers cannot add their own.
+- **A filter bar at the top of the page**: one drop-down list per filter,
+  *All* first, and *Clear filters*. Each narrows every panel at once. The
+  values ride the page's address (`?page=…&range=…&compare=…&f.<key>=…`),
+  so a filtered view can be bookmarked or sent; the range and comparison
+  ride it too.
+- **Reach** (`analytics/filters.py`): directly, or through one link, as
+  rankings do (RK3). A panel the filter cannot reach, or a figure
+  calculated in code, says *Not filtered by …*. Through a link, a short
+  list of ids rides the query and a long one is applied while the records
+  are read.
+- **A filtered figure is computed when viewed**, never cached. The
+  comparison still applies; the baseline is hidden. The drill-down and
+  the download are narrowed the same way.
+- **Record views' Analytics tabs take the same filters**, drawn above the
+  panels; there the values last while the page is open (a record page's
+  address belongs to the record).
+
 ## [0.417.0] — 2026-12-09
 
 **feat(analytics): Excel downloads** (part 5 of

@@ -159,3 +159,10 @@ body {
 /* The baseline pop-up's table of fiscal years (AU4). */
 .an__btable input[type=number] { width: 7rem; }
 .an__btable td:first-child { white-space: nowrap; }
+/* Dashboard filters (AU7). */
+.an__fbar { display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; margin: -0.25rem 0 1rem;
+  padding: 0.6rem 0.8rem; background: var(--cbm-line, #f3f5f8); border-radius: 8px; }
+.an__fbar[hidden] { display: none; }
+.an__fitem { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--cbm-slate-700, #556); }
+.an__pfilter { display: grid; grid-template-columns: repeat(5, minmax(9rem, 1fr)) auto; gap: 0.6rem;
+  align-items: end; padding: 0.6rem; border: 1px solid var(--cbm-border, #d8dee6); border-radius: 8px; margin-bottom: 0.5rem; }
