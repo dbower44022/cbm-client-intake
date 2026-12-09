@@ -9,3 +9,9 @@ markdown: analytics-viewing-course.md
 applications: [analytics]
 # The guide the help agent reads (TR11).
 guides: [analytics-guide.md]
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "Choose a fiscal period, compare with an earlier one, read a baseline, open and download the records behind a figure, filter a page and ask the Analytics agent for a chart. For anyone who reads {{org}}'s figures."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+# Analytics' default team; a chapter that lets mentors read Analytics adds
+# Mentor Team to its view setting, not here (drafted 12-09-26, for Doug).
+teams: [Analytics Admin Team]

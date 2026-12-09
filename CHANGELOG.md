@@ -9,7 +9,8 @@ deploy marker on App Platform.
 
 **feat(courses): every course declares a summary and its teams** (phase 1
 of `prds/training-center-grid-plan.md`, rulings TCG6 and TCG7, plan
-§ 5.5; `OPEN-ITEMS.md` #113). No switch, no migration, no CRM change.
+§ 5.5; `OPEN-ITEMS.md` #113). Stop 1 approved by Doug 12-09-26. No
+switch, no migration, no CRM change.
 
 - `courses/catalog.py` reads a required `summary:` (one or two plain
   sentences, `{{org}}` and `{{abbr}}` branded like the title) and makes
@@ -21,15 +22,30 @@ of `prds/training-center-grid-plan.md`, rulings TCG6 and TCG7, plan
   one of the course's applications by the default team settings, an
   administrators-only application counting as *CRM administrators*); every
   `course.yaml` is served; every folder under `training/` is a course or
-  listed as not one (`prompts/`). `chapter-news-course/` and
-  `events-marketing-manager/` are listed as awaiting Doug's answer at
-  stop 1, and leave the list when it is applied.
-- All seven served courses carry the two lines; no course's applications
-  changed (the proposals are for stop 1). The example in
-  `training/CLAUDE.md` carries them too.
+  listed as not one (`prompts/`).
+- Every served course carries the two lines; the example in
+  `training/CLAUDE.md` (2.6) carries them too. The two Analytics courses
+  of v0.424.0 got drafted lines for Doug's review, both
+  `teams: [Analytics Admin Team]`.
+- **Applications, by Doug's stop 1 answers** (plan decision 6, a course
+  lists every application whose work it teaches): *Writing email
+  templates* adds Submission Admin; the Business Evaluation demo and the
+  Ambassador demo add Analytics. The **Training button** is on Submission
+  Admin and Chapter News now (Analytics had it from v0.424.0). The
+  Analytics Admin Team may now take the two demos; Marketing Admin Team
+  members are now also reminded of *Writing email templates* on Submission
+  Admin.
+- **Chapter News — the training demo is a served course**
+  (`chapter-news-demo`, draft 0.2, Chapter News page, Marketing Admin
+  Team): the training system's address and both sign-ins as tokens, the
+  course page in a normal window and the two parts taking turns in one
+  private window, typed checkpoints (`OPEN-ITEMS.md` #89 (13)(b)).
+- **The events marketing manager course moved** to
+  `prds/events-marketing-manager-course/` (its slide-and-video player and
+  recording scripts are not a served course).
 - **The Training center's panels may regroup when this is pushed**: until
   phase 2 retires the panels, a course is listed under the named teams the
-  member belongs to, and five courses name teams for the first time.
+  member belongs to.
 
 ## [0.424.0] — 2026-12-09
 
