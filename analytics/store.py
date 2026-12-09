@@ -100,6 +100,9 @@ analytics_page = Table(
     Column("portal_dashboard", Boolean, nullable=False, server_default="false"),
     Column("default_range", String(32), nullable=False, server_default="last12mo"),
     Column("panels", Text, nullable=False, server_default="[]"),      # JSON list
+    # The analytics upgrade: what is stored with a page (default comparison,
+    # full-list teams, filters), a JSON object. Migration 0061.
+    Column("options", Text, nullable=False, server_default="{}"),     # JSON object
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("created_by", String(128)),
     Column("updated_at", DateTime(timezone=True), nullable=False),
@@ -108,7 +111,7 @@ analytics_page = Table(
 
 # The definition columns that carry JSON text (decoded on read).
 _METRIC_JSON = ("definition", "applies_to")
-_PAGE_JSON = ("team_gate", "panels")
+_PAGE_JSON = ("team_gate", "panels", "options")
 
 
 def _now() -> datetime:

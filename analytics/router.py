@@ -268,8 +268,9 @@ async def page_view(
     range_key: Optional[str] = Query(None, alias="range"),
     frm: Optional[str] = Query(None, alias="from"),
     to: Optional[str] = Query(None),
+    compare: Optional[str] = Query(None),
 ) -> dict:
-    return await _render(key, request, range_key, frm, to, force=False)
+    return await _render(key, request, range_key, frm, to, force=False, compare=compare)
 
 
 @router.post("/pages/{key}/refresh")
@@ -279,13 +280,25 @@ async def page_refresh(
     range_key: Optional[str] = Query(None, alias="range"),
     frm: Optional[str] = Query(None, alias="from"),
     to: Optional[str] = Query(None),
+    compare: Optional[str] = Query(None),
 ) -> dict:
     """Recompute the page now: drop its cached metrics for this range, re-render."""
-    return await _render(key, request, range_key, frm, to, force=True)
+    return await _render(key, request, range_key, frm, to, force=True, compare=compare)
+
+
+def _compare_mode(settings: Settings, page: PageSpec, asked: Optional[str]) -> Optional[str]:
+    """The comparison to compute (AU3): the viewer's choice, else the page's
+    default. None while the upgrade is off."""
+    if not settings.analytics_upgrade:
+        return None
+    if asked:
+        return asked
+    return (page.options or {}).get("compare") or "none"
 
 
 async def _render(
-    key: str, request: Request, range_key, frm, to, *, force: bool
+    key: str, request: Request, range_key, frm, to, *, force: bool,
+    compare: Optional[str] = None,
 ) -> dict:
     user = _require_user(request)
     settings = get_settings()
@@ -316,6 +329,7 @@ async def _render(
             force=force,
             metric_lookup=lookup,
             submission_store=_sub_store(request),
+            compare_mode=_compare_mode(settings, page, compare),
         )
     except Exception as exc:  # noqa: BLE001 — per-metric errors are already handled inside
         log.warning("analytics render failed for %s: %s", key, exc)
@@ -385,6 +399,7 @@ async def record_view(
     request: Request,
     page_key: Optional[str] = Query(None, alias="page"),
     range_key: Optional[str] = Query(None, alias="range"),
+    compare: Optional[str] = Query(None),
 ) -> dict:
     """Record-scoped analytics for one CRM record — embedded on that record's
     detail (e.g. the Mentor Administration Analytics tab). Runs AS THE USER: the
@@ -418,6 +433,7 @@ async def record_view(
         selected, user=user, settings=settings, espo=client, store=store,
         time_range=time_range, record=ref, metric_lookup=lookup,
         submission_store=_sub_store(request),
+        compare_mode=_compare_mode(settings, selected, compare),
     )
     body["available"] = True
     body["record"] = record
@@ -808,6 +824,9 @@ class PageIn(BaseModel):
     team_gate: list[str] = Field(default_factory=list)
     portal_dashboard: bool = False
     panels: list[PanelIn] = Field(default_factory=list)
+    # The analytics upgrade: what is stored with the page. None keeps what the
+    # page holds, so the editor with the upgrade off never clears it.
+    options: Optional[dict] = None
 
 
 async def _page_values_from(body: PageIn, store) -> dict:
@@ -835,7 +854,7 @@ async def _page_values_from(body: PageIn, store) -> dict:
             "visibility": p.visibility or None,
             "config": p.config or {},
         })
-    return {
+    values = {
         "scope": scope,
         "title": body.title.strip(),
         "subtitle": body.subtitle or "",
@@ -844,6 +863,24 @@ async def _page_values_from(body: PageIn, store) -> dict:
         "portal_dashboard": bool(body.portal_dashboard),
         "panels": panels,
     }
+    if body.options is not None:
+        values["options"] = page_options(body.options)
+    return values
+
+
+def page_options(raw: dict) -> dict:
+    """A page's stored options, checked: the default comparison (AU3). Keys
+    this build does not know are dropped."""
+    from .compare import mode_of
+
+    out: dict = {}
+    cmp = (raw or {}).get("compare")
+    if cmp not in (None, "", "none"):
+        if mode_of(cmp) != cmp:
+            raise HTTPException(status_code=422, detail="The default comparison must be "
+                                "nothing, the previous period or the same period last year.")
+        out["compare"] = cmp
+    return out
 
 
 @router.get("/admin/pages")
@@ -957,6 +994,7 @@ async def customize_page(key: str, request: Request) -> dict:
         "key": code.key, "scope": code.scope, "title": code.title,
         "subtitle": render_text(code.subtitle), "team_gate": list(code.team_gate),
         "portal_dashboard": bool(code.portal_dashboard), "default_range": code.default_range,
+        "options": dict(code.options or {}),
         "panels": [
             {"key": p.key, "title": p.title, "metric_key": p.metric_key, "viz": p.viz,
              "width": p.width, "visibility": list(p.visibility) if p.visibility else None,

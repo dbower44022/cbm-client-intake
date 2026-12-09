@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.414.0] — 2026-12-09
+
+**feat(analytics): compare with an earlier period** (part 2 of
+`prds/analytics-upgrade-plan.md`, ruling AU3; behind `ANALYTICS_UPGRADE`,
+off). Migration `0061_analytics_page_options`.
+
+- **Compare with** beside the date range: nothing, the previous period, or
+  the same period last year. The page's author sets the default in the
+  page editor (*Default comparison*, stored in the page's new `options`);
+  any viewer may change it.
+- **The earlier span comes from `analytics/fiscal.py`**: a period not yet
+  over is compared with the same days of the earlier period (December 8,
+  Q2 FY2027 so far, against October 1 to December 8, 2025; day 69 of Q2
+  against day 69 of Q1), a completed period whole to whole, a rolling or
+  custom range with the equal span before it or the same dates a year
+  earlier. All time has no comparison and says so.
+- **Every metric that follows the date range computes twice**; the earlier
+  result is cached under its own span (`cmp@<start>:<end>`). While the
+  period is not over, the earlier period's whole span is computed too.
+- **What a panel shows** (`frontend/shared/charts.js`, so record tabs get
+  it too): *Previous period: 52 ▲ 8 (+15.4%)* under the figure, the two
+  date spans beneath it, and on hover both spans and the earlier period's
+  full total. A trend draws the earlier period as a second, lighter line;
+  a bar shows its change. A metric that does not follow the date range
+  shows *No comparison*, its reason on hover. A list has none.
+- Off, every panel computes once, exactly as before.
+
 ## [0.413.0] — 2026-12-09
 
 **feat(analytics): the fiscal calendar** (part 1 of

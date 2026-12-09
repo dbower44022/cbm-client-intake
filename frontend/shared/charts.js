@@ -57,15 +57,22 @@
   }
 
   // --- series (line / area) --------------------------------------------------
-  function renderSeries(host, data, viz) {
+  function renderSeries(host, data, viz, extra) {
     var pts = (data && data.points) || [];
     if (!pts.length) {
       host.appendChild(el("p", "anc-empty", "No data in this range."));
       return;
     }
+    extra = extra || {};
+    // The comparison's earlier period (AU3), drawn by position as a second,
+    // lighter line, and the baseline (AU4) as a dashed line.
+    var earlier = extra.earlier || [];
+    var base = extra.baseline || [];
     var W = 640, H = 240, padL = 44, padR = 16, padT = 16, padB = 34;
     var innerW = W - padL - padR, innerH = H - padT - padB;
-    var max = Math.max.apply(null, pts.map(function (p) { return p.value; }));
+    var max = Math.max.apply(null, pts.map(function (p) { return p.value; })
+      .concat(earlier.map(function (p) { return p.value || 0; }))
+      .concat(base.map(function (b) { return b || 0; })));
     max = max <= 0 ? 1 : max;
     var stepX = pts.length > 1 ? innerW / (pts.length - 1) : 0;
     function x(i) { return padL + stepX * i; }
@@ -85,6 +92,19 @@
       })).textContent = fmtVal(val, data.format);
     });
 
+    if (earlier.length) {
+      var ec = earlier.slice(0, pts.length).map(function (p, i) { return x(i) + "," + y(p.value || 0); });
+      if (ec.length > 1) svg.appendChild(svgEl("polyline", { points: ec.join(" "), class: "anc-line anc-line--earlier" }));
+      earlier.slice(0, pts.length).forEach(function (p, i) {
+        var d = svgEl("circle", { cx: x(i), cy: y(p.value || 0), r: 2.5, class: "anc-dot anc-dot--earlier" });
+        var tt = svgEl("title", {}); tt.textContent = "Earlier, " + p.label + ": " + fmtVal(p.value, data.format);
+        d.appendChild(tt); svg.appendChild(d);
+      });
+    }
+    if (base.length) {
+      var bc = base.slice(0, pts.length).map(function (b, i) { return x(i) + "," + y(b || 0); });
+      if (bc.length > 1) svg.appendChild(svgEl("polyline", { points: bc.join(" "), class: "anc-line anc-line--baseline" }));
+    }
     var coords = pts.map(function (p, i) { return x(i) + "," + y(p.value); });
     if (viz === "area") {
       var poly = "M" + padL + "," + y(0) + " L" + coords.join(" L") +
@@ -117,7 +137,7 @@
   }
 
   // --- breakdown (bar / pie) -------------------------------------------------
-  function renderBars(host, items, format) {
+  function renderBars(host, items, format, earlier) {
     var max = Math.max.apply(null, items.map(function (i) { return i.value; }));
     max = max <= 0 ? 1 : max;
     var list = el("div", "anc-bars");
@@ -130,7 +150,15 @@
       fill.style.background = PALETTE[i % PALETTE.length];
       track.appendChild(fill);
       row.appendChild(track);
-      row.appendChild(el("span", "anc-bar__val", fmtVal(it.value, format)));
+      var val = el("span", "anc-bar__val", fmtVal(it.value, format));
+      var was = earlier ? earlier[String(it.id || it.label)] : undefined;
+      if (earlier) {
+        // The comparison (AU3): what this bar was in the earlier period.
+        var d = (it.value || 0) - (was || 0);
+        val.appendChild(el("span", "anc-bar__cmp", " " + (d > 0 ? "▲" : d < 0 ? "▼" : "=") + (d ? fmtNum(Math.abs(d)) : "")));
+        val.title = "Earlier: " + fmtVal(was == null ? 0 : was, format);
+      }
+      row.appendChild(val);
       list.appendChild(row);
     });
     host.appendChild(list);
@@ -218,12 +246,45 @@
     }
   }
 
-  function renderBreakdown(host, data, viz) {
+  function renderBreakdown(host, data, viz, extra) {
     var items = (data && data.items) || [];
     if (!items.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
     if (viz === "pie") renderPie(host, items, data.format);
     else if (viz === "rank") renderRanked(host, items, data.format);
-    else renderBars(host, items, data.format);
+    else renderBars(host, items, data.format, extra && extra.earlier);
+  }
+
+  // --- the comparison and the baseline (the analytics upgrade) ---------------
+  function pctText(p) { return p == null ? "" : " (" + (p > 0 ? "+" : "") + p.toLocaleString() + "%)"; }
+
+  /* "Earlier 52 · ▲ 8 (+15.4%)", its hover naming both spans and, while the
+   * period is not over, the earlier period's full total (AU3). A figure with
+   * no comparison says so, its reason on hover. */
+  function renderComparison(host, cmp, format) {
+    if (!cmp) return;
+    if (!cmp.available) {
+      var none = el("p", "anc-cmp anc-cmp--none", "No comparison");
+      none.title = cmp.reason || "";
+      none.tabIndex = 0;
+      host.appendChild(none);
+      return;
+    }
+    var s = cmp.summary || {};
+    var line = el("p", "anc-cmp");
+    line.appendChild(el("span", "anc-cmp__label", cmp.modeLabel + ": "));
+    line.appendChild(el("strong", null, fmtVal(s.earlier, format)));
+    if (s.diff != null) {
+      var dir = s.diff > 0 ? "is-up" : s.diff < 0 ? "is-down" : "is-flat";
+      line.appendChild(el("span", "anc-cmp__diff " + dir,
+        " " + (s.diff > 0 ? "▲ " : s.diff < 0 ? "▼ " : "= ") + fmtVal(Math.abs(s.diff), format) + pctText(s.pct)));
+    }
+    var tip = "This period: " + (cmp.currentSpan || "") + ". Compared with " + (cmp.earlierSpan || "") + ".";
+    if (cmp.partial && cmp.fullTotal != null)
+      tip += " The whole earlier period (" + cmp.fullSpan + "): " + fmtVal(cmp.fullTotal, format) + ".";
+    line.title = tip;
+    line.tabIndex = 0;
+    host.appendChild(line);
+    host.appendChild(el("p", "anc-cmp__spans", cmp.currentSpan + " against " + cmp.earlierSpan));
   }
 
   // --- rows (table) ----------------------------------------------------------
@@ -376,11 +437,13 @@
       return;
     }
     var shape = res.shape, data = res.data, viz = panel.viz;
+    var cmp = panel.comparison && panel.comparison.available ? panel.comparison : null;
     if (shape === "scalar") renderStat(host, data);
-    else if (shape === "series") renderSeries(host, data, viz);
-    else if (shape === "breakdown") renderBreakdown(host, data, viz);
+    else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points });
+    else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items });
     else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"));
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
+    renderComparison(host, panel.comparison, data && data.format);
   }
 
   window.CBMCharts = { renderPanel: renderPanel, renderLines: renderLines, PALETTE: PALETTE };

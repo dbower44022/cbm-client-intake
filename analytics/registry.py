@@ -213,6 +213,9 @@ class PageSpec:
     # A Settings attribute that must be on for this built-in page to exist
     # (feedback surveys: FEEDBACK_SURVEYS). Empty => always.
     switch: str = ""
+    # The analytics upgrade: the page's default comparison ("compare"), its
+    # full-list teams ("full_list_teams") and its filters ("filters").
+    options: dict = field(default_factory=dict)
 
 
 PAGE_REGISTRY: dict[str, PageSpec] = {}

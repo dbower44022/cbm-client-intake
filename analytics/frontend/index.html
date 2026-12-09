@@ -45,6 +45,11 @@
           <input type="date" id="customTo" />
           <button type="button" class="cbm-button cbm-button--secondary" id="customApply">Apply</button>
         </span>
+        <!-- The comparison (AU3): shown while the analytics upgrade is on. -->
+        <span class="an__compare" id="compareWrap" hidden>
+          <label class="an__rangelabel" for="compareSelect">Compare with</label>
+          <select id="compareSelect" aria-label="Compare with"></select>
+        </span>
         <span class="an__spacer"></span>
         <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
         <!-- Manage sits with the dashboard's own controls, not in the header

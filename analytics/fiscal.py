@@ -237,3 +237,59 @@ def picker(today: date, first_month) -> list[dict[str, str]]:
     for back in range(2, FISCAL_YEARS_BACK + 1):
         out.append({"key": f"fy:{fy - back}", "label": year_label(fy - back), "group": "Fiscal years"})
     return out
+
+
+# --- AU3: the earlier period ------------------------------------------------------------
+
+COMPARE_NONE = "none"
+COMPARE_PREVIOUS = "previous"
+COMPARE_YEAR = "year"
+COMPARE_MODES = (COMPARE_NONE, COMPARE_PREVIOUS, COMPARE_YEAR)
+COMPARE_LABELS = {COMPARE_NONE: "Nothing", COMPARE_PREVIOUS: "Previous period",
+                  COMPARE_YEAR: "Same period last year"}
+
+
+@dataclass(frozen=True)
+class Earlier:
+    """The earlier span a range is compared with, and the earlier period's
+    whole span (for "hover shows the earlier period's full total")."""
+
+    span: Span
+    full: Span
+    partial: bool        # the current period is not over, so span < full
+
+
+def earlier_for_period(p: Period, mode: str, today: date, first_month) -> Optional[Earlier]:
+    """The earlier span for a fiscal period: the previous quarter or year, or
+    the same quarter or year one fiscal year before. A period not over is
+    compared day for day (AU3); a completed one whole to whole."""
+    fm = valid_month(first_month)
+    if mode == COMPARE_PREVIOUS:
+        if p.kind == "quarter":
+            efy, eq = previous_quarter(p.fy, p.q)
+            full = Span(quarter_start(efy, eq, fm), quarter_end(efy, eq, fm))
+        else:
+            full = Span(year_start(p.fy - 1, fm), year_end(p.fy - 1, fm))
+    elif mode == COMPARE_YEAR:
+        if p.kind == "quarter":
+            full = Span(quarter_start(p.fy - 1, p.q, fm), quarter_end(p.fy - 1, p.q, fm))
+        else:
+            full = Span(year_start(p.fy - 1, fm), year_end(p.fy - 1, fm))
+    else:
+        return None
+    if p.current:
+        span = same_days(full, days_run(p.full.start, today))
+        return Earlier(span, full, span.end < full.end)
+    return Earlier(full, full, False)
+
+
+def earlier_for_span(current: Span, mode: str) -> Optional[Earlier]:
+    """The earlier span for a rolling or custom range: the equal span just
+    before it, or the same dates one year earlier. Whole to whole."""
+    if mode == COMPARE_PREVIOUS:
+        span = Span(current.start - timedelta(days=current.days), current.start)
+    elif mode == COMPARE_YEAR:
+        span = Span(shift_years(current.start, -1), shift_years(current.end, -1))
+    else:
+        return None
+    return Earlier(span, span, False)

@@ -299,6 +299,7 @@ def page_spec_from_row(row: dict) -> PageSpec:
         portal_dashboard=bool(row.get("portal_dashboard")),
         default_range=row.get("default_range") or "last12mo",
         panels=panels,
+        options=row.get("options") if isinstance(row.get("options"), dict) else {},
     )
 
 
@@ -314,10 +315,18 @@ async def render_page(
     force: bool = False,
     metric_lookup: Optional[Callable[[str], Optional[MetricSpec]]] = None,
     submission_store=None,
+    compare_mode: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Resolve every panel the viewer may see; panels compute concurrently."""
+    """Resolve every panel the viewer may see; panels compute concurrently.
+
+    ``compare_mode`` (the analytics upgrade, AU3) computes every metric that
+    follows the date range a second time over the earlier span; None or
+    "none" computes each panel once, exactly as before."""
     lookup = metric_lookup or get_metric
+    from . import compare
     from .registry import switched_off
+
+    cmp_plan = compare.plan(time_range, compare_mode or fiscal.COMPARE_NONE)
 
     visible = [
         p
@@ -341,7 +350,7 @@ async def render_page(
             record=record,
         )
         result = await resolve_metric(spec, ctx, force=force)
-        return {
+        out = {
             "key": panel.key,
             "title": panel.title,
             "viz": panel.viz,
@@ -349,9 +358,19 @@ async def render_page(
             "config": panel.config,
             "result": result,
         }
+        if cmp_plan.mode != fiscal.COMPARE_NONE:
+            earlier = full = None
+            if spec.time_aware and cmp_plan.earlier is not None:
+                earlier, full = await asyncio.gather(
+                    resolve_metric(spec, _with_range(ctx, cmp_plan.earlier), force=force),
+                    resolve_metric(spec, _with_range(ctx, cmp_plan.full), force=force)
+                    if cmp_plan.full is not None else _none(),
+                )
+            compare.attach(out, cmp_plan, earlier, full, time_aware=spec.time_aware)
+        return out
 
     panels = [p for p in await asyncio.gather(*(_one(p) for p in visible)) if p is not None]
-    return {
+    body = {
         "page": {
             "key": page.key,
             "title": page.title,
@@ -362,3 +381,23 @@ async def render_page(
         "timeRange": range_payload(time_range),
         "panels": list(panels),
     }
+    if time_range.fiscal_month:
+        body["compare"] = {
+            "mode": cmp_plan.mode,
+            "label": cmp_plan.label(),
+            "reason": cmp_plan.reason,
+            "default": compare.mode_of((page.options or {}).get("compare")),
+            "options": [{"key": k, "label": fiscal.COMPARE_LABELS[k]} for k in fiscal.COMPARE_MODES],
+        }
+    return body
+
+
+def _with_range(ctx: MetricContext, tr: TimeRange) -> MetricContext:
+    """The same context over another range (the comparison's earlier span)."""
+    from dataclasses import replace
+
+    return replace(ctx, time_range=tr)
+
+
+async def _none():
+    return None

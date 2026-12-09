@@ -154,3 +154,5 @@ body {
 /* The analytics upgrade: the custom range's two days (AU2). */
 .an__custom { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .an__custom[hidden] { display: none; }
+.an__compare { display: inline-flex; align-items: center; gap: 0.4rem; }
+.an__compare[hidden] { display: none; }

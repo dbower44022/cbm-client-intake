@@ -108,3 +108,16 @@
 .anc-rank td.is-right { font-variant-numeric: tabular-nums; }
 .anc-rank tr.anc-rank--top td { font-weight: 600; }
 .anc-rank tr.anc-rank--top .anc-rank__place { color: var(--cbm-navy, #00205B); }
+
+/* --- the analytics upgrade: comparison (AU3) ------------------------------- */
+.anc-line--earlier { stroke: var(--cbm-slate-500, #8a94a6); stroke-width: 2; opacity: 0.7; }
+.anc-dot--earlier { fill: var(--cbm-slate-500, #8a94a6); }
+.anc-line--baseline { stroke: var(--cbm-gold, #B58113); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.anc-cmp { margin: 0.45rem 0 0; font-size: 0.88rem; color: var(--cbm-ink, #1c2530); cursor: help; }
+.anc-cmp--none { color: var(--cbm-slate-700, #556); font-style: italic; }
+.anc-cmp__label { color: var(--cbm-slate-700, #556); }
+.anc-cmp__diff { font-weight: 600; }
+.anc-cmp__diff.is-up { color: #1a5f8a; }
+.anc-cmp__diff.is-down { color: #7a4a00; }
+.anc-cmp__spans { margin: 0.1rem 0 0; font-size: 0.78rem; color: var(--cbm-slate-700, #556); }
+.anc-bar__cmp { font-weight: 500; color: var(--cbm-slate-700, #556); font-size: 0.8rem; }

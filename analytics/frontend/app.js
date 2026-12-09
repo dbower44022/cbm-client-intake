@@ -115,7 +115,7 @@
     state.pages.forEach(function (p) {
       tabs.appendChild(h("button", {
         class: "an__tab" + (p.key === state.pageKey ? " is-active" : ""),
-        role: "tab", onClick: function () { state.pageKey = p.key; loadPage(); },
+        role: "tab", onClick: function () { state.pageKey = p.key; state.compare = null; loadPage(); },
       }, p.title));
     });
   }
@@ -143,9 +143,21 @@
       if (tr.end) $("customTo").value = tr.end.slice(0, 10);
     }
   }
+  function renderCompareSelect(cmp) {
+    var wrap = $("compareWrap");
+    if (!cmp) { show(wrap, false); return; }
+    var sel = $("compareSelect"); sel.innerHTML = "";
+    cmp.options.forEach(function (o) {
+      sel.appendChild(opt(o.key, o.label + (o.key === cmp.default ? " (page default)" : ""), o.key === cmp.mode));
+    });
+    state.compare = cmp.mode;
+    sel.title = cmp.reason || cmp.label || "";
+    show(wrap, true);
+  }
   function rangeQuery() {
     if (!state.range) return "";
     var q = "range=" + encodeURIComponent(state.range);
+    if (state.compare) q += "&compare=" + encodeURIComponent(state.compare);
     if (state.range === "custom") {
       q += "&from=" + encodeURIComponent($("customFrom").value || "") +
         "&to=" + encodeURIComponent($("customTo").value || "");
@@ -186,7 +198,8 @@
       var body = await busyOver($("panelGrid"), force
         ? api("/pages/" + state.pageKey + "/refresh" + qs, { method: "POST" })
         : api("/pages/" + state.pageKey + qs));
-      renderRangeSelect(body.timeRange); renderPanels(body);
+      renderRangeSelect(body.timeRange); renderCompareSelect(body.compare); renderPanels(body);
+      if (body.compare && body.compare.reason) notice(body.compare.reason);
     } catch (e) { if (e.message !== "unauth") notice(e.message); }
     finally { show($("loadingState"), false); }
   }
@@ -874,6 +887,11 @@
     } else {
       ["last7d", "last30d", "last90d", "quarter", "ytd", "last12mo", "all"].forEach(function (k) { rangeSel.appendChild(opt(k, RANGE_LABELS[k], curRange === k)); });
     }
+    var pageOpts = (page && page.options) || {};
+    var compareSel = h("select", {});
+    [["none", "Nothing"], ["previous", "Previous period"], ["year", "Same period last year"]].forEach(function (c) {
+      compareSel.appendChild(opt(c[0], c[1], (pageOpts.compare || "none") === c[0]));
+    });
     var teamInput = h("input", { type: "text", value: (page && (page.team_gate || []).join(", ")) || "", placeholder: "Teams (comma) — blank = default view team" });
     var portalBox = h("input", { type: "checkbox" });
     if (page && page.portal_dashboard) portalBox.checked = true;
@@ -922,7 +940,7 @@
       return { title: titleInput.value.trim(), subtitle: subInput.value.trim(),
         scope: scopeSel.value, portal_dashboard: portalBox.checked,
         default_range: rangeSel.value, team_gate: teamInput.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
-        panels: panels };
+        panels: panels, options: state.upgrade ? collectOptions() : null };
     }
     async function save() {
       var p = collect();
@@ -938,6 +956,14 @@
     form.appendChild(labeled("Subtitle", subInput));
     form.appendChild(labeled("Where it appears", scopeSel));
     form.appendChild(labeled("Default time range", rangeSel));
+    // The upgrade's page options (AU3): kept with the page, not as settings.
+    function collectOptions() {
+      var o = {};
+      Object.keys(pageOpts).forEach(function (k) { o[k] = pageOpts[k]; });
+      o.compare = compareSel.value;
+      return o;
+    }
+    if (state.upgrade) form.appendChild(labeled("Default comparison", compareSel));
     form.appendChild(labeled("Who can view", teamInput));
     form.appendChild(portalWrap);
     syncPortalOption();
@@ -999,6 +1025,7 @@
       state.range = this.value; show($("customRange"), false); loadPage();
     };
     $("customApply").onclick = applyCustomRange;
+    $("compareSelect").onchange = function () { state.compare = this.value; loadPage(); };
     $("refreshBtn").onclick = function () { loadPage(true); };
     $("logoutBtn").onclick = async function () { try { await api("/logout", { method: "POST" }); } catch (e) {} location.href = "/"; };
 
