@@ -1,6 +1,6 @@
 # Partner manager access — a manager reaches their own partners
 
-Last Updated: 12-09-26 00:25 · Revision 1.0
+Last Updated: 12-09-26 00:51 · Revision 1.3
 
 A mentor named as a partner's Partner Manager, or as one of its additional managers, gets full access to that partner and to no other. Funders work the same way. Requested by Doug 12-08-26, after Paul Klemme was refused when recording a session on Old Brooklyn Community Development Corporation (OBCDC), the partner he is named to manage. Operating mode: DETAIL. **Approved by Doug 12-09-26**, with the stopping points in § 5. Phase 1's prompt: `prompts/partner-manager-access-phase-1-prompt-v0.1.md`.
 
@@ -29,18 +29,45 @@ A mentor named as a partner's Partner Manager, or as one of its additional manag
 - The Partner Management application admits only members of `SESSION_PARTNER_ALLOWED_TEAMS` (default Partner Management Team), and its grid lists every partner the user's CRM role can read (`list_all`, ruling 07-18-26). Read in `sessions/config.py` and `sessions/router.py`, 12-08-26.
 - Naming a Partner Manager writes only `partnerManagerId`; no team or `assignedUsers` stamp follows (`promote_comanager`, `sessions/service.py`). Read 12-08-26.
 - In the roles standard of 08-31-26, the Partner Manager Role (staff) reads partners at *all* and edits them at *all*; the Mentor Role reads partners, companies and contacts at *all* and creates sessions, editing them at *own*.
+- **The CRM reads of phase 1** (12-09-26, read-only, as each CRM's administrator, on the Business Mentors Association's CRM, Boston's and Lakeside's; production not yet read):
+  - **Multiple Assigned Users is OFF on `CPartnerProfile` and `CSponsorProfile` on all three CRMs** (no `assignedUsers` field; the single `assignedUser` only). It is on for `CSession`, `Account` and `Contact` on all three. No partner or funder on the three CRMs has the single `assignedUser` filled: the Association 0 of 8 partners and 0 of 6 funders, Boston 0 of 0 and 0 of 0, Lakeside 0 of 1 and 0 of 0.
+  - **The Partner Manager Role and the Sponsor Manager Role match the 08-31-26 standard** on the five record types on all three CRMs, Assignment Permission included (*all* and *not-set*).
+  - **The Mentor Role differs from the standard in one cell on all three CRMs**: partner edit is *own*, where the standard says *no*. Partner read stays *all*. Assignment Permission is *team*, as in the standard. The same difference on three CRMs points to a change made after the capture, not drift; its origin is not yet found.
+  - **None of the four new names exists** on any of the three CRMs (the two teams, the two roles).
+  - **Staff team members.** The Association: Partner Management Team 1 (the training sign-in Partner Manager), Sponsor Management Team 1 (Sally Sponsor). Boston: both teams empty. Lakeside: 1 each (Riley PartnerMgr, Avery FunderMgr). Each staff team carries its staff role.
+  - **Managers outside both staff teams: none on any of the three.** The Association: 8 partners, every one managed, none by a person outside the teams, because 9 of their manager profiles have no login; 6 funders, 4 with no manager, the other 2 the same. Boston has no partners or funders. Lakeside: 1 partner, no manager.
 - Drive grants already follow the Partner Manager and additional managers (`docs/grants.py`), so documents need no change.
 
 ## 4. What is not yet verified (checked at the start of the phase that needs it)
 
-- Whether `CPartnerProfile` and `CSponsorProfile` carry Multiple Assigned Users on each CRM (production, the Association, Boston, Lakeside). If one does not, the CRM change in phase 1 turns it on, and the plan returns to Doug before that is applied.
-- Each CRM's current roles against the 08-31-26 standard, for partners, funders, sessions, companies and contacts.
-- Who is on the two staff teams in each chapter, and how many partners and funders have a manager outside them. Read-only, as the org-wide key, before switch-on.
+- Whether `CPartnerProfile` and `CSponsorProfile` carry Multiple Assigned Users on production. **On the Association, Boston and Lakeside they do not** (§ 3, 12-09-26), so the plan returned to Doug before the handoff was written.
+- Production's roles against the 08-31-26 standard, for partners, funders, sessions, companies and contacts (the other three are in § 3). Where the Mentor Role's partner edit at *own* came from.
+- Who is on the two staff teams in production, and how many partners and funders have a manager outside them (the other three are in § 3). Read-only, before switch-on.
 - What Paul actually saw on 12-08-26. The log of that hour was lost to a deploy; it does not change the plan.
 
 ## 5. Phases and stopping points
 
 1. **CRM change.** A handoff, `partner-manager-own-access-crm-handoff.md`, with a script in `scripts/` that is idempotent and runs as a dry run by default: the two teams, the two roles (partner or funder, company, contact and session at *own* for read, edit and stream; create for session, contact and company; delete at *no*), and Multiple Assigned Users where § 4 finds it missing. **Stop 1:** Doug reads the handoff and says go, in words, before it is applied on the Association's CRM.
+
+   **Phase 1 built 12-09-26** (Multiple Assigned Users included, Doug's option A, 12-09-26): the handoff `partner-manager-own-access-crm-handoff.md`, the script `scripts/create_manager_own_access.py` and its tests `tests/test_create_manager_own_access.py`. The dry run on the Association's CRM, 12-09-26 00:35:
+
+   ```
+   CRM:  https://crm.businessmentorsassociation.org as crm.config
+   Mode: DRY RUN - nothing will change
+
+   WOULD:
+     - CPartnerProfile: turn on Multiple Assigned Users; copy the single assigned user of 0 records into assigned users
+     - CSponsorProfile: turn on Multiple Assigned Users; copy the single assigned user of 0 records into assigned users
+     - create role 'Partner Manager Own Role': Assignment Permission all, export no, mass update no, portal no, user no; CPartnerProfile {'create': 'no', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}; Account {'create': 'yes', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}; Contact {'create': 'yes', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}; CSession {'create': 'yes', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}
+     - create team 'Partner Manager Team' holding 'Partner Manager Own Role', no members
+     - create role 'Sponsor Manager Own Role': Assignment Permission all, export no, mass update no, portal no, user no; CSponsorProfile {'create': 'no', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}; Account {'create': 'yes', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}; Contact {'create': 'yes', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}; CSession {'create': 'yes', 'read': 'own', 'edit': 'own', 'delete': 'no', 'stream': 'own'}
+     - create team 'Sponsor Manager Team' holding 'Sponsor Manager Own Role', no members
+
+   Dry run only. Re-run with --apply to make these changes.
+   ```
+
+   **Stop 1 passed 12-09-26; applied on the Association's CRM 12-09-26 00:51** (Doug's go, in words): `--apply` made all six changes and read each back ("Applied and read back"); a second run found nothing to do; the org-wide key still reads partners (8) and funders (6), HTTP 200. Production, Boston and Lakeside wait for phase 5.
+
 2. **The access engine.** The one grant-and-revoke function, its calls from every manager change, the nightly pass, the settings and the switch. Unit tests for every path, including the shared company or contact of PM2.
 3. **The application's limits.** The grid and every record endpoint limited to own partners for a manager-team member, the switch off. *+ Add partner* refused for a non-staff member with a message saying staff add partners. **Stop 2:** Doug's live check on the Association, signed in as a training mentor who is not on a staff team, by a runbook page: full access to one partner, none to another, an additional manager added and removed, access ended at once on removal; then the same for a funder.
 4. **Documents.** The Partner and Funder Management guide, the staff guide to naming managers, and `sessions/CLAUDE.md`. **Stop 3:** Doug's reading.
@@ -54,5 +81,8 @@ A mentor named as a partner's Partner Manager, or as one of its additional manag
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-09-26 00:51 | Claude (Claude Code) | Stop 1 passed: applied and read back on the Association's CRM (Doug's go). Phase 2 next. |
+| 1.2 | 12-09-26 00:36 | Claude (Claude Code) | Doug's option A (12-09-26): Multiple Assigned Users on partners and funders, the single assignee copied first. Phase 1 built: handoff, script, tests; the dry run on the Association in § 5. Stop 1 waits. |
+| 1.1 | 12-09-26 00:33 | Claude (Claude Code) | Phase 1's CRM reads on the Association, Boston and Lakeside, in § 3 and § 4: Multiple Assigned Users is off on partners and funders on all three, so the plan returns to Doug before the handoff (the phase 1 prompt's stop rule). Production not yet read. |
 | 1.0 | 12-09-26 00:25 | Claude (Claude Code) | Approved by Doug as written; phase 1 prompt drafted. |
 | 0.1 | 12-09-26 00:20 | Claude (Claude Code) | First draft: rulings PM1 to PM4 (Doug, 12-08-26), the routine choices, the phases and four stopping points. |
