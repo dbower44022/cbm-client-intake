@@ -26,6 +26,16 @@ size or it costs every future session. The rule that keeps it small:
   few releases**. When a release is deployed and verified, delete its block —
   the changelog owns it. Do not prepend a new block and keep the old ones.
 
+## UI standards — read before any user interface work
+
+**Every rule about how a page looks or behaves is in `UI-STANDARDS.md`**
+(numbered UI-1, UI-2, …). Read it before changing any page, stylesheet or
+page script, and before writing Python that produces HTML. A project hook
+(`.claude/hooks/ui_standards_gate.py`) refuses a session's first change to a
+file under a `frontend/` folder, or to any `.html` or `.css` file, by a file
+tool or a shell command, until that session has read it with the Read tool.
+A new UI rule goes there, never here.
+
 ## Where this repository lives
 
 The working folder is in Dropbox; **git's database is not**. It lives at
@@ -1199,9 +1209,6 @@ Conventions. Plan: `prds/action-history-plan.md`;
 - **`app.js` in the session tools is one shared IIFE** — a later duplicate
   function declaration silently wins. Grep the name before adding a helper
   ([[sessions-appjs-single-scope-collisions]]).
-- **Never cap page width.** Density comes from packing more into the full width;
-  users are on 4K monitors. This outranks spec documents — flag a width cap in a
-  spec before implementing it ([[no-page-width-caps-density-by-packing]]).
 - **`display:flex` beats the `[hidden]` attribute** — a hidden overlay can still
   cover the page. Verify with a real mouse click and computed styles, not an
   attribute check ([[harness-js-clicks-bypass-overlays]]).
@@ -1316,97 +1323,22 @@ ordered do-this-next list for the grant build on crm-test.
 - **Never commit `.env` or any secret.** Secrets are injected as App Platform
   encrypted env vars.
 - **Commit messages follow Conventional Commits** (`feat:`, `fix:`, `docs:`, …).
-- **Every app page loads `frontend/shared/busy.js`, FIRST.** The press-feedback
-  spinner is self-wiring — one script tag — but it wraps `fetch` and
-  `XMLHttpRequest`, so it must precede any script that can start a request. Any
-  new page must include it. It is visual only and **never sets `disabled`**.
-  Manual control: `var done = CBMBusy.start(btn); … done();`. It also shows a
-  *Loading…* pill while a page opens and a spinner on a link that opens a
-  page; **wrap every grid or panel that waits on the server in
-  `CBMBusy.loading(el, promise)`**.
-- **Every staff and mentor page loads `frontend/shared/textsize.js` right
-  after `busy.js`** (v0.348.0, Doug's ruling 11-18-26): the member's text
-  size, chosen on the home page, scales the page with CSS `zoom`. Because
-  zoom enlarges window units too, **never write a bare `vh` or `vw` in a
-  staff page's CSS or JS** — write `calc(90 * var(--cbm-vh, 1vh))`. A test
-  fails on either omission. Public pages do not load it.
-- **Every grid uses the shared grid** (Doug's ruling 10-27-26, option B):
-  `frontend/shared/grid.js` + `grid.css` — `CBMGrid.enhance(table, {key,
-  onSort})` gives resizable columns, alternating rows and multi-column
-  sorting (in the browser, or via `onSort` for a server-paged grid, whose
-  unsortable columns carry `data-sortable="false"` and say why). A grid
-  with a preview pane puts `frontend/shared/splitpane.js` between them. Every
-  served grid uses them since v0.300.0; a new grid uses them from the
-  start. Plan:
-  `prds/shared-grid-plan.md`.
-- **Action buttons are never disabled and never hidden** — validate on click and
-  show a message naming the missing input or the missing permission. A missing
-  button reads as a bug and generates support calls. Transient in-flight
-  disables are fine ([[buttons-never-disabled-validate-on-click]]).
 - **Every mutating staff action is recorded via `core/action_log.py`** — call
   `record_action(...)` (stream note as the user + a `CActionLog` row via the API
   key), or `log_action(...)` when the service already posts the note. Do it at
   the **router** layer, which has the actor, app identity and result.
   `actionType` is free text from the module's vocabulary constants. Both writes
   are best-effort and the `CActionLog` half is feature-gated.
-- **Every date/time field uses the shared `CBMDateTime` control**
-  (`frontend/shared/datetime.js` + `datetime.css`) — a Date input plus a
-  half-hour slot grid with an "Other time" escape hatch. **Never a raw
-  `datetime-local`.** The control owns the local↔UTC conversion, and that is the
-  point: EspoCRM stores datetimes as UTC with no offset, a `datetime-local`
-  hands you local wall time, and the Events editor sent one straight to the CRM
-  — every event it created was four hours early. `create({value})` takes a CRM
-  stamp, `read(el)` returns one; no caller does date arithmetic. Optional
-  `busyFetch` shades slots that clash with the user's own calendar (advisory —
-  the slot stays clickable). A guard test fails on any new quoted
-  `"datetime-local"`.
-- **All wysiwyg fields use the shared CBMRichText editor**
-  (`frontend/shared/richtext.js`, wrapping vendored Jodit). Never hand-roll a
-  contenteditable. Load `jodit.min.css` + `jodit.min.js` + `richtext.js` before
-  the app's own JS. It sanitizes on load and on read, and `getValue()` is
-  snapshot-stable for untouched editors so save-diffing keeps working.
-  **Images**: the Insert-image button appears only when the host passes an
-  `uploadImage` hook (dataUri → attachment URL), and pasted/dropped/picked
-  images all funnel through one pipeline (`core/inline_images.py` server-side:
-  Inline Attachment + `?entryPoint=attachment&amp;id=X`, display via an app
-  proxy, saves rewritten back to the stored form). **Only a live-wysiwyg CRM
-  field may take one** — the Wysiwyg saver's binding is what keeps the
-  attachment from cleanup. Two editors refuse images BY RULING: `aboutMentor`
-  (public website) and the email signature (email recipients) — their
-  audiences can't reach the proxy. The signature's sanctioned alternative is
-  the **Insert-logo button** (`opts.logo`), which places the publicly-hosted
-  `ORGANIZATION_LOGO_URL` image (per-chapter, `/setup` → Website); with
-  the setting empty the button stays visible and explains itself.
-- **Every postal-address form wires the shared paste-parser**
-  (`frontend/shared/address-paste.js` + `.css`): paste a whole address into the
-  first input and it splits across Street / line 2 / City / State / ZIP, with an
-  inline Undo. Hosts pass the input **elements** (`attach`, or `attachByFields`
-  for flat `data-field` forms) and nothing else. Local heuristic only — no
-  network, no Places, no validation. Its writes dispatch **bubbling
-  `input`/`change`** events because host dirty-tracking and the sessions
-  "Same as billing" mirror listen for them. Add new address pages to
-  `ADDRESS_PAGES` in `tests/test_shared_address.py`, which is what catches a
-  form that forgot it. Plan: `prds/address-paste-parsing-plan.md`.
-- **No page may hardcode the organisation's name.** Every `<title>`, footer and
-  piece of body prose uses the `{{org}}` token, substituted server-side as the
-  page is served (`core/branding.py`; setting `ORGANIZATION_NAME`, default
-  Cleveland). A new page also needs `<meta name="cbm-org" content="{{org}}" />`
-  in its head — that is how page scripts read the name synchronously, with no
-  fetch and no race. `tests/test_shared_branding.py` fails on a hardcoded name
-  AND on a page that omits it. **`CBM`/`cbm-`/`--cbm-*`/`data-cbm-*` are
-  IDENTIFIERS, not content** — never renamed; two are live contracts with the
-  website. Chapter theming is `CHAPTER_TOKENS_URL`, a stylesheet loaded after
-  `/shared/tokens.css` that may redefine `--cbm-*` on `:root` and nothing else.
-  Inventory and rulings: `prds/chapter-network/phase-0-decleveland.md`.
-  The rewrite covers `.js` too (`vendor/` excluded, token-free files untouched),
-  which is how `legal-links.js` gets the four `POLICY_*_URL` settings — the
-  policy documents the public consent checkbox links to. **The acronym is a
-  token too** (v0.232.0, Doug's ruling 2026-09-25): `{{abbr}}` in pages and
-  scripts, `branding.abbr()` in server-side messages, `branding.render_text()`
-  for labels built at import time; setting `ORGANIZATION_ABBREVIATION`, default
-  `CBM`. Never type the word CBM in served text — the guard fails on it. CRM
-  list values (`options.js`) and the CRM's own field labels are data, not UI
-  strings, and stay until the CRM standard rules on them (TASKS G1 item 26).
+- **Rich text images** (the rest of rich text is `UI-STANDARDS.md` UI-12): the
+  Insert-image button appears only when the host passes an `uploadImage` hook,
+  and pasted, dropped and picked images all go through `core/inline_images.py`
+  (Inline Attachment + `?entryPoint=attachment&amp;id=X`, shown through an app
+  proxy). **Only a live-wysiwyg CRM field may take one** — the Wysiwyg saver's
+  binding keeps the attachment from cleanup. Two editors refuse images BY
+  RULING: `aboutMentor` (public website) and the email signature — their
+  audiences can't reach the proxy. The signature's alternative is the
+  **Insert-logo button** (`opts.logo`, `ORGANIZATION_LOGO_URL`, `/setup` →
+  Website); with the setting empty it stays visible and explains itself.
 - **A new CRM-facing feature should feature-detect its field from metadata**
   rather than requiring a coordinated deploy — the established pattern is that
   the feature stays dark until the CRM field exists, then activates with no
