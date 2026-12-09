@@ -314,24 +314,6 @@ async def seed_clients(s: Seeder, profiles: dict[str, str], users: dict[str, str
     now = datetime.now(timezone.utc)
 
     for index, (company, first, last, blurb, status, session_count) in enumerate(CLIENTS):
-        account_id = await s.upsert("Account", company, {
-            "cCompanyType": ["Client"],
-            "description": blurb,
-            "emailAddress": f"info@{company.split()[0].lower()}.{s.domain}",
-        })
-        contact_name = f"{first} {last}"
-        contact_id = await s.upsert("Contact", contact_name, {
-            "firstName": first, "lastName": last,
-            "emailAddress": s.contact_email(first, last),
-            "cContactType": ["Client"],
-            **({"accountId": account_id} if account_id else {}),
-        })
-        profile_name = f"{company} — Client Profile"
-        client_profile_id = await s.upsert("CClientProfile", profile_name, {
-            **({"linkedCompanyId": account_id} if account_id else {}),
-            **({"clientcontactId": contact_id} if contact_id else {}),
-        })
-
         # Who owns it: the training mentor takes the first TRAINING_BOOK, the
         # rest spread across the other logins, and RECENT_ASSIGNMENTS names its
         # own. Submitted ones stay free.
@@ -345,6 +327,39 @@ async def seed_clients(s: Seeder, profiles: dict[str, str], users: dict[str, str
                 else mentor_names[index % len(mentor_names)]
             )
         mentor_profile_id = profiles.get(mentor_name) if mentor_name else None
+        login = next((u for n, u, _ in MENTORS_WITH_LOGINS if n == mentor_name), None)
+
+        # The mentor's login must hold the company, contact and client profile
+        # as well as the engagement, exactly as Assign stamps them
+        # (assignments/service.assign_engagement): the Mentor Role reads them
+        # at "own", so an unstamped client profile shows as "Your CRM role
+        # can't view this" on the Details tab. The nightly stamp check repairs
+        # open engagements but skips Completed ones, which is how Verdigris
+        # Ceramics and Marlow Pet Supply stayed unreadable (12-09-26).
+        owner: dict = {}
+        if login and users.get(login):
+            owner = {"assignedUserId": users[login], "assignedUsersIds": [users[login]]}
+
+        account_id = await s.upsert("Account", company, {
+            "cCompanyType": ["Client"],
+            "description": blurb,
+            "emailAddress": f"info@{company.split()[0].lower()}.{s.domain}",
+            **owner,
+        })
+        contact_name = f"{first} {last}"
+        contact_id = await s.upsert("Contact", contact_name, {
+            "firstName": first, "lastName": last,
+            "emailAddress": s.contact_email(first, last),
+            "cContactType": ["Client"],
+            **({"accountId": account_id} if account_id else {}),
+            **owner,
+        })
+        profile_name = f"{company} — Client Profile"
+        client_profile_id = await s.upsert("CClientProfile", profile_name, {
+            **({"linkedCompanyId": account_id} if account_id else {}),
+            **({"clientcontactId": contact_id} if contact_id else {}),
+            **owner,
+        })
 
         engagement_name = f"{company} — Mentoring"
         payload: dict = {
@@ -370,10 +385,7 @@ async def seed_clients(s: Seeder, profiles: dict[str, str], users: dict[str, str
                 ).replace(minute=0, second=0, microsecond=0).strftime(CRM_FMT)
         # The mentor's login must hold the record, or their own-scope role
         # cannot read it — the assignedUsers stamp is what grants that.
-        login = next((u for n, u, _ in MENTORS_WITH_LOGINS if n == mentor_name), None)
-        if login and users.get(login):
-            payload["assignedUserId"] = users[login]
-            payload["assignedUsersIds"] = [users[login]]
+        payload.update(owner)
         engagement_id = await s.upsert("CEngagement", engagement_name, payload)
 
         # engagementContacts is a RELATIONSHIP, and it is what the session
