@@ -892,6 +892,11 @@ Umbrella reference: **`email-management.md`**. Deep dives:
   application. **A template the code finds by its name goes in
   `named_templates()`**, the one list the editor protects from rename and
   delete — a test fails on a name used but missing there.
+  **A new template is assigned to its maker** (v0.410.2): the Marketing
+  Admin Role deletes templates at *own*, so an unassigned template cannot
+  be deleted by the person who made it. Before the switch goes on at a
+  chapter, its Marketing Admin Role needs read on `EmailTemplateCategory`
+  (`emailtemplatecategory-read-crm-handoff.md`).
 - **Signatures** come from the user's EspoCRM `Preferences.signature` and are
   re-appended below a rendered template — so templates must not carry sign-offs.
 - **Email attachments auto-file** to the record's Documents tab, received
@@ -1661,4 +1666,11 @@ the strength of it.
   email, phases 1 and 2 (`passwords/`, plan
   `prds/crm-email-elimination-plan.md`). Stop 1 passed 12-07-26; stop 2
   waits on a ruling (#107). Resume `prompts/crm-email-stop2-resume-prompt.md`.
+- **v0.410.0 to v0.410.2 (2026-12-08) are pushed and live; stops 1 and 2
+  passed 12-09-26**: the email template editor, phases 1 and 2
+  (`EMAIL_TEMPLATE_EDITOR`, on at the Association only; the category grant
+  applied there 12-08-26). Phase 3, the course rewritten to stay in the
+  application, runs in its own session (prompt
+  `prompts/email-template-editor-phase-3-prompt-v0.1.md`, approved
+  12-09-26); stop 3 is Doug's rehearsal. Owed in #110 (1).
 Everything else still owed is in `OPEN-ITEMS.md`.
