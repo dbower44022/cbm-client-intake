@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training courses guide 2.0</title>
+<meta name="claude:search" content="A user guide to taking training courses inside an organization's own applications, with a page listing every course by team, retakes, and a printable training record. Prepared for review: a short box at the top lists what changed in this revision, and new sections carry a marker. Reads like a plain, well-set staff handbook.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro&display=swap">
+<style>
+/* VOICE: a plain staff handbook under review. IDEA: the printed guide with a reviewer's slip clipped to the front.
+   PICTURE: the review slip listing what changed. COLOUR and TYPE: black on white, one green for "new"; Source Sans headings, Source Serif text.
+   LAYOUT: one reading column, the slip first, new sections flagged in the margin. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151614);--ink:light-dark(#1b1c1a,#e6e7e3);--muted:light-dark(#5d615b,#a2a69f);--line:light-dark(#dcded9,#33362f);--new:light-dark(#11663f,#6fd3a2);--newbg:light-dark(#e8f4ed,#1d3126);--code:light-dark(#f1f2ef,#24261f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+main{max-width:46rem;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px) 5rem}
+h1,h2,h3{font-family:"Source Sans 3",system-ui,sans-serif;line-height:1.15;text-wrap:balance}
+h1{font-size:2.3rem;margin:0 0 .5rem}h2{font-size:1.5rem;margin:2.4rem 0 .6rem;padding-top:.6rem;border-top:2px solid var(--ink)}h3{font-size:1.15rem;margin:1.8rem 0 .4rem}
+h3.new{color:var(--new)}h3.new::after{content:"New in 2.0";margin-left:.6rem;font-size:.75rem;font-weight:600;padding:.1rem .5rem;border-radius:99px;background:var(--newbg);vertical-align:middle}
+code{font:.88em "Source Code Pro",monospace;background:var(--code);padding:.05rem .3rem;border-radius:3px;overflow-wrap:anywhere}
+blockquote{margin:1rem 0;padding:.4rem 1rem;border-left:3px solid var(--line);color:var(--muted);font-size:.95rem}
+li{margin:.25rem 0}
+table{border-collapse:collapse;width:100%;font:14px/1.4 "Source Sans 3",sans-serif;margin:1rem 0}th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+.slip{font-family:"Source Sans 3",sans-serif;border:2px solid var(--new);background:var(--newbg);border-radius:8px;padding:1rem 1.2rem;margin:0 0 2rem}
+.slip h2{border:0;margin:0 0 .4rem;padding:0;font-size:1.15rem}.slip p{margin:.3rem 0}.slip ul{margin:.3rem 0 0;padding-left:1.2rem}
+@media(max-width:600px){body{font-size:16px}h1{font-size:1.8rem}table{font-size:13px}}
+</style></head><body><main>
+<section class="slip" aria-label="What changed in revision 2.0">
+<h2>For review: what changed in revision 2.0</h2>
+<p>The guide now covers the Training center (phases 1 to 3). Every paragraph is now on one line in the source; no other word of revision 1.2 changed except as listed.</p>
+<ul>
+<li>Opening paragraph and Status line: name the Training center and its plan.</li>
+<li>Terms: six new terms, from Training center to Training record.</li>
+<li>Part 1, <em>Finding your courses</em>: rewritten for the Training center on and off.</li>
+<li>Part 1, three new sections, marked below: <em>The Training center</em>, <em>Taking a course again</em>, <em>Your training record</em>.</li>
+<li>Part 2, <em>Opening the report</em>: the Training report button; <em>Reading the report</em>: a retake is listed once.</li>
+<li>Part 3: the two settings, <em>Training center</em> and <em>Training center — new for</em>.</li>
+</ul>
+<p>Also changed, not shown here: <code>training/CLAUDE.md</code> 2.3 (<code>teams:</code>, two reserved ids), the plan 1.7, open item #108 and the root <code>CLAUDE.md</code> status.</p>
+</section>
+<h1>Training courses — user guide</h1>
+<p>Last Updated: 12-09-26 00:04 · Revision 2.0 — see change log at the end.</p>
+<blockquote>Published to the docs site as <em>Training Courses → Training courses — user guide</em>. Keep the two in sync: <code>uv run python scripts/publish_docs.py</code>.</blockquote>
+<p>Training courses teach members to use the applications, step by step, inside the applications themselves. Each person's progress and completion are recorded. Part 1 is for members taking a course, and for the Training center, the one page that lists every course a member can take. Part 2 is for the team that reads the training report. Part 3 is for administrators. How a course is written is in <code>training/CLAUDE.md</code>; the design and Doug's rulings are in <code>prds/training-app-plan.md</code> and, for the Training center, <code>prds/training-center-plan.md</code>.</p>
+<p><strong>Status.</strong> Revision 1.x approved by Doug 12-02-26. Revision 2.0, the Training center, is a draft for Doug's review.</p>
+<h2>Terms</h2>
+<ul><li><strong>Course</strong>: one step-by-step training run, such as <em>Business Evaluation — the training demo</em>. Each course belongs to the applications it teaches.
+</li><li><strong>Step</strong>: one numbered action in a course, with a tick box.
+</li><li><strong>Checkpoint</strong>: the box at the end of a course section where you type something you saw, such as a status or a reference number. The answer is kept as evidence. It is not marked right or wrong.
+</li><li><strong>Revision</strong>: the course's number, such as 1.2. A <strong>significant revision</strong> changes the whole number (1.2 to 2.0) and asks everyone to take the course again. A <strong>minor revision</strong> changes only the part after the point (1.2 to 1.3) and asks nobody to retake it. A course below 1.0 is a <strong>draft</strong>: its completion is recorded, but it never reminds anyone.
+</li><li><strong>Due</strong>: a course you can take, at 1.0 or later, that you have not completed at its current significant revision and whose reminder you have not dismissed.
+</li><li><strong>Training system</strong>: the separate system the course exercises run on, the Business Mentors Association's today. Its records are made up, and it is restored to a fixed copy from time to time, which removes what trainees made.
+</li><li><strong>Training sign-ins</strong>: the shared logins on the training system, one per role, such as the Mentor sign-in. The course page shows them.
+</li><li><strong>Training center</strong>: the one page that lists every course you can take, grouped by team. It is switched on per system; where it is off, the older course list is shown instead.
+</li><li><strong>Group</strong>: a heading on the Training center, named for a team, under which courses are listed.
+</li><li><strong>New course</strong>: a course you have not started whose current significant revision was first published recently (30 days unless an administrator changed it).
+</li><li><strong>Updated course</strong>: a course you completed at an earlier significant revision, so it is due again.
+</li><li><strong>Retake</strong>: starting a completed course again from its first step. Your earlier completion is kept.
+</li><li><strong>Training record</strong>: the list of every course you have completed, every time, with its revision and date.
+</li></ul>
+<h2>Part 1 — For members</h2>
+<h3>Finding your courses</h3>
+<p>Every application a course teaches has a <strong>Training</strong> button in its header, beside <em>Signed in as</em> (in Mentor Administration, at the right-hand end of the header). It opens your courses in their own tab.</p>
+<ul><li><strong>Where the Training center is switched on</strong>, the Training button opens the Training center (below). You can also open it from the home page: click your name at the top right and choose <strong>Training center</strong>, or click the <strong>Training center</strong> link in the heading of the home page's Reminders panel.
+</li><li><strong>Where it is off</strong>, the Training button opens the older course list: this application's courses first, under <em>This application's training courses</em>, then <em>Your other courses</em>. Each course shows its length and your status.
+</li></ul>
+<p>You see the courses of every application you can open. Nobody assigns them: if you can open Client Administration, you can take its courses.</p>
+<h3>The reminder</h3>
+<p>When a course is due, a bar appears under the header of each application the course belongs to. It names the course and its length, with <strong>Start</strong> (or <strong>Continue</strong>) and <strong>Don't remind me again</strong>.</p>
+<ul><li>The bar never covers the application. You can keep working with it open.
+</li><li><strong>Don't remind me again</strong> stops the reminder for that course in every application at once, not only the one you are in.
+</li><li>When the course changes significantly, the reminder comes back, with <em>What changed in revision …</em> from the course's change log.
+</li><li>On the home page the same reminder is a row under <strong>Reminders</strong>: <em>Course due: …</em>. Completing the course, or dismissing it in either place, clears both.
+</li></ul>
+<h3>Taking a course</h3>
+<p><strong>Keep the course page in a normal window, and do every exercise in a private window.</strong> A browser holds one sign-in per site in its normal windows and another in its private windows. Where the training system is the same site as your own application, signing in to an exercise in the course's window would sign the course out of your name.</p>
+<ol><li>Open the course from the Training button, the reminder or the home page's Reminders panel.
+</li><li>Read <strong>Before you start</strong>. It shows the training sign-ins the course uses, with the training system's address.
+</li><li>Work through the steps. Each step says where to go, what to do, what you should see and what to do if you do not. Each value to type has a copy button.
+</li><li>Tick each step when it is done. The step folds away and the next one comes to the top of the window.
+</li><li>At each <strong>checkpoint</strong>, type what the course asks for.
+</li></ol>
+<p>Ticks and answers save as you make them. You can stop at any time and come back on another day or another computer; the count at the top shows how far you are.</p>
+<p>If the page says <em>This course is …'s, but this browser is now signed in as …</em>, an exercise was signed in to in the course's window. Nothing was saved. Sign out of the exercise there, sign in to it in a private window instead, and press <strong>Reload this page</strong>.</p>
+<p>If the page says <em>This course changed significantly</em>, the course reached a new significant revision while you were part way through. Your earlier ticks and answers were cleared; start again.</p>
+<h3 class="new">The Training center</h3>
+<p>The Training center lists every course you can take on one page. Each course is listed once, in a panel named for one of your teams. When a course is for more than one of your teams, its row adds <em>Also for:</em> and the other teams' names. A course for an application only CRM administrators open is listed under <em>CRM administrators</em>.</p>
+<p>Each row shows:</p>
+<ul><li>the course title, with a <strong>Draft</strong> marker below revision 1.0, a <strong>New</strong> marker on a new course and an <strong>Updated</strong> marker on an updated course. An updated course adds <em>What changed:</em> and the line from the course's change log;
+</li><li>its length, <em>About N minutes</em>;
+</li><li>your status: <em>Not started</em>, <em>In progress, 7 of 12</em>, or <em>Completed 2.0 on 12-03-26</em>. When you turned the course's reminder off, the status adds <em>Reminder off</em>;
+</li><li>the buttons on the right: <strong>Start</strong> (not started), <strong>Continue</strong> (in progress) or <strong>Open</strong> (completed), and <strong>Other actions ▾</strong> once you have completed the course at least once. When the reminder is off, <strong>Remind me again</strong> turns it back on.
+</li></ul>
+<p>Above the panels:</p>
+<ul><li><strong>Show</strong> chooses which courses are listed. <strong>Available</strong>, the default, lists every course you have not completed at its current revision: new, updated, in progress and not started. <strong>Completed</strong> lists the ones you have. <strong>All</strong> lists every course. Reloading the page puts Show back to Available, so a panel whose courses you have all completed disappears until you choose Completed or All.
+</li><li><strong>Search course titles</strong> narrows the list as you type. The line beside it says how many courses are shown.
+</li></ul>
+<p>The header carries <em>Signed in as</em>, <strong>Training report</strong> (for the report team only, see Part 2), <strong>My training record</strong>, <strong>Home</strong> and <strong>Sign out</strong>.</p>
+<h3 class="new">Taking a course again</h3>
+<p><strong>Other actions ▾</strong> on a completed course holds two entries.</p>
+<ul><li><strong>History</strong> opens a pop-up listing every completion of the course, newest first: the revision, the attempt (1 the first time, 2 the second) and the date and time in your own time.
+</li><li><strong>Restart</strong> opens a pop-up saying what it does before anything happens. It clears your ticks and checkpoint answers in the course, so you can work it from the first step. It keeps every completion and its date. Press <strong>Restart</strong> to go ahead or <strong>Cancel</strong> to leave everything as it was.
+</li></ul>
+<p>After a restart the row reads <em>In progress</em> with <strong>Continue</strong>, and the course page says you are taking the course again and that your earlier completion is kept. Finishing it records a second completion beside the first. While you retake a course, your earlier completion still counts: the reminder stays away, and the course still counts towards mentor onboarding.</p>
+<h3 class="new">Your training record</h3>
+<p><strong>My training record</strong> in the Training center's header opens a page listing every course you have completed, every time, newest first. Each row gives the course, the revision, the attempt, and the date and time of the completion in your own time. Only you see your record; nobody else's is shown there.</p>
+<ul><li><strong>Print</strong> opens your browser's print window. The printed page leaves out the buttons and adds <em>Training record of</em> your name, <em>printed</em> and the date. To keep a copy as a file, choose <em>Save as PDF</em> as the destination.
+</li><li><strong>Download CSV</strong> saves the same rows as a spreadsheet file, named <code>training-record-&lt;your name&gt;-&lt;date&gt;.csv</code>. Its times are in your own time zone, which the heading of its fourth column names.
+</li></ul>
+<p>A completion never drops off your record. When a course is later withdrawn from your system, its rows stay, marked <em>No longer offered</em>. When you leave a team and can no longer take a course, its rows stay too.</p>
+<h3>Completing a course</h3>
+<p>Press <strong>Complete course</strong> at the end. If anything is left, it lists the steps not ticked and the checkpoints not answered. When everything is done, the course is recorded as completed, with its revision and the date, and the page says <em>You completed this course, revision …</em>.</p>
+<p>Some courses are <strong>mentor onboarding</strong> courses. When a mentor has completed every one of them, the application ticks <em>Training completed</em> on their mentor profile, with the date. The box is never cleared afterwards, even if a course is later revised.</p>
+<h3>I need help</h3>
+<p>Every step has an <strong>I need help</strong> button. It opens a panel beside the step, never over it. Type your question and press the button under it. An answer takes up to a minute.</p>
+<ul><li><strong>What help knows</strong>: the step you are on, the whole course, the user guides of the course's applications, and the records on the training system. It looks for your own records first. Ask "why" questions (<em>why does the row say Draft Ready?</em>) and "what went wrong" questions (<em>I can't see the row step 4.1 describes</em>).
+</li><li><strong>What help never does</strong>: it changes nothing anywhere. It only reads.
+</li><li><strong>Your questions are kept</strong>, without your name, and read by the team that runs the training report, so it can see where trainees get stuck. A question that names a real person or your own client could still identify you, so describe the training records instead.
+</li><li><em>Help is unavailable … Ask your trainer</em> means help is switched off on this system, or has spent this month's budget. The course still works; ask the person running the training.
+</li></ul>
+<p>Help can be wrong. If an answer does not match what you see, trust the screen, and tell your trainer.</p>
+<h2>Part 2 — For the report team</h2>
+<h3>Opening the report</h3>
+<p>Members of the team named in System Settings (the Mentor Administration Team unless changed) see a <strong>Training report</strong> button in the Training center's header, or a <strong>Training report</strong> link on the older course list. It opens <code>/courses/report</code>.</p>
+<h3>Reading the report</h3>
+<ol><li>Choose a course in the picker.
+</li><li>The counts line shows how many people are in each status. Click a count to show only those people; click it again to show everyone.
+</li><li>The grid lists each person who can take the course: name, teams, status and last activity. The statuses are:
+<ul><li><strong>Completed 1.2 on 11-28-26</strong>: completed at the current significant revision.
+</li><li><strong>Dismissed</strong>: the person turned the reminder off (with how far they got, if they started).
+</li><li><strong>In progress, 12 of 30</strong>: steps and checkpoints done so far.
+</li><li><strong>Due again</strong>: completed or dismissed at an earlier significant revision, and not yet taken again.
+</li><li><strong>Not started</strong>.
+</li></ul>
+</li><li><strong>Answers</strong> on a row opens that person's checkpoint answers in the pane beside the grid: each completion with its answers, newest first, then the answers saved so far.
+</li></ol>
+<p>A person who took the course more than once is listed once, by their newest completion; their earlier completions are in <strong>Answers</strong>. A person who completed the course but can no longer open its applications stays listed, marked <em>No longer takes this course</em>. The training sign-ins, and every sign-in on the training system's invented addresses, are left out.</p>
+<p>The report is read only. Who can take a course follows the applications' team gates, so nobody is added or removed here.</p>
+<h3>Downloading the statuses</h3>
+<p><strong>Download</strong> saves the grid's statuses, under the filter in force, as a spreadsheet file (<code>training-&lt;course&gt;-&lt;date&gt;.csv</code>). The checkpoint answers are never in the file; they stay on screen.</p>
+<h3>Help questions, by step</h3>
+<p>Below the grid, <em>Help questions, by step</em> lists what trainees asked I need help, and what it answered, newest first under each step. No name is kept with a question.</p>
+<h3>When a step gathers questions</h3>
+<p>Several questions at one step usually mean the step is unclear, or the training system no longer matches it.</p>
+<ol><li>Read the answers help gave. If one is wrong, note the step and the question.
+</li><li>Tell the course writer which step, what trainees asked, and any wrong answer.
+</li><li>The fix is a change to the course in the repository. The writer decides whether it is minor (nobody retakes it) or significant (everyone is asked to take it again), and records why in the course's change log. A changed course reaches each chapter with the next release.
+</li></ol>
+<h2>Part 3 — For administrators</h2>
+<p>Every setting below is in <strong>System Settings</strong> (<code>/setup</code>), on the Settings tab, under Features unless named otherwise.</p>
+<ul><li><strong>Switching it on:</strong> <em>Training courses</em>. Off, there is no Training button, no reminder and no Reminders row, and the course pages answer Not found. It needs the application's database. Records already kept stay when it is switched off.
+</li><li><strong>The training system:</strong> <em>Training system address</em> is the address the courses' exercises open. <em>Training sign-ins</em> holds one entry per role, separated by semicolons, each written <code>role | username | password</code>, for example <code>Client Administration | trainee.admin | secret1; Mentor | trainee.mentor | secret2</code>. The role names must match the courses' words (Client Administration, Mentor, Mentor Administration, Ambassador program team). The setting is stored encrypted and shown only on course pages. <strong>Every member who can open a course's application can read these passwords</strong>, so they must be training logins only.
+</li><li><strong>Hiding a course:</strong> <em>Hidden training courses</em> lists course ids, separated by commas. A hidden course is not listed and its page answers Not found. <strong>Two test courses, <code>reminder-test</code> and <code>onboarding-test</code>, must be hidden on every system except the training system before Training courses is switched on there.</strong> <code>onboarding-test</code> counts as mentor onboarding, so completing it would tick a real mentor's <em>Training completed</em> box.
+</li><li><strong>The Training center:</strong> <em>Training center</em> switches it on. It needs <em>Training courses</em>. Off, the Training button and the home page open the older course list, the home page's menu entry and Reminders link are gone, and <em>My training record</em> answers Not found. Completions, retakes and records already kept stay when it is switched off. It is read on every request, so switching it needs no restart.
+</li><li><strong>How long a course is New:</strong> <em>Training center — new for</em> (default 30 days), counted from the date of the first change log row at the course's current significant revision.
+</li><li><strong>Who reads the report:</strong> Team gates → <em>Training report</em>. Administrators always pass.
+</li><li><strong>Who the report leaves out:</strong> the usernames in <em>Training sign-ins</em>, and every sign-in on the domain in <em>Sandbox address domain</em> (Email group).
+</li><li><strong>Help:</strong>
+<ul><li><em>Training help</em> is help's own switch. Off, the button stays and says help is unavailable.
+</li><li><em>Training help monthly budget</em> (default $25). An answer costs about $0.30 and takes up to a minute.
+</li><li><em>Training help model</em> (default <code>claude-opus-5-5</code>).
+</li><li><em>Training system CRM address</em> and <em>Training system read-only API key</em>: help reads the training system's CRM as a read-only API user of its own, never with the application's key. Creating that user and its role is a CRM change on the training system: <code>training-help-api-user-crm-handoff.md</code>.
+</li><li>Help also needs the Anthropic key the other AI features use.
+</li></ul>
+</li></ul>
+<h2>Change log</h2>
+<table><thead><tr><th>Rev</th><th>Date (MM-DD-YY HH:MM)</th><th>Author</th><th>Change</th></tr></thead><tbody>
+<tr><td>2.0</td><td>12-09-26 00:04</td><td>Claude (Claude Code)</td><td>The Training center (<code>prds/training-center-plan.md</code>, phases 1 to 3): new terms; <em>Finding your courses</em> rewritten; new sections <em>The Training center</em>, <em>Taking a course again</em> and <em>Your training record</em>; the report's button and its count of retakes; the two settings in Part 3. Every paragraph now on one line, with no other word changed. Draft for Doug's review (stop 4).</td></tr>
+<tr><td>1.2</td><td>12-02-26 18:14</td><td>Claude (Claude Code)</td><td>The home page's Needs you panel is now Reminders. Republished to the documentation site 12-03-26 (Doug's OK).</td></tr>
+<tr><td>1.1</td><td>12-02-26 12:33</td><td>Claude (Claude Code)</td><td>Published to the documentation site (Doug's OK, 12-02-26).</td></tr>
+<tr><td>1.0</td><td>12-02-26 12:31</td><td>Claude (Claude Code)</td><td>Approved by Doug at stop 6.</td></tr>
+<tr><td>0.1</td><td>12-02-26 12:21</td><td>Claude (Claude Code)</td><td>Created (training application phase 6), on the outline Doug approved at stop 6a.</td></tr>
+</tbody></table>
+</main></body></html>

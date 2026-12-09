@@ -1,8 +1,8 @@
 # Kickoff prompt — the Training center, phase 4: the documentation
 
-Last Updated: 12-08-26 23:48 · Revision 0.1 — see change log at the end.
+Last Updated: 12-09-26 00:03 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** Once approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
+**Approved by Doug as written, 12-09-26; run in the session that drafted it (Doug's choice).** Otherwise, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
 ---
 
@@ -49,4 +49,5 @@ Commit, then publish `training-courses.md` as a private artifact page for Doug's
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-09-26 00:03 | Doug | Approved as written; run in this session. |
 | 0.1 | 12-08-26 23:48 | Claude (Claude Code) | Drafted from plan revision 1.6, after stop 3 passed. |

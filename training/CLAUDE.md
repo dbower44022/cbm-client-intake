@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-07-26 23:05 · Revision 2.2
+Last Updated: 12-09-26 00:04 · Revision 2.3
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -79,9 +79,11 @@ markdown: evaluation-demo.md   # may be left out when the folder holds one .md
 applications: [assignments, mentorsessions, mentoradmin]   # routes (TR3)
 onboarding: mentor             # optional; a decision, see below
 guides: [business-evaluation-guide.md]   # optional; what I need help reads
+teams: [Mentor Team]           # optional; the Training center's group, never access
 ```
 
-- **`id`** must be unique and may not be `report`, `assets`, `api` or `mine`.
+- **`id`** must be unique and may not be `report`, `assets`, `api`, `mine`,
+  `center` or `record`.
 - **`applications`** are routes, not page titles. The course appears behind
   the Training button of each, and whoever can open one of them can take it.
   Every listed application's page must load `frontend/shared/training.js`
@@ -89,6 +91,15 @@ guides: [business-evaluation-guide.md]   # optional; what I need help reads
 - **`guides`** are repository files, by their path from the repository root
   (stop 5a, 12-02-26). A guide published on the documentation site is read
   from its repository original.
+- **`teams`** (the Training center, ruling TC1 and decision 1 of
+  `prds/training-center-plan.md`) names the teams whose panel the course is
+  listed under on the Training center, in place of the group worked out
+  from its applications' team gates. It changes the grouping only, **never
+  who may take the course**, which still follows the applications (TR2). A
+  member in none of the named teams sees the course under its worked-out
+  group, so a course they may take is never hidden. Leave it out unless the
+  worked-out group is wrong for the course; `reminder-test` carries
+  `teams: [Mentor Team]` for the Training center's checks.
 - **The revision is never in `course.yaml`.** It is read from the Markdown's
   `Last Updated` line only (`Revision N.M`); without one the course is left
   out.
@@ -312,6 +323,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.3 | 12-09-26 00:04 | Claude (Claude Code) | `teams:` in `course.yaml` (the Training center, TC1); `center` and `record` added to the reserved ids. |
 | 2.2 | 12-07-26 23:05 | Claude (Claude Code) | The two windows: every page now stops on a sign-in change (`SIGNIN_GUARD`, v0.403.0). |
 | 2.1 | 12-04-26 19:16 | Claude (Claude Code) | The `{{app_url}}` token (v0.391.1), for User Administration's course on the trainee's own chapter. |
 | 2.0 | 12-02-26 12:24 | Claude (Claude Code) | Training application phase 6: the course format in full (every `course.yaml` key; the Markdown's step, checkpoint, change log and revision rules; the tokens), what help reads and what a writer does for it, the test courses, the evaluation demo's Claude page retired (Doug, 12-02-26). The sandbox section rewritten: training is delivered on the Business Mentors Association's system, restored on demand, not on crm-test. |

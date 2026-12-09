@@ -1,8 +1,8 @@
 # The Training center — plan
 
-Last Updated: 12-08-26 23:46 · Revision 1.6 — see change log at the end.
+Last Updated: 12-09-26 00:04 · Revision 1.7 — see change log at the end.
 
-**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Phase 2's prompt is approved (`prompts/training-center-phase-2-prompt-v0.1.md`, 12-08-26). **Phase 2 built and pushed 12-08-26 (v0.409.0); stop 2 passed on the Association 12-08-26** (Doug, as Kitty Cat, every step). Phase 3's prompt approved 12-08-26 (`prompts/training-center-phase-3-prompt-v0.1.md`). **Phase 3 built and pushed 12-08-26 (v0.411.0); stop 3 passed on the Association 12-08-26** (Doug, as Kitty Cat). Phase 4, the documentation, is next; its prompt is not written. Open item `OPEN-ITEMS.md` #108.
+**Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Phase 2's prompt is approved (`prompts/training-center-phase-2-prompt-v0.1.md`, 12-08-26). **Phase 2 built and pushed 12-08-26 (v0.409.0); stop 2 passed on the Association 12-08-26** (Doug, as Kitty Cat, every step). Phase 3's prompt approved 12-08-26 (`prompts/training-center-phase-3-prompt-v0.1.md`). **Phase 3 built and pushed 12-08-26 (v0.411.0); stop 3 passed on the Association 12-08-26** (Doug, as Kitty Cat). Phase 4, the documentation, written 12-09-26 (prompt `prompts/training-center-phase-4-prompt-v0.1.md`, approved); stop 4 owed: Doug's review. Open item `OPEN-ITEMS.md` #108.
 
 This plan extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12). It does not reopen those rulings. The Training center is one page that lists every course a member may take, opened from the menu under the member's name on the home page.
 
@@ -64,7 +64,7 @@ Work proceeds without asking between two stops.
 - **Phase 1 — the list.** The switch, the setting, `teams:` in the catalog, the grouping, New and Updated, the filter, the search, length and draft markers, dismissed reminders, the report link, the menu entry. Tests. **Stop 1: Doug checks the page on the Association as a real non-admin in two teams.**
 - **Phase 2 — retakes and history.** The migration, the restart endpoint and its pop-up, Continue and Open, the History pop-up. Tests. **Stop 2: Doug retakes a completed course on the Association and checks the second date appears and the training report still counts one completion.**
 - **Phase 3 — the record and the home link.** The training record page and its CSV, the Reminders panel link. **Stop 3: Doug prints his record and opens the link.**
-- **Phase 4 — documentation.** `training-courses.md` (the Training center for members, `teams:` for writers), `training/CLAUDE.md` (`teams:`), the System Settings guide (the two settings). **Stop 4: Doug approves the documentation; the arc closes.**
+- **Phase 4 — documentation.** `training-courses.md` (the Training center for members, `teams:` for writers), `training/CLAUDE.md` (`teams:`), the two settings in `training-courses.md` Part 3 (decided in the phase 4 prompt; see revision 1.7). **Stop 4: Doug approves the documentation; the arc closes.**
 
 ## 7. Not in this arc
 
@@ -74,6 +74,7 @@ Required or assigned courses, and quizzes (TR1, TR2). A Training center entry on
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-09-26 00:04 | Claude (Claude Code) | Status: phase 4 written. Decided in the approved phase 4 prompt: the two settings are documented in Part 3 of `training-courses.md`, where every other training setting is, not in `SYSTEM-SETTINGS-SETUP.md`, which documents no individual feature setting; § 6's phase 4 line is read that way. |
 | 1.6 | 12-08-26 23:46 | Claude (Claude Code) | Status: phase 3 pushed 12-08-26 23:22; stop 3 passed (Doug, every step). |
 | 1.5 | 12-08-26 16:52 | Claude (Claude Code) | Status: phase 3 built (v0.411.0). Announced in the build: a completion never drops off the record — a hidden course keeps its title, a removed course shows its id, both marked *No longer offered*, and a course the member can no longer take stays unmarked; the CSV's times are in the browser's time zone, UTC when unknown; the Reminders panel's *Training center* link sits in the panel's heading, where *My clients* keeps its link. |
 | 1.4 | 12-08-26 15:29 | Claude (Claude Code) | Status: stop 2 passed. The database holds Kitty Cat's two completions of Training reminder test (2.0, attempts 1 and 2, 17:22 and 17:26 UTC); the report's rule, run on the Association with the training-domain exclusion off, gives her one row, completed. |
