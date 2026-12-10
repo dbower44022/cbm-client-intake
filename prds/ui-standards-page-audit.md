@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 18:12 · Revision 0.1 — change log at the end.
+Last Updated: 12-10-26 18:23 · Revision 0.2 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half not started.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: the first sign-in, Joe Mentor (Mentor Team), is done — 57 lines confirmed on screen, 3 struck, 42 added. Other sign-ins to follow.
 
 ## The home page (`/`)
 
@@ -16,11 +16,12 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 - UI-18: A message from a button on the home page is written into one red line at the foot of the main column, below every panel, where a member will not see it. This covers the refusal to hide Chapter News, a text size or panel choice that was not saved, a news Dismiss or "I have read this" that failed, and a digest choice that was not saved. The line has `role="status"` and the class `home2__msg`, so the bridge (choice 5) does not catch it. The rule wants a message pop-up. (inferred from the code: portal/frontend/home.js:993, home.js:1079, home.js:371, home.js:836, home.js:926, home.js:1008)
 - UI-8: The Hide button on Chapter News stays visible and active, which is right. But its "can't be hidden" message goes to that same unseen line, not to a pop-up, so the press seems to do nothing. (inferred from the code: portal/frontend/home.js:370)
-- UI-32: The greeting's date is formatted by hand with the browser's `toLocaleDateString`, as "Wednesday, December 9". The rule wants the shared formatter (`CBMFormat`) and the member's date format. Deferred by choice 26. (inferred from the code: portal/frontend/home.js:65)
-- UI-34: The home page's own drop-down menus (Directories, Marketing, More and the menu under the member's name) open with a click and close with Escape, but the arrow keys do not move through them. The header's arrow-key handling works only for the header's own menu, and the home page keeps its own bar (choice 14). The rule wants arrow keys in every menu. (inferred from the code: portal/frontend/home.js:103, frontend/shared/header.js:144)
+- UI-32: The greeting's date is formatted by hand with the browser's `toLocaleDateString`, as "Wednesday, December 9". The rule wants the shared formatter (`CBMFormat`) and the member's date format. Deferred by choice 26. (seen on screen; code: portal/frontend/home.js:65)
+- UI-34: The home page's own drop-down menus (Directories, Marketing, More and the menu under the member's name) open with a click and close with Escape, but the arrow keys do not move through them. The header's arrow-key handling works only for the header's own menu, and the home page keeps its own bar (choice 14). The rule wants arrow keys in every menu. (seen on screen; code: portal/frontend/home.js:103, frontend/shared/header.js:144)
 - UI-30: My Settings in the menu under the member's name replaces the home page in the home tab, because the shared menu goes there with `location.href`. Before the shared menu, the home page opened My settings in its own named tab. The rule wants the home page to stay open and each application to open in its own tab. (inferred from the code: frontend/shared/header.js:181, portal/frontend/home.js:305)
-- UI-27: The Reminders panel's link reads "Training center", and the menu under the member's name read "Training center" before the shared menu replaced it. Help calls it "Training Center". The rule wants one name per thing. (inferred from the code: portal/frontend/home.js:329, frontend/shared/header.js:221)
+- UI-27: The Reminders panel's link reads "Training center", and the menu under the member's name read "Training center" before the shared menu replaced it. Help calls it "Training Center". The rule wants one name per thing. (seen on screen; code: portal/frontend/home.js:329, frontend/shared/header.js:221)
 - UI-34: Several small labels are below 13 pixels: the statistic labels and the "Where you're needed" heading (12 px), the co-mentor tag (12 px), and the count badge on an application in the bar (11 px). The rule wants nothing under 13 pixels at Standard size. (inferred from the code: portal/frontend/home.css:60, home.css:244, home.css:251, home.css:283, home.css:306)
+- UI-35: At about 1,000 pixels the right-hand column keeps half the width, so the main column is cramped: a course reminder wraps over three lines and the My clients headings wrap. At 700 pixels the columns stack, which passes. (seen on screen)
 
 ### Today panel
 
@@ -31,15 +32,17 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 ### My clients panel
 
 - UI-29: The same raw failure line as Today ("could not be read: the server answered …"), with no Try again button. (inferred from the code: portal/frontend/home.js:590)
-- UI-32: Last contact and Next session are formatted by hand ("Dec 9", "Wed, Dec 9, 2:30 PM"), without the year the default format carries. Deferred by choice 26. (inferred from the code: portal/frontend/home.js:429, home.js:432)
+- UI-32: Last contact and Next session are formatted by hand ("Dec 9", "Wed, Dec 9, 2:30 PM"), without the year the default format carries. Deferred by choice 26. (seen on screen; code: portal/frontend/home.js:429, home.js:432)
 - Pass, in doubt: the grid uses the shared grid with a memory key, and its client names are real links to the record, which opens in its own tab as UI-30 wants for an engagement.
+- UI-22 and UI-32: The grid's count reads "6 rows". The rule wants the count with its noun, "6 clients". (seen on screen)
 
 ### Reminders panel
 
 - UI-29: A failed read shows "Your reminders could not be read: " with the raw server words, and no Try again button. (inferred from the code: portal/frontend/home.js:737)
 - UI-29: When part of the list could not be read, the panel says so in a line but offers no Try again button, only "Reload the page". (inferred from the code: portal/frontend/home.js:710)
-- UI-32: The session dates inside a reminder ("A session (Dec 9): no notes yet", "still marked Scheduled") are formatted by hand on the server with `strftime("%b %-d")`, which drops the year. The rule wants the one shared format, `Dec 9, 2026` by default. (inferred from the code: portal/needs.py:193, portal/needs.py:232)
-- UI-27: A reminder reads "A session (Dec 9): still marked Scheduled". It is a fragment, not a sentence, and "Scheduled" is the CRM's status word. The rule wants complete, plain sentences. (inferred from the code: portal/needs.py:237)
+- UI-32: The session dates inside a reminder ("A session (Dec 9): no notes yet", "still marked Scheduled") are formatted by hand on the server with `strftime("%b %-d")`, which drops the year. The rule wants the one shared format, `Dec 9, 2026` by default. (seen on screen; code: portal/needs.py:193, portal/needs.py:232)
+- UI-27: A reminder reads "A session (Dec 9): still marked Scheduled". It is a fragment, not a sentence, and "Scheduled" is the CRM's status word. The rule wants complete, plain sentences. (seen on screen; code: portal/needs.py:237)
+- UI-32 and UI-27: An overdue-session reminder starts with the raw date and repeats the client's name under its own name: "2026-11-21 - Ashgrove Cabinetry (Nov 21): still marked Scheduled". The rule wants one date in the member's format, in a plain sentence, such as "The session on Nov 21, 2026 is still marked as scheduled." (seen on screen)
 
 ### At the chapter panel
 
@@ -50,7 +53,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 - UI-29: A failed read shows "The news could not be read: " with the raw server words; Past news shows "Past news could not be read: … Try again in a moment." Neither offers a Try again button. (inferred from the code: portal/frontend/home.js:943, home.js:871)
 - UI-18: A failed Dismiss or "I have read this" goes to the unseen line at the page foot (see the page as a whole). (inferred from the code: portal/frontend/home.js:836)
-- UI-20: The Past news button has its side padding removed, so it reads as navy text in a line, not as a button. The rule wants every button recognisable as a button, with a fill and padding. (inferred from the code: portal/frontend/home.css:333)
+- ~~UI-20: The Past news button has its side padding removed, so it reads as navy text in a line, not as a button. The rule wants every button recognisable as a button, with a fill and padding. (inferred from the code: portal/frontend/home.css:333)~~ Struck: wrong; the screen shows a pale navy fill, padding and 32 pixels height.
 - UI-18: The weekly digest tick box saves on a click; a failed save goes to the unseen line at the page foot. (inferred from the code: portal/frontend/home.js:926)
 
 ### Upcoming events panel (the events rail, moved in)
@@ -63,11 +66,13 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-29: "The events calendar is unavailable right now." with no Try again button. (inferred from the code: portal/frontend/app.js:444)
 - UI-32: The row date is built by hand as "Tue 14 Oct", day before month, from the payload's parts and `toLocaleDateString`. The rule wants the shared format, `Tue, Oct 14, 2026`, with the weekday first on events, and a time zone on events. (inferred from the code: portal/frontend/app.js:203, app.js:210)
 - UI-20: The "3 more events later" fold button has no fill: a transparent box with a dashed border and blue text. The rule wants a fill that stands out from the panel. (inferred from the code: portal/frontend/styles.css:343)
+- Not checked on screen: the panel did not appear for Joe Mentor on the local copy. The lines above stay inferred from the code.
 
 ### Analytics panel (moved in)
 
 - UI-29: A panel that fails to draw says "Could not render this panel." with no Try again button. (inferred from the code: portal/frontend/app.js:478)
 - UI-32: "as of" times are formatted by hand with `toLocaleString`. Deferred by choice 26. (inferred from the code: portal/frontend/app.js:456)
+- Not checked on screen: the panel did not appear for Joe Mentor on the local copy.
 
 ### Public pages panel
 
@@ -79,12 +84,14 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-16: Three or more colleagues are named in one run, "Ada, Grace and Alan". The rule wants one per line. (inferred from the code: portal/frontend/birthday.js:156)
 - UI-27: The greeting reads "… birthday today — take a moment to send your best wishes." It is an aside set off with a dash. (inferred from the code: portal/frontend/birthday.js:207)
 - UI-27: The button reads "Continue →"; it says nothing about what it does. Close or *Go to my home page* would. (inferred from the code: portal/frontend/birthday.js:210)
+- Not checked on screen: no birthday today.
 
 ### The sign-in page (signed out)
 
 - UI-7: Under the chapter's name the page says "Sign in to access your applications.", a purpose line. The shared header does not fold it, because the home page keeps its own bar (choice 14). (inferred from the code: portal/frontend/index.html:24)
 - UI-18: The sign-in box's server-unavailable words, "The server isn't responding right now. Please try again in a moment.", use "please" and say nothing of what happened. The rule wants what happened, why, and what to do. (inferred from the code: portal/frontend/app.js:552)
 - The sign-in box's own failures (its warning panel, the Show button, the link-styled actions) are in shared code, and are listed under Shared pieces.
+- Not checked on screen: Joe Mentor was signed in.
 
 ### The old home page (only when the new home page is off)
 
@@ -92,6 +99,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-7: The Directories and Documentation sections each have a purpose line under their title ("Open a directory to browse, preview, and edit records. …", "User guides for all of the … applications."). (inferred from the code: portal/frontend/index.html:73, index.html:84)
 - UI-27: "Each opens in its own tab — clicking again brings you back to it." is an aside set off with a dash. (inferred from the code: portal/frontend/index.html:73)
 - UI-34: The tile count badge is about 12 pixels (0.75rem to 0.8rem). (inferred from the code: portal/frontend/styles.css:239)
+- Not checked on screen: the new home page is on locally.
 
 ## The event page (`/portal/events/{id}`)
 
@@ -104,18 +112,21 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-27: "The public webinar pages are not switched on in this deployment" uses internal words ("switched on", "deployment"). (inferred from the code: portal/frontend/event.js:103)
 - UI-4: The summary and the overview are capped at 75 characters wide. That may be a reading measure for prose, not a page cap; see Questions for Doug. (inferred from the code: portal/frontend/event.css:44, event.css:60)
 - Pass, in doubt: a failed register or cancel is written as `pev__result--error`, which the bridge catches and shows as a pop-up.
+- Not checked on screen: the events rail did not appear, so there was no event to open.
 
 ## Help (the pop-up from the menu, and F1)
 
-- UI-18: About opens a second pop-up on top of Help, and Report a defect and Request an enhancement do the same. After a report is sent, a third pop-up ("Your message has been sent. Thank you.") opens over Help. The rule wants one pop-up at a time. (inferred from the code: frontend/shared/header.js:262, header.js:320, header.js:336)
+- UI-18: About opens a second pop-up on top of Help, and Report a defect and Request an enhancement do the same. After a report is sent, a third pop-up ("Your message has been sent. Thank you.") opens over Help. The rule wants one pop-up at a time. (seen on screen; code: frontend/shared/header.js:262, header.js:320, header.js:336)
 - UI-18: A sent report is confirmed in its own pop-up. That is a success with nothing to decide, which the rule wants shown on the pressed button. (inferred from the code: frontend/shared/header.js:336)
 - UI-8: Pressing Ask with an empty question box does nothing but put the cursor in the box. The rule wants the reason said, here "Type a question first." (inferred from the code: frontend/shared/header.js:293)
 - UI-27: The help agent is told to write button names in bold and steps as numbered lists, which it writes in Markdown. Help shows the answer as plain text, so the member sees the asterisks, as in "Press **Save**". (inferred from the code: helpdesk/agent.py:74, frontend/shared/header.js:304)
 - UI-33: Help's question, its report forms and About send their requests past the header's sign-in watch (`realFetch`). With an ended sign-in, Ask shows the server's raw words "Not authenticated." instead of the "Sign in again" pop-up, and a report says "That could not be sent." (inferred from the code: frontend/shared/header.js:298, header.js:304, header.js:328, helpdesk/router.py:39)
 - UI-29: When the help service answers with an error and no `words`, its `detail` is shown as it comes, which may be raw text. (inferred from the code: frontend/shared/header.js:304)
-- UI-28: The question box and the report box are labelled only for screen readers, with a hint inside the box ("Ask about this page"). The rule wants a visible label above each field. (inferred from the code: frontend/shared/header.js:280, header.js:318)
+- UI-28: The question box and the report box are labelled only for screen readers, with a hint inside the box ("Ask about this page"). The rule wants a visible label above each field. (seen on screen; code: frontend/shared/header.js:280, header.js:318)
 - UI-18: The report form's main button reads "Send". It is a verb, but the rule's examples name the thing: *Send report*, *Send request*. (inferred from the code: frontend/shared/header.js:323)
-- UI-18: F1 pressed while Help is already open opens a second Help over it. (inferred from the code: frontend/shared/header.js:143)
+- UI-18: F1 pressed while Help is already open opens a second Help over it. (seen on screen; code: frontend/shared/header.js:143)
+- UI-20: *Report a defect* and *Request an enhancement* are small buttons with a dark outline in another typeface, unlike every other button in Help. The rule wants the pale navy fill of the other buttons. (seen on screen)
+- UI-30 and choice 11, in doubt: Joe Mentor is a training sign-in (`@bma.test`), but the menu shows no "Training sign-in" tag, the avatar is navy rather than amber, and About says "Training sign-in: No". This may be because the local copy has no Sandbox address domain set; check it on the Association's own system. (seen on screen)
 
 ### What's new (inside Help)
 
@@ -124,14 +135,16 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### About (the pop-up from Help)
 
-- UI-18: About opens over Help, a second window (see Help). (inferred from the code: frontend/shared/header.js:262)
+- UI-18: About opens over Help, a second window (see Help). (seen on screen; code: frontend/shared/header.js:262)
 - UI-16: Teams are joined with commas into one line. A member in three or more teams gets a run-on list; the rule wants one per line. (inferred from the code: frontend/shared/header.js:355)
-- UI-32: Time is the browser's raw `Date.toString()`, as "Thu Dec 10 2026 18:30:00 GMT-0500 (Eastern Standard Time)". The rule wants `Dec 10, 2026 6:30 PM`, with a time zone where it matters. (inferred from the code: frontend/shared/header.js:361)
-- UI-27: System shows the internal word as it comes from `/healthz` ("production", "test", "dev"), in lower case. (inferred from the code: frontend/shared/header.js:359)
+- UI-32: Time is the browser's raw `Date.toString()`, as "Thu Dec 10 2026 18:30:00 GMT-0500 (Eastern Standard Time)". The rule wants `Dec 10, 2026 6:30 PM`, with a time zone where it matters. (seen on screen; code: frontend/shared/header.js:361)
+- UI-27: System shows the internal word as it comes from `/healthz` ("production", "test", "dev"), in lower case. (seen on screen; code: frontend/shared/header.js:359)
+- UI-24: Each label sits beside its value. The rule wants the label above its value. (seen on screen)
 
 ### Report a defect, Request an enhancement (pop-ups from Help)
 
 - These are listed under Help: the stacked pop-ups, the success pop-up, the hidden label, the "Send" button and the ended sign-in.
+- UI-18 and UI-4: The text box runs past the pop-up's right edge, and a horizontal scroll bar appears above the buttons. The rule wants the box inside the pop-up, with nothing scrolling sideways. (seen on screen)
 
 ## My settings (`/mysettings/`)
 
@@ -139,7 +152,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 - UI-18: Every message on this page is written as a line under its control (`ms__note`, with `role="status"` and the class `ms__note--bad` for a failure). Neither the role nor the class is one the bridge catches, so every failure stays on the page: a text size, date format, digest or home-page reset not saved; a password refused; details or a picture not saved. The rule wants a failure in a message pop-up. (inferred from the code: mysettings/frontend/app.js:53, app.js:97, app.js:133, app.js:183, app.js:252, app.js:301, app.js:341, app.js:374, app.js:410)
 - UI-18: Successes are written as sentences under the control ("Saved. Every page you open now uses Large text.", "Done. Every section of your home page is shown and open again.", "Saved.", "Removed."). The rule wants them on the pressed button. Deferred by choice 7. (inferred from the code: mysettings/frontend/app.js:131, app.js:95, app.js:300, app.js:310, app.js:337, app.js:408)
-- UI-7: Four panels have a purpose sentence under their title: Text size ("Makes every page of the applications larger. …"), Date format ("How dates are shown on every page. …"), Home page ("Shows and opens every section of your home page again, …") and My access ("Your teams decide which applications you can open. …"). The rule wants the title, then the content. (inferred from the code: mysettings/frontend/index.html:37, index.html:46, index.html:94, mysettings/frontend/app.js:429)
+- UI-7: Four panels have a purpose sentence under their title: Text size ("Makes every page of the applications larger. …"), Date format ("How dates are shown on every page. …"), Home page ("Shows and opens every section of your home page again, …") and My access ("Your teams decide which applications you can open. …"). The rule wants the title, then the content. (seen on screen; code: mysettings/frontend/index.html:37, index.html:46, index.html:94, mysettings/frontend/app.js:429)
 - UI-29: When the page cannot load, it shows "My settings could not be loaded: " with the raw server words and "Reload the page to try again." The words go to a pop-up through the bridge, which leaves only a "Return to the home page" link behind. The rule wants the failure in place of the page, with Try again, Home and a reference. (inferred from the code: mysettings/frontend/app.js:483, mysettings/frontend/index.html:28)
 - UI-27: "My settings is not switched on for this system." names a switch. The rule wants no setting or switch names. (inferred from the code: mysettings/frontend/app.js:482)
 - UI-27: The page and its tab title say "My settings"; the shared menu says "My Settings". The rule wants one name, spelt one way. (inferred from the code: mysettings/frontend/index.html:7, index.html:18, frontend/shared/header.js:181)
@@ -147,7 +160,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Text size and Date format panels
 
-- UI-20: The choices (Standard, Large, Larger; the three date formats) are white boxes with a thin grey border on a white panel, so they have no fill that stands out from their background. The chosen one is a pale tint. The rule wants every button filled. (inferred from the code: mysettings/frontend/styles.css:19)
+- UI-20: The choices (Standard, Large, Larger; the three date formats) are white boxes with a thin grey border on a white panel, so they have no fill that stands out from their background. The chosen one is a pale tint. The rule wants every button filled. (seen on screen; code: mysettings/frontend/styles.css:19)
 - UI-34: Each set of choices is announced as a radio group, but the arrow keys do not move between choices as a radio group's do; each choice is a separate Tab stop. (inferred from the code: mysettings/frontend/app.js:85, app.js:125, mysettings/frontend/index.html:38)
 - UI-27: "This system has no database, so your choices apply in this browser only." uses an internal word ("database"). (inferred from the code: mysettings/frontend/app.js:471)
 
@@ -155,8 +168,10 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 - UI-10: Changing the password is a form drawn on the page, not a pop-up opened by an action. See Questions for Doug. (inferred from the code: mysettings/frontend/index.html:55)
 - UI-16: The CRM's password rules are joined with commas into one sentence ("The CRM asks for at least 8 characters, a number, a capital letter, …"), and a refused password names them joined by semicolons. The rule wants one per line. (inferred from the code: mysettings/frontend/app.js:155, mysettings/router.py:193)
-- UI-28: The three fields carry no "Required" after their labels, and are checked only on Save, not as each field is left. (inferred from the code: mysettings/frontend/index.html:59, mysettings/frontend/app.js:169)
+- UI-28: The three fields carry no "Required" after their labels, and are checked only on Save, not as each field is left. (seen on screen; code: mysettings/frontend/index.html:59, mysettings/frontend/app.js:169)
 - UI-27: "The CRM could not change your password just now. … Try again in a minute; if it fails again, tell …" carries "just now", which choice 36 removed elsewhere, and two ideas joined by a semicolon. (inferred from the code: mysettings/router.py:200)
+- On the page as a whole, UI-4 and UI-6: The panels sit four to a row at fixed widths of about a fifth of the window, each as tall as its contents, so the page shows large empty gaps under the shorter panels and on the right. (seen on screen)
+- UI-27: Under the fields the panel reads "The CRM sets no rules for passwords beyond not being empty", which names the system and describes its settings. The rule wants the member's words, such as "Any password you choose is accepted." (seen on screen)
 
 ### My details panel
 
@@ -191,24 +206,28 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-29: When the session field definitions fail to load, the message ends with the server's raw words in brackets, such as "(Request failed (500))". The rule wants plain words and no technical detail. (inferred from the code: sessions/frontend/app.js:461, app.js:135)
 - UI-29: A search or filter that finds nothing shows the same line as an empty list, "No client engagements found." (or "No partners found.", "No funders found."). It does not name what was searched and offers no Clear search or Clear filters. An empty list does not offer its first action: Partner and Funder Management do not offer **Add a partner** or **Add a funder** there, and Client Management does not say that clients appear when staff assign one. (inferred from the code: sessions/frontend/app.js:671, sessions/config.py:671, config.py:798, config.py:946)
 - UI-29: A whole page that fails (the boot read, or a refused team) is replaced by a red line and a link "Return to the sign-in page". The bridge lifts the red line into a pop-up, which leaves only the link on the page. The rule wants what happened, **Try again**, **Home** and a reference to copy. A refused team shows the server's words, not "Client Management is for the Mentor Team. Ask a staff administrator if you need it." (inferred from the code: sessions/frontend/index.html:37, app.js:145)
-- UI-5: The toolbar runs Search first, then the Status filter, then an "Unread only" checkbox, then Refresh and the add button. The rule wants the filters first, each a drop-down list, then Search. The Unread filter is a checkbox, not a drop-down list (UI-31). (inferred from the code: sessions/frontend/index.html:54)
-- UI-31: The count reads "Showing 12 of 40", with no noun, and "Showing 40 of 40" when nothing is hidden. The rule wants "12 of 40 engagements" while something is hidden, and "40 engagements" otherwise. Search covers only the configured columns, not every column shown, and has no Clear button. Search and selection come with the conversion (choice 19). (inferred from the code: sessions/frontend/app.js:669, app.js:578)
-- UI-32: The grid's date columns show the stored value cut to `2026-12-09`, and date-time columns are formatted by hand ("Mon, Aug 4 — 3:30 PM"). The rule wants `Dec 9, 2026` and the shared formatter. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:754, app.js:719, app.js:1666)
-- UI-9: The Company, Contact and Mentor cells are buttons drawn as blue text (`sx__link`); a click opens a pop-up, not another page. The rule says blue text only ever goes to another page. (inferred from the code: sessions/frontend/app.js:703, app.js:715, app.js:726, sessions/frontend/styles.css:62)
+- UI-5: The toolbar runs Search first, then the Status filter, then an "Unread only" checkbox, then Refresh and the add button. The rule wants the filters first, each a drop-down list, then Search. The Unread filter is a checkbox, not a drop-down list (UI-31). (seen on screen; code: sessions/frontend/index.html:54)
+- UI-31: The count reads "Showing 12 of 40", with no noun, and "Showing 40 of 40" when nothing is hidden. The rule wants "12 of 40 engagements" while something is hidden, and "40 engagements" otherwise. Search covers only the configured columns, not every column shown, and has no Clear button. Search and selection come with the conversion (choice 19). (seen on screen; code: sessions/frontend/app.js:669, app.js:578)
+- UI-32: The grid's date columns show the stored value cut to `2026-12-09`, and date-time columns are formatted by hand ("Mon, Aug 4 — 3:30 PM"). The rule wants `Dec 9, 2026` and the shared formatter. Deferred by choice 26. (seen on screen; code: sessions/frontend/app.js:754, app.js:719, app.js:1666)
+- UI-9: The Company, Contact and Mentor cells are buttons drawn as blue text (`sx__link`); a click opens a pop-up, not another page. The rule says blue text only ever goes to another page. (seen on screen; code: sessions/frontend/app.js:703, app.js:715, app.js:726, sessions/frontend/styles.css:62)
 - UI-10: Client Management's Accept, on a Pending Acceptance row, is a two-step button: the first click changes its words to "Accept — set to Assigned?", the second acts. The rule wants a confirmation pop-up. It is also drawn as link text (UI-9). (inferred from the code: sessions/frontend/app.js:753)
 - UI-8: The quick add button (**Add a partner**, **Add a funder**) is hidden when the quick add switch is off, not shown and explained. See Questions for Doug. (inferred from the code: sessions/frontend/index.html:67, app.js:6974)
 - UI-36: Client records open in their own named tab, as UI-30 wants; this was looked at and passes. Partner and funder records do the same. (inferred from the code: sessions/frontend/app.js:695)
+- UI-6: The Status column is plain grey text. The rule wants status shown as a coloured chip with its word, as the home page's My clients grid already does. (seen on screen)
+- UI-27: The Client column shows the CRM's record names, such as "Verdigris Ceramics — Client Profile". The rule wants the member's words, such as the client's name alone. (seen on screen)
+- UI-18: The company, contact and mentor pop-ups opened from the grid are small cards about a quarter of the window, with a corner × and no button at the foot, and a click outside closes them. The rule wants a large pop-up closed only by Close. (seen on screen)
+- UI-35: At 700 pixels the grid keeps all ten columns, so names break in the middle of words ("Verdi / gris / Cera / mics"). The rule wants the key columns kept and the rest behind a **Columns** choice. (seen on screen)
 
 ### A record, the page as a whole (`/…/record/{id}`)
 
 - UI-25: No designed View screen. A client engagement is read across an Overview of fact cards and a Details tab built from field lists and curated rows, and edited section by section in place. The rule wants a designed View screen with the fields marked *Always shown* or *Shown when filled*, and Edit as a pop-up. One failure for the client engagement record. (inferred from the code: sessions/frontend/app.js:829, app.js:2981)
 - UI-25: The same for the partner record. (inferred from the code: sessions/frontend/app.js:829, app.js:2981)
 - UI-25: The same for the funder record. (inferred from the code: sessions/frontend/app.js:829, app.js:2981)
-- UI-36: The record opens on **Overview**, not **Details**. Overview comes first and Details second. (inferred from the code: sessions/frontend/app.js:822, sessions/router.py:276)
-- UI-36: The tab order is Overview, Details, Sessions, the work tabs, then **Communications** before **Documents**, then Analytics and History. The rule wants Details first, the work tabs, then Contacts, Documents, Communications, Analytics, History. There is no Contacts tab: the contacts are inside Details. (inferred from the code: sessions/router.py:276, router.py:294)
-- UI-36: No tab shows a count except Communications, which reads "Communications (2)" for unread conversations. Sessions, Contacts, Documents and the rest show none. (inferred from the code: sessions/frontend/app.js:2160)
-- UI-36: The open tab is not part of the page's address. `?tab=` is read once when the page opens, but clicking a tab does not change the address, so reloading lands back on Overview. The tab bar does not stay in view while a tab scrolls. (inferred from the code: sessions/frontend/app.js:290, app.js:820, sessions/frontend/styles.css:96)
-- UI-30: The browser tab's title is "Riverside Bakery — {{abbr}}", the chapter's acronym, not the application. The rule wants "Riverside Bakery · Client Management". (inferred from the code: sessions/frontend/app.js:811)
+- UI-36: The record opens on **Overview**, not **Details**. Overview comes first and Details second. (seen on screen; code: sessions/frontend/app.js:822, sessions/router.py:276)
+- UI-36: The tab order is Overview, Details, Sessions, the work tabs, then **Communications** before **Documents**, then Analytics and History. The rule wants Details first, the work tabs, then Contacts, Documents, Communications, Analytics, History. There is no Contacts tab: the contacts are inside Details. (seen on screen; code: sessions/router.py:276, router.py:294)
+- UI-36: No tab shows a count except Communications, which reads "Communications (2)" for unread conversations. Sessions, Contacts, Documents and the rest show none. (seen on screen; code: sessions/frontend/app.js:2160)
+- UI-36: The open tab is not part of the page's address. `?tab=` is read once when the page opens, but clicking a tab does not change the address, so reloading lands back on Overview. The tab bar does not stay in view while a tab scrolls. (seen on screen; code: sessions/frontend/app.js:290, app.js:820, sessions/frontend/styles.css:96)
+- UI-30: The browser tab's title is "Riverside Bakery — {{abbr}}", the chapter's acronym, not the application. The rule wants "Riverside Bakery · Client Management". (seen on screen; code: sessions/frontend/app.js:811)
 - UI-29: A record that is gone or not readable shows the server's own words, such as "Not found" or a 403 message, in place of the page. The rule wants "This record does not exist or you do not have access to it." with a button back to the list. (inferred from the code: sessions/frontend/app.js:808, sessions/router.py:617)
 - UI-18: The blocked-tab screen ("This record is already open in another browser tab.") is bridged into a pop-up, which leaves the explanation paragraph and **Reload this tab** on an otherwise empty page. It reads "please continue working" (UI-27: filler). Passed as a pop-up in doubt; listed so phase 6 decides whether the screen stays. (inferred from the code: sessions/frontend/index.html:45)
 - UI-33: The page sends the member away to the portal's sign-in when a request answers 401 and the shared sign-in pop-up was cancelled or could not run, and for a document upload, which uses `XMLHttpRequest` and so is never seen by the header's sign-in wrapper. The rule says a page never sends a member away to sign in. (inferred from the code: sessions/frontend/app.js:144, app.js:2034, frontend/shared/header.js:123)
@@ -216,12 +235,15 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-18: Successes such as "Status changed to Active.", "Notes saved." and "Session saved." are written onto the page, not on the pressed button. Deferred by choice 7. (inferred from the code: sessions/frontend/app.js:1475, app.js:1207, app.js:8618)
 - UI-34: Form labels throughout the page are not tied to their inputs: the Details edit forms, the session editor, the contribution, grant, deliverable and quick add forms all draw a `<label>` with no `for` and the input beside it, not inside it. A screen reader reads the input with no name. Only the feedback survey's contact picker is tied. (inferred from the code: sessions/frontend/app.js:3790, app.js:8001, app.js:6329, app.js:7110, app.js:5065)
 - UI-34: Much text is under 13 pixels: chips and tags at 0.72 to 0.78 rem (about 11.5 to 12.5 pixels), the row buttons at 12.5 pixels, the Next session label, the unread chips. (inferred from the code: sessions/frontend/styles.css:35, styles.css:245, styles.css:301, styles.css:487)
+- UI-20 and choice 4: The Evaluations, Feedback and Communications tabs each show a second gold button (**Send Evaluation**, **Send feedback survey**, **Compose**) beside the page's gold **+ Add session**. The rule wants one gold button on the page. (seen on screen)
+- UI-6: The status is a green chip on the Overview and a navy chip on the Details strip. The rule wants Active in green everywhere. (seen on screen)
+- On the Analytics tab: UI-22 and UI-32: The Recent sessions panel's count reads "8 rows". The rule wants the count with its noun, "8 sessions". (seen on screen)
 
 ### Overview tab
 
-- UI-24: The fact cards put the label beside its value in a 9rem column, and the value is barely larger than the label (0.9 against 0.82 rem). The rule wants the label above, small and grey, and the value below, larger and semibold. An empty value reads "—", not "Not set". (inferred from the code: sessions/frontend/styles.css:426, app.js:1405)
+- ~~UI-24: The fact cards put the label beside its value in a 9rem column, and the value is barely larger than the label (0.9 against 0.82 rem). The rule wants the label above, small and grey, and the value below, larger and semibold. An empty value reads "—", not "Not set". (inferred from the code: sessions/frontend/styles.css:426, app.js:1405)~~ Struck: wrong for the facts down the left of the Overview; the screen shows each label above a bold value.
 - UI-32: Date facts show `2026-12-09`, and date-time facts `2026-12-09 14:30` on a 24-hour clock, formatted by hand. The rule wants `Dec 9, 2026` and `2:30 PM`. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:1403, app.js:757)
-- UI-9: Linked facts (the primary contact, the company) and the Other contacts names are buttons drawn as dotted-underline blue text that open a pop-up. (inferred from the code: sessions/frontend/app.js:1387, app.js:1276, sessions/frontend/styles.css:478)
+- UI-9: Linked facts (the primary contact, the company) and the Other contacts names are buttons drawn as dotted-underline blue text that open a pop-up. (seen on screen; code: sessions/frontend/app.js:1387, app.js:1276, sessions/frontend/styles.css:478)
 - UI-34: The status badge that changes the status is a `<span>` with a click handler. It cannot be reached with the keyboard and has no role. The menu it opens closes on a click elsewhere but has no Escape or arrow keys. (inferred from the code: sessions/frontend/app.js:1412, app.js:1423)
 - UI-29: When the status options fail to load, the menu shows the server's raw words. (inferred from the code: sessions/frontend/app.js:1446)
 - UI-10 and UI-28: The record notes (**Edit** on Client notes, Partner Notes, Funder Notes) turn into an editor in place on the Overview, with Save and Cancel at its top and foot. The rule wants Edit to open a pop-up. (inferred from the code: sessions/frontend/app.js:1159)
@@ -234,6 +256,10 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-8: **Comment** with an empty box does nothing but put the cursor in the box; it names nothing. The rule wants a message saying what is missing. (inferred from the code: sessions/frontend/app.js:932)
 - UI-27: "No comments yet — start the thread for the team." uses a dash aside. (inferred from the code: sessions/frontend/app.js:916)
 - UI-32: Comment times and the Next session date are formatted by hand. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:869, app.js:976)
+- UI-6: The Engagement Notes box is tinted amber with a gold edge, though nothing in it is missing or waiting. The rule keeps amber for missing, waiting or to be acknowledged. (seen on screen)
+- UI-20: The **View** and **Edit** buttons on the Engagement Notes box and on every session card are white with a dark outline, an outline only. (seen on screen)
+- UI-32: Session cards read "Saturday, November 21 — 10:00 AM", without the year. (seen on screen)
+- UI-27: A scheduled session's card reads "Scheduled — notes are recorded when the session is held.", an aside set off with a dash. (seen on screen)
 
 ### Details tab
 
@@ -242,14 +268,14 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-18: Cancel on a changed section form needs a second click ("Discard changes?") rather than asking in a pop-up's foot. (inferred from the code: sessions/frontend/app.js:3638)
 - UI-28: The section forms mark nothing *Required*, check nothing when a field is left, and keep drafts in the browser's own storage for 7 days, not in the application's database. Deferred: the shared Edit pop-up exists only on the pilot. (inferred from the code: sessions/frontend/app.js:50, app.js:3786)
 - UI-11: Date fields in the section forms (engagement start, hold end, close date, partnership start and agreement dates, formation date and others) are the browser's own date box. The rule wants the shared date control. (inferred from the code: sessions/frontend/app.js:8096)
-- UI-24: The read-only fields use the same label-beside-value rows as the Overview, and an empty one reads "—". (inferred from the code: sessions/frontend/app.js:3762)
+- UI-24: The read-only fields use the same label-beside-value rows as the Overview, and an empty one reads "—". (seen on screen; code: sessions/frontend/app.js:3762)
 - UI-16: The summary strip and the client profile card join lists with commas: a multiple-choice value ("Focus areas: Marketing, Finance, Hiring"), "Sells: Consumers, Businesses", and the "Entity" row. (inferred from the code: sessions/frontend/app.js:3942, app.js:4071, app.js:4061)
-- UI-32: The strip's dates are formatted by hand ("December 9, 2026", "formed March 2021"). Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:3803)
+- UI-32: The strip's dates are formatted by hand ("December 9, 2026", "formed March 2021"). Deferred by choice 26. (seen on screen; code: sessions/frontend/app.js:3803)
 - UI-27: A section the member's role cannot read says "Your CRM role can't view this (no read access to CEngagement records)", naming the CRM's internal record name. (inferred from the code: sessions/frontend/app.js:3883)
 - UI-8: The read-only Mentor field in the engagement form is a disabled text box. It is not a button, so UI-8 does not strictly apply; it was looked at. (inferred from the code: sessions/frontend/app.js:3383)
 - UI-13: Every address block in the forms wires the address paste; this was looked at and passes. (inferred from the code: sessions/frontend/app.js:3586)
 - UI-7: The partner's Client intake link card has a help sentence directly under its title ("Give this link to the partner…"). (inferred from the code: sessions/frontend/app.js:3019)
-- UI-9 and UI-20: The contacts tables' **Edit**, **Make primary** and **Remove** are bare text with no fill or border, 12.5 pixels, underlined on hover: actions drawn as links. The section **Edit** and **+ Add** buttons (`sxd__btn`) are white with a navy outline, which on a white card is an outline only. (inferred from the code: sessions/frontend/styles.css:245, styles.css:171)
+- UI-9 and UI-20: The contacts tables' **Edit**, **Make primary** and **Remove** are bare text with no fill or border, 12.5 pixels, underlined on hover: actions drawn as links. The section **Edit** and **+ Add** buttons (`sxd__btn`) are white with a navy outline, which on a white card is an outline only. (seen on screen; code: sessions/frontend/styles.css:245, styles.css:171)
 - UI-10: **Remove** on a contact row is a two-step button ("Really remove?"), not a confirmation pop-up. (inferred from the code: sessions/frontend/app.js:4383)
 - UI-10: **Add Client Contacts** / **+ Add** opens a small menu, then "Select existing contact…" or "Create new contact…" draws a search panel or a whole contact form inside the card, above the contacts table. **Add Co-Mentors** draws a picker in the card. The rule wants every action in a pop-up, never a form above a grid. (inferred from the code: sessions/frontend/app.js:4404, app.js:4461, app.js:4519, app.js:4565)
 - UI-8: **Add** in the co-mentor picker does nothing when no one is chosen. (inferred from the code: sessions/frontend/app.js:4582)
@@ -261,7 +287,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 - UI-9: The session's name is a button drawn as link text; it opens the session's read view inside the page. (inferred from the code: sessions/frontend/app.js:4617)
 - UI-16: The Participants column joins every name with commas. (inferred from the code: sessions/frontend/app.js:4628)
-- UI-32: When shows `2026-12-09 14:30`, by hand and on a 24-hour clock. The rule wants `Wed, Dec 9, 2026` and `2:30 PM`. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:4626)
+- UI-32: When shows `2026-12-09 14:30`, by hand and on a 24-hour clock. The rule wants `Wed, Dec 9, 2026` and `2:30 PM`. Deferred by choice 26. (seen on screen; code: sessions/frontend/app.js:4626)
 
 ### A session, read view (inside the record page)
 
@@ -286,7 +312,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Documents tab
 
-- UI-8: **Upload document…** and **Include archived** are hidden when the documents switch is off, and the tab says "Document management is coming soon." See Questions for Doug. (inferred from the code: sessions/frontend/app.js:1701)
+- UI-8: **Upload document…** and **Include archived** are hidden when the documents switch is off, and the tab says "Document management is coming soon." See Questions for Doug. (seen on screen; code: sessions/frontend/app.js:1701)
 - UI-10: Choosing a file draws a row above the grid (the file's name, a Type list, **Upload**, **Cancel**), not a pop-up. (inferred from the code: sessions/frontend/index.html:496, app.js:2010)
 - UI-18: Messages from the tab are written in `docsNotice`, not caught by the bridge: a file over the size limit, "Document uploaded.", a failed upload, a failed archive, "has no Google Drive address on record". (inferred from the code: sessions/frontend/app.js:2001, app.js:2043, app.js:1787, app.js:1830)
 - UI-10: **Archive** and **Restore** are two-step buttons ("Really archive?"), not a confirmation pop-up. (inferred from the code: sessions/frontend/app.js:1812)
@@ -302,7 +328,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 ### Communications tab
 
 - UI-8: **+ Add emails…** is hidden while email sync is off. (inferred from the code: sessions/frontend/app.js:2551)
-- UI-27 and UI-3: With email sync off, the tab shows sample messages and a banner, "Email integration with the CRM is still being designed — the messages below are examples…". The sample messages carry the address `mentor@cbmentors.org`, one chapter's own domain, on every chapter's page. (inferred from the code: sessions/frontend/index.html:469, app.js:2516)
+- UI-27 and UI-3: With email sync off, the tab shows sample messages and a banner, "Email integration with the CRM is still being designed — the messages below are examples…". The sample messages carry the address `mentor@cbmentors.org`, one chapter's own domain, on every chapter's page. (seen on screen; code: sessions/frontend/index.html:469, app.js:2516)
 - UI-29: A failed conversation list shows the server's raw words. (inferred from the code: sessions/frontend/app.js:2104)
 - UI-16: The Participants column is one comma-joined string from the server. (inferred from the code: sessions/frontend/app.js:2140)
 - UI-27: Chip tooltips read "the last email did NOT reach the recipient" and "the ball is in your court". (inferred from the code: sessions/frontend/app.js:2128, app.js:2132)
@@ -672,14 +698,14 @@ Only failures not already in the phase 6 findings file.
 
 ### The profile page (`/mentorprofile/`)
 
-- UI-11: *Pause start* and *Pause end* are the browser's raw date box too, not only Birthday. (inferred from the code: mentorprofile/service.py:118, mentorprofile/frontend/app.js:414)
+- UI-11: *Pause start* and *Pause end* are the browser's raw date box too, not only Birthday. (seen on screen; code: mentorprofile/service.py:118, mentorprofile/frontend/app.js:414)
 - UI-18: Every message, including "Please complete: …", "That image is too large…", photo failures, save failures and "The preview could not be drawn: …", goes into an on-page box (`mp__notice is-error`, `role="status"`) that the bridge does not catch. (inferred from the code: mentorprofile/frontend/app.js:84, mentorprofile/frontend/index.html:36)
 - UI-18: "Nothing to save — you haven't changed anything." is shown as a success box rather than a pop-up or a note on the button. (inferred from the code: mentorprofile/frontend/app.js:506)
 - UI-16: Missing required fields are joined by commas, "Please complete: First name, Last name, Email.". (inferred from the code: mentorprofile/frontend/app.js:502)
 - UI-8: *Remove photo* is hidden when there is no photo. (inferred from the code: mentorprofile/frontend/app.js:539, mentorprofile/frontend/app.js:559)
-- UI-3: The preview's note names one chapter's website, "An exact rendering of your page on clevelandbusinessmentors.org". A Boston mentor reads Cleveland's address. (inferred from the code: mentorprofile/frontend/index.html:46)
+- UI-3: The preview's note names one chapter's website, "An exact rendering of your page on clevelandbusinessmentors.org". A Boston mentor reads Cleveland's address. (seen on screen; code: mentorprofile/frontend/index.html:46)
 - UI-3: With the shared preview off, the copied website page carries Cleveland's links and "help@cbmentors.org" as a `mailto:`. (inferred from the code: mentorprofile/frontend/index.html:73, mentorprofile/frontend/index.html:147)
-- UI-7: "Website preview" is followed by a purpose line. (inferred from the code: mentorprofile/frontend/index.html:46)
+- UI-7: "Website preview" is followed by a purpose line. (seen on screen; code: mentorprofile/frontend/index.html:46)
 - UI-34: The drag bar between the form and the preview has `role="separator"` but cannot take focus or be moved by the keyboard, and a double-click does not restore it. (inferred from the code: mentorprofile/frontend/index.html:41, mentorprofile/frontend/app.js:773)
 - UI-34: Hints and the photo's help line are 12-pixel text. (inferred from the code: mentorprofile/frontend/styles.css:97, mentorprofile/frontend/styles.css:301)
 - UI-29: When the server does not answer at load, the page says so but offers no **Try again** or **Home**. The no-access message doubles "team". (inferred from the code: mentorprofile/frontend/app.js:81, mentorprofile/router.py:62)
@@ -688,12 +714,15 @@ Only failures not already in the phase 6 findings file.
 - UI-12: Rich-text fields fall back to a home-made `contenteditable` editor if the shared editor fails to load. (inferred from the code: mentorprofile/frontend/app.js:345)
 - UI-27: Messages use dash asides: "That image is too large — please use one under 5 MB.". (inferred from the code: mentorprofile/frontend/app.js:577)
 - UI-13: The address takes a pasted address. Pass.
+- UI-28: The phone number shows as stored, "+12165550142". The rule wants it tidied to "(216) 555-0142". (seen on screen)
+- UI-30, in doubt: The page's top-left button reads "← Back to Client Management" when the page was not opened from Client Management. The rule wants Back to name where it returns, and an application opened from the home page to carry Home only. (seen on screen)
+- UI-27: The Personal interests help line reads "Hobbies, family, what you enjoy outside work — this is shown to fellow BMA members…", an aside set off with a dash. (seen on screen)
 
 ### The Email signature section (on the profile page)
 
 - UI-18: "Signature saved.", "Couldn't save the signature." and "Couldn't load your saved signature." are written beside the button in small grey text, which the bridge does not catch. Failures need a pop-up; the success belongs on the button. (inferred from the code: mentorprofile/frontend/app.js:171, mentorprofile/frontend/app.js:184, mentorprofile/frontend/app.js:187)
-- UI-20: *Save signature* is a second gold button on a page whose main action is *Save changes*. (inferred from the code: mentorprofile/frontend/app.js:152)
-- UI-7: A help line sits under the heading. It is useful text; listed because the rule allows none. (inferred from the code: mentorprofile/frontend/app.js:130)
+- UI-20: *Save signature* is a second gold button on a page whose main action is *Save changes*. (seen on screen; code: mentorprofile/frontend/app.js:152)
+- UI-7: A help line sits under the heading. It is useful text; listed because the rule allows none. (seen on screen; code: mentorprofile/frontend/app.js:130)
 
 ## Workspace Directories (`/directory/`)
 
@@ -710,7 +739,7 @@ Only failures not already in the phase 6 findings file.
 
 ### Each directory grid — Companies, Contacts, Mentors, Partners (`/directory/<kind>/`)
 
-- UI-22: the grid pages with **‹ Prev** and **Next ›** buttons, 50 rows at a time, and says "This is the first page." on a click that cannot go further. The rule wants one list that scrolls, with the rest streaming in. Choice 19 makes whole-list loading opt-in per grid at conversion, so this is phase 6 work. (inferred from the code: directory/frontend/index.html:61-65, app.js:518-519)
+- UI-22: the grid pages with **‹ Prev** and **Next ›** buttons, 50 rows at a time, and says "This is the first page." on a click that cannot go further. The rule wants one list that scrolls, with the rest streaming in. Choice 19 makes whole-list loading opt-in per grid at conversion, so this is phase 6 work. (seen on screen; code: directory/frontend/index.html:61-65, app.js:518-519)
 - UI-22 / UI-31: the footer reads "Showing 1–50 of 184", and an empty result reads "No records". The rule wants "184 companies", and "12 of 184 companies" while a search or filter is on. (inferred from the code: directory/frontend/app.js:190-192)
 - UI-31: on Companies, Contacts and Partners the search box searches the name only; Mentors alone search the whole record. The rule wants one box that searches every column the grid shows. (inferred from the code: directory/config.py:27-32, 84-130)
 - UI-31: an active filter shows no chip under the toolbar and there is no **Clear filters**. (inferred from the code: directory/frontend/app.js:472-497)
@@ -719,18 +748,20 @@ Only failures not already in the phase 6 findings file.
 - UI-18: **View** or **Edit** with no row chosen writes "Select a record first, then click View." into that same notice line, not a pop-up. The bridge does not catch it. (inferred from the code: directory/frontend/app.js:515-516)
 - UI-18: **Edit** on a record the member may not change writes "You can only edit records you own — ask CBM staff if you need access." into the notice line; on Mentors, "You can only edit your own profile here." The rule wants a message pop-up. Not caught by the bridge. (inferred from the code: directory/frontend/app.js:383, 386)
 - UI-18: "This CRM sorts the directory by one column at a time…" and "Saved." are written into the notice line. Choice 7 holds status lines until conversion; "Saved." becomes "Saved ✓" on the button then. (inferred from the code: directory/frontend/app.js:224, 455)
-- UI-25: on every kind, **View** and a double-click open the CRM-layout pop-up, not a designed View screen. On Companies this is so even with the pilot on: the grid's View and Edit bypass the designed View screen and the shared Edit pop-up, which only the record page uses. (inferred from the code: directory/frontend/app.js:185, 289-301, 377-439)
+- UI-25: on every kind, **View** and a double-click open the CRM-layout pop-up, not a designed View screen. On Companies this is so even with the pilot on: the grid's View and Edit bypass the designed View screen and the shared Edit pop-up, which only the record page uses. (seen on screen; code: directory/frontend/app.js:185, 289-301, 377-439)
 - UI-25: Partners have no record page and no designed View screen at all; the name opens the CRM-layout pop-up. Listed once for the Partner record type. (inferred from the code: directory/config.py:123-130, app.js:172-178)
 - UI-9: on Partners the name is a link (`href="#"`) that opens a pop-up, an action styled as a link. (inferred from the code: directory/frontend/app.js:172-178)
 - UI-5: the preview pane's divider is the page's own drag handle, not `frontend/shared/splitpane.js`: it works by mouse only, has no keyboard control, no double-click reset and is not remembered. (inferred from the code: directory/frontend/index.html:67, app.js:500-509)
 - UI-34: that divider has no spoken name and cannot be reached by keyboard. (inferred from the code: directory/frontend/index.html:67)
-- UI-25 / UI-24: the preview pane draws the CRM's own detail layout, with labels beside their values in a two-column list and empty fields left out. The rule wants labels above strong values and the designed View screen. (inferred from the code: directory/frontend/app.js:245-255, frontend/shared/detail-render.js:54-68, styles.css:117-119)
+- UI-25 / UI-24: the preview pane draws the CRM's own detail layout, with labels beside their values in a two-column list and empty fields left out. The rule wants labels above strong values and the designed View screen. (seen on screen; code: directory/frontend/app.js:245-255, frontend/shared/detail-render.js:54-68, styles.css:117-119)
 - UI-29: a preview that fails to load shows the raw error text in grey italics. (inferred from the code: directory/frontend/app.js:254)
 - UI-16: a multi-choice value in a grid cell is joined with commas ("Retail, Food service, Manufacturing"). (inferred from the code: directory/frontend/app.js:69)
 - UI-32: a date cell shows the CRM's raw `2026-12-09`, and a date-and-time cell is hand-formatted with `toLocaleString`. The rule wants `Dec 9, 2026` from the shared functions. Choice 26 holds this until conversion. (inferred from the code: directory/frontend/app.js:73-74, frontend/shared/detail-render.js:15-22)
 - UI-35: the grid and its preview pane never stack in a narrow window; there is no rule below 700 pixels. (inferred from the code: directory/frontend/styles.css:75-112)
-- UI-6: the preview's section headings are small upper-case navy labels with a rule under them, not panels with the navy head band. (inferred from the code: directory/frontend/styles.css:115-116)
+- UI-6: the preview's section headings are small upper-case navy labels with a rule under them, not panels with the navy head band. (seen on screen; code: directory/frontend/styles.css:115-116)
 - Pass in doubt, UI-5: the toolbar order is filters, then Search, then View and Edit, as ruled. The search box's 34rem limit and each filter's 16rem limit are on controls, not on a page or panel, so UI-4 is not broken.
+- UI-30: The grid carries a second way back, a small "« Workspace" link under the header at the right, besides **← Back to …** at the top left. The rule wants one Back, at the top left. (seen on screen)
+- UI-18: The View pop-up from the grid is a medium card with a corner ×, not about 90% of the window, and has no Close at its foot. (seen on screen)
 
 ### The grid's detail pop-up, view mode (opened by View or a double-click)
 
@@ -759,9 +790,9 @@ Only failures not already in the phase 6 findings file.
 
 ### Contact record (`/directory/contacts/record/{id}`)
 
-- UI-25: the Contact has no designed View screen; the first tab draws the CRM's own detail layout. Listed once for the Contact record type. (inferred from the code: directory/frontend/record.js:345-351)
-- UI-25 / UI-8: the record page offers no **Edit** at all; a Contact is edited only from the grid's pop-up. (inferred from the code: directory/frontend/record.html:43-58)
-- UI-24: labels sit beside their values, and empty fields vanish rather than read "Not set". (inferred from the code: frontend/shared/detail-render.js:54-68, directory/frontend/styles.css:117-119)
+- UI-25: the Contact has no designed View screen; the first tab draws the CRM's own detail layout. Listed once for the Contact record type. (seen on screen; code: directory/frontend/record.js:345-351)
+- UI-25 / UI-8: the record page offers no **Edit** at all; a Contact is edited only from the grid's pop-up. (seen on screen; code: directory/frontend/record.html:43-58)
+- UI-24: labels sit beside their values, and empty fields vanish rather than read "Not set". (seen on screen; code: frontend/shared/detail-render.js:54-68, directory/frontend/styles.css:117-119)
 - UI-36: the first tab is named **Overview**, not **Details**, and the open tab is not part of the address, so a reload or a link always lands on Overview. (inferred from the code: directory/frontend/record.html:51, record.js:1835-1846)
 - UI-36: the tab order is Overview, Communications, Events, Analytics; Events, a work tab, comes after Communications. The tab bar does not stay visible while a tab scrolls, and only Communications shows a count, as "Communications (2)". (inferred from the code: directory/frontend/record.html:50-56, record.css:9, record.js:725-730)
 - UI-8: **Other actions ▾** is hidden from anyone outside Marketing Management, because its one item, **New code**, depends on that permission. The rule wants the menu and the item shown, with a pop-up explaining why on click. (inferred from the code: directory/frontend/record.js:455-472, router.py:127-128)
@@ -770,15 +801,17 @@ Only failures not already in the phase 6 findings file.
 - UI-18 / UI-29: the Events tab writes a failed load into a `role="status"` notice on the page; the bridge does not catch it. The rule wants "This panel could not load." with **Try again**. (inferred from the code: directory/frontend/record.js:285-289, record.html:67)
 - UI-32: in the Events tab the Minutes column is not right-aligned, and an empty cell shows "—". (inferred from the code: directory/frontend/record.js:266-280)
 - UI-29: the Analytics tab shows a failed load as raw error text in a grey line. (inferred from the code: directory/frontend/record.js:338-341)
-- UI-9: the Analytics tab's **↻ Refresh** and the Communications tab's buttons sit on the left. The rule wants actions on the right. (inferred from the code: directory/frontend/record.css:26, record.html:108-120)
-- UI-9: the Communications tab shows three buttons side by side (**✉ Compose**, **Add emails…**, **Refresh**). The rule wants one main button and the rest under **Other Actions ▾**. (inferred from the code: directory/frontend/record.html:116-120)
-- UI-18: with the email integration off, **Compose** and **Add emails…** write "The email integration isn't enabled on this deployment." into the page's notice line, not a pop-up. The bridge does not catch it. (inferred from the code: directory/frontend/record.js:1792-1799)
+- UI-9: the Analytics tab's **↻ Refresh** and the Communications tab's buttons sit on the left. The rule wants actions on the right. (seen on screen; code: directory/frontend/record.css:26, record.html:108-120)
+- UI-9: the Communications tab shows three buttons side by side (**✉ Compose**, **Add emails…**, **Refresh**). The rule wants one main button and the rest under **Other Actions ▾**. (seen on screen; code: directory/frontend/record.html:116-120)
+- UI-18: with the email integration off, **Compose** and **Add emails…** write "The email integration isn't enabled on this deployment." into the page's notice line, not a pop-up. The bridge does not catch it. (seen on screen; code: directory/frontend/record.js:1792-1799)
 - UI-8: with the email integration off, **Refresh** does nothing and says nothing. (inferred from the code: directory/frontend/record.js:1800-1802)
 - UI-18: "Email sent." and "Email sent and recorded in the CRM." are written into the page's notice line after the pop-up closes. Choice 7 holds status lines until conversion. (inferred from the code: directory/frontend/record.js:1712-1716, 1748)
 - UI-27: the delivery-failed chip reads "✕ delivery failed" in lower case, its tooltip "the last email did NOT reach the recipient" shouts in capitals with a dash aside, and the awaiting chip's tooltip says "the ball is in your court". (inferred from the code: directory/frontend/record.js:699-705)
 - UI-2: the composer's message box sets its height from `window.innerHeight`, a window measure that the text-size zoom does not scale. (inferred from the code: directory/frontend/record.js:773)
 - UI-3: the "no mailbox" notice builds the chapter's acronym once, when the application starts (`abbr()` in the router factory). A change at System Settings does not reach it until a restart. The rule wants `branding.render_text()` or a read per request. (inferred from the code: directory/comms_router.py:111-115)
 - UI-29: several Communications errors pass the CRM's or the mailbox's own exception text straight to the member (`detail=str(exc)`). (inferred from the code: directory/comms_router.py:105, 185, 333, 358, 360)
+- UI-30: The browser tab reads "BMA — Dana Okoro". The rule wants the record, then the application: "Dana Okoro · Workspace Directories". (seen on screen)
+- UI-27: With the email integration off, the Communications tab reads "The email integration isn't enabled on this deployment, so conversations can't be shown here.", with internal words ("integration", "deployment"). (seen on screen)
 
 ### Conversation pop-up (a row in the Contact's Communications tab)
 
@@ -828,25 +861,34 @@ Only failures not already in the phase 6 findings file.
 - UI-16: a header fact holding several values, such as Company type, is joined with commas. (inferred from the code: frontend/shared/viewscreen.js:111)
 - UI-36: tabs show no counts and there is no **More ▾**; choice 34 holds both until phase 6. The tab bar does not stay visible while a tab scrolls. (inferred from the code: directory/frontend/record.css:9)
 - Pass in doubt, UI-9 / UI-25: the View screen's header has **Edit** but no **Other Actions ▾**; the page's own menu is hidden because a Company has no lesser action today.
-- Pass in doubt, UI-25 / UI-28: the designed View screen, the Edit pop-up with drafts, the Unsaved changes line and the Details tab in the address are as choices 27 to 34 describe.
+- ~~Pass in doubt, UI-25 / UI-28: the designed View screen, the Edit pop-up with drafts, the Unsaved changes line and the Details tab in the address are as choices 27 to 34 describe.~~ Struck: not a pass; see the two new lines below on the address and the Discard question.
+- UI-4 and UI-24: The View screen's panels sit in one narrow column about a sixth of the window wide (about 330 of 1,950 pixels), and the rest of the page is empty. The rule wants the fields packed across the full width, several to a row. (seen on screen)
+- UI-36: Choosing a tab rewrites the address to the grid's, `/directory/companies/#analytics`, dropping the record. Reloading then lands on the Companies grid, not on the record. The rule wants the record and its open tab in the address. (seen on screen)
+- UI-18 and UI-28: Opening Edit and pressing Escape with nothing typed asks "Discard your changes?" in the foot. The rule wants Close to close at once when nothing would be lost. (seen on screen)
+- UI-28: In the Edit pop-up the phone shows unformatted, "+12165550188", and Industry sector is cut short in its box ("Accommodation and Food Ser"). The rule wants phone numbers tidied and fields sized to what they hold. (seen on screen)
+- UI-24: The Edit pop-up's labels repeat their group: "Address: Street", "Address: City", "Address: ZIP code". The rule wants Street, City, ZIP code under the group's own label. (seen on screen)
+- UI-8: **Other actions ▾**, the Communications tab and the Events tab are on the page but hidden. (seen on screen, read from the page)
+- UI-6: The status chip "Prospect" is plain grey text without a tint. Choice 29 wants anything that is not a known status shown in navy. (seen on screen)
 
 ### Contacts tab on the Company record
 
 - UI-5: the list and its preview pane have no divider; the rule puts `splitpane.js` between a grid and its preview. (inferred from the code: directory/frontend/record.html:89-102, record.css:143-149)
-- UI-25 / UI-24: the preview draws the contact's CRM layout, labels beside values. (inferred from the code: directory/frontend/record.js:571-585)
+- UI-25 / UI-24: the preview draws the contact's CRM layout, labels beside values. (seen on screen; code: directory/frontend/record.js:571-585)
 - UI-29: a failed preview shows the raw error text. (inferred from the code: directory/frontend/record.js:565-568)
 
 ### Mentor profile page (`/directory/mentors/record/{id}`)
 
-- UI-30: the page draws its own "← Mentor directory" link at the top left. The shared header folds the rest of the page's header but keeps this link, so the page shows two ways back. (inferred from the code: directory/frontend/mentor.html:17-19, frontend/shared/header.js:519-537)
+- UI-30: the page draws its own "← Mentor directory" link at the top left. The shared header folds the rest of the page's header but keeps this link, so the page shows two ways back. (seen on screen; code: directory/frontend/mentor.html:17-19, frontend/shared/header.js:519-537)
 - UI-25: the page is designed for reading, but its arrangement is not declared in `directory/views.py` nor written in `directory/CLAUDE.md`, and no field is marked Always shown or Shown when filled: an empty section simply disappears. Its header has no **Edit** (even on the member's own page) and no **Other Actions ▾**. Listed once for the Mentor record type. (inferred from the code: directory/frontend/mentor.js:131-219, mentor.html:33-92)
-- UI-6: a navy gradient hero with a shadow, cards with shadows, gold underlined serif card titles, a cream "Get to know them" card and a blue availability card. The rule wants white panels without shadow, the navy head band, and colour only for status. (inferred from the code: directory/frontend/mentor.css:17-27, 106-125, 174)
-- UI-24: in **Reach out** the label sits on the left and the value on the right of the same line. The rule wants the label above a strong value. (inferred from the code: directory/frontend/mentor.css:210-221)
+- UI-6: a navy gradient hero with a shadow, cards with shadows, gold underlined serif card titles, a cream "Get to know them" card and a blue availability card. The rule wants white panels without shadow, the navy head band, and colour only for status. (seen on screen; code: directory/frontend/mentor.css:17-27, 106-125, 174)
+- UI-24: in **Reach out** the label sits on the left and the value on the right of the same line. The rule wants the label above a strong value. (seen on screen; code: directory/frontend/mentor.css:210-221)
 - UI-32: the birthday is hand-formatted from a month list ("December 9"). (inferred from the code: directory/frontend/mentor.js:100-107)
 - UI-27: the availability reads "2 of 5 openings open". (inferred from the code: directory/frontend/mentor.js:250)
 - UI-34: the side divider has no spoken name or value, and removes its focus outline in favour of a colour change. (inferred from the code: directory/frontend/mentor.html:71-72, mentor.css:99-100)
 - Pass in doubt, UI-4: the About, Background and Personal interests text is held to 78 characters a line (`max-width: 78ch`) inside a full-width card. It is a reading measure on a block of text, not a page, form or panel cap; see Questions.
 - Pass in doubt, UI-14: email addresses are compose links; the `mailto:` in the code is a fallback used only if the composer script failed to load.
+- UI-30: The page offers three ways back: **← Back to Mentors** at the top left, the page's own "← Mentor directory", and "« Workspace" at the right. The header names the application only as "Mentor". (seen on screen)
+- UI-27: "0 years mentoring (since 2026)" shows a zero count for a member who began this year. (seen on screen)
 
 ## My Email (`/myemail/`)
 
@@ -860,7 +902,7 @@ Only failures not already in the phase 6 findings file.
 - UI-18 / UI-27: **Mark all as read** with nothing unread writes "Nothing unread — you're all caught up." onto the page. It is a message on the page, it cheers, and it carries a dash aside. (inferred from the code: myemail/frontend/app.js:114)
 - UI-18: after **Mark all as read**, "Marked 12 conversations as read." is written onto the page. The rule shows a success with nothing to decide on the pressed button. Choice 7 holds status lines until conversion. (inferred from the code: myemail/frontend/app.js:119)
 - UI-18 / UI-29: a failed **Mark all as read** or a failed load writes the raw error onto the page in a red line (`me__notice is-error`). The bridge does not catch it, because the class matches none of its patterns. (inferred from the code: myemail/frontend/app.js:45-50, 122, 163)
-- UI-29: with the email integration off, or the server down (503), the page shows only the error line and a link to the sign-in page; with the bridge on, the line moves into a pop-up and the page is left blank. (inferred from the code: myemail/frontend/app.js:41-43, 84-87, 162; index.html:28-31)
+- UI-29: with the email integration off, or the server down (503), the page shows only the error line and a link to the sign-in page; with the bridge on, the line moves into a pop-up and the page is left blank. (seen on screen; code: myemail/frontend/app.js:41-43, 84-87, 162; index.html:28-31)
 - UI-29: a search or filter that finds nothing reads "No conversations match this view." The rule wants what was searched, with **Clear search** and **Clear filters**. (inferred from the code: myemail/frontend/app.js:212-214)
 - UI-29: the server's own exception text reaches the member after a colon when the CRM fails. (inferred from the code: myemail/router.py:85)
 - UI-29: the refusal reads "Your account is not authorized to use My Email (requires one of the management-tool teams)." The rule wants the teams named and who can grant them. (inferred from the code: myemail/router.py:47-53)
@@ -871,6 +913,7 @@ Only failures not already in the phase 6 findings file.
 - UI-33: when the sign-in has ended, the page sends the member to the sign-in page. (inferred from the code: myemail/frontend/app.js:40, 92, 121, 161)
 - UI-6: the page uses no panels with the navy head band. (inferred from the code: myemail/frontend/index.html:33-61)
 - Pass in doubt, UI-7: the purpose line under the title ("Every conversation on the records you manage…") is in the page's own header, which the shared header folds away (`__sub`). It still sits in the HTML and would show with the header switch off. (inferred from the code: myemail/frontend/index.html:20, frontend/shared/header.js:522)
+- UI-18 and UI-27: With the email integration off, the page shows a "Message" pop-up reading "The email integration isn't enabled on this deployment.", and after Close only "Return to the sign-in page" is left. The member is signed in, so the link points the wrong way. (seen on screen)
 
 ### Conversation pop-up (a row in My Email)
 
@@ -1504,8 +1547,11 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-14: Suggested people show their email address as plain text. (inferred from the code: ambassador/frontend/app.js:322)
 - UI-32: Dates are formatted by hand with `toLocaleDateString`. Choice 26 defers this. (inferred from the code: ambassador/frontend/app.js:417-421)
 - UI-25: A report has no View screen; My activity's row offers only Correct. (inferred from the code: ambassador/frontend/app.js:444-471)
-- UI-7: A purpose line sits under "My activity" when the help is written ("You can correct the date…"). It is a rule the member needs, so it may pass. (inferred from the code: ambassador/frontend/app.js:432-433)
+- UI-7: A purpose line sits under "My activity" when the help is written ("You can correct the date…"). It is a rule the member needs, so it may pass. (seen on screen; code: ambassador/frontend/app.js:432-433)
 - Pass in doubt, UI-1: `busy.js` loads at the foot of the body, but it is still the first script on the page. (inferred from the code: ambassador/frontend/index.html:182)
+- UI-30: The top-left button reads "← Back to My Mentor Profile", naming the last application visited rather than where the page was opened from. The same happened on My Mentor Profile ("← Back to Client Management"); see Shared pieces. (seen on screen)
+- UI-35: At 700 pixels the form fits and the activity choices sit two to a row; passes. Not seen at full width beyond the code. (seen on screen)
+- Not checked: the Correct your report pop-up, because Joe Mentor has no report to correct.
 
 #### Correct your report pop-up
 
@@ -1547,11 +1593,13 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Training center (`/courses/`, with the Training center on)
 
-- UI-20: Each course row has a gold Start, Continue or Open button among the content. The rule wants compact, pale navy row buttons. Deferred by choice 4. (inferred from the code: courses/frontend/assets/center.js:226)
+- UI-20: Each course row has a gold Start, Continue or Open button among the content. The rule wants compact, pale navy row buttons. Deferred by choice 4. (seen on screen; code: courses/frontend/assets/center.js:226)
 - UI-9: The row menu reads "Other actions ▾" with a lower-case a. The rule names it **Other Actions ▾**, and UI-27 wants one name per thing. System Settings and Server Administration already spell it with a capital. (inferred from the code: courses/frontend/assets/center.js:68)
 - UI-18: If "Remind me again" fails, the failure is written into the yellow notice line at the top of the list, which has `role="status"` and the class `tc__notice`, so the bridge (choice 5) does not catch it. The same happens when the list cannot be read again after a restart. The rule wants a message pop-up. (inferred from the code: courses/frontend/assets/center.js:191, center.js:279, courses/frontend/center.html:54)
 - UI-16: "Also for:" runs every other team a course is for into one comma-separated line. With three or more teams, the rule wants one per line. (inferred from the code: courses/frontend/assets/center.js:208)
 - UI-31: The search box narrows the course rows, but it has no Clear button, no highlight of the matched words, and matches the whole phrase rather than each word on its own. The rows are a list of panels, not a grid, so this is in doubt. (inferred from the code: courses/frontend/assets/center.js:182)
+- UI-30: The top-left button reads "← Back to My Email", the last application visited (Shared pieces 17a). (seen on screen)
+- In doubt: the two test courses, *Mentor onboarding test* and *Training reminder test*, are listed for Joe Mentor; they are meant to be hidden outside the Association (`OPEN-ITEMS.md` #92), and this is the Association's training system, so it may be intended. (seen on screen)
 
 ### Training center: Restart pop-up and History pop-up
 
@@ -1977,7 +2025,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 1. UI-18: The bridge misses most message lines. It catches `role="alert"`, `.form-error`, and classes containing `--error` or `__error`. Pages write their failures and warnings into `role="status"` lines with `is-error` or `is-warn`, `--warn`, `--ok`, `-error`, `__msg`, `__note--bad`, `__rowmsg` or a `__notice` class. So nearly every refusal, failed save and warning in Client, Partner and Funder Management, Client Administration, Mentor Administration, My Mentor Profile, Submission Admin, the activity page, Analytics, Event Administration's warnings, Chapter News, Marketing Management, Training, System Settings, Server Administration, the home page and My settings stays as text on the page. The rule wants a pop-up. One shared fix: pages add a `data-cbm-message` mark to such lines, and the bridge watches that mark. (inferred from the code: frontend/shared/dialog.js:256) [1, 2, 3, 5, 7, 8]
 2. UI-18: The bridge hides the whole region and shows only its text in a pop-up that has nothing but Close. Buttons, links and lists inside the region are lost. There are four cases. The sign-in box's warning "2 open tabs are signed in as someone else" loses *Sign in anyway* and *Cancel*, so a member with other tabs open cannot sign in from the home page. A course's "Still to do" list becomes one run-on line with no links. A course's *Reload this page* button stays hidden. User Administration's *Open X in Mentor Administration* link is dropped. The rule wants a pop-up that carries the message's own buttons and says what to do next. (inferred from the code: frontend/shared/dialog.js:256, 260, 269, 270; dialog.css:111; signin.js:91) [1, 8]
 3. UI-18: The bridge opens a new pop-up each time a watched region is drawn again or its text changes. System Settings' confirm-or-revert countdown therefore stacks a new pop-up every second and hides *It works — keep it*, so the change cannot be confirmed and reverts. Marketing Management's Calls side panel shows the same message again on each redraw. The rule wants one pop-up at a time. (inferred from the code: frontend/shared/dialog.js:258-273, 263, 267) [7, 8]
-4. UI-29: A whole-page failure line (`role="alert"`) is moved into a pop-up and hidden. After Close, the page is blank apart from its sign-in link. This happens on every Workspace Directories page and on My Email. The rule wants the failure screen in place of the page: what happened, **Try again**, **Home** and a reference to copy. (inferred from the code: frontend/shared/dialog.js:258-273) [4]
+4. UI-29: A whole-page failure line (`role="alert"`) is moved into a pop-up and hidden. After Close, the page is blank apart from its sign-in link. This happens on every Workspace Directories page and on My Email. The rule wants the failure screen in place of the page: what happened, **Try again**, **Home** and a reference to copy. (seen on screen; code: frontend/shared/dialog.js:258-273) [4]
 5. UI-34: When the page has just put the focus on its message, as every public form does, the bridge records that message as the pop-up's opener and then hides it. On close, the focus goes back to a hidden element and is lost. (inferred from the code: frontend/shared/dialog.js:66, 172) [9]
 6. UI-18: A bridged pop-up carries only the page's own sentence, so it seldom says what happened, why, and what to do next. (inferred from the code: frontend/shared/dialog.js:270) [8]
 7. UI-18: In a form shown inside a chapter website's frame, the frame grows to the whole form's height. The message pop-up opens at the frame's centre, which can be far above or below what the visitor sees. (inferred from the code: frontend/shared/dialog.js:190, website/static/frame.js:22) [9]
@@ -1994,6 +2042,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 15. UI-34: The caret beside the member's name and the "Training sign-in" tag are 12 pixels. The rule's floor is 13 pixels. (inferred from the code: frontend/shared/header.css:37, 49) [1, 8]
 16. UI-19: The drafts reminder's Dismiss removes the reminder even when deleting the drafts fails, because those failures are swallowed. The rule wants a failed dismissal said in a pop-up, with the reminder kept. (inferred from the code: frontend/shared/header.js:649) [1]
 17. UI-27: The Sign in again pop-up reads "Sign in again to continue; nothing on this page is lost.", which joins two ideas with a semicolon. (inferred from the code: frontend/shared/header.js:95) [1]
+- 17a. UI-30: An application's **← Back to …** names the last application the member visited, not the page it was opened from: My Mentor Profile read "← Back to Client Management" and Ambassador Activity "← Back to My Mentor Profile", though each was opened directly. The rule wants Back to name the place it returns to, and an application opened from the home page to carry Home. (seen on screen)
 
 ### The training reminder (`frontend/shared/look.css`)
 
@@ -2011,7 +2060,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 ### The shared grid (`frontend/shared/grid.css`)
 
-23. UI-9: The grid footer's *Reset columns*, *Clear sort* and *Clear selection* are underlined blue text styled as links. (inferred from the code: frontend/shared/grid.css:29) [3]
+23. UI-9: The grid footer's *Reset columns*, *Clear sort* and *Clear selection* are underlined blue text styled as links. (seen on screen; code: frontend/shared/grid.css:29) [3]
 
 ### The email composer (`frontend/shared/compose.js`, `compose.css`)
 
@@ -2034,7 +2083,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 ### The phone formatter (`frontend/shared/phone-format.js`)
 
-37. UI-32 and UI-21: Phone numbers are written "(216)-555-1234", with a dash after the area code. The rules want "(216) 555-0123". (inferred from the code: frontend/shared/phone-format.js:18) [3]
+37. UI-32 and UI-21: Phone numbers are written "(216)-555-1234", with a dash after the area code. The rules want "(216) 555-0123". (seen on screen; code: frontend/shared/phone-format.js:18) [3]
 
 ### The History panel (`frontend/shared/history.js`, `history.css`)
 
@@ -2050,7 +2099,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 ### Analytics panels and drill-down (`charts.js`, `charts.css`, `analytics-drill.js`)
 
-44. UI-6: A panel card's head is plain navy text on white, not the navy band `#D6E1EE`. This shows on the dashboards and on every record's Analytics tab. (inferred from the code: frontend/shared/charts.css:88-89) [5]
+44. UI-6: A panel card's head is plain navy text on white, not the navy band `#D6E1EE`. This shows on the dashboards and on every record's Analytics tab. (seen on screen; code: frontend/shared/charts.css:88-89) [5]
 45. UI-29: A panel whose metric failed shows the server's raw error, with no **Try again**. An empty panel says "No data." or "Nothing to show." as a fragment. (inferred from the code: frontend/shared/charts.js:189, 409, 541-542) [5]
 46. UI-16: "Not filtered by A, B, C" sits on one line. (inferred from the code: frontend/shared/charts.js:559) [5]
 47. UI-32: Numbers and percentages are formatted by hand, and percentages keep one decimal place. (inferred from the code: frontend/shared/charts.js:33-38) [5]
@@ -2154,4 +2203,5 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-10-26 18:23 | Claude (Claude Code) | Rendered half, sign-in 1 (Joe Mentor): the home page and Help, Client Management, My Mentor Profile, Ambassador Activity, the Workspace Directories (grids, the Company pilot, a Contact, a Mentor), My Email, the Training center and My settings. 57 lines confirmed, 3 struck, 42 added; Shared pieces 17a added (Back names the last application visited). |
 | 0.1 | 12-10-26 18:12 | Claude (Claude Code) | Code half: the nine readers' files merged into one, with Shared pieces de-duplicated and the questions merged. `prds/ui-audit/` removed. |
