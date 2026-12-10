@@ -122,7 +122,9 @@
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "";
     return realFetch(input, init).then(function (resp) {
-      if (resp.status !== 401 || !needsSignIn(url) || !window.CBMDialog || !isStaffPage()) return resp;
+      // Only a sign-in that has ended: someone who never signed in on this
+      // page gets the page's own sign-in, not "Sign in again".
+      if (resp.status !== 401 || !needsSignIn(url) || !window.CBMDialog || !isStaffPage() || !me) return resp;
       return signInAgain().then(function (ok) { return ok ? realFetch(input, init) : resp; });
     });
   };
