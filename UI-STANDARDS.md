@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 01:13 · Revision 0.22 — see the change log at the end.
+Last Updated: 12-10-26 00:33 · Revision 0.23 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -654,25 +654,26 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.22 | 12-10-26 01:13 | Claude (Claude Code) | New rule UI-36, tabs on a record page (Doug, 12-10-26: a record always opens on Details). |
-| 0.21 | 12-10-26 01:09 | Claude (Claude Code) | New rule UI-35, narrow windows and phones (Doug, 12-10-26): five phone tasks served by a mobile-optimized application to be built; other pages stay usable when narrow. |
-| 0.20 | 12-10-26 01:05 | Claude (Claude Code) | New rule UI-34, every page works by keyboard and for every reader (Doug, 12-10-26: WCAG 2.2 AA as the yardstick, the `axe` check run on request after several UI changes, not on every build). |
-| 0.19 | 12-10-26 01:01 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
-| 0.18 | 12-10-26 00:57 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
-| 0.17 | 12-10-26 00:53 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
-| 0.16 | 12-10-26 00:48 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
-| 0.15 | 12-10-26 00:20 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
-| 0.14 | 12-10-26 00:16 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
-| 0.13 | 12-09-26 19:28 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
-| 0.12 | 12-09-26 19:18 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
-| 0.11 | 12-09-26 19:12 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
-| 0.10 | 12-09-26 19:04 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
-| 0.9 | 12-09-26 18:43 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
-| 0.8 | 12-09-26 18:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
-| 0.7 | 12-09-26 18:14 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
-| 0.6 | 12-09-26 18:05 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
-| 0.5 | 12-09-26 17:45 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
-| 0.4 | 12-09-26 17:20 | Claude (Claude Code) | New rule UI-19, reminders are compact, muted and dismissible (Doug, 12-09-26). |
-| 0.3 | 12-09-26 17:05 | Claude (Claude Code) | New rule UI-18, messages and pop-ups (Doug, 12-09-26; success on the pressed button, his choice of the second option). UI-8, UI-9 and UI-10 point to it. |
+| 0.23 | 12-10-26 00:33 | Claude (Claude Code) | Change-log times for revisions 0.3 to 0.22 corrected to the times each was committed; they had been estimated, not read from the clock. No rule changed. |
+| 0.22 | 12-10-26 00:33 | Claude (Claude Code) | New rule UI-36, tabs on a record page (Doug, 12-10-26: a record always opens on Details). |
+| 0.21 | 12-10-26 00:31 | Claude (Claude Code) | New rule UI-35, narrow windows and phones (Doug, 12-10-26): five phone tasks served by a mobile-optimized application to be built; other pages stay usable when narrow. |
+| 0.20 | 12-10-26 00:29 | Claude (Claude Code) | New rule UI-34, every page works by keyboard and for every reader (Doug, 12-10-26: WCAG 2.2 AA as the yardstick, the `axe` check run on request after several UI changes, not on every build). |
+| 0.19 | 12-10-26 00:27 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
+| 0.18 | 12-10-26 00:26 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
+| 0.17 | 12-10-26 00:25 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
+| 0.16 | 12-10-26 00:23 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
+| 0.15 | 12-10-26 00:08 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
+| 0.14 | 12-10-26 00:07 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
+| 0.13 | 12-09-26 23:58 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
+| 0.12 | 12-09-26 23:54 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
+| 0.11 | 12-09-26 23:51 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
+| 0.10 | 12-09-26 23:44 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
+| 0.9 | 12-09-26 23:36 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
+| 0.8 | 12-09-26 23:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
+| 0.7 | 12-09-26 23:23 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
+| 0.6 | 12-09-26 23:21 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
+| 0.5 | 12-09-26 23:17 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
+| 0.4 | 12-09-26 23:17 | Claude (Claude Code) | New rule UI-19, reminders are compact, muted and dismissible (Doug, 12-09-26). |
+| 0.3 | 12-09-26 22:57 | Claude (Claude Code) | New rule UI-18, messages and pop-ups (Doug, 12-09-26; success on the pressed button, his choice of the second option). UI-8, UI-9 and UI-10 point to it. |
 | 0.2 | 12-09-26 16:20 | Claude (Claude Code) | Every rule gains **What the member sees**, written out in full from its plan, guide or component (Doug, 12-09-26: yes to expanding every rule). UI-5 gains the toolbar ruling for the Workspace Directories (Doug, 12-06-26), moved here from the root `CLAUDE.md`. No rule changed. |
 | 0.1 | 12-09-26 13:31 | Claude (Claude Code) | Created (Doug's decision, option C, with the gate). Gathers seventeen existing rules from the root `CLAUDE.md` and from Claude's memory folder on one computer; six of them (UI-7, UI-9, UI-10, UI-15, UI-16, UI-17) were held only in that memory folder until now. No new rule. |
