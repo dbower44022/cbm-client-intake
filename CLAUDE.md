@@ -641,10 +641,11 @@ own sign-in; a password is never logged, stored or echoed.
 ### Workspace Directories — `/directory`
 
 Browsable grids over Companies, Contacts, Mentors and Partners, gated by
-`WORKSPACE_ALLOWED_TEAMS`. **Grid columns and the detail pop-up arrangement are
-read LIVE from the CRM's own layouts** (`{entity}/layout/list` and
-`/layout/detail`) so they match the CRM and auto-sync — nothing hardcoded
-([[espo-layout-api-readable]]). The toolbar follows `UI-STANDARDS.md` UI-5. The Mentors grid lists members too.
+`WORKSPACE_ALLOWED_TEAMS`. **Grid columns are read LIVE from the CRM's own
+list layout** (`{entity}/layout/list`) so they match the CRM and auto-sync
+([[espo-layout-api-readable]]). The detail pop-up still takes its arrangement
+from `/layout/detail`; **`UI-STANDARDS.md` UI-25 (12-09-26) rules that it be
+replaced by a designed View screen** — not built yet. The toolbar follows `UI-STANDARDS.md` UI-5. The Mentors grid lists members too.
 
 - **Contacts get a full record page** (`/directory/contacts/record/{id}`) with
   Overview + Communications, the latter scoped to **only the signed-in user's own

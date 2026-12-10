@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 18:43 · Revision 0.9 — see the change log at the end.
+Last Updated: 12-09-26 19:04 · Revision 0.10 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -379,17 +379,49 @@ Build: one shared style serves every details view; a page never styles its own l
 - **The label above its value,** in small muted grey text (about 12 pixels).
 - **The value below it,** in strong dark text, semibold and larger than the label (about 15 pixels). The values are the layer the eye lands on; the labels recede until wanted.
 - **Fields packed across the full width** of the panel, several to a row (UI-4), which wins back the height the stacking adds.
-- **An empty value reads "Not set"** in pale italics, so a blank never looks like a label.
+- **An empty value reads "Not set"** in pale italics, so a blank never looks like a label. On a View screen, only a field marked *Always shown* appears when empty (UI-25).
 - **Related fields grouped under the panel's section labels** (UI-6), so a long record breaks into groups the eye can find.
 - **A label never repeats the record's name:** on a mentor's page, *Phone*, not *Mentor phone*.
 - **A double-click on a label or a value copies the value** (UI-21).
 
 Test: none yet.
 
+### UI-25 · Each record has a View screen built for reading
+
+A grid whose rows can be viewed and edited has two separate screens, each built for its job. The View screen is designed for reading and is never the Edit screen made read-only. Fields that belong together are combined, key information is placed and highlighted so it is easy to spot, and nothing is a long list of attributes in an arbitrary order (Doug, 12-09-26).
+
+Every field on a View screen is marked, when the screen is designed, either *Always shown*, so a member sees that it has not been entered, or *Shown when filled*, so the screen is not cluttered with empty fields (Doug, 12-09-26). The person designing the screen decides each field before it is built.
+
+Build: each record type's View screen is designed on purpose, never generated from a list of fields. Its arrangement and every field's marking are written down in that application's own `CLAUDE.md`. A check lists any field of the record's CRM entity that its View screen neither shows nor marks, so a field added in the CRM is noticed rather than silently missing; a field with no marking fails the check. The Workspace Directories' View pop-ups, which took their arrangement from the CRM's own detail layouts, come under this rule too: the designed screen replaces the CRM's layout (Doug, 12-09-26).
+
+**What the member sees on a View screen.**
+- **A header that says who or what this is, and how it is doing:** the record's name, its status as a coloured chip (UI-6), the two or three facts that matter most for that kind of record, and the actions: *Edit* and **Other Actions ▾** (UI-9).
+- **Combined fields:**
+  - a street address as one block, laid out as on an envelope
+  - a person's name parts as one name
+  - phone and email together as one block for reaching them, as compose links (UI-14)
+  - a date with its meaning, such as "Joined March 2023, 2 years ago"
+  - a count against its limit, such as "2 of 3 clients", with a small bar
+  - a yes-or-no field as words, such as "Training completed ✓", never "true"
+- **Groups in the order a reader needs them:** how to reach them; the current state and anything needing attention; the details; the history. The record's own bookkeeping (created, modified, by whom) comes last and muted.
+- **Empty fields:** an *Always shown* field with no value reads "Not set" (UI-24), in amber where it matters, such as "Missing: phone number"; a *Shown when filled* field with no value does not appear.
+- **Anything needing attention is flagged** with UI-6's colours and words, such as a red "Overdue: 2 sessions".
+- **Long text,** such as notes or a description, has its own full-width section, never a narrow field cell.
+- **Related records are summed up,** such as "12 sessions, last on 11/30/2026", with a way to open them, never bare ids.
+- **Labels and values follow UI-24.**
+
+**What the member sees on an Edit screen.**
+- It opens from *Edit* as a pop-up (UI-10, UI-18).
+- Its fields are grouped in the same order as the View screen, so a member finds a field where they last saw it.
+- Its fields use the shared controls (UI-11 to UI-13).
+
+Test: the field check above, once the first designed View screen exists.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-09-26 19:04 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
 | 0.9 | 12-09-26 18:43 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
 | 0.8 | 12-09-26 18:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
 | 0.7 | 12-09-26 18:14 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
