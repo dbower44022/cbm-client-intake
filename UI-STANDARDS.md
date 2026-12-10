@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 00:53 · Revision 0.17 — see the change log at the end.
+Last Updated: 12-10-26 00:57 · Revision 0.18 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -560,10 +560,31 @@ Build: search, filters and the per-member memory are part of the shared grid (UI
 
 Test: none yet.
 
+### UI-32 · Dates, times and numbers on screen
+
+Dates, times and numbers look the same on every screen, in forms that cannot be misread. A member chooses their date format in My Settings (UI-30); until they do, dates read `Dec 9, 2026` (Doug, 12-10-26). How these values are copied is UI-21's, and does not change with the member's choice.
+
+Build: one shared set of formatting functions serves every page; a page never formats a date, time or number by hand.
+
+**What the member sees.**
+- **Dates in the member's chosen format:** `Dec 9, 2026` (the default), `12/09/2026` or `2026-12-09`.
+- **The day of the week first where it matters,** on sessions, events and deadlines: `Wed, Dec 9, 2026`.
+- **Times on a 12-hour clock, in the member's local time:** `2:30 PM`. A time zone is shown only on events and on anything sent to people outside the chapter: `2:30 PM ET`.
+- **"Today", "Yesterday" and "Tomorrow"** in place of the date in lists of sessions, tasks and email.
+- **"2 days ago"** only for activity under a week old, in activity lists and inboxes; resting the pointer on it shows the exact date and time. Everywhere else the date is shown in full.
+- **Durations that read naturally:** `1 hr 30 min`, `45 min`.
+- **Numbers with thousands separators:** `1,234`. Money with its symbol, and cents only where cents matter: `$1,234.50` on a contribution, `$12,000` on a grant total. Percentages as whole numbers: `45%`.
+- **Counts with their noun, singular or plural as needed:** `1 client`, `3 clients`, never `3 client(s)`.
+- **Phone numbers as `(216) 555-0123`.**
+- **Numbers right-aligned in grid columns,** so their digits line up.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-10-26 00:57 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
 | 0.17 | 12-10-26 00:53 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
 | 0.16 | 12-10-26 00:48 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
 | 0.15 | 12-10-26 00:20 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
