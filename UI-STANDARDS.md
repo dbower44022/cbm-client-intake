@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 17:45 · Revision 0.5 — see the change log at the end.
+Last Updated: 12-09-26 18:05 · Revision 0.6 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -295,10 +295,42 @@ Build: the exact colour values are set once, in the shared button styles, and ea
 
 Test: none yet.
 
+### UI-21 · A double-click copies the data
+
+A double-click on any piece of data shown on a page, or on its label, copies that data to the clipboard (Doug, 12-09-26). Dates, phone numbers, email addresses and street addresses are copied in a standard format that pastes cleanly into other programs.
+
+Not covered: a form or field in edit mode, where the standard editing behaviour of clicks and double-clicks applies unchanged; and a grid, where a double-click opens a row and a double-click on a column edge resizes the column. A page that needs another exception records it, with its reason, in that page's own rules, never silently.
+
+Build: one shared script, `frontend/shared/copy.js`, wires every page; no page writes its own. It writes plain text and, for an address or formatted text, formatted text as well.
+
+**What the member sees.**
+- **A brief "Copied" mark** on the value for about a second, with no pop-up (a success with nothing to decide, UI-18). A copy the browser refuses says so in a pop-up, for example "Your browser did not allow the copy."
+- **A double-click on a label copies its value,** never the label's own text: double-clicking *Phone* copies the phone number.
+- **A value that is a link copies through its label.** An email address (a compose link, UI-14) or a record name keeps its normal single click; a double-click on its label copies it.
+- **What is shown is what is copied:** a list value's display label, never the CRM's internal code, and a value cut short on screen with "…" copies in full.
+- **The copied formats:**
+  - a date: `12/09/2026`, which spreadsheets and word processors read as a date
+  - a date and time: `12/09/2026 2:30 PM`, in the member's local time
+  - a phone number: `(216) 555-0123`; an international number keeps its `+` form
+  - an email address: the bare address, `name@example.com`, with no display name and no `mailto:`
+  - a street address: one line per part, empty parts left out, pasting as a properly laid-out address in a document or an email:
+    - `1234 Main St`
+    - `Suite 200`
+    - `Cleveland, OH 44113`
+  - money and numbers: as shown, such as `$1,234.50` or `45%`, which spreadsheets read as numbers
+  - a multiple-choice value: the choices separated by commas
+  - formatted text: with its formatting, and plain text for programs that take none
+- **A double-click on a section or panel title copies the whole section,** one "Label: value" line per field, such as a contact's name, title, phone, email and address ready to paste into an email.
+- **Never copied:** a secret, such as a password or an access key, which is never shown in the first place.
+- **The member is told:** resting the pointer on a label shows the tooltip "Double-click to copy", and the training courses for each application say so in one line.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-09-26 18:05 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
 | 0.5 | 12-09-26 17:45 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
 | 0.4 | 12-09-26 17:20 | Claude (Claude Code) | New rule UI-19, reminders are compact, muted and dismissible (Doug, 12-09-26). |
 | 0.3 | 12-09-26 17:05 | Claude (Claude Code) | New rule UI-18, messages and pop-ups (Doug, 12-09-26; success on the pressed button, his choice of the second option). UI-8, UI-9 and UI-10 point to it. |
