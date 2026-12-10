@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 18:14 · Revision 0.7 — see the change log at the end.
+Last Updated: 12-09-26 18:31 · Revision 0.8 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -342,10 +342,38 @@ Build: the CRM hands over at most 200 rows a request and refuses a larger reques
 
 Test: none yet.
 
+### UI-23 · Choosing several rows
+
+A grid that offers an action on several rows at once has a checkbox as its leftmost column; a grid with no such action has none. The usual selection gestures work, a checkbox in the heading selects or clears every row, and an action applies to every selected row only after a warning pop-up says how many rows it will affect (Doug, 12-09-26). A plain click and a double-click never change the selection.
+
+Build: selection is part of the shared grid (UI-5); a page never writes its own.
+
+**What the member sees.**
+- **The checkbox column** is narrow, comes first, and is never resized, sorted or copied (UI-21).
+- **The usual gestures:**
+  - ticking a row's checkbox adds or removes that row, leaving the others as they are
+  - Ctrl-click on a row (Cmd-click on a Mac) adds or removes that row
+  - Shift-click on a row or a checkbox selects every row between it and the last row chosen
+  - the space bar ticks the row that has the keyboard's focus
+- **A plain click and a double-click keep doing what they do,** such as opening the preview or the record, and never change the selection.
+- **A Ctrl-click on a link inside a row** keeps the browser's own meaning, opening the link in a new tab; a Ctrl-click anywhere else on the row selects.
+- **Shift-click selects rows, not text:** the browser's text highlighting is suppressed inside the grid.
+- **Selected rows are tinted,** distinct from the alternating shading and the hover (UI-5).
+- **The heading checkbox** is empty when nothing is selected, shows a dash when some rows are, and is ticked when all are. A click when it is empty or shows a dash selects every row; a click when it is ticked clears them all. "Every row" is the whole list as filtered (UI-22), not only the rows on screen.
+- **The footer** says how many rows are selected, such as "12 selected", with *Clear selection*.
+- **A filter or a search unselects the rows it hides,** so an action never touches a row the member cannot see. Sorting and scrolling keep the selection.
+- **An action with nothing selected** stays clickable (UI-8) and opens a pop-up: "Select at least one row first."
+- **The warning pop-up** (UI-18) names the action and the count, such as "Change the status of 12 engagements to Closed?", and lists the rows' names: the first ten, then "and 2 more". It names, before anything is done, the rows the member may not change: "3 you do not have permission to change will be skipped." Its main button repeats the count, *Close 12 engagements*, with Cancel on the right.
+- **A long action shows its progress** in the pop-up, such as "7 of 12 done", with *Stop*, which halts the rows not yet done and reports those already done.
+- **The result:** when every row succeeds, the pressed button reads, for example, "12 updated ✓" (UI-18). When any row fails, a pop-up names each failed row and its reason, and the selection keeps only the failed rows, ready for a retry.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-09-26 18:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
 | 0.7 | 12-09-26 18:14 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
 | 0.6 | 12-09-26 18:05 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
 | 0.5 | 12-09-26 17:45 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
