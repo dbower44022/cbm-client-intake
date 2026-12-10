@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.432.4] — 2026-12-10
+
+**fix(ui): the course page to its standard** (`UI_LOOK`, `UI_HEADER`,
+`UI_COURSES`; UI-4, UI-26; Doug's review, step E1: "lots of similar blue,
+copy buttons that are hard to read, and the page does not expand").
+
+- **No page width cap (UI-4):** with the look on, the shared
+  `cbm-container`, which held 31 pages to 1,200 pixels, fills the window.
+- **Course steps:** white cards on the grey page instead of pale blue on pale
+  blue; each copy box a grey field that reads as text, with its Copy button
+  beside it rather than squeezed; I need help in the step's title row.
+- **The course page's own bar** sits below the shared header, and a step
+  brought to the top clears both.
+- **The header** reads a title made of parts with a separator ("… pages ·
+  Draft"), never run together.
+
 ## [0.432.3] — 2026-12-10
 
 **fix(ui): selecting a row and moving with the keys in Client Management**

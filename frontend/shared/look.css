@@ -163,3 +163,7 @@ body.cbm-ui-look .cbm-training-bar .cbm-button:hover {
    CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
    + Add, which only Partner and Funder Management offer. */
 body.cbm-ui-look [hidden] { display: none !important; }
+
+/* UI-4: no page has a maximum width. The shared container capped 31 pages
+   at 1200 pixels; with the look on it fills the window. */
+body.cbm-ui-look .cbm-container { max-width: none; }

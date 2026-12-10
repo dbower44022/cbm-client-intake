@@ -162,7 +162,10 @@
   }
 
   function barHeight() {
-    var h = $("bar").getBoundingClientRect().height + 8;
+    // The shared header (UI_HEADER) sits above the bar, so a step brought to
+    // the top clears both.
+    var shared = document.querySelector(".cbm-hdr");
+    var h = $("bar").getBoundingClientRect().height + 8 + (shared ? shared.getBoundingClientRect().height : 0);
     document.documentElement.style.setProperty("--tc-bar-h", h + "px");
   }
 

@@ -334,3 +334,29 @@ body.cbm-ui-courses .tc__fold button { min-height: 32px; font-size: 13px; paddin
 .course .tc__trainer { margin: 1rem 0; border: 1px solid var(--cbm-border, #E3E8EF); border-radius: var(--cbm-radius, 8px); background: #F7F9FB; }
 .course .tc__trainer > summary { cursor: pointer; padding: 0.6rem 1rem; font-weight: 600; color: var(--cbm-navy, #173B60); }
 .course .tc__trainer > .text { margin: 0 1rem 1rem; }
+
+/* UI-26 revised after Doug's review (12-10-26): white cards on the grey page
+   instead of pale blue on pale blue; a copy box that reads as text with its
+   button beside it; I need help in the step's title row. */
+body.cbm-ui-courses .tc { background: transparent; }
+body.cbm-ui-courses .course .step { background: #FFFFFF; border: 1px solid #E3E8EF; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+body.cbm-ui-courses .course .step-head { border-bottom: 1px solid #EEF1F5; padding-right: 8rem; position: relative; }
+body.cbm-ui-courses .course .step-title { color: #111827; }
+body.cbm-ui-courses .course .step-num { color: #4B5563; }
+body.cbm-ui-courses .course .text { background: #FFFFFF; border: 1px solid #E3E8EF; }
+body.cbm-ui-courses .course .entry .copy { grid-column: 2; }
+body.cbm-ui-courses .course .copy { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+body.cbm-ui-courses .course .copy code {
+  flex: 1 1 auto; min-width: 14rem; max-width: 60rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: #F3F4F6; color: #111827; border: 1px solid #E5E7EB; border-radius: 6px; padding: 6px 10px;
+}
+body.cbm-ui-courses .course .copybtn {
+  flex: none; align-self: center; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px;
+  background: #D6E1EE; color: #173B60; font-size: 13px; font-weight: 600;
+}
+body.cbm-ui-courses .course .step { position: relative; }
+body.cbm-ui-courses .tc-helpbtn {
+  position: absolute; top: 10px; right: 14px; margin: 0; min-height: 32px; padding: 0 10px; font-size: 13px;
+}
+body.cbm-ui-courses .tc__rail { background: #FFFFFF; }
+body.cbm-ui-courses .course .checkpoint { background: #FFFFFF; }

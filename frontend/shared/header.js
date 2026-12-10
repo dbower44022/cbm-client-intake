@@ -386,9 +386,15 @@
     var c = document.querySelector("[class$='__header'], [class*='__header '], [class$='__topbar'], [class*='__topbar ']");
     return c && !c.closest(".cbm-hdr") ? c : null;
   }
+  // A title made of parts, such as a course's name and its Draft tag, reads
+  // "Analytics — building metrics and pages · Draft", never run together.
+  function titleOf(node) {
+    return Array.prototype.map.call(node.childNodes, function (n) { return (n.textContent || "").trim(); })
+      .filter(Boolean).join(" · ");
+  }
   function appName(h) {
     var t = h ? h.querySelector("h1") : null;
-    if (t && t.textContent.trim()) return t.textContent.trim();
+    if (t && t.textContent.trim()) return titleOf(t);
     var title = document.title || "";
     var parts = title.split(/\s+[—·|-]\s+/);
     return parts.length > 1 ? parts[parts.length - 1] : title;
@@ -454,7 +460,7 @@
     var own = h ? h.querySelector("h1") : null;
     if (own) {
       new MutationObserver(function () {
-        var name = own.textContent.trim();
+        var name = titleOf(own);
         if (name) bar.querySelector(".cbm-hdr__app").textContent = name;
       }).observe(own, { childList: true, characterData: true, subtree: true });
     }

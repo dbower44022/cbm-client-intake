@@ -104,3 +104,6 @@ body.cbm-ui-header .cbm-hdr-folded { display: none !important; }
    CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
    + Add, which only Partner and Funder Management offer. */
 body.cbm-ui-header [hidden] { display: none !important; }
+
+/* A page's own sticky bar sits below the shared header, never under it. */
+body.cbm-ui-header .tc__bar { top: 56px; }

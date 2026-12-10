@@ -119,3 +119,8 @@ def test_a_hidden_element_stays_hidden_under_every_switch():
                       ("header.css", "cbm-ui-header"), ("viewscreen.css", "cbm-ui-pilot")):
         css = (ROOT / "frontend" / "shared" / name).read_text()
         assert f"body.{cls} [hidden] {{ display: none !important; }}" in css, name
+
+
+def test_the_shared_container_never_caps_the_page():
+    """UI-4: 31 pages sat in a 1200-pixel container (Doug's review, E1)."""
+    assert "body.cbm-ui-look .cbm-container { max-width: none; }" in LOOK.read_text()
