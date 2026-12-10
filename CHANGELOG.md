@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.432.5] — 2026-12-10
+
+**feat(ui): the course page, one step at a time** (`UI_COURSES`; UI-17,
+UI-26; Doug, 12-10-26: all seven suggestions, and a splitter between the
+section list and the course).
+
+- **One step at a time:** the current step or checkpoint is open, steps done
+  fold to a ticked line, steps to come show their title; a click on a title
+  opens it to look ahead without ticking it.
+- **Done — next step** at the foot of each step, with I need help beside
+  it, folds the step and opens the next at the top; a checkpoint has
+  **Save — next step** and a compact answer box.
+- **The two columns sit close together** at a reading width (44 and 38
+  rem); the spare width goes to the section list and the help panel.
+- **An easier hierarchy:** step text at 16 pixels, the action dark and a
+  little heavier, *You should see* plain, *If not* and *What it does*
+  quieter (`courses/render.py` marks the rows `row--see`, `row--fail`).
+- **The opening text** reads in columns of about 38 rem.
+- **The section list** marks the current section and shows each section's
+  progress as a bar; it sits in its own pane that stays in place while the
+  course scrolls, beside a splitter that drags (or moves with the arrow
+  keys) to resize it, remembered in the browser, a double-click resetting.
+- `training-courses.md` 2.2 describes it; publishing the guide waits for
+  Doug's review.
+
 ## [0.432.4] — 2026-12-10
 
 **fix(ui): the course page to its standard** (`UI_LOOK`, `UI_HEADER`,

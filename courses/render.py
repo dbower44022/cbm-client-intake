@@ -292,7 +292,7 @@ def step_html(step: dict, sub: Optional[Sub] = None) -> tuple[str, str]:
         do.append(action if piece == "__ACTION__" else piece)
     if "__ACTION__" not in extra:
         do.append(action)
-    check = [row("You should see", "exp"), row("If not", "fail")]
+    check = [row("You should see", "exp", "row--see"), row("If not", "fail", "row--fail")]
     why = row("What it does", "why", "row--why")
     body = (f'<div class="step-do">{"".join(x for x in do if x)}</div>'
             f'<div class="step-check">{"".join(x for x in check if x)}</div>{why}')

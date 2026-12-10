@@ -360,3 +360,80 @@ body.cbm-ui-courses .tc-helpbtn {
 }
 body.cbm-ui-courses .tc__rail { background: #FFFFFF; }
 body.cbm-ui-courses .course .checkpoint { background: #FFFFFF; }
+
+/* --- UI-26, second pass (Doug, 12-10-26: all seven suggestions and a
+   splitter). One step at a time, Done at the foot, columns close together,
+   an easier hierarchy, readable opening text, compact checkpoints, the
+   current section marked, and the section list in its own pane. */
+
+/* The section list in its own pane, beside a splitter. */
+body.cbm-ui-courses .tc__layout { display: flex; align-items: flex-start; gap: 0; }
+body.cbm-ui-courses .tc__rail {
+  flex: none; width: var(--tc-rail-w, 260px);
+  position: sticky; top: var(--tc-bar-h, 7rem);
+  max-height: calc(100 * var(--cbm-vh, 1vh) - var(--tc-bar-h, 7rem) - 16px); overflow: auto;
+}
+body.cbm-ui-courses .tc__split {
+  flex: none; align-self: stretch; width: 10px; margin: 0 8px; cursor: col-resize;
+  background: linear-gradient(to right, transparent 4px, #C7D6E8 4px, #C7D6E8 6px, transparent 6px);
+}
+body.cbm-ui-courses .tc__split:hover, body.cbm-ui-courses .tc__split:focus-visible {
+  background: linear-gradient(to right, transparent 3px, #173B60 3px, #173B60 7px, transparent 7px); outline: none;
+}
+body.cbm-ui-courses .course { flex: 1 1 auto; min-width: 0; }
+body.cbm-ui-courses .tc__rail button { flex-direction: column; align-items: stretch; gap: 4px; }
+body.cbm-ui-courses .tc__railbar { display: block; height: 5px; border-radius: 3px; background: #E5E7EB; overflow: hidden; }
+body.cbm-ui-courses .tc__railbar > span { display: block; height: 100%; background: #1D6B34; }
+body.cbm-ui-courses .tc__rail button.is-current { background: #EEF3F9; box-shadow: inset 4px 0 0 #173B60; font-weight: 600; }
+
+/* The two columns close together, at a reading width (UI-4: the page is not
+   capped; the spare width goes to the section list and the help panel). */
+body.cbm-ui-courses .course .step-body {
+  grid-template-columns: minmax(0, 44rem) minmax(0, 38rem); justify-content: start; font-size: 16px;
+}
+
+/* An easier hierarchy: the action dark and a little heavier, the expected
+   result plain, If not and What it does quieter. */
+body.cbm-ui-courses .course .act-list li { color: #111827; font-weight: 500; }
+body.cbm-ui-courses .course .row--see p { color: #1F2937; }
+body.cbm-ui-courses .course .row--fail p { color: #4B5563; font-size: 14px; }
+body.cbm-ui-courses .course .row--why { font-size: 14px; }
+body.cbm-ui-courses .course .step-title { font-size: 17px; }
+
+/* One step at a time. */
+body.cbm-ui-courses .course .step.tc-later .step-body { display: none; }
+body.cbm-ui-courses .course .step.tc-later.tc-peek .step-body { display: grid; }
+body.cbm-ui-courses .course .step.tc-later .step-head { cursor: pointer; }
+body.cbm-ui-courses .course .step.tc-later .step-title { color: #4B5563; font-weight: 500; }
+body.cbm-ui-courses .course .step.tc-cur { border: 2px solid #173B60; }
+body.cbm-ui-courses .course .step.done .step-head { cursor: pointer; }
+body.cbm-ui-courses .course .step.done.tc-peek .step-body { display: grid; }
+
+/* Done at the foot, with I need help beside it. */
+body.cbm-ui-courses .course .tc-foot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding-top: 8px; }
+body.cbm-ui-courses .tc-donebtn {
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #8F6420; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600;
+}
+body.cbm-ui-courses .tc-donebtn:hover { background: #7A5518; }
+body.cbm-ui-courses .course .tc-foot .tc-helpbtn { position: static; min-height: 40px; font-size: 14px; }
+body.cbm-ui-courses .course .step-head { padding-right: 14px; }
+
+/* The opening text in columns of a comfortable reading width. */
+body.cbm-ui-courses .course > .text, body.cbm-ui-courses .course .tc__trainer > .text {
+  column-width: 38rem; column-gap: 3rem;
+}
+body.cbm-ui-courses .course > .text li, body.cbm-ui-courses .course > .text p { break-inside: avoid; }
+
+/* A compact checkpoint, with its own Save. */
+body.cbm-ui-courses .course .checkpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+body.cbm-ui-courses .course .checkpoint-q { flex: 1 1 100%; }
+body.cbm-ui-courses .course .checkpoint-a { flex: 0 1 40rem; min-height: 44px; height: 44px; resize: vertical; }
+body.cbm-ui-courses .course .checkpoint.tc-later { opacity: 0.6; }
+@media (max-width: 900px) {
+  body.cbm-ui-courses .tc__split { display: none; }
+}
+body.cbm-ui-courses .course .step-body .row p,
+body.cbm-ui-courses .course .step-body .act-list li { font-size: 16px; line-height: 1.5; }
+body.cbm-ui-courses .course .step-body .row--fail p,
+body.cbm-ui-courses .course .step-body .row--why p { font-size: 14px; }

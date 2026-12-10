@@ -1,6 +1,6 @@
 # Training courses — user guide
 
-Last Updated: 12-09-26 00:16 · Revision 2.1 — see change log at the end.
+Last Updated: 12-10-26 14:23 · Revision 2.2 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
 
@@ -51,7 +51,7 @@ When a course is due, a bar appears under the header of each application the cou
 1. Open the course from the Training button, the reminder or the home page's Reminders panel.
 2. Read **Before you start**. It shows the training sign-ins the course uses, with the training system's address.
 3. Work through the steps. Each step says where to go, what to do, what you should see and what to do if you do not. Each value to type has a copy button.
-4. Tick each step when it is done. The step folds away and the next one comes to the top of the window.
+4. Press **Done — next step** at the foot of each step when it is done (or tick its box). The step folds away and the next one opens at the top of the window. Only the step you are on is open; a step to come shows its title, and a click on the title opens it to look ahead. **I need help** sits beside **Done**. A checkpoint has its own **Save — next step**. The list of sections down the left marks where you are and how far each section is done, and stays in place as the course scrolls; drag the bar beside it to make it wider or narrower.
 5. At each **checkpoint**, type what the course asks for.
 
 Ticks and answers save as you make them. You can stop at any time and come back on another day or another computer; the count at the top shows how far you are.
@@ -173,6 +173,7 @@ Every setting below is in **System Settings** (`/setup`), on the Settings tab, u
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 12-10-26 14:23 | Claude (Claude Code) | The course page's one-step-at-a-time layout (UI-26, with UI standards: course pages on): Done — next step, Save — next step for checkpoints, the section list's progress and splitter. To be published after Doug's review. |
 | 2.1 | 12-09-26 00:16 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center (12-09-26) and published to the documentation site (his OK). |
 | 2.0 | 12-09-26 00:04 | Claude (Claude Code) | The Training center (`prds/training-center-plan.md`, phases 1 to 3): new terms; *Finding your courses* rewritten; new sections *The Training center*, *Taking a course again* and *Your training record*; the report's button and its count of retakes; the two settings in Part 3. Every paragraph now on one line, with no other word changed. Draft for Doug's review (stop 4). |
 | 1.2 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders. Republished to the documentation site 12-03-26 (Doug's OK). |

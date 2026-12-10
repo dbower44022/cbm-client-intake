@@ -43,3 +43,19 @@ def test_the_switch_marks_the_body_and_the_old_look_hides_the_list():
     css = (ROOT / "courses" / "frontend" / "assets" / "styles.css").read_text()
     assert ".course .act-list { display: none; }" in css
     assert "body.cbm-ui-courses .course .act-list { display: block;" in css
+
+
+def test_one_step_at_a_time_with_done_and_a_splitter():
+    """Doug's 12-10-26 review: all seven suggestions and a splitter."""
+    js = (ROOT / "courses" / "frontend" / "assets" / "course.js").read_text()
+    for piece in ("function focusSteps", "Done \\u2014 next step", "Save \\u2014 next step",
+                  "function wireSplitter", "tc__railbar", "is-current"):
+        assert piece in js, piece
+    css = (ROOT / "courses" / "frontend" / "assets" / "styles.css").read_text()
+    assert ".course .step.tc-later .step-body { display: none; }" in css
+    assert "column-width: 38rem" in css
+
+
+def test_the_check_column_rows_carry_their_kind():
+    html, _ = step_html({"blocks": [("li", "**You should see:** a box."), ("li", "**If not:** stop.")]})
+    assert 'row row--see' in html and 'row row--fail' in html

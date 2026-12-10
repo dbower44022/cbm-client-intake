@@ -117,6 +117,7 @@
     course.parentNode.insertBefore(wrap, course);
     wrap.appendChild(rail);
     wrap.appendChild(course);
+    wireSplitter(wrap, rail);
     sections().forEach(function (sec, i) {
       if (!sec.steps.length) return;
       var b = document.createElement("button");
@@ -126,16 +127,135 @@
       rail.appendChild(b);
     });
   }
+  // One step at a time (UI-17, UI-26): the current step or checkpoint is
+  // open, steps done shrink to a ticked line, steps to come show their title;
+  // a click on a title opens it to look ahead.
+  function currentItem() {
+    var all = Array.prototype.slice.call(document.querySelectorAll("#course .step, #course .checkpoint"));
+    return all.filter(isOpen)[0] || null;
+  }
+  function focusSteps() {
+    if (!coursesOn()) return;
+    var cur = currentItem();
+    Array.prototype.forEach.call(document.querySelectorAll("#course .step"), function (s) {
+      var done = s.querySelector(".step-tick").checked;
+      s.classList.toggle("tc-cur", s === cur);
+      s.classList.toggle("tc-later", !done && s !== cur);
+      if (s === cur) s.classList.remove("tc-peek");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#course .checkpoint"), function (c) {
+      c.classList.toggle("tc-cur", c === cur);
+      c.classList.toggle("tc-later", c !== cur && !c.classList.contains("answered"));
+    });
+  }
+  function wireFocus(card) {
+    if (!coursesOn()) return;
+    var head = card.querySelector(".step-head");
+    // The title opens a step to look at; only the checkbox or Done ticks it.
+    head.addEventListener("click", function (e) {
+      if (e.target.classList && e.target.classList.contains("step-tick")) return;
+      e.preventDefault();
+      if (card.classList.contains("tc-cur")) return;
+      card.classList.toggle("tc-peek");
+    });
+    var foot = document.createElement("div");
+    foot.className = "tc-foot";
+    var done = document.createElement("button");
+    done.type = "button";
+    done.className = "tc-donebtn";
+    done.textContent = "Done \u2014 next step";
+    done.addEventListener("click", function () {
+      var box = card.querySelector(".step-tick");
+      if (box.checked) { bringToTop(nextOpen(card)); return; }
+      box.checked = true;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    foot.appendChild(done);
+    var help = card.querySelector(".tc-helpbtn");
+    if (help) foot.appendChild(help);
+    card.querySelector(".step-body").appendChild(foot);
+  }
+  function wireCheckpointSave(cp) {
+    if (!coursesOn()) return;
+    var area = cp.querySelector(".checkpoint-a");
+    area.rows = 1;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "tc-donebtn tc-cpsave";
+    b.textContent = "Save \u2014 next step";
+    b.addEventListener("click", function () {
+      if (!area.value.trim()) { area.focus(); return; }
+      area.dispatchEvent(new Event("blur"));
+      setTimeout(function () { paint(); bringToTop(nextOpen(cp)); }, 600);
+    });
+    area.insertAdjacentElement("afterend", b);
+  }
+
+  // The splitter between the section list and the course: the list stays in
+  // place in its own scrolling pane; dragging the bar, or the arrow keys on
+  // it, change its width, remembered in this browser; a double-click resets.
+  var RAIL_KEY = "cbm.course.railWidth";
+  function wireSplitter(wrap, rail) {
+    var bar = document.createElement("div");
+    bar.className = "tc__split";
+    bar.setAttribute("role", "separator");
+    bar.setAttribute("aria-orientation", "vertical");
+    bar.setAttribute("aria-label", "Resize the section list");
+    bar.tabIndex = 0;
+    rail.insertAdjacentElement("afterend", bar);
+    function set(w) {
+      w = Math.max(180, Math.min(560, Math.round(w)));
+      wrap.style.setProperty("--tc-rail-w", w + "px");
+      try { localStorage.setItem(RAIL_KEY, String(w)); } catch (e) { /* memory only */ }
+    }
+    try { var saved = +localStorage.getItem(RAIL_KEY); if (saved) set(saved); } catch (e) { /* none */ }
+    bar.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      var x0 = e.clientX, w0 = rail.getBoundingClientRect().width;
+      try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+      function move(ev) { set(w0 + ev.clientX - x0); }
+      function up() { bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); }
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up);
+    });
+    bar.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      set(rail.getBoundingClientRect().width + (e.key === "ArrowRight" ? 24 : -24));
+    });
+    bar.addEventListener("dblclick", function () {
+      wrap.style.removeProperty("--tc-rail-w");
+      try { localStorage.removeItem(RAIL_KEY); } catch (e) { /* none */ }
+    });
+  }
+
   function paintRail(ticked) {
     if (!coursesOn()) return;
+    focusSteps();
     var secs = sections();
+    var cur = currentItem();
     Array.prototype.forEach.call(document.querySelectorAll("#tcRail button[data-sec]"), function (b) {
       var sec = secs[+b.getAttribute("data-sec")];
       if (!sec) return;
       var done = sec.steps.filter(function (s) { return s.querySelector(".step-tick").checked; }).length;
       var all = done === sec.steps.length;
-      b.textContent = (all ? "\u2713 " : "") + sec.head.textContent + " (" + done + " of " + sec.steps.length + ")";
+      b.textContent = "";
+      var name = document.createElement("span");
+      name.className = "tc__railname";
+      name.textContent = (all ? "\u2713 " : "") + sec.head.textContent;
+      var meter = document.createElement("span");
+      meter.className = "tc__railbar";
+      meter.setAttribute("aria-label", done + " of " + sec.steps.length + " steps done");
+      var fill = document.createElement("span");
+      fill.style.width = (sec.steps.length ? Math.round(100 * done / sec.steps.length) : 0) + "%";
+      meter.appendChild(fill);
+      b.appendChild(name);
+      b.appendChild(meter);
       b.classList.toggle("is-done", all);
+      var here = !!cur && (sec.steps.indexOf(cur) >= 0 || (cur.classList.contains("checkpoint") &&
+        cur.previousElementSibling && sec.steps.indexOf(cur.previousElementSibling) >= 0));
+      b.classList.toggle("is-current", here);
+      if (here) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
     // Before you start folds to one line once the trainee has begun.
     secs.forEach(function (sec) {
@@ -460,7 +580,9 @@
       $("notice").textContent = d.notice || "";
       steps().forEach(wireStep);
       steps().forEach(wireHelp);
+      steps().forEach(wireFocus);
       checkpoints().forEach(wireCheckpoint);
+      checkpoints().forEach(wireCheckpointSave);
       wireCopy();
       showDone(d.completion);
       $("courseView").hidden = false;
