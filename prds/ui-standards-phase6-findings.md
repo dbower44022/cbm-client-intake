@@ -1,6 +1,6 @@
 # UI standards build — phase 6 findings, application by application
 
-Last Updated: 12-10-26 17:18 · Revision 0.1 — change log at the end.
+Last Updated: 12-10-26 17:49 · Revision 0.2 — change log at the end.
 
 What each application must change to meet `UI-STANDARDS.md` when phase 6 of `prds/ui-standards-build-plan.md` reaches it. Collected from Doug's review on the Business Mentors Association with every switch on, and from Claude's own reading. An application's list is worked as part of its conversion, not before.
 
@@ -22,8 +22,21 @@ Found by Doug, 12-10-26.
 
 Done already, for every page: the "Signed in as" line beside *Save changes* is folded away by the shared header (v0.433.2).
 
+## Ambassador Activity (`/ambassador/`)
+
+Found by Doug, 12-10-26.
+
+1. **"When did you do it?"** uses the shared date control (UI-11), not the browser's date box.
+2. **The activity choices and Yes / No** are outlined white boxes with no clear chosen state; they become filled choices that show which one is picked (UI-20, UI-15).
+3. **The form gets a panel title on the navy band**, and **"My activity"** becomes a panel title rather than a large heading (UI-6).
+
+## Shared pieces
+
+1. **The footer runs the text into the version**: "All rights reserved.v0.433.1" has no space. Every page; `frontend/shared/footer.js`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-10-26 17:18 | Claude (Claude Code) | Created with My Mentor Profile's findings and Doug's ruling on its two checkboxes. |
+| 0.2 | 12-10-26 17:49 | Claude (Claude Code) | Ambassador Activity's findings and the footer spacing fault. |
