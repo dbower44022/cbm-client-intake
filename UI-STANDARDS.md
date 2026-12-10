@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 01:09 · Revision 0.21 — see the change log at the end.
+Last Updated: 12-10-26 01:13 · Revision 0.22 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -635,10 +635,26 @@ The mobile application follows these standards wherever they apply; where a phon
 
 Test: none yet.
 
+### UI-36 · Tabs on a record page
+
+A record page's tabs come in one standard order, show what they hold, and always open on **Details** (Doug, 12-10-26).
+
+**What the member sees.**
+- **The standard order:** **Details** first (the View screen, UI-25); then the record's own work tabs, most used first (for an engagement, Sessions and Evaluations); then **Contacts**, **Documents**, **Communications** and **Analytics**; **History** last.
+- **A record opens on Details.** A link that names a tab, such as an email reminder about a session, opens on that tab instead.
+- **A tab shows its count** where a count means something, such as "Sessions 12"; a count needing attention is a coloured chip (UI-6), such as a red "2 overdue".
+- **The tab bar stays visible** under the header while the tab's content scrolls.
+- **More than about eight tabs:** the rest go under **More ▾**.
+- **A tab the member may not open is still shown** (UI-8); clicking it explains why, in a pop-up. A tab left out by design, such as History in Client Management, stays left out.
+- **The open tab is part of the page's address,** so reloading, Back or a link lands on that tab.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.22 | 12-10-26 01:13 | Claude (Claude Code) | New rule UI-36, tabs on a record page (Doug, 12-10-26: a record always opens on Details). |
 | 0.21 | 12-10-26 01:09 | Claude (Claude Code) | New rule UI-35, narrow windows and phones (Doug, 12-10-26): five phone tasks served by a mobile-optimized application to be built; other pages stay usable when narrow. |
 | 0.20 | 12-10-26 01:05 | Claude (Claude Code) | New rule UI-34, every page works by keyboard and for every reader (Doug, 12-10-26: WCAG 2.2 AA as the yardstick, the `axe` check run on request after several UI changes, not on every build). |
 | 0.19 | 12-10-26 01:01 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
