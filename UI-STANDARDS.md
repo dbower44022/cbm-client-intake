@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 00:16 · Revision 0.14 — see the change log at the end.
+Last Updated: 12-10-26 00:20 · Revision 0.15 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -490,10 +490,27 @@ Build: the form's checks, tidying and drafts are shared by every Edit pop-up; a 
 
 Test: none yet.
 
+### UI-29 · Pages never go blank
+
+A grid, panel or page that has nothing to show, finds nothing, or fails to load says so in plain words and offers the way forward. It never shows a blank area, raw error text, or a spinner that never ends (Doug, 12-10-26).
+
+**What the member sees.**
+- **An empty list** says what would be there, with the first action when the member may take it: "No partners yet." with **Add a partner**; "No clients are assigned to you yet. They appear here when staff assign one."
+- **A search or filter that finds nothing** names what was searched and offers the way back: "No mentors match "Smith" with Industry: Retail." with **Clear search** and **Clear filters**.
+- **One panel that fails** says "This panel could not load." with **Try again**, and the rest of the page keeps working.
+- **A whole page that fails** shows, in place of the page, what happened, **Try again**, **Home**, and a reference to copy for support (UI-18); never technical detail.
+- **A page the member may not open** names the team it is for and who can grant it: "Mentor Administration is for the Mentor Administration Team. Ask a staff administrator if you need it."
+- **A record that is gone, or one the member may not see,** gets the same words either way: "This record does not exist or you do not have access to it.", with a button back to the list.
+- **The CRM not answering:** "The CRM is not answering right now. Nothing was saved. Try again in a few minutes."
+- **Nothing waits forever:** a load still running after about 20 seconds becomes the failure message, with **Try again**.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.15 | 12-10-26 00:20 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
 | 0.14 | 12-10-26 00:16 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
 | 0.13 | 12-09-26 19:28 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
 | 0.12 | 12-09-26 19:18 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
