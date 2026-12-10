@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 00:48 · Revision 0.16 — see the change log at the end.
+Last Updated: 12-10-26 00:53 · Revision 0.17 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -74,7 +74,7 @@ Test: none.
 Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's ruling 10-27-26): `CBMGrid.enhance(table, {key, onSort})` gives resizable columns, alternating rows and sorting on several columns. A server-paged grid sorts through `onSort`; its unsortable columns carry `data-sortable="false"` and say why. A grid with a preview pane puts `frontend/shared/splitpane.js` between them. A long free-text column, such as a reason or a note, goes last, so the short fields read first. Plan: `prds/shared-grid-plan.md`.
 
 **What the member sees.**
-- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths in that browser, and *Reset columns* in the grid's footer restores them.
+- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths for the member, on any computer (UI-31), and *Reset columns* in the grid's footer restores them.
 - **Alternating rows.** Every second row is shaded. The selected row and a hovered row stay distinct from the shading.
 - **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with *Clear sort*. Numbers sort as numbers and dates as dates.
 - **A grid too large to load whole** (UI-22) sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
@@ -540,10 +540,31 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 
 Test: none yet.
 
+### UI-31 · Search and filters
+
+Every grid's search and filters behave the same way, cover the whole list (UI-22), and make plain how much of the list is hidden. A grid remembers each member's filters, sort and column widths between visits, on any computer, and starts every visit with an empty search (Doug, 12-10-26).
+
+Build: search, filters and the per-member memory are part of the shared grid (UI-5); a page never writes its own. The memory is kept in the application's own database, one entry per member per grid.
+
+**What the member sees.**
+- **One search box per grid,** searching every column the grid shows.
+- **Results narrow as the member types,** after a pause of a fraction of a second.
+- **Forgiving matching:** any part of a word, capitals or not, accents ignored. Several words must all match, in any columns: "retail lakewood" finds retail clients in Lakewood.
+- **The matched text is highlighted** in the rows.
+- **The search box has a Clear button.**
+- **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service.
+- **Each active filter shows as a chip under the toolbar,** such as "Industry: Retail". Clicking a chip removes that filter; **Clear filters** removes them all.
+- **The count says how much is hidden:** "12 of 184 mentors" while a search or filter is on, "184 mentors" when nothing is.
+- **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the chips and the count, with the search box empty.
+- **Nothing found** follows UI-29: what was searched, with **Clear search** and **Clear filters**.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-10-26 00:53 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
 | 0.16 | 12-10-26 00:48 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
 | 0.15 | 12-10-26 00:20 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
 | 0.14 | 12-10-26 00:16 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
