@@ -37,10 +37,9 @@ def _finish(c, cid="small"):
 
 
 def _row(c, cid="small"):
-    for g in c.get("/api/courses/center").json()["groups"]:
-        for r in g["courses"]:
-            if r["id"] == cid:
-                return r
+    for r in c.get("/api/courses/center").json()["courses"]:
+        if r["id"] == cid:
+            return r
     raise AssertionError(cid)
 
 

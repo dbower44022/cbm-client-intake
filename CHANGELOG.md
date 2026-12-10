@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.444.0] — 2026-12-12
+
+**feat(courses): the Training center's server is one flat list** (phase 2
+of `prds/training-center-grid-plan.md` § 5.4, rulings TCG1 and TCG2;
+`OPEN-ITEMS.md` #113). Behind `TRAINING_CENTER`, as before. No migration,
+no CRM change. **Ships with phase 3 (v0.445.0) only**: the page before
+it read the retired groups, so this version alone would show an empty
+Training center wherever the switch is on.
+
+- `GET /api/courses/center` returns `courses`, one row per course the
+  member may take in title order, instead of `groups`. Each row adds
+  `applicationNames` (the user-facing names, never the routes), `teams`
+  (the course's `teams:` as written) and `reminder` with `key` and `words`
+  for the Reminder column: *Due*, *Due again*, *Off* (Don't remind me
+  again at this revision) or blank. `alsoFor` is gone.
+- It accepts `app` (a route, as the Training button sends it) and echoes
+  it back with `appName` for the page's starting filter (TCG1); it never
+  narrows the list. An unknown route echoes blank.
+- `GET /api/courses/{id}/outline`: the course's section and step headings
+  and its change log rows (revision, day, words), for the preview pane. A
+  course the member may not take answers the course page's 404.
+- `courses/service.groups` and `course_teams`' worked-out group are
+  retired (TCG2). `portal/router.ROUTE_TITLES` names every application by
+  route; a test checks it against the titles `_apps_for` gives.
+- `courses/render.change_rows` reads the change log in the course's order
+  with the day; the catalog keeps it on the course (`Course.log`).
+
 ## [0.443.1] — 2026-12-12
 
 **feat(ui): Available Mentors follows UI-31** (`UI_GRIDS`; `#114`).

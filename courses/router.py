@@ -136,12 +136,17 @@ async def mine(request: Request, app: str = "") -> dict:
 
 
 @router.get("/center")
-async def center(request: Request) -> dict:
-    """The Training center (prds/training-center-plan.md § 5.2, phase 1):
-    every course the member may take, in groups by team, each with its
-    status, markers and dismissal. Same gate as ``/mine``, and behind
+async def center(request: Request, app: str = "") -> dict:
+    """The Training center as one grid (prds/training-center-grid-plan.md
+    § 5.4): every course the member may take as one flat list, each with its
+    summary, status, reminder, markers, dismissal, history, applications (by
+    name) and teams. ``app`` (a route, from the Training button's address,
+    TCG1) is echoed back with its name for the page's starting filter; it
+    never narrows the list. Same gate as ``/mine``, and behind
     ``TRAINING_CENTER`` too, read per request: off, 404."""
     from datetime import datetime, timezone
+
+    from portal.router import ROUTE_TITLES
 
     user, settings = _member(request)
     if not settings.training_center:
@@ -151,8 +156,11 @@ async def center(request: Request) -> dict:
     completions = await store.completions(_uid(user))
     dismissals = await store.dismissals(_uid(user))
     today = datetime.now(timezone.utc).date()
+    app = (app or "").strip().strip("/")
+    app = app if app in ROUTE_TITLES else ""
     return {"user": {"id": _uid(user), "name": _name(user)},
-            "groups": service.center(user, settings, progress, completions, dismissals, today),
+            "app": app, "appName": ROUTE_TITLES.get(app, ""),
+            "courses": service.center(user, settings, progress, completions, dismissals, today),
             "newDays": settings.training_new_days,
             "reportAllowed": is_member(user, settings.training_report_allowed_teams_list)}
 
@@ -442,6 +450,18 @@ async def ask_help(course_id: str, body: HelpIn, request: Request) -> dict:
         return {"answered": True, "answer": outcome.answer}
     return {"answered": False, "words": ("Help could not answer. Try again in a "
                                          "minute, or ask your trainer.")}
+
+
+@router.get("/{course_id}/outline")
+async def course_outline(course_id: str, request: Request) -> dict:
+    """The preview pane's outline (prds/training-center-grid-plan.md § 5.4):
+    the course's section and step headings and its change log. A course the
+    member may not take answers the course page's 404. Behind
+    ``TRAINING_CENTER`` too, read per request: off, 404."""
+    user, settings = _member(request)
+    if not settings.training_center:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return service.outline(_course(course_id, user, settings), settings)
 
 
 @router.get("/{course_id}")

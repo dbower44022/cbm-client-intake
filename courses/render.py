@@ -148,6 +148,30 @@ def revision_number(doc: dict) -> str:
     return f"{m.group(1)}.{m.group(2)}" if m else ""
 
 
+def change_rows(md: str) -> list[dict[str, str]]:
+    """The ``## Change log`` table's rows in the course's order (newest first
+    by convention): ``{"revision", "date", "change"}``, the date as written
+    (``MM-DD-YY HH:MM``, cut to the day) and the Change cell (the last
+    column). The Training center's preview pane shows them
+    (prds/training-center-grid-plan.md § 5.4). Rows that are not
+    ``| N.M | …`` are skipped."""
+    out: list[dict[str, str]] = []
+    inside = False
+    for line in md.split("\n"):
+        if line.startswith("## "):
+            inside = line[3:].strip() == "Change log"
+            continue
+        if not inside or not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        m = re.fullmatch(r"(\d+)\.(\d+)", cells[0]) if cells else None
+        if m and len(cells) >= 2:
+            day = cells[1].split()[0] if len(cells) >= 3 and cells[1].split() else ""
+            out.append({"revision": f"{m.group(1)}.{m.group(2)}", "date": day,
+                        "change": cells[-1]})
+    return out
+
+
 def change_log(md: str) -> dict[str, str]:
     """The ``## Change log`` table, as revision ``N.M`` to its Change cell
     (the last column), in the course's own words. A returning reminder shows

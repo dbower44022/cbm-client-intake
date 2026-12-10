@@ -94,9 +94,9 @@ def _directories_for(user: dict[str, Any], settings: Settings) -> list[dict[str,
 
 
 #: The team gate of each application, by route: the settings whose team lists
-#: :func:`_apps_for` checks, in order. The Training center works out a course's
-#: group from it (prds/training-center-plan.md, ruling TC1, decision 3), so a
-#: new application in ``_apps_for`` gets its row here too; a test fails
+#: :func:`_apps_for` checks, in order. The course governance test checks each
+#: course's ``teams:`` against it (prds/training-center-grid-plan.md, TCG6), so
+#: a new application in ``_apps_for`` gets its row here too; a test fails
 #: otherwise. An empty tuple is an application for CRM administrators only.
 ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
     "assignments": ("assign_allowed_teams_list",),
@@ -117,6 +117,31 @@ ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
     "news": ("news_publish_allowed_teams_list",),
     "setup": (),
     "users": (),
+}
+
+#: The user-facing name of each application, by route: the titles
+#: :func:`_apps_for` gives. The Training center's Applications column and
+#: filter show these (prds/training-center-grid-plan.md § 5.4); a test fails
+#: on a route missing here or named differently there. *Ambassador Review*
+#: shares its route with *Ambassador Activity* and is not a second entry.
+ROUTE_TITLES: dict[str, str] = {
+    "assignments": "Client Administration",
+    "mentoradmin": "Mentor Administration",
+    "ops": "Submission Admin",
+    "events": "Event Administration",
+    "campaigns": "Marketing Management",
+    "mentorprofile": "My Mentor Profile",
+    "mentorsessions": "Client Management",
+    "partnersessions": "Partner Management",
+    "sponsorsessions": "Funder Management",
+    "myemail": "My Email",
+    "analytics": "Analytics",
+    "activity": "Activity",
+    "servers": "Server Administration",
+    "ambassador": "Ambassador Activity",
+    "news": "Chapter News",
+    "setup": "System Settings",
+    "users": "User Administration",
 }
 
 

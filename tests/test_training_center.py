@@ -1,7 +1,9 @@
-"""The Training center, phase 1 (prds/training-center-plan.md): the switch and
-the setting, ``teams:`` and the publish dates in the catalog, the grouping
-(TC1, decisions 1 to 3), the markers (decision 4, TR4), ``GET
-/api/courses/center``, the page at /courses/ and the home page's menu entry."""
+"""The Training center (prds/training-center-plan.md phase 1, reworked by
+prds/training-center-grid-plan.md phase 2): the switch and the setting,
+``teams:``, ``summary:`` and the publish dates in the catalog, the flat list
+(TCG2, § 5.4) with its reminder, application names and teams, the markers
+(decision 4, TR4), ``GET /api/courses/center`` and its ``app``, the outline,
+the page at /courses/ and the home page's menu entry."""
 from __future__ import annotations
 
 import pathlib
@@ -100,18 +102,34 @@ def test_center_and_record_are_not_course_ids(tmp_path):
         assert load_course(_write_course(tmp_path, cid=cid)) is None
 
 
-# --- the grouping ----------------------------------------------------------------------------
+# --- the flat list (prds/training-center-grid-plan.md § 5.4) -------------------------------
 
-def test_every_application_route_has_its_gate():
+def test_every_application_route_has_its_gate_and_its_name():
     """Every route ``_apps_for`` can give, and every route a course lists, is
-    in the route-to-gate table (prompt item 3)."""
-    from portal.router import ROUTE_TEAM_SETTINGS, _apps_for
+    in the route-to-gate table and the route-to-name table, and each name is
+    the title ``_apps_for`` gives (§ 5.4: user-facing names, never routes)."""
+    from portal.router import ROUTE_TEAM_SETTINGS, ROUTE_TITLES, _apps_for
 
     s = Settings(_env_file=None, events_enabled=True, campaigns_enabled=True, gmail_sync=True,
                  analytics_enabled=True, activity_page=True, server_admin=True,
                  ambassador_program=True, chapter_news=True, setup_enabled=True, user_admin=True)
-    routes = {a["url"].strip("/").split("/")[0] for a in _apps_for({"isAdmin": True}, s)}
-    assert routes <= set(ROUTE_TEAM_SETTINGS), routes - set(ROUTE_TEAM_SETTINGS)
+    titles: dict[str, str] = {}
+    for a in _apps_for({"isAdmin": True}, s):
+        titles.setdefault(a["url"].strip("/").split("/")[0], a["title"])
+    assert set(titles) <= set(ROUTE_TEAM_SETTINGS), set(titles) - set(ROUTE_TEAM_SETTINGS)
+    assert {r: ROUTE_TITLES.get(r) for r in titles} == titles
+    # Some applications need a database to show, so read the rest from the
+    # source: every tile ``_apps_for`` can add, first title per route.
+    import inspect
+    import re
+    from portal import router as portal_router
+
+    src = inspect.getsource(portal_router._apps_for)
+    written: dict[str, str] = {}
+    for title, route in re.findall(r'"title": "([^"]+)", "url": "/([a-z]+)/', src):
+        written.setdefault(route, title)
+    assert written == ROUTE_TITLES
+    assert set(ROUTE_TITLES) == set(ROUTE_TEAM_SETTINGS)
     for course in discover(ROOT / "training").values():
         assert set(course.applications) <= set(ROUTE_TEAM_SETTINGS), course.id
     for attrs in ROUTE_TEAM_SETTINGS.values():
@@ -119,48 +137,99 @@ def test_every_application_route_has_its_gate():
             assert isinstance(getattr(s, attr), list), attr
 
 
-def _groups(tmp_path, user, *specs, **switches):
+def test_the_grouping_is_retired():
+    """TCG2: the team panels are gone, and with them their server half."""
+    assert not hasattr(service, "groups") and not hasattr(service, "course_teams")
+
+
+def _rows(tmp_path, user, *specs, completions=(), dismissals=(), **switches):
     for cid, apps, teams in specs:
         _course(tmp_path, cid=cid, apps=apps, teams=teams)
-    courses = discover(tmp_path)
     s = Settings(_env_file=None, **switches)
-    out = service.groups(user, s, courses.values(), service.routes_for(user, s))
-    return [(g["team"], [(c.id, also) for c, also in g["courses"]]) for g in out]
+    from unittest import mock
+    with mock.patch.object(service, "courses", lambda _s: discover(tmp_path)):
+        return service.center(user, s, {}, list(completions), list(dismissals),
+                              date(2026, 12, 7))
 
 
-def test_one_listing_per_course_under_the_first_of_the_members_teams(tmp_path):
+def test_one_row_per_course_the_member_may_take_in_title_order(tmp_path):
     user = {"teams": ["Mentor Team", "Client Administration Team"]}
-    got = _groups(tmp_path, user, ("both", "assignments, mentorsessions", None),
-                  ("admin", "assignments", None), ("mentor", "mentorsessions", None))
-    # The member's team order decides the group: Mentor Team first.
-    assert got == [("Mentor Team", [("both", ["Client Administration Team"]), ("mentor", [])]),
-                   ("Client Administration Team", [("admin", [])])]
+    rows = _rows(tmp_path, user, ("zeta", "assignments, mentorsessions", None),
+                 ("alpha", "mentorsessions", "[Mentor Team]"),
+                 ("closed", "partnersessions", None))
+    assert [r["id"] for r in rows] == ["alpha", "zeta"]
+    zeta = rows[1]
+    assert zeta["applications"] == ["assignments", "mentorsessions"]
+    assert zeta["applicationNames"] == ["Client Administration", "Client Management"]
+    assert rows[0]["teams"] == ["Mentor Team"]
+    assert zeta["summary"] == "A small course for the tests."
+    assert "alsoFor" not in zeta and "team" not in zeta
 
 
-def test_teams_replace_the_worked_out_group_for_a_member_in_one(tmp_path):
-    user = {"teams": ["Mentor Team", "Client Administration Team"]}
-    got = _groups(tmp_path, user, ("moved", "mentorsessions", "[Client Administration Team]"))
-    assert got == [("Client Administration Team", [("moved", [])])]
+def test_teams_are_shown_as_declared_and_never_grant_access(tmp_path):
+    """The Teams column is ``teams:`` as written, even a team the member is
+    not in; access still follows the applications (TR2)."""
+    rows = _rows(tmp_path, {"teams": ["Mentor Team"]},
+                 ("kept", "mentorsessions", "[Partner Management Team]"))
+    assert [(r["id"], r["teams"]) for r in rows] == [("kept", ["Partner Management Team"])]
+    assert _rows(tmp_path, {"teams": ["Partner Management Team"]},
+                 ("closed", "mentorsessions", "[Partner Management Team]")) == []
 
 
-def test_teams_naming_none_of_the_members_falls_back_and_never_hides(tmp_path):
-    got = _groups(tmp_path, {"teams": ["Mentor Team"]},
-                  ("kept", "mentorsessions", "[Partner Management Team]"))
-    assert got == [("Mentor Team", [("kept", [])])]
+def test_an_administrator_sees_the_administrators_courses(tmp_path):
+    rows = _rows(tmp_path, {"isAdmin": True, "teams": []}, ("users", "users", "[CRM administrators]"),
+                 user_admin=True)
+    assert [(r["id"], r["applicationNames"], r["teams"]) for r in rows] == [
+        ("users", ["User Administration"], ["CRM administrators"])]
 
 
-def test_teams_never_grant_access(tmp_path):
-    got = _groups(tmp_path, {"teams": ["Partner Management Team"]},
-                  ("closed", "mentorsessions", "[Partner Management Team]"))
-    assert got == []
+def _dismissal(cid, major):
+    return {"course_id": cid, "major": major, "dismissed_at": datetime(2026, 11, 2, tzinfo=timezone.utc)}
 
 
-def test_an_administrator_in_no_gate_team_sees_the_first_team_of_each_setting(tmp_path):
-    got = _groups(tmp_path, {"isAdmin": True, "teams": []},
-                  ("both", "assignments, mentorsessions", None), ("users", "users", None),
-                  user_admin=True)
-    assert got == [("Client Administration Team", [("both", ["Mentor Team"])]),
-                   ("CRM administrators", [("users", [])])]
+def test_the_reminder_column_reads_due_due_again_off_or_blank(tmp_path):
+    user = {"teams": ["Mentor Team"]}
+    spec = ("small", "mentorsessions", None)
+    one = lambda **kw: _rows(tmp_path, user, spec, **kw)[0]["reminder"]  # noqa: E731
+    assert (one()["key"], one()["words"]) == ("due", "Due")
+    old = [{"course_id": "small", "revision": "1.0", "completed_at": datetime(2026, 10, 2, tzinfo=timezone.utc)}]
+    got = one(completions=old)
+    assert (got["key"], got["words"], got["change"]) == ("again", "Due again", "Wording.")
+    got = _rows(tmp_path, user, spec, dismissals=[_dismissal("small", 2)])[0]
+    assert (got["reminder"]["key"], got["reminder"]["words"], got["dismissed"]) == ("off", "Off", True)
+    now = [{"course_id": "small", "revision": "2.1", "completed_at": datetime(2026, 12, 6, tzinfo=timezone.utc)}]
+    assert (one(completions=now)["key"], one(completions=now)["words"]) == ("", "")
+
+
+def test_a_draft_is_never_due(tmp_path):
+    _course(tmp_path, cid="draft", apps="mentorsessions", rev="0.3", log="")
+    with __import__("unittest").mock.patch.object(service, "courses", lambda _s: discover(tmp_path)):
+        row = service.center({"teams": ["Mentor Team"]}, Settings(_env_file=None), {}, [], [],
+                             date(2026, 12, 7))[0]
+    assert row["reminder"]["key"] == "" and row["draft"] is True
+
+
+# --- the outline -----------------------------------------------------------------------------
+
+def test_change_rows_keep_the_course_order_with_the_day():
+    md = COURSE_MD.format(rev="2.1") + LOG + "| x | y | z |\n"
+    assert render.change_rows(md) == [
+        {"revision": "2.1", "date": "12-05-26", "change": "Wording."},
+        {"revision": "2.0", "date": "12-01-26", "change": "Section 2 is new."},
+        {"revision": "1.0", "date": "10-01-26", "change": "First."}]
+    assert render.change_rows("# T\n\nno log") == []
+
+
+def test_the_outline_is_the_headings_and_the_change_log(tmp_path):
+    c = load_course(_course(tmp_path))
+    got = service.outline(c, Settings(_env_file=None))
+    assert got["id"] == "small" and got["revision"] == "2.1"
+    assert [s["title"] for s in got["sections"]] == [s["title"] for s in c.doc["sections"]
+                                                     if not s["skip"]]
+    steps = [st for s in got["sections"] for st in s["steps"]]
+    assert steps == [i["label"] for i in c.items if i["kind"] == "step"]
+    assert "Change log" not in [s["title"] for s in got["sections"]]
+    assert [r["revision"] for r in got["changes"]] == ["2.1", "2.0", "1.0"]
 
 
 # --- the markers -----------------------------------------------------------------------------
@@ -222,7 +291,8 @@ def test_the_center_is_signed_in_only(monkeypatch, tmp_path, store):
     assert _client(monkeypatch, tmp_path).get("/api/courses/center").status_code == 401
 
 
-def test_the_center_lists_groups_statuses_markers_and_dismissals(monkeypatch, tmp_path, store):
+def test_the_center_lists_one_flat_list_with_statuses_markers_and_dismissals(
+        monkeypatch, tmp_path, store):
     _course(tmp_path, cid="small", apps="assignments, mentorsessions")
     _course(tmp_path, cid="mentors", apps="mentorsessions")
     _course(tmp_path, cid="other", apps="partnersessions")
@@ -234,19 +304,52 @@ def test_the_center_lists_groups_statuses_markers_and_dismissals(monkeypatch, tm
     assert page.status_code == 200 and "/courses/assets/center.js" in page.text
     body = c.get("/api/courses/center").json()
     assert body["user"]["id"] == "u-kitty" and body["reportAllowed"] is False
-    assert body["newDays"] == 30
-    assert [g["team"] for g in body["groups"]] == ["Mentor Team"]
-    rows = {r["id"]: r for r in body["groups"][0]["courses"]}
-    assert list(rows) == ["mentors", "small"] or set(rows) == {"mentors", "small"}
-    assert rows["small"]["alsoFor"] == ["Client Administration Team"]
+    assert body["newDays"] == 30 and body["app"] == "" and body["appName"] == ""
+    assert "groups" not in body
+    rows = {r["id"]: r for r in body["courses"]}
+    assert list(rows) == ["mentors", "small"]
+    assert rows["small"]["applicationNames"] == ["Client Administration", "Client Management"]
     assert rows["small"]["updated"] is True and rows["small"]["change"] == "Wording."
+    assert rows["small"]["reminder"]["words"] == "Due again"
     assert rows["small"]["dismissed"] is False
     assert rows["mentors"]["dismissed"] is True and rows["mentors"]["status"]["state"] == "not_started"
+    assert rows["mentors"]["reminder"]["words"] == "Off"
     assert rows["mentors"]["minutes"] == 20 and rows["mentors"]["url"] == "/courses/mentors"
     # Remind me again from the center is the existing endpoint.
     assert c.post("/api/courses/mentors/remind").json()["removed"] == 1
-    rows = {r["id"]: r for r in c.get("/api/courses/center").json()["groups"][0]["courses"]}
-    assert rows["mentors"]["dismissed"] is False
+    rows = {r["id"]: r for r in c.get("/api/courses/center").json()["courses"]}
+    assert rows["mentors"]["dismissed"] is False and rows["mentors"]["reminder"]["words"] == "Due"
+
+
+def test_the_center_echoes_app_with_its_name_and_never_narrows(monkeypatch, tmp_path, store):
+    """TCG1: ``app`` is the page's starting filter, never a filter here."""
+    _course(tmp_path, cid="small", apps="assignments")
+    _course(tmp_path, cid="mentors", apps="mentorsessions")
+    user = {**JOE, "userId": "u-kitty", "teams": ["Mentor Team", "Client Administration Team"]}
+    c = _center_client(monkeypatch, tmp_path, user, courses=discover(tmp_path))
+    body = c.get("/api/courses/center?app=mentorsessions").json()
+    assert (body["app"], body["appName"]) == ("mentorsessions", "Client Management")
+    assert [r["id"] for r in body["courses"]] == ["mentors", "small"]
+    assert c.get("/api/courses/center?app=/events/").json()["appName"] == "Event Administration"
+    body = c.get("/api/courses/center?app=nonsense").json()
+    assert (body["app"], body["appName"]) == ("", "")
+
+
+def test_the_outline_endpoint_follows_the_course_gate(monkeypatch, tmp_path, store):
+    _course(tmp_path, cid="small", apps="mentorsessions")
+    _course(tmp_path, cid="other", apps="partnersessions")
+    user = {**JOE, "userId": "u-kitty", "teams": ["Mentor Team"]}
+    c = _center_client(monkeypatch, tmp_path, user, courses=discover(tmp_path))
+    got = c.get("/api/courses/small/outline")
+    assert got.status_code == 200
+    body = got.json()
+    assert body["id"] == "small" and body["sections"] and body["changes"][0]["revision"] == "2.1"
+    # A course the member may not take, and an unknown one: the course page's 404.
+    for cid in ("other", "nope"):
+        r = c.get(f"/api/courses/{cid}/outline")
+        assert r.status_code == 404 and r.json()["detail"] == c.get(f"/api/courses/{cid}").json()["detail"]
+    off = _center_client(monkeypatch, tmp_path, user, on=False, courses=discover(tmp_path))
+    assert off.get("/api/courses/small/outline").status_code == 404
 
 
 def test_the_report_link_follows_the_report_gate(monkeypatch, tmp_path, store):

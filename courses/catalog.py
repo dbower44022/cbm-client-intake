@@ -74,6 +74,9 @@ class Course:
     published: dict = field(default_factory=dict, compare=False, repr=False)
     #: The change log, revision to entry (TR4's returning reminder).
     changes: dict = field(default_factory=dict, compare=False, repr=False)
+    #: The change log's rows in the course's order, each ``{"revision",
+    #: "date", "change"}``: the preview pane's change log.
+    log: tuple = field(default=(), compare=False, repr=False)
     doc: dict = field(default_factory=dict, compare=False, repr=False)
 
     @property
@@ -158,6 +161,7 @@ def load_course(folder: Path) -> Optional[Course]:
                   minutes=minutes, applications=apps, markdown=md_path, revision=revision,
                   onboarding=str(meta.get("onboarding") or "").strip(), guides=guides,
                   teams=teams, summary=summary, changes=render.change_log(md_text),
+                  log=tuple(render.change_rows(md_text)),
                   published=render.published_dates(md_text), doc=doc)
 
 

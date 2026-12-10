@@ -162,64 +162,21 @@ def summary(course: Course, settings: Settings) -> dict[str, Any]:
             "applications": list(course.applications), "url": f"/courses/{course.id}"}
 
 
-# --- the Training center (prds/training-center-plan.md; phase 1) ---------------------------
+# --- the Training center (prds/training-center-grid-plan.md § 5.4) -----------------------
 
-#: The group of an application with no team gate (System Settings, User
-#: Administration): it is for CRM administrators only.
+#: The name of the group that opens an application with no team gate (System
+#: Settings, User Administration): it is for CRM administrators only. A
+#: course for them names it in ``teams:``; the governance test accepts it.
 ADMIN_GROUP = "CRM administrators"
 
 
-def course_teams(course: Course, user: dict[str, Any], settings: Settings,
-                 routes: Iterable[str]) -> list[str]:
-    """The groups a course belongs to for this member (TC1, decisions 1 and 3).
+def app_names(course: Course) -> list[str]:
+    """The user-facing names of the applications a course lists, in its
+    order (prds/training-center-grid-plan.md § 2: never the route). A route
+    with no name known shows as itself."""
+    from portal.router import ROUTE_TITLES
 
-    Worked out: for each application the course lists that the member can
-    open, the first team in that application's gate setting the member
-    belongs to, else the setting's first team (an administrator, or a member
-    let in by role). ``teams:`` in the course replaces that with the teams it
-    names that the member belongs to; naming none of theirs, it is ignored,
-    so a course the member may take is never hidden (decision 1)."""
-    from portal.router import route_teams
-
-    mine = list(user.get("teams") or [])
-    if course.teams:
-        named = [t for t in course.teams if t in mine]
-        if named:
-            return named
-    routes = set(routes)
-    out: list[str] = []
-    for route in course.applications:
-        if route not in routes:
-            continue
-        gate = route_teams(route, settings)
-        team = next((t for t in gate if t in mine), gate[0]) if gate else ADMIN_GROUP
-        if team not in out:
-            out.append(team)
-    return out or [ADMIN_GROUP]
-
-
-def groups(user: dict[str, Any], settings: Settings, offered: Iterable[Course],
-           routes: Iterable[str]) -> list[dict[str, Any]]:
-    """The Training center's groups (decision 2): each course once, under the
-    member's first matching group, with the others as ``alsoFor``. Groups
-    follow the order of the member's teams in the CRM, then any other group
-    in the order first met; courses in a group are in title order."""
-    mine = list(user.get("teams") or [])
-    routes = set(routes)
-    found: dict[str, list[tuple[Course, list[str]]]] = {}
-    for course in offered:
-        if not may_take(course, routes):
-            continue
-        teams = course_teams(course, user, settings, routes)
-        ranked = sorted(enumerate(teams), key=lambda it: (
-            mine.index(it[1]) if it[1] in mine else len(mine), it[0]))
-        primary = ranked[0][1]
-        found.setdefault(primary, []).append((course, [t for t in teams if t != primary]))
-    order = list(found)
-    names = sorted(found, key=lambda t: (mine.index(t) if t in mine else len(mine),
-                                         order.index(t)))
-    return [{"team": t, "courses": sorted(found[t], key=lambda ca: ca[0].title.lower())}
-            for t in names]
+    return [ROUTE_TITLES.get(r, r) for r in course.applications]
 
 
 def markers(course: Course, state: dict[str, Any], completions: list[dict[str, Any]],
@@ -241,28 +198,71 @@ def markers(course: Course, state: dict[str, Any], completions: list[dict[str, A
             "change": course.changes.get(course.revision, "") if updated else ""}
 
 
+REMINDER_WORDS = {"due": "Due", "again": "Due again", "off": "Off"}
+
+
+def reminder(course: Course, state: dict[str, Any], completions: list[dict[str, Any]],
+             dismissals: list[dict[str, Any]]) -> dict[str, Any]:
+    """The Reminder column (§ 5.2, column 3): *Due*, *Due again* (the course
+    changed since the member completed it), *Off* (Don't remind me again was
+    pressed at this revision, on a course not completed at it), or blank.
+    ``key`` is ``due``, ``again``, ``off`` or ""; the reminder bar's own
+    :func:`due` fields ride along."""
+    d = due(course, completions, dismissals)
+    off = (state["state"] != "completed" and not state["retake"]
+           and dismissed(course, dismissals))
+    key = "off" if off else ("again" if d["again"] else "due") if d["due"] else ""
+    return {**d, "key": key, "words": REMINDER_WORDS.get(key, "")}
+
+
 def center(user: dict[str, Any], settings: Settings, progress: dict[str, list[dict[str, Any]]],
            completions: list[dict[str, Any]], dismissals: list[dict[str, Any]],
            today) -> list[dict[str, Any]]:
-    """``GET /api/courses/center``'s groups: each course's summary, status,
-    markers and dismissal, under its group (§ 5.2)."""
+    """``GET /api/courses/center``'s rows (prds/training-center-grid-plan.md
+    § 5.4): one per course the member may take, in title order, never
+    grouped (TCG2). Each is :func:`summary` with the applications' names,
+    the course's ``teams:``, its status, reminder, markers, dismissal and
+    the member's completion history. Sorting and filtering are the page's
+    (§ 5.1, TCG5)."""
     routes = routes_for(user, settings)
-    out = []
-    for g in groups(user, settings, courses(settings).values(), routes):
-        rows = []
-        for course, also in g["courses"]:
-            st = status(course, progress.get(course.id, []), completions)
-            mk = markers(course, st, completions, settings.training_new_days, today)
-            rows.append({**summary(course, settings), "status": st,
-                         "new": mk["new"], "updated": mk["updated"], "change": mk["change"],
-                         # The reminder turned off at this revision, on a course
-                         # not yet completed at it: Remind me again shows.
-                         "dismissed": (st["state"] != "completed" and not st["retake"]
-                                       and dismissed(course, dismissals)),
-                         "alsoFor": also,
-                         "history": history(course, completions)})
-        out.append({"team": g["team"], "courses": rows})
-    return out
+    rows = []
+    for course in courses(settings).values():
+        if not may_take(course, routes):
+            continue
+        st = status(course, progress.get(course.id, []), completions)
+        mk = markers(course, st, completions, settings.training_new_days, today)
+        rem = reminder(course, st, completions, dismissals)
+        rows.append({**summary(course, settings),
+                     "applicationNames": app_names(course),
+                     "teams": list(course.teams),
+                     "status": st, "reminder": rem,
+                     "new": mk["new"], "updated": mk["updated"], "change": mk["change"],
+                     # The reminder turned off at this revision, on a course
+                     # not yet completed at it: Remind me again shows.
+                     "dismissed": rem["key"] == "off",
+                     "history": history(course, completions)})
+    rows.sort(key=lambda r: (r["title"].lower(), r["id"]))
+    return rows
+
+
+def outline(course: Course, settings: Settings) -> dict[str, Any]:
+    """``GET /api/courses/{id}/outline`` (§ 5.4): the course's section and
+    step headings, in course order and without their marks, and its change
+    log rows (their words without marks too), for the preview pane (§ 5.3).
+    The change log section itself is not part of the outline."""
+    def text(value: str) -> str:
+        return branding.render(render.plain(value), settings, branding.MODE_TEXT)
+
+    sections = []
+    for sec in course.doc.get("sections") or []:
+        if sec["skip"]:
+            continue
+        sections.append({"title": text(sec["title"]),
+                         "steps": [text(f"{st['num']} {st['title']}".strip())
+                                   for st in sec["steps"]]})
+    return {"id": course.id, "title": branding.render(course.title, settings, branding.MODE_TEXT),
+            "revision": course.revision, "sections": sections,
+            "changes": [{**r, "change": text(r["change"])} for r in course.log]}
 
 
 # --- my training record (prds/training-center-plan.md decision 10; phase 3) ----------------
