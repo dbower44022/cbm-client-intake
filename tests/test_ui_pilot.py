@@ -151,3 +151,9 @@ def test_the_edit_pop_up_keeps_drafts_out_of_the_record_and_never_parses_html():
     assert "innerHTML" not in js
     view = (ROOT / "frontend" / "shared" / "viewscreen.js").read_text()
     assert "innerHTML" not in view and '"Not set"' in view
+
+
+def test_edit_is_never_hidden_and_explains_itself_without_permission():
+    view = (ROOT / "frontend" / "shared" / "viewscreen.js").read_text()
+    assert "if (opts.onEdit) {" in view and "p.editable" in view
+    assert "You do not have permission to edit" in view

@@ -114,10 +114,18 @@
       head.appendChild(facts);
     }
     var acts = el("div", "cbm-view__acts");
-    if (opts.onEdit && p.editable) {
+    // UI-8: Edit is never hidden. Without permission, a click says why.
+    if (opts.onEdit) {
       var edit = el("button", "cbm-view__edit", "Edit");
       edit.type = "button";
-      edit.addEventListener("click", opts.onEdit);
+      edit.addEventListener("click", function () {
+        if (p.editable) { opts.onEdit(); return; }
+        if (window.CBMDialog) {
+          window.CBMDialog.message({ title: "Edit",
+            text: "You do not have permission to edit " + (p.name || "this record") +
+              ". Ask a staff administrator if you need it." });
+        }
+      });
       acts.appendChild(edit);
     }
     if (opts.extraActions) acts.appendChild(opts.extraActions);

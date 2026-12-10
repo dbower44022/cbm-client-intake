@@ -5,6 +5,13 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.432.1] — 2026-12-10
+
+**fix(ui): the View screen's Edit is never hidden** (`UI_PILOT`; UI-8,
+UI-25). The pilot's View screen left Edit out for a member without
+permission to edit; it now always shows Edit, and a click without
+permission says so in a pop-up and suggests asking a staff administrator.
+
 ## [0.432.0] — 2026-12-10
 
 **feat(ui): Help completed, behind `UI_HELP`** (phase 8 of
