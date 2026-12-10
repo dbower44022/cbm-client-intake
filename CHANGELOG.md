@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.432.3] — 2026-12-10
+
+**fix(ui): selecting a row and moving with the keys in Client Management**
+(`UI_GRIDS`; UI-34; Doug's review, step C3). Client Management draws its
+rows after its grid is set up, so v0.432.2's keyboard never reached them. The
+shared grid now picks up rows as a page adds them; a click on a row away from
+its links and buttons makes it the current row, plainly marked; the arrow
+keys move the current row and Enter opens it.
+
 ## [0.432.2] — 2026-12-10
 
 **fix(ui): three things Doug found in the UI standards review**

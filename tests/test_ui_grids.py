@@ -127,3 +127,11 @@ def test_copy_leaves_edit_mode_grids_and_links_alone():
 
 def test_copy_never_parses_html_from_the_page():
     assert "innerHTML" not in COPY
+
+
+def test_rows_drawn_after_setup_are_picked_up_and_a_click_selects_one():
+    """Client Management draws its rows after the grid is set up; v0.432.2's
+    keyboard never reached them (Doug's review, step C3)."""
+    js = (SHARED / "grid.js").read_text()
+    assert "new root.MutationObserver(function () { keyRows(); })" in js
+    assert "makeCurrent(tr, true)" in js and "cbm-grid__current" in js

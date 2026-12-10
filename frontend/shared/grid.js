@@ -729,13 +729,36 @@
       });
     }
 
-    // The keyboard (UI-34): arrows move between rows, Enter opens, Space ticks.
+    // The keyboard (UI-34): a click on a row (away from its links and
+    // buttons) makes it the current row; the arrow keys move the current row,
+    // Enter opens it, Space ticks it. Rows a page draws after the grid is set
+    // up (Client Management draws its rows later) are picked up as they come.
     function keyRows() {
       if (!uiGrids()) return;
       rowsOf(table).forEach(function (tr) { if (!tr.hasAttribute("tabindex")) tr.tabIndex = -1; });
       var first = rowsOf(table).filter(shown)[0];
       if (first && !table.querySelector("tbody tr[tabindex='0']")) first.tabIndex = 0;
     }
+    function makeCurrent(tr, focus) {
+      rowsOf(table).forEach(function (r) {
+        r.tabIndex = r === tr ? 0 : -1;
+        r.classList.toggle("cbm-grid__current", r === tr);
+      });
+      if (focus) {
+        try { tr.focus({ preventScroll: false }); } catch (e) { tr.focus(); }
+        if (tr.scrollIntoView) tr.scrollIntoView({ block: "nearest" });
+      }
+    }
+    if (root.MutationObserver && table.tBodies[0]) {
+      new root.MutationObserver(function () { keyRows(); }).observe(table, { childList: true, subtree: true });
+    }
+    table.addEventListener("click", function (e) {
+      if (!uiGrids()) return;
+      var tr = e.target.closest && e.target.closest("tbody tr");
+      if (!tr || !table.contains(tr)) return;
+      if (e.target.closest("a, button, input, select, textarea, label")) return;
+      makeCurrent(tr, true);
+    });
     table.addEventListener("keydown", function (e) {
       if (!uiGrids()) return;
       var tr = e.target.closest && e.target.closest("tbody tr");
@@ -744,7 +767,7 @@
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         var to = rows[at + (e.key === "ArrowDown" ? 1 : -1)];
-        if (to) { tr.tabIndex = -1; to.tabIndex = 0; to.focus(); }
+        if (to) makeCurrent(to, true);
       } else if (e.key === "Enter") {
         e.preventDefault();
         // A row that opens its record through a link (Client Management's

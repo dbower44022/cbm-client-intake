@@ -42,3 +42,6 @@ mark.cbm-grid__hit { background: #FFF0D6; color: inherit; padding: 0; border-rad
 .cbm-grid tbody.cbm-grid__noselect, .cbm-grid tbody tr { -webkit-user-select: text; }
 .cbm-grid tbody tr:focus-visible { outline: 2px solid #173B60; outline-offset: -2px; }
 .cbm-grid__names { margin: 0 0 10px; padding-left: 1.2rem; }
+/* The current row (UI-34): where the arrow keys are, plainly marked. */
+body.cbm-ui-grids .cbm-grid tbody tr.cbm-grid__current > td { background: #EEF3F9; }
+body.cbm-ui-grids .cbm-grid tbody tr.cbm-grid__current { outline: 2px solid #173B60; outline-offset: -2px; }
