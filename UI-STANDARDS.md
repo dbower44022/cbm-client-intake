@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 00:20 · Revision 0.15 — see the change log at the end.
+Last Updated: 12-10-26 00:48 · Revision 0.16 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -506,10 +506,45 @@ A grid, panel or page that has nothing to show, finds nothing, or fails to load 
 
 Test: none yet.
 
+### UI-30 · One header, one menu, and one way to move around
+
+Every staff and mentor page has the same header, with the same parts in the same places, drawn by one shared script. Pages and records open in the same tab, except in places designated for working on several records at once (Doug, 12-10-26).
+
+Build: the header, its menu, the Help pop-up and the designated-tab list are shared; a page never draws its own. The designated places are listed here, under this rule, as they are named.
+
+**The header.**
+- **Left:** the chapter's name and the application's name. No subtitle or purpose sentence under the name (as UI-7 rules for panels).
+- **Right:** **Home**, then the member's avatar and name, which open the menu. The avatar is the member's photo, or their initials in a circle when there is none.
+- **It stays at the top** while the page scrolls.
+
+**The menu, in this order.**
+- At the top, who is signed in: full name and email address, with a "Training sign-in" tag when it is one. This is information, not an item.
+- The application's own items, if it has any.
+- A line, then **Help**.
+- A line, then **My Settings** and **Sign Out**. Sign Out signs the member out of every application at once.
+
+**Help** opens as a large pop-up over the current page (UI-18), so asking a question never loses the member's place. It holds:
+- a chat with the one help agent, which knows the documentation and the page the member came from, reads but never changes anything, and works within the monthly budget
+- links to the **Documentation Center** and the **Training Center**, which open in their own tab
+- **Report a defect** and **Request an enhancement**, each a short form that sends the page, the version, the time and the member along with what the member writes; where they are sent is settled when Help is built
+- **What's new**: a plain-language list of recent changes members will notice, written to UI-27
+- **About**: a detailed screen for troubleshooting, showing who is signed in (name, email, teams, training sign-in or not), the software's version and release, the system it is connected to, and the browser, all copyable for support
+
+**My Settings** holds every setting a member has, and their own user profile: their user information, text size (UI-2), date format, and all other personal settings. The mentor profile stays its own application, My Mentor Profile. A field that appears in both keeps one place to edit, as the My Settings plan rules. A chosen date format changes how dates are shown on screen; the copied format of UI-21 stays fixed.
+
+**Moving around.**
+- **Applications and records open in the same tab.** The browser's Back returns to where the member was, at the same place in a list (UI-22).
+- **Designated places open records in their own tab,** reused when the same record is opened again, because there a member works with several records repeatedly. Designated so far: the client, partner and funder records of Client, Partner and Funder Management (Doug, 12-10-26). A Ctrl-click opens anything in a new tab, as the browser always does.
+- **A record page has a compact Back button at its top left** naming where it goes, such as "← Clients".
+- **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-10-26 00:48 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
 | 0.15 | 12-10-26 00:20 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
 | 0.14 | 12-10-26 00:16 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
 | 0.13 | 12-09-26 19:28 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
