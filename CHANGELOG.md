@@ -5,6 +5,49 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.430.0] — 2026-12-10
+
+**feat(ui): the pilot screen, the Company record, behind `UI_PILOT`**
+(phase 5 of `prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-24,
+UI-25, UI-28, UI-36; `OPEN-ITEMS.md` #114). Off by default; no migration
+(drafts ride the existing preferences table), no CRM change.
+
+- **A designed View screen** for a company in the Workspace Directories:
+  `directory/views.py` declares the header's status and key facts, the
+  groups in reading order (How to reach them, The company, About the
+  company, People, Record) and every field marked *Always shown* or *Shown
+  when filled*, with the fields left out and why; `directory/viewservice.py`
+  serves it at `GET …/records/{id}/view`, reading only fields the CRM has,
+  as the member. `frontend/shared/viewscreen.js` (`CBMView`) draws it:
+  labels above strong values, an address as one block, phone and dates
+  formatted, a web address as a link, choices as chips, "Not set" and the
+  amber "Missing: …" words for empty fields that matter, long text full
+  width, the contacts summed up, and the bookkeeping last and muted.
+- **The shared Edit pop-up** (`frontend/shared/editform.js`, `CBMEdit`):
+  labels above fields, "Required" in words, a check on leaving each field
+  and on Save ("2 fields need attention", the first scrolled into view),
+  phone, spaces and email tidied, only changed fields sent, the pop-up
+  closing on Save and the View screen highlighting what changed.
+  `PUT …/records/{id}/view` saves the editable fields through the
+  directory's whitelist and the address parts as text.
+- **Drafts (UI-28):** kept every 30 seconds and when the page is left
+  (`navigator.sendBeacon`), in the application, never in the record:
+  `GET/PUT/POST/DELETE /api/portal/drafts/{kind}/{id}` and `GET
+  /api/portal/drafts`, stored as `draft.<kind>.<id>` member preferences,
+  32 KB at most, dropped after 30 days. Opening Edit offers Restore,
+  Discard (asking first) or Not now; the View screen shows "Unsaved changes
+  from …" with Review and save; with the header on, a reminder on every page
+  lists them, and its Dismiss asks before discarding.
+- **Tabs (UI-36):** the Company record's first tab reads **Details**, and
+  the open tab is in the address.
+- **`scripts/check_view_fields.py`** lists any field of the CRM entity that
+  a View screen neither shows nor leaves out; `directory/CLAUDE.md`
+  records the arrangement.
+- `tests/test_ui_pilot.py`: the arrangement's markings and kinds; the
+  bookkeeping last; the field check; the address and user values; the
+  injection; drafts kept, listed, discarded, limited and expired; no HTML
+  parsed from text.
+
 ## [0.429.0] — 2026-12-10
 
 **feat(ui): grids, copying and formats, behind `UI_GRIDS`** (phase 4 of

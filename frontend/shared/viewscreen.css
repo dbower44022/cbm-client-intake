@@ -1,0 +1,73 @@
+/* The View screen and the Edit pop-up (UI-STANDARDS.md UI-24, UI-25, UI-28;
+   prds/ui-standards-build-plan.md phase 5). Loaded while UI_PILOT is on. */
+
+.cbm-view { display: grid; gap: 16px; }
+.cbm-view__head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center;
+  padding: 14px 18px; background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 8px;
+}
+.cbm-view__who { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cbm-view__name { margin: 0; font-size: 24px; color: #111827; }
+.cbm-view__facts { grid-column: 1; display: flex; flex-wrap: wrap; gap: 6px 16px; color: #4B5563; font-size: 15px; }
+.cbm-view__acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; align-items: center; }
+.cbm-view__edit {
+  min-height: 40px; padding: 0 18px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #8F6420; color: #FFFFFF; font: inherit; font-weight: 600;
+}
+.cbm-view__edit:hover { background: #7A5518; }
+.cbm-view__chip {
+  display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+}
+.cbm-view__draft {
+  display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 6px;
+  background: #FFF0D6; color: #7A4A00; font-size: 14px;
+}
+.cbm-view__draftbtn, .cbm-view__relbtn {
+  min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #FFFFFF; color: #173B60; font: inherit; font-size: 13px; font-weight: 600;
+}
+.cbm-view__relbtn { background: #D6E1EE; }
+.cbm-view__group { background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 8px; overflow: hidden; }
+.cbm-view__gtitle {
+  margin: 0; padding: 10px 18px; background: #D6E1EE; color: #173B60; font-size: 16px; font-weight: 700;
+}
+.cbm-view__grid {
+  margin: 0; padding: 12px 18px 14px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 28px;
+}
+.cbm-view__item { min-width: 0; }
+.cbm-view__item--wide { grid-column: 1 / -1; }
+.cbm-view__l { font-size: 12px; color: #4B5563; margin: 0 0 2px; }
+.cbm-view__dd { margin: 0; }
+.cbm-view__v { font-size: 15px; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.cbm-view__v--unset { font-weight: 400; font-style: italic; color: #6B7280; }
+.cbm-view__v--chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cbm-view__v--long { font-weight: 400; white-space: pre-wrap; line-height: 1.5; }
+.cbm-view__addr { font-style: normal; }
+.cbm-view__link { color: #173B60; text-decoration: underline; }
+.cbm-view__related { margin: 0; padding: 12px 18px 4px; }
+.cbm-view__group .cbm-view__relbtn { margin: 6px 18px 14px; }
+.cbm-view__group--muted { opacity: 0.85; }
+.cbm-view__group--muted .cbm-view__gtitle { background: #EEF3F9; color: #4B5563; font-size: 14px; }
+.cbm-view__group--muted .cbm-view__v { font-weight: 400; color: #4B5563; font-size: 14px; }
+.cbm-view__item--saved { animation: cbm-view-saved 2.4s ease-out; border-radius: 4px; }
+@keyframes cbm-view-saved { 0%, 40% { background: #E6F6EA; box-shadow: 0 0 0 6px #E6F6EA; } 100% { background: transparent; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .cbm-view__item--saved { animation: none; background: #E6F6EA; } }
+
+/* The Edit pop-up (UI-28). */
+.cbm-edit { display: grid; gap: 18px; }
+.cbm-edit__group { border: 1px solid #E3E8EF; border-radius: 8px; padding: 10px 16px 14px; margin: 0; }
+.cbm-edit__legend { padding: 0 6px; font-weight: 700; color: #173B60; }
+.cbm-edit__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 24px; }
+.cbm-edit__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cbm-edit__field--wide { grid-column: 1 / -1; }
+.cbm-edit__label { font-size: 13px; font-weight: 600; color: #374151; }
+.cbm-edit__req { font-size: 12px; font-weight: 600; color: #7A4A00; }
+.cbm-edit__input { font: inherit; padding: 7px 10px; border: 1px solid #C7D6E8; border-radius: 6px; min-height: 38px; }
+.cbm-edit__input--short { max-width: 10rem; }
+textarea.cbm-edit__input { resize: vertical; }
+.cbm-edit__checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.cbm-edit__help { margin: 0; font-size: 13px; color: #4B5563; }
+.cbm-edit__err { margin: 0; font-size: 13px; color: #9B1C1C; font-weight: 600; }
+.cbm-edit__err[hidden] { display: none; }
+.cbm-edit--bad { border-color: #9B1C1C !important; }

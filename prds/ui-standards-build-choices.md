@@ -1,6 +1,6 @@
 # UI standards build — choices for the final review
 
-Last Updated: 12-10-26 03:43 · Revision 0.4 — change log at the end.
+Last Updated: 12-10-26 03:50 · Revision 0.5 — change log at the end.
 
 Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is built before one final review. Every choice he would have made at a stop is made here as a draft. The review goes through this list first. Each entry names the rule, the choice, and where it shows.
 
@@ -42,6 +42,17 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 25. **The date-format choice is stored now** (`ui.dateFormat`); the My Settings control that sets it comes in phase 8. Until then everyone sees Dec 9, 2026.
 26. **Screens keep their own date formatting until converted** (phase 6); `CBMFormat` is ready for them.
 
+## Phase 5 — the pilot, the Company record (`UI_PILOT`, v0.430.0)
+
+27. **The Company View screen's arrangement and markings** are in `directory/CLAUDE.md`: Phone, Website, Address, Company type, Industry sector and the bookkeeping are *Always shown*; everything else is *Shown when filled*. The status chip is Client status; the key facts are Company type, Industry sector and Business stage.
+28. **Left out:** shippingAddress (the billing address is the mailing address), type, sicCode, teams, assignedUsers.
+29. **The status chip's colour** comes from its words: Active green; at risk, overdue, declined or lost red; on hold, pending, waiting, new or assigned amber; anything else navy.
+30. **Drafts are kept in the member-preferences table** as `draft.<kind>.<id>`, so no new table: 32 KB each at most, gone after 30 days.
+31. **The drafts reminder needs the header switch** (it is drawn by the header); with only the pilot on, drafts show in the Edit pop-up and on the View screen.
+32. **The Edit pop-up's groups** follow the View screen's, with the company's name first in its own group.
+33. **The address is edited as five boxes** (street, city, state, ZIP code, country) with the paste-parser.
+34. **Only the Details label and the tab in the address are done for UI-36 on the pilot;** counts on tabs and More come with phase 6.
+
 ## Decisions drafted
 
 - **D2 — Report a defect and Request an enhancement go to a queue in Submission Admin** (phase 8).
@@ -50,6 +61,7 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-10-26 03:50 | Claude (Claude Code) | Phase 5's choices (27 to 34). |
 | 0.4 | 12-10-26 03:43 | Claude (Claude Code) | Phase 4's choices (19 to 26). |
 | 0.3 | 12-10-26 03:37 | Claude (Claude Code) | Phase 3's choices (11 to 18). |
 | 0.2 | 12-10-26 03:30 | Claude (Claude Code) | Phase 2's choices (5 to 10). |

@@ -55,7 +55,7 @@ Counted in the repository on 12-10-26:
 
 ### Phase 5 — the pilot screen (UI-25, UI-28, UI-36)
 
-One record type converted end to end: its designed View screen with marked fields and the field check, its Edit pop-up with checks, tidying and drafts (a new table), and its tabs. The pilot is chosen in decision D1 below. Switch `UI_PILOT`.
+**Built as v0.430.0, the Workspace Directories' Company record.** One record type converted end to end: its designed View screen with marked fields and the field check, its Edit pop-up with checks, tidying and drafts (a new table), and its tabs. The pilot is chosen in decision D1 below. Switch `UI_PILOT`.
 
 **Stop 5:** Doug reviews the pilot as a member would. What it teaches is written into `UI-STANDARDS.md` before any other screen is converted.
 

@@ -441,6 +441,8 @@ class SubmissionStore(Protocol):
     # Per-user preferences (F3) — one small JSON value per (user, key).
     async def get_user_preference(self, user_id: str, key: str) -> Optional[Any]: ...
     async def set_user_preference(self, user_id: str, key: str, value: Any) -> None: ...
+    async def list_user_preferences(self, user_id: str, prefix: str) -> list[tuple[str, Any, Any]]: ...
+    async def delete_user_preference(self, user_id: str, key: str) -> None: ...
     async def add_activity(
         self, submission_id: str, *, kind: str, actor: Optional[str],
         actor_name: Optional[str], summary: str, bump: bool = True,
@@ -1151,6 +1153,28 @@ class PostgresStore:
         )
         async with self._engine.begin() as conn:
             await conn.execute(stmt)
+
+    async def list_user_preferences(self, user_id: str, prefix: str) -> list[tuple[str, Any, Any]]:
+        """The member's preferences whose key starts with ``prefix``, as
+        (key, value, updated_at): the Edit pop-up's drafts (UI-28)."""
+        async with self._engine.begin() as conn:
+            rows = (
+                await conn.execute(
+                    select(user_preference.c.pref_key, user_preference.c.value, user_preference.c.updated_at)
+                    .where(user_preference.c.user_id == user_id)
+                    .where(user_preference.c.pref_key.like(prefix.replace("%", "") + "%"))
+                    .order_by(user_preference.c.updated_at.desc())
+                )
+            ).all()
+        return [(r[0], r[1], r[2]) for r in rows]
+
+    async def delete_user_preference(self, user_id: str, key: str) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                user_preference.delete()
+                .where(user_preference.c.user_id == user_id)
+                .where(user_preference.c.pref_key == key)
+            )
 
     async def add_activity(
         self, submission_id: str, *, kind: str, actor: Optional[str],

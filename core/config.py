@@ -1027,6 +1027,11 @@ class Settings(BaseSettings):
     # Injects /shared/format.js and /shared/copy.js and the body class
     # `cbm-ui-grids`, which the shared grid reads.
     ui_grids: bool = False
+    # Phase 5: the pilot screen, the Workspace Directories' Company record
+    # (UI-24, UI-25, UI-28, UI-36): its designed View screen, the Edit pop-up
+    # with drafts, and the tabs. Injects /shared/viewscreen.js, editform.js
+    # and viewscreen.css and the body class `cbm-ui-pilot`.
+    ui_pilot: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

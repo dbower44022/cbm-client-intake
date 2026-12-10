@@ -345,8 +345,58 @@
   function renderOverview() {
     var body = $("crOverviewBody");
     body.innerHTML = "";
+    if (pilotView) { renderPilot(); return; }
     R.panelsInto(body, detail.panels);
     if (!body.children.length) body.appendChild(el("p", "dir__restricted", "No details to show."));
+  }
+
+  // ---- The designed View screen and Edit pop-up (UI_PILOT; UI-25, UI-28) ---
+  // The Company record is the pilot: its View screen is designed in
+  // directory/views.py, read from /records/{id}/view, and edited in the
+  // shared Edit pop-up, which keeps unsaved changes as a draft.
+  var pilotView = null, pilotDraft = null;
+  function pilotOn() {
+    return document.body.classList.contains("cbm-ui-pilot") && window.CBMView && window.CBMEdit
+      && session && session.companyPage;
+  }
+  async function loadPilot() {
+    pilotView = await api("/records/" + encodeURIComponent(RECORD_ID) + "/view");
+    try {
+      var r = await fetch("/api/portal/drafts/" + encodeURIComponent(KIND) + "/" + encodeURIComponent(RECORD_ID),
+        { credentials: "same-origin", headers: { Accept: "application/json" } });
+      var d = r.ok ? await r.json() : null;
+      pilotDraft = d && d.draft && d.draft.fields && Object.keys(d.draft.fields).length ? d.draft : null;
+    } catch (e) { pilotDraft = null; }
+  }
+  function renderPilot(highlight) {
+    var body = $("crOverviewBody");
+    body.textContent = "";
+    CBMView.render(body, pilotView, {
+      onEdit: function () { openPilotEdit(false); },
+      highlight: highlight || [],
+      draft: pilotDraft ? { savedAt: pilotDraft.savedAt, onReview: function () { openPilotEdit(true); } } : null,
+      contactsTab: function () { switchTab("contacts"); },
+    });
+  }
+  function openPilotEdit(restore) {
+    CBMEdit.open({
+      title: "Edit " + (pilotView.name || "company"),
+      groups: pilotView.edit.groups,
+      values: pilotView.edit.values,
+      restoreDraft: !!restore,
+      draft: { kind: KIND, id: RECORD_ID, name: pilotView.name || "", url: location.pathname + "#details" },
+      save: function (changes) {
+        return api("/records/" + encodeURIComponent(RECORD_ID) + "/view", {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ changes: changes }),
+        });
+      },
+      onSaved: async function (changes) {
+        await loadPilot();
+        if (pilotView.name) { $("crTitle").textContent = pilotView.name; }
+        renderPilot(Object.keys(changes));
+      },
+    });
   }
 
   // ---- Other actions: a menu at the right, each action in a pop-up ---------
@@ -1782,7 +1832,24 @@
       $("crTitle").textContent = detail.name || "(no name)";
       $("crWhoName").textContent = session.name || session.userName;
       contactEmails = collectContactEmails();
+      if (pilotOn()) {
+        try { await loadPilot(); } catch (e) { pilotView = null; }
+        // UI-36: the first tab is Details, and the open tab is in the address.
+        var first = document.querySelector('#crTabs .cr__tab[data-crtab="overview"]');
+        if (first) first.textContent = "Details";
+        document.querySelectorAll("#crTabs .cr__tab").forEach(function (b) {
+          b.addEventListener("click", function () {
+            history.replaceState(null, "", "#" + (b.dataset.crtab === "overview" ? "details" : b.dataset.crtab));
+          });
+        });
+        document.title = (pilotView && pilotView.name ? pilotView.name : detail.name || "Company") + " · Companies";
+      }
       renderOverview();
+      if (pilotView) {
+        var want = (location.hash || "").replace(/^#/, "");
+        if (want && want !== "details" && document.querySelector('#crTabs .cr__tab[data-crtab="' + want + '"]:not([hidden])')) switchTab(want);
+        if (/[?&]edit=1/.test(location.search)) openPilotEdit(true);
+      }
       wireOtherActions();
       wire();
       show($("crMainView"));

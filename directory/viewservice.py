@@ -1,0 +1,157 @@
+"""The designed View screen's payload and its Edit pop-up's save (UI-25,
+UI-28; the pilot of prds/ui-standards-build-plan.md phase 5, behind UI_PILOT).
+
+Built from a :class:`directory.views.ViewArrangement`: only fields the CRM
+really has are read and shown (feature-detected from metadata), every value
+is read as the signed-in member (EspoCRM enforces their access), and the Edit
+pop-up's groups follow the View screen's order.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Optional
+
+from core.espo import EspoError
+from sessions.details import _acl_edit_levels, _editable_for, _field_spec
+
+from .config import DirectoryConfig
+from .service import _company_contacts, _Meta
+from .views import ALWAYS, ViewArrangement
+
+log = logging.getLogger(__name__)
+
+ADDRESS_PARTS = ("Street", "City", "State", "PostalCode", "Country")
+
+
+def _attrs(fdef: dict[str, Any], name: str, kind: str) -> list[str]:
+    """The record attributes one view field needs."""
+    if kind == "address" or (fdef or {}).get("type") == "address":
+        return [name + p for p in ADDRESS_PARTS]
+    if kind == "user" or (fdef or {}).get("type") in ("link", "linkParent"):
+        return [name + "Id", name + "Name"]
+    return [name]
+
+
+def _value(rec: dict[str, Any], name: str, kind: str, fdef: dict[str, Any]) -> Any:
+    if kind == "address" or (fdef or {}).get("type") == "address":
+        parts = {p: (rec.get(name + p) or "").strip() for p in ADDRESS_PARTS}
+        if not any(parts.values()):
+            return None
+        city_line = ", ".join(x for x in (parts["City"], " ".join(
+            x for x in (parts["State"], parts["PostalCode"]) if x)) if x)
+        lines = [l for l in (parts["Street"].split("\n") if parts["Street"] else []) if l.strip()]
+        if city_line:
+            lines.append(city_line)
+        if parts["Country"] and parts["Country"] not in ("US", "USA", "United States"):
+            lines.append(parts["Country"])
+        return lines
+    if kind == "user":
+        return rec.get(name + "Name") or None
+    v = rec.get(name)
+    if v in ("", None, []):
+        return None
+    return v
+
+
+async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArrangement,
+                       record_id: str, user_id: Optional[str]) -> dict[str, Any]:
+    meta = _Meta(client, cfg.entity)
+    fdefs = await meta.fields()
+    labels = await meta.labels()
+    present = [f for f in arrangement.fields() if f.name in fdefs or f.name in (
+        "createdAt", "modifiedAt", "createdBy", "modifiedBy")]
+    names: set[str] = {"id", "name", "assignedUserId", "assignedUsersIds", "createdById"}
+    for f in present:
+        names.update(_attrs(fdefs.get(f.name) or {}, f.name, f.kind))
+    if arrangement.status_field and arrangement.status_field in fdefs:
+        names.add(arrangement.status_field)
+    names.update(n for n in arrangement.facts if n in fdefs)
+    rec = await client.get(cfg.entity, record_id, select=",".join(sorted(names)))
+
+    levels = await _acl_edit_levels(client, {cfg.entity})
+    editable = cfg.editable and _editable_for(levels.get(cfg.entity), rec, user_id)
+
+    groups = []
+    for g in arrangement.groups:
+        items = []
+        for f in g.fields:
+            if f not in present:
+                continue
+            v = _value(rec, f.name, f.kind, fdefs.get(f.name) or {})
+            if v is None and f.mark != ALWAYS:
+                continue
+            items.append({
+                "name": f.name, "label": f.label, "kind": f.kind, "value": v,
+                "always": f.mark == ALWAYS,
+                "attention": f.attention if (v is None and f.attention) else None,
+            })
+        if items:
+            groups.append({"title": g.title, "long": g.long, "muted": g.title == "Record", "items": items})
+
+    def fact(n: str) -> Optional[dict[str, Any]]:
+        v = rec.get(n)
+        if v in (None, "", []):
+            return None
+        return {"name": n, "label": labels.get(n) or n, "value": v}
+
+    # The Edit pop-up: editable fields in the View screen's order.
+    spec = {s["name"]: s for s in _field_spec(fdefs, cfg.entity) if s.get("editable")}
+    edit_groups = []
+    name_spec = spec.get("name")
+    if name_spec:
+        edit_groups.append({"title": "Name", "fields": [dict(name_spec, label="Company name", required=True)]})
+    for g in arrangement.groups:
+        if g.title == "Record":
+            continue
+        fields = []
+        for f in g.fields:
+            fdef = fdefs.get(f.name) or {}
+            if f.kind == "address" or fdef.get("type") == "address":
+                fields.append({"name": f.name, "label": f.label, "type": "address",
+                               "parts": [f.name + p for p in ADDRESS_PARTS], "editable": True})
+            elif f.name in spec:
+                s = dict(spec[f.name], label=f.label)
+                if fdef.get("required"):
+                    s["required"] = True
+                fields.append(s)
+        if fields:
+            edit_groups.append({"title": g.title, "fields": fields})
+    values = {k: v for k, v in rec.items()}
+
+    return {
+        "id": record_id,
+        "entity": cfg.entity,
+        "name": rec.get("name"),
+        "status": fact(arrangement.status_field) if arrangement.status_field else None,
+        "facts": [x for x in (fact(n) for n in arrangement.facts) if x],
+        "groups": groups,
+        "contacts": await _company_contacts(client, cfg, record_id),
+        "editable": editable,
+        "edit": {"groups": edit_groups, "values": values},
+    }
+
+
+async def save_view_edit(client: Any, cfg: DirectoryConfig, arrangement: ViewArrangement,
+                         record_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+    """Save the Edit pop-up's changes: the editable fields through the
+    directory's whitelisted save, the address parts the arrangement shows as
+    plain text. Anything else sent is dropped."""
+    from sessions.details import save_details
+
+    meta = _Meta(client, cfg.entity)
+    fdefs = await meta.fields()
+    address_attrs = {f.name + p for f in arrangement.fields()
+                     if f.kind == "address" or (fdefs.get(f.name) or {}).get("type") == "address"
+                     for p in ADDRESS_PARTS}
+    plain = {k: (str(v).strip() if v is not None else None) for k, v in changes.items() if k in address_attrs}
+    rest = {k: v for k, v in changes.items() if k not in address_attrs}
+    result: dict[str, Any] = {}
+    if rest:
+        result = await save_details(client, cfg.entity, record_id, rest) or {}
+    if plain:
+        try:
+            await client.update(cfg.entity, record_id, plain)
+        except EspoError:
+            raise
+    return {"status": "ok", "saved": sorted(list(rest) + list(plain)), **({"detail": result} if result else {})}

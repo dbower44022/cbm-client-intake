@@ -369,10 +369,66 @@
     loadMe().then(paintMe);
   }
 
+  // --- Drafts waiting to be saved (UI-28, with UI_PILOT on) -----------------
+  // A compact reminder (UI-19) under the header: each record with unsaved
+  // changes and a button that opens its Edit pop-up with the draft restored.
+  // Dismiss throws the drafts away, and asks first.
+  function draftsReminder() {
+    if (!document.body.classList.contains("cbm-ui-pilot")) return;
+    realFetch("/api/portal/drafts", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var list = (d && d.drafts) || [];
+        var here = location.pathname;
+        list = list.filter(function (x) { return x.url && x.url.split("#")[0] !== here; });
+        if (!list.length) return;
+        var bar = el("div", "cbm-training-bar cbm-hdr__drafts");
+        bar.setAttribute("role", "region");
+        bar.setAttribute("aria-label", "Unsaved changes");
+        var row = el("div", "cbm-training-bar__row");
+        var text = el("div", "cbm-training-bar__text");
+        text.appendChild(el("strong", null, "You have unsaved changes on " +
+          (list.length === 1 ? "1 record: " : list.length + " records: ")));
+        row.appendChild(text);
+        var acts = el("div", "cbm-training-bar__acts");
+        list.slice(0, 5).forEach(function (x) {
+          var b = el("button", "cbm-button cbm-button--secondary", x.name || "A record");
+          b.type = "button";
+          b.addEventListener("click", function () {
+            location.href = x.url.split("#")[0] + "?edit=1#details";
+          });
+          acts.appendChild(b);
+        });
+        var dis = el("button", "cbm-button cbm-button--secondary", "Dismiss");
+        dis.type = "button";
+        dis.addEventListener("click", function () {
+          if (!window.CBMDialog) return;
+          window.CBMDialog.confirm({ title: "Discard unsaved changes?",
+            text: "The changes you did not save on " + (list.length === 1 ? "1 record" : list.length + " records") +
+              " will be thrown away.", confirm: "Discard changes", danger: true })
+            .then(function (yes) {
+              if (!yes) return;
+              Promise.all(list.map(function (x) {
+                return realFetch("/api/portal/drafts/" + encodeURIComponent(x.kind) + "/" + encodeURIComponent(x.id),
+                  { method: "DELETE", credentials: "same-origin" }).catch(function () {});
+              })).then(function () { bar.remove(); });
+            });
+        });
+        acts.appendChild(dis);
+        row.appendChild(acts);
+        bar.appendChild(row);
+        var after = document.querySelector(".cbm-hdr") || document.querySelector("header");
+        if (after && after.parentNode) after.parentNode.insertBefore(bar, after.nextSibling);
+        else document.body.insertBefore(bar, document.body.firstChild);
+      })
+      .catch(function () {});
+  }
+
   function start() {
     if (!isStaffPage()) return;
     if (!isHome()) drawBar();
     else loadMe();
+    draftsReminder();
     setInterval(keepAlive, KEEPALIVE_MS);
   }
 

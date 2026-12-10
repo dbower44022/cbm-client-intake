@@ -365,6 +365,41 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         )
         return result
 
+    # The designed View screen and its Edit pop-up (UI_PILOT; UI-STANDARDS.md
+    # UI-25, UI-28). Only kinds with an arrangement in directory/views.py.
+    from .views import VIEWS
+
+    arrangement = VIEWS.get(cfg.slug)
+    if arrangement is not None:
+        from . import viewservice
+
+        @router.get("/records/{record_id}/view")
+        async def record_view(record_id: str, request: Request) -> dict:
+            if not get_settings().ui_pilot:
+                raise HTTPException(status_code=404, detail="Not found.")
+            user = _require_user(request)
+            client = client_for(get_settings(), user)
+            try:
+                return await viewservice.view_payload(client, cfg, arrangement, record_id, user.get("userId"))
+            except EspoError as exc:
+                raise _crm_failure(request, exc, "Could not load the record")
+
+        @router.put("/records/{record_id}/view")
+        async def record_view_save(record_id: str, body: SaveIn, request: Request) -> dict:
+            if not get_settings().ui_pilot:
+                raise HTTPException(status_code=404, detail="Not found.")
+            user = _require_user(request)
+            client = client_for(get_settings(), user)
+            try:
+                result = await viewservice.save_view_edit(client, cfg, arrangement, record_id, body.changes)
+            except service.DirectoryError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            except EspoError as exc:
+                raise _crm_failure(request, exc, "Could not save the record")
+            log.info("directory %s view save %s/%s by %s (fields: %s)", cfg.slug, cfg.entity,
+                     record_id, user["userName"], ", ".join(sorted(body.changes)) or "-")
+            return result
+
     # /mailbox + /sendmail + /emailwriteback — the shared quick-compose behind
     # every email address shown in the grid/preview/pop-up (product rule: an
     # address is a compose link, not a bare mailto). Falls back to mailto in the

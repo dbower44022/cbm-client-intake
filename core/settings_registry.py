@@ -768,6 +768,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "the arrow keys. A double-click on a value or its label copies it, in a "
             "form that pastes cleanly elsewhere. Dates and numbers follow one style. "
             "Off keeps today's grids."),
+    _s("ui_pilot", GROUP_FEATURES, "UI standards: the Company record", kind="bool",
+       help="The first screen rebuilt to the UI standards: a company's record in the "
+            "Workspace Directories opens on a View screen designed for reading, with "
+            "an Edit pop-up that keeps unsaved changes as a draft. Off keeps today's "
+            "Company record."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

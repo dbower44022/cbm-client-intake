@@ -1022,6 +1022,105 @@ async def put_preference(key: str, body: PreferenceIn, request: Request) -> dict
     return {"key": key, "value": body.value, "stored": True}
 
 
+# --- Drafts of the Edit pop-up (UI_PILOT; UI-STANDARDS.md UI-28) ------------
+#
+# What a member typed and did not save, kept by the application (never in the
+# CRM) so a closed tab or a crash costs nothing. One per member per record, in
+# the preferences table under draft.<kind>.<id>; gone when saved or discarded,
+# or after 30 days.
+
+DRAFT_PREFIX = "draft."
+DRAFT_DAYS = 30
+MAX_DRAFT_BYTES = 32 * 1024
+_DRAFT_KIND = re.compile(r"^[a-z]{1,20}$")
+_DRAFT_ID = re.compile(r"^[A-Za-z0-9]{1,24}$")
+
+
+class DraftIn(BaseModel):
+    fields: dict[str, Any] = Field(default_factory=dict)
+    name: str = ""
+    url: str = ""
+
+
+def _draft_key(kind: str, record_id: str) -> str:
+    if not _DRAFT_KIND.match(kind) or not _DRAFT_ID.match(record_id):
+        raise HTTPException(status_code=404, detail="Unknown record.")
+    return f"{DRAFT_PREFIX}{kind}.{record_id}"
+
+
+def _draft_store(request: Request):
+    settings = get_settings()
+    if not settings.ui_pilot:
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    store = getattr(request.app.state, "submission_store", None)
+    return user, store
+
+
+@router.get("/drafts")
+async def list_drafts(request: Request) -> dict:
+    """The member's unsaved changes, newest first, for the reminder."""
+    import datetime as _dt
+
+    user, store = _draft_store(request)
+    if store is None:
+        return {"drafts": []}
+    out = []
+    cutoff = _dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=DRAFT_DAYS)
+    for key, value, updated in await store.list_user_preferences(user.get("userId") or "", DRAFT_PREFIX):
+        if updated is not None and updated < cutoff:
+            await store.delete_user_preference(user.get("userId") or "", key)
+            continue
+        _, kind, rid = key.split(".", 2)
+        out.append({"kind": kind, "id": rid, "name": (value or {}).get("name") or "",
+                    "url": (value or {}).get("url") or "",
+                    "savedAt": updated.isoformat() if updated else None})
+    return {"drafts": out}
+
+
+@router.get("/drafts/{kind}/{record_id}")
+async def get_draft(kind: str, record_id: str, request: Request) -> dict:
+    user, store = _draft_store(request)
+    key = _draft_key(kind, record_id)
+    if store is None:
+        return {"draft": None}
+    rows = await store.list_user_preferences(user.get("userId") or "", key)
+    for k, value, updated in rows:
+        if k == key:
+            return {"draft": {"fields": (value or {}).get("fields") or {},
+                              "savedAt": updated.isoformat() if updated else None}}
+    return {"draft": None}
+
+
+@router.put("/drafts/{kind}/{record_id}")
+@router.post("/drafts/{kind}/{record_id}")
+async def put_draft(kind: str, record_id: str, body: DraftIn, request: Request) -> dict:
+    """Keep a draft. POST too, because a closing tab sends it with
+    navigator.sendBeacon, which can only POST."""
+    import json
+
+    user, store = _draft_store(request)
+    key = _draft_key(kind, record_id)
+    value = {"fields": body.fields, "name": body.name[:200], "url": body.url[:500]}
+    if len(json.dumps(value)) > MAX_DRAFT_BYTES:
+        raise HTTPException(status_code=400, detail="That draft is too large to keep.")
+    if store is None:
+        raise HTTPException(status_code=503, detail="Drafts cannot be kept on this deployment (it has no database).")
+    await store.set_user_preference(user.get("userId") or "", key, value)
+    return {"status": "ok"}
+
+
+@router.delete("/drafts/{kind}/{record_id}")
+async def delete_draft(kind: str, record_id: str, request: Request) -> dict:
+    user, store = _draft_store(request)
+    key = _draft_key(kind, record_id)
+    if store is not None:
+        await store.delete_user_preference(user.get("userId") or "", key)
+    return {"status": "ok"}
+
+
 @router.post("/logout")
 async def logout(request: Request) -> dict:
     clear_session(request)

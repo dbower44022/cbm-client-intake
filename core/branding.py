@@ -173,6 +173,9 @@ def render_page(html: str, settings: "Settings") -> str:
         html = _with_header(html, popups_loaded=bool(getattr(settings, "ui_popups", False)))
     if getattr(settings, "ui_grids", False):
         html = _with_grids(html)
+    if getattr(settings, "ui_pilot", False):
+        html = _with_pilot(html, popups_loaded=bool(
+            getattr(settings, "ui_popups", False) or getattr(settings, "ui_header", False)))
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html
@@ -290,6 +293,27 @@ def _with_grids(html: str) -> str:
     return _inject(html, "".join(f'  <script src="{src}"></script>\n' for src in GRIDS_JS), GRIDS_CLASS)
 
 
+#: The pilot screen (UI_PILOT, prds/ui-standards-build-plan.md phase 5).
+PILOT_CSS = "/shared/viewscreen.css"
+PILOT_JS = ("/shared/viewscreen.js", "/shared/editform.js")
+PILOT_CLASS = "cbm-ui-pilot"
+
+
+def _with_pilot(html: str, popups_loaded: bool) -> str:
+    """The designed View screen and the Edit pop-up (UI_PILOT), with the
+    shared pop-up when nothing else has loaded it."""
+    extra = "" if popups_loaded else (
+        f'  <link rel="stylesheet" href="{POPUPS_CSS}" />\n'
+        f'  <script src="{POPUPS_JS}"></script>\n'
+    )
+    return _inject(
+        html,
+        extra + f'  <link rel="stylesheet" href="{PILOT_CSS}" />\n'
+        + "".join(f'  <script src="{src}"></script>\n' for src in PILOT_JS),
+        PILOT_CLASS,
+    )
+
+
 def brand_key(settings: "Settings") -> str:
     """A short stable key for the current branding, for cache invalidation.
 
@@ -303,6 +327,7 @@ def brand_key(settings: "Settings") -> str:
     parts.append(f"ui_popups={bool(getattr(settings, 'ui_popups', False))}")
     parts.append(f"ui_header={bool(getattr(settings, 'ui_header', False))}")
     parts.append(f"ui_grids={bool(getattr(settings, 'ui_grids', False))}")
+    parts.append(f"ui_pilot={bool(getattr(settings, 'ui_pilot', False))}")
     joined = "\x1f".join(parts)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 
