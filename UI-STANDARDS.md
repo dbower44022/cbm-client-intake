@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 18:31 · Revision 0.8 — see the change log at the end.
+Last Updated: 12-09-26 18:43 · Revision 0.9 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -369,10 +369,28 @@ Build: selection is part of the shared grid (UI-5); a page never writes its own.
 
 Test: none yet.
 
+### UI-24 · Labels recede, values stand out
+
+Wherever a page shows a record's details as labels with their values, the two look plainly different, so a member reading a dense screen finds the values without reading every word; the difference is obvious but never distracting (Doug, 12-09-26, option B of four drawn side by side). This covers read-only details; a form in edit mode keeps its input boxes, which already separate label from value. Questions and their answers keep the stronger treatment of UI-15.
+
+Build: one shared style serves every details view; a page never styles its own labels and values.
+
+**What the member sees.**
+- **The label above its value,** in small muted grey text (about 12 pixels).
+- **The value below it,** in strong dark text, semibold and larger than the label (about 15 pixels). The values are the layer the eye lands on; the labels recede until wanted.
+- **Fields packed across the full width** of the panel, several to a row (UI-4), which wins back the height the stacking adds.
+- **An empty value reads "Not set"** in pale italics, so a blank never looks like a label.
+- **Related fields grouped under the panel's section labels** (UI-6), so a long record breaks into groups the eye can find.
+- **A label never repeats the record's name:** on a mentor's page, *Phone*, not *Mentor phone*.
+- **A double-click on a label or a value copies the value** (UI-21).
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-09-26 18:43 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
 | 0.8 | 12-09-26 18:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
 | 0.7 | 12-09-26 18:14 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
 | 0.6 | 12-09-26 18:05 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
