@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 18:05 · Revision 0.6 — see the change log at the end.
+Last Updated: 12-09-26 18:14 · Revision 0.7 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -77,7 +77,7 @@ Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's rul
 - **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths in that browser, and *Reset columns* in the grid's footer restores them.
 - **Alternating rows.** Every second row is shaded. The selected row and a hovered row stay distinct from the shading.
 - **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with *Clear sort*. Numbers sort as numbers and dates as dates.
-- **A grid that pages on the server** sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
+- **A grid too large to load whole** (UI-22) sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
 - **The preview divider.** On a screen with a preview pane, a bar between the grid and the pane drags to resize both. With focus, the arrow keys move it; a double-click restores the default. Its position is remembered in that browser.
 - **Column order.** A long free-text column, such as a reason or a note, comes last, so the short fields read first.
 - **The toolbar** (Doug, 12-06-26, ruled for the Workspace Directories, as in Client Administration's Available Mentors): first the filters, one drop-down list each, then Search, then the View or Edit button.
@@ -326,10 +326,27 @@ Build: one shared script, `frontend/shared/copy.js`, wires every page; no page w
 
 Test: none yet.
 
+### UI-22 · Grids scroll, never page
+
+Every grid is one continuous list that the member scrolls through, with no Next or Previous buttons and no page numbers (Doug, 12-09-26). Most grids hold few rows, so a grid loads its whole list: the first rows show at once and the rest stream in behind them, and from then on sorting, search, filters and copying happen in the browser, instantly, over the whole list. Only a grid whose list is larger than about 2,000 rows instead loads more as the member scrolls, sorting and searching on the server.
+
+Build: the CRM hands over at most 200 rows a request and refuses a larger request (see the root `CLAUDE.md` gotcha on `maxSize`), so a grid fetches in batches of 200 whichever way it fills. The shared grid (UI-5) carries both ways; a page never writes its own.
+
+**What the member sees.**
+- **The column headings and the toolbar stay in place while the rows scroll.** The grid fills the rest of the window and scrolls inside it.
+- **The first 200 rows appear at once;** the rest of the list arrives within a second or two, with the spinner of UI-1 at the foot of the list until it has.
+- **A count in the footer,** such as "184 mentors", always names the whole list, never only the rows loaded so far.
+- **Search, filters, sorting, double-click copying (UI-21) and any select-all cover the whole list.**
+- **Coming back from a record returns to the same place in the list,** not to the top.
+- **A grid larger than about 2,000 rows** loads more as the member nears the bottom, with the spinner at the foot; each sort or search starts again from the top.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-09-26 18:14 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
 | 0.6 | 12-09-26 18:05 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
 | 0.5 | 12-09-26 17:45 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
 | 0.4 | 12-09-26 17:20 | Claude (Claude Code) | New rule UI-19, reminders are compact, muted and dismissible (Doug, 12-09-26). |
