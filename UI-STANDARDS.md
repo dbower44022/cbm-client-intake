@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 01:05 · Revision 0.20 — see the change log at the end.
+Last Updated: 12-10-26 01:09 · Revision 0.21 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -614,10 +614,32 @@ Text size (UI-2), contrast (UI-6) and button sizes (UI-20) are covered by their 
 
 Test: the `axe` check, run on request; review for the rest.
 
+### UI-35 · Narrow windows and phones
+
+The staff and mentor applications are designed for a computer. The few tasks a mentor does away from a desk are done well on a phone, in a mobile-optimized application built for phones; every other page stays usable on a narrow screen without being designed for one (Doug, 12-10-26). The public forms already work fully on phones and stay that way.
+
+**The phone tasks,** which the mobile-optimized application covers:
+- today's sessions and reminders
+- a client's contact details, with tap-to-call and tap-to-email
+- recording a session's notes just after a meeting
+- reading and answering email
+- the help agent (UI-30)
+
+The mobile application follows these standards wherever they apply; where a phone needs something different, its own rules are added here as they are settled.
+
+**What the member sees in a narrow window.**
+- **Below about 700 pixels wide, side-by-side columns stack,** as course steps already do (UI-26).
+- **Pop-ups fill the screen.**
+- **A grid keeps its key columns** and hides the rest behind a **Columns** choice.
+- **On a phone, a phone number is tap-to-call,** and a long press copies a value, in place of the desktop's double-click (UI-21).
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.21 | 12-10-26 01:09 | Claude (Claude Code) | New rule UI-35, narrow windows and phones (Doug, 12-10-26): five phone tasks served by a mobile-optimized application to be built; other pages stay usable when narrow. |
 | 0.20 | 12-10-26 01:05 | Claude (Claude Code) | New rule UI-34, every page works by keyboard and for every reader (Doug, 12-10-26: WCAG 2.2 AA as the yardstick, the `axe` check run on request after several UI changes, not on every build). |
 | 0.19 | 12-10-26 01:01 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
 | 0.18 | 12-10-26 00:57 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
