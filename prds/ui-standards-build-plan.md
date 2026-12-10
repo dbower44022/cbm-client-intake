@@ -1,8 +1,8 @@
 # UI standards build — plan
 
-Last Updated: 12-10-26 00:47 · Revision 0.1 — change log at the end.
+Last Updated: 12-10-26 00:55 · Revision 0.2 — change log at the end.
 
-**Status: draft for Doug's review.** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
+**Status: approved by Doug 12-10-26 00:55, with D1 settled (the Companies record).** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
 
 ## 1. What this plan does
 
@@ -81,7 +81,7 @@ The `axe` check run over every page; findings fixed or recorded. Run again whene
 
 ## 5. Decisions for Doug
 
-- **D1 — the pilot screen.** Recommended: **the Workspace Directories' Companies record.** It needs a grid, a designed View screen, an Edit pop-up, tabs and filters, so it exercises every shared piece; it is staff-facing and low-risk; and UI-25 already rules its CRM-layout pop-up out. The alternative is Client Management's engagement record, the screen mentors use most: the biggest gain, but the biggest risk if the pilot teaches something that changes the rules.
+- **D1 — the pilot screen. Settled: the Workspace Directories' Companies record** (Doug, 12-10-26). It needs a grid, a designed View screen, an Edit pop-up, tabs and filters, so it exercises every shared piece; it is staff-facing and low-risk; and UI-25 already rules its CRM-layout pop-up out. The alternative is Client Management's engagement record, the screen mentors use most: the biggest gain, but the biggest risk if the pilot teaches something that changes the rules.
 - **D2 — where Report a defect and Request an enhancement are sent** (phase 8): a queue in Submission Admin, ClickUp, or email. Settled before phase 8.
 
 ## 6. Not in this plan
@@ -93,4 +93,5 @@ The `axe` check run over every page; findings fixed or recorded. Run again whene
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-10-26 00:55 | Claude (Claude Code) | Approved by Doug; D1 settled: the pilot is the Workspace Directories' Companies record. |
 | 0.1 | 12-10-26 00:47 | Claude (Claude Code) | First draft, from `UI-STANDARDS.md` revision 0.23 and a count of the repository's screens. |
