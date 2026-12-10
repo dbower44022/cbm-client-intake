@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
@@ -960,6 +961,9 @@ PREFERENCE_KEYS = frozenset({
     # The member's text size on every application page: "standard",
     # "large" or "larger" (/shared/textsize.js; Doug, 11-18-26, option A).
     "ui.textSize",
+    # The member's date format on screen (UI-32): "short" (Dec 9, 2026, the
+    # default), "numeric" (12/09/2026) or "iso" (2026-12-09).
+    "ui.dateFormat",
 })
 #: A preference is a few choices, never a document.
 MAX_PREFERENCE_BYTES = 2048
@@ -969,8 +973,12 @@ class PreferenceIn(BaseModel):
     value: Any = None
 
 
+#: A grid's remembered sort, widths and filters (UI-31): grid.<grid key>.
+_GRID_PREFERENCE = re.compile(r"^grid\.[A-Za-z0-9_.-]{1,64}$")
+
+
 def _preference_key(key: str) -> str:
-    if key not in PREFERENCE_KEYS:
+    if key not in PREFERENCE_KEYS and not _GRID_PREFERENCE.match(key):
         raise HTTPException(status_code=404, detail="Unknown preference.")
     return key
 

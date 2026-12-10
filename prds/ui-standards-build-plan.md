@@ -49,7 +49,7 @@ Counted in the repository on 12-10-26:
 
 ### Phase 4 — grids (UI-22, UI-23, UI-31, UI-21, UI-32)
 
-The shared grid loads whole lists, gains selection with the warning and results pop-ups, forgiving search, filter chips, counts, and per-member memory (a new table, one entry per member per grid). Double-click copying (`copy.js`) and the shared formatting functions arrive here, because grids use them most. Switch `UI_GRIDS`.
+**Built as v0.429.0 (the shared pieces; each grid's search, selection and whole-list loading are switched on as its screen is converted in phase 6).** The shared grid loads whole lists, gains selection with the warning and results pop-ups, forgiving search, filter chips, counts, and per-member memory (a new table, one entry per member per grid). Double-click copying (`copy.js`) and the shared formatting functions arrive here, because grids use them most. Switch `UI_GRIDS`.
 
 **Stop 4:** Doug works three grids, including one with a several-row action.
 

@@ -171,6 +171,8 @@ def render_page(html: str, settings: "Settings") -> str:
         html = _with_popups(html)
     if getattr(settings, "ui_header", False):
         html = _with_header(html, popups_loaded=bool(getattr(settings, "ui_popups", False)))
+    if getattr(settings, "ui_grids", False):
+        html = _with_grids(html)
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html
@@ -276,6 +278,18 @@ def _with_header(html: str, popups_loaded: bool) -> str:
     )
 
 
+#: Grids, copying and formats (UI_GRIDS, prds/ui-standards-build-plan.md phase 4).
+GRIDS_JS = ("/shared/format.js", "/shared/copy.js")
+GRIDS_CLASS = "cbm-ui-grids"
+
+
+def _with_grids(html: str) -> str:
+    """Grids, copying and formats (UI_GRIDS): the shared format and copy
+    scripts in the head, and the ``cbm-ui-grids`` body class the shared grid
+    reads for its count, member memory and keyboard."""
+    return _inject(html, "".join(f'  <script src="{src}"></script>\n' for src in GRIDS_JS), GRIDS_CLASS)
+
+
 def brand_key(settings: "Settings") -> str:
     """A short stable key for the current branding, for cache invalidation.
 
@@ -288,6 +302,7 @@ def brand_key(settings: "Settings") -> str:
     parts.append(f"ui_look={bool(getattr(settings, 'ui_look', False))}")
     parts.append(f"ui_popups={bool(getattr(settings, 'ui_popups', False))}")
     parts.append(f"ui_header={bool(getattr(settings, 'ui_header', False))}")
+    parts.append(f"ui_grids={bool(getattr(settings, 'ui_grids', False))}")
     joined = "\x1f".join(parts)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 

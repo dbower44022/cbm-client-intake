@@ -1,6 +1,6 @@
 # UI standards build — choices for the final review
 
-Last Updated: 12-10-26 03:37 · Revision 0.3 — change log at the end.
+Last Updated: 12-10-26 03:43 · Revision 0.4 — change log at the end.
 
 Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is built before one final review. Every choice he would have made at a stop is made here as a draft. The review goes through this list first. Each entry names the rule, the choice, and where it shows.
 
@@ -31,6 +31,17 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 17. **The sign-in is renewed every 10 minutes** while the page has been used in the last 8 hours.
 18. **Every application opens in the same tab from the home page,** Client Management included; only a client, partner or funder record opens its own tab.
 
+## Phase 4 — grids, copying and formats (`UI_GRIDS`, v0.429.0)
+
+19. **Search, selection and whole-list loading are opt-in per grid,** switched on as each screen is converted (phase 6). With the switch alone, every grid gains its count, member memory and keyboard.
+20. **A grid sorted on the server shows no count** until it loads its whole list (phase 6), rather than a count of one page.
+21. **The member's grid memory replaces the browser's** when both exist; the browser copy stays as the fallback without a database.
+22. **Copying treats any text outside forms and grids as data,** so a double-click on a sentence copies the sentence; a page can exempt an element with `data-cbm-nocopy`.
+23. **Labels are recognised by their markup** (`dt`, and class names ending `-l`, `__label`, `__lab`, `__q`, `-label`, `__key`); a screen whose labels use other names gets them as it is converted.
+24. **A section copy takes every label and value in the panel,** or, in Client Management's fact cards, under that heading.
+25. **The date-format choice is stored now** (`ui.dateFormat`); the My Settings control that sets it comes in phase 8. Until then everyone sees Dec 9, 2026.
+26. **Screens keep their own date formatting until converted** (phase 6); `CBMFormat` is ready for them.
+
 ## Decisions drafted
 
 - **D2 — Report a defect and Request an enhancement go to a queue in Submission Admin** (phase 8).
@@ -39,6 +50,7 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-10-26 03:43 | Claude (Claude Code) | Phase 4's choices (19 to 26). |
 | 0.3 | 12-10-26 03:37 | Claude (Claude Code) | Phase 3's choices (11 to 18). |
 | 0.2 | 12-10-26 03:30 | Claude (Claude Code) | Phase 2's choices (5 to 10). |
 | 0.1 | 12-10-26 03:19 | Claude (Claude Code) | Created, with phase 1's choices and D2. |

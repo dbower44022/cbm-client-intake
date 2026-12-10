@@ -5,6 +5,45 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.429.0] — 2026-12-10
+
+**feat(ui): grids, copying and formats, behind `UI_GRIDS`** (phase 4 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-21, UI-22, UI-23,
+UI-31, UI-32, UI-34; `OPEN-ITEMS.md` #114). Off by default; no migration
+(the member memory rides the existing preferences table), no CRM change.
+
+- **The shared grid** (`frontend/shared/grid.js`, `grid.css`), for every
+  grid with the switch on: a count in its footer ("184 mentors", "12 of 184
+  mentors" while rows are hidden; a grid sorted on the server shows one only
+  when it gives its total); each member's sort, widths and filters
+  remembered on any computer (`grid.<key>` preferences); arrow keys between
+  rows, Enter to open, Space to tick. **Opt-in for each grid** as screens
+  are converted: `search: true` (one forgiving box, accents and capitals
+  ignored, every word must match, matches highlighted), `select: true`
+  (UI-23: a checkbox column, a three-state heading box, Ctrl- and
+  Shift-click, tinted rows, "N selected" with Clear selection, filters
+  unselecting hidden rows) with `runOnSelected` (the warning naming the
+  count, one name per line and the rows the member may not change, the
+  progress with Stop, the result keeping failed rows selected), and
+  `CBMGrid.loadAll` (UI-22: batches of 200, a ceiling of 2,000).
+- **`frontend/shared/copy.js` (UI-21):** outside forms in edit mode and
+  grids, a double-click on a value or its label copies it; on a section or
+  panel title, the section as "Label: value" lines. Dates as 12/09/2026
+  (with the time when there is one), phone numbers as (216) 555-0123, email
+  addresses bare, addresses one part per line and as formatted text. A
+  "Copied" mark; a refusal in a pop-up; "Double-click to copy" on labels; a
+  link copies through its label.
+- **`frontend/shared/format.js` (UI-32, `CBMFormat`):** dates in the
+  member's chosen format (`ui.dateFormat`: Dec 9, 2026 by default, or
+  12/09/2026, or 2026-12-09), weekdays, 12-hour times with a zone when
+  asked, Today/Yesterday/Tomorrow, "2 days ago" under a week, durations,
+  numbers, money, percentages, counts with their noun, phone numbers, and
+  the fixed copied forms.
+- **Preferences** accept `grid.<key>` and `ui.dateFormat`.
+- `tests/test_ui_grids.py`: the injection; the formats and the date-format
+  choice under node; forgiving search; whole-list loading in batches of
+  200 with its ceiling; the preferences; copying's exclusions.
+
 ## [0.428.0] — 2026-12-10
 
 **feat(ui): one header, one menu, Help, and a sign-in that never costs

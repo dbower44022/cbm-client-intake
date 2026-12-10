@@ -762,6 +762,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "About. The sign-in stays alive while the member works, and an ended "
             "sign-in is renewed in a pop-up without losing the page. Off keeps today's "
             "headers."),
+    _s("ui_grids", GROUP_FEATURES, "UI standards: grids, copying and dates", kind="bool",
+       help="Grids show how many rows they hold and remember each member's sort, "
+            "column widths and filters on any computer; rows can be moved through with "
+            "the arrow keys. A double-click on a value or its label copies it, in a "
+            "form that pastes cleanly elsewhere. Dates and numbers follow one style. "
+            "Off keeps today's grids."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

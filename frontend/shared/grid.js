@@ -150,6 +150,11 @@
     var statusText = doc.createElement("span");
     var clearBtn = doc.createElement("button"); clearBtn.type = "button"; clearBtn.className = "cbm-grid__link"; clearBtn.textContent = "Clear sort";
     var resetBtn = doc.createElement("button"); resetBtn.type = "button"; resetBtn.className = "cbm-grid__link"; resetBtn.textContent = "Reset columns";
+    var countText = doc.createElement("span"); countText.className = "cbm-grid__count"; countText.hidden = true;
+    var selText = doc.createElement("span"); selText.className = "cbm-grid__selcount"; selText.hidden = true;
+    var selClear = doc.createElement("button"); selClear.type = "button"; selClear.className = "cbm-grid__link"; selClear.textContent = "Clear selection"; selClear.hidden = true;
+    var extra = null;
+    status.appendChild(countText); status.appendChild(selText); status.appendChild(selClear);
     status.appendChild(statusText); status.appendChild(clearBtn); status.appendChild(resetBtn);
     var host = opts.statusAfter || (table.parentElement && /overflow|tablebox|gridbox/.test(table.parentElement.className) ? table.parentElement : table);
     host.insertAdjacentElement("afterend", status);
@@ -170,14 +175,26 @@
       return out;
     }
 
-    function persist() { save(opts.key, { sort: state.keys, widths: state.widths }); }
+    function persist() {
+      save(opts.key, { sort: state.keys, widths: state.widths });
+      if (uiGrids()) saveForMember(opts.key, { sort: state.keys, widths: state.widths, filters: state.filters || null });
+    }
 
     function paintStatus() {
       var hasWidths = Object.keys(state.widths).length > 0;
       statusText.textContent = state.keys.length ? "Sorted by " + describeSort(state.keys, labels()) + "." : "";
       clearBtn.hidden = !state.keys.length || !!opts.fixedSort;
       resetBtn.hidden = !hasWidths;
-      status.hidden = !state.keys.length && !hasWidths;
+      // UI-31: the count names the whole list, and how much a search or a
+      // filter hides ("12 of 184 mentors").
+      var counted = uiGrids() ? countRows(table, opts) : "";
+      countText.textContent = counted;
+      countText.hidden = !counted;
+      var sel = extra && extra.selectedCount ? extra.selectedCount() : 0;
+      selText.hidden = !sel;
+      selClear.hidden = !sel;
+      if (sel) selText.textContent = sel + " selected";
+      status.hidden = !state.keys.length && !hasWidths && !counted && !sel;
     }
 
     function paintHeads() {
@@ -355,6 +372,7 @@
     resetBtn.addEventListener("click", function () { state.widths = {}; persist(); applyStoredWidths(); paintStatus(); });
 
     function refresh() {
+      if (extra) extra.refresh();
       addHandles();
       // A page that rebuilt its heading row lost the widths set on it.
       var first = heads()[0];
@@ -364,23 +382,400 @@
       sortRows();
     }
 
+    var api;
+    extra = extend(table, opts, {
+      paintStatus: function () { paintStatus(); },
+      persist: function () { persist(); },
+      state: state,
+      host: host,
+      api: function () { return api; },
+    });
+    selClear.addEventListener("click", function () { extra.clearSelection(); });
+
     addHandles();
     applyStoredWidths();
     paintHeads();
     paintStatus();
     sortRows();
 
-    return {
+    // UI-31: the member's own widths, sort and filters, on any computer.
+    if (uiGrids() && opts.key) {
+      loadForMember(opts.key).then(function (v) {
+        if (!v) return;
+        if (v.widths) state.widths = v.widths;
+        if (v.filters) state.filters = v.filters;
+        applyStoredWidths();
+        if (v.sort && !opts.fixedSort) applySort(v.sort, true);
+        else { paintHeads(); paintStatus(); }
+        if (v.filters && opts.onFilters) opts.onFilters(v.filters);
+      });
+    }
+
+    api = {
       refresh: refresh,
+      selected: function () { return extra.selected(); },
+      clearSelection: function () { extra.clearSelection(); },
+      runOnSelected: function (action) { return extra.runOnSelected(action); },
+      filters: function () { return state.filters || null; },
+      saveFilters: function (f) { state.filters = f || null; persist(); },
       keys: function () { return state.keys.slice(); },
       setSort: function (keys, quiet) { applySort(keys || [], quiet); },
       sortParam: function () { return sortParam(state.keys); },
       status: status
     };
+    return api;
+  }
+
+  // --- The UI standards (UI_GRIDS; UI-22, UI-23, UI-31, UI-34) ------------------
+
+  function uiGrids() {
+    return !!(root.document && root.document.body && root.document.body.classList.contains("cbm-ui-grids"));
+  }
+  function rowsOf(table) {
+    var tb = table.tBodies[0];
+    return tb ? Array.prototype.slice.call(tb.rows).filter(function (tr) {
+      return !tr.classList.contains("cbm-grid__empty") && !tr.hasAttribute("data-cbm-norow");
+    }) : [];
+  }
+  function shown(tr) {
+    return !tr.hidden && tr.style.display !== "none" && !tr.classList.contains("cbm-grid__nomatch");
+  }
+  function plural(n, noun) {
+    var word = String(noun || "row|rows").split("|");
+    return n + " " + (n === 1 ? word[0] : (word[1] || word[0] + "s"));
+  }
+  /* "184 mentors", or "12 of 184 mentors" while rows are hidden. A grid paged
+   * on the server says its total through opts.total(). */
+  function countRows(table, opts) {
+    // A grid sorted on the server holds one page: without its total from
+    // opts.total() it would understate the list, so it shows no count.
+    if (opts.onSort && !opts.total) return "";
+    var rows = rowsOf(table);
+    var total = opts.total ? opts.total() : rows.length;
+    if (!total && !rows.length) return "";
+    var seen = rows.filter(shown).length;
+    var noun = opts.noun || table.getAttribute("data-noun");
+    return seen < total ? seen + " of " + plural(total, noun) : plural(total, noun);
+  }
+
+  var saveTimers = {};
+  function saveForMember(key, value) {
+    if (!key || !root.fetch) return;
+    clearTimeout(saveTimers[key]);
+    saveTimers[key] = setTimeout(function () {
+      root.fetch("/api/portal/preferences/grid." + encodeURIComponent(key), {
+        method: "PUT", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: value }),
+      }).catch(function () {});
+    }, 800);
+  }
+  function loadForMember(key) {
+    if (!root.fetch) return Promise.resolve(null);
+    return root.fetch("/api/portal/preferences/grid." + encodeURIComponent(key), {
+      headers: { Accept: "application/json" }, credentials: "same-origin",
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && d.value; })
+      .catch(function () { return null; });
+  }
+
+  /* Forgiving matching (UI-31): any part of a word, capitals or not, accents
+   * ignored; every word must match somewhere in the row. */
+  function fold(s) {
+    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+  function matches(text, words) {
+    var t = fold(text);
+    return words.every(function (w) { return t.indexOf(w) >= 0; });
+  }
+
+  /* Load a whole list in batches of 200 (UI-22; the CRM refuses more per
+   * request). fetchPage(offset, limit) resolves {list, total}; onBatch(rows,
+   * done) is called as each batch arrives. Above opts.ceiling rows (default
+   * 2000) it stops and says so, for the grid to fall back to scroll-loading. */
+  function loadAll(fetchPage, onBatch, opts) {
+    opts = opts || {};
+    var ceiling = opts.ceiling || 2000, size = 200;
+    function next(offset, sofar) {
+      return Promise.resolve(fetchPage(offset, size)).then(function (page) {
+        var list = (page && page.list) || [];
+        var total = page && typeof page.total === "number" ? page.total : sofar + list.length;
+        var got = sofar + list.length;
+        var done = !list.length || got >= total || got >= ceiling;
+        onBatch(list, done, { total: total, loaded: got, capped: got >= ceiling && got < total });
+        return done ? { total: total, loaded: got } : next(offset + list.length, got);
+      });
+    }
+    return next(0, 0);
+  }
+
+  function extend(table, opts, g) {
+    var doc = root.document;
+    var selected = [];
+    var anchor = null;
+    var search = null, searchBox = null;
+
+    // Search (opts.search): one box above the grid.
+    if (opts.search) {
+      search = doc.createElement("div");
+      search.className = "cbm-grid__search";
+      searchBox = doc.createElement("input");
+      searchBox.type = "search";
+      searchBox.placeholder = opts.searchPlaceholder || "Search";
+      searchBox.setAttribute("aria-label", opts.searchPlaceholder || "Search this list");
+      var clear = doc.createElement("button");
+      clear.type = "button"; clear.className = "cbm-grid__link"; clear.textContent = "Clear";
+      search.appendChild(searchBox); search.appendChild(clear);
+      g.host.insertAdjacentElement("beforebegin", search);
+      var t = null;
+      searchBox.addEventListener("input", function () { clearTimeout(t); t = setTimeout(applySearch, 200); });
+      clear.addEventListener("click", function () { searchBox.value = ""; applySearch(); searchBox.focus(); });
+    }
+    function unmark(tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll("mark.cbm-grid__hit"), function (m) {
+        m.replaceWith(doc.createTextNode(m.textContent));
+      });
+      tr.normalize();
+    }
+    function markWords(tr, words) {
+      var walker = doc.createTreeWalker(tr, 4, null);
+      var nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(function (node) {
+        if (node.parentElement && node.parentElement.closest("button, input, select, textarea")) return;
+        var src = node.nodeValue, low = fold(src), cuts = [];
+        words.forEach(function (w) {
+          var at = low.indexOf(w);
+          while (at >= 0 && w) { cuts.push([at, at + w.length]); at = low.indexOf(w, at + w.length); }
+        });
+        if (!cuts.length) return;
+        cuts.sort(function (a, b) { return a[0] - b[0]; });
+        var frag = doc.createDocumentFragment(), pos = 0;
+        cuts.forEach(function (c) {
+          if (c[0] < pos) return;
+          frag.appendChild(doc.createTextNode(src.slice(pos, c[0])));
+          var m = doc.createElement("mark"); m.className = "cbm-grid__hit"; m.textContent = src.slice(c[0], c[1]);
+          frag.appendChild(m); pos = c[1];
+        });
+        frag.appendChild(doc.createTextNode(src.slice(pos)));
+        node.replaceWith(frag);
+      });
+    }
+    function applySearch() {
+      if (!searchBox) return;
+      var words = fold(searchBox.value).split(/\s+/).filter(Boolean);
+      rowsOf(table).forEach(function (tr) {
+        unmark(tr);
+        var hit = !words.length || matches(tr.textContent, words);
+        tr.classList.toggle("cbm-grid__nomatch", !hit);
+        if (hit && words.length) markWords(tr, words);
+      });
+      dropHidden();
+      g.paintStatus();
+    }
+
+    // Selection (opts.select; UI-23).
+    var headBox = null;
+    function rowBox(tr) { return tr.querySelector("td.cbm-grid__pick input"); }
+    function addPickColumn() {
+      if (!opts.select) return;
+      var hr = table.tHead && table.tHead.rows[0];
+      if (hr && !hr.querySelector("th.cbm-grid__pick")) {
+        var th = doc.createElement("th");
+        th.className = "cbm-grid__pick cbm-grid__nosort";
+        th.setAttribute("data-sortable", "false");
+        headBox = doc.createElement("input");
+        headBox.type = "checkbox";
+        headBox.setAttribute("aria-label", "Select every row");
+        headBox.addEventListener("click", function () {
+          var vis = rowsOf(table).filter(shown);
+          var all = vis.length && vis.every(function (tr) { return selected.indexOf(tr) >= 0; });
+          selected = all ? [] : vis.slice();
+          paintPicks();
+        });
+        th.appendChild(headBox);
+        hr.insertBefore(th, hr.firstChild);
+      }
+      rowsOf(table).forEach(function (tr) {
+        if (tr.querySelector("td.cbm-grid__pick")) return;
+        var td = doc.createElement("td");
+        td.className = "cbm-grid__pick";
+        var cb = doc.createElement("input");
+        cb.type = "checkbox";
+        cb.setAttribute("aria-label", "Select this row");
+        cb.addEventListener("click", function (e) {
+          e.stopPropagation();
+          pick(tr, e.shiftKey ? "range" : "toggle");
+        });
+        td.appendChild(cb);
+        tr.insertBefore(td, tr.firstChild);
+      });
+    }
+    function pick(tr, how) {
+      var rows = rowsOf(table).filter(shown);
+      if (how === "range" && anchor && rows.indexOf(anchor) >= 0) {
+        var a = rows.indexOf(anchor), b = rows.indexOf(tr);
+        rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (r) {
+          if (selected.indexOf(r) < 0) selected.push(r);
+        });
+      } else {
+        var at = selected.indexOf(tr);
+        if (at >= 0) selected.splice(at, 1); else selected.push(tr);
+        anchor = tr;
+      }
+      paintPicks();
+    }
+    function paintPicks() {
+      selected = selected.filter(function (tr) { return tr.isConnected; });
+      rowsOf(table).forEach(function (tr) {
+        var on = selected.indexOf(tr) >= 0;
+        tr.classList.toggle("cbm-grid__picked", on);
+        tr.setAttribute("aria-selected", on ? "true" : "false");
+        var cb = rowBox(tr); if (cb) cb.checked = on;
+      });
+      if (headBox) {
+        var vis = rowsOf(table).filter(shown);
+        var n = vis.filter(function (tr) { return selected.indexOf(tr) >= 0; }).length;
+        headBox.checked = !!vis.length && n === vis.length;
+        headBox.indeterminate = n > 0 && n < vis.length;
+      }
+      g.paintStatus();
+    }
+    function dropHidden() {
+      var before = selected.length;
+      selected = selected.filter(shown);
+      if (selected.length !== before) paintPicks();
+    }
+    if (opts.select) {
+      table.addEventListener("click", function (e) {
+        var tr = e.target.closest && e.target.closest("tbody tr");
+        if (!tr || !table.contains(tr) || (!e.ctrlKey && !e.metaKey && !e.shiftKey)) return;
+        // A Ctrl-click on a link keeps the browser's meaning: a new tab.
+        if ((e.ctrlKey || e.metaKey) && e.target.closest("a[href]")) return;
+        e.preventDefault();
+        pick(tr, e.shiftKey ? "range" : "toggle");
+      });
+      table.addEventListener("mousedown", function (e) {
+        if (e.shiftKey && e.target.closest && e.target.closest("tbody")) e.preventDefault();
+      });
+    }
+
+    /* Run an action on the selected rows (UI-23): the warning, the progress,
+     * the result. action = {verb: "Close", noun: "engagement|engagements",
+     * name(tr), permitted(tr), run(tr) -> Promise, danger}. */
+    function runOnSelected(action) {
+      var D = root.CBMDialog;
+      var rows = selected.slice();
+      if (!rows.length) {
+        if (D) D.message({ title: action.verb || "Action", text: "Select at least one row first." });
+        return Promise.resolve(null);
+      }
+      var allowed = rows.filter(function (tr) { return !action.permitted || action.permitted(tr); });
+      var refused = rows.length - allowed.length;
+      var noun = action.noun || "row|rows";
+      var names = rows.map(function (tr) { return action.name ? action.name(tr) : tr.cells[1] ? tr.cells[1].textContent.trim() : ""; });
+      // One name per line (UI-16): the first ten, then "and N more".
+      var text = doc.createElement("div");
+      var q = doc.createElement("p"); q.className = "cbm-dlg__text";
+      q.textContent = action.question || (action.verb + " " + plural(rows.length, noun) + "?");
+      text.appendChild(q);
+      var ul = doc.createElement("ul"); ul.className = "cbm-grid__names";
+      names.slice(0, 10).forEach(function (n) { var li = doc.createElement("li"); li.textContent = n; ul.appendChild(li); });
+      if (names.length > 10) { var more = doc.createElement("li"); more.textContent = "and " + (names.length - 10) + " more"; ul.appendChild(more); }
+      text.appendChild(ul);
+      if (refused) {
+        var r = doc.createElement("p"); r.className = "cbm-dlg__text";
+        r.textContent = refused + " you do not have permission to change will be skipped.";
+        text.appendChild(r);
+      }
+      if (!D) return Promise.resolve(null);
+      return new Promise(function (resolve) {
+        var started = false;
+        var d = D.open({
+          title: action.verb || "Action", body: text, size: rows.length > 6 ? "large" : "compact",
+          actions: [{ label: (action.verb || "Run") + " " + plural(allowed.length, noun), main: !action.danger,
+            danger: !!action.danger, keepOpen: true, run: function (dlg, btn) {
+              if (started) return false;
+              started = true;
+              var ok = [], bad = [], stopped = false, i = 0;
+              dlg.ask("0 of " + allowed.length + " done", [{ label: "Stop", run: function () { stopped = true; return false; } }], "Close");
+              function step() {
+                if (stopped || i >= allowed.length) return finish();
+                var tr = allowed[i++];
+                return Promise.resolve().then(function () { return action.run(tr); })
+                  .then(function () { ok.push(tr); }, function (err) { bad.push({ tr: tr, why: err && err.message ? err.message : String(err) }); })
+                  .then(function () { dlg.say(ok.length + bad.length + " of " + allowed.length + " done"); return step(); });
+              }
+              function finish() {
+                if (!bad.length) {
+                  dlg.close();
+                  selected = []; paintPicks();
+                  resolve({ ok: ok, bad: bad, stopped: stopped });
+                  return;
+                }
+                selected = bad.map(function (b) { return b.tr; }); paintPicks();
+                dlg.close();
+                D.message({ title: (action.verb || "Action") + ": some rows failed",
+                  text: bad.map(function (b) { return (action.name ? action.name(b.tr) : "") + ": " + b.why; }).join("\n\n") +
+                    "\n\nThe rows that failed are still selected, ready to try again." });
+                resolve({ ok: ok, bad: bad, stopped: stopped });
+              }
+              return step().then(function () { return false; });
+            } }],
+          close: "Cancel",
+          onClose: function () { if (!started) resolve(null); },
+        });
+        return d;
+      });
+    }
+
+    // The keyboard (UI-34): arrows move between rows, Enter opens, Space ticks.
+    function keyRows() {
+      if (!uiGrids()) return;
+      rowsOf(table).forEach(function (tr) { if (!tr.hasAttribute("tabindex")) tr.tabIndex = -1; });
+      var first = rowsOf(table).filter(shown)[0];
+      if (first && !table.querySelector("tbody tr[tabindex='0']")) first.tabIndex = 0;
+    }
+    table.addEventListener("keydown", function (e) {
+      if (!uiGrids()) return;
+      var tr = e.target.closest && e.target.closest("tbody tr");
+      if (!tr || e.target !== tr) return;
+      var rows = rowsOf(table).filter(shown), at = rows.indexOf(tr);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var to = rows[at + (e.key === "ArrowDown" ? 1 : -1)];
+        if (to) { tr.tabIndex = -1; to.tabIndex = 0; to.focus(); }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        tr.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      } else if (e.key === " " && opts.select) {
+        e.preventDefault();
+        pick(tr, "toggle");
+      }
+    });
+
+    function refreshExtra() {
+      addPickColumn();
+      if (searchBox && searchBox.value) applySearch();
+      paintPicks();
+      keyRows();
+    }
+    addPickColumn();
+    keyRows();
+    return {
+      refresh: refreshExtra,
+      selected: function () { return selected.slice(); },
+      selectedCount: function () { return selected.length; },
+      clearSelection: function () { selected = []; paintPicks(); },
+      runOnSelected: runOnSelected,
+    };
   }
 
   root.CBMGrid = {
     enhance: enhance,
+    loadAll: loadAll,
+    matches: function (text, q) { return matches(text, fold(q).split(/\s+/).filter(Boolean)); },
+    countRows: countRows,
     sortBy: sortBy,
     compare: compareValues,
     nextSort: nextSort,

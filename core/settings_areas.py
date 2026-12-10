@@ -104,7 +104,7 @@ AREAS: tuple[Area, ...] = (
     )),
     Area(AREA_STAFF, (
         _h("Staff and mentor tools",
-           "assignments_enabled home_v2 ui_look ui_popups ui_header member_settings home_no_contact_days home_overdue_sessions signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
+           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids member_settings home_no_contact_days home_overdue_sessions signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
            "mentor_preview_shared grants_enabled",
            lead="assignments_enabled"),
         _h("Mentor logins",
