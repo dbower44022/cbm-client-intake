@@ -131,3 +131,7 @@ def test_home_closes_the_application_tab():
     """Doug, 12-10-26: Home closes the app and makes the home tab active."""
     go = JS[JS.index("function goHome()"):JS.index("function readTrail()")]
     assert "window.opener" in go and "home.focus()" in go and "window.close()" in go
+
+
+def test_a_signed_in_line_folds_wherever_the_page_draws_it():
+    assert "function foldSignedInLines()" in JS and "foldSignedInLines();" in JS

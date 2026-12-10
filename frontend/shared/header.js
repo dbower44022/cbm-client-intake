@@ -504,7 +504,18 @@
     var parts = title.split(/\s+[—·|-]\s+/);
     return parts.length > 1 ? parts[parts.length - 1] : title;
   }
+  // A "Signed in as …" line anywhere on the page, not only in its header
+  // (My Mentor Profile draws one beside Save changes): the menu says who is
+  // signed in, so the line folds away.
+  function foldSignedInLines() {
+    Array.prototype.forEach.call(document.body.querySelectorAll("*"), function (n) {
+      if (n.closest(".cbm-hdr, dialog, .cbm-dlg")) return;
+      var first = n.firstChild;
+      if (first && first.nodeType === 3 && /^\s*Signed in as\b/.test(first.nodeValue)) n.classList.add("cbm-hdr-folded");
+    });
+  }
   function foldOwnHeader(h) {
+    foldSignedInLines();
     if (!h) return;
     h.querySelectorAll("h1, [class*='__sub'], [class$='-sub']").forEach(function (n) { n.classList.add("cbm-hdr-folded"); });
     h.querySelectorAll("*").forEach(function (n) {

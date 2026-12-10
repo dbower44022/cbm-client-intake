@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.433.2] — 2026-12-10
+
+**fix(ui): the "Signed in as" line folds away wherever a page draws it**
+(`UI_HEADER`; UI-30; found by Doug on My Mentor Profile). The shared header
+folded the line only inside a page's own header; My Mentor Profile draws it
+beside *Save changes*. `prds/ui-standards-phase6-findings.md` starts the list
+of what each application changes in phase 6, with My Mentor Profile's items
+and Doug's ruling that its two colour-coded checkboxes stay.
+
 ## [0.433.1] — 2026-12-10
 
 **feat(ui): Home closes the application's tab** (`UI_HEADER`; UI-30
