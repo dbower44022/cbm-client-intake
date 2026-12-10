@@ -1,6 +1,6 @@
 # UI standards build — plan
 
-Last Updated: 12-10-26 01:03 · Revision 0.3 — change log at the end.
+Last Updated: 12-10-26 03:19 · Revision 0.4 — change log at the end.
 
 **Status: approved by Doug 12-10-26 00:55, with D1 settled (the Companies record).** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
 
@@ -27,7 +27,7 @@ Counted in the repository on 12-10-26:
 
 ## 4. The phases and their stopping points
 
-Work pauses for Doug's go-ahead at each **stop**. Between two stops, work proceeds without asking.
+**Changed 12-10-26 03:19 (Doug, "yes to all"):** every phase is built before any review. The stops below are no longer pauses; they name what the single final review on the Association will cover. Every phase still rides its own switch, off in production and on at the Association as it lands, and each piece is pushed once the full suite passes. The choices Doug would have made at the stops are made as drafts and listed in `prds/ui-standards-build-choices.md` for the review.
 
 ### Phase 1 — the look (UI-6 band, UI-20 buttons, UI-24 labels, UI-19 reminders)
 
@@ -82,7 +82,7 @@ The `axe` check run over every page; findings fixed or recorded. Run again whene
 ## 5. Decisions for Doug
 
 - **D1 — the pilot screen. Settled: the Workspace Directories' Companies record** (Doug, 12-10-26). It needs a grid, a designed View screen, an Edit pop-up, tabs and filters, so it exercises every shared piece; it is staff-facing and low-risk; and UI-25 already rules its CRM-layout pop-up out. The alternative is Client Management's engagement record, the screen mentors use most: the biggest gain, but the biggest risk if the pilot teaches something that changes the rules.
-- **D2 — where Report a defect and Request an enhancement are sent** (phase 8): a queue in Submission Admin, ClickUp, or email. Settled before phase 8.
+- **D2 — where Report a defect and Request an enhancement are sent** (phase 8). Drafted: a queue in Submission Admin (`prds/ui-standards-build-choices.md`); Doug confirms or changes it at the final review.
 
 ## 6. Not in this plan
 
@@ -93,6 +93,7 @@ The `axe` check run over every page; findings fixed or recorded. Run again whene
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-10-26 03:19 | Claude (Claude Code) | Doug: build all nine phases, then one final review; stops become the review's checklist; choices drafted in `prds/ui-standards-build-choices.md`; standing permission to push each piece after a green full suite, dark in production. |
 | 0.3 | 12-10-26 01:03 | Claude (Claude Code) | Phase 1 built as v0.426.0 behind `UI_LOOK`; stop 1 owed. |
 | 0.2 | 12-10-26 00:55 | Claude (Claude Code) | Approved by Doug; D1 settled: the pilot is the Workspace Directories' Companies record. |
 | 0.1 | 12-10-26 00:47 | Claude (Claude Code) | First draft, from `UI-STANDARDS.md` revision 0.23 and a count of the repository's screens. |
