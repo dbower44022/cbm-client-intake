@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.433.3] — 2026-12-10
+
+**fix(ui): "Sign in again" only after a sign-in has ended** (`UI_HEADER`;
+UI-33). A page opened while signed out showed the "Sign in again" pop-up
+over its own sign-in box; it now shows only its own box. Also: a script to
+run the application locally against the Association's training CRM for the
+phase 6 checks (`scripts/local_association.sh`), the page audit's prompt, and
+phase 6 findings 0.2.
+
 ## [0.433.2] — 2026-12-10
 
 **fix(ui): the "Signed in as" line folds away wherever a page draws it**
