@@ -98,3 +98,9 @@ body.cbm-ui-header .cbm-hdr-folded { display: none !important; }
 .cbm-hdr__chatsys { color: #4B5563; font-size: 14px; }
 .cbm-hdr__chatform { display: flex; gap: 8px; align-items: flex-end; }
 .cbm-hdr__chatq { flex: 1; width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #C7D6E8; border-radius: 6px; resize: vertical; }
+
+/* An element a page hides with the hidden attribute stays hidden, whatever
+   display these rules give its class ("display beats [hidden]", root
+   CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
+   + Add, which only Partner and Funder Management offer. */
+body.cbm-ui-header [hidden] { display: none !important; }

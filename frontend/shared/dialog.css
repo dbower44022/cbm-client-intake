@@ -122,3 +122,9 @@ body.cbm-ui-popups .cbm-dlg-moved { display: none !important; }
     inset: 0; margin: 0; width: 100%; height: 100%; max-height: none; border-radius: 0;
   }
 }
+
+/* An element a page hides with the hidden attribute stays hidden, whatever
+   display these rules give its class ("display beats [hidden]", root
+   CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
+   + Add, which only Partner and Funder Management offer. */
+body.cbm-ui-popups [hidden] { display: none !important; }

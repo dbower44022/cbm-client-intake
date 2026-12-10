@@ -111,3 +111,11 @@ def test_the_reminder_button_reads_dismiss_with_the_look():
     js = (ROOT / "frontend" / "shared" / "training.js").read_text()
     assert 'look ? "Dismiss"' in js
     assert 'classList.contains("cbm-ui-look")' in js
+
+
+def test_a_hidden_element_stays_hidden_under_every_switch():
+    """v0.426.0's compact buttons showed Client Management's hidden + Add."""
+    for name, cls in (("look.css", "cbm-ui-look"), ("dialog.css", "cbm-ui-popups"),
+                      ("header.css", "cbm-ui-header"), ("viewscreen.css", "cbm-ui-pilot")):
+        css = (ROOT / "frontend" / "shared" / name).read_text()
+        assert f"body.{cls} [hidden] {{ display: none !important; }}" in css, name

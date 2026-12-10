@@ -71,3 +71,9 @@ textarea.cbm-edit__input { resize: vertical; }
 .cbm-edit__err { margin: 0; font-size: 13px; color: #9B1C1C; font-weight: 600; }
 .cbm-edit__err[hidden] { display: none; }
 .cbm-edit--bad { border-color: #9B1C1C !important; }
+
+/* An element a page hides with the hidden attribute stays hidden, whatever
+   display these rules give its class ("display beats [hidden]", root
+   CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
+   + Add, which only Partner and Funder Management offer. */
+body.cbm-ui-pilot [hidden] { display: none !important; }

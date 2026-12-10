@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.432.2] — 2026-12-10
+
+**fix(ui): three things Doug found in the UI standards review**
+(`OPEN-ITEMS.md` #114).
+
+- **A hidden button showed** (`UI_LOOK`): Client Management's *+ Add*,
+  hidden because only Partner and Funder Management add records, appeared,
+  because the compact-button rule's `display` beat the `hidden` attribute.
+  Every switch's stylesheet now keeps `[hidden]` hidden.
+- **The header named Client Management "Sessions"** (`UI_HEADER`): the page
+  fills its title after its settings load, after the header had read the
+  placeholder. The header now follows the page's own title.
+- **Enter did not open a Client Management row** (`UI_GRIDS`): those rows
+  open through the link in their first column, not a double-click. Enter
+  now follows a row's link when it has one.
+
 ## [0.432.1] — 2026-12-10
 
 **fix(ui): the View screen's Edit is never hidden** (`UI_PILOT`; UI-8,

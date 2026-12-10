@@ -747,7 +747,11 @@
         if (to) { tr.tabIndex = -1; to.tabIndex = 0; to.focus(); }
       } else if (e.key === "Enter") {
         e.preventDefault();
-        tr.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        // A row that opens its record through a link (Client Management's
+        // name column) follows the link; otherwise Enter is a double-click.
+        var link = tr.querySelector("a[href]");
+        if (link) link.click();
+        else tr.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       } else if (e.key === " " && opts.select) {
         e.preventDefault();
         pick(tr, "toggle");

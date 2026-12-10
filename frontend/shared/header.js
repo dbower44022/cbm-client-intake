@@ -448,6 +448,16 @@
     });
     document.body.insertBefore(bar, document.body.firstChild);
     foldOwnHeader(h);
+    // A page that names itself after it loads (Client Management fills its
+    // title from its settings) is followed, so the bar never shows a
+    // placeholder such as "Sessions".
+    var own = h ? h.querySelector("h1") : null;
+    if (own) {
+      new MutationObserver(function () {
+        var name = own.textContent.trim();
+        if (name) bar.querySelector(".cbm-hdr__app").textContent = name;
+      }).observe(own, { childList: true, characterData: true, subtree: true });
+    }
     function paintMe() {
       if (!me) return;
       nm.textContent = me.name;
