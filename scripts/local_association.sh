@@ -24,10 +24,16 @@ for i in $(seq 1 60); do
   if docker exec cbm-client-intake-db-1 pg_isready -U cbm >/dev/null 2>&1; then break; fi
   sleep 1
 done
+# A database of its own, so the local copy never collides with tables other
+# work left in the shared one.
+if ! docker exec cbm-client-intake-db-1 psql -U cbm -d postgres -tAc \
+     "SELECT 1 FROM pg_database WHERE datname='cbm_ui_local'" | grep -q 1; then
+  docker exec cbm-client-intake-db-1 psql -U cbm -d postgres -c "CREATE DATABASE cbm_ui_local" >/dev/null
+fi
 
 export ESPO_DRY_RUN=false
 export ESPO_BASE_URL="https://crm.businessmentorsassociation.org"
-export DATABASE_URL="postgresql://cbm:cbm@localhost:5432/cbm_intake"
+export DATABASE_URL="postgresql://cbm:cbm@localhost:5432/cbm_ui_local"
 export SESSION_COOKIE_SECURE=false
 export SESSION_SECRET="${SESSION_SECRET:-$(openssl rand -hex 32)}"
 export APP_BASE_URL="http://localhost:8010"
