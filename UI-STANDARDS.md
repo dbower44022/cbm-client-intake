@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 00:57 · Revision 0.18 — see the change log at the end.
+Last Updated: 12-10-26 01:01 · Revision 0.19 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -580,10 +580,26 @@ Build: one shared set of formatting functions serves every page; a page never fo
 
 Test: none yet.
 
+### UI-33 · A sign-in that ends never costs work
+
+While a member is using a page, the application quietly renews their sign-in, so it never ends in the middle of work; after 8 hours with no use it is allowed to end (Doug, 12-10-26). When a sign-in has ended, the member signs in again over the page they are on, and nothing they did is lost.
+
+Build: the renewal and the sign-in pop-up are shared by every page; a page never sends a member away to sign in. How long a CRM sign-in lasts on each system is read before this is built, and the 8-hour limit is set to match.
+
+**What the member sees.**
+- **A sign-in that stays alive** for as long as they keep working.
+- **When the sign-in has ended,** the next action that needs the server opens a pop-up over the page: "Your sign-in has ended. Sign in again to continue.", with the usual sign-in box.
+- **After signing in again,** the action they tried goes through, the page stays as it was, and anything typed is still there (UI-28).
+- **If a different person signs in** in that pop-up, the page reloads for them: a page always acts as the person it was opened for.
+- **Sign Out** (UI-30) still ends the sign-in everywhere at once, with no pop-up.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-10-26 01:01 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
 | 0.18 | 12-10-26 00:57 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
 | 0.17 | 12-10-26 00:53 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
 | 0.16 | 12-10-26 00:48 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
