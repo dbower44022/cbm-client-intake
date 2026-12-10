@@ -64,6 +64,13 @@ body.cbm-ui-look .cbm-panel__head .cbm-action--quiet:hover {
 }
 
 /* --- UI-20: buttons among the content are compact ------------------------- */
+body.cbm-ui-look .cbm-action--quiet,
+body.cbm-ui-look .cbm-panel__head .cbm-button,
+body.cbm-ui-look .cbm-panel__head .cbm-action,
+body.cbm-ui-look .cbm-panel__head .cbm-action--second,
+body.cbm-ui-look .cbm-row .cbm-button,
+body.cbm-ui-look .cbm-row .cbm-action,
+body.cbm-ui-look .cbm-row .cbm-action--second,
 body.cbm-ui-look td .cbm-button,
 body.cbm-ui-look td .cbm-action,
 body.cbm-ui-look td .cbm-action--second,
@@ -78,6 +85,11 @@ body.cbm-ui-look .sx__facts .cbm-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+/* The home page's Past news sat flush as a text link; filled, it needs its
+   padding back (the home page's own rule set it to 0). */
+body.cbm-ui-look .home2__pastbtn {
+  padding: 0 10px;
 }
 
 /* --- UI-24: labels above strong values (Client Management's details) ------ */

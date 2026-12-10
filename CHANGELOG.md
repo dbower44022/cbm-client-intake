@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.426.2] — 2026-12-10
+
+**fix(ui): smaller buttons in panels, and Past news padded** (`UI_LOOK`,
+phase 1; from Doug's stop 1 check). With the look on, the home page's
+Collapse and Hide, every button in a panel's head or rows (such as *Show 2
+more…*) and every quiet button are compact, 32 pixels high with 13-pixel
+text (UI-20); *Past news*, which the home page draws as a flush text
+button, gets its padding back now that it has a fill. CSS only.
+
 ## [0.426.1] — 2026-12-10
 
 **fix(ui): the look reaches the home page's real body** (`UI_LOOK`,
