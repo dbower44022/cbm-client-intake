@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 18:23 · Revision 0.2 — change log at the end.
+Last Updated: 12-10-26 18:59 · Revision 0.3 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: the first sign-in, Joe Mentor (Mentor Team), is done — 57 lines confirmed on screen, 3 struck, 42 added. Other sign-ins to follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 (Joe Mentor) and 2 (Kitty Cat) done — 76 lines confirmed on screen, 3 struck, 49 added in all. Other sign-ins to follow.
 
 ## The home page (`/`)
 
@@ -468,15 +468,15 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### The engagement list (`/assignments/`)
 
-- UI-18: Every message from the list stays as a coloured box on the page, where it is easily missed: "Select a mentor for … before clicking Assign", "Click an engagement row to select it…", the result of every Assign, Reassign and Repair, "Couldn't save notes", and every load failure. The rule wants a pop-up for each problem and the pressed button reading "Assigned ✓" for a plain success. The bridge misses this box because its class is `assign__notice is-error` with `role="status"`. (inferred from the code: assignments/frontend/app.js:133, assignments/frontend/index.html:57)
+- UI-18: Every message from the list stays as a coloured box on the page, where it is easily missed: "Select a mentor for … before clicking Assign", "Click an engagement row to select it…", the result of every Assign, Reassign and Repair, "Couldn't save notes", and every load failure. The rule wants a pop-up for each problem and the pressed button reading "Assigned ✓" for a plain success. The bridge misses this box because its class is `assign__notice is-error` with `role="status"`. (seen on screen; code: assignments/frontend/app.js:133, assignments/frontend/index.html:57)
 - UI-18: A success that also carries a warning, such as "the assignment succeeded but 2 related records could not be reassigned", is shown in the same on-page box. The rule wants it in a pop-up, because the member must act on it. (inferred from the code: assignments/frontend/app.js:1942)
-- UI-9: The toolbar shows three full-size buttons side by side, two of them gold (*Reassign Mentor*, *Review Mentors*) beside *Refresh*. The rule wants one main action and an **Other Actions ▾** button for the rest. Choice 4 defers "only one gold", so this is phase 6 work. (inferred from the code: assignments/frontend/index.html:51)
+- UI-9: The toolbar shows three full-size buttons side by side, two of them gold (*Reassign Mentor*, *Review Mentors*) beside *Refresh*. The rule wants one main action and an **Other Actions ▾** button for the rest. Choice 4 defers "only one gold", so this is phase 6 work. (seen on screen; code: assignments/frontend/index.html:51)
 - UI-8: *Repair assignment…* exists only in the right-click menu, so a member who never right-clicks never sees it. The rule wants every action visible as a button or in **Other Actions ▾**. (inferred from the code: assignments/frontend/app.js:2153)
 - UI-34: The right-click menu cannot be opened from the keyboard, and once open its arrow keys do nothing. Repair assignment is therefore out of reach without a mouse. The rule wants every action usable by keyboard and menus driven by the arrow keys. (inferred from the code: assignments/frontend/app.js:395, assignments/frontend/app.js:2179)
 - UI-10: Clicking a Notes cell turns the grid cell into an editor with its own Save and Cancel, drawn inside the grid. The rule wants every action to open a pop-up. (inferred from the code: assignments/frontend/app.js:599)
-- UI-20: Each unassigned row carries a full-size gold *Assign* button, and the notes editor a gold *Save*. Buttons among the content should be compact and pale navy, never gold. (inferred from the code: assignments/frontend/app.js:455, assignments/frontend/app.js:623)
+- UI-20: Each unassigned row carries a full-size gold *Assign* button, and the notes editor a gold *Save*. Buttons among the content should be compact and pale navy, never gold. (seen on screen; code: assignments/frontend/app.js:455, assignments/frontend/app.js:623)
 - UI-8: The row's Assign check, "Select a mentor … from its dropdown", is answered on the page (see the first UI-18 line), not in a pop-up. (inferred from the code: assignments/frontend/app.js:462)
-- UI-9: Each engagement's name is blue link-styled text that opens a pop-up rather than another page. The rule keeps link styling for real navigation. (inferred from the code: assignments/frontend/styles.css:238)
+- UI-9: Each engagement's name is blue link-styled text that opens a pop-up rather than another page. The rule keeps link styling for real navigation. (seen on screen; code: assignments/frontend/styles.css:238)
 - UI-27: The empty list reads "No submitted engagements awaiting assignment. 🎉". Emoji are banned, and the sentence is wrong when other statuses are selected in the filter. (inferred from the code: assignments/frontend/index.html:75, assignments/frontend/app.js:356)
 - UI-27: A notes cell holding only a picture shows a camera emoji, "📷×2". The rule bans emoji; words such as "2 pictures" are wanted. (inferred from the code: assignments/frontend/app.js:584)
 - UI-29: A search that finds nothing says "No engagements match your search." with no **Clear search** button, and does not say what was searched. (inferred from the code: assignments/frontend/app.js:355)
@@ -491,14 +491,18 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-29: A failed CRM call can reach the member as the server's raw technical error text, because the router appends the exception itself to the message. The rule wants plain words and a reference, never technical detail. (inferred from the code: assignments/router.py:108)
 - UI-29: A member without the team sees "Your account is not authorized to use Client Administration (requires the Client Administration Team team)." It doubles "team", and it does not say who can grant access. The page also offers "Return to the sign-in page" to someone already signed in, where **Home** is wanted. (inferred from the code: assignments/router.py:70, assignments/frontend/index.html:36)
 - UI-4: The access-message box is capped at 420 pixels wide. (inferred from the code: assignments/frontend/styles.css:62)
-- UI-6: Status chips are all one navy pill whatever the status. When the screen is reworked, Active should read green, and waiting states amber, each with its words. (inferred from the code: assignments/frontend/styles.css:144)
+- UI-6: Status chips are all one navy pill whatever the status. When the screen is reworked, Active should read green, and waiting states amber, each with its words. (seen on screen; code: assignments/frontend/styles.css:144)
 - Pass, in doubt: the toolbar's order (filter, then search, then buttons) matches UI-5, and the Notes column comes last, as UI-5 wants.
+- UI-10: Each unassigned row carries its own mentor drop-down list and **Assign** button inside the grid. The rule wants Assign to open a pop-up. (seen on screen)
+- UI-18: The on-page box pushes the grid down when it appears, so the row under the pointer moves. (seen on screen)
+- UI-32: Each row's second line shows "created 2026-11-12", the raw date. (seen on screen)
+- UI-35: At 1,000 and 700 pixels the grid keeps all nine columns in a short box that scrolls both ways, with Notes cut off and engagement names broken one word to a line. The rule wants the key columns kept and the rest behind a **Columns** choice. (seen on screen)
 
 ### The engagement pop-up (opens from an engagement's name, or `/assignments/?engagement=<id>`)
 
 - UI-25: The engagement record has no designed View screen. Its read view is a contact table, then Focus Areas, Mentoring Needs, Engagement Notes, Internal Notes and the business picture, with no status chip and key facts header, no *Always shown* or *Shown when filled* marking, and no **Other Actions ▾**. Edit swaps the same pop-up's body for a form. (inferred from the code: assignments/frontend/index.html:185, assignments/frontend/app.js:1085)
-- UI-18: It closes by an × in the corner and by a click on the dimmed page behind it. The rule wants only a button. (inferred from the code: assignments/frontend/index.html:154, assignments/frontend/index.html:156, assignments/frontend/app.js:1218)
-- UI-18: In view mode the foot holds only *Edit*; there is no Close button. (inferred from the code: assignments/frontend/index.html:215)
+- UI-18: It closes by an × in the corner and by a click on the dimmed page behind it. The rule wants only a button. (seen on screen; code: assignments/frontend/index.html:154, assignments/frontend/index.html:156, assignments/frontend/app.js:1218)
+- UI-18: In view mode the foot holds only *Edit*; there is no Close button. (seen on screen; code: assignments/frontend/index.html:215)
 - UI-18: In edit mode *Cancel* sits to the left of *Save changes*. The rule wants Cancel rightmost, in grey. Choice 8 defers the look until conversion. (inferred from the code: assignments/frontend/index.html:219)
 - UI-18: "Discard your changes?" opens a second card stacked over this pop-up. The rule wants the question in this pop-up's foot, in place of its buttons. (inferred from the code: assignments/frontend/app.js:960, assignments/frontend/app.js:1487)
 - UI-18: After a save, the same message appears twice, in the pop-up's foot and in the box on the page behind. The rule wants "Saved ✓" on the button, and any warning in the pop-up only. (inferred from the code: assignments/frontend/app.js:1537)
@@ -506,9 +510,9 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-28: Required fields carry a bare " *" after the label rather than the word *Required*. (inferred from the code: assignments/frontend/app.js:1270)
 - UI-28: There is no check as a field is left, no draft kept while typing, and a press of Save with nothing changed is answered as an error, "Nothing has changed yet.". (inferred from the code: assignments/frontend/app.js:1514)
 - UI-28: Focus Areas shows every option as a wall of chips. The rule wants a list of more than about ten choices to have a box to type into that narrows it. (inferred from the code: assignments/frontend/app.js:1287)
-- UI-24: Contact details put a bold navy label beside a lighter grey value, so the labels stand out more than the values. The rule wants a small muted label above a strong value. (inferred from the code: assignments/frontend/styles.css:498)
-- UI-24: Empty sections show "—" rather than "Not set" in pale italics. (inferred from the code: assignments/frontend/app.js:1022, assignments/frontend/app.js:1134)
-- UI-36: The tabs run Details, History, Business profile, Mentor match. History should be last, and the open tab is not part of the page's address. (inferred from the code: assignments/frontend/index.html:168)
+- UI-24: Contact details put a bold navy label beside a lighter grey value, so the labels stand out more than the values. The rule wants a small muted label above a strong value. (seen on screen; code: assignments/frontend/styles.css:498)
+- UI-24: Empty sections show "—" rather than "Not set" in pale italics. (seen on screen; code: assignments/frontend/app.js:1022, assignments/frontend/app.js:1134)
+- UI-36: The tabs run Details, History, Business profile, Mentor match. History should be last, and the open tab is not part of the page's address. (seen on screen; code: assignments/frontend/index.html:168)
 - UI-32: Created and the match's "Run …" time are formatted by this page's own code. (inferred from the code: assignments/frontend/app.js:1035)
 - UI-6: The "Referred by" band is gold-tinted. Gold is reserved for the main action, and the band has no status meaning. (inferred from the code: assignments/frontend/styles.css:466)
 - UI-16: Three or more referring partners are joined in one sentence, "A, B and C". (inferred from the code: assignments/frontend/app.js:1176)
@@ -522,9 +526,9 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### The Mentor match tab (inside the engagement pop-up)
 
-- UI-7: The advice line "Advice only: you choose the mentor and use Assign…" sits under the tab's title on every visit. (inferred from the code: assignments/frontend/app.js:837)
+- UI-7: The advice line "Advice only: you choose the mentor and use Assign…" sits under the tab's title on every visit. (seen on screen; code: assignments/frontend/app.js:837)
 - UI-18: Its status line ("Running the AI analysis…") and its failure message are written on the tab, not in a pop-up. Inside a pop-up this is allowed by choice 6, but the run's result is not shown on the button. (inferred from the code: assignments/frontend/app.js:939)
-- UI-20: *Run AI analysis* is a full-size gold button among the content. (inferred from the code: assignments/frontend/app.js:820)
+- UI-20: *Run AI analysis* is a full-size gold button among the content. (seen on screen; code: assignments/frontend/app.js:820)
 - UI-32: "Last new client Nov 12, 2026" is formatted by this page's own code. (inferred from the code: assignments/frontend/app.js:892)
 - UI-9: Each suggested mentor's name is blue link-styled text that opens a pop-up. (inferred from the code: assignments/frontend/app.js:863)
 
@@ -545,22 +549,25 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Available Mentors (pop-up from *Review Mentors*, or *Browse the full mentor list…*)
 
-- UI-18: It closes only by an × in the corner or a click on the dimmed page behind. There is no Close button at its foot. (inferred from the code: assignments/frontend/index.html:82, assignments/frontend/index.html:84)
-- UI-5: The toolbar puts the search box first and the four filters after it. The rule wants the filters first, then Search. (inferred from the code: assignments/frontend/index.html:87)
+- UI-18: It closes only by an × in the corner or a click on the dimmed page behind. There is no Close button at its foot. (seen on screen; code: assignments/frontend/index.html:82, assignments/frontend/index.html:84)
+- UI-5: The toolbar puts the search box first and the four filters after it. The rule wants the filters first, then Search. (seen on screen; code: assignments/frontend/index.html:87)
 - UI-34: The search box has no label or `aria-label`, only a placeholder. (inferred from the code: assignments/frontend/index.html:87)
 - UI-29: "No mentors match the current filters." offers no **Clear filters** and does not name the filters. (inferred from the code: assignments/frontend/app.js:1687)
-- UI-27: Column headings use shorthand: "CoMentors", "Assigned (30d)". (inferred from the code: assignments/frontend/index.html:107)
-- UI-31: Its filters show no chips under the toolbar and its count reads "Showing 12 of 40 mentors" rather than "12 of 40 mentors". Choice 19 defers the shared search. (inferred from the code: assignments/frontend/app.js:1672)
+- UI-27: Column headings use shorthand: "CoMentors", "Assigned (30d)". (seen on screen; code: assignments/frontend/index.html:107)
+- UI-31: Its filters show no chips under the toolbar and its count reads "Showing 12 of 40 mentors" rather than "12 of 40 mentors". Choice 19 defers the shared search. (seen on screen; code: assignments/frontend/app.js:1672)
 - UI-32: Number columns are centred, not right-aligned, and Last Assigned is formatted by this page's own code. (inferred from the code: assignments/frontend/styles.css:601)
+- UI-4 and UI-28: The Type column is so narrow that "Mentor" and "Member" break across two lines ("Ment / or"). (seen on screen)
 
 ### Mentor detail (pop-up from a mentor's name in Available Mentors or the Mentor match tab)
 
-- UI-18: It closes only by an × or a click outside, and its foot holds only *Assign this mentor*, with no Close button. (inferred from the code: assignments/frontend/index.html:129, assignments/frontend/index.html:141)
-- UI-18: It stacks over the Available Mentors pop-up. (inferred from the code: assignments/frontend/styles.css:611)
+- UI-18: It closes only by an × or a click outside, and its foot holds only *Assign this mentor*, with no Close button. (seen on screen; code: assignments/frontend/index.html:129, assignments/frontend/index.html:141)
+- UI-18: It stacks over the Available Mentors pop-up. (seen on screen; code: assignments/frontend/styles.css:611)
 - UI-18: Its explanation when no engagement is in context, and its load error, are written in the foot and body; allowed inside a pop-up by choice 6. Pass, in doubt.
-- UI-24 and UI-25: The body is the CRM's own detail layout, drawn by the shared renderer: label beside value, "—" for empty, every field shown. UI-25 names exactly this kind of pop-up as one to be replaced by a designed View screen. The mentor record's UI-25 failure is counted once, under Mentor Administration. (inferred from the code: assignments/frontend/app.js:1836)
+- UI-24 and UI-25: The body is the CRM's own detail layout, drawn by the shared renderer: label beside value, "—" for empty, every field shown. UI-25 names exactly this kind of pop-up as one to be replaced by a designed View screen. The mentor record's UI-25 failure is counted once, under Mentor Administration. (seen on screen; code: assignments/frontend/app.js:1836)
 - UI-21: The header's facts (Active, CoMentors, Max…) use `<small>` labels, which the copy script does not recognise as labels (choice 23). (inferred from the code: assignments/frontend/app.js:1811)
 - UI-34: The header facts' labels are 0.72rem, about 11.5 pixels. (inferred from the code: assignments/frontend/styles.css:625)
+- UI-27: Labels are the CRM's own field names, such as "TermsAccepted", "Zoom Personal Mtg Link" and "Internal CRM Description". The rule wants the member's words. (seen on screen)
+- UI-32: Dates come in three forms on one screen: "2025-11-12", "Thu, Dec 12, 2024, 1:22 AM" and "Dec 6, 2026". The rule wants one format. (seen on screen)
 
 ## Mentor Administration (`/mentoradmin/`)
 
@@ -2203,5 +2210,6 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-10-26 18:59 | Claude (Claude Code) | Rendered half, sign-in 2 (Kitty Cat): Client Administration — the list, the engagement pop-up and its tabs, Available Mentors and Mentor detail, at full width, 1,000 and 700 pixels. 19 lines confirmed, 6 added. |
 | 0.2 | 12-10-26 18:23 | Claude (Claude Code) | Rendered half, sign-in 1 (Joe Mentor): the home page and Help, Client Management, My Mentor Profile, Ambassador Activity, the Workspace Directories (grids, the Company pilot, a Contact, a Mentor), My Email, the Training center and My settings. 57 lines confirmed, 3 struck, 42 added; Shared pieces 17a added (Back names the last application visited). |
 | 0.1 | 12-10-26 18:12 | Claude (Claude Code) | Code half: the nine readers' files merged into one, with Shared pieces de-duplicated and the questions merged. `prds/ui-audit/` removed. |
