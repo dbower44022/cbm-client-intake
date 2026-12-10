@@ -31,13 +31,13 @@ Counted in the repository on 12-10-26:
 
 ### Phase 1 — the look (UI-6 band, UI-20 buttons, UI-24 labels, UI-19 reminders)
 
-**Built as v0.426.0, not yet pushed; stop 1 owed.** Shared styles only: the mid navy band on every panel head, the three kinds of button with fills and compact sizes, labels above strong values on details views, and the training reminder made compact and muted with **Dismiss**. Switch `UI_LOOK`.
+**Built as v0.426.0 to v0.426.2.** Shared styles only: the mid navy band on every panel head, the three kinds of button with fills and compact sizes, labels above strong values on details views, and the training reminder made compact and muted with **Dismiss**. Switch `UI_LOOK`.
 
 **Stop 1:** Doug looks at the home page, Client Management and Mentor Administration on the Association with the switch on.
 
 ### Phase 2 — pop-ups and messages (UI-8, UI-10, UI-18)
 
-The shared pop-up component (`frontend/shared/dialog.js`): sizes, fixed head and foot, Cancel or Close rightmost in grey, no corner ×, one at a time, keyboard rules (UI-34), success on the pressed button. Then every page's messages moved into it, and the five browser dialogs removed. Guard tests: no browser dialogs, no corner ×, no message written onto a page outside a pop-up. Switch `UI_POPUPS`.
+**Built as v0.427.0.** The shared pop-up component (`frontend/shared/dialog.js`): sizes, fixed head and foot, Cancel or Close rightmost in grey, no corner ×, one at a time, keyboard rules (UI-34), success on the pressed button. Then every page's messages moved into it, and the five browser dialogs removed. Guard tests: no browser dialogs, no corner ×, no message written onto a page outside a pop-up. Switch `UI_POPUPS`.
 
 **Stop 2:** Doug runs a short check script across five applications.
 

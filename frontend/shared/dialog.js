@@ -1,0 +1,296 @@
+/* CBMDialog — the one pop-up of the UI standards (UI-STANDARDS.md UI-10,
+ * UI-18, UI-34; prds/ui-standards-build-plan.md phase 2).
+ *
+ * Loaded on every page by core/branding.render_page while the UI_POPUPS
+ * switch is on, with /shared/dialog.css and the body class `cbm-ui-popups`.
+ * Built on the browser's own modal <dialog>, so the page behind is dimmed and
+ * cannot be reached by mouse or keyboard while a pop-up is open.
+ *
+ *   var d = CBMDialog.open({
+ *     title: "Assign a mentor",
+ *     body: node | "plain text",          // text is never parsed as HTML
+ *     size: "large" | "compact" | "beside", // default: large, or compact for a short message
+ *     actions: [{ label: "Assign mentor", main: true, run: function (d) { ... } }],
+ *     close: "Cancel" | "Close",           // the rightmost, grey button; default Cancel
+ *     dirty: function () { return true while closing would lose typing },
+ *     onClose: function () { ... },
+ *   });
+ *   d.say("text")            // a message in the pop-up's foot, above its buttons
+ *   d.ask("text", actions, "Keep editing")  // a question in place of the buttons;
+ *                                          // the last label is the grey way back
+ *   d.close()
+ *
+ *   CBMDialog.message({ title, text, reference })   -> Promise, resolved on close
+ *   CBMDialog.confirm({ title, text, confirm, danger }) -> Promise<boolean>
+ *   CBMDialog.done(button, "Saved")                  // success on the pressed button
+ *
+ * The rules it keeps (UI-18): no corner x and no close on an outside click;
+ * Cancel or Close is the rightmost button, grey, with the actions to its left;
+ * the title and the buttons never scroll away; Escape does what Cancel or
+ * Close does; Enter in a one-line field does the main action unless it deletes;
+ * the keyboard returns to the button that opened the pop-up (UI-34).
+ *
+ * The bridge: with the switch on, a message a page writes into one of its own
+ * message regions (role="alert", .form-error, or a class naming an error),
+ * outside any pop-up, is shown in a message
+ * pop-up instead and the region is hidden, so no message sits unnoticed on a
+ * page. A region marked data-cbm-inline is left in place.
+ */
+(function () {
+  "use strict";
+  if (window.CBMDialog) return;
+
+  var stack = [];
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function button(label, kind) {
+    var b = el("button", "cbm-dlg__btn cbm-dlg__btn--" + kind, label);
+    b.type = "button";
+    return b;
+  }
+
+  function focusables(root) {
+    return Array.prototype.slice.call(root.querySelectorAll(
+      'input:not([type="hidden"]), select, textarea, button, a[href], [tabindex]:not([tabindex="-1"])'
+    )).filter(function (n) { return !n.hidden && n.offsetParent !== null; });
+  }
+
+  function open(opts) {
+    opts = opts || {};
+    var opener = document.activeElement;
+    var dlg = el("dialog", "cbm-dlg cbm-dlg--" + (opts.size || "large"));
+    dlg.setAttribute("aria-labelledby", "cbm-dlg-t-" + (stack.length + 1));
+    var head = el("div", "cbm-dlg__head");
+    var title = el("h2", "cbm-dlg__title", opts.title || "");
+    title.id = "cbm-dlg-t-" + (stack.length + 1);
+    head.appendChild(title);
+    var body = el("div", "cbm-dlg__body");
+    if (opts.body instanceof Node) body.appendChild(opts.body);
+    else if (opts.body != null) {
+      String(opts.body).split(/\n{2,}/).forEach(function (para) {
+        body.appendChild(el("p", "cbm-dlg__text", para));
+      });
+    }
+    var foot = el("div", "cbm-dlg__foot");
+    var note = el("p", "cbm-dlg__note");
+    note.setAttribute("role", "alert");
+    note.setAttribute("data-cbm-inline", "");
+    note.hidden = true;
+    var buttons = el("div", "cbm-dlg__buttons");
+    foot.appendChild(note);
+    foot.appendChild(buttons);
+    dlg.appendChild(head);
+    dlg.appendChild(body);
+    dlg.appendChild(foot);
+
+    var handle = { el: dlg, body: body, closed: false };
+    var mainAction = null;
+
+    function drawButtons(actions, closeLabel, onCloseClick) {
+      buttons.textContent = "";
+      mainAction = null;
+      (actions || []).forEach(function (a) {
+        var b = button(a.label, a.main ? "main" : (a.danger ? "danger" : "second"));
+        if (a.main) mainAction = a;
+        b.addEventListener("click", function () { run(a, b); });
+        buttons.appendChild(b);
+      });
+      var c = button(closeLabel, "close");
+      c.addEventListener("click", onCloseClick);
+      buttons.appendChild(c);
+    }
+
+    function run(a, b) {
+      if (!a.run) { handle.close(); return; }
+      var out;
+      try { out = a.run(handle, b); } catch (err) { handle.say(err && err.message ? err.message : String(err)); return; }
+      if (out && typeof out.then === "function") {
+        b.setAttribute("aria-busy", "true");
+        out.then(function (keep) {
+          b.removeAttribute("aria-busy");
+          if (keep !== false && !handle.closed && !a.keepOpen) handle.close();
+        }, function (err) {
+          b.removeAttribute("aria-busy");
+          handle.say(err && err.message ? err.message : "That did not work. Please try again.");
+        });
+      } else if (out !== false && !a.keepOpen) {
+        handle.close();
+      }
+    }
+
+    function tryClose() {
+      if (opts.dirty && opts.dirty()) {
+        handle.ask("Discard your changes?", [
+          { label: "Discard changes", danger: true, run: function () { handle.close(); return false; } },
+        ], "Keep editing");
+        return;
+      }
+      handle.close();
+    }
+
+    var closeLabel = opts.close || "Cancel";
+    function restore() {
+      note.hidden = true; note.textContent = "";
+      drawButtons(opts.actions, closeLabel, tryClose);
+    }
+
+    handle.say = function (text) {
+      note.textContent = text || "";
+      note.hidden = !text;
+    };
+    handle.ask = function (text, actions, backLabel) {
+      note.textContent = text;
+      note.hidden = false;
+      buttons.textContent = "";
+      (actions || []).forEach(function (a) {
+        var b = button(a.label, a.main ? "main" : (a.danger ? "danger" : "second"));
+        b.addEventListener("click", function () { run(a, b); });
+        buttons.appendChild(b);
+      });
+      // The way back is always the rightmost, grey button (UI-18).
+      var back = button(backLabel || "Cancel", "close");
+      back.addEventListener("click", restore);
+      buttons.appendChild(back);
+      var first = buttons.querySelector("button");
+      if (first) first.focus();
+    };
+    handle.close = function () {
+      if (handle.closed) return;
+      handle.closed = true;
+      try { dlg.close(); } catch (e) { /* already closed */ }
+      dlg.remove();
+      stack.splice(stack.indexOf(handle), 1);
+      if (opts.onClose) opts.onClose();
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
+    };
+
+    drawButtons(opts.actions, closeLabel, tryClose);
+
+    // Escape does what Cancel or Close does; a click outside does nothing.
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); tryClose(); });
+    // Enter in a one-line field does the main action, unless it deletes.
+    dlg.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+      var t = ev.target;
+      if (!t || t.tagName !== "INPUT" || /^(button|submit|checkbox|radio|file)$/.test(t.type)) return;
+      if (!mainAction || mainAction.danger) return;
+      ev.preventDefault();
+      var b = buttons.querySelector(".cbm-dlg__btn--main");
+      if (b) b.click();
+    });
+
+    document.body.appendChild(dlg);
+    stack.push(handle);
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+    var f = focusables(body)[0] || buttons.querySelector(".cbm-dlg__btn--main") || buttons.querySelector("button");
+    if (f) f.focus();
+    return handle;
+  }
+
+  function message(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var text = opts.text || "";
+      var body = el("div");
+      text.split(/\n{2,}/).forEach(function (p) { body.appendChild(el("p", "cbm-dlg__text", p)); });
+      if (opts.reference) {
+        var ref = el("p", "cbm-dlg__ref");
+        ref.appendChild(document.createTextNode("Reference for support: "));
+        ref.appendChild(el("code", null, opts.reference));
+        body.appendChild(ref);
+      }
+      open({
+        title: opts.title || "Message",
+        body: body,
+        size: opts.size || (text.length < 220 && !opts.reference ? "compact" : "large"),
+        actions: opts.actions || [],
+        close: "Close",
+        onClose: resolve,
+      });
+    });
+  }
+
+  function confirmDialog(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var answered = false;
+      open({
+        title: opts.title || "Please confirm",
+        body: opts.text || "",
+        size: "compact",
+        actions: [{ label: opts.confirm || "Continue", main: !opts.danger, danger: !!opts.danger,
+                    run: function () { answered = true; resolve(true); } }],
+        close: "Cancel",
+        onClose: function () { if (!answered) resolve(false); },
+      });
+    });
+  }
+
+  // UI-18: a success with nothing to decide shows on the pressed button.
+  function done(btn, text) {
+    if (!btn) return;
+    var was = btn.textContent;
+    btn.textContent = (text || "Done") + " ✓";
+    btn.classList.add("cbm-dlg-done");
+    setTimeout(function () {
+      if (btn.textContent.indexOf("✓") >= 0) btn.textContent = was;
+      btn.classList.remove("cbm-dlg-done");
+    }, 2000);
+  }
+
+  // --- The bridge: page alerts become message pop-ups ----------------------
+  function inPopup(node) {
+    return !!(node.closest && node.closest(
+      "dialog, [aria-modal='true'], [role='dialog'], [data-cbm-inline], .cbm-dlg, " +
+      "[class*='overlay'], [class*='modal'], [class*='dialog'], [class*='__dlg']"));
+  }
+  // A page's message regions: the alert role, the shared form error, and any
+  // class naming an error (cm__notice--error, ma__error, ...).
+  var REGIONS = "[role='alert'], .form-error, [class*='--error'], [class*='__error']";
+  var shown = new WeakMap();
+  function bridge(region) {
+    if (inPopup(region)) return;
+    var text = (region.textContent || "").trim();
+    if (!text || region.hidden) return;
+    // A region the bridge has already hidden is judged by its parent.
+    var visible = region.classList.contains("cbm-dlg-moved")
+      ? !!(region.parentElement && region.parentElement.offsetParent !== null)
+      : region.offsetParent !== null;
+    if (!visible) return;
+    if (shown.get(region) === text) return;
+    shown.set(region, text);
+    region.classList.add("cbm-dlg-moved");
+    message({ title: "Please note", text: text }).then(function () {
+      if (shown.get(region) === text) shown.delete(region);
+    });
+  }
+  function watch() {
+    var mo = new MutationObserver(function (records) {
+      var seen = [];
+      records.forEach(function (r) {
+        var n = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+        var region = n && n.closest ? n.closest(REGIONS) : null;
+        if (region && seen.indexOf(region) < 0) seen.push(region);
+        if (r.type === "childList") {
+          Array.prototype.forEach.call(r.addedNodes, function (a) {
+            if (a.nodeType === 1 && a.matches && a.matches(REGIONS) && seen.indexOf(a) < 0) seen.push(a);
+          });
+        }
+      });
+      seen.forEach(bridge);
+    });
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true,
+                                attributes: true, attributeFilter: ["hidden", "class", "style"] });
+  }
+
+  window.CBMDialog = { open: open, message: message, confirm: confirmDialog, done: done };
+  if (document.body) watch();
+  else document.addEventListener("DOMContentLoaded", watch);
+})();

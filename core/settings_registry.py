@@ -750,6 +750,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "buttons among the content, labels above their values in Client "
             "Management's details, and a compact training reminder with Dismiss. "
             "Off keeps today's look."),
+    _s("ui_popups", GROUP_FEATURES, "UI standards: pop-ups", kind="bool",
+       help="Every message a page shows after a button press opens in a pop-up over "
+            "the page instead of sitting on the page, and pop-ups follow the UI "
+            "standards: Cancel or Close on the right, no corner x, the title and "
+            "buttons always in view. Off keeps today's messages."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

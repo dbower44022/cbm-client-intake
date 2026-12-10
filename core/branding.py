@@ -167,6 +167,8 @@ def render_page(html: str, settings: "Settings") -> str:
     html = render(html, settings, MODE_HTML)
     if getattr(settings, "ui_look", False):
         html = _with_look(html)
+    if getattr(settings, "ui_popups", False):
+        html = _with_popups(html)
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html
@@ -203,27 +205,50 @@ def _outside_comments(html: str, pattern: str):
     return None
 
 
-def _with_look(html: str) -> str:
-    """Link ``/shared/look.css`` at the end of the head and add the
-    ``cbm-ui-look`` class to the body. A page with no head or no body is left
-    as it is; a tag named inside a comment is never the one changed."""
+def _inject(html: str, head_html: str, body_class: str) -> str:
+    """Put ``head_html`` at the end of the head and ``body_class`` on the
+    body. A page with no head or no body is left as it is; a tag named inside
+    a comment is never the one changed."""
     import re
 
     head_end = _outside_comments(html, r"</head>")
     if head_end is None:
         return html
     at = head_end.start()
-    html = html[:at] + f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n' + html[at:]
+    html = html[:at] + head_html + html[at:]
     m = _outside_comments(html, r"<body\b[^>]*>")
     if not m:
         return html
     tag = m.group(0)
     cls = re.search(r'\bclass="([^"]*)"', tag)
     if cls:
-        new_tag = tag[: cls.start(1)] + (cls.group(1) + " " + LOOK_CLASS).strip() + tag[cls.end(1):]
+        new_tag = tag[: cls.start(1)] + (cls.group(1) + " " + body_class).strip() + tag[cls.end(1):]
     else:
-        new_tag = tag[:-1].rstrip("/").rstrip() + f' class="{LOOK_CLASS}">'
+        new_tag = tag[:-1].rstrip("/").rstrip() + f' class="{body_class}">'
     return html[: m.start()] + new_tag + html[m.end():]
+
+
+def _with_look(html: str) -> str:
+    """The look (UI_LOOK): ``/shared/look.css`` last in the head, and the
+    ``cbm-ui-look`` body class."""
+    return _inject(html, f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n', LOOK_CLASS)
+
+
+#: The pop-ups (UI_POPUPS, prds/ui-standards-build-plan.md phase 2).
+POPUPS_CSS = "/shared/dialog.css"
+POPUPS_JS = "/shared/dialog.js"
+POPUPS_CLASS = "cbm-ui-popups"
+
+
+def _with_popups(html: str) -> str:
+    """The pop-ups (UI_POPUPS): the shared pop-up's stylesheet and script in
+    the head, and the ``cbm-ui-popups`` body class."""
+    return _inject(
+        html,
+        f'  <link rel="stylesheet" href="{POPUPS_CSS}" />\n'
+        f'  <script src="{POPUPS_JS}"></script>\n',
+        POPUPS_CLASS,
+    )
 
 
 def brand_key(settings: "Settings") -> str:
@@ -236,6 +261,7 @@ def brand_key(settings: "Settings") -> str:
     parts = [f"{k}={v}" for k, v in sorted(tokens(settings).items())]
     parts.append(f"chapter_tokens_url={settings.chapter_tokens_url}")
     parts.append(f"ui_look={bool(getattr(settings, 'ui_look', False))}")
+    parts.append(f"ui_popups={bool(getattr(settings, 'ui_popups', False))}")
     joined = "\x1f".join(parts)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 

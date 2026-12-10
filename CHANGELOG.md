@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.427.0] — 2026-12-10
+
+**feat(ui): the shared pop-up, behind `UI_POPUPS`** (phase 2 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-10, UI-18, UI-34;
+`OPEN-ITEMS.md` #114). Off by default; no migration, no CRM change.
+
+- **`frontend/shared/dialog.js` and `dialog.css` (`CBMDialog`)**, built on
+  the browser's modal `<dialog>`: `open` (large, compact or beside),
+  `message`, `confirm`, `done` (success on the pressed button), and a
+  pop-up's `say` and `ask` for a message or question in its foot. No corner
+  ×, no close on an outside click; Cancel or Close rightmost and grey with
+  the actions to its left; the title and buttons fixed while the middle
+  scrolls; Escape does Cancel, asking "Discard your changes?" when a
+  `dirty` test says typing would be lost; Enter in a one-line field does the
+  main action unless it deletes; focus goes into the pop-up and back to the
+  button that opened it. Text is never parsed as HTML.
+- **The bridge.** With the switch on, a message a page writes into its own
+  message region outside a pop-up (`role="alert"`, `.form-error`, or a
+  class naming an error) opens as a message pop-up, and the region is
+  hidden, so the 60 or so places pages write alerts follow UI-18 without
+  each being edited. A region marked `data-cbm-inline` stays in place.
+- **Browser dialogs gone with the switch on:** Marketing Management's
+  "Copy the address" and the two rich text editors' "Link URL" prompts
+  (My Mentor Profile, Mentor Administration) open pop-ups; the browser's
+  prompt remains only as the fallback while the switch is off.
+- **One switch, no page edited:** `core/branding.render_page` puts the
+  stylesheet and script in every page's head and `cbm-ui-popups` on the
+  body (sharing one injection with `UI_LOOK`). System Settings, Features,
+  *UI standards: pop-ups*.
+- `tests/test_ui_popups.py`: the injection on and off; no corner ×; Escape
+  and no outside close; Cancel last and grey; fixed head and foot; large is
+  about 90%; no HTML from text; no bare window units; no browser dialog in
+  any served script but a marked fallback.
+
 ## [0.426.2] — 2026-12-10
 
 **fix(ui): smaller buttons in panels, and Past news padded** (`UI_LOOK`,

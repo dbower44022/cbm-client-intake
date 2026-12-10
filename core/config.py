@@ -1015,6 +1015,10 @@ class Settings(BaseSettings):
     # reminder (UI-19). Read per request; core/branding.render_page injects
     # /shared/look.css and the body class `cbm-ui-look` only while it is on.
     ui_look: bool = False
+    # Phase 2: the shared pop-up (UI-10, UI-18). core/branding.render_page
+    # injects /shared/dialog.css and /shared/dialog.js and the body class
+    # `cbm-ui-popups` only while it is on; page alerts then open as pop-ups.
+    ui_popups: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

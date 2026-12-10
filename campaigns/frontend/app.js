@@ -1151,8 +1151,23 @@
 
   function copyText(t, btn) {
     var done = function () { var old = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = old; }, 1200); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt("Copy the address", t); });
-    else window.prompt("Copy the address", t);
+    // UI-10: never the browser's own prompt. With the pop-ups on, the address
+    // is shown in a pop-up to copy by hand; without them, the old prompt
+    // stays as the fallback (ui-10-fallback).
+    var manual = function () {
+      if (window.CBMDialog) {
+        var box = document.createElement("input");
+        box.type = "text"; box.readOnly = true; box.value = t; box.className = "cm__copybox";
+        box.style.width = "100%";
+        window.CBMDialog.open({ title: "Copy the address", size: "compact", close: "Close",
+          body: box });
+        box.select();
+      } else {
+        window.prompt("Copy the address", t); // ui-10-fallback
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, manual);
+    else manual();
   }
 
   var PASTE_TAG = "[[custom.cbm_lead_code]]";
