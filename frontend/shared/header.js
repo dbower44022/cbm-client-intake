@@ -389,14 +389,29 @@
   var TRAIL = "cbm.trail";
   var ENGAGEMENT = /^\/(mentorsessions|partnersessions|sponsorsessions)\/record\//;
 
+  // Home closes this application's tab and makes the home tab active (Doug,
+  // 12-10-26). A browser lets a page close only a tab another page opened:
+  // an application opened from the home page closes; one opened some other
+  // way (a bookmark) shows the home tab if there is one, else opens home here.
   function goHome() {
-    var w = null;
-    try { w = window.open("", HOME_TAB); } catch (e) { w = null; }
-    if (!w) { location.href = "/"; return; }
-    var blank = true;
-    try { blank = !w.location.href || w.location.href === "about:blank"; } catch (e) { blank = false; }
-    if (blank) w.location.href = "/";
-    try { w.focus(); } catch (e) { /* the browser decides */ }
+    var home = null;
+    try { if (window.opener && !window.opener.closed && window.opener.name === HOME_TAB) home = window.opener; } catch (e) { home = null; }
+    if (!home) {
+      try {
+        var w = window.open("", HOME_TAB);
+        var blank = true;
+        try { blank = !w || !w.location.href || w.location.href === "about:blank"; } catch (e) { blank = false; }
+        if (w && !blank) home = w;
+        else if (w && blank) { try { w.close(); } catch (e) { /* none */ } }
+      } catch (e) { home = null; }
+    }
+    if (home) { try { home.focus(); } catch (e) { /* the browser decides */ } }
+    window.close();
+    // Still here: this tab could not be closed.
+    setTimeout(function () {
+      if (window.closed) return;
+      if (!home) location.href = "/";
+    }, 250);
   }
 
   function readTrail() {

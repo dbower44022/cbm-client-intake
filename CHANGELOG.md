@@ -5,6 +5,14 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.433.1] — 2026-12-10
+
+**feat(ui): Home closes the application's tab** (`UI_HEADER`; UI-30
+revision 0.25; Doug, 12-10-26). Home brings the home page's tab forward and
+closes the application's tab. A tab the page did not open (a bookmark)
+cannot be closed by it: there Home shows the home tab if one is open, else
+opens the home page in that tab.
+
 ## [0.433.0] — 2026-12-10
 
 **feat(ui): moving around, to Doug's standard** (`UI_HEADER`; UI-30,

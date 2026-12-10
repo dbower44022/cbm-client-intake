@@ -125,3 +125,9 @@ def test_back_to_close_and_home_follow_ui_30():
     assert 'el("button", "cbm-hdr__back", "Close")' in JS
     assert 'var HOME_TAB = "cbm-home"' in JS and "goHome()" in JS
     assert "history.back()" in JS
+
+
+def test_home_closes_the_application_tab():
+    """Doug, 12-10-26: Home closes the app and makes the home tab active."""
+    go = JS[JS.index("function goHome()"):JS.index("function readTrail()")]
+    assert "window.opener" in go and "home.focus()" in go and "window.close()" in go

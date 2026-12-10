@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 15:45 · Revision 0.24 — see the change log at the end.
+Last Updated: 12-10-26 16:03 · Revision 0.25 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -537,7 +537,7 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - **Inside an application, every page opens in the same tab** and carries **← Back to …** at its top left, naming where it returns: "← Back to Clients", "← Back to Workspace Directories". Back returns to the exact place: the same list, scroll position, filters, search and selected row (UI-22, UI-31). The browser's own Back does the same.
 - **A client, partner or funder engagement record opens in its own tab,** reused when the same record is opened again, and carries only **Close**, which closes the tab and leaves the member on the page they came from. A record tab opened directly, from a bookmark or an email link, cannot be closed by the page; there Close goes to the record's list.
 - **Every pop-up window over a page** keeps its **Cancel** or **Close** (UI-18), which returns to the page underneath as it was.
-- **Home** switches to the home page's own tab, never turning an application's tab into a second home page.
+- **Home** closes the application's tab and makes the home tab active (Doug, 12-10-26). An application tab opened some other way, such as from a bookmark, cannot be closed by the page: there Home shows the home tab if one is open, else opens the home page in that tab.
 - **Unsaved typing is never lost on Back or Close:** it is kept as a draft or asked about first (UI-28).
 - **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
 
@@ -657,6 +657,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.25 | 12-10-26 16:03 | Claude (Claude Code) | UI-30: Home closes the application's tab and makes the home tab active (Doug, 12-10-26). |
 | 0.24 | 12-10-26 15:45 | Claude (Claude Code) | UI-30's Moving around rewritten (Doug, 12-10-26): applications open in their own tab from the home page; inside an application pages open in the same tab with ← Back to …; engagement records in their own tab with Close; Home switches to the home page's tab; Back returns to the exact place. |
 | 0.23 | 12-10-26 00:33 | Claude (Claude Code) | Change-log times for revisions 0.3 to 0.22 corrected to the times each was committed; they had been estimated, not read from the clock. No rule changed. |
 | 0.22 | 12-10-26 00:33 | Claude (Claude Code) | New rule UI-36, tabs on a record page (Doug, 12-10-26: a record always opens on Details). |
