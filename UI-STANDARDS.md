@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 19:04 · Revision 0.10 — see the change log at the end.
+Last Updated: 12-09-26 19:12 · Revision 0.11 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -417,10 +417,28 @@ Build: each record type's View screen is designed on purpose, never generated fr
 
 Test: the field check above, once the first designed View screen exists.
 
+### UI-26 · Course steps are compact and easy to follow
+
+A training course page lays each step out to use the width of the screen, with its labels plainly distinct from its text, and every action on a line of its own (Doug, 12-09-26: "a lot of wasted space"). The course page and the printed runbook pages share one renderer, `courses/render.py`, so this rule covers both. How a course is written stays in `training/CLAUDE.md`; this rule governs how it is shown.
+
+**What the member sees.**
+- **Labels in a bold navy column beside their text,** so each field is one line and a label is never mistaken for the text.
+- **Two columns on a wide screen:** what to do on the left (Where, Action, anything to paste), what should happen on the right (You should see, If not). On a narrow window they stack.
+- **Action as a bulleted list, one action per line,** never two actions on one line.
+- **No indent** under the step's title; the body starts at the card's edge.
+- **A copy box as wide as its value,** with its Copy button beside it.
+- **"What it does" as one muted line across the foot** of the step.
+- **I need help as a compact button in the step's title row** (UI-20).
+- **A list of the course's sections down the left on a wide screen,** each ticked when its steps are done; a click goes to that section.
+- **"Before you start" folds to one line** once its steps are ticked, so a returning trainee lands on the work.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-09-26 19:12 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
 | 0.10 | 12-09-26 19:04 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
 | 0.9 | 12-09-26 18:43 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
 | 0.8 | 12-09-26 18:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
