@@ -169,6 +169,8 @@ def render_page(html: str, settings: "Settings") -> str:
         html = _with_look(html)
     if getattr(settings, "ui_popups", False):
         html = _with_popups(html)
+    if getattr(settings, "ui_header", False):
+        html = _with_header(html, popups_loaded=bool(getattr(settings, "ui_popups", False)))
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html
@@ -251,6 +253,29 @@ def _with_popups(html: str) -> str:
     )
 
 
+#: The header (UI_HEADER, prds/ui-standards-build-plan.md phase 3).
+HEADER_CSS = "/shared/header.css"
+HEADER_JS = "/shared/header.js"
+HEADER_CLASS = "cbm-ui-header"
+
+
+def _with_header(html: str, popups_loaded: bool) -> str:
+    """The header (UI_HEADER): its stylesheet and script in the head, the
+    shared pop-up too when UI_POPUPS has not already loaded it (Help and the
+    sign-in pop-up need it), and the ``cbm-ui-header`` body class."""
+    extra = "" if popups_loaded else (
+        f'  <link rel="stylesheet" href="{POPUPS_CSS}" />\n'
+        f'  <script src="{POPUPS_JS}"></script>\n'
+    )
+    return _inject(
+        html,
+        extra
+        + f'  <link rel="stylesheet" href="{HEADER_CSS}" />\n'
+        f'  <script src="{HEADER_JS}"></script>\n',
+        HEADER_CLASS,
+    )
+
+
 def brand_key(settings: "Settings") -> str:
     """A short stable key for the current branding, for cache invalidation.
 
@@ -262,6 +287,7 @@ def brand_key(settings: "Settings") -> str:
     parts.append(f"chapter_tokens_url={settings.chapter_tokens_url}")
     parts.append(f"ui_look={bool(getattr(settings, 'ui_look', False))}")
     parts.append(f"ui_popups={bool(getattr(settings, 'ui_popups', False))}")
+    parts.append(f"ui_header={bool(getattr(settings, 'ui_header', False))}")
     joined = "\x1f".join(parts)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 

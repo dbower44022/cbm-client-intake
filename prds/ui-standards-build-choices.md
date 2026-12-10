@@ -1,6 +1,6 @@
 # UI standards build — choices for the final review
 
-Last Updated: 12-10-26 03:30 · Revision 0.2 — change log at the end.
+Last Updated: 12-10-26 03:37 · Revision 0.3 — change log at the end.
 
 Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is built before one final review. Every choice he would have made at a stop is made here as a draft. The review goes through this list first. Each entry names the rule, the choice, and where it shows.
 
@@ -20,6 +20,17 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 9. **"Keep editing" is the grey, rightmost way back** in the "Discard your changes?" question.
 10. **Danger actions are red** (`#9B1C1C`) and Enter never runs them.
 
+## Phase 3 — the header, the menu and Help (`UI_HEADER`, v0.428.0)
+
+11. **The avatar is the member's initials in a navy circle,** amber for a training sign-in; the profile photo comes with My Settings (phase 8).
+12. **The application's Training button moves into the menu** as "Training for this application"; the Training Center itself is in Help.
+13. **The page's own header is folded away piece by piece:** its title, subtitle, "Signed in as" corner, Sign out, Home and Training slot. Controls left in it (search boxes, tabs) stay where they were.
+14. **The home page keeps its own bar** (its application links and Directories), with the shared menu under the member's name.
+15. **Help's "Ask a question" and "Tell us" sections say what to do until phase 8** builds the assistant and the two forms.
+16. **What's new starts with three items** about the UI standards, kept in `frontend/shared/whats-new.json`.
+17. **The sign-in is renewed every 10 minutes** while the page has been used in the last 8 hours.
+18. **Every application opens in the same tab from the home page,** Client Management included; only a client, partner or funder record opens its own tab.
+
 ## Decisions drafted
 
 - **D2 — Report a defect and Request an enhancement go to a queue in Submission Admin** (phase 8).
@@ -28,5 +39,6 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-10-26 03:37 | Claude (Claude Code) | Phase 3's choices (11 to 18). |
 | 0.2 | 12-10-26 03:30 | Claude (Claude Code) | Phase 2's choices (5 to 10). |
 | 0.1 | 12-10-26 03:19 | Claude (Claude Code) | Created, with phase 1's choices and D2. |

@@ -43,7 +43,7 @@ Counted in the repository on 12-10-26:
 
 ### Phase 3 — the header, menu, Help shell and My Settings (UI-30, UI-33)
 
-The shared header and member menu on every page, subtitles removed, Home, the designated-tab list, tab titles, Back buttons. The Help pop-up with links, About and What's new; the help agent, Report a defect and Request an enhancement come in phase 8. The sign-in renewal and the sign-in pop-up. Switch `UI_HEADER`.
+**Built as v0.428.0.** The shared header and member menu on every page, subtitles removed, Home, the designated-tab list, tab titles, Back buttons. The Help pop-up with links, About and What's new; the help agent, Report a defect and Request an enhancement come in phase 8. The sign-in renewal and the sign-in pop-up. Switch `UI_HEADER`.
 
 **Stop 3:** Doug moves between applications and records on the Association, and lets a sign-in lapse.
 

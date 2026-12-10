@@ -295,6 +295,23 @@
     out.type = "button";
     out.addEventListener("click", function () { state.hooks.signOut(); });
     acct.menu.appendChild(out);
+    // UI-30 (with UI_HEADER on): the shared menu in UI-30's order, Help, My
+    // Settings and Sign Out, with the member's initials before their name.
+    if (window.CBMHeader && document.body.classList.contains("cbm-ui-header")) {
+      var who = data.user.name || data.user.userName;
+      var av = el("span", "cbm-hdr__avatar", window.CBMHeader.initials(who));
+      av.setAttribute("aria-hidden", "true");
+      acct.btn.insertBefore(av, acct.btn.firstChild);
+      var refill = function () {
+        window.CBMHeader.fillMenu(acct.menu, { signOut: function () { state.hooks.signOut(); } });
+      };
+      refill();
+      window.CBMHeader.load().then(refill);
+      acct.btn.addEventListener("click", refill);
+      acct.menu.addEventListener("click", function (ev) {
+        if (ev.target.closest(".cbm-hdr__item")) acct.shut();
+      });
+    }
     me.appendChild(acct.wrap);
     bar.appendChild(me);
     return bar;

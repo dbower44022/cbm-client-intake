@@ -1,0 +1,90 @@
+/* CBMHeader — the shared header and menu (UI-STANDARDS.md UI-30;
+   prds/ui-standards-build-plan.md phase 3). Loaded with header.js while the
+   UI_HEADER switch is on. */
+
+.cbm-hdr {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 0 24px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E3E8EF;
+}
+.cbm-hdr__names { display: flex; align-items: baseline; gap: 12px; flex: 1 1 auto; min-width: 0; }
+.cbm-hdr__org { font-size: 15px; font-weight: 600; color: #4B5563; white-space: nowrap; }
+.cbm-hdr__app { font-size: 20px; font-weight: 700; color: #173B60; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbm-hdr__right { display: flex; align-items: center; gap: 10px; flex: none; }
+.cbm-hdr__home {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px;
+  border-radius: 6px; background: #D6E1EE; color: #173B60; font-weight: 600; text-decoration: none;
+}
+.cbm-hdr__home:hover { background: #C7D6E8; text-decoration: none; }
+.cbm-hdr__menuwrap { position: relative; }
+.cbm-hdr__me {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px 0 4px;
+  border: 0; border-radius: 20px; background: transparent; color: #173B60; font: inherit; font-weight: 600; cursor: pointer;
+}
+.cbm-hdr__me:hover { background: #EEF3F9; }
+.cbm-hdr__avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; background: #173B60; color: #FFFFFF; font-size: 13px; font-weight: 700;
+}
+.cbm-hdr__me--training .cbm-hdr__avatar { background: #7A4A00; }
+.cbm-hdr__caret { font-size: 12px; }
+.cbm-hdr__menu {
+  position: absolute; right: 0; top: calc(100% + 6px); min-width: 260px; z-index: 60;
+  background: #FFFFFF; border: 1px solid #C7D6E8; border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18); padding: 6px 0;
+}
+.cbm-hdr__menu[hidden] { display: none; }
+.cbm-hdr__who { padding: 8px 14px 10px; border-bottom: 1px solid #E3E8EF; margin-bottom: 4px; }
+.cbm-hdr__who-name { font-weight: 700; color: #111827; }
+.cbm-hdr__who-mail { font-size: 13px; color: #4B5563; overflow-wrap: anywhere; }
+.cbm-hdr__tag {
+  display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
+  background: #FFF0D6; color: #7A4A00; font-size: 12px; font-weight: 600;
+}
+.cbm-hdr__item {
+  display: block; width: 100%; padding: 8px 14px; border: 0; background: transparent;
+  color: #1F2937; font: inherit; text-align: left; cursor: pointer;
+}
+.cbm-hdr__item:hover, .cbm-hdr__item:focus-visible { background: #EEF3F9; outline: none; }
+.cbm-hdr__line { border: 0; border-top: 1px solid #E3E8EF; margin: 4px 0; }
+.cbm-hdr__me:focus-visible, .cbm-hdr__home:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
+
+/* The page's own title, subtitle and sign-in corner, folded away. */
+body.cbm-ui-header .cbm-hdr-folded { display: none !important; }
+
+/* Help and About. */
+.cbm-hdr__help { display: grid; gap: 18px; }
+.cbm-hdr__helpsec { border-bottom: 1px solid #E3E8EF; padding-bottom: 14px; }
+.cbm-hdr__helpsec:last-child { border-bottom: 0; }
+.cbm-hdr__helph { margin: 0 0 8px; font-size: 16px; color: #173B60; }
+.cbm-hdr__helprow { display: flex; flex-wrap: wrap; gap: 10px; }
+.cbm-hdr__helpbtn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 6px;
+  background: #D6E1EE; color: #173B60; font-weight: 600; text-decoration: none;
+}
+.cbm-hdr__helpbtn:hover { background: #C7D6E8; text-decoration: none; }
+.cbm-hdr__news { margin: 0; padding-left: 1.1rem; }
+.cbm-hdr__news li { margin: 0 0 8px; }
+.cbm-hdr__news p { margin: 2px 0 0; }
+.cbm-hdr__newsdate { color: #4B5563; font-size: 13px; }
+.cbm-hdr__about { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; }
+.cbm-hdr__about dt { color: #4B5563; font-size: 13px; }
+.cbm-hdr__about dd { margin: 0; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.cbm-hdr__signin-lead { margin: 0 0 12px; }
+
+@media (max-width: 700px) {
+  .cbm-hdr { padding: 0 12px; }
+  .cbm-hdr__org { display: none; }
+  .cbm-hdr__name { display: none; }
+}
+
+/* The sign-in box inside the "Sign in again" pop-up: the pop-up's title says
+   it, so the box's own heading is not repeated. */
+.cbm-dlg .cbm-signin > h2 { display: none; }

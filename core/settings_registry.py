@@ -755,6 +755,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "the page instead of sitting on the page, and pop-ups follow the UI "
             "standards: Cancel or Close on the right, no corner x, the title and "
             "buttons always in view. Off keeps today's messages."),
+    _s("ui_header", GROUP_FEATURES, "UI standards: header and Help", kind="bool",
+       help="Every staff and mentor page gets the same header: the chapter's and the "
+            "application's names, Home, and the member's name opening Help, My "
+            "Settings and Sign Out. Help holds the guides, the training, What's new and "
+            "About. The sign-in stays alive while the member works, and an ended "
+            "sign-in is renewed in a pop-up without losing the page. Off keeps today's "
+            "headers."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

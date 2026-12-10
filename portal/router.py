@@ -1020,6 +1020,43 @@ async def logout(request: Request) -> dict:
     return {"status": "ok"}
 
 
+# --- The shared header (UI_HEADER; UI-STANDARDS.md UI-30, UI-33) -------------
+
+@router.get("/me")
+async def me(request: Request) -> dict:
+    """Who is signed in, for the shared header's menu and Help's About, and the
+    sign-in's renewal while a page is in use (UI-33): one CRM read as the
+    member, which keeps the CRM's own sign-in alive. 401 when there is no
+    sign-in or it has ended, which the header turns into its sign-in pop-up."""
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    settings = get_settings()
+    try:
+        user = await refresh_membership(settings, user)
+    except AuthError as exc:
+        clear_session(request)
+        raise HTTPException(status_code=401, detail=str(exc))
+    set_session(request, user)
+    from courses.service import signin_usernames
+
+    training = (user.get("userName") or "").lower() in signin_usernames(settings)
+    return {
+        "name": user.get("name") or user["userName"],
+        "userName": user["userName"],
+        "email": user.get("email") or "",
+        "isAdmin": bool(user.get("isAdmin")),
+        "teams": list(user.get("teams") or []),
+        "training": training,
+        "chapter": settings.organization_name,
+        "links": {
+            "docs": settings.docs_site_url or None,
+            "trainingCenter": "/courses/" if (settings.training_courses and settings.training_center) else None,
+            "mySettings": "/mysettings/" if settings.member_settings else None,
+        },
+    }
+
+
 # --- the new home page: At the chapter (HOME_V2, phase 4) ---------------------
 
 #: How long the chapter's figures and its running call campaigns are kept for

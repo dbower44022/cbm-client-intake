@@ -1019,6 +1019,10 @@ class Settings(BaseSettings):
     # injects /shared/dialog.css and /shared/dialog.js and the body class
     # `cbm-ui-popups` only while it is on; page alerts then open as pop-ups.
     ui_popups: bool = False
+    # Phase 3: one header, one menu, Help and the sign-in that never costs
+    # work (UI-30, UI-33). Injects /shared/header.js and header.css (and the
+    # shared pop-up when UI_POPUPS is off) and the body class `cbm-ui-header`.
+    ui_header: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

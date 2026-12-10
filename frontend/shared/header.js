@@ -1,0 +1,383 @@
+/* CBMHeader — one header, one menu and Help on every staff and mentor page
+ * (UI-STANDARDS.md UI-30, UI-33, UI-34; prds/ui-standards-build-plan.md
+ * phase 3). Loaded by core/branding.render_page while the UI_HEADER switch is
+ * on, with header.css, the shared pop-up (dialog.js) and the body class
+ * `cbm-ui-header`. A page is a staff or mentor page when it loads
+ * textsize.js (UI-2); public pages are left alone.
+ *
+ * - The bar: the chapter's and the application's names on the left; Home and
+ *   the member's avatar and name on the right, opening the menu. The page's
+ *   own title, subtitle and sign-in corner are folded away.
+ * - The menu: who is signed in (name, email, a Training sign-in tag), the
+ *   application's own items (its Training button, anything marked
+ *   data-cbm-menu-item), a line, Help, a line, My Settings and Sign Out.
+ * - Help: a large pop-up with the help agent's place, the Documentation and
+ *   Training Centers, What's new and About. F1 opens it from any page.
+ * - The sign-in: renewed while the member is using the page, allowed to end
+ *   after 8 hours without use (UI-33). A request answered 401 opens a sign-in
+ *   pop-up over the page; once signed in, the request is sent again and the
+ *   page carries on as if nothing happened. A different person signing in
+ *   reloads the page for them.
+ *
+ * The home page keeps its own bar and calls CBMHeader.fillMenu for its menu.
+ */
+(function () {
+  "use strict";
+  if (window.CBMHeader) return;
+
+  var ME_URL = "/api/portal/me";
+  var KEEPALIVE_MS = 10 * 60 * 1000;
+  var IDLE_LIMIT_MS = 8 * 60 * 60 * 1000;
+  var me = null;
+  var lastUse = Date.now();
+  var menuOpen = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function isStaffPage() {
+    return !!document.querySelector('script[src*="textsize.js"]');
+  }
+  function isHome() { return location.pathname === "/" || location.pathname === "/index.html"; }
+  function org() {
+    var m = document.querySelector('meta[name="cbm-org"]');
+    return m ? m.getAttribute("content") : "";
+  }
+  function initials(name) {
+    var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  }
+
+  // --- who is signed in, and keeping the sign-in alive (UI-33) -------------
+  var realFetch = window.fetch.bind(window);
+  function loadMe() {
+    return realFetch(ME_URL, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) me = d; return me; })
+      .catch(function () { return me; });
+  }
+  ["mousedown", "keydown", "wheel", "touchstart"].forEach(function (t) {
+    window.addEventListener(t, function () { lastUse = Date.now(); }, { passive: true, capture: true });
+  });
+  function keepAlive() {
+    if (Date.now() - lastUse < IDLE_LIMIT_MS && document.visibilityState !== "hidden") loadMe();
+  }
+
+  // A request answered 401 opens the sign-in pop-up, then goes again.
+  var signingIn = null;
+  function needsSignIn(url) {
+    try { var u = new URL(url, location.href); } catch (e) { return false; }
+    return u.origin === location.origin && /\/api\//.test(u.pathname)
+      && !/\/api\/portal\/(login|forgot-password|logout)$/.test(u.pathname)
+      && !/\/api\/client-errors$/.test(u.pathname);
+  }
+  function loadSignin() {
+    if (window.CBMSignIn) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var css = el("link"); css.rel = "stylesheet"; css.href = "/shared/signin.css";
+      document.head.appendChild(css);
+      var s = el("script"); s.src = "/shared/signin.js";
+      s.onload = function () { resolve(); }; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  function signInAgain() {
+    if (signingIn) return signingIn;
+    var before = me && me.userName;
+    signingIn = loadSignin().then(function () {
+      return new Promise(function (resolve) {
+        var box = el("div");
+        box.appendChild(el("p", "cbm-hdr__signin-lead",
+          "Your sign-in has ended. Sign in again to continue; nothing on this page is lost."));
+        var spot = el("div");
+        box.appendChild(spot);
+        var done = false;
+        var d = window.CBMDialog.open({
+          title: "Sign in again", size: "compact", body: box, close: "Cancel",
+          onClose: function () { if (!done) resolve(false); },
+        });
+        window.CBMSignIn.mount(spot, {
+          title: "", autofocus: true,
+          onSignedIn: function (reply) {
+            done = true;
+            var who = reply && reply.user && reply.user.userName;
+            d.close();
+            if (before && who && who.toLowerCase() !== before.toLowerCase()) {
+              location.reload();
+              return;
+            }
+            loadMe();
+            resolve(true);
+          },
+        });
+      });
+    }).then(function (ok) { signingIn = null; return ok; },
+            function () { signingIn = null; return false; });
+    return signingIn;
+  }
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || "";
+    return realFetch(input, init).then(function (resp) {
+      if (resp.status !== 401 || !needsSignIn(url) || !window.CBMDialog || !isStaffPage()) return resp;
+      return signInAgain().then(function (ok) { return ok ? realFetch(input, init) : resp; });
+    });
+  };
+
+  // --- the menu --------------------------------------------------------------
+  function shutMenu() {
+    if (!menuOpen) return;
+    menuOpen.menu.hidden = true;
+    menuOpen.button.setAttribute("aria-expanded", "false");
+    menuOpen = null;
+  }
+  document.addEventListener("click", function (ev) {
+    if (menuOpen && !menuOpen.wrap.contains(ev.target)) shutMenu();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "F1") { ev.preventDefault(); help(); return; }
+    if (!menuOpen) return;
+    var items = Array.prototype.slice.call(menuOpen.menu.querySelectorAll(".cbm-hdr__item"));
+    var at = items.indexOf(document.activeElement);
+    if (ev.key === "Escape") { var b = menuOpen.button; shutMenu(); b.focus(); }
+    else if (ev.key === "ArrowDown") { ev.preventDefault(); (items[at + 1] || items[0]).focus(); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); (items[at - 1] || items[items.length - 1]).focus(); }
+  });
+
+  function item(label, fn) {
+    var b = el("button", "cbm-hdr__item", label);
+    b.type = "button";
+    b.setAttribute("role", "menuitem");
+    b.addEventListener("click", function () { shutMenu(); fn(); });
+    return b;
+  }
+  function signOut() {
+    realFetch("/api/portal/logout", { method: "POST", credentials: "same-origin" })
+      .catch(function () {}).then(function () { location.href = "/"; });
+  }
+
+  // Fill a menu in UI-30's order. opts.signOut overrides how Sign Out works
+  // (the home page has its own); opts.appItems are the application's items.
+  function fillMenu(menu, opts) {
+    opts = opts || {};
+    menu.textContent = "";
+    menu.setAttribute("role", "menu");
+    var who = el("div", "cbm-hdr__who");
+    var name = el("div", "cbm-hdr__who-name", me ? me.name : "");
+    who.appendChild(name);
+    if (me && me.email) who.appendChild(el("div", "cbm-hdr__who-mail", me.email));
+    if (me && me.training) who.appendChild(el("span", "cbm-hdr__tag", "Training sign-in"));
+    menu.appendChild(who);
+    (opts.appItems || []).forEach(function (a) { menu.appendChild(item(a.label, a.run)); });
+    menu.appendChild(el("hr", "cbm-hdr__line"));
+    menu.appendChild(item("Help", help));
+    menu.appendChild(el("hr", "cbm-hdr__line"));
+    if (me && me.links && me.links.mySettings) {
+      menu.appendChild(item("My Settings", function () { location.href = me.links.mySettings; }));
+    }
+    menu.appendChild(item("Sign Out", opts.signOut || signOut));
+  }
+
+  // The application's own items: its Training button, and anything marked.
+  function appItems() {
+    var out = [];
+    document.querySelectorAll(".cbm-training-slot a, .cbm-training-slot button").forEach(function (b) {
+      out.push({ label: "Training for this application", run: function () { b.click(); } });
+    });
+    document.querySelectorAll("[data-cbm-menu-item]").forEach(function (b) {
+      out.push({ label: b.getAttribute("data-cbm-menu-item") || b.textContent.trim(), run: function () { b.click(); } });
+    });
+    return out;
+  }
+
+  // --- Help (UI-30) ------------------------------------------------------------
+  function linkButton(label, url) {
+    var a = el("a", "cbm-hdr__helpbtn", label);
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    return a;
+  }
+  function section(title) {
+    var s = el("section", "cbm-hdr__helpsec");
+    s.appendChild(el("h3", "cbm-hdr__helph", title));
+    return s;
+  }
+  function help() {
+    if (!window.CBMDialog) return;
+    var body = el("div", "cbm-hdr__help");
+    var ask = section("Ask a question");
+    ask.appendChild(el("p", null,
+      "The help assistant will answer questions about this page here. Until it is switched on, use the documentation or ask a staff administrator."));
+    body.appendChild(ask);
+
+    var go = section("Guides and training");
+    var row = el("div", "cbm-hdr__helprow");
+    if (me && me.links && me.links.docs) row.appendChild(linkButton("Documentation Center", me.links.docs));
+    if (me && me.links && me.links.trainingCenter) row.appendChild(linkButton("Training Center", me.links.trainingCenter));
+    if (!row.children.length) row.appendChild(el("p", null, "No guides are set up for this chapter yet."));
+    go.appendChild(row);
+    body.appendChild(go);
+
+    var tell = section("Tell us");
+    tell.appendChild(el("p", null,
+      "Report a defect and Request an enhancement will open here. Until then, tell a staff administrator, and quote the reference under About."));
+    body.appendChild(tell);
+
+    var news = section("What's new");
+    var list = el("ul", "cbm-hdr__news");
+    news.appendChild(list);
+    body.appendChild(news);
+    realFetch("/shared/whats-new.json", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        (rows || []).slice(0, 8).forEach(function (n) {
+          var li = el("li");
+          li.appendChild(el("strong", null, n.title));
+          li.appendChild(el("span", "cbm-hdr__newsdate", " " + (n.date || "")));
+          li.appendChild(el("p", null, n.text));
+          list.appendChild(li);
+        });
+        if (!list.children.length) list.appendChild(el("li", null, "Nothing new to report."));
+      })
+      .catch(function () { list.appendChild(el("li", null, "What's new could not load.")); });
+
+    var d = window.CBMDialog.open({
+      title: "Help", body: body, close: "Close",
+      actions: [{ label: "About", keepOpen: true, run: function () { about(); return false; } }],
+    });
+    return d;
+  }
+
+  function about() {
+    return Promise.all([
+      loadMe(),
+      realFetch("/healthz", { headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
+    ]).then(function (res) {
+      var u = res[0] || {}, h = res[1] || {};
+      var rows = [
+        ["Signed in as", (u.name || "") + (u.userName ? " (" + u.userName + ")" : "")],
+        ["Email", u.email || "Not set"],
+        ["Training sign-in", u.training ? "Yes" : "No"],
+        ["Administrator", u.isAdmin ? "Yes" : "No"],
+        ["Teams", (u.teams || []).join(", ") || "None"],
+        ["Chapter", u.chapter || org()],
+        ["Version", h.version || "Unknown"],
+        ["Release", h.releaseTag || "Not a tagged release"],
+        ["System", h.environment || "Unknown"],
+        ["Page", location.pathname + location.search],
+        ["Time", new Date().toString()],
+        ["Browser", navigator.userAgent],
+      ];
+      var table = el("dl", "cbm-hdr__about");
+      rows.forEach(function (r) {
+        table.appendChild(el("dt", null, r[0]));
+        table.appendChild(el("dd", null, r[1]));
+      });
+      var text = rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n");
+      window.CBMDialog.open({
+        title: "About", body: table, close: "Close",
+        actions: [{ label: "Copy all", keepOpen: true, run: function (d, b) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).then(function () { window.CBMDialog.done(b, "Copied"); return false; },
+              function () { d.say("Your browser did not allow the copy. Select the text and copy it by hand."); return false; });
+          }
+          d.say("Your browser did not allow the copy. Select the text and copy it by hand.");
+          return false;
+        } }],
+      });
+    });
+  }
+
+  // --- the bar -----------------------------------------------------------------
+  function ownHeader() {
+    var h = document.querySelector("body > header, main > header, .cbm-container > header");
+    if (h && !h.classList.contains("cbm-hdr")) return h;
+    var c = document.querySelector("[class$='__header'], [class*='__header '], [class$='__topbar'], [class*='__topbar ']");
+    return c && !c.closest(".cbm-hdr") ? c : null;
+  }
+  function appName(h) {
+    var t = h ? h.querySelector("h1") : null;
+    if (t && t.textContent.trim()) return t.textContent.trim();
+    var title = document.title || "";
+    var parts = title.split(/\s+[—·|-]\s+/);
+    return parts.length > 1 ? parts[parts.length - 1] : title;
+  }
+  function foldOwnHeader(h) {
+    if (!h) return;
+    h.querySelectorAll("h1, [class*='__sub'], [class$='-sub']").forEach(function (n) { n.classList.add("cbm-hdr-folded"); });
+    h.querySelectorAll("*").forEach(function (n) {
+      if (n.children.length === 0 && /^\s*Signed in as\b/.test(n.textContent)) {
+        (n.closest("[class*='__user'], [class*='__who'], [class*='usercorner'], [class*='header-user']") || n)
+          .classList.add("cbm-hdr-folded");
+      }
+    });
+    h.querySelectorAll("button, a").forEach(function (b) {
+      if (/^\s*(Sign out|Home|All my courses)\s*$/i.test(b.textContent)) b.classList.add("cbm-hdr-folded");
+    });
+    h.querySelectorAll(".cbm-training-slot").forEach(function (s) { s.classList.add("cbm-hdr-folded"); });
+    var left = Array.prototype.some.call(h.querySelectorAll("input, select, button, a, [role='tab']"), function (n) {
+      return !n.closest(".cbm-hdr-folded");
+    });
+    if (!left) h.classList.add("cbm-hdr-folded");
+  }
+  function drawBar() {
+    var h = ownHeader();
+    var bar = el("header", "cbm-hdr");
+    var names = el("div", "cbm-hdr__names");
+    names.appendChild(el("span", "cbm-hdr__org", org()));
+    names.appendChild(el("span", "cbm-hdr__app", appName(h)));
+    bar.appendChild(names);
+    var right = el("div", "cbm-hdr__right");
+    var home = el("a", "cbm-hdr__home", "Home");
+    home.href = "/";
+    right.appendChild(home);
+    var wrap = el("div", "cbm-hdr__menuwrap");
+    var btn = el("button", "cbm-hdr__me");
+    btn.type = "button";
+    btn.setAttribute("aria-haspopup", "menu");
+    btn.setAttribute("aria-expanded", "false");
+    var av = el("span", "cbm-hdr__avatar", "");
+    av.setAttribute("aria-hidden", "true");
+    var nm = el("span", "cbm-hdr__name", "");
+    btn.appendChild(av); btn.appendChild(nm); btn.appendChild(el("span", "cbm-hdr__caret", "▾"));
+    var menu = el("div", "cbm-hdr__menu");
+    menu.hidden = true;
+    wrap.appendChild(btn); wrap.appendChild(menu);
+    right.appendChild(wrap);
+    bar.appendChild(right);
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (menuOpen) { shutMenu(); return; }
+      fillMenu(menu, { appItems: appItems() });
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      menuOpen = { wrap: wrap, menu: menu, button: btn };
+      var first = menu.querySelector(".cbm-hdr__item");
+      if (first) first.focus();
+    });
+    document.body.insertBefore(bar, document.body.firstChild);
+    foldOwnHeader(h);
+    function paintMe() {
+      if (!me) return;
+      nm.textContent = me.name;
+      av.textContent = initials(me.name);
+      if (me.training) btn.classList.add("cbm-hdr__me--training");
+    }
+    loadMe().then(paintMe);
+  }
+
+  function start() {
+    if (!isStaffPage()) return;
+    if (!isHome()) drawBar();
+    else loadMe();
+    setInterval(keepAlive, KEEPALIVE_MS);
+  }
+
+  window.CBMHeader = { fillMenu: fillMenu, help: help, about: about, me: function () { return me; },
+                       load: loadMe, initials: initials };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

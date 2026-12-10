@@ -5,6 +5,47 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.428.0] — 2026-12-10
+
+**feat(ui): one header, one menu, Help, and a sign-in that never costs
+work, behind `UI_HEADER`** (phase 3 of `prds/ui-standards-build-plan.md`;
+`UI-STANDARDS.md` UI-30, UI-33, UI-34; `OPEN-ITEMS.md` #114). Off by
+default; no migration, no CRM change.
+
+- **`frontend/shared/header.js` and `header.css` (`CBMHeader`)** on every
+  staff and mentor page (a page that loads `textsize.js`; public pages are
+  left alone): the chapter's and application's names on the left, **Home**
+  and the member's initials and name on the right. The page's own title,
+  subtitle, "Signed in as" corner, Sign out and Training slot are folded
+  away; the header hides whole when nothing else is left in it.
+- **The menu, in UI-30's order:** who is signed in (name, email, a
+  *Training sign-in* tag), the application's items (its Training button,
+  anything marked `data-cbm-menu-item`), a line, **Help**, a line, **My
+  Settings** and **Sign Out**. Arrow keys and Escape work in it. The home
+  page keeps its own bar and fills its menu with the same function.
+- **Help** opens as a large pop-up: the help assistant's place (built in
+  phase 8), the Documentation and Training Centers in their own tab, *Tell
+  us* (phase 8), **What's new** (`frontend/shared/whats-new.json`, written to
+  UI-27) and **About** (who is signed in, teams, version, release, system,
+  page, time, browser, with *Copy all*). **F1** opens Help on any page.
+- **`GET /api/portal/me`**: who is signed in, and the sign-in's renewal
+  (one CRM read as the member). The header calls it every 10 minutes while
+  the member has used the page in the last 8 hours (UI-33).
+  `refresh_membership` now also reads the member's email (never stored in
+  the session cookie).
+- **An ended sign-in never costs work:** a request answered 401 opens a
+  "Sign in again" pop-up with the shared sign-in box; once signed in, every
+  waiting request goes again and the page carries on. A different person
+  signing in reloads the page for them.
+- **Applications open in the same tab** from the home page; a client,
+  partner or funder record keeps its own tab (UI-30's designated places).
+- One injection with the other switches; without `UI_POPUPS` the header
+  brings the shared pop-up along, without its message bridge.
+- `tests/test_ui_header.py`: the injection; `/api/portal/me` with and
+  without a sign-in and after the CRM sign-in ends; the menu's order; F1;
+  staff pages only; the sign-in endpoints never trigger the pop-up; the
+  8-hour limit; What's new; no HTML from text; same-tab opening.
+
 ## [0.427.0] — 2026-12-10
 
 **feat(ui): the shared pop-up, behind `UI_POPUPS`** (phase 2 of

@@ -291,6 +291,9 @@
   }
 
   window.CBMDialog = { open: open, message: message, confirm: confirmDialog, done: done };
-  if (document.body) watch();
-  else document.addEventListener("DOMContentLoaded", watch);
+  // The bridge runs only with the pop-ups switch (UI_POPUPS); the header can
+  // load this file without it, for its own pop-ups.
+  function watchIfOn() { if (document.body.classList.contains("cbm-ui-popups")) watch(); }
+  if (document.body) watchIfOn();
+  else document.addEventListener("DOMContentLoaded", watchIfOn);
 })();
