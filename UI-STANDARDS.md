@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 19:18 · Revision 0.12 — see the change log at the end.
+Last Updated: 12-09-26 19:28 · Revision 0.13 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -435,10 +435,37 @@ A training course page lays each step out to use the width of the screen, with i
 
 Test: none yet.
 
+### UI-27 · Screen text is clear, plain and direct
+
+Every piece of text on a screen is written for the member in a clear, concise, executive tone: labels, buttons, messages, help text, guides and training courses alike. It uses plain words in complete, natural sentences; never jargon, never filler, never choppy fragments (Doug, 12-09-26: "Keep it simple, and easy to understand"). It applies the Writing Register standard to members.
+
+Build: a guard test holds the banned words and phrases below and fails on any served page or script that uses them. Text written by administrators or trainers for themselves, such as a course's setup checks, never sits on the trainee's page: it goes in a folded *For the trainer* section or in the trainer's own guide. The existing courses are rewritten to this rule one at a time, starting with the hardest.
+
+**How text is written.**
+- **What matters comes first,** in the member's terms: what happened, what to do, or what this is for.
+- **Complete sentences of ordinary length,** one idea each. No telegraphic fragments ("Saved. Next. Done."), and no long sentence strung together with commas and semicolons.
+- **"You" and the active voice:** "Choose a mentor", not "A mentor must be selected".
+- **Things named exactly as the screen shows them,** a button or a tab in bold: **Save**, the **Sessions** tab.
+- **No internal words:** no CRM entity names such as `CSponsorProfile`, no setting or switch names, no codes, no "true". The member's words instead (Funder, Company, Client), one name per thing everywhere.
+- **Buttons say what they do,** as verbs: *Send invitation*, never *Submit* or *OK* (UI-18).
+- **A list puts one item per line** (UI-16), never a long sentence of names.
+- **No "AI speak":**
+  - no cheerleading or apology: "Great!", "You're all set!", "Oops", "We're sorry, but"
+  - no filler: "simply", "just", "please note that", "it looks like", "in order to"
+  - no marketing words: "seamless", "leverage", "robust", "empower", "streamline", "unlock", "delve", "ensure"
+  - no exclamation marks, no emoji, no asides set off with dashes
+
+**An example**, from the analytics course's *Before you start*.
+- Before: "Keep this course page in a normal window, and do every exercise in a private window. A browser holds one sign-in per site in its normal windows and another in its private windows. The training system is the same site as this course, so signing in to an exercise in the window that holds the course would sign the course out of your name."
+- After: "Keep this course open in a normal window, and do the exercises in a private window. Your browser keeps one sign-in for normal windows and another for private ones, so signing in to an exercise here would sign you out of the course."
+
+Test: the banned-words guard test above, once written.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 12-09-26 19:28 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
 | 0.12 | 12-09-26 19:18 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
 | 0.11 | 12-09-26 19:12 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
 | 0.10 | 12-09-26 19:04 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
