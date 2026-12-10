@@ -71,7 +71,7 @@ Each application gets its View screens, Edit pop-ups and tabs, in an order Doug 
 
 ### Phase 8 — Help completed
 
-The one help agent (bringing in the course and Analytics agents), Report a defect, Request an enhancement, and My Settings' date format and user profile.
+**Built as v0.432.0 (the course and Analytics agents keep their own; D2 drafted as email).** The one help agent (bringing in the course and Analytics agents), Report a defect, Request an enhancement, and My Settings' date format and user profile.
 
 **Stop 8:** Doug asks the agent three questions from three applications and files one defect.
 

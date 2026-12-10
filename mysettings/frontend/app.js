@@ -63,6 +63,49 @@
     $("msgView").hidden = false;
   }
 
+  // --- date format (UI-32, with UI_HELP on) -------------------------------------
+  // The member's choice, kept as the preference ui.dateFormat; CBMFormat
+  // (format.js, with UI_GRIDS on) reads it on every page.
+  function drawDateFormat() {
+    if (!document.body.classList.contains("cbm-ui-help")) return;
+    var box = $("dateFormats");
+    $("datePanel").hidden = false;
+    var choices = [["short", "Dec 9, 2026"], ["numeric", "12/09/2026"], ["iso", "2026-12-09"]];
+    var buttons = [], now = "short";
+    function mark() {
+      buttons.forEach(function (b) {
+        var on = b.getAttribute("data-fmt") === now;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    }
+    choices.forEach(function (c) {
+      var b = el("button", "ms__choice", c[1]);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("data-fmt", c[0]);
+      b.addEventListener("click", function () {
+        var done = window.CBMBusy ? CBMBusy.start(b) : function () {};
+        fetch("/api/portal/preferences/ui.dateFormat", { method: "PUT", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: c[0] }) })
+          .then(function (r) {
+            if (!r.ok) throw new Error("the server answered " + r.status);
+            now = c[0];
+            if (window.CBMFormat) window.CBMFormat.setChoice(c[0]);
+            say($("dateMsg"), "Your date format is saved: dates now read like " + c[1] + ".");
+          })
+          .catch(function (e) { say($("dateMsg"), "Your date format was not saved: " + e.message + ".", true); })
+          .then(function () { done(); mark(); });
+      });
+      buttons.push(b);
+      box.appendChild(b);
+    });
+    fetch("/api/portal/preferences/ui.dateFormat", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.value) now = d.value; mark(); })
+      .catch(function () { mark(); });
+  }
+
   // --- text size --------------------------------------------------------------
   function drawTextSize() {
     var ts = window.CBMTextSize, box = $("textSizes");
@@ -428,6 +471,7 @@
         say($("textMsg"), "This system has no database, so your choices apply in this browser only.", true);
       }
       drawTextSize();
+    drawDateFormat();
       drawPassword(data.user);
       drawDetails();
       drawNotifications(data.sections);

@@ -1214,6 +1214,11 @@ def create_app(
         from courses import api_router as courses_router
 
         app.include_router(courses_router)
+        # Help (UI-STANDARDS.md UI-30): the help agent and the member's
+        # reports. Always mounted; UI_HELP is read per request.
+        from helpdesk import api_router as help_router
+
+        app.include_router(help_router)
         app.include_router(assignments_router)
         app.include_router(ops_router)
         app.include_router(mentoradmin_router)

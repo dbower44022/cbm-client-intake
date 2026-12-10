@@ -1035,6 +1035,10 @@ class Settings(BaseSettings):
     # Phase 7: course and runbook steps compact and easy to follow (UI-26).
     # Only marks the body `cbm-ui-courses`; the styles are the course page's.
     ui_courses: bool = False
+    # Phase 8: Help completed (UI-30): the help agent, Report a defect and
+    # Request an enhancement in the Help pop-up, and My Settings' date format.
+    # Only marks the body `cbm-ui-help`; header.js and My Settings read it.
+    ui_help: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

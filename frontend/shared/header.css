@@ -88,3 +88,13 @@ body.cbm-ui-header .cbm-hdr-folded { display: none !important; }
 /* The sign-in box inside the "Sign in again" pop-up: the pop-up's title says
    it, so the box's own heading is not repeated. */
 .cbm-dlg .cbm-signin > h2 { display: none; }
+
+/* Help completed (UI_HELP): the assistant's chat. */
+.cbm-hdr__chat { display: grid; gap: 8px; }
+.cbm-hdr__chatlog { max-height: calc(36 * var(--cbm-vh, 1vh)); overflow: auto; display: grid; gap: 8px; }
+.cbm-hdr__chatlog p { margin: 0; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; line-height: 1.5; }
+.cbm-hdr__chatme { background: #D6E1EE; justify-self: end; max-width: 85%; }
+.cbm-hdr__chatai { background: #F7F9FB; border: 1px solid #E3E8EF; }
+.cbm-hdr__chatsys { color: #4B5563; font-size: 14px; }
+.cbm-hdr__chatform { display: flex; gap: 8px; align-items: flex-end; }
+.cbm-hdr__chatq { flex: 1; width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #C7D6E8; border-radius: 6px; resize: vertical; }

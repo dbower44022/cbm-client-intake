@@ -208,7 +208,8 @@
     if (!window.CBMDialog) return;
     var body = el("div", "cbm-hdr__help");
     var ask = section("Ask a question");
-    ask.appendChild(el("p", null,
+    if (helpOn()) ask.appendChild(chat());
+    else ask.appendChild(el("p", null,
       "The help assistant will answer questions about this page here. Until it is switched on, use the documentation or ask a staff administrator."));
     body.appendChild(ask);
 
@@ -221,8 +222,19 @@
     body.appendChild(go);
 
     var tell = section("Tell us");
-    tell.appendChild(el("p", null,
-      "Report a defect and Request an enhancement will open here. Until then, tell a staff administrator, and quote the reference under About."));
+    if (helpOn()) {
+      var row2 = el("div", "cbm-hdr__helprow");
+      [["defect", "Report a defect"], ["enhancement", "Request an enhancement"]].forEach(function (k) {
+        var b = el("button", "cbm-hdr__helpbtn", k[1]);
+        b.type = "button";
+        b.addEventListener("click", function () { reportForm(k[0], k[1]); });
+        row2.appendChild(b);
+      });
+      tell.appendChild(row2);
+    } else {
+      tell.appendChild(el("p", null,
+        "Report a defect and Request an enhancement will open here. Until then, tell a staff administrator, and quote the reference under About."));
+    }
     body.appendChild(tell);
 
     var news = section("What's new");
@@ -248,6 +260,82 @@
       actions: [{ label: "About", keepOpen: true, run: function () { about(); return false; } }],
     });
     return d;
+  }
+
+  // --- Help completed (UI_HELP): the assistant and the two forms ------------
+  function helpOn() { return document.body.classList.contains("cbm-ui-help"); }
+  function appNameNow() {
+    var a = document.querySelector(".cbm-hdr__app");
+    return a ? a.textContent : document.title;
+  }
+  function chat() {
+    var box = el("div", "cbm-hdr__chat");
+    var log = el("div", "cbm-hdr__chatlog");
+    log.setAttribute("aria-live", "polite");
+    var form = el("form", "cbm-hdr__chatform");
+    var q = el("textarea", "cbm-hdr__chatq");
+    q.rows = 2; q.maxLength = 1000;
+    q.setAttribute("aria-label", "Your question");
+    q.placeholder = "Ask about this page";
+    var send = el("button", "cbm-hdr__helpbtn", "Ask");
+    send.type = "submit";
+    form.appendChild(q); form.appendChild(send);
+    box.appendChild(log); box.appendChild(form);
+    realFetch("/api/help/state", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (st) { if (st && !st.available) log.appendChild(el("p", "cbm-hdr__chatsys", st.words)); })
+      .catch(function () {});
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = q.value.trim();
+      if (!text) { q.focus(); return; }
+      log.appendChild(el("p", "cbm-hdr__chatme", text));
+      q.value = "";
+      var wait = el("p", "cbm-hdr__chatsys", "Looking in the guides…");
+      log.appendChild(wait);
+      realFetch("/api/help/ask", { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: text, page: location.pathname, appName: appNameNow() }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          wait.remove();
+          log.appendChild(el("p", d.answered ? "cbm-hdr__chatai" : "cbm-hdr__chatsys", d.answered ? d.answer : d.words || d.detail));
+          log.scrollTop = log.scrollHeight;
+        })
+        .catch(function () { wait.textContent = "Help could not answer. Try again in a minute."; });
+    });
+    return box;
+  }
+  function reportForm(kind, title) {
+    var box = el("div");
+    box.appendChild(el("p", null, kind === "defect"
+      ? "Say what you were doing, what you expected, and what happened instead. The page, the version and the time are sent with it."
+      : "Say what you would like the application to do, and why it would help. The page you are on is sent with it."));
+    var t = el("textarea", "cbm-hdr__chatq");
+    t.rows = 6; t.maxLength = 4000;
+    t.setAttribute("aria-label", title);
+    box.appendChild(t);
+    window.CBMDialog.open({
+      title: title, body: box, size: "large",
+      dirty: function () { return !!t.value.trim(); },
+      actions: [{ label: "Send", main: true, keepOpen: true, run: function (d, b) {
+        if (!t.value.trim()) { d.say("Write what you want to tell us first."); t.focus(); return false; }
+        return realFetch("/healthz", { headers: { Accept: "application/json" } })
+          .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+          .then(function (h) {
+            return realFetch("/api/help/report", { method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kind: kind, text: t.value.trim(), page: location.pathname + location.search,
+                                     version: h.version || "", browser: navigator.userAgent.slice(0, 290) }) });
+          })
+          .then(function (r) {
+            if (!r.ok) { d.say("That could not be sent. Try again in a minute."); return false; }
+            d.close();
+            window.CBMDialog.message({ title: title, text: "Your message has been sent. Thank you." });
+            return false;
+          });
+      } }],
+    });
   }
 
   function about() {

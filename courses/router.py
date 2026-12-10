@@ -440,7 +440,7 @@ async def ask_help(course_id: str, body: HelpIn, request: Request) -> dict:
              "answered" if outcome.answer else "failed", outcome.cost)
     if outcome.answer:
         return {"answered": True, "answer": outcome.answer}
-    return {"answered": False, "words": ("Help could not answer just now. Try again in a "
+    return {"answered": False, "words": ("Help could not answer. Try again in a "
                                          "minute, or ask your trainer.")}
 
 

@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.432.0] — 2026-12-10
+
+**feat(ui): Help completed, behind `UI_HELP`** (phase 8 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-30, UI-32;
+`OPEN-ITEMS.md` #114). Off by default; no migration, no CRM change.
+
+- **The help assistant** (`helpdesk/agent.py`): Help's *Ask a question*
+  becomes a chat that answers from the members' user guides in the
+  repository, the current application's first (`APP_GUIDES`), any other on
+  request (`read_guide`, a fixed list: never staff runbooks, CRM build notes
+  or anything else). It reads nothing else and changes nothing, answers in
+  UI-27's register, and stops on time, tool-call and cost limits. Its spend
+  is kept per month in the preferences table and bounded by the training
+  help's monthly budget; without the Anthropic key it says it is not set
+  up. `GET /api/help/state`, `POST /api/help/ask`.
+- **Report a defect and Request an enhancement** open as pop-ups from
+  Help's *Tell us*; `POST /api/help/report` sends the member's words with
+  the page, version, time, browser and the member to the system's alert
+  address (`ALERT_EMAIL_TO`; with none set it is still in the log as
+  `help-report`).
+- **My Settings' date format** (UI-32): Dec 9, 2026, 12/09/2026 or
+  2026-12-09, saved as `ui.dateFormat` and read by `CBMFormat`.
+- `courses/router.py`: "Help could not answer just now" lost its "just now".
+- `tests/test_ui_help.py`: the guides by application; only listed guides
+  read; a guide read then an answer; off with the switch; no key; a question
+  answered; a report reaching the alert address with the page and member.
+
 ## [0.431.0] — 2026-12-10
 
 **feat(ui): course pages and plain screen text** (phase 7 of

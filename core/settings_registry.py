@@ -778,6 +778,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "column, what to do on the left and what should happen on the right, one "
             "action per line, and a list of the course's sections down the left. Off "
             "keeps today's course page."),
+    _s("ui_help", GROUP_FEATURES, "UI standards: Help completed", kind="bool",
+       help="Help's pop-up gains its assistant, which answers questions from the user "
+            "guides, and the Report a defect and Request an enhancement forms, which are "
+            "sent to the alert address. My Settings gains the date format. Needs the "
+            "header switch, and the Anthropic key for the assistant."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

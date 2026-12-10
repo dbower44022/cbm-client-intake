@@ -1,6 +1,6 @@
 # UI standards build — choices for the final review
 
-Last Updated: 12-10-26 03:56 · Revision 0.6 — change log at the end.
+Last Updated: 12-10-26 04:00 · Revision 0.7 — change log at the end.
 
 Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is built before one final review. Every choice he would have made at a stop is made here as a draft. The review goes through this list first. Each entry names the rule, the choice, and where it shows.
 
@@ -63,14 +63,23 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 40. **Standalone runbook pages take the new step layout at once,** since they have no switch.
 41. **Before you start folds** once any step in the course is ticked.
 
+## Phase 8 — Help completed (`UI_HELP`, v0.432.0)
+
+42. **The assistant answers from the members' user guides only,** not from the CRM or the member's records: it cannot see or change anything. A question the guides do not answer gets "ask a staff administrator".
+43. **Its budget is the training help's monthly budget setting,** kept as one figure for the whole chapter; the course pages' "I need help" keeps its own agent.
+44. **D2 changed: Report a defect and Request an enhancement are emailed to the alert address,** not queued in Submission Admin. A queue there would need its own kind of row, because an approved row is delivered through a form's orchestrator. Confirm or choose the queue at the review.
+45. **The date format lives in My Settings and shows only with UI_HELP on;** CBMFormat (UI_GRIDS) reads it.
+46. **My Settings' user profile** stays as it is: it already holds the member's own details; the avatar photo is not built.
+
 ## Decisions drafted
 
-- **D2 — Report a defect and Request an enhancement go to a queue in Submission Admin** (phase 8).
+- **D2 — Report a defect and Request an enhancement** are emailed to the alert address (choice 44), not queued in Submission Admin as first drafted.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-10-26 04:00 | Claude (Claude Code) | Phase 8's choices (42 to 46); D2 changed to email. |
 | 0.6 | 12-10-26 03:56 | Claude (Claude Code) | Phase 7's choices (35 to 41). |
 | 0.5 | 12-10-26 03:50 | Claude (Claude Code) | Phase 5's choices (27 to 34). |
 | 0.4 | 12-10-26 03:43 | Claude (Claude Code) | Phase 4's choices (19 to 26). |
