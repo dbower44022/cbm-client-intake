@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 01:01 · Revision 0.19 — see the change log at the end.
+Last Updated: 12-10-26 01:05 · Revision 0.20 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -595,10 +595,30 @@ Build: the renewal and the sign-in pop-up are shared by every page; a page never
 
 Test: none yet.
 
+### UI-34 · Every page works by keyboard and for every reader
+
+Every page can be used without a mouse and by a member using a screen reader. The yardstick is WCAG 2.2 level AA, the international accessibility guidelines (Doug, 12-10-26). An automated accessibility check (`axe`) is run over every page on request, when several user interface changes have built up, never on every build; its findings are fixed or recorded (Doug, 12-10-26). An automated check finds only part of the real problems, so the rules below are also checked by review.
+
+Text size (UI-2), contrast (UI-6) and button sizes (UI-20) are covered by their own rules.
+
+**What the member sees.**
+- **A visible focus ring,** a navy outline, on whatever the keyboard is on. It is never removed.
+- **Tab moves through the page in the order it reads,** and every action can be reached and used without a mouse.
+- **Pop-ups (UI-18):** the keyboard moves into a pop-up when it opens, to its first field or main button; it cannot wander behind the pop-up while it is open; on close it returns to the button that opened it.
+- **Menus,** such as **Other Actions ▾** and the member's menu: Enter or Space opens one, the arrow keys move through it, Escape closes it.
+- **Grids:** the arrow keys move between rows, Enter opens a row as a double-click does, and Space ticks it (UI-23).
+- **Screen readers:** every control has a spoken name, every picture says what it shows, a pop-up or a message is announced when it appears, and nothing relies on colour alone (UI-6).
+- **No text smaller than 13 pixels** at the Standard text size, and no text drawn inside pictures.
+- **Movement is brief and purposeful,** and a member whose computer is set to reduce motion gets none.
+- **F1 opens Help** (UI-30) from any page.
+
+Test: the `axe` check, run on request; review for the rest.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.20 | 12-10-26 01:05 | Claude (Claude Code) | New rule UI-34, every page works by keyboard and for every reader (Doug, 12-10-26: WCAG 2.2 AA as the yardstick, the `axe` check run on request after several UI changes, not on every build). |
 | 0.19 | 12-10-26 01:01 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
 | 0.18 | 12-10-26 00:57 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
 | 0.17 | 12-10-26 00:53 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
