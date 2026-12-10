@@ -19,6 +19,11 @@ cd "$(dirname "$0")/.."
 VENV="$HOME/Dropbox/Projects/cbm-client-intake/.venv"
 
 docker start cbm-client-intake-db-1 >/dev/null
+# Wait until the database answers (it takes a few seconds after a start).
+for i in $(seq 1 60); do
+  if docker exec cbm-client-intake-db-1 pg_isready -U cbm >/dev/null 2>&1; then break; fi
+  sleep 1
+done
 
 export ESPO_DRY_RUN=false
 export ESPO_BASE_URL="https://crm.businessmentorsassociation.org"
