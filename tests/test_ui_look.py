@@ -49,6 +49,30 @@ def test_on_a_body_without_a_class_gains_one():
     assert '<body data-x="1" class="cbm-ui-look">' in out
 
 
+def test_a_tag_named_in_a_comment_is_never_the_one_changed():
+    """The home page's head carries a comment naming <body class="...">
+    above the real tag; v0.426.0 changed the comment and left the body bare."""
+    page = ('<html><head><!-- marks <body class="home2-on"> and </head> here -->'
+            '<link rel="stylesheet" href="/shared/panel.css" /></head>'
+            '<body><p>x</p></body></html>')
+    out = branding.render_page(page, Settings(ui_look=True))
+    assert '<!-- marks <body class="home2-on"> and </head> here -->' in out
+    assert '<body class="cbm-ui-look">' in out
+    assert out.index("/shared/panel.css") < out.index("/shared/look.css")
+
+
+def test_every_served_page_gets_the_class_on_its_real_body():
+    import re
+    for path in ROOT.glob("*/frontend/**/*.html"):
+        html = path.read_text(encoding="utf-8")
+        if "</head>" not in html or "<body" not in html:
+            continue
+        out = branding.render_page(html, Settings(ui_look=True))
+        stripped = re.sub(r"<!--.*?-->", "", out, flags=re.S)
+        body = re.search(r"<body\b[^>]*>", stripped)
+        assert body and "cbm-ui-look" in body.group(0), path
+
+
 def test_a_fragment_with_no_head_is_left_alone():
     frag = "<p>{{org}}</p>"
     assert "look.css" not in branding.render_page(frag, Settings(ui_look=True))

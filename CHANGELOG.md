@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.426.1] — 2026-12-10
+
+**fix(ui): the look reaches the home page's real body** (`UI_LOOK`,
+phase 1 of `prds/ui-standards-build-plan.md`; found by Doug at stop 1).
+v0.426.0 added the `cbm-ui-look` class to the first `<body` it found in a
+page, and the home page's head carries a comment naming `<body class=…>`
+above the real tag: the comment got the class, the body did not, so
+`look.css` loaded and matched nothing. `core/branding._with_look` now
+skips anything inside a comment, for `</head>` and `<body>` alike.
+`tests/test_ui_look.py` renders every page in the repository with the
+switch on and checks the class is on its real body.
+
 ## [0.426.0] — 2026-12-10
 
 **feat(ui): the UI standards' look, behind `UI_LOOK`** (phase 1 of

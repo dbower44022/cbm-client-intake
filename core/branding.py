@@ -190,18 +190,31 @@ LOOK_HREF = "/shared/look.css"
 LOOK_CLASS = "cbm-ui-look"
 
 
+def _outside_comments(html: str, pattern: str):
+    """The first match of ``pattern`` that is not inside an HTML comment.
+    A page may mention ``<body class=…>`` or ``</head>`` in a comment above
+    the real tag; the home page does."""
+    import re
+
+    for m in re.finditer(pattern, html):
+        opened = html.rfind("<!--", 0, m.start())
+        if opened < 0 or html.find("-->", opened, m.start()) >= 0:
+            return m
+    return None
+
+
 def _with_look(html: str) -> str:
     """Link ``/shared/look.css`` at the end of the head and add the
     ``cbm-ui-look`` class to the body. A page with no head or no body is left
-    as it is."""
+    as it is; a tag named inside a comment is never the one changed."""
     import re
 
-    head_end = html.find("</head>")
-    if head_end < 0:
+    head_end = _outside_comments(html, r"</head>")
+    if head_end is None:
         return html
-    html = (html[:head_end] + f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n'
-            + html[head_end:])
-    m = re.search(r"<body\b[^>]*>", html)
+    at = head_end.start()
+    html = html[:at] + f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n' + html[at:]
+    m = _outside_comments(html, r"<body\b[^>]*>")
     if not m:
         return html
     tag = m.group(0)
