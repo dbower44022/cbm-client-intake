@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 16:20 · Revision 0.2 — see the change log at the end.
+Last Updated: 12-09-26 17:05 · Revision 0.3 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -118,18 +118,18 @@ Test: none.
 
 ### UI-8 · Buttons are never disabled and never hidden
 
-An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
+An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message pop-up (UI-18) naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
 
 **What the member sees.**
 - Every button the screen offers is there and clickable, whatever the member's permissions and whatever they have filled in.
-- A click that cannot proceed shows a message saying why, in words such as "Choose a mentor first" or "You don't have permission to edit this record — ask staff if you need it". Nothing else happens.
+- A click that cannot proceed shows a pop-up saying why, in words such as "Choose a mentor first" or "You don't have permission to edit this record — ask staff if you need it". Nothing else happens.
 - A button that is sending shows its spinner (UI-1) and may refuse a second click until the answer arrives.
 
 Test: none across the product.
 
 ### UI-9 · An action is a button, never a link
 
-An action is always a button, never text styled as a link (Doug, 11-15-26). Real navigation to another page may stay a link. Where a screen has one main action and several lesser ones, the main action is the primary button and a second button, **Other Actions ▾**, opens a drop-down list of the rest. Dialog footers follow the rule too: Back is a secondary button, not a link.
+An action is always a button, never text styled as a link (Doug, 11-15-26). Real navigation to another page may stay a link. Where a screen has one main action and several lesser ones, the main action is the primary button and a second button, **Other Actions ▾**, opens a drop-down list of the rest. Dialog footers follow the rule too: Back is a secondary button, not a link. Inside a pop-up, the order of the buttons is UI-18's: Cancel or Close rightmost, the actions to its left.
 
 Action buttons and menus sit on the right of the screen, on list pages as well as record pages. Items in a drop-down list carry no description beneath them; the pop-up the item opens says what it does (Doug, 12-04-26).
 
@@ -148,7 +148,7 @@ Every action opens a pop-up window, never a form drawn above the grid (Doug, 12-
 **What the member sees.**
 - Every action opens a pop-up window over the page: a title, the fields or the question, a place for a message, and the buttons at the foot.
 - The pop-up says what the action will do, which is why the drop-down list does not (UI-9).
-- A problem is shown inside the pop-up, which stays open so nothing typed is lost.
+- A problem is shown inside the pop-up, in its foot (UI-18), and the pop-up stays open so nothing typed is lost.
 - The browser's own grey dialog boxes never appear.
 
 Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only.
@@ -237,9 +237,31 @@ When a page guides a member through setting something up or fixing it, it shows 
 
 Test: none.
 
+### UI-18 · Messages and pop-ups
+
+When a button press produces a message, the message appears in a pop-up window over the page, never as text placed on the page, because a member does not notice text on the page (Doug, 12-09-26). The one exception is a success with nothing to decide, which is shown on the pressed button itself. Every pop-up, whether a message or a form, is closed only by a button, never by an × in its corner (Doug, 12-09-26).
+
+Build: one shared pop-up component serves every page; until it exists, a page follows this rule with its own `<dialog>`. Heights use `--cbm-vh` (UI-2).
+
+**What the member sees.**
+- **A message pop-up** dims the page behind it and says three things: what happened, why, and what to do next. For example: "The mentor was not assigned. Their profile is Inactive. Change the status in Mentor Administration, then try again."
+- **A success with nothing to decide** shows on the button that was pressed: it reads, for example, "Saved ✓" for two seconds, then returns to its label. No pop-up, no click. Every failure, warning and question uses a pop-up.
+- **The buttons, at the foot of every pop-up:** the Cancel or Close button is the rightmost button, and every action button sits to its left. Cancel or Close is a different colour from every action button: a grey button, where the main action is gold and any other action is white with a border (UI-6).
+- **Cancel or Close:** the button reads *Cancel* while closing would abandon something (unsaved typing, an action not taken), and *Close* when nothing would be lost. A pop-up always has one.
+- **Action buttons are named by what they do,** such as *Delete mentor* or *Send anyway*, never a bare OK or Yes.
+- **No × in the corner,** and a click outside the pop-up never closes it.
+- **The header and the buttons never scroll away.** When the content is longer than the pop-up, only the middle part scrolls; the title stays at the top and the buttons stay visible below the scrolling part.
+- **Size:** every pop-up covers a large part of the window, about 90% of its width and height, so it cannot be overlooked. Two exceptions: a very compact message, a sentence or two with its buttons, which would look strange in a large empty window, is sized to the message; and a pop-up the member must use alongside the page behind it, such as choosing a time beside a calendar, is sized to its content and placed so the relevant part of the page stays visible.
+- **One pop-up at a time.** A message raised from inside a form pop-up, such as a failed save or "Discard your changes?", appears in that pop-up's foot in place of its buttons, with its own buttons; a second window is never stacked on the first. Nothing typed is lost.
+- **Keyboard:** Escape does what Cancel or Close does; Enter does the main action, except where the main action deletes something.
+- **An error a member may need to report** shows a short reference they can copy, such as the submission reference, and never technical detail.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-09-26 17:05 | Claude (Claude Code) | New rule UI-18, messages and pop-ups (Doug, 12-09-26; success on the pressed button, his choice of the second option). UI-8, UI-9 and UI-10 point to it. |
 | 0.2 | 12-09-26 16:20 | Claude (Claude Code) | Every rule gains **What the member sees**, written out in full from its plan, guide or component (Doug, 12-09-26: yes to expanding every rule). UI-5 gains the toolbar ruling for the Workspace Directories (Doug, 12-06-26), moved here from the root `CLAUDE.md`. No rule changed. |
 | 0.1 | 12-09-26 13:31 | Claude (Claude Code) | Created (Doug's decision, option C, with the gate). Gathers seventeen existing rules from the root `CLAUDE.md` and from Claude's memory folder on one computer; six of them (UI-7, UI-9, UI-10, UI-15, UI-16, UI-17) were held only in that memory folder until now. No new rule. |
