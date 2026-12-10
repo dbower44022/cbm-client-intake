@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 19:12 · Revision 0.11 — see the change log at the end.
+Last Updated: 12-09-26 19:18 · Revision 0.12 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -92,7 +92,8 @@ A screen reworked after the new home page takes its look from `frontend/shared/p
 **What the member sees** (from `prds/home-page-plan.md` § 5):
 - The page behind the panels is a pale grey; each panel is white, with a 1-pixel border, 8-pixel corners and no shadow.
 - Rows inside a panel are separated by 1-pixel dividers, never by gaps.
-- A panel's title is 18-pixel bold navy text in normal capitalisation; a count may follow it as a small pill. A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
+- **A panel's head is a mid navy band,** `#D6E1EE`, so the top of every panel reads at a glance on a page of several panels (Doug, 12-09-26, option B2 of five drawn). It applies wherever panels are used. A button in the head has a white fill, so it stands out from the band (UI-20).
+- A panel's title, in that band, is 18-pixel bold navy text in normal capitalisation; a count may follow it as a small pill. A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
 - A row shows the record's name in strong text and the reason in body text. Only the single most urgent row in a list may carry the red tint.
 - The main button is gold with white text; a second button has a pale navy fill with navy text (UI-20). A page or pop-up button is at least 40 pixels high; a compact button among the content is at least 32 (UI-20).
 - **Colour means status and urgency, and nothing else.** Everything else is navy, grey or white. The five meanings are fixed, and a chapter's colour file cannot change them:
@@ -438,6 +439,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-09-26 19:18 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
 | 0.11 | 12-09-26 19:12 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
 | 0.10 | 12-09-26 19:04 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
 | 0.9 | 12-09-26 18:43 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
