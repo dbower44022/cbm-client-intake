@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 17:05 · Revision 0.3 — see the change log at the end.
+Last Updated: 12-09-26 17:45 · Revision 0.5 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -94,7 +94,7 @@ A screen reworked after the new home page takes its look from `frontend/shared/p
 - Rows inside a panel are separated by 1-pixel dividers, never by gaps.
 - A panel's title is 18-pixel bold navy text in normal capitalisation; a count may follow it as a small pill. A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
 - A row shows the record's name in strong text and the reason in body text. Only the single most urgent row in a list may carry the red tint.
-- The main button is gold with white text; a second button is white with a border. Every button is at least 40 pixels high.
+- The main button is gold with white text; a second button has a pale navy fill with navy text (UI-20). A page or pop-up button is at least 40 pixels high; a compact button among the content is at least 32 (UI-20).
 - **Colour means status and urgency, and nothing else.** Everything else is navy, grey or white. The five meanings are fixed, and a chapter's colour file cannot change them:
   - red: overdue or at risk
   - amber: missing, waiting, or must be acknowledged
@@ -246,7 +246,7 @@ Build: one shared pop-up component serves every page; until it exists, a page fo
 **What the member sees.**
 - **A message pop-up** dims the page behind it and says three things: what happened, why, and what to do next. For example: "The mentor was not assigned. Their profile is Inactive. Change the status in Mentor Administration, then try again."
 - **A success with nothing to decide** shows on the button that was pressed: it reads, for example, "Saved ✓" for two seconds, then returns to its label. No pop-up, no click. Every failure, warning and question uses a pop-up.
-- **The buttons, at the foot of every pop-up:** the Cancel or Close button is the rightmost button, and every action button sits to its left. Cancel or Close is a different colour from every action button: a grey button, where the main action is gold and any other action is white with a border (UI-6).
+- **The buttons, at the foot of every pop-up:** the Cancel or Close button is the rightmost button, and every action button sits to its left. Cancel or Close is a different colour from every action button: a neutral grey fill, where the main action is gold and any other action has a pale navy fill (UI-20).
 - **Cancel or Close:** the button reads *Cancel* while closing would abandon something (unsaved typing, an action not taken), and *Close* when nothing would be lost. A pop-up always has one.
 - **Action buttons are named by what they do,** such as *Delete mentor* or *Send anyway*, never a bare OK or Yes.
 - **No × in the corner,** and a click outside the pop-up never closes it.
@@ -258,10 +258,49 @@ Build: one shared pop-up component serves every page; until it exists, a page fo
 
 Test: none yet.
 
+### UI-19 · Reminders are compact, muted and dismissible
+
+A reminder is a notice shown at the top of a page about something the member may do when they choose, such as *Training to complete*. A reminder is smaller and quieter than everything the page itself offers, so it is never mistaken for one of the page's actions and never stands in the way of the page's work; many members leave it in place and work normally (Doug, 12-09-26). Every reminder has a **Dismiss** button that stops it being shown again, until something happens that raises it afresh (Doug, 12-09-26).
+
+Not reminders, and outside this rule: a message from a button press (UI-18), and a notice that blocks work until it is dealt with, such as the sign-in-changed cover.
+
+Build: the training reminder (`frontend/shared/training.js` and `training.css`) is the first reminder; a new reminder uses the same bar. A dismissal is stored on the server for the member, never only in the browser.
+
+**What the member sees.**
+- **One compact line per reminder**, directly under the page header, in smaller text than the page and with less height than the page's own buttons and panels.
+- **A muted colour:** a pale navy tint with muted text, the information colour of UI-6. Never gold, never red or amber, and no heavy border, so it never looks like the page's main action or a warning.
+- **Small, quiet buttons:** the reminder's own action, such as *Start*, and **Dismiss**, both compact (UI-20), with a white fill that stands out from the bar's navy tint, and never gold. Dismiss is the rightmost, as in UI-18.
+- **Never in the way:** the reminder never covers a control, never opens a pop-up by itself, and never stops the member using the page. It appears with the page, not after the member has started working, so the page does not jump under the pointer.
+- **Dismiss** removes the reminder at once, with no pop-up, from this page and from every other open tab, and it stays away on every page and every computer. A dismissal that fails says so in a pop-up (UI-18), and the reminder stays.
+- **It comes back only for a new reason,** which it names. For example, a course that has changed since it was dismissed returns as "This course has changed. Please take it again", with what changed.
+- **Several reminders** show as one compact line each, under one another.
+
+Test: none yet.
+
+### UI-20 · Buttons among the content are compact, filled and calm
+
+A button placed among the content, such as *Edit* in a section, *Add contact* in a panel or a button in a grid row, is smaller and more compact than the page's main action buttons, so the two are never confused. The page's main action buttons are the top bar's actions (UI-9) and a page's closing button at the bottom. Every button, of every kind, has a fill colour that stands out from what is behind it; a button is never only an outline in its background's colour. A button is always recognisable as a button and never draws the eye away from the content (Doug, 12-09-26).
+
+Build: the exact colour values are set once, in the shared button styles, and each fill is measured against its background and its text for contrast.
+
+**What the member sees.**
+- **Three kinds of button, each recognisable at a glance:**
+  - the page's main action: full size, a gold fill, white text; the only gold on the page
+  - other page actions, in the top bar or a pop-up's foot: full size, a pale navy fill clearly darker than the panel, navy text
+  - buttons among the content: compact, with smaller text and less padding, the same pale navy fill and navy text; never gold
+- **Cancel or Close** keeps its neutral grey fill (UI-18), distinct from every action.
+- **Every button's fill is visibly different from its background,** and its text reaches a contrast of 4.5 to 1 with the fill.
+- **Compact buttons are at least 32 pixels high,** against 40 for page and pop-up buttons, so they stay easy to click.
+- **A button is never confused with a chip.** A chip (UI-6) is small text in a tinted box with no button shape; a button has a button's shape and padding.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-09-26 17:45 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
+| 0.4 | 12-09-26 17:20 | Claude (Claude Code) | New rule UI-19, reminders are compact, muted and dismissible (Doug, 12-09-26). |
 | 0.3 | 12-09-26 17:05 | Claude (Claude Code) | New rule UI-18, messages and pop-ups (Doug, 12-09-26; success on the pressed button, his choice of the second option). UI-8, UI-9 and UI-10 point to it. |
 | 0.2 | 12-09-26 16:20 | Claude (Claude Code) | Every rule gains **What the member sees**, written out in full from its plan, guide or component (Doug, 12-09-26: yes to expanding every rule). UI-5 gains the toolbar ruling for the Workspace Directories (Doug, 12-06-26), moved here from the root `CLAUDE.md`. No rule changed. |
 | 0.1 | 12-09-26 13:31 | Claude (Claude Code) | Created (Doug's decision, option C, with the gate). Gathers seventeen existing rules from the root `CLAUDE.md` and from Claude's memory folder on one computer; six of them (UI-7, UI-9, UI-10, UI-15, UI-16, UI-17) were held only in that memory folder until now. No new rule. |
