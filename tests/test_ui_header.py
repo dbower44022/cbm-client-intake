@@ -113,6 +113,15 @@ def test_text_is_never_parsed_as_html():
     assert "innerHTML" not in JS
 
 
-def test_applications_open_in_the_same_tab_with_the_header():
+def test_the_home_page_opens_applications_in_their_own_tab():
+    """UI-30, Doug 12-10-26: the home page stays available."""
     app = (ROOT / "portal" / "frontend" / "app.js").read_text()
-    assert 'classList.contains("cbm-ui-header") && !/^cbm-rec-/' in app
+    assert "location.assign(url)" not in app and 'window.open(url, name || "_blank")' in app
+
+
+def test_back_to_close_and_home_follow_ui_30():
+    assert '"\\u2190 Back to " + prev.name' in JS
+    assert "ENGAGEMENT = /^\\/(mentorsessions|partnersessions|sponsorsessions)\\/record\\//" in JS
+    assert 'el("button", "cbm-hdr__back", "Close")' in JS
+    assert 'var HOME_TAB = "cbm-home"' in JS and "goHome()" in JS
+    assert "history.back()" in JS

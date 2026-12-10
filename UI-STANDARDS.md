@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-10-26 00:33 · Revision 0.23 — see the change log at the end.
+Last Updated: 12-10-26 15:45 · Revision 0.24 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -532,10 +532,13 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 
 **My Settings** holds every setting a member has, and their own user profile: their user information, text size (UI-2), date format, and all other personal settings. The mentor profile stays its own application, My Mentor Profile. A field that appears in both keeps one place to edit, as the My Settings plan rules. A chosen date format changes how dates are shown on screen; the copied format of UI-21 stays fixed.
 
-**Moving around.**
-- **Applications and records open in the same tab.** The browser's Back returns to where the member was, at the same place in a list (UI-22).
-- **Designated places open records in their own tab,** reused when the same record is opened again, because there a member works with several records repeatedly. Designated so far: the client, partner and funder records of Client, Partner and Funder Management (Doug, 12-10-26). A Ctrl-click opens anything in a new tab, as the browser always does.
-- **A record page has a compact Back button at its top left** naming where it goes, such as "← Clients".
+**Moving around** (Doug, 12-10-26).
+- **The home page opens each application in its own tab,** so the home page is always there. Clicking an application again switches to its tab rather than opening a second one.
+- **Inside an application, every page opens in the same tab** and carries **← Back to …** at its top left, naming where it returns: "← Back to Clients", "← Back to Workspace Directories". Back returns to the exact place: the same list, scroll position, filters, search and selected row (UI-22, UI-31). The browser's own Back does the same.
+- **A client, partner or funder engagement record opens in its own tab,** reused when the same record is opened again, and carries only **Close**, which closes the tab and leaves the member on the page they came from. A record tab opened directly, from a bookmark or an email link, cannot be closed by the page; there Close goes to the record's list.
+- **Every pop-up window over a page** keeps its **Cancel** or **Close** (UI-18), which returns to the page underneath as it was.
+- **Home** switches to the home page's own tab, never turning an application's tab into a second home page.
+- **Unsaved typing is never lost on Back or Close:** it is kept as a draft or asked about first (UI-28).
 - **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
 
 Test: none yet.
@@ -654,6 +657,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.24 | 12-10-26 15:45 | Claude (Claude Code) | UI-30's Moving around rewritten (Doug, 12-10-26): applications open in their own tab from the home page; inside an application pages open in the same tab with ← Back to …; engagement records in their own tab with Close; Home switches to the home page's tab; Back returns to the exact place. |
 | 0.23 | 12-10-26 00:33 | Claude (Claude Code) | Change-log times for revisions 0.3 to 0.22 corrected to the times each was committed; they had been estimated, not read from the clock. No rule changed. |
 | 0.22 | 12-10-26 00:33 | Claude (Claude Code) | New rule UI-36, tabs on a record page (Doug, 12-10-26: a record always opens on Details). |
 | 0.21 | 12-10-26 00:31 | Claude (Claude Code) | New rule UI-35, narrow windows and phones (Doug, 12-10-26): five phone tasks served by a mobile-optimized application to be built; other pages stay usable when narrow. |

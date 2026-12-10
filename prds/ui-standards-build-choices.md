@@ -29,7 +29,7 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 15. **Help's "Ask a question" and "Tell us" sections say what to do until phase 8** builds the assistant and the two forms.
 16. **What's new starts with three items** about the UI standards, kept in `frontend/shared/whats-new.json`.
 17. **The sign-in is renewed every 10 minutes** while the page has been used in the last 8 hours.
-18. **Every application opens in the same tab from the home page,** Client Management included; only a client, partner or funder record opens its own tab.
+18. **Superseded 12-10-26 by Doug's standard (UI-30 revision 0.24):** applications open in their own tab from the home page; inside an application, pages open in the same tab with ← Back to …; engagement records open in their own tab with Close.
 
 ## Phase 4 — grids, copying and formats (`UI_GRIDS`, v0.429.0)
 

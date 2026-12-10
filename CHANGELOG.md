@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.433.0] — 2026-12-10
+
+**feat(ui): moving around, to Doug's standard** (`UI_HEADER`; UI-30,
+revision 0.24 of `UI-STANDARDS.md`; Doug, 12-10-26).
+
+- **The home page opens each application in its own tab** again (v0.428.0
+  had made it the same tab), reused when clicked again.
+- **Inside an application, a page that opened in a tab of its own opens in
+  the same tab** (the header reroutes those `window.open` calls), except a
+  client, partner or funder engagement record.
+- **← Back to …** at the header's top left names the page it returns to,
+  from a trail of the pages visited in the tab (`sessionStorage`), and goes
+  back through the browser's history, so the page returns exactly as it was;
+  the scroll position is kept for a page the browser reloads.
+- **An engagement record shows only Close,** which closes its tab, or, for a
+  tab the page did not open, goes to the record's list.
+- **Home switches to the home page's own tab** (named `cbm-home`).
+
 ## [0.432.5] — 2026-12-10
 
 **feat(ui): the course page, one step at a time** (`UI_COURSES`; UI-17,

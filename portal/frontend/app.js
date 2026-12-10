@@ -80,12 +80,6 @@
   // reuses/navigates that tab instead of opening a duplicate (the browser may
   // or may not bring it to the foreground — that part is best-effort).
   function openWindow(url, name) {
-    // UI-30 (with UI_HEADER on): applications open in the same tab; only the
-    // designated places, a client, partner or funder record, get their own.
-    if (document.body.classList.contains("cbm-ui-header") && !/^cbm-rec-/.test(name || "")) {
-      location.assign(url);
-      return;
-    }
     var w = window.open(url, name || "_blank");
     try { if (w) w.focus(); } catch (e) {}
   }

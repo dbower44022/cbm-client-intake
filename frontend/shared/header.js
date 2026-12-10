@@ -379,6 +379,96 @@
     });
   }
 
+  // --- Moving around (UI-30, Doug 12-10-26) -----------------------------------
+  // The home page opens each application in its own tab, reused. Inside an
+  // application every page opens in the same tab, with "← Back to …" naming
+  // where it returns; a client, partner or funder engagement record opens in
+  // its own tab with only Close. Back is the browser's own history, so the
+  // page returns exactly as it was; the scroll position is kept too.
+  var HOME_TAB = "cbm-home";
+  var TRAIL = "cbm.trail";
+  var ENGAGEMENT = /^\/(mentorsessions|partnersessions|sponsorsessions)\/record\//;
+
+  function goHome() {
+    var w = null;
+    try { w = window.open("", HOME_TAB); } catch (e) { w = null; }
+    if (!w) { location.href = "/"; return; }
+    var blank = true;
+    try { blank = !w.location.href || w.location.href === "about:blank"; } catch (e) { blank = false; }
+    if (blank) w.location.href = "/";
+    try { w.focus(); } catch (e) { /* the browser decides */ }
+  }
+
+  function readTrail() {
+    try { return JSON.parse(sessionStorage.getItem(TRAIL) || "[]") || []; } catch (e) { return []; }
+  }
+  function writeTrail(t) {
+    try { sessionStorage.setItem(TRAIL, JSON.stringify(t.slice(-20))); } catch (e) { /* memory only */ }
+  }
+  // The trail of pages in this tab: a new page is pushed, a reload changes
+  // nothing, a return (Back) pops.
+  function stepTrail(name) {
+    var here = location.pathname + location.search;
+    var t = readTrail();
+    if (t.length && t[t.length - 1].url === here) { t[t.length - 1].name = name; }
+    else if (t.length > 1 && t[t.length - 2].url === here) { t.pop(); }
+    else { t.push({ url: here, name: name }); }
+    writeTrail(t);
+    return t;
+  }
+  function backButton() {
+    if (ENGAGEMENT.test(location.pathname)) {
+      var close = el("button", "cbm-hdr__back", "Close");
+      close.type = "button";
+      close.addEventListener("click", function () {
+        window.close();
+        // A tab the page did not open cannot be closed by it: go to the list.
+        setTimeout(function () {
+          location.href = "/" + location.pathname.split("/")[1] + "/";
+        }, 300);
+      });
+      return close;
+    }
+    var t = readTrail();
+    var prev = t.length > 1 ? t[t.length - 2] : null;
+    if (!prev) return null;
+    var b = el("button", "cbm-hdr__back", "\u2190 Back to " + prev.name);
+    b.type = "button";
+    b.addEventListener("click", function () {
+      if (document.referrer && history.length > 1) history.back();
+      else location.href = prev.url;
+    });
+    return b;
+  }
+
+  // Inside an application, a page that would open in a tab of its own opens
+  // in this tab, except an engagement record. The home page keeps opening
+  // applications in their own tabs.
+  var realOpen = window.open;
+  window.open = function (url, name, features) {
+    try {
+      if (isStaffPage() && !isHome() && url && name && name !== "_blank" && !features) {
+        var u = new URL(url, location.href);
+        if (u.origin === location.origin && !ENGAGEMENT.test(u.pathname)) {
+          location.assign(u.pathname + u.search + u.hash);
+          return window;
+        }
+      }
+    } catch (e) { /* fall through */ }
+    return realOpen.apply(window, arguments);
+  };
+
+  // The scroll position of each page in this tab, put back on return.
+  function keepScroll() {
+    var key = "cbm.scroll." + location.pathname + location.search;
+    window.addEventListener("pagehide", function () {
+      try { sessionStorage.setItem(key, String(window.scrollY)); } catch (e) { /* none */ }
+    });
+    var y = 0;
+    try { y = +sessionStorage.getItem(key) || 0; } catch (e) { y = 0; }
+    if (y) setTimeout(function () { window.scrollTo(0, y); }, 700);
+  }
+
   // --- the bar -----------------------------------------------------------------
   function ownHeader() {
     var h = document.querySelector("body > header, main > header, .cbm-container > header");
@@ -424,9 +514,17 @@
     names.appendChild(el("span", "cbm-hdr__org", org()));
     names.appendChild(el("span", "cbm-hdr__app", appName(h)));
     bar.appendChild(names);
+    var back = backButton();
+    if (back) bar.insertBefore(back, names);
     var right = el("div", "cbm-hdr__right");
     var home = el("a", "cbm-hdr__home", "Home");
     home.href = "/";
+    // Home switches to the home page's own tab (UI-30), never turning this
+    // application's tab into a second home page.
+    home.addEventListener("click", function (e) {
+      e.preventDefault();
+      goHome();
+    });
     right.appendChild(home);
     var wrap = el("div", "cbm-hdr__menuwrap");
     var btn = el("button", "cbm-hdr__me");
@@ -461,7 +559,13 @@
     if (own) {
       new MutationObserver(function () {
         var name = titleOf(own);
-        if (name) bar.querySelector(".cbm-hdr__app").textContent = name;
+        if (name) {
+          bar.querySelector(".cbm-hdr__app").textContent = name;
+          // The trail remembers the page by the name it settles on, so the
+          // next page's Back names it rightly ("Back to Client Management").
+          var tr = readTrail(), here = location.pathname + location.search;
+          if (tr.length && tr[tr.length - 1].url === here) { tr[tr.length - 1].name = name; writeTrail(tr); }
+        }
       }).observe(own, { childList: true, characterData: true, subtree: true });
     }
     function paintMe() {
@@ -530,6 +634,20 @@
 
   function start() {
     if (!isStaffPage()) return;
+    if (isHome()) {
+      try { window.name = HOME_TAB; } catch (e) { /* none */ }
+      writeTrail([]);
+    } else {
+      stepTrail(appName(ownHeader()));
+      keepScroll();
+      // A page the browser restores as it was (Back) runs no script again:
+      // step the trail back to it here.
+      window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) return;
+        var app = document.querySelector(".cbm-hdr__app");
+        stepTrail(app ? app.textContent : document.title);
+      });
+    }
     if (!isHome()) drawBar();
     else loadMe();
     draftsReminder();

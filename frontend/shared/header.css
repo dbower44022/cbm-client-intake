@@ -107,3 +107,11 @@ body.cbm-ui-header [hidden] { display: none !important; }
 
 /* A page's own sticky bar sits below the shared header, never under it. */
 body.cbm-ui-header .tc__bar { top: 56px; }
+
+/* Back to … and Close (UI-30): compact, at the top left. */
+.cbm-hdr__back {
+  flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #D6E1EE; color: #173B60; font: inherit; font-size: 14px; font-weight: 600;
+}
+.cbm-hdr__back:hover { background: #C7D6E8; }
+.cbm-hdr__back:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
