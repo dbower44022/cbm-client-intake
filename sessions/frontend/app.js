@@ -2521,9 +2521,9 @@
       date: "2026-07-07 09:10:00", unread: false,
       body: "Hi Pat,\n\nHere's what I'd like to cover on Thursday:\n\n1. Review last month's numbers\n2. Marketing plan next steps\n3. Hiring timeline\n\nLet me know if you'd like to add anything.\n\nBest," },
     { id: "s3", direction: "received", from: "Pat Rivera <pat.rivera@example.com>",
-      to: "mentor@cbmentors.org", subject: "Thank you!",
+      to: "mentor@cbmentors.org", subject: "Thank you!", // ui-27-data: a sample email a client wrote, not screen text
       date: "2026-06-30 17:45:00", unread: false,
-      body: "Just wanted to say thanks for all your help this month — the introductions you made were incredibly valuable." },
+      body: "Just wanted to say thanks for all your help this month — the introductions you made were incredibly valuable." }, // ui-27-data
   ];
 
   function partyName(addr) {

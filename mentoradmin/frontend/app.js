@@ -1828,7 +1828,7 @@
     function showCreds(result) {
       if (!result || !result.tempPassword) return;
       var box = document.createElement("div"); box.className = "prov-creds";
-      box.innerHTML = "The mentor's mailbox was just created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
+      box.innerHTML = "The mentor's mailbox has been created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
         "Sign-in: <code>" + escapeHtml(result.email || "") + "</code><br>" +
         "Temp password: <code>" + escapeHtml(result.tempPassword) + "</code>" +
         (result.recoveryEmail ? "<br>A password-reset can also be sent to their personal email: <code>" + escapeHtml(result.recoveryEmail) + "</code>." : "");

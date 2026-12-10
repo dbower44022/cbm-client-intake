@@ -1575,7 +1575,7 @@
       var head = el("p", "cr__notice-line is-warn",
         (unknown.length === 1 ? "This recipient isn't" : "These recipients aren't") +
         " one of " + ((detail && detail.name) || "this contact") + "'s known addresses." +
-        " Leave the box checked to save a new address on this contact, or uncheck to just send." +
+        " Leave the box checked to save a new address on this contact, or uncheck to send without saving it." +
         " Then click Add & Send.");
       optionsPanel.appendChild(head);
       commResolvers = [];

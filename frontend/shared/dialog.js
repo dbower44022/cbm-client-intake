@@ -267,7 +267,7 @@
     if (shown.get(region) === text) return;
     shown.set(region, text);
     region.classList.add("cbm-dlg-moved");
-    message({ title: "Please note", text: text }).then(function () {
+    message({ title: "Message", text: text }).then(function () {
       if (shown.get(region) === text) shown.delete(region);
     });
   }

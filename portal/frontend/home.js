@@ -31,7 +31,7 @@
     { key: "clients", title: "My clients", col: "main", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
       note: "Your active clients will show here." },
     { key: "chapter", title: "At the chapter", col: "main",
-      note: "The chapter's numbers are not available just now." },
+      note: "The chapter's numbers are not available at the moment." },
     { key: "events", title: "Upcoming events", col: "rail",
       note: "There are no upcoming events to show." },
     { key: "pages", title: "Public pages", col: "rail",
@@ -587,7 +587,7 @@
       // rest of the page stands (§ 4.1).
       bodies.forEach(function (b) {
         clearBody(b);
-        note(b, "Your clients and sessions could not be read just now: " + e.message
+        note(b, "Your clients and sessions could not be read: " + e.message
           + ". Reload the page to try again.");
       });
     });
@@ -708,7 +708,7 @@
     if (rc) { rc.textContent = items.length ? String(items.length) : ""; rc.hidden = !items.length; }
     if ((data.unavailable || []).length) {
       var p = el("p", "cbm-panel__note home2__partial",
-        "Some items could not be read just now and are not shown. Reload the page to try again.");
+        "Some items could not be read and are not shown. Reload the page to try again.");
       body.appendChild(p);
     }
     return items.length;
@@ -734,7 +734,7 @@
       // The panel says one line; the rest of the page stands (§ 4.1). The
       // counts go back on the applications in the bar, so none is lost.
       clearBody(body);
-      note(body, "Your reminders could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(body, "Your reminders could not be read: " + e.message + ". Reload the page to try again.");
       if (state.hooks.badgesFallback) state.hooks.badgesFallback();
     });
   }
@@ -775,10 +775,10 @@
     }
     if ((data.unavailable || []).length) {
       note(body, shown
-        ? "Part of this panel could not be read just now. Reload the page to try again."
-        : "The chapter's numbers could not be read just now. Reload the page to try again.");
+        ? "Part of this panel could not be read. Reload the page to try again."
+        : "The chapter's numbers could not be read. Reload the page to try again.");
     } else if (!shown) {
-      note(body, "The chapter's numbers are not available just now.");
+      note(body, "The chapter's numbers are not available at the moment.");
     }
   }
 
@@ -794,7 +794,7 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) { fillChapter(body, data); }).catch(function (e) {
       clearBody(body);
-      note(body, "The chapter's numbers could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(body, "The chapter's numbers could not be read: " + e.message + ". Reload the page to try again.");
     });
   }
 
@@ -868,7 +868,7 @@
       wrap.appendChild(ul);
     }).catch(function (e) {
       clearBody(wrap);
-      note(wrap, "Past news could not be read just now: " + e.message + ". Try again in a moment.");
+      note(wrap, "Past news could not be read: " + e.message + ". Try again in a moment.");
     });
   }
 
@@ -940,7 +940,7 @@
       fillNews(sec, data);
     }).catch(function (e) {
       clearBody(sec._body);
-      note(sec._body, "The news could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(sec._body, "The news could not be read: " + e.message + ". Reload the page to try again.");
     });
   }
 

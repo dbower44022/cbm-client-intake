@@ -116,7 +116,7 @@
       var data = null;
       try { data = await res.json(); } catch (_) { data = null; }
       if (!res.ok) {
-        message((data && data.detail) || "We could not save that just now. Please try again.", "error");
+        message((data && data.detail) || "That could not be saved. Try again in a moment.", "error");
         return;
       }
       if (action === "update") {

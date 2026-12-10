@@ -1,8 +1,8 @@
 /* Birthday celebration overlay — shown on the portal before the user's screen,
    in one of two modes:
 
-     own          it's YOUR birthday      -> "Happy Birthday, Ada!"
-     announcement it's a colleague's      -> "Wish Ada Lovelace a Happy Birthday!"
+     own          it's YOUR birthday      -> "Happy Birthday"
+     announcement it's a colleague's      -> "Wish Ada Lovelace a happy birthday."
 
    Self-contained: `CBMBirthday.celebrate({ own, others, onDone })` builds the
    overlay, runs a canvas fireworks display, and calls `onDone` exactly once
@@ -200,7 +200,7 @@
       var title = el("h2", "bday__title bday__title--wish");
       title.appendChild(document.createTextNode("Wish "));
       title.appendChild(el("span", "bday__name-inline", nameList(others)));
-      title.appendChild(document.createTextNode(" a Happy Birthday!"));
+      title.appendChild(document.createTextNode(" a happy birthday."));
       card.appendChild(title);
       card.appendChild(el("p", "bday__msg",
         (others.length > 1 ? "It's their birthdays today" : "It's their birthday today")

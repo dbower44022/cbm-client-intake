@@ -1032,6 +1032,9 @@ class Settings(BaseSettings):
     # with drafts, and the tabs. Injects /shared/viewscreen.js, editform.js
     # and viewscreen.css and the body class `cbm-ui-pilot`.
     ui_pilot: bool = False
+    # Phase 7: course and runbook steps compact and easy to follow (UI-26).
+    # Only marks the body `cbm-ui-courses`; the styles are the course page's.
+    ui_courses: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

@@ -1,6 +1,6 @@
 # UI standards build — choices for the final review
 
-Last Updated: 12-10-26 03:50 · Revision 0.5 — change log at the end.
+Last Updated: 12-10-26 03:56 · Revision 0.6 — change log at the end.
 
 Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is built before one final review. Every choice he would have made at a stop is made here as a draft. The review goes through this list first. Each entry names the rule, the choice, and where it shows.
 
@@ -53,6 +53,16 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 33. **The address is edited as five boxes** (street, city, state, ZIP code, country) with the paste-parser.
 34. **Only the Details label and the tab in the address are done for UI-36 on the pilot;** counts on tabs and More come with phase 6.
 
+## Phase 7 — course pages and screen text (`UI_COURSES`, v0.431.0)
+
+35. **Actions are split automatically** at sentence ends and ", then"; an action joined by "and" ("paste the address and press Enter") stays one line until its course is rewritten.
+36. **The wording fixes apply without a switch,** because they change words, not behaviour: for example "could not be read just now" now reads "could not be read".
+37. **The birthday greeting** keeps its fireworks but loses its exclamation marks ("Wish Ada Lovelace a happy birthday.").
+38. **The public forms' "Thank you!"** became "Thank you.".
+39. **Setup for the trainer and the administrator** moved into a folded *For the trainer* section in seven courses; the full plain-language rewrite of each course is owed, hardest first.
+40. **Standalone runbook pages take the new step layout at once,** since they have no switch.
+41. **Before you start folds** once any step in the course is ticked.
+
 ## Decisions drafted
 
 - **D2 — Report a defect and Request an enhancement go to a queue in Submission Admin** (phase 8).
@@ -61,6 +71,7 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-10-26 03:56 | Claude (Claude Code) | Phase 7's choices (35 to 41). |
 | 0.5 | 12-10-26 03:50 | Claude (Claude Code) | Phase 5's choices (27 to 34). |
 | 0.4 | 12-10-26 03:43 | Claude (Claude Code) | Phase 4's choices (19 to 26). |
 | 0.3 | 12-10-26 03:37 | Claude (Claude Code) | Phase 3's choices (11 to 18). |

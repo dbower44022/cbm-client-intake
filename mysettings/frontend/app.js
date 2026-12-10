@@ -111,9 +111,9 @@
       rules.textContent = (d && d.known)
         ? (d.rules.length ? "The CRM asks for " + d.rules.join(", ") + "."
                           : "The CRM sets no rules for passwords beyond not being empty.")
-        : "The CRM's password rules could not be read just now; it will say if the new password breaks one.";
+        : "The CRM's password rules could not be read; it will say if the new password breaks one.";
     }).catch(function () {
-      rules.textContent = "The CRM's password rules could not be read just now; it will say if the new password breaks one.";
+      rules.textContent = "The CRM's password rules could not be read; it will say if the new password breaks one.";
     });
     $("pwShow").addEventListener("change", function () {
       var kind = $("pwShow").checked ? "text" : "password";
@@ -213,7 +213,7 @@
     }).catch(function (e) {
       if (e.status === 401) { showLogin(); return; }
       body.replaceChildren(el("p", "ms__note ms__note--bad",
-        "Your details could not be read just now: " + e.message + ". Reload the page to try again."));
+        "Your details could not be read: " + e.message + ". Reload the page to try again."));
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
   }
@@ -339,7 +339,7 @@
       holder.appendChild(list);
     }).catch(function (e) {
       holder.appendChild(el("p", "ms__note ms__note--bad",
-        "Your training reminders could not be read just now: " + e.message + ". Reload the page to try again."));
+        "Your training reminders could not be read: " + e.message + ". Reload the page to try again."));
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(holder, read);
   }

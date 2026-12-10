@@ -5,6 +5,38 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.431.0] — 2026-12-10
+
+**feat(ui): course pages and plain screen text** (phase 7 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-26, UI-27;
+`OPEN-ITEMS.md` #114). The course page's new layout is behind
+`UI_COURSES`, off by default; the wording fixes and the runbook layout apply
+at once. No migration, no CRM change.
+
+- **Course steps (UI-26), with `UI_COURSES` on:** a bold navy label column,
+  what to do on the left (Where, Action, anything to paste) and what should
+  happen on the right (You should see, If not), Action as a bulleted list
+  of single actions (`courses/render.split_actions` splits at sentence ends
+  and ", then"), no indent, copy boxes as wide as their value, *What it
+  does* as one muted line at the foot, I need help as a compact button in
+  the title row, a list of the course's sections down the left with their
+  ticks (`course.js`), and *Before you start* folding to one line once a
+  step is ticked. Off, the page looks as before. Standalone runbook pages
+  (`scripts/build_runbook.py`) take the new layout directly.
+- **Trainer setup off the trainee's page (UI-27):** a `## For the trainer`
+  section renders folded; the administrator's and trainer's setup
+  paragraphs of seven courses moved there (minor revisions, no step
+  changed).
+- **Plain screen text (UI-27):** "could not be read just now" and the like
+  became plain statements, "Thank you!" became "Thank you.", the pop-up
+  bridge's title "Please note" became "Message", relative times say "less
+  than a minute ago", and the birthday greeting lost its exclamation marks.
+  `tests/test_screen_text.py` fails on any banned word or exclamation mark in
+  served screen text; a line of data someone else wrote is marked
+  `ui-27-data`.
+- `tests/test_ui_courses.py`: the action split, a step's columns and list,
+  and the switch.
+
 ## [0.430.0] — 2026-12-10
 
 **feat(ui): the pilot screen, the Company record, behind `UI_PILOT`**

@@ -1,6 +1,6 @@
 # User Administration — the CRM's user accounts, for administrators
 
-Last Updated: 12-04-26 23:50 · Revision 0.2 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.3 — see change log at the end.
 
 A tour of User Administration for a chapter's CRM administrators: the list of accounts, what one account's four tabs say, making, editing and removing an account, the list of logins and their Contacts, and the account health report. It takes about 30 minutes. Every screen is explained in the guide, *User Administration — administrator guide*.
 
@@ -10,9 +10,11 @@ A tour of User Administration for a chapter's CRM administrators: the list of ac
 
 Every value to type is in its own box. Copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings**, the Settings tab), check that **User Administration** and **Training courses** read On.
+
+## Before you start
 
 **You need:**
 
@@ -219,5 +221,6 @@ Logins with no Contact
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.2 | 12-04-26 23:50 | Claude (Claude Code) | Step 5.2 names the Kind column (v0.392.2). |
 | 0.1 | 12-04-26 19:14 | Claude (Claude Code) | First draft, on the trainee's own chapter with their own administrator sign-in (Doug's choice B, 12-04-26). |

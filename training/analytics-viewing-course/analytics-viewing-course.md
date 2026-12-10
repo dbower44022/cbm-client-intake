@@ -1,6 +1,6 @@
 # Analytics — reading the dashboards
 
-Last Updated: 12-09-26 05:05 · Revision 0.1 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.2 — see change log at the end.
 
 A hands-on tour of the Analytics page for anyone who reads the chapter's figures: choosing a fiscal period, comparing with an earlier one, reading a baseline, opening and downloading the records behind a figure, narrowing a page with its filters, and asking the Analytics agent for a chart. It runs on the Business Mentors Association's training system, signed in as a mentor, and takes about 25 minutes. Every screen is explained in *Analytics — User Guide*, section 9.
 
@@ -8,11 +8,13 @@ A hands-on tour of the Analytics page for anyone who reads the chapter's figures
 
 Every value to type is in its own box. Copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Analytics upgrade**, **Analytics agent** and **Training courses** read On, that **Fiscal year first month** reads July, that **Analytics — view** includes Mentor Team, and that **Training sign-ins** holds an entry for the role *Mentor*.
 
 **Once, by the trainer:** the dashboard page *Chapter activity TC* exists. The trainer makes it by taking the course *Analytics — building metrics and pages* with the initials TC. This course reads that page.
+
+## Before you start
 
 **Each test user needs:**
 
@@ -267,4 +269,5 @@ Make it a running total
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 12-09-26 05:05 | Claude (Claude Code) | First draft (Doug's choice B, 12-09-26: one course for viewers, one for authors). Not yet run by a test user. |

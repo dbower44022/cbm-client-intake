@@ -268,3 +268,69 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
   .trc .tr__grid tr { break-inside: avoid; }
   .trc .tr__grid tbody tr:nth-child(even) > td { background: none; }
 }
+
+/* --- UI-26: course steps, compact and easy to follow ----------------------
+   The renderer wraps a step's fields in .step-do (Where, Action, entries) and
+   .step-check (You should see, If not), with What it does as .row--why, and
+   gives Action both its sentence and a list. Switch off (UI_COURSES), they
+   lay out as before and the list stays hidden. */
+.course .step-do, .course .step-check { display: grid; gap: 0.55rem; min-width: 0; }
+.course .act-list { display: none; }
+
+body.cbm-ui-courses .course .step-body {
+  padding: 2px 14px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 36px;
+}
+body.cbm-ui-courses .course .step-do, body.cbm-ui-courses .course .step-check { gap: 6px; align-content: start; }
+body.cbm-ui-courses .course .row { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+body.cbm-ui-courses .course .row .lab {
+  font-size: 13px; font-weight: 700; color: var(--cbm-navy, #173B60);
+  text-transform: none; letter-spacing: 0; padding-top: 1px;
+}
+body.cbm-ui-courses .course .row p { margin: 0; }
+body.cbm-ui-courses .course .act-text { display: none; }
+body.cbm-ui-courses .course .act-list { display: block; margin: 0; padding-left: 1.1rem; }
+body.cbm-ui-courses .course .act-list li { margin: 0 0 2px; }
+body.cbm-ui-courses .course .row--why {
+  grid-column: 1 / -1; display: block; border-top: 1px solid var(--cbm-border, #E3E8EF);
+  padding-top: 6px; margin-top: 4px; font-size: 13px; color: var(--cbm-text-muted, #4B5563);
+}
+body.cbm-ui-courses .course .row--why .lab { display: inline; font-size: 13px; }
+body.cbm-ui-courses .course .row--why .lab::after { content: ": "; }
+body.cbm-ui-courses .course .row--why p { display: inline; }
+body.cbm-ui-courses .course .entry { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+body.cbm-ui-courses .course .entry .lab { font-size: 13px; font-weight: 700; color: var(--cbm-navy, #173B60); }
+body.cbm-ui-courses .course .copy { display: inline-flex; max-width: 100%; justify-self: start; }
+body.cbm-ui-courses .course .copy code { flex: none; max-width: 100%; }
+body.cbm-ui-courses .course .copybtn { min-height: 32px; font-size: 13px; background: #D6E1EE; border: 0; color: #173B60; }
+body.cbm-ui-courses .course .step-head { padding-right: 14px; }
+body.cbm-ui-courses .tc-helpbtn { position: static; margin-left: auto; min-height: 32px; font-size: 13px; padding: 0 10px; }
+body.cbm-ui-courses .course .step-head { align-items: center; }
+
+/* The section list down the left on a wide screen, and Before you start folded. */
+body.cbm-ui-courses .tc__layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
+body.cbm-ui-courses .tc__rail {
+  position: sticky; top: calc(var(--tc-bar-h, 4rem) + 8px);
+  background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 8px; padding: 8px 0;
+}
+body.cbm-ui-courses .tc__rail h2 { margin: 0; padding: 6px 14px; font-size: 14px; color: #173B60; background: #D6E1EE; }
+body.cbm-ui-courses .tc__rail button {
+  display: flex; gap: 8px; width: 100%; padding: 6px 14px; border: 0; background: transparent;
+  text-align: left; font: inherit; font-size: 14px; color: #1F2937; cursor: pointer;
+}
+body.cbm-ui-courses .tc__rail button:hover { background: #EEF3F9; }
+body.cbm-ui-courses .tc__rail .is-done { color: #1D6B34; }
+body.cbm-ui-courses .tc__fold { display: flex; align-items: center; gap: 10px; }
+body.cbm-ui-courses .tc__fold button { min-height: 32px; font-size: 13px; padding: 0 10px; border: 0; border-radius: 6px; background: #D6E1EE; color: #173B60; cursor: pointer; }
+@media (max-width: 900px) {
+  body.cbm-ui-courses .tc__layout { grid-template-columns: minmax(0, 1fr); }
+  body.cbm-ui-courses .tc__rail { display: none; }
+  body.cbm-ui-courses .course .step-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  body.cbm-ui-courses .course .row, body.cbm-ui-courses .course .entry { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* UI-27: the trainer's setup, folded away (a "## For the trainer" section). */
+.course .tc__trainer { margin: 1rem 0; border: 1px solid var(--cbm-border, #E3E8EF); border-radius: var(--cbm-radius, 8px); background: #F7F9FB; }
+.course .tc__trainer > summary { cursor: pointer; padding: 0.6rem 1rem; font-weight: 600; color: var(--cbm-navy, #173B60); }
+.course .tc__trainer > .text { margin: 0 1rem 1rem; }

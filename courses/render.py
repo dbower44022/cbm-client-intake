@@ -273,18 +273,50 @@ def step_html(step: dict, sub: Optional[Sub] = None) -> tuple[str, str]:
     if label:
         extra.append(f'<p class="note">{inline(label, sub)}</p>')
 
-    def row(lab: str, key: str) -> str:
-        return (f'<div class="row"><div class="lab">{lab}</div><p>{fields[key]}</p></div>'
+    def row(lab: str, key: str, cls: str = "") -> str:
+        return (f'<div class="row{(" " + cls) if cls else ""}"><div class="lab">{lab}</div><p>{fields[key]}</p></div>'
                 if key in fields else "")
 
-    parts = [row("Where", "where")]
-    action = row("Action", "act")
+    def action_row() -> str:
+        # UI-26: one action per line. The present layout keeps the sentence;
+        # the new one (UI_COURSES) shows the same actions as a bulleted list.
+        if "act" not in fields:
+            return ""
+        items = "".join(f"<li>{a}</li>" for a in split_actions(fields["act"]))
+        return (f'<div class="row row--act"><div class="lab">Action</div>'
+                f'<p class="act-text">{fields["act"]}</p><ul class="act-list">{items}</ul></div>')
+
+    action = action_row()
+    do = [row("Where", "where")]
     for piece in extra:
-        parts.append(action if piece == "__ACTION__" else piece)
+        do.append(action if piece == "__ACTION__" else piece)
     if "__ACTION__" not in extra:
-        parts.append(action)
-    parts += [row("You should see", "exp"), row("If not", "fail"), row("What it does", "why")]
-    return "".join(p for p in parts if p), checkpoint
+        do.append(action)
+    check = [row("You should see", "exp"), row("If not", "fail")]
+    why = row("What it does", "why", "row--why")
+    body = (f'<div class="step-do">{"".join(x for x in do if x)}</div>'
+            f'<div class="step-check">{"".join(x for x in check if x)}</div>{why}')
+    return body, checkpoint
+
+
+#: Where one action ends and the next begins in an Action line: a sentence
+#: end, or ", then".
+_ACTION_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z])|,\s+then\s+|;\s+then\s+")
+
+
+def split_actions(html_text: str) -> list[str]:
+    """An Action line as its separate actions, each a sentence (UI-26). The
+    text is already escaped HTML; splitting never cuts inside a tag."""
+    if "<" in html_text and re.search(r"<[^>]*(\.|, then)[^>]*>", html_text):
+        return [html_text]
+    parts = [p.strip() for p in _ACTION_SPLIT.split(html_text) if p and p.strip()]
+    out = []
+    for p in parts:
+        p = p[0].upper() + p[1:] if p[:1].isalpha() else p
+        if not re.search(r"[.!?:]\s*$", re.sub(r"<[^>]+>", "", p)):
+            p += "."
+        out.append(p)
+    return out or [html_text]
 
 
 def text_html(items_: list[tuple[str, str]], sub: Optional[Sub] = None) -> str:
@@ -394,6 +426,12 @@ def body_html(doc: dict, sub: Optional[Sub] = None) -> str:
     for index, sec in enumerate(doc["sections"]):
         if sec["skip"]:
             continue
+        # UI-27: setup written for the trainer or an administrator is folded
+        # away, so the trainee's page opens on what the trainee does.
+        if sec["title"].strip().lower() == "for the trainer" and not sec["steps"]:
+            out.append('<details class="tc__trainer"><summary>For the trainer</summary>'
+                       f'<div class="text">{text_html(sec["text"], sub)}</div></details>')
+            continue
         out.append(f'<h2>{html.escape(sec["title"])}</h2>')
         if sec["text"]:
             out.append(f'<div class="text">{text_html(sec["text"], sub)}</div>')
@@ -464,6 +502,18 @@ button { font: inherit; cursor: pointer; }
 p code, li code { background: var(--code-bg); border-radius: 4px; padding: 0 .25rem; font-family: var(--mono); font-size: .9em; }
 .report { border-left: 3px solid var(--ok); padding: .4rem .8rem; margin: .5rem 0 0; }
 @media (max-width: 560px) { .step-body { padding-left: 1rem; } }
+/* UI-26 (runbook pages have no switch, so the new layout applies directly). */
+.step-body { padding: 2px 14px 12px; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px 36px; }
+.step-do, .step-check { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.row { display: grid; grid-template-columns: 118px minmax(0,1fr); gap: 10px; }
+.row .lab { font-size: 13px; font-weight: 700; color: #173B60; text-transform: none; letter-spacing: 0; }
+.row p { margin: 0; }
+.act-text { display: none; }
+.act-list { margin: 0; padding-left: 1.1rem; }
+.row--why { grid-column: 1 / -1; display: block; border-top: 1px solid #E3E8EF; padding-top: 6px; font-size: 13px; color: var(--muted); }
+.row--why .lab { display: inline; } .row--why .lab::after { content: ": "; } .row--why p { display: inline; }
+.copy { display: inline-flex; max-width: 100%; } .copy code { flex: none; max-width: 100%; }
+@media (max-width: 760px) { .step-body { grid-template-columns: minmax(0,1fr); } .row { grid-template-columns: minmax(0,1fr); } }
 """
 
 JS = r"""

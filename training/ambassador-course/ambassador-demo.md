@@ -1,6 +1,6 @@
 # The Ambassador Program — demo
 
-Last Updated: 11-21-26 22:59 · Revision 0.1 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.2 — see change log at the end.
 
 A hands-on tour of the Ambassador Program for test users. You play both parts: first a member logging three activities, then the program team answering one of them. It runs on the Business Mentors Association's training system and takes about 25 minutes. What the program is for is in *The Ambassador Program — how it works*; the screens are explained in *The Ambassador Program — user guide*.
 
@@ -8,9 +8,11 @@ A hands-on tour of the Ambassador Program for test users. You play both parts: f
 
 Every value to type is in its own box. Copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Ambassador Program** and **Training courses** read On, and that **Training sign-ins** holds an entry for the role *Ambassador program team*.
+
+## Before you start
 
 **Each test user needs:**
 
@@ -334,4 +336,5 @@ Called Sam; a lease review with a mentor is booked.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 11-21-26 22:59 | Claude (Claude Code) | Created (decisions AM8 and AM10, Doug 11-21-26): a member's three reports and a correction, the program team's follow-up and figures, and the member reading the answer. Draft. |

@@ -1,6 +1,6 @@
 # Server Administration — reading and looking after the CRM server
 
-Last Updated: 12-07-26 00:21 · Revision 0.5 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.6 — see change log at the end.
 
 A tour of the Server Administration page for the System Management Team: what the list of servers and a server's Details tab say, what the Performance charts, the DigitalOcean panel and the security tab show, what each maintenance action does and when it is the fix, and the safeguards around them. It runs on the Business Mentors Association's training system and takes about 30 minutes. Every screen is explained in the staff guide, *Server Administration — staff guide*.
 
@@ -10,9 +10,11 @@ A tour of the Server Administration page for the System Management Team: what th
 
 Every value to type is in its own box. Copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Server Administration** and **Training courses** read On, and that **Training sign-ins** holds an entry for the role *System Management*: a training login that is a member of the System Management Team and is not a CRM administrator.
+
+## Before you start
 
 **Each test user needs:**
 
@@ -169,6 +171,7 @@ Each action that can change data takes a snapshot first, and **each snapshot cos
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.5 | 12-07-26 00:21 | Claude (Claude Code) | When each action is the fix: Apply a CRM patch takes a minor version too; only a major version is by hand (plan phase 8, SA15). |
 | 0.4 | 12-05-26 01:07 | Claude (Claude Code) | Step 2.2 (Details): the CRM version and Newer release lines (plan phase 7). |
 | 0.3 | 12-04-26 11:02 | Claude (Claude Code) | Step 2.1: the column Why this status, last on the right (was First reason). |

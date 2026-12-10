@@ -773,6 +773,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Workspace Directories opens on a View screen designed for reading, with "
             "an Edit pop-up that keeps unsaved changes as a draft. Off keeps today's "
             "Company record."),
+    _s("ui_courses", GROUP_FEATURES, "UI standards: course pages", kind="bool",
+       help="Training course steps use the width of the screen: labels in a bold "
+            "column, what to do on the left and what should happen on the right, one "
+            "action per line, and a list of the course's sections down the left. Off "
+            "keeps today's course page."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

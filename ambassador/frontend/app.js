@@ -436,7 +436,7 @@
     }).catch(function (e) {
       if (e.status === 401) return;
       $("mineView").hidden = false;
-      $("mineHelp").textContent = "Your activity could not be read just now: " + e.message;
+      $("mineHelp").textContent = "Your activity could not be read: " + e.message;
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("mineView"), p);
   }

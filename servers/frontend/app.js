@@ -97,7 +97,7 @@
     if (isNaN(d)) return String(stamp);
     var mins = Math.round((Date.now() - d.getTime()) / 60000);
     var local = d.toLocaleString();
-    if (mins < 1) return local + " (just now)";
+    if (mins < 1) return local + " (less than a minute ago)";
     if (mins < 120) return local + " (" + mins + " min ago)";
     return local;
   }
@@ -295,7 +295,7 @@
       return;
     }
     if (host && host.stale) {
-      h.appendChild(el("span", "sv__warn", "This application's hosting and spend: not current (last read " + fmtDate(host.read_at) + "); DigitalOcean could not be read just now."));
+      h.appendChild(el("span", "sv__warn", "This application's hosting and spend: not current (last read " + fmtDate(host.read_at) + "); DigitalOcean could not be read."));
       host = null; acct = null;
     }
     if (host) {
@@ -466,7 +466,7 @@
     } else if (!c) {
       box.appendChild(el("p", null, "Droplet " + s.droplet_id + ": not read yet. The page reads DigitalOcean when it opens."));
     } else if (c.stale) {
-      box.appendChild(el("p", "sv__warn", "Not current: last read " + fmtDate(c.read_at) + " — DigitalOcean could not be read just now. The page tries again on its next refresh."));
+      box.appendChild(el("p", "sv__warn", "Not current: last read " + fmtDate(c.read_at) + " — DigitalOcean could not be read. The page tries again on its next refresh."));
     } else {
       var d = c.droplet || {};
       var dl = factList();

@@ -1,6 +1,6 @@
 # Analytics — building metrics and pages
 
-Last Updated: 12-09-26 05:05 · Revision 0.1 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.2 — see change log at the end.
 
 A hands-on course for analytics authors, the Analytics Admin Team: building metrics with the richer builder (a trend's interval, a running total, a share of records, a funnel), giving a metric a baseline, composing a dashboard page with a default comparison, a full-list team and filters, and taking a chart from the Analytics agent onto a page. It runs on the Business Mentors Association's training system and takes about an hour. Every screen is explained in *Analytics — User Guide*, sections 5 and 9.
 
@@ -8,9 +8,11 @@ A hands-on course for analytics authors, the Analytics Admin Team: building metr
 
 Every value to type is in its own box. Copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Analytics upgrade**, **Analytics agent** and **Training courses** read On, that **Fiscal year first month** reads July, and that **Training sign-ins** holds an entry for the role *Analytics author*, naming a member of the Analytics Admin Team (Mark Marketing on the training system).
+
+## Before you start
 
 **Each test user needs:**
 
@@ -565,4 +567,5 @@ Engagements by status as a pie
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 12-09-26 05:05 | Claude (Claude Code) | First draft (Doug's choice B, 12-09-26: one course for viewers, one for authors). Not yet run by a test user. |

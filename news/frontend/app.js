@@ -190,7 +190,7 @@
     var rc = it.readCount, box = el("span", "nw__read");
     if (!rc) {
       box.textContent = state.readUnavailable && it.status !== "Draft" ? "?" : "—";
-      if (box.textContent === "?") box.title = "The read counts could not be worked out just now.";
+      if (box.textContent === "?") box.title = "The read counts could not be worked out.";
       return box;
     }
     box.appendChild(el("span", "nw__nowrap", rc.read + " of " + rc.of));
@@ -275,7 +275,7 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("listBody"), read);
     return read.catch(function (e) {
       $("listBody").innerHTML = "";
-      $("listBody").appendChild(el("p", "nw__empty", "The news could not be read just now: " + e.message + "."));
+      $("listBody").appendChild(el("p", "nw__empty", "The news could not be read: " + e.message + "."));
     });
   }
 
@@ -770,7 +770,7 @@
       body.appendChild(cols);
     }).catch(function (e) {
       body.innerHTML = "";
-      body.appendChild(el("p", "cbm-panel__note", "Who has read it could not be read just now: " + e.message + "."));
+      body.appendChild(el("p", "cbm-panel__note", "Who has read it could not be read: " + e.message + "."));
     });
   }
 

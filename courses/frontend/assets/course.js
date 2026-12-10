@@ -90,6 +90,75 @@
     var text = ticked + " of " + st.length + " steps";
     if (cp.length) text += " · " + answered + " of " + cp.length + " checkpoints";
     $("count").textContent = text;
+    paintRail(ticked);
+  }
+
+  // --- UI-26 (with UI_COURSES on): the section list and Before you start ----
+  function coursesOn() { return document.body.classList.contains("cbm-ui-courses"); }
+  // The course's sections: each h2 with the steps that follow it.
+  function sections() {
+    var out = [], cur = null;
+    Array.prototype.forEach.call(document.querySelectorAll("#course > *"), function (n) {
+      if (n.tagName === "H2") { cur = { head: n, steps: [] }; out.push(cur); }
+      else if (cur && n.classList && n.classList.contains("step")) cur.steps.push(n);
+    });
+    return out;
+  }
+  function buildRail() {
+    if (!coursesOn() || $("tcRail")) return;
+    var course = $("course");
+    var wrap = document.createElement("div");
+    wrap.className = "tc__layout";
+    var rail = document.createElement("nav");
+    rail.className = "tc__rail";
+    rail.id = "tcRail";
+    rail.setAttribute("aria-label", "The course's sections");
+    var t = document.createElement("h2"); t.textContent = "Sections"; rail.appendChild(t);
+    course.parentNode.insertBefore(wrap, course);
+    wrap.appendChild(rail);
+    wrap.appendChild(course);
+    sections().forEach(function (sec, i) {
+      if (!sec.steps.length) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-sec", String(i));
+      b.addEventListener("click", function () { sec.head.scrollIntoView({ block: "start" }); });
+      rail.appendChild(b);
+    });
+  }
+  function paintRail(ticked) {
+    if (!coursesOn()) return;
+    var secs = sections();
+    Array.prototype.forEach.call(document.querySelectorAll("#tcRail button[data-sec]"), function (b) {
+      var sec = secs[+b.getAttribute("data-sec")];
+      if (!sec) return;
+      var done = sec.steps.filter(function (s) { return s.querySelector(".step-tick").checked; }).length;
+      var all = done === sec.steps.length;
+      b.textContent = (all ? "\u2713 " : "") + sec.head.textContent + " (" + done + " of " + sec.steps.length + ")";
+      b.classList.toggle("is-done", all);
+    });
+    // Before you start folds to one line once the trainee has begun.
+    secs.forEach(function (sec) {
+      if (!/^before you start/i.test(sec.head.textContent.trim())) return;
+      var body = sec.head.nextElementSibling;
+      if (!body || !body.classList.contains("text")) return;
+      if (ticked && !sec.head.getAttribute("data-folded")) {
+        sec.head.setAttribute("data-folded", "1");
+        body.hidden = true;
+        var line = document.createElement("div");
+        line.className = "tc__fold";
+        var show = document.createElement("button");
+        show.type = "button"; show.textContent = "Show";
+        show.addEventListener("click", function () {
+          var open = body.hidden;
+          body.hidden = !open;
+          show.textContent = open ? "Hide" : "Show";
+        });
+        sec.head.appendChild(document.createTextNode(" "));
+        line.appendChild(show);
+        sec.head.insertAdjacentElement("afterend", line);
+      }
+    });
   }
 
   function barHeight() {
@@ -157,7 +226,7 @@
     $("helpPanel").hidden = false;
     document.body.classList.add("tc-help-open");
     if (!h.available && !$("helpLog").querySelector(".tc-help__sys--warn")) {
-      helpLine("sys tc-help__sys--warn", h.words || "Help is unavailable just now. Ask your trainer.");
+      helpLine("sys tc-help__sys--warn", h.words || "Help is unavailable at the moment. Ask your trainer.");
     }
     var card = document.getElementById("step-" + key);
     if (card) bringToTop(card);
@@ -392,6 +461,7 @@
       wireCopy();
       showDone(d.completion);
       $("courseView").hidden = false;
+      buildRail();
       paint();
       barHeight();
       if (!d.completion) {

@@ -1,6 +1,6 @@
 # Chapter News — the training demo
 
-Last Updated: 12-09-26 15:50 · Revision 0.2 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.3 — see change log at the end.
 
 A step-by-step demo of every key Chapter News feature. You play two parts in turn: a **publisher**, who writes the news, and a **member**, who reads it. It runs on the Business Mentors Association's training system and takes about 40 minutes. Every screen is explained in *Chapter News — user guide*.
 
@@ -8,9 +8,11 @@ A step-by-step demo of every key Chapter News feature. You play two parts in tur
 
 Every value to type is in its own box. Copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that these read On: **New home page**, **Chapter News**, **Chapter News weekly digest** and **Training courses**. Check also that **Chapter News — publishers**, under Team gates, reads exactly `Marketing Admin Team`, and that **Training sign-ins** holds entries for the roles *Marketing Admin* and *Mentor*.
+
+## Before you start
 
 **Each test user needs:**
 
@@ -495,5 +497,6 @@ Demo XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.2 | 12-09-26 15:50 | Claude (Claude Code) | Brought to the served-course format (stop 1 of the Training center grid plan, Doug's approval 12-09-26; `OPEN-ITEMS.md` #89 (13)(b)): a `course.yaml`; the training system's address and both sign-ins as tokens; the course page in a normal window and both parts taking turns in one private window, so sign-ins added at 5.1, 6.1, 7.7 and 8.1; the member's two checks after an edit and a withdrawal joined as 7.8; every checkpoint typed; one line per paragraph. |
 | 0.1 | 11-21-26 02:55 | Claude (Claude Code) | Drafted in the manner of the Business Evaluation course (Doug, 11-21-26): written in the repository first, then run once on the Association, then published to the documentation site with Doug's yes. Mark Marketing as the publisher (Marketing Admin Team, v0.359.4), Joe Mentor as the member. |

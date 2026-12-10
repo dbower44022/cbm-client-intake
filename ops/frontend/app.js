@@ -154,11 +154,11 @@
     var d = parseTs(s);
     return d ? d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : (s || "—");
   }
-  // Compact relative time ("just now", "12 min ago", "3 hr ago", "2 days ago").
+  // Compact relative time ("less than a minute ago", "12 min ago", "3 hr ago", "2 days ago").
   function relTime(s) {
     var d = parseTs(s); if (!d) return "";
     var sec = Math.round((Date.now() - d.getTime()) / 1000);
-    if (sec < 45) return "just now";
+    if (sec < 45) return "less than a minute ago";
     if (sec < 3600) return Math.round(sec / 60) + " min ago";
     if (sec < 86400) return Math.round(sec / 3600) + " hr ago";
     var days = Math.round(sec / 86400);

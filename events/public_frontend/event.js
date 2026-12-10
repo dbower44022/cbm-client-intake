@@ -58,7 +58,7 @@
     try {
       event = (await getJson("/api/events/" + encodeURIComponent(s))).event;
     } catch (err) {
-      message("We could not load this session just now. Please try again shortly.", "error");
+      message("This session could not load. Try again in a few minutes.", "error");
       return;
     }
 

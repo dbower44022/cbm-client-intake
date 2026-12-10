@@ -85,7 +85,7 @@
     if (!d) return "";
     var s = (Date.now() - d.getTime()) / 1000;
     if (s < 0 || s >= 7 * 86400) return date(d);
-    if (s < 60) return "just now";
+    if (s < 60) return "less than a minute ago";
     if (s < 3600) return count(Math.floor(s / 60), "minute") + " ago";
     if (s < 86400) return count(Math.floor(s / 3600), "hour") + " ago";
     return count(Math.floor(s / 86400), "day") + " ago";

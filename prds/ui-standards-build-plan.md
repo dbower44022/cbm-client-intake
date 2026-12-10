@@ -65,7 +65,7 @@ Each application gets its View screens, Edit pop-ups and tabs, in an order Doug 
 
 ### Phase 7 — courses and screen text (UI-26, UI-27)
 
-The course page and runbook pages rebuilt to UI-26; the banned-words guard test; trainer text moved off the trainee's page; then the courses rewritten one at a time, hardest first.
+**Built as v0.431.0 (the per-course plain-language rewrites are owed).** The course page and runbook pages rebuilt to UI-26; the banned-words guard test; trainer text moved off the trainee's page; then the courses rewritten one at a time, hardest first.
 
 **Stop 7:** Doug takes one rewritten course on the Association.
 
