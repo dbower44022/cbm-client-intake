@@ -1,0 +1,96 @@
+# UI standards build — plan
+
+Last Updated: 12-10-26 00:47 · Revision 0.1 — change log at the end.
+
+**Status: draft for Doug's review.** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
+
+## 1. What this plan does
+
+It brings the existing staff and mentor screens to `UI-STANDARDS.md`. The order is: the shared pieces first, then one pilot screen that uses most of them, then the rest of the applications one at a time. Every phase is built dark behind a switch, checked on the Business Mentors Association's system as a real non-admin, and only then switched on in Cleveland's production, as every feature in this repository is.
+
+## 2. What exists today
+
+Counted in the repository on 12-10-26:
+
+- 37 staff and mentor pages, each drawing its own header (34 of them with a `<header>` of their own, each with a subtitle sentence and its own Sign out).
+- 32 grids on the shared grid (UI-5); about 10 page through the server rather than loading the whole list (UI-22).
+- 28 files that build their own pop-ups, and 5 that still use the browser's own `confirm`, `alert` or `prompt` (UI-10).
+- About 30 files that format dates by hand (UI-32).
+- No shared pop-up, copy, draft, header, Help or formatting component.
+
+## 3. Principles
+
+- **Shared first.** No screen is converted until the pieces it needs exist, so each rule is built once.
+- **Dark by default.** Each phase has its own switch at System Settings, off by default, read per request. A look-only change (colours, buttons, labels) rides a switch too: the switch adds a class to every page's body, and the new styles apply only under it. Rollback is the switch.
+- **The Association first.** Each phase is switched on there and checked by Doug as a real non-admin before production.
+- **Tests with the build.** Each shared piece arrives with its guard test, so the rules listed "Test: none yet" in `UI-STANDARDS.md` gain one as they are built.
+
+## 4. The phases and their stopping points
+
+Work pauses for Doug's go-ahead at each **stop**. Between two stops, work proceeds without asking.
+
+### Phase 1 — the look (UI-6 band, UI-20 buttons, UI-24 labels, UI-19 reminders)
+
+Shared styles only: the mid navy band on every panel head, the three kinds of button with fills and compact sizes, labels above strong values on details views, and the training reminder made compact and muted with **Dismiss**. Switch `UI_LOOK`.
+
+**Stop 1:** Doug looks at the home page, Client Management and Mentor Administration on the Association with the switch on.
+
+### Phase 2 — pop-ups and messages (UI-8, UI-10, UI-18)
+
+The shared pop-up component (`frontend/shared/dialog.js`): sizes, fixed head and foot, Cancel or Close rightmost in grey, no corner ×, one at a time, keyboard rules (UI-34), success on the pressed button. Then every page's messages moved into it, and the five browser dialogs removed. Guard tests: no browser dialogs, no corner ×, no message written onto a page outside a pop-up. Switch `UI_POPUPS`.
+
+**Stop 2:** Doug runs a short check script across five applications.
+
+### Phase 3 — the header, menu, Help shell and My Settings (UI-30, UI-33)
+
+The shared header and member menu on every page, subtitles removed, Home, the designated-tab list, tab titles, Back buttons. The Help pop-up with links, About and What's new; the help agent, Report a defect and Request an enhancement come in phase 8. The sign-in renewal and the sign-in pop-up. Switch `UI_HEADER`.
+
+**Stop 3:** Doug moves between applications and records on the Association, and lets a sign-in lapse.
+
+### Phase 4 — grids (UI-22, UI-23, UI-31, UI-21, UI-32)
+
+The shared grid loads whole lists, gains selection with the warning and results pop-ups, forgiving search, filter chips, counts, and per-member memory (a new table, one entry per member per grid). Double-click copying (`copy.js`) and the shared formatting functions arrive here, because grids use them most. Switch `UI_GRIDS`.
+
+**Stop 4:** Doug works three grids, including one with a several-row action.
+
+### Phase 5 — the pilot screen (UI-25, UI-28, UI-36)
+
+One record type converted end to end: its designed View screen with marked fields and the field check, its Edit pop-up with checks, tidying and drafts (a new table), and its tabs. The pilot is chosen in decision D1 below. Switch `UI_PILOT`.
+
+**Stop 5:** Doug reviews the pilot as a member would. What it teaches is written into `UI-STANDARDS.md` before any other screen is converted.
+
+### Phase 6 — the rest, one application at a time
+
+Each application gets its View screens, Edit pop-ups and tabs, in an order Doug sets at stop 5. One stop per application.
+
+### Phase 7 — courses and screen text (UI-26, UI-27)
+
+The course page and runbook pages rebuilt to UI-26; the banned-words guard test; trainer text moved off the trainee's page; then the courses rewritten one at a time, hardest first.
+
+**Stop 7:** Doug takes one rewritten course on the Association.
+
+### Phase 8 — Help completed
+
+The one help agent (bringing in the course and Analytics agents), Report a defect, Request an enhancement, and My Settings' date format and user profile.
+
+**Stop 8:** Doug asks the agent three questions from three applications and files one defect.
+
+### Phase 9 — the accessibility check (UI-34)
+
+The `axe` check run over every page; findings fixed or recorded. Run again whenever several user interface changes have built up.
+
+## 5. Decisions for Doug
+
+- **D1 — the pilot screen.** Recommended: **the Workspace Directories' Companies record.** It needs a grid, a designed View screen, an Edit pop-up, tabs and filters, so it exercises every shared piece; it is staff-facing and low-risk; and UI-25 already rules its CRM-layout pop-up out. The alternative is Client Management's engagement record, the screen mentors use most: the biggest gain, but the biggest risk if the pilot teaches something that changes the rules.
+- **D2 — where Report a defect and Request an enhancement are sent** (phase 8): a queue in Submission Admin, ClickUp, or email. Settled before phase 8.
+
+## 6. Not in this plan
+
+- The mobile-optimized application for phones (UI-35), which gets its own plan.
+- New features: this plan changes how existing screens look and behave, not what they do.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-10-26 00:47 | Claude (Claude Code) | First draft, from `UI-STANDARDS.md` revision 0.23 and a count of the repository's screens. |
