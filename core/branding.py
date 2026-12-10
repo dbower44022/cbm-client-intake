@@ -165,6 +165,8 @@ def render_page(html: str, settings: "Settings") -> str:
     is injected and the output is the substitution alone.
     """
     html = render(html, settings, MODE_HTML)
+    if getattr(settings, "ui_look", False):
+        html = _with_look(html)
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html
@@ -181,6 +183,36 @@ def render_page(html: str, settings: "Settings") -> str:
     return html[: end + 1] + link + html[end + 1 :]
 
 
+#: The UI standards' look (UI_LOOK, prds/ui-standards-build-plan.md phase 1):
+#: one stylesheet, linked last in the head so it follows every page's own
+#: styles, and one class on the body for scripts that change wording with it.
+LOOK_HREF = "/shared/look.css"
+LOOK_CLASS = "cbm-ui-look"
+
+
+def _with_look(html: str) -> str:
+    """Link ``/shared/look.css`` at the end of the head and add the
+    ``cbm-ui-look`` class to the body. A page with no head or no body is left
+    as it is."""
+    import re
+
+    head_end = html.find("</head>")
+    if head_end < 0:
+        return html
+    html = (html[:head_end] + f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n'
+            + html[head_end:])
+    m = re.search(r"<body\b[^>]*>", html)
+    if not m:
+        return html
+    tag = m.group(0)
+    cls = re.search(r'\bclass="([^"]*)"', tag)
+    if cls:
+        new_tag = tag[: cls.start(1)] + (cls.group(1) + " " + LOOK_CLASS).strip() + tag[cls.end(1):]
+    else:
+        new_tag = tag[:-1].rstrip("/").rstrip() + f' class="{LOOK_CLASS}">'
+    return html[: m.start()] + new_tag + html[m.end():]
+
+
 def brand_key(settings: "Settings") -> str:
     """A short stable key for the current branding, for cache invalidation.
 
@@ -190,6 +222,7 @@ def brand_key(settings: "Settings") -> str:
     """
     parts = [f"{k}={v}" for k, v in sorted(tokens(settings).items())]
     parts.append(f"chapter_tokens_url={settings.chapter_tokens_url}")
+    parts.append(f"ui_look={bool(getattr(settings, 'ui_look', False))}")
     joined = "\x1f".join(parts)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 

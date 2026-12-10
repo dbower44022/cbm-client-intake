@@ -744,6 +744,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "a greeting, and sections that can be collapsed and hidden. Off shows "
             "today's home page. Phase 1 builds the frame; the sections fill in later "
             "releases."),
+    _s("ui_look", GROUP_FEATURES, "UI standards: the new look", kind="bool",
+       help="The first part of the UI standards on every page: a navy band at the top "
+            "of every panel, buttons that stand out from what is behind them, smaller "
+            "buttons among the content, labels above their values in Client "
+            "Management's details, and a compact training reminder with Dismiss. "
+            "Off keeps today's look."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

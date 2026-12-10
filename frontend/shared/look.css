@@ -1,0 +1,147 @@
+/* The UI standards' look — UI-STANDARDS.md phase 1
+   (prds/ui-standards-build-plan.md). Linked by core/branding.render_page at
+   the end of every page's head, and only while the UI_LOOK switch is on; the
+   same switch puts `cbm-ui-look` on the body, and every rule here is scoped
+   under it, so switching it off restores today's look exactly.
+
+   - UI-6: a mid navy band, #D6E1EE, at the head of every panel; a button in
+     the band has a white fill.
+   - UI-20: every button has a fill that stands out from what is behind it.
+     The main action stays gold; every other button is pale navy with navy
+     text; buttons among the content are compact (at least 32 pixels high).
+   - UI-24: labels above their values, values strong (Client Management's
+     details).
+   - UI-19: the training reminder is one compact, muted line with small
+     buttons; training.js names its button Dismiss.
+
+   The colours are fixed values, not design tokens, so that a chapter's colour
+   file cannot change what they mean (as panel.css does for status colours). */
+
+/* --- UI-6: the panel head band ------------------------------------------- */
+body.cbm-ui-look .cbm-panel__head,
+body.cbm-ui-look .sx__facts-h {
+  background: #D6E1EE;
+}
+body.cbm-ui-look .sx__facts-h {
+  color: #173B60;
+}
+
+/* --- UI-20: other actions, pale navy with navy text ----------------------- */
+body.cbm-ui-look .cbm-button--secondary,
+body.cbm-ui-look .cbm-action--second {
+  background: #D6E1EE;
+  border: 0;
+  color: #173B60;
+}
+body.cbm-ui-look .cbm-button--secondary:hover,
+body.cbm-ui-look .cbm-action--second:hover {
+  background: #C7D6E8;
+  color: #173B60;
+}
+/* A quiet control (collapse, hide) gets a fill too: never a bare outline. */
+body.cbm-ui-look .cbm-action--quiet {
+  background: #D6E1EE;
+  color: #173B60;
+}
+body.cbm-ui-look .cbm-action--quiet:hover {
+  background: #C7D6E8;
+  color: #173B60;
+}
+
+/* In a panel's head band, a button that is not the main action is white, so
+   it stands out from the band. */
+body.cbm-ui-look .cbm-panel__head .cbm-button--secondary,
+body.cbm-ui-look .cbm-panel__head .cbm-action--second,
+body.cbm-ui-look .cbm-panel__head .cbm-action--quiet,
+body.cbm-ui-look .sx__facts-h .cbm-button--secondary {
+  background: #FFFFFF;
+  color: #173B60;
+}
+body.cbm-ui-look .cbm-panel__head .cbm-button--secondary:hover,
+body.cbm-ui-look .cbm-panel__head .cbm-action--second:hover,
+body.cbm-ui-look .cbm-panel__head .cbm-action--quiet:hover {
+  background: #EEF3F9;
+}
+
+/* --- UI-20: buttons among the content are compact ------------------------- */
+body.cbm-ui-look td .cbm-button,
+body.cbm-ui-look td .cbm-action,
+body.cbm-ui-look td .cbm-action--second,
+body.cbm-ui-look .cbm-panel__body .cbm-button,
+body.cbm-ui-look .cbm-panel__body .cbm-action,
+body.cbm-ui-look .cbm-panel__body .cbm-action--second,
+body.cbm-ui-look .sx__facts .cbm-button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- UI-24: labels above strong values (Client Management's details) ------ */
+body.cbm-ui-look .sx__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: 24px;
+}
+body.cbm-ui-look .sx__facts > .sx__facts-h,
+body.cbm-ui-look .sx__facts > .sx__oc,
+body.cbm-ui-look .sx__facts > .sx__block {
+  grid-column: 1 / -1;
+}
+body.cbm-ui-look .sx__fact {
+  display: block;
+  padding: 8px 12px;
+  border-bottom: 0;
+}
+body.cbm-ui-look .sx__fact-l {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: #4B5563;
+}
+body.cbm-ui-look .sx__fact-v {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+/* --- UI-19: the training reminder, compact and muted ---------------------- */
+body.cbm-ui-look .cbm-training-bar {
+  margin: 4px 0 12px;
+  border: 1px solid #D6E1EE;
+  border-left-width: 1px;
+  border-radius: 6px;
+  background: #EEF3F9;
+  font-size: 13px;
+  color: #374151;
+}
+body.cbm-ui-look .cbm-training-bar__row {
+  padding: 4px 10px;
+  gap: 4px 12px;
+}
+body.cbm-ui-look .cbm-training-bar__row + .cbm-training-bar__row {
+  border-top: 1px solid #D6E1EE;
+}
+body.cbm-ui-look .cbm-training-bar__text strong {
+  font-weight: 600;
+  color: #173B60;
+}
+body.cbm-ui-look .cbm-training-bar .cbm-button,
+body.cbm-ui-look .cbm-training-bar .cbm-button--secondary {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  background: #FFFFFF;
+  color: #173B60;
+  border: 0;
+}
+body.cbm-ui-look .cbm-training-bar .cbm-button:hover {
+  background: #DCE6F2;
+  color: #173B60;
+}

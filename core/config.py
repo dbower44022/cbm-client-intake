@@ -1009,6 +1009,12 @@ class Settings(BaseSettings):
     # a greeting and the section frames. Off keeps today's page. Read per
     # request, so /setup switches it without a restart.
     home_v2: bool = False
+    # --- The UI standards build, phase 1 (prds/ui-standards-build-plan.md) ---
+    # The look of UI-STANDARDS.md: the panel head band (UI-6), filled and
+    # compact buttons (UI-20), labels above values (UI-24) and the compact
+    # reminder (UI-19). Read per request; core/branding.render_page injects
+    # /shared/look.css and the body class `cbm-ui-look` only while it is on.
+    ui_look: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

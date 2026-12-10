@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.426.0] — 2026-12-10
+
+**feat(ui): the UI standards' look, behind `UI_LOOK`** (phase 1 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-6, UI-19, UI-20,
+UI-24; `OPEN-ITEMS.md` #114). Off by default; no migration, no CRM change.
+
+- **One switch, no page edited.** `core/branding.render_page` links
+  `/shared/look.css` at the end of every served page's head and adds the
+  body class `cbm-ui-look`, only while `UI_LOOK` is on (System Settings,
+  Features, *UI standards: the new look*; read per request). The switch is
+  part of `brand_key`, so cached pages are redrawn when it changes. Off,
+  every page is served exactly as before.
+- **`frontend/shared/look.css`**, every rule scoped under the body class:
+  the mid navy band `#D6E1EE` at every panel head (`.cbm-panel__head`,
+  Client Management's `.sx__facts-h`), with a white fill for a button in
+  the band (UI-6); second buttons (`.cbm-button--secondary`,
+  `.cbm-action--second`, `.cbm-action--quiet`) a pale navy fill with navy
+  text instead of solid navy or a bare outline, and buttons in table cells
+  and panel bodies compact, at least 32 pixels high (UI-20); Client
+  Management's details as labels above strong values, packed across the
+  width (UI-24); the training reminder one compact, muted line with small
+  white buttons (UI-19).
+- **`training.js`** names the reminder's button **Dismiss** while the look
+  is on (UI-19); off, it still reads "Don't remind me again".
+- Not yet in this phase: "the only gold on the page" (UI-20) needs each
+  screen's main action named, so it comes with each screen's conversion;
+  "Not set" for empty values (UI-24) comes with the View screens (UI-25);
+  a failed dismissal still writes its message on the page until the shared
+  pop-up (phase 2).
+- `tests/test_ui_look.py`: off changes nothing; on links the stylesheet
+  last and adds the class; every rule in `look.css` is scoped; the band is
+  `#D6E1EE`; no compact button under 32 pixels; Dismiss. The setup fixture
+  gains the switch's row.
+
 ## [0.425.0] — 2026-12-09
 
 **feat(courses): every course declares a summary and its teams** (phase 1

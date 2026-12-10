@@ -1,6 +1,6 @@
 # UI standards build — plan
 
-Last Updated: 12-10-26 00:55 · Revision 0.2 — change log at the end.
+Last Updated: 12-10-26 01:03 · Revision 0.3 — change log at the end.
 
 **Status: approved by Doug 12-10-26 00:55, with D1 settled (the Companies record).** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
 
@@ -31,7 +31,7 @@ Work pauses for Doug's go-ahead at each **stop**. Between two stops, work procee
 
 ### Phase 1 — the look (UI-6 band, UI-20 buttons, UI-24 labels, UI-19 reminders)
 
-Shared styles only: the mid navy band on every panel head, the three kinds of button with fills and compact sizes, labels above strong values on details views, and the training reminder made compact and muted with **Dismiss**. Switch `UI_LOOK`.
+**Built as v0.426.0, not yet pushed; stop 1 owed.** Shared styles only: the mid navy band on every panel head, the three kinds of button with fills and compact sizes, labels above strong values on details views, and the training reminder made compact and muted with **Dismiss**. Switch `UI_LOOK`.
 
 **Stop 1:** Doug looks at the home page, Client Management and Mentor Administration on the Association with the switch on.
 
@@ -93,5 +93,6 @@ The `axe` check run over every page; findings fixed or recorded. Run again whene
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-10-26 01:03 | Claude (Claude Code) | Phase 1 built as v0.426.0 behind `UI_LOOK`; stop 1 owed. |
 | 0.2 | 12-10-26 00:55 | Claude (Claude Code) | Approved by Doug; D1 settled: the pilot is the Workspace Directories' Companies record. |
 | 0.1 | 12-10-26 00:47 | Claude (Claude Code) | First draft, from `UI-STANDARDS.md` revision 0.23 and a count of the repository's screens. |
