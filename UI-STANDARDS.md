@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-09-26 19:28 · Revision 0.13 — see the change log at the end.
+Last Updated: 12-10-26 00:16 · Revision 0.14 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -461,10 +461,40 @@ Build: a guard test holds the banned words and phrases below and fails on any se
 
 Test: the banned-words guard test above, once written.
 
+### UI-28 · Editing a record
+
+A record is edited in a pop-up (UI-25) whose title and buttons stay fixed while its fields scroll (UI-18), with its groups in the View screen's order (UI-25) and the shared controls for dates, rich text and addresses (UI-11 to UI-13). Nothing a member types is ever lost, and nothing reaches a record without the member pressing **Save** (Doug, 12-10-26).
+
+Build: the form's checks, tidying and drafts are shared by every Edit pop-up; a page never writes its own. Drafts are kept in the application's own database, one per member per record, never in the CRM, and are deleted when the member saves or discards them, or after 30 days.
+
+**What the member sees.**
+- **Labels above their fields,** as on the View screen (UI-24). A hint inside an empty box never stands in for a label.
+- **"Required" after the label** of a required field, in small text; an unmarked field is optional.
+- **Fields sized to what they hold** and packed across the width (UI-4): a ZIP code box is short, a description box wide.
+- **A long list of choices** (more than about ten) has a box to type into that narrows the list.
+- **Checking happens when the member leaves a field,** never on every keystroke, and again on **Save**. A problem shows directly under its field, in red and in words, such as "Enter a 5-digit ZIP code." On Save, the pop-up's foot says how many fields need attention (UI-18), and the first is scrolled into view with the cursor in it. This is the one message that sits on the form itself, because the form is already a pop-up and the message is beside the field the member is looking at.
+- **An optional field never blocks a save;** a value the CRM no longer accepts is dropped with a note, never stopping the save.
+- **Values are tidied when the member leaves the field:** a phone number formatted as `(216) 555-0123`, spaces trimmed, an email address in lower case.
+- **Help for a field,** where needed, is one short line under it in small text, written to UI-27.
+- **Enter saves** from a one-line field (UI-18); in a multi-line box Enter starts a new line.
+- **Only the changed fields are saved,** so two people editing different fields of one record never overwrite each other.
+- **After Save, the pop-up closes** and the View screen shows the new values, each changed field briefly highlighted.
+- **Closing the pop-up with changes** asks "Discard your changes?" in its foot (UI-18).
+- **Drafts.** While the member types, the form keeps a draft every 30 seconds, and again when the tab or window closes or the member leaves the page; a crash or a lost connection can cost at most the last 30 seconds. The browser's own "Leave site?" warning is never used (UI-10).
+- **Coming back to a draft:**
+  - opening Edit on the record shows, in the pop-up's foot, "You have unsaved changes from 12/09 7:30 PM", with **Restore** and **Discard**
+  - the record's View screen shows a line under its header, "Unsaved changes from 12/09 7:30 PM", with **Review and save**, which opens Edit with the draft restored
+  - a reminder (UI-19) on the home page and in the application, "You have unsaved changes on 2 records", lists each record with a button that opens its Edit pop-up with the draft restored; on any computer the member signs in to
+  - discarding drafts, from the reminder's **Dismiss** or the foot's **Discard**, asks first in a pop-up, because it throws away typing; this is the one reminder whose Dismiss asks
+  - when the record was changed by someone else after the draft began, the foot says so, and that the draft replaces only the fields the member edited
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 12-10-26 00:16 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
 | 0.13 | 12-09-26 19:28 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
 | 0.12 | 12-09-26 19:18 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
 | 0.11 | 12-09-26 19:12 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
