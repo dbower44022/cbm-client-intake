@@ -378,6 +378,14 @@
     return card || root;
   }
   var CLOSE_WORDS = /^(Close|Cancel|Keep editing|Keep writing)$/;
+  // A button in the pop-up's own head, looked for inside the pop-up only
+  // (the page's body carries the class cbm-ui-header).
+  function inHead(b, card) {
+    for (var n = b.parentElement; n && n !== card; n = n.parentElement) {
+      if (/head/i.test(n.className || "")) return true;
+    }
+    return false;
+  }
   function fixPopup(x) {
     var root = modalRoot(x);
     // A fixed element has no offsetParent; it is shown when it has a box.
@@ -385,25 +393,31 @@
     root.setAttribute("data-cbm-popup", "");
     x.classList.add("cbm-dlg-x");
     var card = cardOf(root, x);
+    // The pop-up's own foot, when it is showing; a foot shown only in an edit
+    // mode is passed over, and a foot of our own is added instead.
     var foot = card.querySelector(":scope > [class*='foot'], :scope > [class*='actions']:not([class*='head'])");
-    if (!foot) {
-      foot = card.querySelector(".cbm-dlg-foot");
+    if (!foot || !foot.getClientRects().length) {
+      foot = card.querySelector(":scope > .cbm-dlg-foot");
       if (!foot) { foot = document.createElement("div"); foot.className = "cbm-dlg-foot"; card.appendChild(foot); }
     }
     // The pop-up's own Cancel or Close, where one is showing (an edit mode's
     // Cancel), goes grey and rightmost; else the added Close shows.
     var added = foot.querySelector(".cbm-dlg-added");
+    var allAdded = card.querySelectorAll(".cbm-dlg-added");
     var closers = Array.prototype.filter.call(card.querySelectorAll("button"), function (b) {
-      return b !== added && b !== x && CLOSE_WORDS.test((b.textContent || "").trim()) && b.getClientRects().length &&
-        !(b.closest("[class*='head']") && b.closest("[class*='head']") !== card);
+      return Array.prototype.indexOf.call(allAdded, b) < 0 && b !== x && CLOSE_WORDS.test((b.textContent || "").trim()) && b.getClientRects().length &&
+        !inHead(b, card);
     });
     if (closers.length) {
       closers.forEach(function (b) {
         b.classList.add("cbm-dlg-closebtn");
         if (b.parentElement && b.parentElement.lastElementChild !== b) b.parentElement.appendChild(b);
       });
-      if (added) added.hidden = true;
-      if (foot.classList.contains("cbm-dlg-foot")) foot.hidden = !foot.querySelector("button:not([hidden])");
+      // Any Close added earlier, and a foot of our own, give way to it.
+      Array.prototype.forEach.call(card.querySelectorAll(".cbm-dlg-added"), function (c) { c.hidden = true; });
+      Array.prototype.forEach.call(card.querySelectorAll(".cbm-dlg-foot"), function (f) {
+        f.hidden = !f.querySelector("button:not([hidden])");
+      });
       return;
     }
     if (added) { added.hidden = false; foot.hidden = false; return; }

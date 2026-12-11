@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.435.2] — 2026-12-11
+
+**fix(ui): every application's pop-ups — two faults found on screen**
+(`UI_POPUPS`). A pop-up whose foot shows only in an edit mode (the
+Workspace Directories' View pop-up) now gets its Close in a foot of its own,
+which gives way when the edit mode's Cancel shows. A Cancel was missed on
+every staff page because the search for a pop-up's head matched the body's
+own class, `cbm-ui-header`; Analytics' editor showed Cancel and Close side by
+side. Checked on screen as the administrator: Client Administration's
+engagement and Available Mentors pop-ups, the Workspace Directories' View and
+Edit pop-up, Analytics' metric editor, Chapter News' editor, Marketing
+Management's New campaign, and Client, Partner and Funder Management's own
+pop-ups.
+
 ## [0.435.1] — 2026-12-11
 
 **fix(ui): faults Doug found in v0.435.0, and the screen check that followed**
