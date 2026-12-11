@@ -357,11 +357,15 @@
     var css = [
       ".cbm-sg{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;",
       "  background:rgba(23,59,96,.55);padding:1rem;}",
+      // Wide enough for its three buttons on one row, in the page's own
+      // typeface (Doug, 12-11-26: the buttons wrapped onto two rows).
       ".cbm-sg__card{background:#fff;color:#1d2733;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);",
-      "  padding:1.4rem 1.6rem;max-width:34rem;font:15px/1.45 system-ui,sans-serif;}",
+      "  padding:1.4rem 1.6rem;width:min(46rem,100%);font-family:inherit;font-size:15px;line-height:1.45;}",
       ".cbm-sg__card h2{margin:0 0 .6rem;font-size:1.15rem;color:#173B60;}",
       ".cbm-sg__card p{margin:0 0 .8rem;}",
-      ".cbm-sg__btns{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end;margin-top:1rem;}",
+      ".cbm-sg__btns{display:flex;flex-wrap:nowrap;gap:.6rem;justify-content:flex-end;margin-top:1rem;}",
+      ".cbm-sg__btns .cbm-button{white-space:nowrap;flex:none;min-height:40px;padding:0 16px;font-size:14px;}",
+      "@media (max-width:640px){.cbm-sg__btns{flex-direction:column;align-items:stretch}}",
     ].join("\n");
     if (!document.querySelector("style[data-cbm-sg]")) {
       var style = document.createElement("style");

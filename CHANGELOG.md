@@ -5,6 +5,14 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.434.2] — 2026-12-11
+
+**fix(ui): the sign-in guard's cover keeps its buttons on one row**
+(`SIGNIN_GUARD`). Doug, 12-11-26: with Close this tab added, the three
+buttons wrapped onto two rows. The card is wider (46rem at most), its
+buttons are compact and never wrap on a computer screen, and it uses the
+page's own typeface. Below 640 pixels the buttons stack, full width.
+
 ## [0.434.1] — 2026-12-11
 
 **feat(ui): Close this tab on the sign-in guard's cover** (`SIGNIN_GUARD`;
