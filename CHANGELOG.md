@@ -5,6 +5,13 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.434.3] — 2026-12-11
+
+**fix(ui): Tab reaches the sign-in box's Show button** (UI-34; Doug, 12-11-26,
+page audit question 42, reversing his 10-11-26 ruling). A keyboard user can
+now check the password they typed; Enter in the password box still signs in
+at once.
+
 ## [0.434.2] — 2026-12-11
 
 **fix(ui): the sign-in guard's cover keeps its buttons on one row**

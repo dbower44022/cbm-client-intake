@@ -82,7 +82,10 @@
     var ids = opts.ids || {};
     var user = field(ids.username || uid + "u", "Username", "text", "username", "username");
     var pass = field(ids.password || uid + "p", "Password", "password", "current-password", "password");
-    var toggle = el("button", { type: "button", "class": "cbm-signin__link-btn", tabindex: "-1",
+    // Tab reaches Show, after the password and before Sign in, so a keyboard
+    // user can check what they typed; Enter in the password still signs in
+    // (UI-34; Doug 12-11-26, page audit question 42, reversing 10-11-26).
+    var toggle = el("button", { type: "button", "class": "cbm-signin__link-btn",
                                 "aria-pressed": "false", "aria-label": "Show password" }, "Show");
     pass.line.appendChild(toggle);
     var err = el("p", { "class": "cbm-signin__error", role: "alert" });

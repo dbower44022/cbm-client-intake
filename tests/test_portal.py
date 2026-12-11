@@ -368,15 +368,16 @@ def test_home_page_carries_the_rail_and_the_strip():
 
 
 
-def test_login_show_button_is_out_of_the_tab_order():
-    """Doug 2026-10-11: Tab on the sign-in form goes Username -> Password ->
-    Sign in; the Show button beside the password is reached by mouse only."""
+def test_login_show_button_is_in_the_tab_order():
+    """Doug 12-11-26 (page audit question 42, reversing his 2026-10-11 ruling):
+    Tab reaches the Show button beside the password (UI-34); Enter in the
+    password box still signs in."""
     import re
     from pathlib import Path
     # The portal draws the shared sign-in box (v0.361.0): its Show button.
     box = Path("frontend/shared/signin.js").read_text(encoding="utf-8")
     btn = re.search(r'var toggle = el\("button", \{[^}]*\}', box)
-    assert btn and 'tabindex: "-1"' in btn.group(0)
+    assert btn and "tabindex" not in btn.group(0)
     html = Path("portal/frontend/index.html").read_text(encoding="utf-8")
     assert "/shared/signin.js" in html
 
