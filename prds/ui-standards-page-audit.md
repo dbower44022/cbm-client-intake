@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 23:33 · Revision 0.19 — change log at the end.
+Last Updated: 12-11-26 00:58 · Revision 0.20 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2264,6 +2264,20 @@ All 41 questions were ruled by Doug on 12-10-26; each carries its ruling. The re
 41. **Public pages follow only named rules.** Raised 12-10-26 from Doug's reason on question 39. **Ruled 12-10-26 (Doug): option A.** `UI-STANDARDS.md` gains a short "Public pages" section: UI-1 to UI-36 govern the applications, and public pages follow only UI-3, UI-13, UI-27 (except where ruled), UI-29, UI-34 and UI-35, plus the public rulings of questions 5, 28, 32 to 35, 37 and 38. The public lines this covered are struck above; lines on messages that do not name their fields, the delivery failure with no reference, and the client's read-only survey stand.
 42. **The sign-in box's Show button and the Tab order (UI-34).** Open. UI-34 says every action can be reached without a mouse; Doug ruled on 10-11-26 that Tab skips Show, so Tab goes Username, Password, Sign in. Keep the 10-11-26 ruling as a recorded exception to UI-34, or let Tab reach Show?
 
+## Phase 6, first build: the shared pieces
+
+Built as one piece (Doug, 12-10-26), v0.434.0 to v0.434.2, on branch `ui-phase6`, not pushed.
+
+- **v0.434.0** fixed Shared pieces 1 to 4, 9 to 17, 17a, 22 to 24, 31 to 34, 37, 72 and the Company pilot's three faults, and made public pages take none of the UI switches (question 41). Shared pieces 19 was held by Doug's 10-11-26 ruling (question 42).
+- **v0.434.1** added **Close this tab** to the sign-in guard's cover (Doug, 12-11-26, option A).
+- **v0.434.2** kept the cover's three buttons on one row (Doug, 12-11-26).
+
+**Checked 12-11-26, all passed:**
+- by Claude on screen, as the administrator: the bridge in Client Administration and on My Email; Back; Help, About and the report form; the Company pilot's address, width, Edit and Escape; the grid footer's buttons; the menu's focus ring; My Settings from the home page; the public form's column and F1
+- by Doug, with the runbook https://claude.ai/artifact/DPcGBaFbCRCkCMnSLBrraY: System Settings' countdown in one pop-up and It works — keep it; the sign-in warning's Sign in anyway and Cancel in the pop-up; Help's Send showing Sent ✓; and Close this tab
+
+Not yet checked: Event Administration's Website preview and Email templates, switched off on the local copy; they wait for the Association.
+
 ## Changes owed from the rulings
 
 Every question above was ruled by Doug on 12-10-26. These document changes follow from the rulings and are not yet made. Each goes through its own file's rules: a revision and a change-log row, and for `prds/prospect-marketing/rulings.md` an appended ruling, with one session on that arc at a time.
@@ -2298,6 +2312,7 @@ Every question above was ruled by Doug on 12-10-26. These document changes follo
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.20 | 12-11-26 00:58 | Claude (Claude Code) | New section: phase 6's first build, the shared pieces (v0.434.0 to v0.434.2), checked and passed 12-11-26 by Claude and by Doug's runbook. Question 42 added 12-11-26. |
 | 0.19 | 12-10-26 23:33 | Claude (Claude Code) | Question 40 ruled (option B, `OPEN-ITEMS.md` #115); every question now ruled. New section "Changes owed from the rulings". |
 | 0.18 | 12-10-26 23:27 | Claude (Claude Code) | Question 41 added and ruled (Doug, 12-10-26, option A): public pages follow only the rules their own section names. 18 public-page lines struck. |
 | 0.17 | 12-10-26 23:25 | Claude (Claude Code) | Doug's rulings on questions 34 to 39 (12-10-26): "Required" in words everywhere; the client's survey uses UI-15; Sponsor on public pages, Funder inside; the campaign banner goes; public pages load only the pop-up; "Submit Application" stays, because the rules were written for the application, not public forms. |
