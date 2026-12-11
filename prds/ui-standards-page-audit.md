@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 19:08 · Revision 0.5 — change log at the end.
+Last Updated: 12-10-26 19:18 · Revision 0.6 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 4 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager) done — 99 lines confirmed on screen, 4 struck, 60 added in all. Other sign-ins to follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 5 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor) done — 100 lines confirmed on screen, 4 struck, 62 added in all. Other sign-ins to follow.
 
 ## The home page (`/`)
 
@@ -203,7 +203,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-18: Every message from the list is written onto the page above the grid: a failed load, a refused or stale Accept, "Engagement accepted", and the quick add's "Partner … created" with its "Open it →" link. The line is `sx__notice` with `role="status"`, which the bridge (choice 5) does not catch. The rule wants a pop-up for a failure or warning, and the pressed button for a plain success. (inferred from the code: sessions/frontend/app.js:158, app.js:461, app.js:768, app.js:773, app.js:7368)
 - UI-18: The warning that the member's login is linked to several mentor profiles sits on the page as an amber line (`profileNotice`, `role="status"`), not in a pop-up. (inferred from the code: sessions/frontend/index.html:71, app.js:522)
 - UI-16: That same warning joins every profile's name with commas in one sentence ("linked to 3 mentor profiles: A (Active), B (Inactive), C"). The rule wants one per line. (inferred from the code: sessions/frontend/app.js:518)
-- UI-29: When the session field definitions fail to load, the message ends with the server's raw words in brackets, such as "(Request failed (500))". The rule wants plain words and no technical detail. (inferred from the code: sessions/frontend/app.js:461, app.js:135)
+- UI-29: When the session field definitions fail to load, the message ends with the server's raw words in brackets, such as "(Request failed (500))". The rule wants plain words and no technical detail. (seen on screen; code: sessions/frontend/app.js:461, app.js:135)
 - UI-29: A search or filter that finds nothing shows the same line as an empty list, "No client engagements found." (or "No partners found.", "No funders found."). It does not name what was searched and offers no Clear search or Clear filters. An empty list does not offer its first action: Partner and Funder Management do not offer **Add a partner** or **Add a funder** there, and Client Management does not say that clients appear when staff assign one. (inferred from the code: sessions/frontend/app.js:671, sessions/config.py:671, config.py:798, config.py:946)
 - UI-29: A whole page that fails (the boot read, or a refused team) is replaced by a red line and a link "Return to the sign-in page". The bridge lifts the red line into a pop-up, which leaves only the link on the page. The rule wants what happened, **Try again**, **Home** and a reference to copy. A refused team shows the server's words, not "Client Management is for the Mentor Team. Ask a staff administrator if you need it." (inferred from the code: sessions/frontend/index.html:37, app.js:145)
 - UI-5: The toolbar runs Search first, then the Status filter, then an "Unread only" checkbox, then Refresh and the add button. The rule wants the filters first, each a drop-down list, then Search. The Unread filter is a checkbox, not a drop-down list (UI-31). (seen on screen; code: sessions/frontend/index.html:54)
@@ -217,6 +217,9 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-27: The Client column shows the CRM's record names, such as "Verdigris Ceramics — Client Profile". The rule wants the member's words, such as the client's name alone. (seen on screen)
 - UI-18: The company, contact and mentor pop-ups opened from the grid are small cards about a quarter of the window, with a corner × and no button at the foot, and a click outside closes them. The rule wants a large pop-up closed only by Close. (seen on screen)
 - UI-35: At 700 pixels the grid keeps all ten columns, so names break in the middle of words ("Verdi / gris / Cera / mics"). The rule wants the key columns kept and the rest behind a **Columns** choice. (seen on screen)
+- UI-18 and UI-29, seen in Funder Management as Sally Sponsor: the list opens with a red line on the page, "Could not load the session field definitions, so editing is unavailable. Refresh to retry. (Request failed (500))". The bridge does not raise it. The 500 itself is a live fault, not only wording; see Questions for Doug. (seen on screen)
+- UI-27 and UI-29, seen in Funder Management as Sally Sponsor: opening any funder record shows only a "Message" pop-up, "Could not load record: your CRM role is missing read access to CSponsorProfile records — ask BMA staff to grant it.", over a blank page with "Return to the sign-in page". It names the CRM's internal record type; the rule wants "This record does not exist or you do not have access to it." with a button back to the list. (seen on screen)
+- Not checked: the funder record and its Contributions and Grants tabs and their pop-ups, because Sally Sponsor cannot open a funder record on the Association's training system (above).
 
 ### A record, the page as a whole (`/…/record/{id}`)
 
@@ -2211,6 +2214,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 37. **Campaign names shown to the public.** The banner "You arrived through …" shows the campaign name as staff wrote it. Should the name be written for the public, or the banner dropped? (reader 9)
 38. **Staff scripts on public pages.** Should the public pages get only the pop-up, without the header, copy and format scripts? (reader 9)
 39. **"Submit Application" (UI-27).** Does "never Submit" cover a button that names its object, such as "Submit Application" and "Submit survey"? (reader 9)
+40. **Sally Sponsor cannot use Funder Management on the Association's training system.** On the local copy, signed in as Sally Sponsor, the Funder Management list says the session field definitions failed (HTTP 500), and every funder record is refused because her CRM role lacks read access to `CSponsorProfile`. This looks like a missing role grant on the Association's CRM, not a page fault. Should it be fixed there and the funder record audited again? (seen on screen, 12-10-26)
 
 ## Not checked
 
@@ -2222,6 +2226,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-10-26 19:18 | Claude (Claude Code) | Rendered half, sign-in 5 (Sally Sponsor): Funder Management list only; every funder record refused for a missing CRM read grant, so the record, Contributions and Grants are not checked. Question 40 added. |
 | 0.5 | 12-10-26 19:08 | Claude (Claude Code) | Rendered half, sign-in 4 (Partner Manager): Partner Management — the list, the Add a partner pop-up, and a partner record with its Overview, Referred Clients, Campaigns and History tabs. 10 lines confirmed, 5 added. |
 | 0.4 | 12-10-26 19:02 | Claude (Claude Code) | Rendered half, sign-in 3 (Mentor Admin): Mentor Administration — the roster at three widths, a mentor record and its Compliance and Status tabs — and Analytics as Mentor Admin sees it. 14 lines confirmed, 1 struck (the 1,480-pixel cap), 6 added. |
 | 0.3 | 12-10-26 18:59 | Claude (Claude Code) | Rendered half, sign-in 2 (Kitty Cat): Client Administration — the list, the engagement pop-up and its tabs, Available Mentors and Mentor detail, at full width, 1,000 and 700 pixels. 19 lines confirmed, 6 added. |
