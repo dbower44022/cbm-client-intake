@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 22:52 · Revision 0.14 — change log at the end.
+Last Updated: 12-10-26 23:10 · Revision 0.15 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -1476,7 +1476,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 - UI-14: The Email column shows the address as plain text. (inferred from the code: campaigns/frontend/app.js:1299)
 - UI-27: The Link column shows the link's raw token, and Touches shows the vendor's piece id. Codes in screen text. (inferred from the code: campaigns/frontend/app.js:1299, campaigns/frontend/app.js:1322)
-- UI-10: Simulate delivered, returned and a STOP reply act at once. These are dry-run tools; see the question below. (inferred from the code: campaigns/frontend/app.js:1328-1347)
+- ~~UI-10: Simulate delivered, returned and a STOP reply act at once. These are dry-run tools; see the question below. (inferred from the code: campaigns/frontend/app.js:1328-1347)~~ Struck: ruled by question 27 (Doug, 12-10-26, option A): controls shown only in dry run are outside the standard.
 
 #### Analytics tab
 
@@ -1593,7 +1593,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-9: "Not this person" is an action drawn as underlined link text. (inferred from the code: ambassador/frontend/index.html:89, ambassador/frontend/styles.css:41-42)
 - UI-18: A failure to read My activity is written into its help line ("Your activity could not be read: …"), which the bridge does not catch. (inferred from the code: ambassador/frontend/app.js:439)
 - UI-29: That line shows the raw error text and offers no Try again. (inferred from the code: ambassador/frontend/app.js:439)
-- UI-18: "That's a member…" sits on the page as a `role="status"` note the bridge does not catch. It warns while the member types, so it may be acceptable as a field note; see the question below. (inferred from the code: ambassador/frontend/index.html:91)
+- ~~UI-18: "That's a member…" sits on the page as a `role="status"` note the bridge does not catch. It warns while the member types, so it may be acceptable as a field note; see the question below. (inferred from the code: ambassador/frontend/index.html:91)~~ Struck: ruled by question 29 (Doug, 12-10-26, option A): a note under its field while typing is a field note under UI-28.
 - UI-27: A report still being recorded reads "Not recorded yet — the program team has been told", a dash aside. (inferred from the code: ambassador/frontend/app.js:460)
 - UI-14: Suggested people show their email address as plain text. (inferred from the code: ambassador/frontend/app.js:322)
 - UI-32: Dates are formatted by hand with `toLocaleDateString`. Choice 26 defers this. (inferred from the code: ambassador/frontend/app.js:417-421)
@@ -1930,7 +1930,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-8: Industry Subsector is a disabled drop-down list until a sector is chosen. The rule wants every control active, with a message naming what to choose first. (inferred from the code: forms/client_intake/frontend/index.html:152, forms/client_intake/frontend/app.js:195)
 - UI-8: Back is hidden on step 1, Next is hidden on the last step and Submit Request is hidden until the last step. See Questions for Doug. (inferred from the code: forms/client_intake/frontend/app.js:225)
 - UI-27: the submit button reads "Submit Request"; the rule wants a verb saying what it does, such as "Send my request", never "Submit". (inferred from the code: forms/client_intake/frontend/index.html:187)
-- UI-18: the step messages ("Please complete the highlighted fields before continuing.") do not say which fields, so the pop-up does not say why or what to do next. (inferred from the code: forms/client_intake/frontend/app.js:272)
+- UI-18: the step messages ("Please complete the highlighted fields before continuing.") do not say which fields, so the pop-up does not say why or what to do next. (inferred from the code: forms/client_intake/frontend/app.js:272) Under question 28 the message stays on the page; it must still name the fields.
 - UI-34: the error is focused and then hidden by the bridge, so when the message pop-up closes the keyboard returns to a hidden paragraph, not to the Next button. (inferred from the code: forms/client_intake/frontend/app.js:283)
 - UI-29: a refused submission shows the server's raw words, such as "email: value is not a valid email address", or "The server rejected the submission (HTTP 500) without a reason". The rule wants plain words and a reference, never technical detail. (inferred from the code: forms/client_intake/frontend/app.js:446)
 - UI-27: the slow-connection message is set off with a dash ("This is taking longer than expected — your connection may be slow."). (inferred from the code: forms/client_intake/frontend/app.js:467)
@@ -1952,7 +1952,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-7: a purpose sentence sits under the page title ("Curious about … Tell us a little about yourself …"). (inferred from the code: forms/info_request/frontend/index.html:18)
 - UI-3: the "How did you hear" list is written into the page and names Cleveland's acronym: "CBM client or volunteer". Every other chapter shows "CBM". The rule wants the `{{abbr}}` token; this list is not CRM data. (inferred from the code: forms/info_request/frontend/app.js:9)
 - UI-28: required fields carry a red asterisk, and the one optional field says "(optional)". The rule wants "Required" in words and an unmarked field to mean optional. (inferred from the code: forms/info_request/frontend/index.html:38, forms/info_request/frontend/index.html:52)
-- UI-18: the error "Please complete the highlighted fields." does not say which fields. (inferred from the code: forms/info_request/frontend/app.js:35)
+- UI-18: the error "Please complete the highlighted fields." does not say which fields. (inferred from the code: forms/info_request/frontend/app.js:35) Under question 28 the message stays on the page; it must still name the fields.
 
 ### The result page ("Thank you.")
 
@@ -1978,7 +1978,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-28: required fields carry a red asterisk and the optional phone says "(optional)". (inferred from the code: forms/partner/frontend/index.html:47, forms/partner/frontend/index.html:75)
 - UI-34: "What could your organization offer?" is a label tied to no control, and its checkboxes have no group name, so a screen reader does not say what they are for. (inferred from the code: forms/partner/frontend/index.html:89)
 - UI-27: the submit button reads "Submit Application"; the rule wants a verb saying what it does, such as "Send application". (inferred from the code: forms/partner/frontend/index.html:107)
-- UI-18: the step error "Please complete the highlighted fields before continuing." does not say which fields. (inferred from the code: forms/partner/frontend/app.js:60)
+- UI-18: the step error "Please complete the highlighted fields before continuing." does not say which fields. (inferred from the code: forms/partner/frontend/app.js:60) Under question 28 the message stays on the page; it must still name the fields.
 
 ### The result page ("Thank you.")
 
@@ -1991,7 +1991,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-7: a purpose sentence sits under the page title ("Interested in sponsoring …?"). (inferred from the code: forms/sponsor/frontend/index.html:18)
 - UI-28: required fields carry a red asterisk and the optional phone says "(optional)". (inferred from the code: forms/sponsor/frontend/index.html:47, forms/sponsor/frontend/index.html:75)
 - UI-27: the submit button reads "Submit Application". (inferred from the code: forms/sponsor/frontend/index.html:103)
-- UI-18: the step error "Please complete the highlighted fields before continuing." does not say which fields. (inferred from the code: forms/sponsor/frontend/app.js:32)
+- UI-18: the step error "Please complete the highlighted fields before continuing." does not say which fields. (inferred from the code: forms/sponsor/frontend/app.js:32) Under question 28 the message stays on the page; it must still name the fields.
 
 ### The result page ("Thank you.")
 
@@ -2006,7 +2006,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-28: required fields carry a red asterisk, not "Required" in words. (inferred from the code: forms/volunteer/frontend/index.html:48)
 - ~~UI-4: the Middle Initial box, which holds one letter, is as wide as the First Name box; with the width cap gone it spans half the window. The rule wants each field sized to what it holds. (inferred from the code: forms/volunteer/frontend/index.html:52)~~ Struck: covered by Shared pieces 66 as restated by question 5; the box no longer spans half the window once the column is back.
 - UI-20: Upload Resume is the browser's own "Choose File" control, not a proper button such as "Upload a resume" (as found on My Mentor Profile). (inferred from the code: forms/volunteer/frontend/index.html:115)
-- UI-18: a resume over 5 MB is refused with a line written on the page under the box ("That file is larger than 5 MB …"). The line is a help paragraph, not an alert, so the bridge does not catch it, and no screen reader hears it (UI-34). The rule wants a pop-up. (inferred from the code: forms/volunteer/frontend/app.js:103, forms/volunteer/frontend/index.html:116)
+- ~~UI-18: a resume over 5 MB is refused with a line written on the page under the box ("That file is larger than 5 MB …"). The line is a help paragraph, not an alert, so the bridge does not catch it, and no screen reader hears it (UI-34). The rule wants a pop-up. (inferred from the code: forms/volunteer/frontend/app.js:103, forms/volunteer/frontend/index.html:116)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 - UI-8: once six choices are ticked in Industry Experience or Areas of Expertise, every other box becomes disabled, with no message. The rule wants the boxes left active and a pop-up saying "Choose up to 6" when a seventh is ticked. (inferred from the code: forms/volunteer/frontend/app.js:79)
 - UI-34: in Industry Experience, Areas of Expertise and Fluent Languages the label points at the filter box, and the checkboxes have no group name. (inferred from the code: forms/volunteer/frontend/index.html:134, forms/volunteer/frontend/index.html:141, forms/volunteer/frontend/index.html:148)
 - UI-29: each of the three filters, with no match, shows only "No … match …", with no Clear search button. (inferred from the code: forms/volunteer/frontend/index.html:138)
@@ -2039,14 +2039,14 @@ One page serves every survey purpose: the Business Evaluation, the intake survey
 
 - UI-20: each survey row has a full-size Start, Continue or View button among the content; the rule wants compact buttons there. Each row's Start is gold, so a list of three new surveys has three gold buttons (choice 4 defers "only gold for the main action" to phase 6). (inferred from the code: surveys/frontend/app.js:92)
 - UI-9: "Choose areas after all", shown after the member declines more surveys, is a link that opens the area picker, an action styled as a link. (inferred from the code: surveys/frontend/index.html:68, surveys/frontend/app.js:177)
-- UI-18: choosing more than three areas writes advice on the page ("You chose 5 areas. Most people finish two or three at a time.") in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/index.html:78, surveys/frontend/app.js:157)
+- ~~UI-18: choosing more than three areas writes advice on the page ("You chose 5 areas. Most people finish two or three at a time.") in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/index.html:78, surveys/frontend/app.js:157)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 
 ### One survey, a section at a time
 
 - UI-28: a required question is marked with a red asterisk, not "Required" in words. (inferred from the code: surveys/frontend/app.js:357)
 - UI-8: Submit survey is hidden until the last section, and shows on every section only after a refused submit (Doug's choice B, 11-13-26, made before UI-8 was written down here). See Questions for Doug. (inferred from the code: surveys/frontend/app.js:265)
-- UI-18: once every missing answer is filled in, "Every question that needs an answer has one. You can submit the survey now." is written on the page in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/app.js:312)
-- UI-18: a failed save writes a warning in the status line under the buttons ("Not saved yet: no connection. We will try again."). Choice 7 defers status lines, but this one is a warning, not a success. (inferred from the code: surveys/frontend/app.js:504, surveys/frontend/app.js:514)
+- ~~UI-18: once every missing answer is filled in, "Every question that needs an answer has one. You can submit the survey now." is written on the page in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/app.js:312)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
+- ~~UI-18: a failed save writes a warning in the status line under the buttons ("Not saved yet: no connection. We will try again."). Choice 7 defers status lines, but this one is a warning, not a success. (inferred from the code: surveys/frontend/app.js:504, surveys/frontend/app.js:514)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 - UI-16: after a refused submit, the message names the sections with missing answers joined by commas ("1 in About you, 2 in Your market, 1 in …"). (inferred from the code: surveys/frontend/app.js:318)
 - UI-29: the server's "That could not be read." says neither what went wrong nor what to do. (inferred from the code: surveys/router.py:193, surveys/router.py:266, surveys/router.py:302)
 - UI-29: an offer the purpose refuses is answered with the raw exception text. (inferred from the code: surveys/router.py:310)
@@ -2094,9 +2094,9 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 2. UI-18: The bridge hides the whole region and shows only its text in a pop-up that has nothing but Close. Buttons, links and lists inside the region are lost. There are four cases. The sign-in box's warning "2 open tabs are signed in as someone else" loses *Sign in anyway* and *Cancel*, so a member with other tabs open cannot sign in from the home page. A course's "Still to do" list becomes one run-on line with no links. A course's *Reload this page* button stays hidden. User Administration's *Open X in Mentor Administration* link is dropped. The rule wants a pop-up that carries the message's own buttons and says what to do next. (inferred from the code: frontend/shared/dialog.js:256, 260, 269, 270; dialog.css:111; signin.js:91) [1, 8]
 3. UI-18: The bridge opens a new pop-up each time a watched region is drawn again or its text changes. System Settings' confirm-or-revert countdown therefore stacks a new pop-up every second and hides *It works — keep it*, so the change cannot be confirmed and reverts. Marketing Management's Calls side panel shows the same message again on each redraw. The rule wants one pop-up at a time. (inferred from the code: frontend/shared/dialog.js:258-273, 263, 267) [7, 8]
 4. UI-29: A whole-page failure line (`role="alert"`) is moved into a pop-up and hidden. After Close, the page is blank apart from its sign-in link. This happens on every Workspace Directories page and on My Email. The rule wants the failure screen in place of the page: what happened, **Try again**, **Home** and a reference to copy. (seen on screen; code: frontend/shared/dialog.js:258-273) [4]
-5. UI-34: When the page has just put the focus on its message, as every public form does, the bridge records that message as the pop-up's opener and then hides it. On close, the focus goes back to a hidden element and is lost. (inferred from the code: frontend/shared/dialog.js:66, 172) [9]
+5. ~~UI-34: When the page has just put the focus on its message, as every public form does, the bridge records that message as the pop-up's opener and then hides it. On close, the focus goes back to a hidden element and is lost. (inferred from the code: frontend/shared/dialog.js:66, 172) [9]~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 6. UI-18: A bridged pop-up carries only the page's own sentence, so it seldom says what happened, why, and what to do next. (inferred from the code: frontend/shared/dialog.js:270) [8]
-7. UI-18: In a form shown inside a chapter website's frame, the frame grows to the whole form's height. The message pop-up opens at the frame's centre, which can be far above or below what the visitor sees. (inferred from the code: frontend/shared/dialog.js:190, website/static/frame.js:22) [9]
+7. ~~UI-18: In a form shown inside a chapter website's frame, the frame grows to the whole form's height. The message pop-up opens at the frame's centre, which can be far above or below what the visitor sees. (inferred from the code: frontend/shared/dialog.js:190, website/static/frame.js:22) [9]~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 8. ~~UI-18: The bridge's pop-up is titled "Message", but choice 5 says "Please note". See Questions for Doug. (inferred from the code: frontend/shared/dialog.js:270) [1, 3, 5, 6, 7, 8, 9]~~ Struck: ruled by question 1 (Doug, 12-10-26): "Message" stays.
 
 ### The shared header, menu and Help (`frontend/shared/header.js`, `header.css`)
@@ -2245,11 +2245,11 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 22. **Internal words for authors and administrators (UI-27).** **Ruled 12-10-26 (Doug): option C.** System Settings keeps each setting's key under its label, a recorded exception to UI-27, because runbooks name settings by key. Analytics' Manage view drops its Key column and code names. Other internal words on System Settings still fail. Analytics' Manage view shows code keys and link names to authors. System Settings names each setting by its key. Are these accepted exceptions, or should a key move into the Change setting pop-up only? (readers 5, 8)
 23. **The public Sign Up pop-up (UI-18).** **Ruled 12-10-26 (Doug): option B.** It keeps the marketing site's look and behaviour, a recorded exception to UI-18; its other faults are raised with the site, never fixed only in the copy. It is copied from the marketing site, which `events/CLAUDE.md` forbids restyling. Should it follow UI-18, or keep the site's look? (reader 6)
 24. **A locked registration (UI-8).** **Ruled 12-10-26 (Doug): option B.** After a registration succeeds, the form is replaced by the confirmation and a **Cancel my registration** button; nothing is disabled. This replaces the lock of the 10-19-26 ruling. After a successful registration, the event page locks its fields and button, by your ruling of 10-19-26. Should that stand as a recorded exception? (reader 6)
-25. **An event's Location (UI-13).** It is one free text box that often holds a street address. Should it take a pasted address, which would split it into address fields in the CRM? (reader 6)
-26. **Copied website wording (UI-27).** The presenting invitation ("We'd love to connect", "Contact Us Today") came from the marketing site. Should it be rewritten here, or kept in step with the site? (reader 6)
-27. **Test-only buttons.** The Responses tab's Simulate buttons exist only in dry run. Do they need confirmation pop-ups? (reader 7)
-28. **Public pages and UI-18.** Should the postcard landing page and the public forms show a problem in a pop-up, or is a line beside the buttons acceptable on a phone? (reader 7)
-29. **A note while typing.** Ambassador Activity's "That's a member" note appears as the member types. Is it a field note (allowed), or a message for a pop-up? (reader 7)
+25. **An event's Location (UI-13).** **Ruled 12-10-26 (Doug): option B.** Location stays one free-text box, outside UI-13. It is one free text box that often holds a street address. Should it take a pasted address, which would split it into address fields in the CRM? (reader 6)
+26. **Copied website wording (UI-27).** **Ruled 12-10-26 (Doug): option A.** The presenting invitation is rewritten here to UI-27, and the new wording is sent to whoever runs the marketing site. The presenting invitation ("We'd love to connect", "Contact Us Today") came from the marketing site. Should it be rewritten here, or kept in step with the site? (reader 6)
+27. **Test-only buttons.** **Ruled 12-10-26 (Doug): option A.** Controls shown only in dry run are outside the standard; UI-10 is to say so in one sentence. The Responses tab's Simulate buttons exist only in dry run. Do they need confirmation pop-ups? (reader 7)
+28. **Public pages and UI-18.** **Ruled 12-10-26 (Doug): option B.** Public pages show a problem on the page, under its field or beside its button, a recorded exception to UI-18; the bridge is turned off on public pages. Their wording still follows UI-27. Should the postcard landing page and the public forms show a problem in a pop-up, or is a line beside the buttons acceptable on a phone? (reader 7)
+29. **A note while typing.** **Ruled 12-10-26 (Doug): option A.** A field note, allowed under UI-28; it stays under the box, worded to UI-27. Ambassador Activity's "That's a member" note appears as the member types. Is it a field note (allowed), or a message for a pop-up? (reader 7)
 30. **Showing a secret once (UI-21).** The training course shows a training sign-in's password. User Administration shows a new API key once so it can be copied. Should UI-21 say "a secret is shown only where the member must copy it, once"? (reader 8)
 31. **Subtitles that carry live facts.** The header folds away a page's subtitle (choice 13). On a course, the subtitle is its revision line. On System Settings, it is "This deployment: production · read-only (no database attached)". Should the fold spare a subtitle that a script fills, or should those facts move into the page body? (reader 8)
 32. **Purpose lines on public forms (UI-7).** Each public form has a one-sentence introduction under its title. Does it count as a purpose line? (reader 9)
@@ -2272,6 +2272,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.15 | 12-10-26 23:10 | Claude (Claude Code) | Doug's rulings on questions 25 to 29 (12-10-26): Location stays free text; the presenting invitation is rewritten; dry-run controls are outside the standard; public pages show problems on the page; a note under a field while typing is allowed. |
 | 0.14 | 12-10-26 22:52 | Claude (Claude Code) | Doug's rulings on questions 21 to 24 (12-10-26): Analytics drops the page Subtitle; System Settings keeps setting keys, Analytics drops its Key column; the copied Sign Up pop-up keeps the site's look; a registration swaps the form for the confirmation. |
 | 0.13 | 12-10-26 22:38 | Claude (Claude Code) | Doug's rulings on questions 16 to 20 (12-10-26): instructions move under their field; every setup is a wizard and UI-31 covers grids only; the mentor page keeps its look but follows UI-25; a Contact's Events tab follows Communications; the activity page has one set of dates. |
 | 0.12 | 12-10-26 22:29 | Claude (Claude Code) | Doug's rulings on questions 11 to 15 (12-10-26): Send shows "Sent ✓"; the birthday greeting is outside UI-18; a notes double-click copies; Cancel in Sign in again stays on the page; the copied website preview goes. |
