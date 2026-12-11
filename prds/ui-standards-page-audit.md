@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 19:02 · Revision 0.4 — change log at the end.
+Last Updated: 12-10-26 19:08 · Revision 0.5 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 (Joe Mentor), 2 (Kitty Cat) and 3 (Mentor Admin) done — 89 lines confirmed on screen, 4 struck, 55 added in all. Other sign-ins to follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 4 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager) done — 99 lines confirmed on screen, 4 struck, 60 added in all. Other sign-ins to follow.
 
 ## The home page (`/`)
 
@@ -252,9 +252,9 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-18: The full notes window ("View") is a hand-built overlay: its Close sits in the top corner of the header, not in a foot, and a click outside closes it. Deferred look by choice 8; listed for the work. (inferred from the code: sessions/frontend/app.js:1130)
 - UI-10: **Refer to a partner** (client engagements) opens a picker and **Record the referral** button inside the Partners and funders card, not a pop-up. Its messages ("Choose the partner…", "Recorded: …", and the server's words on a failure) are written as grey text in the card. (inferred from the code: sessions/frontend/app.js:1328, app.js:1344)
 - UI-29: The Partners and funders card disappears without a word when its read fails. (inferred from the code: sessions/frontend/app.js:1309)
-- UI-7: The Discussion pane's title is followed by the line "internal · staff only". (inferred from the code: sessions/frontend/app.js:909)
+- UI-7: The Discussion pane's title is followed by the line "internal · staff only". (seen on screen; code: sessions/frontend/app.js:909)
 - UI-8: **Comment** with an empty box does nothing but put the cursor in the box; it names nothing. The rule wants a message saying what is missing. (inferred from the code: sessions/frontend/app.js:932)
-- UI-27: "No comments yet — start the thread for the team." uses a dash aside. (inferred from the code: sessions/frontend/app.js:916)
+- UI-27: "No comments yet — start the thread for the team." uses a dash aside. (seen on screen; code: sessions/frontend/app.js:916)
 - UI-32: Comment times and the Next session date are formatted by hand. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:869, app.js:976)
 - UI-6: The Engagement Notes box is tinted amber with a gold edge, though nothing in it is missing or waiting. The rule keeps amber for missing, waiting or to be acknowledged. (seen on screen)
 - UI-20: The **View** and **Edit** buttons on the Engagement Notes box and on every session card are white with a dark outline, an outline only. (seen on screen)
@@ -402,18 +402,19 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Referred Clients tab
 
-- UI-31: The count reads "Showing 3 of 9", with no noun. (inferred from the code: sessions/frontend/app.js:4691)
+- UI-31: The count reads "Showing 3 of 9", with no noun. (seen on screen; code: sessions/frontend/app.js:4691)
 - UI-29: A search or filter that finds nothing shows "No referred clients.", which is wrong for a search, with no Clear search or Clear filters. (inferred from the code: sessions/frontend/index.html:200, app.js:4694)
 - UI-9: The Assigned Mentor and Primary Contact cells are link-styled buttons that open a pop-up. (inferred from the code: sessions/frontend/app.js:4659)
-- UI-32: Date Started and Last Contact show `2026-12-09`. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:4703)
+- UI-32: Date Started and Last Contact show `2026-12-09`. Deferred by choice 26. (seen on screen; code: sessions/frontend/app.js:4703)
 
 ## Partner and Funder Management
 
 ### Add a partner / Add a funder pop-up (the list's quick add)
 
-- UI-18: An × closes it and a click outside asks to discard. **Create** is the rightmost button with **Cancel** to its left; the rule wants Cancel rightmost. Discarding typing needs a second Cancel ("Discard this entry?") with a red line "You've typed something — Cancel again…", not a question in the foot. Its width is capped at 64rem, below the rule's 90% of the window. Deferred look by choice 8. (inferred from the code: sessions/frontend/index.html:643, index.html:670, app.js:7057, sessions/frontend/styles.css:952)
-- UI-28: Required fields carry an asterisk; the missing ones are listed in one comma line on Create ("Please complete: Company, Email"). (inferred from the code: sessions/frontend/app.js:7110, app.js:7339)
+- UI-18: An × closes it and a click outside asks to discard. **Create** is the rightmost button with **Cancel** to its left; the rule wants Cancel rightmost. Discarding typing needs a second Cancel ("Discard this entry?") with a red line "You've typed something — Cancel again…", not a question in the foot. Its width is capped at 64rem, below the rule's 90% of the window. Deferred look by choice 8. (seen on screen; code: sessions/frontend/index.html:643, index.html:670, app.js:7057, sessions/frontend/styles.css:952)
+- UI-28: Required fields carry an asterisk; the missing ones are listed in one comma line on Create ("Please complete: Company, Email"). (seen on screen; code: sessions/frontend/app.js:7110, app.js:7339)
 - UI-7: A hint paragraph about reuse sits under the form. Not directly under the title, so it passes UI-7 in doubt. (inferred from the code: sessions/frontend/index.html:662)
+- UI-18: The pop-up is about a third of the window wide, not about 90%, and it opens with the company list already dropped down over the Contact fields. (seen on screen)
 
 ### Events tab (partners and funders)
 
@@ -424,12 +425,16 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Campaigns tab
 
-- UI-32: Window shows `2026-01-01 – 2026-06-30`, the stored values. Deferred by choice 26. (inferred from the code: sessions/frontend/app.js:5987)
+- UI-32: Window shows `2026-01-01 – 2026-06-30`, the stored values. Deferred by choice 26. (seen on screen; code: sessions/frontend/app.js:5987)
 - UI-18: A failed load is written in `spcNotice`, not caught. (inferred from the code: sessions/frontend/app.js:6017)
 
 ### History tab
 
 - Drawn by `frontend/shared/history.js`; not audited here. Its place last in the tab bar matches UI-36. (inferred from the code: sessions/router.py:345)
+- Seen on the partner record (Partner Manager). The History panel's raw date boxes, hand-made dates and outlined Clear filters are confirmed under Shared pieces 38, 39 and 41. UI-27: a row reads "System — nightly clean-up, partner and funder teams", an internal job's name with a dash. (seen on screen)
+- UI-36: The partner record has ten tabs in one row (Overview to History), with Referred Clients and Campaigns before Communications; Overview, not Details, opens first. (seen on screen)
+- UI-20: The Overview carries a third gold button, **Comment**, beside **+ Add session**. (seen on screen)
+- On the Campaigns tab: UI-22: The count reads "1 row". The rule wants "1 campaign". (seen on screen)
 
 ## Funder Management only (`/sponsorsessions/`)
 
@@ -2101,10 +2106,10 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 ### The History panel (`frontend/shared/history.js`, `history.css`)
 
-38. UI-11: The From and To filters are the browser's raw date boxes. This affects the activity page and every History tab. (inferred from the code: frontend/shared/history.js:153-154) [5]
-39. UI-32: The When column is formatted by hand with `toLocaleString`. (inferred from the code: frontend/shared/history.js:56-61) [3, 5]
+38. UI-11: The From and To filters are the browser's raw date boxes. This affects the activity page and every History tab. (seen on screen; code: frontend/shared/history.js:153-154) [5]
+39. UI-32: The When column is formatted by hand with `toLocaleString`. (seen on screen; code: frontend/shared/history.js:56-61) [3, 5]
 40. UI-29: A failed load shows raw text in the panel's message line, with no **Try again**. "No change matches these filters." has no **Clear filters** beside it. (inferred from the code: frontend/shared/history.js:208, 251) [5]
-41. UI-20: "Clear filters" is a white button with a navy border, an outline only. (inferred from the code: frontend/shared/history.css:7) [5]
+41. UI-20: "Clear filters" is a white button with a navy border, an outline only. (seen on screen; code: frontend/shared/history.css:7) [5]
 42. UI-27: "Old and new values were not recorded for this change — only which fields changed." has a dash aside. (inferred from the code: frontend/shared/history.js:99-100) [5]
 
 ### The Feedback panel (`frontend/shared/feedback.js`)
@@ -2217,6 +2222,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-10-26 19:08 | Claude (Claude Code) | Rendered half, sign-in 4 (Partner Manager): Partner Management — the list, the Add a partner pop-up, and a partner record with its Overview, Referred Clients, Campaigns and History tabs. 10 lines confirmed, 5 added. |
 | 0.4 | 12-10-26 19:02 | Claude (Claude Code) | Rendered half, sign-in 3 (Mentor Admin): Mentor Administration — the roster at three widths, a mentor record and its Compliance and Status tabs — and Analytics as Mentor Admin sees it. 14 lines confirmed, 1 struck (the 1,480-pixel cap), 6 added. |
 | 0.3 | 12-10-26 18:59 | Claude (Claude Code) | Rendered half, sign-in 2 (Kitty Cat): Client Administration — the list, the engagement pop-up and its tabs, Available Mentors and Mentor detail, at full width, 1,000 and 700 pixels. 19 lines confirmed, 6 added. |
 | 0.2 | 12-10-26 18:23 | Claude (Claude Code) | Rendered half, sign-in 1 (Joe Mentor): the home page and Help, Client Management, My Mentor Profile, Ambassador Activity, the Workspace Directories (grids, the Company pilot, a Contact, a Mentor), My Email, the Training center and My settings. 57 lines confirmed, 3 struck, 42 added; Shared pieces 17a added (Back names the last application visited). |
