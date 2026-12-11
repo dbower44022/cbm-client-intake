@@ -59,10 +59,13 @@ def test_every_two_click_confirmation_has_a_pop_up_path():
         assert "uiOn()" in before, APP[m.start():m.start() + 60]
 
 
-def test_details_comes_first_and_takes_in_the_overview():
-    assert '"details", "sessions"' in APP
-    assert 'tab === "details" && p.dataset.dpanel === "overview"' in APP
-    assert '(uiOn() ? "details" : "overview")' in APP
+def test_the_record_opens_on_its_own_overview_tab():
+    # Doug, 12-11-26, overturning question 8: Overview is its own first tab
+    # and the record opens on it; Details is second, the page for editing.
+    assert '["overview", "details", "sessions"' in APP
+    assert 'p.hidden = p.dataset.dpanel !== tab;' in APP
+    assert 'if (uiOn() && tab === "overview") tab = "details"' not in APP
+    assert 'if (tab === "overview") q.delete("tab")' in APP
 
 
 def test_the_open_tab_is_in_the_address():

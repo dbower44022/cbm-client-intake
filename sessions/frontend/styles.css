@@ -283,7 +283,11 @@ td.sxd__actions { text-align: right; white-space: nowrap; }
    grid collapses to a single stacked column earlier (Discussion drops below
    the notes) — no page-width cap. */
 .sx__ov--discuss { grid-template-columns: var(--ov-left, 340px) 6px minmax(0, 1fr) 6px var(--ov-right, minmax(320px, 0.85fr)); }
-@media (max-width: 1100px) { .sx__ov--discuss { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) {
+  .sx__ov--discuss { grid-template-columns: 1fr; }
+  /* One column: the drag bars have nothing to resize (they showed as grey blocks). */
+  .sx__ov--discuss > .sx__splitter { display: none; }
+}
 /* min-width:0 lets these grid tracks shrink below their content (else the note
    feed overflows the viewport horizontally). */
 .sx__ov-facts, .sx__ov-notes, .sx__ov-discussion { min-width: 0; }
@@ -1141,9 +1145,6 @@ body.cbm-ui-sessions .ui-status--red { background: #FDE8E8; color: #9B1C1C; }
 /* The section form inside its Edit pop-up: the pop-up's foot carries Save
    changes and Cancel, so the form's own button rows are not shown twice. */
 body.cbm-ui-sessions .cbm-dlg .ui-editform .sx__dpanel-actions { display: none !important; }
-/* One summary: the facts down the left carry the record's fields and their
-   Edit; the Details strip that repeated them is not shown (Doug, 12-11-26). */
-body.cbm-ui-sessions #detailsSections > [data-dkey="parent"] { display: none !important; }
 body.cbm-ui-sessions .ui-factsedit { display: block; width: auto; margin: 0 0 6px auto; justify-self: end; align-self: flex-end; }
 body.cbm-ui-sessions .ui-actsright { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 /* The full notes view is a pop-up like the others: its foot carries Close. */

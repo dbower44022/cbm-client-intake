@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-11-26 01:10 · Revision 1.15
+Last Updated: 12-11-26 15:16 · Revision 1.16
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -357,8 +357,9 @@ Watch for these when touching this package:
   every converted path in `app.js` is guarded by `uiOn()`, so the switch off
   keeps today's page. `notice()` routes failures to `CBMDialog.message` and
   successes to the pressed button; the two-click confirmations take
-  `uiConfirm`; `buildDetailTabs` orders tabs by `UI_TAB_ORDER` with Details
-  first and the Overview panel shown above it; `uiSectionEdit` moves a Details
+  `uiConfirm`; `buildDetailTabs` orders tabs by `UI_TAB_ORDER`: Overview
+  first, its own tab, and the record opens on it; Details second, the page
+  for editing (Doug, 12-11-26, UI-36); `uiSectionEdit` moves a Details
   section's edit form into the shared pop-up (`onCloseRequest` routes Cancel
   through the form's own discard). The page's own `.sx__modal` pop-ups are
   made to keep UI-18 by `ui-sessions.js`, loaded after `app.js`. Contact rows
@@ -368,6 +369,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.16 | 12-11-26 15:16 | Claude (Claude Code) | UI_SESSIONS: Overview is its own first tab again and the record opens on it; Details is second, for editing (Doug, 12-11-26, v0.436.1). |
 | 1.15 | 12-11-26 01:10 | Claude (Claude Code) | The UI standards conversion behind UI_SESSIONS (v0.435.0). |
 | 1.13 | 11-15-26 23:20 | Claude (Claude Code) | Release to client and the action items on the Evaluations tab (v0.338.0). |
 | 1.12 | 11-15-26 12:20 | Claude (Claude Code) | The Evaluations tab's review screen and review session (v0.336.0). |

@@ -336,21 +336,21 @@
     });
   }
 
-  // UI-36 and Doug's ruling on audit question 8: Details comes first and
-  // takes in the Overview (facts, notes, next session, discussion first, then
-  // the field groups); then the record's own work tabs; then Contacts,
-  // Documents, Communications and Analytics; History last.
-  var UI_TAB_ORDER = ["details", "sessions", "evaluations", "feedback", "referredClients",
+  // UI-36 and Doug's ruling on audit question 8, overturned 12-11-26: the
+  // record opens on Overview, its own tab, which shows as much as it can
+  // with no clicking; Details second, the page for editing; then the
+  // record's own work tabs; then Contacts, Documents, Communications and
+  // Analytics; History last.
+  var UI_TAB_ORDER = ["overview", "details", "sessions", "evaluations", "feedback", "referredClients",
     "contributions", "grants", "events", "sponsoredEvents", "sponsoredCampaigns",
     "contacts", "documents", "communications", "analytics", "history"];
   function uiTabOrder(tabs) {
-    var keep = tabs.filter(function (t) { return t.key !== "overview"; });
-    if (!keep.some(function (t) { return t.key === "details"; })) keep.unshift({ key: "details", label: "Details" });
+    var keep = tabs.slice();
     return keep.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) {
       var x = UI_TAB_ORDER.indexOf(a.t.key), y = UI_TAB_ORDER.indexOf(b.t.key);
       if (x < 0) x = 10.5; if (y < 0) y = 10.5;   // an unknown work tab sits before Contacts
       return x - y || a.i - b.i;
-    }).map(function (o) { return o.t.key === "details" ? Object.assign({}, o.t, { label: "Details" }) : o.t; });
+    }).map(function (o) { return o.t; });
   }
   // A tab shows its count where a count means something (UI-36).
   function uiTabCount(key, n) {
@@ -373,21 +373,19 @@
   }
 
   function activateDetailTab(tab) {
-    if (uiOn() && tab === "overview") tab = "details";
     Array.prototype.forEach.call($("detailTabs").children, function (b) {
       var on = b.dataset.dtab === tab;
       b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on);
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-dpanel]"), function (p) {
-      // With the UI standards, the Overview's panel shows above Details.
-      p.hidden = !(p.dataset.dpanel === tab || (uiOn() && tab === "details" && p.dataset.dpanel === "overview"));
+      p.hidden = p.dataset.dpanel !== tab;
     });
     // The open tab is part of the page's address (UI-36), so a reload, Back
     // or a link lands on it.
     if (uiOn() && RECORD_ID) {
       try {
         var q = new URLSearchParams(location.search);
-        if (tab === "details") q.delete("tab"); else q.set("tab", tab);
+        if (tab === "overview") q.delete("tab"); else q.set("tab", tab);
         var s = q.toString();
         history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash);
       } catch (e) { /* the address stays as it was */ }
@@ -921,7 +919,7 @@
     // ?tab=evaluations) opens on that tab when the record has it.
     var wantTab = RECORD_ID ? new URLSearchParams(location.search).get("tab") : "";
     activateDetailTab(wantTab && document.querySelector('[data-dtab="' + wantTab.replace(/[^A-Za-z]/g, "") + '"]')
-      ? wantTab.replace(/[^A-Za-z]/g, "") : (uiOn() ? "details" : "overview"));
+      ? wantTab.replace(/[^A-Za-z]/g, "") : "overview");
     if (uiOn()) uiTabCount("sessions", (currentDetail.sessions || []).length);
     showDetail();
     window.scrollTo(0, 0);

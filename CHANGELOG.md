@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.436.1] — 2026-12-11
+
+**fix(ui): Client, Partner and Funder Management keep their Overview tab**
+(`UI_SESSIONS`; UI-STANDARDS.md UI-36 revision 0.27; `#114`).
+
+- Overview is the first tab again and the record opens on it: it shows as
+  much about the client, partner or funder as it can without a click.
+  Details is second, the page for editing the record's sections, and shows
+  its record strip again (Doug, 12-11-26, option A; overturns audit
+  question 8 for these three). The open tab stays in the page's address;
+  Overview is the address without `?tab=`.
+- Between 900 and 1100 pixels wide, the Overview's drag bars no longer
+  show as grey blocks once its columns stack.
+
+
 ## [0.436.0] — 2026-12-11
 
 **feat(ui): one date control for every staff and mentor page** (`UI_GRIDS`;
