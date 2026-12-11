@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 23:10 · Revision 0.15 — change log at the end.
+Last Updated: 12-10-26 23:13 · Revision 0.16 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -1673,7 +1673,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-27: "Done — next step" and "Save — next step" set an aside off with a dash, which the rule bans. Better: *Done, next step*, or *Done* alone. (inferred from the code: courses/frontend/assets/course.js:166, course.js:185)
 - UI-29: When help cannot answer, the help panel shows "Help could not answer: " followed by the server's raw words, which can be "The server answered 502.". The rule wants plain words and no technical detail. (inferred from the code: courses/frontend/assets/course.js:384)
 - UI-27: "Help is unavailable on this system just now." and "Training completed could not be ticked … just now" use the filler word "just". (inferred from the code: courses/helpagent.py:86, courses/onboarding.py:74)
-- UI-21: Where a course names a training sign-in, the step shows the training password on screen with its own Copy button. The rule says a secret such as a password is never shown in the first place. See Questions for Doug. (inferred from the code: courses/render.py:383)
+- ~~UI-21: Where a course names a training sign-in, the step shows the training password on screen with its own Copy button. The rule says a secret such as a password is never shown in the first place. See Questions for Doug. (inferred from the code: courses/render.py:383)~~ Struck: ruled by question 30 (Doug, 12-10-26, option A): a secret may be shown once where the member must copy it, with its own Copy button, never by double-click and never again.
 - UI-34: The section list's buttons and the course's step titles can be opened by mouse to look ahead, but a later step's title is a `label` holding the tick box. By keyboard, Space ticks the step rather than opening it to look. The rule wants every action usable without a mouse. (inferred from the code: courses/frontend/assets/course.js:155)
 - Pass, in doubt: the I need help panel is a side panel used beside the step, not a pop-up. UI-18's exception for a pop-up used alongside the page covers it, so its Close is not required to be grey and rightmost. (inferred from the code: courses/frontend/course.html:52)
 
@@ -1864,7 +1864,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-18: Cancel is styled as a pale navy second button, not grey. After an action, the only button is a gold Close. The rule wants Cancel or Close grey and rightmost. Deferred by choice 8. (inferred from the code: users/frontend/actions.js:114, actions.js:88)
 - UI-18: Delete's main button, "Delete it for good", is gold. Choice 10 makes a danger action red, and Enter must never run it. (inferred from the code: users/frontend/actions.js:268)
 - UI-18: The pop-up is at most 44 rem wide and scrolls as one, so its title and buttons can scroll away. The rule wants about 90% of the window, with a fixed title and fixed buttons. Deferred by choice 8. (inferred from the code: users/frontend/styles.css:75)
-- UI-21: Generate a new API key shows the key and the HMAC secret on screen with Copy buttons. UI-21 says a secret is never shown. The key must be shown once to be used, so see Questions for Doug. (inferred from the code: users/frontend/actions.js:195)
+- ~~UI-21: Generate a new API key shows the key and the HMAC secret on screen with Copy buttons. UI-21 says a secret is never shown. The key must be shown once to be used, so see Questions for Doug. (inferred from the code: users/frontend/actions.js:195)~~ Struck: ruled by question 30 (Doug, 12-10-26, option A): a secret may be shown once where the member must copy it, with its own Copy button, never by double-click and never again.
 - Pass, in doubt: every action opens a pop-up that says what it does. Each button is named by its action ("Email the link", "Switch it off", "Make a new key"). A refusal is shown in the pop-up's foot. (inferred from the code: users/frontend/actions.js:98)
 
 ### Account health (`/users/health.html`)
@@ -1922,13 +1922,13 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 
 ### The form, steps 1 to 4 (About You, Your Mentoring Request, Your Business, Review & Submit)
 
-- UI-7: a purpose sentence sits under the page title ("Tell us about you and your business, and what you'd like help with. It takes a few minutes."). The rule wants the title, then the content. (inferred from the code: forms/client_intake/frontend/index.html:19)
+- ~~UI-7: a purpose sentence sits under the page title ("Tell us about you and your business, and what you'd like help with. It takes a few minutes."). The rule wants the title, then the content. (inferred from the code: forms/client_intake/frontend/index.html:19)~~ Struck: ruled by question 32 (Doug, 12-10-26, option A): a public form's one-sentence introduction is allowed.
 - UI-28: required fields are marked with a red asterisk, not the word "Required" after the label; the asterisk has no spoken name, so a screen reader reads "star" (UI-34). (inferred from the code: forms/client_intake/frontend/index.html:55)
 - UI-34: in Areas of Mentoring the label points at the filter box, and the 30-odd checkboxes have no group name (no fieldset and legend), so a screen reader does not say what the boxes are for. (inferred from the code: forms/client_intake/frontend/index.html:93)
 - UI-27: the label "Area(s) of Mentoring" uses a bracketed plural; the rule wants plain words, such as "Areas of mentoring". (inferred from the code: forms/client_intake/frontend/index.html:93)
 - UI-29: typing in the areas filter with no match shows only "No areas match …", with no Clear search button. The rule wants what was searched and a way back. (inferred from the code: forms/client_intake/frontend/index.html:99)
 - UI-8: Industry Subsector is a disabled drop-down list until a sector is chosen. The rule wants every control active, with a message naming what to choose first. (inferred from the code: forms/client_intake/frontend/index.html:152, forms/client_intake/frontend/app.js:195)
-- UI-8: Back is hidden on step 1, Next is hidden on the last step and Submit Request is hidden until the last step. See Questions for Doug. (inferred from the code: forms/client_intake/frontend/app.js:225)
+- ~~UI-8: Back is hidden on step 1, Next is hidden on the last step and Submit Request is hidden until the last step. See Questions for Doug. (inferred from the code: forms/client_intake/frontend/app.js:225)~~ Struck: ruled by question 33 (Doug, 12-10-26, option A): a wizard's Back, Next and Submit by step are outside UI-8.
 - UI-27: the submit button reads "Submit Request"; the rule wants a verb saying what it does, such as "Send my request", never "Submit". (inferred from the code: forms/client_intake/frontend/index.html:187)
 - UI-18: the step messages ("Please complete the highlighted fields before continuing.") do not say which fields, so the pop-up does not say why or what to do next. (inferred from the code: forms/client_intake/frontend/app.js:272) Under question 28 the message stays on the page; it must still name the fields.
 - UI-34: the error is focused and then hidden by the bridge, so when the message pop-up closes the keyboard returns to a hidden paragraph, not to the Next button. (inferred from the code: forms/client_intake/frontend/app.js:283)
@@ -1949,7 +1949,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 
 ### The form
 
-- UI-7: a purpose sentence sits under the page title ("Curious about … Tell us a little about yourself …"). (inferred from the code: forms/info_request/frontend/index.html:18)
+- ~~UI-7: a purpose sentence sits under the page title ("Curious about … Tell us a little about yourself …"). (inferred from the code: forms/info_request/frontend/index.html:18)~~ Struck: ruled by question 32 (Doug, 12-10-26, option A): a public form's one-sentence introduction is allowed.
 - UI-3: the "How did you hear" list is written into the page and names Cleveland's acronym: "CBM client or volunteer". Every other chapter shows "CBM". The rule wants the `{{abbr}}` token; this list is not CRM data. (inferred from the code: forms/info_request/frontend/app.js:9)
 - UI-28: required fields carry a red asterisk, and the one optional field says "(optional)". The rule wants "Required" in words and an unmarked field to mean optional. (inferred from the code: forms/info_request/frontend/index.html:38, forms/info_request/frontend/index.html:52)
 - UI-18: the error "Please complete the highlighted fields." does not say which fields. (inferred from the code: forms/info_request/frontend/app.js:35) Under question 28 the message stays on the page; it must still name the fields.
@@ -1963,7 +1963,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 
 ### The form
 
-- UI-7: a purpose sentence sits under the page title ("News, free workshops and stories from …, by email."). (inferred from the code: forms/newsletter/frontend/index.html:18)
+- ~~UI-7: a purpose sentence sits under the page title ("News, free workshops and stories from …, by email."). (inferred from the code: forms/newsletter/frontend/index.html:18)~~ Struck: ruled by question 32 (Doug, 12-10-26, option A): a public form's one-sentence introduction is allowed.
 - UI-28: required fields, and the consent checkbox, carry a red asterisk, not "Required" in words. (inferred from the code: forms/newsletter/frontend/index.html:37, forms/newsletter/frontend/index.html:50)
 
 ### The result page ("You're signed up")
@@ -1974,7 +1974,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 
 ### The form, steps 1 to 3 (Your Organization, Your Contact Info, Partnership Details)
 
-- UI-7: a purpose sentence sits under the page title ("Interested in partnering with …?"). (inferred from the code: forms/partner/frontend/index.html:18)
+- ~~UI-7: a purpose sentence sits under the page title ("Interested in partnering with …?"). (inferred from the code: forms/partner/frontend/index.html:18)~~ Struck: ruled by question 32 (Doug, 12-10-26, option A): a public form's one-sentence introduction is allowed.
 - UI-28: required fields carry a red asterisk and the optional phone says "(optional)". (inferred from the code: forms/partner/frontend/index.html:47, forms/partner/frontend/index.html:75)
 - UI-34: "What could your organization offer?" is a label tied to no control, and its checkboxes have no group name, so a screen reader does not say what they are for. (inferred from the code: forms/partner/frontend/index.html:89)
 - UI-27: the submit button reads "Submit Application"; the rule wants a verb saying what it does, such as "Send application". (inferred from the code: forms/partner/frontend/index.html:107)
@@ -1988,7 +1988,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 
 ### The form, steps 1 to 3 (Your Organization, Your Contact Info, Your Message)
 
-- UI-7: a purpose sentence sits under the page title ("Interested in sponsoring …?"). (inferred from the code: forms/sponsor/frontend/index.html:18)
+- ~~UI-7: a purpose sentence sits under the page title ("Interested in sponsoring …?"). (inferred from the code: forms/sponsor/frontend/index.html:18)~~ Struck: ruled by question 32 (Doug, 12-10-26, option A): a public form's one-sentence introduction is allowed.
 - UI-28: required fields carry a red asterisk and the optional phone says "(optional)". (inferred from the code: forms/sponsor/frontend/index.html:47, forms/sponsor/frontend/index.html:75)
 - UI-27: the submit button reads "Submit Application". (inferred from the code: forms/sponsor/frontend/index.html:103)
 - UI-18: the step error "Please complete the highlighted fields before continuing." does not say which fields. (inferred from the code: forms/sponsor/frontend/app.js:32) Under question 28 the message stays on the page; it must still name the fields.
@@ -2001,7 +2001,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 
 ### The form, steps 1 to 4 (About You, Background, Expertise, Review & Submit)
 
-- UI-7: a purpose sentence sits under the page title ("Volunteer your experience to help local small businesses succeed. This takes a few minutes."). (inferred from the code: forms/volunteer/frontend/index.html:19)
+- ~~UI-7: a purpose sentence sits under the page title ("Volunteer your experience to help local small businesses succeed. This takes a few minutes."). (inferred from the code: forms/volunteer/frontend/index.html:19)~~ Struck: ruled by question 32 (Doug, 12-10-26, option A): a public form's one-sentence introduction is allowed.
 - UI-27: the browser tab reads "Volunteer / Become a Mentor" while the page says "Become a Mentor"; the rule wants one name per thing. (inferred from the code: forms/volunteer/frontend/index.html:7)
 - UI-28: required fields carry a red asterisk, not "Required" in words. (inferred from the code: forms/volunteer/frontend/index.html:48)
 - ~~UI-4: the Middle Initial box, which holds one letter, is as wide as the First Name box; with the width cap gone it spans half the window. The rule wants each field sized to what it holds. (inferred from the code: forms/volunteer/frontend/index.html:52)~~ Struck: covered by Shared pieces 66 as restated by question 5; the box no longer spans half the window once the column is back.
@@ -2044,7 +2044,7 @@ One page serves every survey purpose: the Business Evaluation, the intake survey
 ### One survey, a section at a time
 
 - UI-28: a required question is marked with a red asterisk, not "Required" in words. (inferred from the code: surveys/frontend/app.js:357)
-- UI-8: Submit survey is hidden until the last section, and shows on every section only after a refused submit (Doug's choice B, 11-13-26, made before UI-8 was written down here). See Questions for Doug. (inferred from the code: surveys/frontend/app.js:265)
+- ~~UI-8: Submit survey is hidden until the last section, and shows on every section only after a refused submit (Doug's choice B, 11-13-26, made before UI-8 was written down here). See Questions for Doug. (inferred from the code: surveys/frontend/app.js:265)~~ Struck: ruled by question 33 (Doug, 12-10-26, option A): a wizard's Back, Next and Submit by step are outside UI-8.
 - ~~UI-18: once every missing answer is filled in, "Every question that needs an answer has one. You can submit the survey now." is written on the page in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/app.js:312)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 - ~~UI-18: a failed save writes a warning in the status line under the buttons ("Not saved yet: no connection. We will try again."). Choice 7 defers status lines, but this one is a warning, not a success. (inferred from the code: surveys/frontend/app.js:504, surveys/frontend/app.js:514)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 - UI-16: after a refused submit, the message names the sections with missing answers joined by commas ("1 in About you, 2 in Your market, 1 in …"). (inferred from the code: surveys/frontend/app.js:318)
@@ -2191,7 +2191,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 59. UI-18: A delivery failure reads "… could not be fully completed in the system of record. It has been recorded for completion." It uses jargon and gives no reference to quote. (inferred from the code: core/app.py:395) [9]
 60. UI-27: "This is taking longer than expected — your connection may be slow." has a dash aside. (inferred from the code: frontend/shared/wizard.js:143) [9]
 61. UI-18: "Please complete the highlighted fields." does not say which fields, why, or what to do. (inferred from the code: frontend/shared/wizard.js:61) [9]
-62. UI-8: The wizard hides Back on the first step, Next on the last step, and the submit button until the last step. See Questions for Doug. (seen on screen; code: frontend/shared/wizard.js:82) [9]
+62. ~~UI-8: The wizard hides Back on the first step, Next on the last step, and the submit button until the last step. See Questions for Doug. (seen on screen; code: frontend/shared/wizard.js:82) [9]~~ Struck: ruled by question 33 (Doug, 12-10-26, option A): a wizard's Back, Next and Submit by step are outside UI-8.
 63. UI-34: A field that fails its check is marked only by a red border, with no words under it. (inferred from the code: frontend/shared/wizard.css:93) [9]
 64. UI-34: The field focus outline is removed and replaced by a faint 12% navy glow. (inferred from the code: frontend/shared/tokens.css:183) [9]
 65. UI-6 and UI-34: In the progress bar, the names of steps not yet reached are `#D1D5DB` on white, a contrast of about 1.5 to 1. (seen on screen; code: frontend/shared/wizard.css:28) [9]
@@ -2250,10 +2250,10 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 27. **Test-only buttons.** **Ruled 12-10-26 (Doug): option A.** Controls shown only in dry run are outside the standard; UI-10 is to say so in one sentence. The Responses tab's Simulate buttons exist only in dry run. Do they need confirmation pop-ups? (reader 7)
 28. **Public pages and UI-18.** **Ruled 12-10-26 (Doug): option B.** Public pages show a problem on the page, under its field or beside its button, a recorded exception to UI-18; the bridge is turned off on public pages. Their wording still follows UI-27. Should the postcard landing page and the public forms show a problem in a pop-up, or is a line beside the buttons acceptable on a phone? (reader 7)
 29. **A note while typing.** **Ruled 12-10-26 (Doug): option A.** A field note, allowed under UI-28; it stays under the box, worded to UI-27. Ambassador Activity's "That's a member" note appears as the member types. Is it a field note (allowed), or a message for a pop-up? (reader 7)
-30. **Showing a secret once (UI-21).** The training course shows a training sign-in's password. User Administration shows a new API key once so it can be copied. Should UI-21 say "a secret is shown only where the member must copy it, once"? (reader 8)
-31. **Subtitles that carry live facts.** The header folds away a page's subtitle (choice 13). On a course, the subtitle is its revision line. On System Settings, it is "This deployment: production · read-only (no database attached)". Should the fold spare a subtitle that a script fills, or should those facts move into the page body? (reader 8)
-32. **Purpose lines on public forms (UI-7).** Each public form has a one-sentence introduction under its title. Does it count as a purpose line? (reader 9)
-33. **Wizard step buttons (UI-8).** The wizards hide Back, Next and Submit by step, and the survey hides Submit until the last section (your choice B, 11-13-26). Is step navigation outside UI-8? (reader 9)
+30. **Showing a secret once (UI-21).** **Ruled 12-10-26 (Doug): option A.** UI-21 gains: "A secret is shown only where the member must copy it, once, with its own Copy button. It is never copied by a double-click and never shown again." The training course shows a training sign-in's password. User Administration shows a new API key once so it can be copied. Should UI-21 say "a secret is shown only where the member must copy it, once"? (reader 8)
+31. **Subtitles that carry live facts.** **Ruled 12-10-26 (Doug): option A.** The facts move into the page body: a course's revision to the foot of the course; System Settings' deployment line to a status row at the top of the Settings tab, amber when read-only. The fold stays "no subtitle, ever". The header folds away a page's subtitle (choice 13). On a course, the subtitle is its revision line. On System Settings, it is "This deployment: production · read-only (no database attached)". Should the fold spare a subtitle that a script fills, or should those facts move into the page body? (reader 8)
+32. **Purpose lines on public forms (UI-7).** **Ruled 12-10-26 (Doug): option A.** A public form's one-sentence introduction is allowed, a named exception to UI-7; it still follows UI-27. Each public form has a one-sentence introduction under its title. Does it count as a purpose line? (reader 9)
+33. **Wizard step buttons (UI-8).** **Ruled 12-10-26 (Doug): option A.** A wizard's Back, Next and Submit shown by step are outside UI-8, a named exception. The wizards hide Back, Next and Submit by step, and the survey hides Submit until the last section (your choice B, 11-13-26). Is step navigation outside UI-8? (reader 9)
 34. **"Required" on public forms (UI-28).** Should the public forms, survey questions and the password page say "Required" in words, instead of a red asterisk? (reader 9)
 35. **The client's own read-only survey (UI-15, UI-24).** UI-15 names staff pages. Should the client's own answers get the same treatment? (reader 9)
 36. **Sponsor or Funder (UI-27).** Staff tools say Funder, and the public page says "Become a Sponsor". Which name do the public pages use? (reader 9)
@@ -2272,6 +2272,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-10-26 23:13 | Claude (Claude Code) | Doug's rulings on questions 30 to 33 (12-10-26): a secret may be shown once to copy; live facts move out of subtitles; public forms keep a one-sentence introduction; a wizard's step buttons are outside UI-8. |
 | 0.15 | 12-10-26 23:10 | Claude (Claude Code) | Doug's rulings on questions 25 to 29 (12-10-26): Location stays free text; the presenting invitation is rewritten; dry-run controls are outside the standard; public pages show problems on the page; a note under a field while typing is allowed. |
 | 0.14 | 12-10-26 22:52 | Claude (Claude Code) | Doug's rulings on questions 21 to 24 (12-10-26): Analytics drops the page Subtitle; System Settings keeps setting keys, Analytics drops its Key column; the copied Sign Up pop-up keeps the site's look; a registration swaps the form for the confirmation. |
 | 0.13 | 12-10-26 22:38 | Claude (Claude Code) | Doug's rulings on questions 16 to 20 (12-10-26): instructions move under their field; every setup is a wizard and UI-31 covers grids only; the mentor page keeps its look but follows UI-25; a Contact's Events tab follows Communications; the activity page has one set of dates. |
