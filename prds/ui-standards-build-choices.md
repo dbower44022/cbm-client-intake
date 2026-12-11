@@ -1,6 +1,6 @@
 # UI standards build — choices for the final review
 
-Last Updated: 12-10-26 04:00 · Revision 0.7 — change log at the end.
+Last Updated: 12-10-26 23:35 · Revision 0.8 — change log at the end.
 
 Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is built before one final review. Every choice he would have made at a stop is made here as a draft. The review goes through this list first. Each entry names the rule, the choice, and where it shows.
 
@@ -13,7 +13,7 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 
 ## Phase 2 — pop-ups and messages (`UI_POPUPS`, v0.427.0)
 
-5. **Page messages reach pop-ups through a bridge, not by editing each page.** Any message a page writes into an alert region, a `.form-error`, or a class naming an error, outside a pop-up, opens as a compact message pop-up titled "Please note", and the page's copy is hidden (UI-18). Shows: every page, for example a failed save or a refused assignment.
+5. **Page messages reach pop-ups through a bridge, not by editing each page.** Any message a page writes into an alert region, a `.form-error`, or a class naming an error, outside a pop-up, opens as a compact message pop-up titled "Message" (corrected 12-10-26: the code always said "Message", and Doug ruled it stays, page audit question 1), and the page's copy is hidden (UI-18). Shows: every page, for example a failed save or a refused assignment.
 6. **Messages already inside an application's own pop-ups stay where they are,** in that pop-up (UI-18's "message in the pop-up's foot"). The bridge recognises an application's own pop-up by a `dialog` element, `role="dialog"`, `aria-modal`, or a class naming an overlay, modal or dialog.
 7. **Status lines ("Saved.", "Loading…") are not moved yet.** The bridge cannot tell a plain success from a warning, so success-on-the-button comes with each screen's conversion (phase 6).
 8. **Applications' own pop-ups keep their present look and button order until their screen is converted** (phase 6); new pop-ups use the shared one.
@@ -79,6 +79,7 @@ Doug ruled on 12-10-26 that every phase of `prds/ui-standards-build-plan.md` is 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-10-26 23:35 | Claude (Claude Code) | Choice 5: the bridge's pop-up title corrected to "Message" (Doug, 12-10-26, page audit question 1). |
 | 0.7 | 12-10-26 04:00 | Claude (Claude Code) | Phase 8's choices (42 to 46); D2 changed to email. |
 | 0.6 | 12-10-26 03:56 | Claude (Claude Code) | Phase 7's choices (35 to 41). |
 | 0.5 | 12-10-26 03:50 | Claude (Claude Code) | Phase 5's choices (27 to 34). |

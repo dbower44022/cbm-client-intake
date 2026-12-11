@@ -2267,7 +2267,7 @@ All 41 questions were ruled by Doug on 12-10-26; each carries its ruling. The re
 
 Every question above was ruled by Doug on 12-10-26. These document changes follow from the rulings and are not yet made. Each goes through its own file's rules: a revision and a change-log row, and for `prds/prospect-marketing/rulings.md` an appended ruling, with one session on that arc at a time.
 
-- `UI-STANDARDS.md`:
+- `UI-STANDARDS.md` (done 12-10-26, revision 0.26):
   - UI-4: the reading-width sentence (question 4), and public forms' 750-pixel column (5)
   - UI-7: the public form introduction (32)
   - UI-8: switched-off features and CRM fields left out by design (2), menus with no permitted item (3), a wizard's step buttons (33)
@@ -2280,11 +2280,11 @@ Every question above was ruled by Doug on 12-10-26. These document changes follo
   - UI-27: setting keys on System Settings (22), Sponsor on public pages and Funder inside (36)
   - UI-31: a grid defined as a table of records that can be sorted (17)
   - a new "Public pages" section (41)
-- `prds/ui-standards-build-choices.md`: choice 5's title corrected to "Message" (1).
+- `prds/ui-standards-build-choices.md`: choice 5's title corrected to "Message" (1). Done, revision 0.8.
 - `prds/prospect-marketing/rulings.md`: a ruling appended that overturns the tab part of ruling 130 (7).
 - `campaigns/CLAUDE.md`: Review's row entry recorded as an exception to UI-10 (9).
 - `sessions/CLAUDE.md`: no exception for the notes double-click (13); nothing to add.
-- Root `CLAUDE.md`: the My Mentor Profile line "Keep the marked block in styles.css in sync" removed when the copied preview goes (15).
+- Root `CLAUDE.md`: the My Mentor Profile line "Keep the marked block in styles.css in sync" removed when the copied preview goes (15). Not yet: the copy still exists, so the line stays until phase 6 removes it.
 - `OPEN-ITEMS.md`: #115 added (40); done.
 
 ## Not checked

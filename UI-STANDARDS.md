@@ -1,8 +1,8 @@
 # UI standards
 
-Last Updated: 12-10-26 16:03 · Revision 0.25 — see the change log at the end.
+Last Updated: 12-10-26 23:34 · Revision 0.26 — see the change log at the end.
 
-This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
+This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
 ## How this file is enforced
 
@@ -63,6 +63,8 @@ Test: `tests/test_shared_branding.py` fails on a hardcoded name and on a page wi
 
 No page, form or panel has a maximum width. Members use 4K monitors; density comes from fields sized to their content that pack across the full width, never from a narrower page. This rule outranks any plan or prompt document: a width cap in a specification is flagged to Doug before it is built.
 
+Two exceptions (Doug, 12-10-26). A block of running text may be held to about 75 characters a line, for reading; a field, grid or panel never is, and a small box standing on its own, such as the sign-in card, may keep its size. The public forms keep a centred column of about 750 pixels (see Public pages).
+
 **What the member sees.**
 - Every page fills the browser window, however wide.
 - A form packs its fields side by side, each sized to what it holds, rather than stacking full-width boxes in a narrow column (Doug, 07-14-26: a narrow page "just makes the app look like the 1990s").
@@ -111,6 +113,8 @@ Test: none.
 
 A panel's title is never followed by a one-line sentence saying what the panel is for (Doug, 12-03-26: "Do not add a one-line purpose ever"). Clarity comes from the title, the layout and the content. This is never offered as a fix.
 
+An instruction the member needs is not a purpose line, but it never sits under a panel title either: an instruction about one field is that field's one-line help (UI-28), a line about the whole panel goes under the panel's main field, and a sentence that only says what the panel is for is deleted (Doug, 12-10-26).
+
 **What the member sees.** A panel's title, then its content. Nothing between them.
 
 Test: none.
@@ -120,6 +124,8 @@ Test: none.
 ### UI-8 · Buttons are never disabled and never hidden
 
 An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message pop-up (UI-18) naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
+
+Also left out by design (Doug, 12-10-26): an action whose feature is switched off for the chapter, or whose CRM field does not exist; a menu with no item the member may use; and a wizard's Back, Next and Submit, shown only on the steps where they can act.
 
 **What the member sees.**
 - Every button the screen offers is there and clickable, whatever the member's permissions and whatever they have filled in.
@@ -145,6 +151,8 @@ Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_b
 ### UI-10 · Every action opens a pop-up
 
 Every action opens a pop-up window, never a form drawn above the grid (Doug, 12-04-26). A confirmation is a pop-up too, never the browser's own `confirm`, `alert` or `prompt`. Worked example: `servers/frontend/app.js` (`modal()`).
+
+Exceptions (Doug, 12-10-26): a settings page, such as My settings, keeps its forms on the page, and they still follow UI-28's checks, without drafts; Marketing Management's Review queue keeps its typing and Enter in the row, recorded in `campaigns/CLAUDE.md`; and a control shown only in dry run is outside the standard.
 
 **What the member sees.**
 - Every action opens a pop-up window over the page: a title, the fields or the question, a place for a message, and the buttons at the foot.
@@ -209,7 +217,7 @@ Test: `tests/test_shared_compose.py`, `tests/test_quicksend.py`.
 
 ### UI-15 · Answers stand out from questions
 
-Wherever a staff page shows questions with their answers, such as survey or profile answers, the answer is the prominent element: the question a small grey label, the answer dark and larger in a tinted box, each choice of a multiple-choice answer as its own chip, and "Not answered" pale and in italics (Doug, 11-16-26). Such a view is drawn from structured data, never from ready-made HTML. Worked example: `surveys.answers.answer_sections`.
+Wherever a staff page shows questions with their answers, such as survey or profile answers, and on the client's own read-only survey (Doug, 12-10-26), the answer is the prominent element: the question a small grey label, the answer dark and larger in a tinted box, each choice of a multiple-choice answer as its own chip, and "Not answered" pale and in italics (Doug, 11-16-26). Such a view is drawn from structured data, never from ready-made HTML. Worked example: `surveys.answers.answer_sections`.
 
 **What the member sees.** Each question as a small grey label; under it, the answer in larger dark text in a tinted box; a multiple-choice answer as one chip per choice; an unanswered question as pale italic "Not answered".
 
@@ -227,7 +235,7 @@ Test: none.
 
 ### UI-17 · Setup and repair are wizards, not lists
 
-When a page guides a member through setting something up or fixing it, it shows one question or one action at a time, each saying what it is, why it matters and how to do it. The step is checked before the next appears, and the next depends on the result. A finished or discarded item shrinks to one line. A step whose effect the page already shows is never asked (Doug, 11-13-26: "Simple, Easy, Reliable"). Rulings W1 to W6 in `prds/integrations-tab-plan.md`.
+When a page guides a member through setting something up or fixing it, it shows one question or one action at a time, each saying what it is, why it matters and how to do it. The step is checked before the next appears, and the next depends on the result. A finished or discarded item shrinks to one line. A step whose effect the page already shows is never asked (Doug, 11-13-26: "Simple, Easy, Reliable"). Rulings W1 to W6 in `prds/integrations-tab-plan.md`. The rule covers every setup, including an administrator's setup used once (Doug, 12-10-26).
 
 **What the member sees** (rulings W1 to W6):
 - One screen at a time, showing one question or one action, with what it is, why it matters and how to do it.
@@ -243,6 +251,8 @@ Test: none.
 When a button press produces a message, the message appears in a pop-up window over the page, never as text placed on the page, because a member does not notice text on the page (Doug, 12-09-26). The one exception is a success with nothing to decide, which is shown on the pressed button itself. Every pop-up, whether a message or a form, is closed only by a button, never by an × in its corner (Doug, 12-09-26).
 
 Build: one shared pop-up component serves every page; until it exists, a page follows this rule with its own `<dialog>`. Heights use `--cbm-vh` (UI-2).
+
+Outside this rule (Doug, 12-10-26): the home page's birthday greeting, a celebration that closes on any click; the public calendar's Sign Up pop-up, copied from the marketing site and changed only with it; and the public pages, which show a problem on the page (see Public pages).
 
 **What the member sees.**
 - **A message pop-up** dims the page behind it and says three things: what happened, why, and what to do next. For example: "The mentor was not assigned. Their profile is Inactive. Change the status in Mentor Administration, then try again."
@@ -322,7 +332,7 @@ Build: one shared script, `frontend/shared/copy.js`, wires every page; no page w
   - a multiple-choice value: the choices separated by commas
   - formatted text: with its formatting, and plain text for programs that take none
 - **A double-click on a section or panel title copies the whole section,** one "Label: value" line per field, such as a contact's name, title, phone, email and address ready to paste into an email.
-- **Never copied:** a secret, such as a password or an access key, which is never shown in the first place.
+- **Never copied:** a secret, such as a password or an access key. A secret is shown only where the member must copy it, once, with its own Copy button, such as a new API key or a training sign-in's password in a course. It is never copied by a double-click and never shown again (Doug, 12-10-26).
 - **The member is told:** resting the pointer on a label shows the tooltip "Double-click to copy", and the training courses for each application say so in one line.
 
 Test: none yet.
@@ -377,7 +387,7 @@ Wherever a page shows a record's details as labels with their values, the two lo
 Build: one shared style serves every details view; a page never styles its own labels and values.
 
 **What the member sees.**
-- **The label above its value,** in small muted grey text (about 12 pixels).
+- **The label above its value,** in small muted grey text, 13 pixels, the floor of UI-34 (Doug, 12-10-26).
 - **The value below it,** in strong dark text, semibold and larger than the label (about 15 pixels). The values are the layer the eye lands on; the labels recede until wanted.
 - **Fields packed across the full width** of the panel, several to a row (UI-4), which wins back the height the stacking adds.
 - **An empty value reads "Not set"** in pale italics, so a blank never looks like a label. On a View screen, only a field marked *Always shown* appears when empty (UI-25).
@@ -438,6 +448,8 @@ Test: none yet.
 ### UI-27 · Screen text is clear, plain and direct
 
 Every piece of text on a screen is written for the member in a clear, concise, executive tone: labels, buttons, messages, help text, guides and training courses alike. It uses plain words in complete, natural sentences; never jargon, never filler, never choppy fragments (Doug, 12-09-26: "Keep it simple, and easy to understand"). It applies the Writing Register standard to members.
+
+Two recorded exceptions (Doug, 12-10-26): System Settings shows each setting's key under its label, because runbooks name settings by key; and the public pages say Sponsor where the staff tools say Funder, the word the chapters' websites use.
 
 Build: a guard test holds the banned words and phrases below and fails on any served page or script that uses them. Text written by administrators or trainers for themselves, such as a course's setup checks, never sits on the trainee's page: it goes in a folded *For the trainer* section or in the trainer's own guide. The existing courses are rewritten to this rule one at a time, starting with the hardest.
 
@@ -549,6 +561,8 @@ Every grid's search and filters behave the same way, cover the whole list (UI-22
 
 Build: search, filters and the per-member memory are part of the shared grid (UI-5); a page never writes its own. The memory is kept in the application's own database, one entry per member per grid.
 
+A grid, here and in UI-5 and UI-22, is a table of records that can be sorted. A short list, such as the Training center's course rows, is not a grid and keeps its simple search (Doug, 12-10-26).
+
 **What the member sees.**
 - **One search box per grid,** searching every column the grid shows.
 - **Results narrow as the member types,** after a pause of a fraction of a second.
@@ -653,10 +667,37 @@ A record page's tabs come in one standard order, show what they hold, and always
 
 Test: none yet.
 
+## Public pages
+
+The public forms (Request a Mentor, Become a Mentor, Request Information, Become a Partner, Become a Sponsor, the newsletter and event registration), the survey and password pages, the public webinars and event pages and the postcard landing page serve visitors once, often on a phone or inside a chapter's website. UI-1 to UI-36 were written for the applications (Doug, 12-10-26: "Those rules were for the application, not public facing forms that may have unique needs"). A public page follows only these:
+
+- **UI-3**, the chapter's own name.
+- **UI-13**, a pasted address, on any address form.
+- **UI-27**, plain and direct wording. A button may name its object after "Submit", such as *Submit Application*.
+- **UI-29**, never blank and never raw error text.
+- **UI-34**, keyboard and screen readers.
+- **UI-35**, working fully on phones.
+
+And these, ruled for the public pages by Doug on 12-10-26:
+
+- **A centred column of about 750 pixels,** inside which the boxes fill the width.
+- **A one-sentence introduction** under the form's title, saying what it is for and how long it takes.
+- **Problems on the page,** under the field or beside the button they concern, never in a pop-up; each names the fields concerned. The pop-up bridge does not run on public pages.
+- **A wizard shows Back, Next and Submit only on the steps where they can act.**
+- **"Required" in words** after a required field's label, never an asterisk alone.
+- **The client's read-only survey follows UI-15.**
+- **No campaign banner:** a visitor who arrives by a campaign link sees the form only; the campaign is still recorded.
+- **Only the pop-up script and the page's own scripts load;** never the staff header, Help, double-click copying or staff formatting.
+
+What the member sees: a short centred form in the chapter's colours, plain words, the problem next to where it is, and nothing from the staff applications.
+
+Test: none yet.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.26 | 12-10-26 23:34 | Claude (Claude Code) | Doug's rulings on the page audit's questions, 12-10-26 (`prds/ui-standards-page-audit.md`, questions 1 to 41). UI-4: prose may keep about 75 characters a line; public forms keep a 750-pixel column (4, 5). UI-7: instructions move under their field (16). UI-8: switched-off features, missing CRM fields, empty menus and a wizard's step buttons are left out by design (2, 3, 33). UI-10: settings pages keep their forms; Review's row entry; dry-run controls outside (10, 9, 27). UI-15: the client's read-only survey (35). UI-17: every setup (17). UI-18: the birthday greeting, the copied Sign Up pop-up and the public pages are outside it (12, 23, 28). UI-21: a secret shown once to copy (30). UI-24: labels at 13 pixels (6). UI-27: setting keys on System Settings; Sponsor on public pages (22, 36). UI-31: a grid defined (17). New section Public pages (41, with 5, 28, 32 to 35, 37, 38, 39). No rule number changed. |
 | 0.25 | 12-10-26 16:03 | Claude (Claude Code) | UI-30: Home closes the application's tab and makes the home tab active (Doug, 12-10-26). |
 | 0.24 | 12-10-26 15:45 | Claude (Claude Code) | UI-30's Moving around rewritten (Doug, 12-10-26): applications open in their own tab from the home page; inside an application pages open in the same tab with ← Back to …; engagement records in their own tab with Close; Home switches to the home page's tab; Back returns to the exact place. |
 | 0.23 | 12-10-26 00:33 | Claude (Claude Code) | Change-log times for revisions 0.3 to 0.22 corrected to the times each was committed; they had been estimated, not read from the clock. No rule changed. |
