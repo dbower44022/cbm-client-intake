@@ -305,7 +305,7 @@
   }
   function roLink(href, text) { var a = document.createElement("a"); a.className = "ro-link"; a.href = href; a.textContent = text; return a; }
 
-  // US-style display phone "(216)-555-1234" — the product-wide shared formatter
+  // US-style display phone "(216) 555-1234" — the product-wide shared formatter
   // (/shared/phone-format.js); non-10-digit values are shown as-is.
   function formatPhone(raw) {
     if (!raw) return raw;

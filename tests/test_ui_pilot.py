@@ -74,7 +74,7 @@ def test_a_user_field_reads_its_name():
 # --- the switch and the endpoints ------------------------------------------------
 
 def test_the_switch_injects_the_view_screen_and_edit_pop_up():
-    page = "<html><head></head><body></body></html>"
+    page = "<html><head><script src='/shared/textsize.js'></script></head><body></body></html>"
     off = branding.render_page(page, Settings())
     on = branding.render_page(page, Settings(ui_pilot=True))
     assert "viewscreen.js" not in off

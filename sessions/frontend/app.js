@@ -786,7 +786,7 @@
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
            " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
   }
-  // US display phone "(216)-555-1234" via the shared formatter
+  // US display phone "(216) 555-1234" via the shared formatter
   // (/shared/phone-format.js); edit inputs and tel: hrefs keep the raw value.
   function fmtPhone(v) {
     if (!v) return "";

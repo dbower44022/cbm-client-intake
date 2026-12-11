@@ -37,7 +37,7 @@
 }
 .cbm-view__item { min-width: 0; }
 .cbm-view__item--wide { grid-column: 1 / -1; }
-.cbm-view__l { font-size: 12px; color: #4B5563; margin: 0 0 2px; }
+.cbm-view__l { font-size: 13px; color: #4B5563; margin: 0 0 2px; }
 .cbm-view__dd { margin: 0; }
 .cbm-view__v { font-size: 15px; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
 .cbm-view__v--unset { font-weight: 400; font-style: italic; color: #6B7280; }
@@ -62,7 +62,7 @@
 .cbm-edit__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cbm-edit__field--wide { grid-column: 1 / -1; }
 .cbm-edit__label { font-size: 13px; font-weight: 600; color: #374151; }
-.cbm-edit__req { font-size: 12px; font-weight: 600; color: #7A4A00; }
+.cbm-edit__req { font-size: 13px; font-weight: 600; color: #7A4A00; }
 .cbm-edit__input { font: inherit; padding: 7px 10px; border: 1px solid #C7D6E8; border-radius: 6px; min-height: 38px; }
 .cbm-edit__input--short { max-width: 10rem; }
 textarea.cbm-edit__input { resize: vertical; }

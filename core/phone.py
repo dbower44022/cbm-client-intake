@@ -3,7 +3,7 @@
 crm-test stores phone numbers in E.164 (e.g. +12166447439) and rejects other
 formats with a phone "valid" validation failure. The intake forms collect
 phone as free text, so normalize at the CRM boundary before writing a Contact.
-For READING, phones render in the standard US format ``(216)-555-1234``
+For READING, phones render in the standard US format ``(216) 555-1234``
 (:func:`format_us`; JS twin ``frontend/shared/phone-format.js``).
 """
 
@@ -44,7 +44,7 @@ def to_e164(raw: str) -> str:
 
 
 def format_us(raw: Optional[str]) -> Optional[str]:
-    """Standard US display format ``(216)-555-1234``, for reading.
+    """Standard US display format ``(216) 555-1234``, for reading (UI-32).
 
     The stored value stays E.164 (see :func:`to_e164`); this is display-only.
     A value that isn't a 10-digit US number (after dropping a leading +1/1) —
@@ -58,7 +58,7 @@ def format_us(raw: Optional[str]) -> Optional[str]:
         digits = digits[1:]
     if len(digits) != 10:
         return raw
-    return f"({digits[:3]})-{digits[3:6]}-{digits[6:]}"
+    return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
 
 
 def e164_or_none(raw: Optional[str]) -> Optional[str]:

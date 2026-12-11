@@ -1058,7 +1058,7 @@
     return d.toLocaleDateString(undefined, opts);
   }
 
-  // US display phone "(216)-555-1234" — the product-wide shared formatter
+  // US display phone "(216) 555-1234" — the product-wide shared formatter
   // (/shared/phone-format.js); tel: hrefs keep the raw stored value.
   function formatPhone(raw) {
     if (!raw) return raw;

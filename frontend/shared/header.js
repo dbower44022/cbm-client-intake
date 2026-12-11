@@ -38,6 +38,36 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  // The help agent writes button names in bold and steps as lists (Markdown).
+  // Draw that as formatting, built as nodes, never as HTML from the reply.
+  function inline(parent, text) {
+    String(text).split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
+      if (/^\*\*[^*]+\*\*$/.test(part)) parent.appendChild(el("strong", null, part.slice(2, -2)));
+      else if (part) parent.appendChild(document.createTextNode(part));
+    });
+  }
+  function markdown(text) {
+    var box = el("div", "cbm-hdr__chatai cbm-hdr__md");
+    var list = null;
+    String(text || "").split(/\n/).forEach(function (line) {
+      var m = line.match(/^\s*(\d+[.)]|[-*•])\s+(.*)$/);
+      if (m) {
+        var kind = /\d/.test(m[1]) ? "ol" : "ul";
+        if (!list || list.tagName.toLowerCase() !== kind) { list = el(kind); box.appendChild(list); }
+        var li = el("li"); inline(li, m[2]); list.appendChild(li);
+        return;
+      }
+      list = null;
+      if (!line.trim()) return;
+      var para = el("p"); inline(para, line.replace(/^#+\s*/, "")); box.appendChild(para);
+    });
+    return box;
+  }
+  // "Dec 10, 2026, 6:30 PM", in the member's own time (UI-32).
+  function timeNow() {
+    return new Date().toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric",
+                                                hour: "numeric", minute: "2-digit" });
+  }
   function isStaffPage() {
     return !!document.querySelector('script[src*="textsize.js"]');
   }
@@ -92,7 +122,7 @@
       return new Promise(function (resolve) {
         var box = el("div");
         box.appendChild(el("p", "cbm-hdr__signin-lead",
-          "Your sign-in has ended. Sign in again to continue; nothing on this page is lost."));
+          "Your sign-in has ended. Sign in again to continue. Nothing on this page is lost."));
         var spot = el("div");
         box.appendChild(spot);
         var done = false;
@@ -140,7 +170,7 @@
     if (menuOpen && !menuOpen.wrap.contains(ev.target)) shutMenu();
   });
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "F1") { ev.preventDefault(); help(); return; }
+    if (ev.key === "F1") { ev.preventDefault(); if (!helpOpen) help(); return; }
     if (!menuOpen) return;
     var items = Array.prototype.slice.call(menuOpen.menu.querySelectorAll(".cbm-hdr__item"));
     var at = items.indexOf(document.activeElement);
@@ -178,7 +208,13 @@
     menu.appendChild(item("Help", help));
     menu.appendChild(el("hr", "cbm-hdr__line"));
     if (me && me.links && me.links.mySettings) {
-      menu.appendChild(item("My Settings", function () { location.href = me.links.mySettings; }));
+      // From the home page, My Settings opens in its own tab, so the home
+      // page stays (UI-30; page audit Shared pieces 9); inside an
+      // application it opens in the same tab, with Back.
+      menu.appendChild(item("My Settings", function () {
+        if (isHome()) realOpen.call(window, me.links.mySettings, "cbm-mysettings");
+        else location.href = me.links.mySettings;
+      }));
     }
     menu.appendChild(item("Sign Out", opts.signOut || signOut));
   }
@@ -206,8 +242,16 @@
     s.appendChild(el("h3", "cbm-hdr__helph", title));
     return s;
   }
+  // Help is one pop-up: About and the two forms take its place and bring it
+  // back when they close, never a second window over it (UI-18; page audit,
+  // Help). F1 with Help open does nothing.
+  var helpOpen = null;
+  function fromHelp(openNext) {
+    if (helpOpen) { var h = helpOpen; helpOpen = null; h.close(); }
+    openNext(function () { help(); });
+  }
   function help() {
-    if (!window.CBMDialog) return;
+    if (!window.CBMDialog || helpOpen) return helpOpen;
     var body = el("div", "cbm-hdr__help");
     var ask = section("Ask a question");
     if (helpOn()) ask.appendChild(chat());
@@ -229,7 +273,7 @@
       [["defect", "Report a defect"], ["enhancement", "Request an enhancement"]].forEach(function (k) {
         var b = el("button", "cbm-hdr__helpbtn", k[1]);
         b.type = "button";
-        b.addEventListener("click", function () { reportForm(k[0], k[1]); });
+        b.addEventListener("click", function () { fromHelp(function (back) { reportForm(k[0], k[1], back); }); });
         row2.appendChild(b);
       });
       tell.appendChild(row2);
@@ -259,8 +303,12 @@
 
     var d = window.CBMDialog.open({
       title: "Help", body: body, close: "Close",
-      actions: [{ label: "About", keepOpen: true, run: function () { about(); return false; } }],
+      onClose: function () { if (helpOpen === d) helpOpen = null; },
+      actions: [{ label: "About", keepOpen: true, run: function () {
+        fromHelp(function (back) { about(back); }); return false;
+      } }],
     });
+    helpOpen = d;
     return d;
   }
 
@@ -277,70 +325,85 @@
     var form = el("form", "cbm-hdr__chatform");
     var q = el("textarea", "cbm-hdr__chatq");
     q.rows = 2; q.maxLength = 1000;
-    q.setAttribute("aria-label", "Your question");
+    q.id = "cbm-hdr-q";
     q.placeholder = "Ask about this page";
+    var qLabel = el("label", "cbm-hdr__label", "Your question");
+    qLabel.htmlFor = "cbm-hdr-q";
+    box.appendChild(qLabel);
     var send = el("button", "cbm-hdr__helpbtn", "Ask");
     send.type = "submit";
     form.appendChild(q); form.appendChild(send);
-    box.appendChild(log); box.appendChild(form);
-    realFetch("/api/help/state", { credentials: "same-origin", headers: { Accept: "application/json" } })
+    box.insertBefore(log, qLabel); box.appendChild(form);
+    // Help's requests go through the sign-in watch (window.fetch), so an
+    // ended sign-in opens Sign in again, never "Not authenticated." (UI-33).
+    window.fetch("/api/help/state", { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (st) { if (st && !st.available) log.appendChild(el("p", "cbm-hdr__chatsys", st.words)); })
       .catch(function () {});
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var text = q.value.trim();
-      if (!text) { q.focus(); return; }
+      if (!text) { window.CBMDialog.message({ title: "Help", text: "Type a question first." }); return; }
       log.appendChild(el("p", "cbm-hdr__chatme", text));
       q.value = "";
       var wait = el("p", "cbm-hdr__chatsys", "Looking in the guides…");
       log.appendChild(wait);
-      realFetch("/api/help/ask", { method: "POST", credentials: "same-origin",
+      window.fetch("/api/help/ask", { method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: text, page: location.pathname, appName: appNameNow() }) })
         .then(function (r) { return r.json(); })
         .then(function (d) {
           wait.remove();
-          log.appendChild(el("p", d.answered ? "cbm-hdr__chatai" : "cbm-hdr__chatsys", d.answered ? d.answer : d.words || d.detail));
+          if (d.answered) log.appendChild(markdown(d.answer));
+          else log.appendChild(el("p", "cbm-hdr__chatsys", d.words || "Help could not answer. Try again in a minute."));
           log.scrollTop = log.scrollHeight;
         })
         .catch(function () { wait.textContent = "Help could not answer. Try again in a minute."; });
     });
     return box;
   }
-  function reportForm(kind, title) {
+  function reportForm(kind, title, back) {
     var box = el("div");
     box.appendChild(el("p", null, kind === "defect"
       ? "Say what you were doing, what you expected, and what happened instead. The page, the version and the time are sent with it."
       : "Say what you would like the application to do, and why it would help. The page you are on is sent with it."));
     var t = el("textarea", "cbm-hdr__chatq");
     t.rows = 6; t.maxLength = 4000;
-    t.setAttribute("aria-label", title);
+    t.id = "cbm-hdr-report";
+    var tLabel = el("label", "cbm-hdr__label", kind === "defect" ? "What happened" : "What you would like");
+    tLabel.htmlFor = "cbm-hdr-report";
+    box.appendChild(tLabel);
     box.appendChild(t);
+    var sending = false;
     window.CBMDialog.open({
       title: title, body: box, size: "large",
-      dirty: function () { return !!t.value.trim(); },
+      dirty: function () { return !sending && !!t.value.trim(); },
+      onClose: function () { if (back) back(); },
       actions: [{ label: "Send", main: true, keepOpen: true, run: function (d, b) {
+        if (sending) return false;
         if (!t.value.trim()) { d.say("Write what you want to tell us first."); t.focus(); return false; }
+        sending = true;
         return realFetch("/healthz", { headers: { Accept: "application/json" } })
           .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
           .then(function (h) {
-            return realFetch("/api/help/report", { method: "POST", credentials: "same-origin",
+            return window.fetch("/api/help/report", { method: "POST", credentials: "same-origin",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ kind: kind, text: t.value.trim(), page: location.pathname + location.search,
                                      version: h.version || "", browser: navigator.userAgent.slice(0, 290) }) });
           })
           .then(function (r) {
-            if (!r.ok) { d.say("That could not be sent. Try again in a minute."); return false; }
-            d.close();
-            window.CBMDialog.message({ title: title, text: "Your message has been sent. Thank you." });
+            if (!r.ok) { sending = false; d.say("That could not be sent. Try again in a minute."); return false; }
+            // A success with nothing to decide shows on the pressed button,
+            // then the form closes back to Help (UI-18; Doug, audit question 11).
+            window.CBMDialog.done(b, "Sent");
+            setTimeout(function () { d.close(); }, 2000);
             return false;
           });
       } }],
     });
   }
 
-  function about() {
+  function about(back) {
     return Promise.all([
       loadMe(),
       realFetch("/healthz", { headers: { Accept: "application/json" } })
@@ -352,23 +415,27 @@
         ["Email", u.email || "Not set"],
         ["Training sign-in", u.training ? "Yes" : "No"],
         ["Administrator", u.isAdmin ? "Yes" : "No"],
-        ["Teams", (u.teams || []).join(", ") || "None"],
+        ["Teams", (u.teams || []).join("\n") || "None"],
         ["Chapter", u.chapter || org()],
         ["Version", h.version || "Unknown"],
         ["Release", h.releaseTag || "Not a tagged release"],
-        ["System", h.environment || "Unknown"],
+        ["System", ({ production: "Production", test: "Test", dev: "Development" })[h.environment] || h.environment || "Unknown"],
         ["Page", location.pathname + location.search],
-        ["Time", new Date().toString()],
+        ["Time", timeNow()],
         ["Browser", navigator.userAgent],
       ];
+      // Each label above its value (UI-24).
       var table = el("dl", "cbm-hdr__about");
       rows.forEach(function (r) {
-        table.appendChild(el("dt", null, r[0]));
-        table.appendChild(el("dd", null, r[1]));
+        var pair = el("div", "cbm-hdr__aboutrow");
+        pair.appendChild(el("dt", null, r[0]));
+        pair.appendChild(el("dd", null, r[1]));
+        table.appendChild(pair);
       });
       var text = rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n");
       window.CBMDialog.open({
         title: "About", body: table, close: "Close",
+        onClose: function () { if (back) back(); },
         actions: [{ label: "Copy all", keepOpen: true, run: function (d, b) {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             return navigator.clipboard.writeText(text).then(function () { window.CBMDialog.done(b, "Copied"); return false; },
@@ -424,12 +491,23 @@
   }
   // The trail of pages in this tab: a new page is pushed, a reload changes
   // nothing, a return (Back) pops.
+  // A page reached from a link on the last page is pushed after it; a page
+  // reached any other way (an address typed, a bookmark, a new tab) starts a
+  // new trail, so Back never names the last application merely visited
+  // (page audit Shared pieces 17a).
+  function cameFrom() {
+    try {
+      var r = new URL(document.referrer);
+      return r.origin === location.origin ? r.pathname + r.search : null;
+    } catch (e) { return null; }
+  }
   function stepTrail(name) {
     var here = location.pathname + location.search;
     var t = readTrail();
     if (t.length && t[t.length - 1].url === here) { t[t.length - 1].name = name; }
     else if (t.length > 1 && t[t.length - 2].url === here) { t.pop(); }
-    else { t.push({ url: here, name: name }); }
+    else if (t.length && cameFrom() === t[t.length - 1].url) { t.push({ url: here, name: name }); }
+    else { t = [{ url: here, name: name }]; }
     writeTrail(t);
     return t;
   }
@@ -520,14 +598,23 @@
     foldSignedInLines();
     if (!h) return;
     h.querySelectorAll("h1, [class*='__sub'], [class$='-sub']").forEach(function (n) { n.classList.add("cbm-hdr-folded"); });
+    // The page's own ways home and out fold away: the bar has Home, and the
+    // menu has Sign Out. "Portal" is the old name for Home (page audit).
+    var HOMEWARD = /^\s*(Sign out|Home|Portal|All my courses)\s*$/i;
+    h.querySelectorAll("button, a").forEach(function (b) {
+      if (HOMEWARD.test(b.textContent)) b.classList.add("cbm-hdr-folded");
+    });
+    // The "Signed in as" corner folds, but never an action it holds, such as
+    // Event Administration's Website preview (page audit Shared pieces 10):
+    // with an action left in it, only the sign-in words fold.
     h.querySelectorAll("*").forEach(function (n) {
       if (n.children.length === 0 && /^\s*Signed in as\b/.test(n.textContent)) {
-        (n.closest("[class*='__user'], [class*='__who'], [class*='usercorner'], [class*='header-user']") || n)
-          .classList.add("cbm-hdr-folded");
+        var corner = n.closest("[class*='__user'], [class*='__who'], [class*='usercorner'], [class*='header-user']") || n;
+        var acts = Array.prototype.some.call(corner.querySelectorAll("button, a"), function (b) {
+          return !b.classList.contains("cbm-hdr-folded") && !b.closest(".cbm-training-slot");
+        });
+        (acts ? n : corner).classList.add("cbm-hdr-folded");
       }
-    });
-    h.querySelectorAll("button, a").forEach(function (b) {
-      if (/^\s*(Sign out|Home|All my courses)\s*$/i.test(b.textContent)) b.classList.add("cbm-hdr-folded");
     });
     h.querySelectorAll(".cbm-training-slot").forEach(function (s) { s.classList.add("cbm-hdr-folded"); });
     var left = Array.prototype.some.call(h.querySelectorAll("input, select, button, a, [role='tab']"), function (n) {

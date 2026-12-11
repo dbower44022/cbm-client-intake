@@ -121,6 +121,8 @@
       if (f.required) lab.appendChild(el("span", "cbm-edit__req", " Required"));
       var c = control(f, value);
       c.id = id;
+      // A phone shows tidied, "(216) 555-0188", from the start (UI-28).
+      if (c.tagName === "INPUT" && typeof value === "string" && /phone/i.test(f.name)) c.value = tidy(f, value);
       wrap.appendChild(lab);
       wrap.appendChild(c);
       if (f.help) wrap.appendChild(el("p", "cbm-edit__help", f.help));
@@ -155,7 +157,8 @@
           var parts = f.parts || [];
           var words = ["Street", "City", "State", "ZIP code", "Country"];
           var made = parts.map(function (p, i) {
-            return addField(grid, { name: p, label: f.label + ": " + words[i], type: i === 0 ? "text" : "varchar" },
+            // "Street", not "Address: Street" (UI-24; page audit).
+            return addField(grid, { name: p, label: words[i], type: i === 0 ? "text" : "varchar" },
               (opts.values || {})[p]);
           });
           if (window.CBMAddress && made.length >= 4) {
@@ -176,7 +179,12 @@
       fields.forEach(function (r) {
         var v = read(r.f, r.c);
         if (typeof v === "string") v = tidy(r.f, v);
-        if (!same(v, r.start)) out[r.f.name] = v;
+        // The stored value is tidied the same way before comparing, so a
+        // phone stored as "+12165550188" is not a change merely by being
+        // shown as "(216) 555-0188" (page audit: Escape asked "Discard your
+        // changes?" with nothing typed).
+        var start = typeof r.start === "string" ? tidy(r.f, r.start) : r.start;
+        if (!same(v, start)) out[r.f.name] = v;
       });
       return out;
     }

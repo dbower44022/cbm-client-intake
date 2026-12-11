@@ -23,7 +23,7 @@ from tests.test_home_v2 import _app, _login
 ROOT = Path(__file__).resolve().parents[1]
 SHARED = ROOT / "frontend" / "shared"
 COPY = (SHARED / "copy.js").read_text()
-PAGE = '<html><head></head><body><p>x</p></body></html>'
+PAGE = '<html><head><script src="/shared/textsize.js"></script></head><body><p>x</p></body></html>'
 
 
 @pytest.fixture(autouse=True)

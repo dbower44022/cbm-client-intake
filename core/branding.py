@@ -165,6 +165,12 @@ def render_page(html: str, settings: "Settings") -> str:
     is injected and the output is the substitution alone.
     """
     html = render(html, settings, MODE_HTML)
+    # Public pages (UI-STANDARDS.md, Public pages; Doug 12-10-26, page audit
+    # questions 28, 38 and 41) take none of the UI switches' scripts or
+    # styles: no staff header, Help, copying or formatting, and no message
+    # bridge. A staff or mentor page is one that loads textsize.js (UI-2).
+    if not is_staff_page(html):
+        return _with_chapter_tokens(html, settings)
     if getattr(settings, "ui_look", False):
         html = _with_look(html)
     if getattr(settings, "ui_popups", False):
@@ -180,6 +186,17 @@ def render_page(html: str, settings: "Settings") -> str:
     if getattr(settings, "ui_pilot", False):
         html = _with_pilot(html, popups_loaded=bool(
             getattr(settings, "ui_popups", False) or getattr(settings, "ui_header", False)))
+    return _with_chapter_tokens(html, settings)
+
+
+def is_staff_page(html: str) -> bool:
+    """A staff or mentor page loads ``/shared/textsize.js`` (UI-2); a public
+    form or page never does."""
+    return "/shared/textsize.js" in html
+
+
+def _with_chapter_tokens(html: str, settings: "Settings") -> str:
+    """Thread the chapter's own colour file in after the base tokens."""
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html

@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.434.0] — 2026-12-10
+
+**fix(ui): phase 6 begins with the shared pieces** (`UI_POPUPS`, `UI_HEADER`,
+`UI_GRIDS`, `UI_PILOT`, `UI_LOOK`; UI-4, UI-9, UI-18, UI-20, UI-24, UI-28,
+UI-29, UI-30, UI-32, UI-33, UI-34, UI-36). The failures the page audit found in
+the shared pieces (`prds/ui-standards-page-audit.md`, Shared pieces), built as
+one piece for one combined test (Doug, 12-10-26). Each rides the switch of the
+phase it repairs, except the phone format.
+
+- The message bridge catches warnings and errors written as status lines
+  (`is-error`, `is-warn`, `--warn`, `-error`, `--bad`, `data-cbm-message`),
+  moves the message itself into the pop-up so its buttons and links still
+  work, keeps one pop-up per message that follows the page's changes and
+  closes when the page clears it, leaves a whole-page failure and a field's
+  own message on the page, and returns the keyboard to the button pressed.
+- Back names the page it came from, never the last application merely
+  visited. The header fold keeps any action in the old sign-in corner, and
+  folds "Portal". My Settings opens in its own tab from the home page.
+- Help is one pop-up: About and the report forms take its place; F1 never
+  opens a second; its requests go through the sign-in watch; Send shows
+  "Sent ✓"; the agent's Markdown is drawn as formatting; the report box fits;
+  visible labels; About's labels sit above their values.
+- Public pages take none of the UI switches' scripts or styles
+  (UI-STANDARDS.md 0.26, Public pages): no staff header, F1 Help, copying or
+  bridge, and the public forms' column is back.
+- The Company pilot keeps the record in the address when a tab is chosen, its
+  View screen fills the width, and Escape with nothing typed closes the Edit
+  pop-up at once; the Edit pop-up shows phones tidied and labels its address
+  boxes Street, City, State, ZIP code, Country.
+- Shared styles: labels, chips and pills at 13 pixels; the menu's focus ring
+  back; the grid footer's actions are compact buttons; the composer's Cancel
+  is rightmost. The sign-in box's Show stays out of the Tab order, by Doug's
+  ruling of 10-11-26 (page audit Shared pieces 19 is held as a question).
+- Phones read (216) 555-1234 everywhere (`phone-format.js`,
+  `core/phone.format_us`), not behind a switch.
+
 ## [0.433.3] — 2026-12-10
 
 **fix(ui): "Sign in again" only after a sign-in has ended** (`UI_HEADER`;

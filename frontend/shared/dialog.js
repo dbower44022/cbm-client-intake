@@ -31,10 +31,14 @@
  * the keyboard returns to the button that opened the pop-up (UI-34).
  *
  * The bridge: with the switch on, a message a page writes into one of its own
- * message regions (role="alert", .form-error, or a class naming an error),
- * outside any pop-up, is shown in a message
- * pop-up instead and the region is hidden, so no message sits unnoticed on a
- * page. A region marked data-cbm-inline is left in place.
+ * message regions (role="alert", .form-error, data-cbm-message, or a class
+ * naming an error or a warning), outside any pop-up, moves into a message
+ * pop-up with its buttons and links, so no message sits unnoticed on a page.
+ * One pop-up per region, which follows the page's later changes to it and
+ * closes when the page clears it. Left in place: a region marked
+ * data-cbm-inline, a field's own message (UI-28), and a whole-page failure
+ * (UI-29). The bridge never runs on a public page, which loads none of the
+ * UI switches' scripts (UI-STANDARDS.md, Public pages).
  */
 (function () {
   "use strict";
@@ -61,9 +65,17 @@
     )).filter(function (n) { return !n.hidden && n.offsetParent !== null; });
   }
 
+  // The last button or link the member pressed, for a pop-up the page opens
+  // itself (the bridge), where the focus may already sit on the message.
+  var lastPressed = null, pressCount = 0;
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest("button, a[href], [role='button']") : null;
+    if (t && !t.closest(".cbm-dlg")) { lastPressed = t; pressCount += 1; }
+  }, true);
+
   function open(opts) {
     opts = opts || {};
-    var opener = document.activeElement;
+    var opener = opts.opener || document.activeElement;
     var dlg = el("dialog", "cbm-dlg cbm-dlg--" + (opts.size || "large"));
     dlg.setAttribute("aria-labelledby", "cbm-dlg-t-" + (stack.length + 1));
     var head = el("div", "cbm-dlg__head");
@@ -251,25 +263,64 @@
       "dialog, [aria-modal='true'], [role='dialog'], [data-cbm-inline], .cbm-dlg, " +
       "[class*='overlay'], [class*='modal'], [class*='dialog'], [class*='__dlg']"));
   }
-  // A page's message regions: the alert role, the shared form error, and any
-  // class naming an error (cm__notice--error, ma__error, ...).
-  var REGIONS = "[role='alert'], .form-error, [class*='--error'], [class*='__error']";
-  var shown = new WeakMap();
+  // A page's message regions (v0.434.0, page audit Shared pieces 1): the alert
+  // role, the shared form error, a region a page marks data-cbm-message, and
+  // any class naming an error or a warning (cm__notice--warn, sx__notice
+  // is-error, sx__dpanel-error, ...). A status line that names neither is a
+  // success, left on the page until its screen is converted (choice 7).
+  var REGIONS = "[role='alert'], .form-error, [data-cbm-message], .is-error, .is-warn, " +
+    "[class*='--error'], [class*='__error'], [class*='-error'], [class*='--warn'], [class*='--bad']";
+  // A field's own message sits under its field (UI-28), not in a pop-up.
+  function isFieldNote(region) {
+    return /(^|[\s_-])field/i.test(region.className || "") || !!region.closest("label");
+  }
+  // A whole-page failure stays on the page (UI-29): hiding it would leave a
+  // blank page behind the pop-up (page audit Shared pieces 4).
+  function isWholePage(region) {
+    var box = region.closest("main") || document.body;
+    var rest = (box.innerText || "").length - (region.innerText || "").length;
+    Array.prototype.forEach.call(box.querySelectorAll(".cbm-hdr, header, footer, .cbm-train, [class*='reminder']"), function (n) {
+      if (!n.contains(region)) rest -= (n.innerText || "").length;
+    });
+    return rest < 80;
+  }
+  var shown = new WeakMap();   // region -> the open pop-up's handle
+  var closedWith = new WeakMap();  // region -> its text when its pop-up closed
   function bridge(region) {
-    if (inPopup(region)) return;
+    if (inPopup(region) || isFieldNote(region)) return;
     var text = (region.textContent || "").trim();
-    if (!text || region.hidden) return;
-    // A region the bridge has already hidden is judged by its parent.
+    if (!text || region.hidden) { closedWith.delete(region); return; }
+    // Already read: only a new message, or the same one after a new press, reopens.
+    var was = closedWith.get(region);
+    if (was && was.text === text && was.presses === pressCount) return;
     var visible = region.classList.contains("cbm-dlg-moved")
       ? !!(region.parentElement && region.parentElement.offsetParent !== null)
       : region.offsetParent !== null;
-    if (!visible) return;
-    if (shown.get(region) === text) return;
-    shown.set(region, text);
-    region.classList.add("cbm-dlg-moved");
-    message({ title: "Message", text: text }).then(function () {
-      if (shown.get(region) === text) shown.delete(region);
+    if (!visible || shown.get(region)) return;
+    if (isWholePage(region)) return;
+    // The region itself moves into the pop-up, so its own buttons and links
+    // keep working and the page's later changes to it show there, in the one
+    // pop-up, never a second one stacked on it (page audit Shared pieces 2, 3).
+    var home = document.createComment("cbm-dlg-bridge");
+    region.parentNode.insertBefore(home, region);
+    region.classList.remove("cbm-dlg-moved");
+    var opener = lastPressed && document.contains(lastPressed) ? lastPressed : null;
+    var handle = open({ title: "Message", body: region, size: text.length < 220 ? "compact" : "large",
+                        close: "Close", opener: opener,
+                        onClose: function () {
+                          shown.delete(region);
+                          closedWith.set(region, { text: (region.textContent || "").trim(), presses: pressCount });
+                          watcher.disconnect();
+                          if (home.parentNode) { home.parentNode.insertBefore(region, home); home.remove(); }
+                          region.classList.add("cbm-dlg-moved");
+                        } });
+    shown.set(region, handle);
+    // The page cleared or hid its message: the pop-up goes with it.
+    var watcher = new MutationObserver(function () {
+      if (region.hidden || !(region.textContent || "").trim()) handle.close();
     });
+    watcher.observe(region, { subtree: true, childList: true, characterData: true,
+                              attributes: true, attributeFilter: ["hidden"] });
   }
   function watch() {
     var mo = new MutationObserver(function (records) {

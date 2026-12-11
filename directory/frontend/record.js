@@ -371,6 +371,9 @@
   function renderPilot(highlight) {
     var body = $("crOverviewBody");
     body.textContent = "";
+    // The View screen takes the whole width, not one column of the CRM
+    // panels' grid (UI-4, UI-24; page audit: it sat in a sixth of the window).
+    body.classList.add("cr__overview--view");
     CBMView.render(body, pilotView, {
       onEdit: function () { openPilotEdit(false); },
       highlight: highlight || [],
@@ -1839,7 +1842,10 @@
         if (first) first.textContent = "Details";
         document.querySelectorAll("#crTabs .cr__tab").forEach(function (b) {
           b.addEventListener("click", function () {
-            history.replaceState(null, "", "#" + (b.dataset.crtab === "overview" ? "details" : b.dataset.crtab));
+            // The full address, so the page's base never turns it into the
+            // grid's (page audit: a tab dropped the record from the address).
+            history.replaceState(null, "", location.pathname + location.search + "#" +
+              (b.dataset.crtab === "overview" ? "details" : b.dataset.crtab));
           });
         });
         document.title = (pilotView && pilotView.name ? pilotView.name : detail.name || "Company") + " · Companies";

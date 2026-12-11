@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / "frontend" / "shared" / "dialog.js").read_text()
 CSS = (ROOT / "frontend" / "shared" / "dialog.css").read_text()
 
-PAGE = ('<html><head><link rel="stylesheet" href="/shared/tokens.css" /></head>'
+PAGE = ('<html><head><script src="/shared/textsize.js"></script><link rel="stylesheet" href="/shared/tokens.css" /></head>'
         '<body class="x"><p>{{org}}</p></body></html>')
 
 
@@ -48,8 +48,9 @@ def test_the_switch_changes_the_brand_key():
 
 def test_a_served_page_carries_the_component_only_with_the_switch(monkeypatch):
     assert "dialog.js" not in _public_app(monkeypatch).get("/volunteer/").text
+    # A public form takes no UI switch (UI-STANDARDS.md 0.26, Public pages).
     on = _public_app(monkeypatch, UI_POPUPS="true").get("/volunteer/").text
-    assert "/shared/dialog.js" in on and "cbm-ui-popups" in on
+    assert "dialog.js" not in on and "cbm-ui-popups" not in on
 
 
 # --- The component keeps UI-18 -------------------------------------------------

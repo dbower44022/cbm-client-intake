@@ -38,7 +38,7 @@ def test_a_step_has_its_columns_and_its_list():
 
 
 def test_the_switch_marks_the_body_and_the_old_look_hides_the_list():
-    assert "cbm-ui-courses" in branding.render_page("<html><head></head><body></body></html>",
+    assert "cbm-ui-courses" in branding.render_page("<html><head><script src='/shared/textsize.js'></script></head><body></body></html>",
                                                     Settings(ui_courses=True))
     css = (ROOT / "courses" / "frontend" / "assets" / "styles.css").read_text()
     assert ".course .act-list { display: none; }" in css

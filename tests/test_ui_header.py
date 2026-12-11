@@ -20,7 +20,7 @@ from tests.test_home_v2 import _app, _login
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / "frontend" / "shared" / "header.js").read_text()
-PAGE = ('<html><head><link rel="stylesheet" href="/shared/tokens.css" /></head>'
+PAGE = ('<html><head><script src="/shared/textsize.js"></script><link rel="stylesheet" href="/shared/tokens.css" /></head>'
         '<body><p>x</p></body></html>')
 
 
