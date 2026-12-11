@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.436.3] — 2026-12-11
+
+**fix(ui): every record page opens on Overview** (`UI_PILOT`; UI-STANDARDS.md
+UI-36 revision 0.29; `#114`).
+
+- UI-36 rewritten (Doug, 12-11-26, option A, overturning audit question 8
+  for every record page): a record opens on **Overview**, its View screen;
+  **Details** follows only where a separate page edits the record.
+- The Company record page keeps its tab named **Overview** with the pilot
+  switch on (it had been renamed Details); its address reads `#overview`,
+  and an old `#details` link still opens it.
+
+
 ## [0.436.2] — 2026-12-11
 
 **fix(ui): the engagement Overview keeps its compact facts** (`UI_LOOK`,

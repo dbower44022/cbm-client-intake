@@ -160,3 +160,10 @@ def test_shared_labels_chips_and_pills_reach_13px():
 def test_the_composer_puts_cancel_rightmost():
     js = (SHARED / "compose.js").read_text()
     assert "foot.appendChild(send); foot.appendChild(cancel);" in js
+
+
+def test_record_pages_open_on_overview():
+    # UI-36 revision 0.29 (Doug, 12-11-26): Overview is kept, never renamed Details.
+    js = (ROOT / "directory" / "frontend" / "record.js").read_text()
+    assert 'first.textContent = "Details"' not in js
+    assert 'want !== "overview" && want !== "details"' in js
