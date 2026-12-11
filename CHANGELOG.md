@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.436.0] — 2026-12-11
+
+**feat(ui): one date control for every staff and mentor page** (`UI_GRIDS`;
+UI-STANDARDS.md UI-11, UI-32, UI-34; `#114`).
+
+- Every date-only box on a staff or mentor page (`input type="date"`) shows
+  the date as the member reads it (Dec 9, 2026) and opens one calendar: a
+  click on the box or the calendar button, or Arrow Down. The calendar moves
+  by arrow keys, picks with Enter, closes on Escape, and has Today and Clear.
+  A date typed by hand is read in any common form (12/9/2026, 2026-12-09,
+  Dec 9 2026, 9 December 2026); one it cannot read is marked and says what
+  to type.
+- The page's own date input stays, hidden, and keeps the value as
+  YYYY-MM-DD, so no application changed. The date half of the date + time
+  control takes the same calendar.
+- No greyed-out button: a day outside the allowed range says which dates
+  may be chosen when pressed, and a date that cannot be changed shows no
+  calendar button.
+- In a pop-up, Escape closes only the open calendar.
+- New: `frontend/shared/datefield.js`, `datefield.css`, loaded by
+  `core/branding._with_grids`; `tests/test_ui_datefield.py`. Public pages
+  keep the browser's own date box.
+
+
 ## [0.435.4] — 2026-12-11
 
 **fix(ui): the rest of Client, Partner and Funder Management's known faults,

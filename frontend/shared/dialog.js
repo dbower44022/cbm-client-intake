@@ -54,7 +54,7 @@
     if (ev.key !== "Escape" || !stack.length) return;
     var top = stack[stack.length - 1].el;
     var open = Array.prototype.some.call(top.querySelectorAll(
-      ".cbm-dt__pop, .jodit-popup, [role='listbox'], [role='menu'], [class*='dropdown'], [class*='__menu']"),
+      ".cbm-dt__pop, .cbm-date__pop, .jodit-popup, [role='listbox'], [role='menu'], [class*='dropdown'], [class*='__menu']"),
       function (n) { return !n.hidden && n.getClientRects().length; });
     if (open) innerEscapeAt = Date.now();
   }, true);

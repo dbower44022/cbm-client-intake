@@ -1,0 +1,56 @@
+/* CBMDateField — the shared date-only control (frontend/shared/datefield.js,
+ * v0.436.0; UI-STANDARDS.md UI-11, UI-32, UI-34). Loaded with the grids
+ * (UI_GRIDS). The browser's own date box stays in the page, hidden; it holds
+ * the value. Colours fall back to literals for a page without the tokens.
+ */
+
+.cbm-date { position: relative; display: inline-flex; flex-wrap: wrap; align-items: stretch; max-width: 100%; vertical-align: middle; }
+.cbm-date.cbm-date--full { display: flex; width: 100%; }
+.cbm-date > .cbm-date__native { display: none !important; }
+.cbm-date > .cbm-date__box { flex: 1 1 0; min-width: 7.5em; width: auto; margin: 0; font-size: max(13px, 1em); }
+.cbm-date > .cbm-date__box[aria-invalid="true"] { border-color: var(--cbm-danger, #b3261e); }
+.cbm-date__btn {
+  flex: 0 0 auto; margin-left: 4px; padding: 0 9px; min-width: 32px; cursor: pointer;
+  border: 1px solid var(--cbm-border, #c9d0d8); border-radius: 4px; background: #fff;
+  color: var(--cbm-navy, #173B60); font: inherit; font-size: 15px; line-height: 1;
+}
+.cbm-date__btn:hover { background: #f4f6f8; }
+.cbm-date__btn[hidden] { display: none; }
+.cbm-date__btn:focus-visible,
+.cbm-date__pop button:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: 2px; }
+
+.cbm-date__pop {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 40; width: 272px;
+  background: #fff; border: 1px solid #dfe3e8; border-radius: 6px; padding: 10px;
+  box-shadow: 0 6px 20px rgba(31, 58, 95, 0.16); font-size: 13px; color: var(--cbm-text, #1f2933);
+}
+.cbm-date__pop[hidden] { display: none; }
+.cbm-date__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cbm-date__title { font-weight: 700; color: var(--cbm-navy, #173B60); }
+.cbm-date__nav {
+  border: 1px solid #c9d0d8; background: #fff; border-radius: 4px; width: 30px; height: 28px;
+  cursor: pointer; font: inherit; font-size: 16px; line-height: 1; color: var(--cbm-navy, #173B60);
+}
+.cbm-date__nav:hover { background: #f4f6f8; }
+.cbm-date__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cbm-date__dow { text-align: center; font-size: 13px; font-weight: 700; color: #5b6774; padding: 2px 0 4px; }
+.cbm-date__day {
+  border: 1px solid transparent; background: #fff; border-radius: 4px; height: 30px; padding: 0;
+  cursor: pointer; font: inherit; font-size: 13px; color: inherit;
+}
+.cbm-date__day:hover { background: #eef2f6; }
+.cbm-date__day.is-today { border-color: var(--cbm-navy, #173B60); }
+.cbm-date__day.is-picked { background: var(--cbm-navy, #173B60); color: #fff; }
+.cbm-date__day.is-out { color: #8a949e; text-decoration: line-through; }
+.cbm-date__foot { display: flex; justify-content: space-between; margin-top: 8px; }
+.cbm-date__act {
+  border: 1px solid #c9d0d8; background: #fff; border-radius: 4px; padding: 5px 12px;
+  cursor: pointer; font: inherit; font-size: 13px; color: var(--cbm-navy, #173B60);
+}
+.cbm-date__act:hover { background: #f4f6f8; }
+.cbm-date__err { flex: 0 0 100%; margin-top: 3px; font-size: 13px; color: var(--cbm-danger, #b3261e); }
+.cbm-date__err[hidden] { display: none; }
+.cbm-date__note { margin-top: 8px; font-size: 13px; color: var(--cbm-danger, #b3261e); }
+
+/* The date half of the shared date + time control. */
+.cbm-dt > .cbm-date { flex: 1 1 55%; min-width: 0; }

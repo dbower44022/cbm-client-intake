@@ -305,15 +305,22 @@ def _with_header(html: str, popups_loaded: bool) -> str:
 
 
 #: Grids, copying and formats (UI_GRIDS, prds/ui-standards-build-plan.md phase 4).
-GRIDS_JS = ("/shared/format.js", "/shared/copy.js")
+GRIDS_JS = ("/shared/format.js", "/shared/copy.js", "/shared/datefield.js")
+GRIDS_CSS = "/shared/datefield.css"
 GRIDS_CLASS = "cbm-ui-grids"
 
 
 def _with_grids(html: str) -> str:
     """Grids, copying and formats (UI_GRIDS): the shared format and copy
     scripts in the head, and the ``cbm-ui-grids`` body class the shared grid
-    reads for its count, member memory and keyboard."""
-    return _inject(html, "".join(f'  <script src="{src}"></script>\n' for src in GRIDS_JS), GRIDS_CLASS)
+    reads for its count, member memory and keyboard. Since v0.436.0 also the
+    shared date-only control (datefield.js and its stylesheet)."""
+    return _inject(
+        html,
+        f'  <link rel="stylesheet" href="{GRIDS_CSS}" />\n'
+        + "".join(f'  <script src="{src}"></script>\n' for src in GRIDS_JS),
+        GRIDS_CLASS,
+    )
 
 
 #: The pilot screen (UI_PILOT, prds/ui-standards-build-plan.md phase 5).
