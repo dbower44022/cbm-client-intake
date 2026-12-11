@@ -128,3 +128,14 @@ body.cbm-ui-popups .cbm-dlg-moved { display: none !important; }
    CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
    + Add, which only Partner and Funder Management offer. */
 body.cbm-ui-popups [hidden] { display: none !important; }
+
+/* Every application's own pop-ups (v0.435.1): no corner x, and a grey
+   Close or Cancel, rightmost at the foot (UI-18). */
+body.cbm-ui-popups .cbm-dlg-x { display: none !important; }
+body.cbm-ui-popups .cbm-dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #E3E8EF; }
+body.cbm-ui-popups .cbm-dlg-closebtn {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #E5E7EB !important; color: #1F2937 !important; font: inherit; font-weight: 600;
+}
+body.cbm-ui-popups .cbm-dlg-closebtn:hover { background: #D1D5DB !important; }
+body.cbm-ui-popups .cbm-dlg-closebtn:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }

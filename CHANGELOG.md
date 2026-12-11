@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.435.1] — 2026-12-11
+
+**fix(ui): faults Doug found in v0.435.0, and the screen check that followed**
+(`UI_POPUPS`, `UI_HEADER`, `UI_SESSIONS`).
+
+- An engagement record's tab carries only **Close**, on the right where Home
+  sits on other pages; it no longer shows Home, which went to the home page
+  rather than back (UI-30).
+- **Every application's own pop-ups now keep UI-18** (`dialog.js`, with
+  `UI_POPUPS`): the corner x is hidden, the pop-up's own Cancel or Close is
+  grey and rightmost, a Close is added where it has none, and a click on the
+  dimmed page behind does nothing. Seen on Client Administration's
+  engagement and Available Mentors pop-ups (Doug's screenshots).
+- Client, Partner and Funder Management: the facts down the left are the
+  record's one summary and carry its **Edit**; the Details strip that
+  repeated them is not shown. The Edit pop-up is titled by its section
+  ("Edit company", "Edit partner"), not "Edit Edit". A pop-up whose own
+  Cancel sits in its form uses it, rather than gaining a second Close, and
+  its buttons sit at the right. A fixed pop-up is recognised as shown.
+
 ## [0.435.0] — 2026-12-11
 
 **feat(ui): Client, Partner and Funder Management converted** (`UI_SESSIONS`,

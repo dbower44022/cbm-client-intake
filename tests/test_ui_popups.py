@@ -61,7 +61,12 @@ def test_no_corner_x():
 
 def test_escape_runs_cancel_and_an_outside_click_never_closes():
     assert 'addEventListener("cancel"' in JS and "preventDefault(); tryClose()" in JS
-    assert "backdrop" not in JS  # no click handler on the backdrop
+    # The shared pop-up has no click handler on its backdrop; the only
+    # mention of a backdrop is the guard that stops an application's own
+    # pop-up closing on one (v0.435.1).
+    body = JS[JS.index("function open(opts)"):JS.index("function message(opts)")]
+    assert "backdrop" not in body
+    assert "/backdrop/i.test" in JS and "ev.stopPropagation(); ev.preventDefault();" in JS
 
 
 def test_cancel_or_close_is_the_last_button_and_grey():

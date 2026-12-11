@@ -37,17 +37,29 @@
       foot.className = "sx__modal-foot ui-foot";
       card.appendChild(foot);
     }
-    var closers = Array.prototype.filter.call(foot.querySelectorAll("button"), function (b) {
-      return CLOSE_WORDS.test((b.textContent || "").trim()) && !b.hidden;
+    // The pop-up's own Cancel or Close, wherever it sits outside the head,
+    // goes grey and rightmost in its row; only without one is Close added.
+    var added = foot.querySelector(".ui-added");
+    var closers = Array.prototype.filter.call(card.querySelectorAll("button"), function (b) {
+      return b !== added && CLOSE_WORDS.test((b.textContent || "").trim()) && b.getClientRects().length &&
+        !b.closest(".sx__modal-head");
     });
     if (closers.length) {
-      closers.forEach(function (b) { b.classList.add("ui-closebtn"); foot.appendChild(b); });
+      closers.forEach(function (b) {
+        b.classList.add("ui-closebtn");
+        if (b.parentElement.lastElementChild !== b) b.parentElement.appendChild(b);
+        // The buttons sit at the right of the foot (UI-18, UI-9).
+        b.parentElement.classList.add("ui-actsright");
+      });
+      if (added) added.hidden = true;
+      if (foot.classList.contains("ui-foot") && !foot.querySelector("button:not([hidden])")) foot.hidden = true;
       return;
     }
-    if (!x || foot.querySelector(".ui-closebtn")) return;
+    if (added) { added.hidden = false; foot.hidden = false; return; }
+    if (!x) return;
     var close = document.createElement("button");
     close.type = "button";
-    close.className = "ui-closebtn";
+    close.className = "ui-closebtn ui-added";
     close.textContent = "Close";
     close.addEventListener("click", function () { x.click(); });
     foot.appendChild(close);
@@ -56,7 +68,8 @@
   function sweep(root) {
     if (!on()) return;
     Array.prototype.forEach.call((root || document).querySelectorAll(".sx__modal"), function (m) {
-      if (!m.hidden && m.offsetParent !== null) fixFoot(m);
+      // A fixed pop-up has no offsetParent; it is shown when it has a box.
+      if (!m.hidden && m.getClientRects().length) fixFoot(m);
     });
     statusChips();
   }

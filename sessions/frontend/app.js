@@ -920,6 +920,20 @@
         renderValue(v, item);
         row.appendChild(l); row.appendChild(v); card.appendChild(row);
       });
+      // With the UI standards, these facts are the record's one summary (the
+      // Details strip below would repeat them), so the first card carries the
+      // strip's Edit, which opens the record's fields in the Edit pop-up.
+      if (uiOn() && s === order[0]) {
+        var eb = document.createElement("button");
+        eb.type = "button"; eb.className = "sxd__btn ui-factsedit"; eb.textContent = "Edit";
+        eb.addEventListener("click", function () {
+          Promise.resolve(ensureDetails()).then(function () {
+            if (!parentEditable || parentEditable()) { detailsEditSet.parent = true; repaintDetails("parent"); }
+            else notice("detailNotice", "You don't have permission to edit this record. Ask a staff administrator if you need it.", "error");
+          });
+        });
+        card.insertBefore(eb, card.firstChild);
+      }
       sections.appendChild(card);
     });
 
@@ -3089,7 +3103,8 @@
     detailsEditSet[key] = true;
     if (el && ro) el.parentNode.replaceChild(ro, el);
     if (!form) return;
-    var title = (form.querySelector("h2, h3, h4, .sxd__title, .sx__dpanel-title") || {}).textContent || "Edit";
+    var title = key === "parent" ? ((config && config.parentLabel) || "Record")
+      : ((ro && ro.querySelector(".sxd__card-t")) || {}).textContent || "Section";
     form.classList.add("ui-editform");
     function press(label) {
       var b = Array.prototype.find.call(form.querySelectorAll(".sx__dpanel-actions button"), function (x) {
@@ -3099,7 +3114,7 @@
     }
     if (uiEditDlgs[key]) { var old = uiEditDlgs[key]; delete uiEditDlgs[key]; old.close(); }
     var d = window.CBMDialog.open({
-      title: "Edit " + String(title).trim().replace(/^Edit\s+/, ""),
+      title: "Edit " + String(title).trim().toLowerCase().replace(/^./, function (c) { return c; }),
       body: form, size: "large", close: "Cancel",
       actions: [{ label: "Save changes", main: true, keepOpen: true, run: function () { press("Save changes"); return false; } }],
       onCloseRequest: function () { press("Cancel"); },

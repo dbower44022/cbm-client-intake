@@ -345,10 +345,104 @@
                                 attributes: true, attributeFilter: ["hidden", "class", "style"] });
   }
 
+  // --- Every application's own pop-ups keep UI-18 (v0.435.1) ---------------
+  // Until each application is converted, its hand-built pop-ups are brought
+  // to UI-18's rules here (Doug, 12-11-26: "Check them all"): the corner x is
+  // hidden and a grey Close takes its place at the foot, rightmost; an
+  // existing Cancel or Close moves to the right; and a click on the dimmed
+  // page behind does nothing. A corner x is a button reading x whose label
+  // is "Close", or whose class names a close or an x.
+  var CORNER = "button";
+  function isCornerX(b) {
+    var txt = (b.textContent || "").trim();
+    if (!/^(\u00d7|\u2715|x|X)$/.test(txt)) return false;
+    if (b.closest(".cbm-dlg")) return false;
+    var label = (b.getAttribute("aria-label") || "").trim();
+    return label === "Close" || /(close|__x\b|-x\b)/i.test(b.className || "");
+  }
+  function modalRoot(b) {
+    var n = b.parentElement;
+    while (n && n !== document.body) {
+      var cs = window.getComputedStyle(n);
+      if (cs.position === "fixed" || n.tagName === "DIALOG") return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function cardOf(root, x) {
+    var n = x.parentElement, card = null;
+    while (n && n !== root) {
+      if (n.querySelector && (n.scrollHeight > 80)) card = n;
+      n = n.parentElement;
+    }
+    return card || root;
+  }
+  var CLOSE_WORDS = /^(Close|Cancel|Keep editing|Keep writing)$/;
+  function fixPopup(x) {
+    var root = modalRoot(x);
+    // A fixed element has no offsetParent; it is shown when it has a box.
+    if (!root || !root.getClientRects().length) return;
+    root.setAttribute("data-cbm-popup", "");
+    x.classList.add("cbm-dlg-x");
+    var card = cardOf(root, x);
+    var foot = card.querySelector(":scope > [class*='foot'], :scope > [class*='actions']:not([class*='head'])");
+    if (!foot) {
+      foot = card.querySelector(".cbm-dlg-foot");
+      if (!foot) { foot = document.createElement("div"); foot.className = "cbm-dlg-foot"; card.appendChild(foot); }
+    }
+    // The pop-up's own Cancel or Close, where one is showing (an edit mode's
+    // Cancel), goes grey and rightmost; else the added Close shows.
+    var added = foot.querySelector(".cbm-dlg-added");
+    var closers = Array.prototype.filter.call(card.querySelectorAll("button"), function (b) {
+      return b !== added && b !== x && CLOSE_WORDS.test((b.textContent || "").trim()) && b.getClientRects().length &&
+        !(b.closest("[class*='head']") && b.closest("[class*='head']") !== card);
+    });
+    if (closers.length) {
+      closers.forEach(function (b) {
+        b.classList.add("cbm-dlg-closebtn");
+        if (b.parentElement && b.parentElement.lastElementChild !== b) b.parentElement.appendChild(b);
+      });
+      if (added) added.hidden = true;
+      if (foot.classList.contains("cbm-dlg-foot")) foot.hidden = !foot.querySelector("button:not([hidden])");
+      return;
+    }
+    if (added) { added.hidden = false; foot.hidden = false; return; }
+    var c = document.createElement("button");
+    c.type = "button";
+    c.className = "cbm-dlg-closebtn cbm-dlg-added";
+    c.textContent = "Close";
+    c.addEventListener("click", function () { x.click(); });
+    foot.appendChild(c);
+  }
+  function sweepPopups() {
+    Array.prototype.forEach.call(document.querySelectorAll(CORNER), function (b) {
+      if (b.getClientRects().length && isCornerX(b)) fixPopup(b);
+    });
+  }
+  function watchPopups() {
+    document.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var root = t.closest("[data-cbm-popup]");
+      if (!root) return;
+      var onBackdrop = t === root || /backdrop/i.test(t.className || "") ||
+        (t.hasAttribute && t.hasAttribute("data-close") && t.tagName !== "BUTTON");
+      if (onBackdrop) { ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
+    var queued = false;
+    new MutationObserver(function () {
+      if (queued) return;
+      queued = true;
+      (window.requestAnimationFrame || setTimeout)(function () { queued = false; sweepPopups(); });
+    }).observe(document.body, { subtree: true, childList: true, attributes: true,
+                                attributeFilter: ["hidden", "class", "style", "open"] });
+    sweepPopups();
+  }
+
   window.CBMDialog = { open: open, message: message, confirm: confirmDialog, done: done };
   // The bridge runs only with the pop-ups switch (UI_POPUPS); the header can
   // load this file without it, for its own pop-ups.
-  function watchIfOn() { if (document.body.classList.contains("cbm-ui-popups")) watch(); }
+  function watchIfOn() { if (document.body.classList.contains("cbm-ui-popups")) { watch(); watchPopups(); } }
   if (document.body) watchIfOn();
   else document.addEventListener("DOMContentLoaded", watchIfOn);
 })();

@@ -1123,8 +1123,10 @@ body.cbm-ui-sessions .sx__modal-foot.ui-foot {
 }
 body.cbm-ui-sessions .ui-closebtn {
   min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; cursor: pointer;
-  background: #E5E7EB; color: #1F2937; font: inherit; font-weight: 600;
+  background: #E5E7EB !important; color: #1F2937 !important; border-color: #E5E7EB !important;
+  font: inherit; font-weight: 600;
 }
+body.cbm-ui-sessions .ui-closebtn:hover { background: #D1D5DB !important; }
 body.cbm-ui-sessions .ui-closebtn:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
 /* UI-20: section Edit and row buttons get a fill, never an outline only. */
 body.cbm-ui-sessions .sxd__btn { background: #D6E1EE; border-color: #D6E1EE; color: #173B60; min-height: 32px; }
@@ -1139,3 +1141,8 @@ body.cbm-ui-sessions .ui-status--red { background: #FDE8E8; color: #9B1C1C; }
 /* The section form inside its Edit pop-up: the pop-up's foot carries Save
    changes and Cancel, so the form's own button rows are not shown twice. */
 body.cbm-ui-sessions .cbm-dlg .ui-editform .sx__dpanel-actions { display: none !important; }
+/* One summary: the facts down the left carry the record's fields and their
+   Edit; the Details strip that repeated them is not shown (Doug, 12-11-26). */
+body.cbm-ui-sessions #detailsSections > [data-dkey="parent"] { display: none !important; }
+body.cbm-ui-sessions .ui-factsedit { display: block; width: auto; margin: 0 0 6px auto; justify-self: end; align-self: flex-end; }
+body.cbm-ui-sessions .ui-actsright { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }

@@ -630,17 +630,24 @@
     names.appendChild(el("span", "cbm-hdr__app", appName(h)));
     bar.appendChild(names);
     var back = backButton();
-    if (back) bar.insertBefore(back, names);
     var right = el("div", "cbm-hdr__right");
-    var home = el("a", "cbm-hdr__home", "Home");
-    home.href = "/";
-    // Home switches to the home page's own tab (UI-30), never turning this
-    // application's tab into a second home page.
-    home.addEventListener("click", function (e) {
-      e.preventDefault();
-      goHome();
-    });
-    right.appendChild(home);
+    // An engagement record's tab carries only Close (UI-30), on the right
+    // where Home sits elsewhere, so it never reads as a stray button (Doug,
+    // 12-11-26). Every other page has Back at the top left and Home here.
+    if (ENGAGEMENT.test(location.pathname)) {
+      if (back) { back.className = "cbm-hdr__home cbm-hdr__close"; right.appendChild(back); }
+    } else {
+      if (back) bar.insertBefore(back, names);
+      var home = el("a", "cbm-hdr__home", "Home");
+      home.href = "/";
+      // Home switches to the home page's own tab (UI-30), never turning this
+      // application's tab into a second home page.
+      home.addEventListener("click", function (e) {
+        e.preventDefault();
+        goHome();
+      });
+      right.appendChild(home);
+    }
     var wrap = el("div", "cbm-hdr__menuwrap");
     var btn = el("button", "cbm-hdr__me");
     btn.type = "button";

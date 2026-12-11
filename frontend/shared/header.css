@@ -129,3 +129,6 @@ body.cbm-ui-header .tc__bar { top: 56px; }
 .cbm-hdr__chatai ul, .cbm-hdr__chatai ol { margin: 4px 0; padding-left: 1.3rem; }
 .cbm-hdr__chatai div.cbm-hdr__md { white-space: normal; }
 .cbm-hdr__chatlog .cbm-hdr__chatai { white-space: normal; }
+
+/* Close on an engagement record's tab: a button like Home, in Home's place. */
+button.cbm-hdr__close { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
