@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-11-26 15:16 · Revision 0.23 — change log at the end.
+Last Updated: 12-11-26 15:31 · Revision 0.24 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2292,7 +2292,7 @@ Built 12-11-26 as v0.435.0 behind `UI_SESSIONS`, then corrected through v0.435.4
 
 Built 12-11-26 as v0.436.0 behind `UI_GRIDS` (`frontend/shared/datefield.js`, `datefield.css`). Every date-only box on a staff or mentor page shows the date as the member reads it and opens one calendar; the page's own date input stays hidden and keeps the value. Not pushed.
 
-**Checked on screen 12-11-26 as the administrator, with the script loaded into each page before the local copy's restart:** the Activity page's four dates; Partner Management's Edit partner pop-up (three dates named by their labels, a typed 1/5/27 read as Jan 5, 2027, "banana" marked with a message, Escape closing only the calendar); the New session pop-up's Start date beside the time; Analytics' custom range; Mentor Administration's Compliance tab showing its stored dates. Owed: the same checks after the restart, and Doug's own look.
+**Checked on screen 12-11-26 as the administrator, with the script loaded into each page before the local copy's restart:** the Activity page's four dates; Partner Management's Edit partner pop-up (three dates named by their labels, a typed 1/5/27 read as Jan 5, 2027, "banana" marked with a message, Escape closing only the calendar); the New session pop-up's Start date beside the time; Analytics' custom range; Mentor Administration's Compliance tab showing its stored dates. Doug restarted the local copy and ran the runbook (https://claude.ai/artifact/AjifwJsvYiWuDK48koa5U1) 12-11-26: done, no difference reported. The local copy then served v0.436.1.
 
 ## Changes owed from the rulings
 
@@ -2328,6 +2328,7 @@ Every question above was ruled by Doug on 12-10-26. These document changes follo
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.24 | 12-11-26 15:31 | Claude (Claude Code) | The third build's runbook done by Doug, no difference reported. |
 | 0.23 | 12-11-26 15:16 | Claude (Claude Code) | Question 8 overturned for Client, Partner and Funder Management (Doug, 12-11-26, option A): Overview returns as the first tab (v0.436.1). |
 | 0.22 | 12-11-26 15:05 | Claude (Claude Code) | New section: phase 6's third build, the date-only control (v0.436.0), and what was checked on screen. Removed from the second build's owed list. |
 | 0.21 | 12-11-26 14:11 | Claude (Claude Code) | New section: phase 6's second build, Client, Partner and Funder Management (v0.435.0 to v0.435.4), what was checked on screen, and what is owed. |
