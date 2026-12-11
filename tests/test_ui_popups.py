@@ -60,7 +60,11 @@ def test_no_corner_x():
 
 
 def test_escape_runs_cancel_and_an_outside_click_never_closes():
-    assert 'addEventListener("cancel"' in JS and "preventDefault(); tryClose()" in JS
+    cancel = JS[JS.index('dlg.addEventListener("cancel"'):]
+    cancel = cancel[:cancel.index("});")]
+    assert "ev.preventDefault();" in cancel and "tryClose();" in cancel
+    # Escape that closes a list inside the pop-up closes only that list.
+    assert "innerEscapeAt" in cancel
     # The shared pop-up has no click handler on its backdrop; the only
     # mention of a backdrop is the guard that stops an application's own
     # pop-up closing on one (v0.435.1).
