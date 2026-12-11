@@ -99,3 +99,26 @@ def test_the_overview_keeps_its_compact_facts():
     css = (ROOT / "sessions" / "frontend" / "styles.css").read_text()
     assert 'body.cbm-ui-look [data-dpanel="overview"] .sx__fact {' in css
     assert "grid-template-columns: 9rem 1fr" in css
+
+
+def test_contact_rows_act_in_pop_ups():
+    # UI-9, UI-10 (v0.437.0): Edit opens the contact's form in a pop-up; Make
+    # primary and Remove sit in Other Actions ▾ and ask first; + Add's choices
+    # open in a pop-up.
+    assert 'title: "Edit contact: " + info.name' in APP
+    assert 'var editing = !!detailsEditSet[editKey] && !uiOn();' in APP
+    assert 'btn.textContent = "Other Actions ▾"' in APP
+    assert 'others.push({ label: "Make primary"' in APP
+    assert 'others.push({ label: "Remove"' in APP
+    assert "the primary contact?" in APP and "this record's manager?" in APP
+    assert 'if (!uiOn() && detailsAdd === "client-existing")' in APP
+    assert "function uiAddSync(cardKey)" in APP
+
+
+def test_contact_row_actions_never_grey_out():
+    # Doug's rule: a press while an action runs says "Still saving…".
+    start = APP.index("function uiContactName(")
+    block = APP[start:APP.index('// Two-step "Remove"', start)]
+    assert ".disabled = true" not in block
+    assert "uiStillSaving()" in block
+    assert 'd.say("Still saving…")' in APP

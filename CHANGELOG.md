@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.437.0] — 2026-12-11
+
+**feat(ui): contact rows act in pop-ups** (`UI_SESSIONS`; UI-STANDARDS.md
+UI-9, UI-10, UI-18; `#114`).
+
+On the Details tab of Client, Partner and Funder Management:
+
+- A contact row's **Edit** opens that contact's form in a pop-up titled
+  "Edit contact: Ivan Petrov", with Save changes and Cancel at its foot;
+  unsaved typing asks "Discard your changes?" in the foot, and the draft
+  is kept as before. The table no longer grows a form row.
+- **Make primary** and **Remove** sit in an **Other Actions ▾** list beside
+  Edit. Make primary now asks first, naming who stops being primary (or,
+  on the BMA (chapter) table, who stays on as an additional manager); Remove
+  names the contact and says it stays in the CRM.
+- **+ Add**'s choices (link an existing contact, create a new one, add a
+  member) open in a pop-up, with the action at the foot.
+- No greyed-out buttons in these tables: a press while an action runs says
+  "Still saving…". Pressing Add with no member chosen says to choose one.
+- A section's Edit pop-up now also closes when its save reloads the
+  details (it could stay open on the old form).
+
+
 ## [0.436.4] — 2026-12-11
 
 **fix(ui): every Overview shows compact facts** (`UI_PILOT`; UI-STANDARDS.md

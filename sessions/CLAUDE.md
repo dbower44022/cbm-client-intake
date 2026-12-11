@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-11-26 15:49 · Revision 1.17
+Last Updated: 12-11-26 18:52 · Revision 1.18
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -365,12 +365,15 @@ Watch for these when touching this package:
   section's edit form into the shared pop-up (`onCloseRequest` routes Cancel
   through the form's own discard). The page's own `.sx__modal` pop-ups are
   made to keep UI-18 by `ui-sessions.js`, loaded after `app.js`. Contact rows
-  still edit in place.
+  act in pop-ups (v0.437.0): Edit opens `uiRowEdit`, Make primary and Remove
+  sit in `uiOtherActions` and ask first, + Add's panels open through
+  `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…").
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.18 | 12-11-26 18:52 | Claude (Claude Code) | Contact rows act in pop-ups under UI_SESSIONS (v0.437.0). |
 | 1.17 | 12-11-26 15:49 | Claude (Claude Code) | The Overview's compact facts kept, an exception to UI-24 (Doug, 12-11-26, v0.436.2). |
 | 1.16 | 12-11-26 15:16 | Claude (Claude Code) | UI_SESSIONS: Overview is its own first tab again and the record opens on it; Details is second, for editing (Doug, 12-11-26, v0.436.1). |
 | 1.15 | 12-11-26 01:10 | Claude (Claude Code) | The UI standards conversion behind UI_SESSIONS (v0.435.0). |
