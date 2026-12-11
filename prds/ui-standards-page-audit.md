@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 23:25 · Revision 0.17 — change log at the end.
+Last Updated: 12-10-26 23:27 · Revision 0.18 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -1243,9 +1243,9 @@ Public page: UI-2, UI-14, UI-21, UI-22 to UI-25 and UI-30 do not apply.
 
 - UI-27 · The empty calendar says "No upcoming webinars are scheduled right now. Check back soon!" The rule bans exclamation marks. (inferred from the code: wp-plugin/cbm-events/assets/cbm-events.js:156)
 - UI-27 · The presenting invitation reads "please reach out. We'd love to connect." and the button "Contact Us Today": filler and marketing words. Its wording was carried over from the marketing site, which is why it is listed with a question. (inferred from the code: events/public_frontend/index.html:116-121)
-- UI-8 · A full event's **Sign Up** is replaced by a disabled **Registration closed** button when registration has closed. The rule wants the button active, with a pop-up saying why. (inferred from the code: wp-plugin/cbm-events/assets/cbm-events.js:202-204)
+- ~~UI-8 · A full event's **Sign Up** is replaced by a disabled **Registration closed** button when registration has closed. The rule wants the button active, with a pop-up saying why. (inferred from the code: wp-plugin/cbm-events/assets/cbm-events.js:202-204)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-34 · A recording's title opens the recording on a click but is a plain `div`, not a button or link, so a keyboard user cannot reach it. (The thumbnail beside it is a button.) (inferred from the code: wp-plugin/cbm-events/assets/cbm-events.js:524-527)
-- UI-32 · The calendar's time line has no time zone ("2:00 PM - 3:30 PM | WEBINAR"), and the recordings' dates are upper-case ("DEC 9, 2026"). The rule wants the zone on events. (inferred from the code: events/service.py:104-113, 654)
+- ~~UI-32 · The calendar's time line has no time zone ("2:00 PM - 3:30 PM | WEBINAR"), and the recordings' dates are upper-case ("DEC 9, 2026"). The rule wants the zone on events. (inferred from the code: events/service.py:104-113, 654)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - ~~UI-4 · The presenting invitation's paragraphs are capped at 70ch. See Questions. (inferred from the code: events/public_frontend/public.css:226)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - Pass in doubt · `busy.js` loads first (UI-1) and the page carries the `cbm-org` meta tag (UI-3). Error messages use the `--error` class, which the bridge raises as a pop-up (UI-18). (inferred from the code: events/public_frontend/index.html:5, 122, events/public_frontend/public.js:22-28)
 - Not checked on screen: `/webinars/` answers the raw JSON `{"detail":"Not found"}` on the local copy (switched off). UI-29: a visitor sees raw text, not a page. (seen on screen)
@@ -1266,14 +1266,14 @@ This pop-up is drawn by the website's own renderer, whose look is copied from th
 
 - UI-29 · An unknown or unpublished event, or a CRM that does not answer, returns the browser a bare JSON line, `{"detail":"Event not found."}`, with no page, no way back and no **Try again**. The application has no handler that turns such an error into a page. (inferred from the code: events/pages.py:235-238, 228-232)
 - UI-27 · A mistyped email address comes back in the server's words, such as "email: value is not a valid email address: …", naming the internal field. This is the shared form handler, so every public form shows the same. (inferred from the code: core/app.py:215-218, events/public_frontend/event.js:181-184)
-- UI-32 · The date line reads "26 September 2026 · 2:00 PM - 3:00 PM | WEBINAR": no day of the week, no time zone, and not the default "Sat, Sep 26, 2026". Drawn by the shared event body (see Shared pieces). (inferred from the code: frontend/shared/event-body.js:51-57)
+- ~~UI-32 · The date line reads "26 September 2026 · 2:00 PM - 3:00 PM | WEBINAR": no day of the week, no time zone, and not the default "Sat, Sep 26, 2026". Drawn by the shared event body (see Shared pieces). (inferred from the code: frontend/shared/event-body.js:51-57)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-28 · First name and Email are required but not marked *Required*. (inferred from the code: events/public_frontend/event.html:66-72)
 - Pass in doubt · After a successful registration the fields and the button are locked. UI-8 allows a disable only while sending; the lock follows Doug's ruling of 10-19-26 recorded in the renderer. See Questions. (inferred from the code: events/public_frontend/event.js:194-198)
 - Pass in doubt · Problems use `pub__result--error`, which the bridge raises as a pop-up (UI-18). (inferred from the code: events/public_frontend/event.js:162-169)
 
 ## The cancel page (`/api/events/registrations/{token}/cancel`)
 
-- UI-18 · The button reads "Yes, cancel it" or "Yes, leave the waiting list". The rule names an action by what it does, never starting from a bare Yes: *Cancel my registration*, *Leave the waiting list*. (inferred from the code: events/public.py:393-401)
+- ~~UI-18 · The button reads "Yes, cancel it" or "Yes, leave the waiting list". The rule names an action by what it does, never starting from a bare Yes: *Cancel my registration*, *Leave the waiting list*. (inferred from the code: events/public.py:393-401)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - Pass in doubt · The page works with no script, carries the `cbm-org` meta tag and names the event; the 70ch cap on its paragraph is the same question as above. (inferred from the code: events/public_frontend/cancel.html:5, events/public_frontend/public.css:135)
 
 ## Event registration (`forms/event_registration`)
@@ -1579,7 +1579,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Postcard landing page (`/p/{token}`, public)
 
-- UI-18: Problems and failures are written into a status line above the buttons. A public page follows UI-18 too; see the question below. (inferred from the code: campaigns/landing_frontend/landing.html:105, campaigns/landing_frontend/landing.js:46-52)
+- ~~UI-18: Problems and failures are written into a status line above the buttons. A public page follows UI-18 too; see the question below. (inferred from the code: campaigns/landing_frontend/landing.html:105, campaigns/landing_frontend/landing.js:46-52)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-27: "Please check your connection" and "Please enter an email address" use the banned filler. (inferred from the code: campaigns/landing_frontend/landing.js:58, campaigns/landing_frontend/landing.js:130)
 - ~~UI-4: The introduction paragraph is capped at 64 characters wide. Probably acceptable as a reading measure on a public page; noted. (inferred from the code: campaigns/landing_frontend/landing.css:11)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - UI-29: An unknown or switched-off card answers the framework's JSON 404 and a 503 "temporarily unavailable" with no page around them. A visitor sees raw text. (inferred from the code: campaigns/landing.py:180, campaigns/landing.py:187, campaigns/landing.py:189)
@@ -1927,15 +1927,15 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-34: in Areas of Mentoring the label points at the filter box, and the 30-odd checkboxes have no group name (no fieldset and legend), so a screen reader does not say what the boxes are for. (inferred from the code: forms/client_intake/frontend/index.html:93)
 - UI-27: the label "Area(s) of Mentoring" uses a bracketed plural; the rule wants plain words, such as "Areas of mentoring". (inferred from the code: forms/client_intake/frontend/index.html:93)
 - UI-29: typing in the areas filter with no match shows only "No areas match …", with no Clear search button. The rule wants what was searched and a way back. (inferred from the code: forms/client_intake/frontend/index.html:99)
-- UI-8: Industry Subsector is a disabled drop-down list until a sector is chosen. The rule wants every control active, with a message naming what to choose first. (inferred from the code: forms/client_intake/frontend/index.html:152, forms/client_intake/frontend/app.js:195)
+- ~~UI-8: Industry Subsector is a disabled drop-down list until a sector is chosen. The rule wants every control active, with a message naming what to choose first. (inferred from the code: forms/client_intake/frontend/index.html:152, forms/client_intake/frontend/app.js:195)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - ~~UI-8: Back is hidden on step 1, Next is hidden on the last step and Submit Request is hidden until the last step. See Questions for Doug. (inferred from the code: forms/client_intake/frontend/app.js:225)~~ Struck: ruled by question 33 (Doug, 12-10-26, option A): a wizard's Back, Next and Submit by step are outside UI-8.
 - UI-27: the submit button reads "Submit Request"; the rule wants a verb saying what it does, such as "Send my request", never "Submit". (inferred from the code: forms/client_intake/frontend/index.html:187)
 - UI-18: the step messages ("Please complete the highlighted fields before continuing.") do not say which fields, so the pop-up does not say why or what to do next. (inferred from the code: forms/client_intake/frontend/app.js:272) Under question 28 the message stays on the page; it must still name the fields.
 - UI-34: the error is focused and then hidden by the bridge, so when the message pop-up closes the keyboard returns to a hidden paragraph, not to the Next button. (inferred from the code: forms/client_intake/frontend/app.js:283)
 - UI-29: a refused submission shows the server's raw words, such as "email: value is not a valid email address", or "The server rejected the submission (HTTP 500) without a reason". The rule wants plain words and a reference, never technical detail. (inferred from the code: forms/client_intake/frontend/app.js:446)
 - UI-27: the slow-connection message is set off with a dash ("This is taking longer than expected — your connection may be slow."). (inferred from the code: forms/client_intake/frontend/app.js:467)
-- UI-16: on Review & Submit, "Areas of mentoring" joins every chosen area with commas on one line; the rule wants one per line. (inferred from the code: forms/client_intake/frontend/app.js:315)
-- UI-24: on Review & Submit an empty answer shows "—"; the rule wants "Not set" in pale italics. (inferred from the code: forms/client_intake/frontend/app.js:299)
+- ~~UI-16: on Review & Submit, "Areas of mentoring" joins every chosen area with commas on one line; the rule wants one per line. (inferred from the code: forms/client_intake/frontend/app.js:315)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
+- ~~UI-24: on Review & Submit an empty answer shows "—"; the rule wants "Not set" in pale italics. (inferred from the code: forms/client_intake/frontend/app.js:299)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-27: the review labels are fragments ("How heard", "Zip", "Needs"); the rule wants the member's full words, such as "How you heard about us". (inferred from the code: forms/client_intake/frontend/app.js:309)
 - Pass in doubt: the ZIP code box takes a pasted address and lifts the ZIP code out (UI-13); the form asks for no street. (inferred from the code: forms/client_intake/frontend/app.js:482)
 - Seen with nobody signed in, at full width only: Request a Mentor, Become a Mentor, Request Information, Become a Partner and Become a Sponsor all open on their first step with full-width boxes, red asterisks, a purpose line under the title and pale step names, as the code half says. F1 opens the staff Help pop-up on them (Shared pieces 11). Not submitted. (seen on screen)
@@ -2005,15 +2005,15 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-27: the browser tab reads "Volunteer / Become a Mentor" while the page says "Become a Mentor"; the rule wants one name per thing. (inferred from the code: forms/volunteer/frontend/index.html:7)
 - UI-28: required fields carry a red asterisk, not "Required" in words. (inferred from the code: forms/volunteer/frontend/index.html:48)
 - ~~UI-4: the Middle Initial box, which holds one letter, is as wide as the First Name box; with the width cap gone it spans half the window. The rule wants each field sized to what it holds. (inferred from the code: forms/volunteer/frontend/index.html:52)~~ Struck: covered by Shared pieces 66 as restated by question 5; the box no longer spans half the window once the column is back.
-- UI-20: Upload Resume is the browser's own "Choose File" control, not a proper button such as "Upload a resume" (as found on My Mentor Profile). (inferred from the code: forms/volunteer/frontend/index.html:115)
+- ~~UI-20: Upload Resume is the browser's own "Choose File" control, not a proper button such as "Upload a resume" (as found on My Mentor Profile). (inferred from the code: forms/volunteer/frontend/index.html:115)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - ~~UI-18: a resume over 5 MB is refused with a line written on the page under the box ("That file is larger than 5 MB …"). The line is a help paragraph, not an alert, so the bridge does not catch it, and no screen reader hears it (UI-34). The rule wants a pop-up. (inferred from the code: forms/volunteer/frontend/app.js:103, forms/volunteer/frontend/index.html:116)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
-- UI-8: once six choices are ticked in Industry Experience or Areas of Expertise, every other box becomes disabled, with no message. The rule wants the boxes left active and a pop-up saying "Choose up to 6" when a seventh is ticked. (inferred from the code: forms/volunteer/frontend/app.js:79)
+- ~~UI-8: once six choices are ticked in Industry Experience or Areas of Expertise, every other box becomes disabled, with no message. The rule wants the boxes left active and a pop-up saying "Choose up to 6" when a seventh is ticked. (inferred from the code: forms/volunteer/frontend/app.js:79)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-34: in Industry Experience, Areas of Expertise and Fluent Languages the label points at the filter box, and the checkboxes have no group name. (inferred from the code: forms/volunteer/frontend/index.html:134, forms/volunteer/frontend/index.html:141, forms/volunteer/frontend/index.html:148)
 - UI-29: each of the three filters, with no match, shows only "No … match …", with no Clear search button. (inferred from the code: forms/volunteer/frontend/index.html:138)
 - UI-27: the submit button reads "Submit Application". (inferred from the code: forms/volunteer/frontend/index.html:179)
 - UI-29: a resume of a type the server refuses comes back in raw words: "resume.content_type: Value error, unsupported resume type: …". (inferred from the code: forms/volunteer/schemas.py:42)
-- UI-16: on Review & Submit, Industries, Areas of expertise and Languages each join their choices with commas on one line. (inferred from the code: forms/volunteer/frontend/app.js:165)
-- UI-24: on Review & Submit an empty answer shows "—", not "Not set". (inferred from the code: forms/volunteer/frontend/app.js:159)
+- ~~UI-16: on Review & Submit, Industries, Areas of expertise and Languages each join their choices with commas on one line. (inferred from the code: forms/volunteer/frontend/app.js:165)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
+- ~~UI-24: on Review & Submit an empty answer shows "—", not "Not set". (inferred from the code: forms/volunteer/frontend/app.js:159)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-27: the review labels are fragments ("Why volunteer", "Employed", "How heard", "Zip"). (inferred from the code: forms/volunteer/frontend/app.js:157)
 - Pass in doubt: Street takes a pasted address and lifts the ZIP code out, keeping the city and state in Street because the form asks for neither (UI-13). (inferred from the code: forms/volunteer/frontend/app.js:118)
 
@@ -2037,8 +2037,8 @@ One page serves every survey purpose: the Business Evaluation, the intake survey
 
 ### Your surveys (the list, and the offer of more surveys)
 
-- UI-20: each survey row has a full-size Start, Continue or View button among the content; the rule wants compact buttons there. Each row's Start is gold, so a list of three new surveys has three gold buttons (choice 4 defers "only gold for the main action" to phase 6). (inferred from the code: surveys/frontend/app.js:92)
-- UI-9: "Choose areas after all", shown after the member declines more surveys, is a link that opens the area picker, an action styled as a link. (inferred from the code: surveys/frontend/index.html:68, surveys/frontend/app.js:177)
+- ~~UI-20: each survey row has a full-size Start, Continue or View button among the content; the rule wants compact buttons there. Each row's Start is gold, so a list of three new surveys has three gold buttons (choice 4 defers "only gold for the main action" to phase 6). (inferred from the code: surveys/frontend/app.js:92)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
+- ~~UI-9: "Choose areas after all", shown after the member declines more surveys, is a link that opens the area picker, an action styled as a link. (inferred from the code: surveys/frontend/index.html:68, surveys/frontend/app.js:177)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - ~~UI-18: choosing more than three areas writes advice on the page ("You chose 5 areas. Most people finish two or three at a time.") in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/index.html:78, surveys/frontend/app.js:157)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 
 ### One survey, a section at a time
@@ -2047,7 +2047,7 @@ One page serves every survey purpose: the Business Evaluation, the intake survey
 - ~~UI-8: Submit survey is hidden until the last section, and shows on every section only after a refused submit (Doug's choice B, 11-13-26, made before UI-8 was written down here). See Questions for Doug. (inferred from the code: surveys/frontend/app.js:265)~~ Struck: ruled by question 33 (Doug, 12-10-26, option A): a wizard's Back, Next and Submit by step are outside UI-8.
 - ~~UI-18: once every missing answer is filled in, "Every question that needs an answer has one. You can submit the survey now." is written on the page in a hint line the bridge does not catch. (inferred from the code: surveys/frontend/app.js:312)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
 - ~~UI-18: a failed save writes a warning in the status line under the buttons ("Not saved yet: no connection. We will try again."). Choice 7 defers status lines, but this one is a warning, not a success. (inferred from the code: surveys/frontend/app.js:504, surveys/frontend/app.js:514)~~ Struck: ruled by question 28 (Doug, 12-10-26, option B): public pages show a problem on the page, beside its field or button, and the bridge does not run there.
-- UI-16: after a refused submit, the message names the sections with missing answers joined by commas ("1 in About you, 2 in Your market, 1 in …"). (inferred from the code: surveys/frontend/app.js:318)
+- ~~UI-16: after a refused submit, the message names the sections with missing answers joined by commas ("1 in About you, 2 in Your market, 1 in …"). (inferred from the code: surveys/frontend/app.js:318)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-29: the server's "That could not be read." says neither what went wrong nor what to do. (inferred from the code: surveys/router.py:193, surveys/router.py:266, surveys/router.py:302)
 - UI-29: an offer the purpose refuses is answered with the raw exception text. (inferred from the code: surveys/router.py:310)
 - Pass in doubt: "← Back to your surveys" is a link that saves and returns to the list; it reads as navigation (UI-30's "← Back to …"). (inferred from the code: surveys/frontend/index.html:88)
@@ -2076,7 +2076,7 @@ One page serves every survey purpose: the Business Evaluation, the intake survey
 - UI-29: "Loading…" stays for as long as the request hangs, with no limit. (inferred from the code: passwords/frontend/index.html:20)
 - UI-29: when the page cannot load, the message opens in a pop-up and, once closed, leaves an empty page under the title, with no Try again. (inferred from the code: passwords/frontend/app.js:15)
 - UI-28: both password boxes carry a red asterisk, not "Required" in words. (inferred from the code: passwords/frontend/index.html:32, passwords/frontend/index.html:36)
-- UI-16: a refused password lists every problem joined by semicolons ("The password was not set: it needs at least 10 characters; it needs at least 1 digit; …"). The rule wants one per line. (inferred from the code: passwords/service.py:268)
+- ~~UI-16: a refused password lists every problem joined by semicolons ("The password was not set: it needs at least 10 characters; it needs at least 1 digit; …"). The rule wants one per line. (inferred from the code: passwords/service.py:268)~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 - UI-27: "The service is not available just now." uses "just". (inferred from the code: passwords/router.py:55, passwords/router.py:60, passwords/router.py:95)
 - Pass in doubt: "Go to sign in" is a link styled as a button; it goes to another page, which the rule allows (UI-9). (inferred from the code: passwords/frontend/index.html:51)
 
@@ -2197,12 +2197,12 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 65. UI-6 and UI-34: In the progress bar, the names of steps not yet reached are `#D1D5DB` on white, a contrast of about 1.5 to 1. (seen on screen; code: frontend/shared/wizard.css:28) [9]
 66. UI-4, restated by question 5 (Doug, 12-10-26, option B): the public forms lost their column when the look switch removed the width cap. Restore a centred column of about 750 pixels on public forms; the full-width boxes then fill only that column. Was: with the width cap removed, every box is `width: 100%`. On a wide window, a ZIP code box stretches across half the screen. The rule wants each field sized to what it holds. (seen on screen; code: frontend/shared/tokens.css:168, look.css:169) [9]
 67. ~~UI-4: The intro line and the referral or campaign banner are capped at 36rem. (inferred from the code: frontend/shared/wizard.css:14-15) [9]~~ Struck: ruled by question 5 (Doug, 12-10-26, option B): public forms keep a sized column.
-68. UI-24: In the Review step, the labels are bold and the values plain, which is the reverse of the rule. (inferred from the code: frontend/shared/wizard.css:88) [9]
+68. ~~UI-24: In the Review step, the labels are bold and the values plain, which is the reverse of the rule. (inferred from the code: frontend/shared/wizard.css:88) [9]~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 
 ### The campaign link greeting (`frontend/shared/campaign-link.js`)
 
 69. UI-27: "Ada — you arrived through …" has a dash aside. (inferred from the code: frontend/shared/campaign-link.js:56) [9]
-70. UI-20: "Not you? Clear the form" is about 26 pixels high with a thin outline. The rule wants a compact button with a fill, at least 32 pixels high. (inferred from the code: frontend/shared/wizard.css:17, campaign-link.js:71) [9]
+70. ~~UI-20: "Not you? Clear the form" is about 26 pixels high with a thin outline. The rule wants a compact button with a fill, at least 32 pixels high. (inferred from the code: frontend/shared/wizard.css:17, campaign-link.js:71) [9]~~ Struck: ruled by question 41 (Doug, 12-10-26, option A): public pages follow only the rules their own section names.
 
 ### The Help agent (`helpdesk/agent.py`)
 
@@ -2261,6 +2261,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 38. **Staff scripts on public pages.** **Ruled 12-10-26 (Doug): option A.** Public pages load only the pop-up script and their own form scripts; `core/branding.py` gains a staff-or-public check. This is the fix for Shared pieces 11 (F1). Should the public pages get only the pop-up, without the header, copy and format scripts? (reader 9)
 39. **"Submit Application" (UI-27).** **Ruled 12-10-26 (Doug): option A.** "Submit Application" and the like stay. Doug's reason: "Those rules were for the application, not public facing forms that may have unique needs." Does "never Submit" cover a button that names its object, such as "Submit Application" and "Submit survey"? (reader 9)
 40. **Sally Sponsor cannot use Funder Management on the Association's training system.** On the local copy, signed in as Sally Sponsor, the Funder Management list says the session field definitions failed (HTTP 500), and every funder record is refused because her CRM role lacks read access to `CSponsorProfile`. This looks like a missing role grant on the Association's CRM, not a page fault. Should it be fixed there and the funder record audited again? (seen on screen, 12-10-26)
+41. **Public pages follow only named rules.** Raised 12-10-26 from Doug's reason on question 39. **Ruled 12-10-26 (Doug): option A.** `UI-STANDARDS.md` gains a short "Public pages" section: UI-1 to UI-36 govern the applications, and public pages follow only UI-3, UI-13, UI-27 (except where ruled), UI-29, UI-34 and UI-35, plus the public rulings of questions 5, 28, 32 to 35, 37 and 38. The public lines this covered are struck above; lines on messages that do not name their fields, the delivery failure with no reference, and the client's read-only survey stand.
 
 ## Not checked
 
@@ -2272,6 +2273,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-10-26 23:27 | Claude (Claude Code) | Question 41 added and ruled (Doug, 12-10-26, option A): public pages follow only the rules their own section names. 18 public-page lines struck. |
 | 0.17 | 12-10-26 23:25 | Claude (Claude Code) | Doug's rulings on questions 34 to 39 (12-10-26): "Required" in words everywhere; the client's survey uses UI-15; Sponsor on public pages, Funder inside; the campaign banner goes; public pages load only the pop-up; "Submit Application" stays, because the rules were written for the application, not public forms. |
 | 0.16 | 12-10-26 23:13 | Claude (Claude Code) | Doug's rulings on questions 30 to 33 (12-10-26): a secret may be shown once to copy; live facts move out of subtitles; public forms keep a one-sentence introduction; a wizard's step buttons are outside UI-8. |
 | 0.15 | 12-10-26 23:10 | Claude (Claude Code) | Doug's rulings on questions 25 to 29 (12-10-26): Location stays free text; the presenting invitation is rewritten; dry-run controls are outside the standard; public pages show problems on the page; a note under a field while typing is allowed. |
