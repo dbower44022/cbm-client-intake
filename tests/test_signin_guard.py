@@ -159,3 +159,19 @@ def test_the_browser_side_is_wired():
         assert needle in busy, needle
     signin = (ROOT / "frontend/shared/signin.js").read_text()
     assert "CBMSigninGuard" in signin and "Sign in anyway" in signin
+
+
+def test_the_cover_offers_close_this_tab():
+    """Doug 12-11-26 (option A): the cover offers Close this tab, between
+    Reload and Sign in again, on both of its versions. It closes the tab and
+    brings the home page's tab forward, reloaded as the person signed in now;
+    a tab the browser will not close becomes the home page, and the home
+    page's own tab only reloads."""
+    busy = (ROOT / "frontend/shared/busy.js").read_text()
+    assert busy.count('button("Close this tab", false, closeTab)') == 2
+    reload_at = busy.index('button("Reload as "')
+    close_at = busy.index('button("Close this tab"')
+    again_at = busy.index('button("Sign in again as "')
+    assert reload_at < close_at < again_at
+    body = busy[busy.index("var closeTab = function"):busy.index("var first;", busy.index("var closeTab"))]
+    assert '"cbm-home"' in body and "window.close()" in body and 'location.href = "/"' in body

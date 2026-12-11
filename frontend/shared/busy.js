@@ -398,6 +398,36 @@
       sgAnnounce(null);
       if (out && out.then) out.then(go, go); else go();
     };
+    // Close this tab (Doug, 12-11-26, option A): close this tab and bring
+    // the home page's tab forward, reloaded as whoever is signed in now. A
+    // browser lets a page close only a tab a script opened (every
+    // application opened from the home page); a tab it cannot close becomes
+    // the home page instead. One tab cannot bring an arbitrary other tab to
+    // the front, so the home page's tab, found by its name, is where the
+    // member lands.
+    var closeTab = function () {
+      // The home page's own tab is never closed: it reloads as the person now signed in.
+      if (window.name === "cbm-home") { location.href = "/"; return; }
+      var home = null;
+      try {
+        if (window.opener && !window.opener.closed && window.opener.name === "cbm-home") home = window.opener;
+      } catch (_) { home = null; }
+      if (!home) {
+        try {
+          var w = window.open("", "cbm-home");
+          var blank = true;
+          try { blank = !w || !w.location.href || w.location.href === "about:blank"; } catch (_) { blank = false; }
+          if (w && !blank) home = w;
+          else if (w && blank) { try { w.close(); } catch (_) { /* none */ } }
+        } catch (_) { home = null; }
+      }
+      if (home) {
+        try { home.location.href = "/"; } catch (_) { /* another origin: leave it */ }
+        try { home.focus(); } catch (_) { /* the browser decides */ }
+      }
+      window.close();
+      setTimeout(function () { if (!window.closed) location.href = "/"; }, 300);
+    };
     var first;
     if (now) {
       h.textContent = "This browser is now signed in as " + now.name;
@@ -405,12 +435,14 @@
         + " in another tab of this browser, so this page has stopped rather than act as the wrong person.";
       p2.textContent = "Nothing more was done here. Choose how to carry on.";
       first = button("Reload as " + now.name, true, function () { location.reload(); });
+      button("Close this tab", false, closeTab);
       button("Sign in again as " + was, false, signInAgain);
     } else {
       h.textContent = "This browser was signed out";
       p1.textContent = "This page was opened for " + was + ", and this browser was signed out in another tab.";
       p2.textContent = "Nothing more was done here. Sign in again to carry on.";
       first = button("Sign in again", true, signInAgain);
+      button("Close this tab", false, closeTab);
     }
     [h, p1, p2, btns].forEach(function (n) { card.appendChild(n); });
     wrap.appendChild(card);

@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.434.1] — 2026-12-11
+
+**feat(ui): Close this tab on the sign-in guard's cover** (`SIGNIN_GUARD`;
+UI-33; Doug, 12-11-26, option A). A tab covered because the browser was
+signed in as someone else, or signed out, in another tab now offers **Close
+this tab** beside Reload and Sign in again. It closes the tab and brings the
+home page's tab forward, reloaded as whoever is signed in now. A browser lets
+a page close only a tab a script opened, which is every application opened
+from the home page; a tab it cannot close becomes the home page instead, and
+the home page's own tab only reloads. One tab cannot bring an arbitrary other
+tab to the front, so the home page is where the member lands.
+
 ## [0.434.0] — 2026-12-10
 
 **fix(ui): phase 6 begins with the shared pieces** (`UI_POPUPS`, `UI_HEADER`,
