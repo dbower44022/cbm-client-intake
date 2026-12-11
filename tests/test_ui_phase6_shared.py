@@ -167,3 +167,9 @@ def test_record_pages_open_on_overview():
     js = (ROOT / "directory" / "frontend" / "record.js").read_text()
     assert 'first.textContent = "Details"' not in js
     assert 'want !== "overview" && want !== "details"' in js
+
+
+def test_every_overview_shows_compact_facts():
+    # UI-24's exception (Doug, 12-11-26): label beside value on the View screen.
+    css = (ROOT / "frontend" / "shared" / "viewscreen.css").read_text()
+    assert "grid-template-columns: 9rem minmax(0, 1fr)" in css

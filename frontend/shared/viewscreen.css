@@ -32,14 +32,20 @@
   margin: 0; padding: 10px 18px; background: #D6E1EE; color: #173B60; font-size: 16px; font-weight: 700;
 }
 .cbm-view__grid {
-  margin: 0; padding: 12px 18px 14px;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 28px;
+  margin: 0; padding: 6px 18px 8px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 28px;
 }
-.cbm-view__item { min-width: 0; }
+/* Compact facts (UI-36, Doug, 12-11-26): on every Overview each label sits
+   beside its value, one fact to a row, so a record reads at a glance; a
+   wide screen holds several columns of rows. A recorded exception to UI-24. */
+.cbm-view__item {
+  min-width: 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.5rem;
+  align-items: baseline; padding: 6px 0; border-bottom: 1px solid #EEF1F4;
+}
 .cbm-view__item--wide { grid-column: 1 / -1; }
-.cbm-view__l { font-size: 13px; color: #4B5563; margin: 0 0 2px; }
+.cbm-view__l { font-size: 13px; color: #4B5563; margin: 0; }
 .cbm-view__dd { margin: 0; }
-.cbm-view__v { font-size: 15px; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.cbm-view__v { font-size: 14px; font-weight: 500; color: #111827; overflow-wrap: anywhere; }
 .cbm-view__v--unset { font-weight: 400; font-style: italic; color: #6B7280; }
 .cbm-view__v--chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cbm-view__v--long { font-weight: 400; white-space: pre-wrap; line-height: 1.5; }

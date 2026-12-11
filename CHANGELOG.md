@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.436.4] — 2026-12-11
+
+**fix(ui): every Overview shows compact facts** (`UI_PILOT`; UI-STANDARDS.md
+UI-24 and UI-36 revision 0.30; `#114`).
+
+- The designed View screen (`frontend/shared/viewscreen.css`, the Company
+  record's Overview today) shows each label beside its value, one fact to a
+  row, in columns of rows on a wide screen, as the engagement records,
+  Contacts, events and submissions already do (Doug, 12-11-26, option A).
+  A recorded exception to UI-24 for every Overview.
+
+
 ## [0.436.3] — 2026-12-11
 
 **fix(ui): every record page opens on Overview** (`UI_PILOT`; UI-STANDARDS.md

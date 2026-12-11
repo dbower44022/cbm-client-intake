@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-11-26 15:56 · Revision 0.29 — see the change log at the end.
+Last Updated: 12-11-26 18:15 · Revision 0.30 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -395,7 +395,7 @@ Build: one shared style serves every details view; a page never styles its own l
 - **A label never repeats the record's name:** on a mentor's page, *Phone*, not *Mentor phone*.
 - **A double-click on a label or a value copies the value** (UI-21).
 
-**Exception: the engagement Overview** (Doug, 12-11-26). Client, Partner and Funder Management's Overview keeps its compact facts, each label beside its value, one per row, so the whole record reads at a glance. Doug: "we want to optimize the UI and are willing to violate general ui standards to do it."
+**Exception: every Overview** (Doug, 12-11-26). A record's Overview (UI-36) shows its facts compactly: each label beside its value, one fact to a row, in several columns of rows on a wide screen, so the whole record reads at a glance. Labels above values remain the rule on Details, in pop-ups and in forms. Doug: "we want to optimize the UI and are willing to violate general ui standards to do it."
 
 Test: none yet.
 
@@ -662,7 +662,7 @@ A record page's tabs come in one standard order, show what they hold, and open o
 - **The standard order:** **Overview** first; then **Details** where the record has a separate page for editing its sections; then the record's own work tabs, most used first (for an engagement, Sessions and Evaluations); then **Contacts**, **Documents**, **Communications** and **Analytics**; **History** last.
 - **Overview is the record's View screen (UI-25).** It shows as much about the record as it can without a click. A record whose editing happens in a pop-up or an editor has no Details tab. A submission's Details tab holds its raw data, kept for support.
 - **A record opens on Overview.** A link that names a tab, such as an email reminder about a session, opens on that tab instead.
-- Doug's ruling, 12-11-26, option A, overturning audit question 8 for every record page: the engagement records (Client, Partner and Funder Management) first, then Contacts, Companies, events and submissions. Whether each Overview keeps compact facts, each label beside its value as on the engagement records (an exception to UI-24), is decided page by page.
+- Doug's ruling, 12-11-26, option A, overturning audit question 8 for every record page: the engagement records (Client, Partner and Funder Management) first, then Contacts, Companies, events and submissions. Every Overview shows its facts compactly, each label beside its value (an exception to UI-24, ruled 12-11-26).
 - **A tab shows its count** where a count means something, such as "Sessions 12"; a count needing attention is a coloured chip (UI-6), such as a red "2 overdue".
 - **The tab bar stays visible** under the header while the tab's content scrolls.
 - **More than about eight tabs:** the rest go under **More ▾**.
@@ -701,6 +701,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.30 | 12-11-26 18:15 | Claude (Claude Code) | UI-24's exception widened to every Overview: compact facts, label beside value (Doug, 12-11-26, option A). UI-36 follows. |
 | 0.29 | 12-11-26 15:56 | Claude (Claude Code) | UI-36 rewritten: every record page opens on Overview, its View screen; Details only where a separate editing page exists (Doug, 12-11-26, option A, overturning audit question 8 for all record pages). |
 | 0.28 | 12-11-26 15:49 | Claude (Claude Code) | UI-24: the engagement Overview keeps its compact label-beside-value facts, a recorded exception (Doug, 12-11-26). |
 | 0.27 | 12-11-26 15:16 | Claude (Claude Code) | UI-36: Client, Partner and Funder Management's engagement records keep an Overview tab, first, and open on it; Details second, for editing (Doug, 12-11-26, option A; overturns audit question 8 for these three). |
