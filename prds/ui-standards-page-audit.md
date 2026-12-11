@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 23:13 · Revision 0.16 — change log at the end.
+Last Updated: 12-10-26 23:25 · Revision 0.17 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2254,12 +2254,12 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 31. **Subtitles that carry live facts.** **Ruled 12-10-26 (Doug): option A.** The facts move into the page body: a course's revision to the foot of the course; System Settings' deployment line to a status row at the top of the Settings tab, amber when read-only. The fold stays "no subtitle, ever". The header folds away a page's subtitle (choice 13). On a course, the subtitle is its revision line. On System Settings, it is "This deployment: production · read-only (no database attached)". Should the fold spare a subtitle that a script fills, or should those facts move into the page body? (reader 8)
 32. **Purpose lines on public forms (UI-7).** **Ruled 12-10-26 (Doug): option A.** A public form's one-sentence introduction is allowed, a named exception to UI-7; it still follows UI-27. Each public form has a one-sentence introduction under its title. Does it count as a purpose line? (reader 9)
 33. **Wizard step buttons (UI-8).** **Ruled 12-10-26 (Doug): option A.** A wizard's Back, Next and Submit shown by step are outside UI-8, a named exception. The wizards hide Back, Next and Submit by step, and the survey hides Submit until the last section (your choice B, 11-13-26). Is step navigation outside UI-8? (reader 9)
-34. **"Required" on public forms (UI-28).** Should the public forms, survey questions and the password page say "Required" in words, instead of a red asterisk? (reader 9)
-35. **The client's own read-only survey (UI-15, UI-24).** UI-15 names staff pages. Should the client's own answers get the same treatment? (reader 9)
-36. **Sponsor or Funder (UI-27).** Staff tools say Funder, and the public page says "Become a Sponsor". Which name do the public pages use? (reader 9)
-37. **Campaign names shown to the public.** The banner "You arrived through …" shows the campaign name as staff wrote it. Should the name be written for the public, or the banner dropped? (reader 9)
-38. **Staff scripts on public pages.** Should the public pages get only the pop-up, without the header, copy and format scripts? (reader 9)
-39. **"Submit Application" (UI-27).** Does "never Submit" cover a button that names its object, such as "Submit Application" and "Submit survey"? (reader 9)
+34. **"Required" on public forms (UI-28).** **Ruled 12-10-26 (Doug): option A.** Public forms, survey questions and the password page say "Required" in words, like every staff form; the asterisk lines stand as failures. Should the public forms, survey questions and the password page say "Required" in words, instead of a red asterisk? (reader 9)
+35. **The client's own read-only survey (UI-15, UI-24).** **Ruled 12-10-26 (Doug): option A.** The client's read-only survey uses UI-15's layout from the shared answer component; UI-15 is to cover it by name. UI-15 names staff pages. Should the client's own answers get the same treatment? (reader 9)
+36. **Sponsor or Funder (UI-27).** **Ruled 12-10-26 (Doug): option B.** "Sponsor" on public pages, "Funder" in the staff tools, UI-27's one recorded exception to one name per thing. Staff tools say Funder, and the public page says "Become a Sponsor". Which name do the public pages use? (reader 9)
+37. **Campaign names shown to the public.** **Ruled 12-10-26 (Doug): option A.** The "You arrived through …" campaign banner is removed from the public forms; the campaign is still recorded on the submission. A lead link's greeting by name is a separate feature and stays. The banner "You arrived through …" shows the campaign name as staff wrote it. Should the name be written for the public, or the banner dropped? (reader 9)
+38. **Staff scripts on public pages.** **Ruled 12-10-26 (Doug): option A.** Public pages load only the pop-up script and their own form scripts; `core/branding.py` gains a staff-or-public check. This is the fix for Shared pieces 11 (F1). Should the public pages get only the pop-up, without the header, copy and format scripts? (reader 9)
+39. **"Submit Application" (UI-27).** **Ruled 12-10-26 (Doug): option A.** "Submit Application" and the like stay. Doug's reason: "Those rules were for the application, not public facing forms that may have unique needs." Does "never Submit" cover a button that names its object, such as "Submit Application" and "Submit survey"? (reader 9)
 40. **Sally Sponsor cannot use Funder Management on the Association's training system.** On the local copy, signed in as Sally Sponsor, the Funder Management list says the session field definitions failed (HTTP 500), and every funder record is refused because her CRM role lacks read access to `CSponsorProfile`. This looks like a missing role grant on the Association's CRM, not a page fault. Should it be fixed there and the funder record audited again? (seen on screen, 12-10-26)
 
 ## Not checked
@@ -2272,6 +2272,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-10-26 23:25 | Claude (Claude Code) | Doug's rulings on questions 34 to 39 (12-10-26): "Required" in words everywhere; the client's survey uses UI-15; Sponsor on public pages, Funder inside; the campaign banner goes; public pages load only the pop-up; "Submit Application" stays, because the rules were written for the application, not public forms. |
 | 0.16 | 12-10-26 23:13 | Claude (Claude Code) | Doug's rulings on questions 30 to 33 (12-10-26): a secret may be shown once to copy; live facts move out of subtitles; public forms keep a one-sentence introduction; a wizard's step buttons are outside UI-8. |
 | 0.15 | 12-10-26 23:10 | Claude (Claude Code) | Doug's rulings on questions 25 to 29 (12-10-26): Location stays free text; the presenting invitation is rewritten; dry-run controls are outside the standard; public pages show problems on the page; a note under a field while typing is allowed. |
 | 0.14 | 12-10-26 22:52 | Claude (Claude Code) | Doug's rulings on questions 21 to 24 (12-10-26): Analytics drops the page Subtitle; System Settings keeps setting keys, Analytics drops its Key column; the copied Sign Up pop-up keeps the site's look; a registration swaps the form for the confirmation. |
