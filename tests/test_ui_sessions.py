@@ -92,3 +92,10 @@ def test_labels_sit_above_values_on_details():
 
 def test_the_browser_tab_names_the_record_then_the_application():
     assert '" · " + config.title' in APP
+
+
+def test_the_overview_keeps_its_compact_facts():
+    # Doug, 12-11-26: an exception to UI-24 on the engagement Overview.
+    css = (ROOT / "sessions" / "frontend" / "styles.css").read_text()
+    assert 'body.cbm-ui-look [data-dpanel="overview"] .sx__fact {' in css
+    assert "grid-template-columns: 9rem 1fr" in css

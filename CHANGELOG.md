@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.436.2] — 2026-12-11
+
+**fix(ui): the engagement Overview keeps its compact facts** (`UI_LOOK`,
+`UI_SESSIONS`; UI-STANDARDS.md UI-24 revision 0.28; `#114`).
+
+- Client, Partner and Funder Management's Overview shows each fact's label
+  beside its value, one per row, as before the conversion, so the whole
+  record reads at a glance. A recorded exception to UI-24 (Doug, 12-11-26).
+  The facts card's Edit sits in a slim row at its top right.
+
+
 ## [0.436.1] — 2026-12-11
 
 **fix(ui): Client, Partner and Funder Management keep their Overview tab**

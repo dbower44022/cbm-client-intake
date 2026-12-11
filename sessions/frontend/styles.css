@@ -1104,6 +1104,28 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 .evl__items { margin-top: 1.5rem; }
 .evl__items h4 { margin: 0 0 0.5rem; }
 
+/* The engagement Overview keeps its compact facts: each label beside its
+   value, one per row, so the whole record reads at a glance. A recorded
+   exception to UI-24 (Doug, 12-11-26: "we want to optimize the UI and are
+   willing to violate general ui standards to do it"). It undoes the
+   labels-above look that UI_LOOK gives Client Management's facts. */
+body.cbm-ui-look [data-dpanel="overview"] .sx__facts { display: block; }
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact {
+  display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem;
+  padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--cbm-border, #eef1f4);
+}
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact:last-child { border-bottom: none; }
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact-l {
+  display: inline; margin: 0; color: var(--cbm-slate-700, #667); font-size: var(--cbm-text-sm, 0.82rem);
+}
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact-v {
+  font-weight: 500; font-size: var(--cbm-text-sm, 0.9rem); color: inherit;
+}
+/* The facts card's Edit sits in a slim row at the card's top right. */
+body.cbm-ui-sessions [data-dpanel="overview"] .sx__facts > .ui-factsedit {
+  display: block; margin: 6px 8px 0 auto; min-height: 28px; padding: 2px 12px;
+}
+
 /* --- The UI standards, converted (UI_SESSIONS; page audit, phase 6) ------ */
 /* UI-24: on Details, each label sits above its value, small and grey; the
    value is larger, dark and semibold; several fields to a row (UI-4). */

@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-11-26 15:16 · Revision 0.27 — see the change log at the end.
+Last Updated: 12-11-26 15:49 · Revision 0.28 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -395,6 +395,8 @@ Build: one shared style serves every details view; a page never styles its own l
 - **A label never repeats the record's name:** on a mentor's page, *Phone*, not *Mentor phone*.
 - **A double-click on a label or a value copies the value** (UI-21).
 
+**Exception: the engagement Overview** (Doug, 12-11-26). Client, Partner and Funder Management's Overview keeps its compact facts, each label beside its value, one per row, so the whole record reads at a glance. Doug: "we want to optimize the UI and are willing to violate general ui standards to do it."
+
 Test: none yet.
 
 ### UI-25 · Each record has a View screen built for reading
@@ -698,6 +700,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.28 | 12-11-26 15:49 | Claude (Claude Code) | UI-24: the engagement Overview keeps its compact label-beside-value facts, a recorded exception (Doug, 12-11-26). |
 | 0.27 | 12-11-26 15:16 | Claude (Claude Code) | UI-36: Client, Partner and Funder Management's engagement records keep an Overview tab, first, and open on it; Details second, for editing (Doug, 12-11-26, option A; overturns audit question 8 for these three). |
 | 0.26 | 12-10-26 23:34 | Claude (Claude Code) | Doug's rulings on the page audit's questions, 12-10-26 (`prds/ui-standards-page-audit.md`, questions 1 to 41). UI-4: prose may keep about 75 characters a line; public forms keep a 750-pixel column (4, 5). UI-7: instructions move under their field (16). UI-8: switched-off features, missing CRM fields, empty menus and a wizard's step buttons are left out by design (2, 3, 33). UI-10: settings pages keep their forms; Review's row entry; dry-run controls outside (10, 9, 27). UI-15: the client's read-only survey (35). UI-17: every setup (17). UI-18: the birthday greeting, the copied Sign Up pop-up and the public pages are outside it (12, 23, 28). UI-21: a secret shown once to copy (30). UI-24: labels at 13 pixels (6). UI-27: setting keys on System Settings; Sponsor on public pages (22, 36). UI-31: a grid defined (17). New section Public pages (41, with 5, 28, 32 to 35, 37, 38, 39). No rule number changed. |
 | 0.25 | 12-10-26 16:03 | Claude (Claude Code) | UI-30: Home closes the application's tab and makes the home tab active (Doug, 12-10-26). |
