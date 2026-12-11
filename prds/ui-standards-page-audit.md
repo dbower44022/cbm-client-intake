@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 21:36 · Revision 0.7 — change log at the end.
+Last Updated: 12-10-26 21:45 · Revision 0.8 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 6 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor, Mark Marketing) done — 113 lines confirmed on screen, 4 struck, 78 added in all. A CRM administrator's pages follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 7 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor, Mark Marketing, Admin) done — 136 lines confirmed on screen, 4 struck, 93 added in all. The public pages, with nobody signed in, follow.
 
 ## The home page (`/`)
 
@@ -1067,6 +1067,9 @@ No code-half reader covered this page (`frontend/shared/template-editor.html`); 
 - UI-34: The page tabs carry `role="tab"` with no linked panels and no arrow keys. (inferred from the code: analytics/frontend/app.js:124-127)
 - UI-34: Several labels are 11 to 12 pixels (the Manage filter labels, table headings, tags, panel heads). (inferred from the code: analytics/frontend/styles.css:72, analytics/frontend/styles.css:88, analytics/frontend/styles.css:92, analytics/frontend/styles.css:149)
 - Seen as Mentor Admin, who gets one page, the feedback dashboard, with no page choice and no Manage. Its panel heads are plain text on white (Shared pieces 44), each carries a tiny "live" tag, and empty panels say "Nothing to show." (Shared pieces 45). (seen on screen)
+- Seen as Admin, with four pages (Campaigns, System Analytics, Feedback, Ambassador Program) and Manage. UI-28 and UI-35: "Touches by campaign" squeezes thirteen columns into the panel, so kinds and statuses break inside the word ("Postc / ard", "Complet / e"). UI-22: counts read "7 rows" and "5 rows". (seen on screen)
+- UI-30: The Manage view adds **← Back to dashboards** under the header's own **← Back to Chapter News**, the last application visited (Shared pieces 17a). (seen on screen)
+- UI-9: Each Manage row's menu reads "Other actions ▾" with a small a. (seen on screen)
 
 ### The Analytics agent pane (from "Ask the Analytics agent")
 
@@ -1082,9 +1085,9 @@ No code-half reader covered this page (`frontend/shared/template-editor.html`); 
 
 ### Manage: Metric library (`/analytics/`, Manage, Metrics)
 
-- UI-20: Each row's Edit is a gold main-action button. Buttons among the content are compact, pale navy, never gold. (inferred from the code: analytics/frontend/app.js:468)
+- UI-20: Each row's Edit is a gold main-action button. Buttons among the content are compact, pale navy, never gold. (seen on screen; code: analytics/frontend/app.js:468)
 - UI-16: The Used by column joins page names with commas. (inferred from the code: analytics/frontend/app.js:320)
-- UI-27: The Key column shows each metric's internal key in a code font, and the search hint says "Search name, key or record type…". (inferred from the code: analytics/frontend/app.js:304, analytics/frontend/app.js:317, analytics/frontend/index.html:91)
+- UI-27: The Key column shows each metric's internal key in a code font, and the search hint says "Search name, key or record type…". (seen on screen; code: analytics/frontend/app.js:304, analytics/frontend/app.js:317, analytics/frontend/index.html:91)
 - UI-18: "The baseline of … is saved." and "The share and its two counts are saved in the library." appear in a line on the Manage view after the pop-up closes. A plain success belongs on the pressed button. (inferred from the code: analytics/frontend/app.js:561, analytics/frontend/app.js:701)
 - UI-18: A failed list load is shown as plain text in place of the list, and other Manage messages go to `manageNotice` (`role="status"`), which the bridge does not catch. (inferred from the code: analytics/frontend/app.js:294, analytics/frontend/index.html:83)
 - UI-29: A failed list load shows the raw error with no **Try again**. (inferred from the code: analytics/frontend/app.js:294)
@@ -1120,6 +1123,7 @@ All of these share one hand-built pop-up (`editorModal`); choice 8 keeps its loo
 - UI-29: The preview shows the server's raw error text. (inferred from the code: analytics/frontend/app.js:925)
 
 ## Event Administration (`/events/`)
+- Not checked on screen: `/events/` answers the raw JSON `{"detail":"Not found"}` on the local copy, because Event Administration is switched off there. UI-29: a member who follows an old link sees that raw text, not a page. (seen on screen)
 
 ### The events list (`/events/`)
 
@@ -1281,7 +1285,7 @@ The package has no page of its own; its page is the event page and the Sign Up p
 
 - UI-5 · The toolbar has one **Filter** button that opens a panel of checkboxes and date boxes above the grid. The rule wants one drop-down list per filter, then Search, then View or Edit. (inferred from the code: news/frontend/index.html:41-65, news/frontend/app.js:315-340)
 - UI-11 · The panel's **From** and **To** publish dates are the browser's own date boxes. (inferred from the code: news/frontend/app.js:302-314)
-- UI-9 · The drop-down list is labelled **Actions ▾**, not **Other Actions ▾**. (inferred from the code: news/frontend/index.html:53, 93)
+- UI-9 · The drop-down list is labelled **Actions ▾**, not **Other Actions ▾**. (seen on screen; code: news/frontend/index.html:53, 93)
 - UI-18 · Every result and refusal ("Select a news item in the grid first …", "… is published.", "Not changed: …", the test digest's result) is written into a line above the grid, with the classes `nw__msg` and `nw__msg--bad`, which the bridge does not recognise. They stay on the page. (inferred from the code: news/frontend/app.js:779-783, news/frontend/index.html:76)
 - UI-10 · **Withdraw…** asks for confirmation in a red bar drawn above the grid, not in a pop-up. (inferred from the code: news/frontend/index.html:71-75, news/frontend/app.js:436-450)
 - Pass in doubt · In that bar the way back, **Keep it**, is grey and rightmost, and **Withdraw** is red, as UI-18 and choice 10 want; only its place fails (above). (inferred from the code: news/frontend/index.html:73-74)
@@ -1291,6 +1295,7 @@ The package has no page of its own; its page is the event page and the Sign Up p
 - UI-31 · The filters are kept in the browser's storage, not the member's memory on the server, so they do not follow the member to another computer. (inferred from the code: news/frontend/app.js:124-131)
 - UI-29 · A failed load writes "The news could not be read: the server answered 500." with no **Try again**. (inferred from the code: news/frontend/app.js:276-279, 28)
 - Pass in doubt · The empty and nothing-found lines name the way forward (UI-29), and the grid uses the shared grid (UI-5). (inferred from the code: news/frontend/app.js:217-224, 262-264)
+- Seen as Admin with no news on the local copy: the empty grid says "No news yet. Choose Create to write the first item.", which passes UI-29. UI-31: the active filter shows as a chip, "Withdrawn hidden ×", which passes. Not checked: Create, Edit, Withdraw and the item pop-ups, because each changes news. (seen on screen)
 
 ### A news item's View screen (`/news/#{id}`)
 
@@ -1702,7 +1707,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-18: The mailing service's result on return from its sign-in ("The mailing service could not be connected: …") is written into the same blue banner, not a pop-up. (inferred from the code: setup/frontend/app.js:1244)
 - UI-18 and UI-29: When "It works — keep it" fails, the failure goes only to the browser's console. The administrator sees nothing, and the change will still undo itself. The rule wants a pop-up saying what happened and what to do. (inferred from the code: setup/frontend/app.js:399)
 - UI-29: When the page cannot load, it is replaced by the server's words, which can be "HTTP 500", and a link "Return to the sign-in page". The rule wants what happened, Try again, Home and a reference. (inferred from the code: setup/frontend/app.js:36, app.js:45, setup/frontend/index.html:28)
-- UI-27: The page shows internal names throughout. Every setting row shows its key in monospace under its label, such as `SETTINGS_OVERRIDES`. The break-glass banner names `SETTINGS_OVERRIDES=false` and "the deployment overlay". The overdue and restart lists name keys as code. Process names ("web", "worker") appear as chips. The rule bans setting and switch names in screen text. See Questions for Doug: this page's readers are administrators who need the key. (inferred from the code: setup/frontend/app.js:125, app.js:79, app.js:155, app.js:418, setup/frontend/index.html:37)
+- UI-27: The page shows internal names throughout. Every setting row shows its key in monospace under its label, such as `SETTINGS_OVERRIDES`. The break-glass banner names `SETTINGS_OVERRIDES=false` and "the deployment overlay". The overdue and restart lists name keys as code. Process names ("web", "worker") appear as chips. The rule bans setting and switch names in screen text. See Questions for Doug: this page's readers are administrators who need the key. (seen on screen; code: setup/frontend/app.js:125, app.js:79, app.js:155, app.js:418, setup/frontend/index.html:37)
 - UI-16: The overdue banner, the "waiting for a restart" note and a scoped override's chip join their items with commas. With three or more, the rule wants one per line. (inferred from the code: setup/frontend/app.js:81, app.js:155, app.js:244, app.js:418)
 - UI-34: Chips and setting keys are 0.72 rem and 0.75 rem (about 11.5 and 12 pixels). The rule wants nothing under 13 pixels. (inferred from the code: setup/frontend/styles.css:77, styles.css:81)
 - UI-27: Screen text sets many asides off with dashes, which the rule bans. Examples: "Doing nothing is safe — it reverts", "It works — keep it", "Temporary — remind me to review it" and "Running X now — will become Y". (inferred from the code: setup/frontend/app.js:375, app.js:383, app.js:112, setup/frontend/index.html:173)
@@ -1710,7 +1715,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Settings tab
 
-- UI-9: Each setting's name is a borderless green button with an underline on hover, so it reads as a link, and it opens the edit pop-up. The rule wants an action to look like a button, such as a compact *Change* button in the row. The green also breaks UI-6, where green means healthy. (inferred from the code: setup/frontend/app.js:124, setup/frontend/styles.css:72)
+- UI-9: Each setting's name is a borderless green button with an underline on hover, so it reads as a link, and it opens the edit pop-up. The rule wants an action to look like a button, such as a compact *Change* button in the row. The green also breaks UI-6, where green means healthy. (seen on screen; code: setup/frontend/app.js:124, setup/frontend/styles.css:72)
 - UI-8: A read-only setting has no button at all, only grey text, so a click does nothing and says nothing. The rule wants the button there, and a pop-up on click saying why it cannot be changed. (inferred from the code: setup/frontend/app.js:122)
 - UI-7: "Show all settings (read-only)" opens on a sentence about what the list is ("These are not curated for editing …"). The Restart required group opens on a long note of the same kind. The rule wants the title, then the content. (inferred from the code: setup/frontend/index.html:81, setup/frontend/app.js:136)
 - UI-29: A filter that finds nothing says "Nothing matches that search." It does not name the search and offers no Clear search, and the "Only overridden" tick is not named either. (inferred from the code: setup/frontend/app.js:286, app.js:322)
@@ -1718,18 +1723,20 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Change setting pop-up (opened from a setting's name)
 
-- UI-18: The buttons read Cancel, Reset to deployment value, Save, with Cancel leftmost. The rule wants Cancel rightmost, in grey, with the actions to its left. Deferred by choice 8, but this is phase 6's work. (inferred from the code: setup/frontend/index.html:186)
+- UI-18: The buttons read Cancel, Reset to deployment value, Save, with Cancel leftmost. The rule wants Cancel rightmost, in grey, with the actions to its left. Deferred by choice 8, but this is phase 6's work. (seen on screen; code: setup/frontend/index.html:186)
 - UI-18: The whole pop-up scrolls as one, so on a short window the title and the buttons scroll away. The rule wants the title fixed at the top and the buttons fixed at the foot, with only the middle scrolling. (inferred from the code: setup/frontend/styles.css:126)
 - UI-18: Escape does not close this pop-up. The page's Escape handler closes only a menu or the setup dialog. Enter does not save either. The rule wants Escape to do what Cancel does and Enter to save from a one-line field. (inferred from the code: setup/frontend/app.js:1647)
 - UI-18: The pop-up is at most 46 rem wide. The rule wants about 90% of the window for a form. Deferred by choice 8. (inferred from the code: setup/frontend/styles.css:127)
 - UI-34: Opening the pop-up does not move the keyboard into it, and closing it does not return the keyboard to the setting's button. (inferred from the code: setup/frontend/app.js:451, app.js:492)
-- UI-11: "Temporary — remind me to review it" uses the browser's own date box (`<input type="date">`). The rule wants the shared date control. (inferred from the code: setup/frontend/index.html:174)
+- UI-11: "Temporary — remind me to review it" uses the browser's own date box (`<input type="date">`). The rule wants the shared date control. (seen on screen; code: setup/frontend/index.html:174)
 - UI-8: That date box is disabled until Temporary is ticked. The two scope boxes are disabled for a setting that cannot be scoped, and the whole field is greyed to 55%. The rule wants every control active, with a message on use if it does not apply. Here the hint already says why, so the scope boxes could simply stay active and be refused on Save. (inferred from the code: setup/frontend/app.js:475, app.js:484, setup/frontend/styles.css:139)
 - UI-8: "Reset to deployment value" is hidden when the setting is not changed here. The rule wants it visible, saying on click that there is nothing to reset. (inferred from the code: setup/frontend/app.js:491)
-- UI-28 and UI-34: The second scope box ("Usernames, comma separated") has no label, only a hint inside the box. The rule wants a label above every field, and a hint never in place of one. (inferred from the code: setup/frontend/index.html:180)
-- UI-28: Teams and usernames are typed as one comma-separated line of text. The rule wants a long list of choices as a box that narrows the list as you type. (inferred from the code: setup/frontend/index.html:179)
+- UI-28 and UI-34: The second scope box ("Usernames, comma separated") has no label, only a hint inside the box. The rule wants a label above every field, and a hint never in place of one. (seen on screen; code: setup/frontend/index.html:180)
+- UI-28: Teams and usernames are typed as one comma-separated line of text. The rule wants a long list of choices as a box that narrows the list as you type. (seen on screen; code: setup/frontend/index.html:179)
 - UI-27: The pop-up shows the setting's key in monospace under its title. The note says "The deployment overlay says …". Both are internal words. (inferred from the code: setup/frontend/index.html:157, setup/frontend/app.js:470)
 - UI-28: Cancel closes the pop-up with whatever was typed and never asks "Discard your changes?". (inferred from the code: setup/frontend/app.js:1654)
+- UI-18: The page behind the pop-up is not dimmed. (seen on screen)
+- UI-27: The note reads "The deployment value is "false".", the raw stored word. (seen on screen)
 
 ### Integrations tab (`/setup/#integrations/<service>`)
 
@@ -1738,6 +1745,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-32: "last test passed 12-09-26 14:30" is written as a two-digit year with a 24-hour clock. The rule wants the member's date format. Deferred by choice 26. (inferred from the code: setup/frontend/app.js:682)
 - UI-27: The runbook line names repository files in code ("Runbooks in the repository: `GDRIVE-DOCS-SETUP.md`, …"), joined with commas. Repository file names are internal. (inferred from the code: setup/frontend/app.js:1010)
 - UI-27: Integration checks write "just now" ("Zoom could not issue a token just now", "Anthropic could not answer … just now") and add the raw exception to the line. (inferred from the code: integrations/checks/zoom.py:125, integrations/checks/zoom_meetings.py:136, integrations/checks/anthropic_api.py:56)
+- Not checked on screen: the Integrations tab is switched off on the local copy.
 
 ### Setup, Fix and Review dialog (the setup wizard)
 
@@ -1751,7 +1759,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Feature readiness tab
 
-- UI-3: A feature's note names an organisation: "Cleveland's website frames three forms." The rule bans a hard-coded organisation name in page text. (inferred from the code: setup/readiness.py:58)
+- UI-3: A feature's note names an organisation: "Cleveland's website frames three forms." The rule bans a hard-coded organisation name in page text. (seen on screen; code: setup/readiness.py:58)
 - UI-27: A note names a repository file ("come from crm-plans/chapter-website.json"). The top line reads "CRM: <address> (dry-run) · worker heartbeat: 42s ago". Each feature shows its raw status ("blocked", "ready", "off", "unknown") and process ("web", "worker") as chips. "APP_BASE_URL is not set" names a setting. All are internal words. (inferred from the code: setup/readiness.py:51, setup/frontend/app.js:1057, app.js:1087, app.js:1137)
 - UI-10: A fix button asks for confirmation by a second click within 15 seconds, with the question written in small text beside the button. Disconnect does the same within five seconds. The rule wants a confirmation pop-up naming what will change, with the action and Cancel. (inferred from the code: setup/frontend/app.js:1172, app.js:1197)
 - UI-18: A fix's result and failure, Disconnect's result and failure, and Connect's refusal ("Connect is not possible yet.") are written as small grey text beside the buttons. The bridge does not catch them. The rule wants a pop-up for every failure. (inferred from the code: setup/frontend/app.js:1182, app.js:1209, app.js:1212, app.js:1226)
@@ -1764,12 +1772,13 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Operations tab
 
-- UI-10: "Apply the plan" runs a job that changes data with one press. No pop-up confirms what will be changed. The rule wants every action to open a pop-up. (inferred from the code: setup/frontend/app.js:1307, app.js:1375)
+- UI-10: "Apply the plan" runs a job that changes data with one press. No pop-up confirms what will be changed. The rule wants every action to open a pop-up. (seen on screen; code: setup/frontend/app.js:1307, app.js:1375)
 - UI-8: A job that cannot run on this deployment shows its reason in place of its buttons, so Dry run and Apply are hidden. The rule wants the buttons there, with the reason in a pop-up on click. (inferred from the code: setup/frontend/app.js:1308)
 - UI-9: Each past run's "Show" is a borderless button styled as a link. The rule wants it to look like a button. (inferred from the code: setup/frontend/app.js:1345)
-- UI-7: The tab opens on a paragraph about how jobs run ("A job that changes anything runs in two steps …"). The rule wants no purpose sentence before the content. (inferred from the code: setup/frontend/index.html:116)
-- UI-28 and UI-34: The reason box has no label, only "Reason (required to apply)" inside the box. The rule wants a label above, with "Required" after it. (inferred from the code: setup/frontend/app.js:1317)
+- UI-7: The tab opens on a paragraph about how jobs run ("A job that changes anything runs in two steps …"). The rule wants no purpose sentence before the content. (seen on screen; code: setup/frontend/index.html:116)
+- UI-28 and UI-34: The reason box has no label, only "Reason (required to apply)" inside the box. The rule wants a label above, with "Required" after it. (seen on screen; code: setup/frontend/app.js:1317)
 - UI-27 and UI-32: Run history shows raw words ("done", "refused", "dry-run") and the start time cut from the server's stamp ("2026-12-09 14:30"), in UTC. (inferred from the code: setup/frontend/app.js:1340, app.js:1342)
+- UI-20: Every job card carries its own gold **Apply the plan**, so the tab shows a column of gold buttons. (seen on screen)
 
 ### History tab
 
@@ -1778,6 +1787,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-31: The grid's search is a separate "Filter by setting key" box with a Load button, matching keys only. The rule wants one search box per grid, narrowing as the member types, across every column. (inferred from the code: setup/frontend/index.html:129)
 - UI-32: Each change's time is cut from the server's stamp ("2026-12-09 14:30"), in UTC. The rule wants the member's format and local time. (inferred from the code: setup/frontend/app.js:1404)
 - UI-27: The Setting column shows the setting's key, not its label. (inferred from the code: setup/frontend/app.js:1405)
+- UI-22: With nothing recorded, the grid says "Nothing recorded yet." and its count reads "1 row", counting the message as a row. (seen on screen)
 
 ### Website images (on the Settings tab, Website group)
 
@@ -1785,33 +1795,39 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - Pass, in doubt: failures are written with the class `form-error`, which the bridge carries to a pop-up. The success "Uploaded. …" stays on the page, which choice 7 defers. (inferred from the code: setup/frontend/app.js:1462)
 
 ## User Administration (`/users/`)
+- UI-30: The pages carry two Backs: **← Back to System Settings** (or **← Back to User Administration**) in the header, the last page visited (Shared pieces 17a), and a second small **Back to the list** above the title. (seen on screen)
+- UI-28 and UI-35: The list's Type column is so narrow that "Administrator" breaks as "Administrato / r". (seen on screen)
+- UI-8: The Permissions tab shows **Stop comparing** before any account is being compared. (seen on screen)
+- UI-32: Account health shows "made 2026-11-12", the raw date, in its Why column. (seen on screen)
+- Logins and their Contacts: switched off on the local copy, so only the "Message" pop-up and a blank page with "Return to User Administration" were seen (Shared pieces 4). (seen on screen)
+- Not checked: Edit, New account and every Other actions item, because each changes an account.
 
 ### The page as a whole, every User Administration page
 
 - UI-29: Every failure shows the server's raw words, such as "Request failed (500)". Several server messages append the CRM's own error text (`{message}: {exc}`). The rule wants plain words and a reference, never technical detail. (inferred from the code: users/frontend/app.js:29, users/router.py:66)
-- UI-27: "User Administration is not switched on for this deployment." and "Linking logins to their Contacts is not switched on for this deployment." talk about switches and deployments. (inferred from the code: users/frontend/app.js:44, users/frontend/contact-links.js:108)
-- UI-32: Every date and time is formatted by hand with the browser's `toLocaleString`, as in "12/9/2026, 2:30:00 PM", with seconds. The rule wants the shared formatter and the member's date format. Deferred by choice 26. (inferred from the code: users/frontend/app.js:52, users/frontend/health.js:41, health.js:80)
+- UI-27: "User Administration is not switched on for this deployment." and "Linking logins to their Contacts is not switched on for this deployment." talk about switches and deployments. (seen on screen; code: users/frontend/app.js:44, users/frontend/contact-links.js:108)
+- UI-32: Every date and time is formatted by hand with the browser's `toLocaleString`, as in "12/9/2026, 2:30:00 PM", with seconds. The rule wants the shared formatter and the member's date format. Deferred by choice 26. (seen on screen; code: users/frontend/app.js:52, users/frontend/health.js:41, health.js:80)
 - UI-34: Focus rings are removed on the list's rows and the menus' items (`outline: none`), replaced by a pale background. The rule says the navy focus ring is never removed. (inferred from the code: users/frontend/styles.css:19, styles.css:74)
 - UI-34: The chips are 0.75 rem (12 pixels). (inferred from the code: users/frontend/styles.css:25)
 
 ### The list of accounts (`/users/`)
 
-- UI-22: The grid pages, with Previous and Next buttons and "Page 1 of 3" under it. The rule wants one continuous list with no page buttons, loaded whole in batches of 200. (inferred from the code: users/frontend/index.html:58, users/frontend/app.js:438)
+- UI-22: The grid pages, with Previous and Next buttons and "Page 1 of 3" under it. The rule wants one continuous list with no page buttons, loaded whole in batches of 200. (seen on screen; code: users/frontend/index.html:58, users/frontend/app.js:438)
 - UI-18: "This is the first page." and "This is the last page." are written into the count line above the grid, which has `role="status"`, so the bridge does not catch them. (inferred from the code: users/frontend/app.js:439, app.js:443)
 - UI-29: A search or filter that finds nothing shows "No user account matches." It does not name the search and offers no Clear search or Clear filters. (inferred from the code: users/frontend/app.js:97)
-- UI-16 and UI-14: List cells, such as an account's teams, are joined with commas. An email column, if the CRM's list shows one, is plain text, not a compose link. The columns come from the server, so whether an email column appears could not be checked. (inferred from the code: users/frontend/app.js:57, app.js:88)
-- UI-9: The toolbar's menu reads "Other actions ▾" with a lower-case a. The rule names it **Other Actions ▾**. (inferred from the code: users/frontend/index.html:45, index.html:78)
+- UI-16 and UI-14: List cells, such as an account's teams, are joined with commas. An email column, if the CRM's list shows one, is plain text, not a compose link. The columns come from the server, so whether an email column appears could not be checked. (seen on screen; code: users/frontend/app.js:57, app.js:88)
+- UI-9: The toolbar's menu reads "Other actions ▾" with a lower-case a. The rule names it **Other Actions ▾**. (seen on screen; code: users/frontend/index.html:45, index.html:78)
 - UI-10: New account opens a form in place of the list on the page, not a pop-up. The rule wants every action to open a pop-up. (inferred from the code: users/frontend/app.js:461)
 
 ### A CRM user account (`/users/?user=<id>`)
 
-- UI-25: The account has no designed View screen. Its Details tab draws the CRM's own sections and fields in the CRM's order. Empty fields read "—", and nothing is marked *Always shown* or *Shown when filled*. The rule wants a View screen designed for reading, with a header naming the account, its status chip and its key facts. This is listed once for the record type. (inferred from the code: users/frontend/app.js:164)
-- UI-24: On every tab, each label sits to the left of its value, and the value is in a tinted box. An empty value reads "—". The rule wants the label above in small grey text, the value below in semibold dark text, and "Not set" in pale italics. (inferred from the code: users/frontend/styles.css:34, styles.css:37, users/frontend/app.js:56)
+- UI-25: The account has no designed View screen. Its Details tab draws the CRM's own sections and fields in the CRM's order. Empty fields read "—", and nothing is marked *Always shown* or *Shown when filled*. The rule wants a View screen designed for reading, with a header naming the account, its status chip and its key facts. This is listed once for the record type. (seen on screen; code: users/frontend/app.js:164)
+- UI-24: On every tab, each label sits to the left of its value, and the value is in a tinted box. An empty value reads "—". The rule wants the label above in small grey text, the value below in semibold dark text, and "Not set" in pale italics. (seen on screen; code: users/frontend/styles.css:34, styles.css:37, users/frontend/app.js:56)
 - UI-14: Email addresses on the Details tab are plain text. The rule wants each to open the composer. (inferred from the code: users/frontend/app.js:127)
 - UI-16: A list field, such as Roles, joins its names with commas. The rule wants one per line for three or more. (inferred from the code: users/frontend/app.js:142)
 - UI-36: The open tab is not part of the page's address, so a reload or Back always lands on Details. The rule wants the open tab in the address. (inferred from the code: users/frontend/app.js:393)
 - UI-18: A saved edit is announced in a green line on the page, "Saved: firstName, lastName.", or "Saved; nothing had changed.". Choice 7 defers success lines. The list of changed fields is a run of names, which UI-16 forbids for three or more. (inferred from the code: users/frontend/app.js:473)
-- UI-27: The foot of the page reads "This page does not offer the CRM's Log in as another user (ruling U4)." A ruling number is an internal word. (inferred from the code: users/frontend/index.html:104)
+- UI-27: The foot of the page reads "This page does not offer the CRM's Log in as another user (ruling U4)." A ruling number is an internal word. (seen on screen; code: users/frontend/index.html:104)
 
 ### Permissions tab
 
@@ -1839,7 +1855,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-28: Fields are checked only on Save, one problem at a time, in a line under the form. They are not checked as each field is left or shown under the field. Phone numbers are not tidied. (inferred from the code: users/frontend/edit.js:373, edit.js:83)
 - UI-18: When the server refuses a user name that belongs to a mentor profile, the page builds an error line with a link, "Open X in Mentor Administration" (ruling U3). The line has the class `form-error`, so the bridge shows its text in a pop-up and hides the line. The link is lost in the pop-up. The rule wants the pop-up to carry the way forward. (inferred from the code: users/frontend/edit.js:382, frontend/shared/dialog.js:270)
 - UI-27: The API section's hint says "A new key is made on the Account actions tab with Generate a new API key". No tab of that name exists: the action is under **Other Actions ▾**. The rule wants things named exactly as the screen shows them. (inferred from the code: users/frontend/edit.js:304)
-- UI-27: The section titles "Teams and Access Control" and "Misc" are the CRM's words. A member's words would be "Teams and roles" and "Other settings". (inferred from the code: users/frontend/edit.js:282, edit.js:306)
+- UI-27: The section titles "Teams and Access Control" and "Misc" are the CRM's words. A member's words would be "Teams and roles" and "Other settings". (seen on screen; code: users/frontend/edit.js:282, edit.js:306)
 - UI-18: A failed search under "Copy teams and roles from another account" writes the server's words into the list area on the page. (inferred from the code: users/frontend/edit.js:211, edit.js:216)
 
 ### Other Actions ▾ pop-ups on an account (Email a password-change link, Email a new password, Reset two-factor authentication, Generate a new API key, Deactivate, Activate, Delete)
@@ -1854,7 +1870,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 - UI-29: If Check again fails, the whole page is replaced by the error and a link back, and every section is lost. The rule wants the failure in a pop-up, with the page left as it was. (inferred from the code: users/frontend/health.js:84, health.js:147)
 - UI-32: The count line ends with the check's time from `toLocaleString`, and Last sign-in uses the same. Deferred by choice 26. (inferred from the code: users/frontend/health.js:80, health.js:41)
-- UI-6: Each problem is a plain heading with a count in brackets, such as "Inactive with a team (3)". The rule wants a panel with the navy head band and the count as a pill. Phase 6 work. (inferred from the code: users/frontend/health.js:101)
+- UI-6: Each problem is a plain heading with a count in brackets, such as "Inactive with a team (3)". The rule wants a panel with the navy head band and the count as a pill. Phase 6 work. (seen on screen; code: users/frontend/health.js:101)
 - Pass, in doubt: the line under each heading names that problem's fix. It is content, not a purpose line, so it is not listed under UI-7. An empty section says "None." In doubt against UI-29, which wants the empty line to say what would be there. (inferred from the code: users/frontend/health.js:102, health.js:103)
 
 ### Logins and their Contacts (`/users/contact-links.html`)
@@ -1866,6 +1882,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-16: The Link column joins a login's mentor profiles with commas. (inferred from the code: users/frontend/contact-links.js:147)
 
 ## Server Administration (`/servers/`)
+- Not checked on screen: switched off on the local copy. Only the "Message" pop-up "Server Administration is not switched on." and a blank page with "Return to the sign-in page" were seen (Shared pieces 4); the member is signed in, so the link points the wrong way. (seen on screen)
 
 ### The page as a whole
 
@@ -2249,6 +2266,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-10-26 21:45 | Claude (Claude Code) | Rendered half, sign-in 7 (Admin): System Settings (Settings, the Change setting pop-up, Feature readiness, Environment diff, Operations, History), User Administration (the list, an account, Permissions, Account health; Logins and their Contacts off), Analytics with Manage, Chapter News (empty). Event Administration, Server Administration and the Integrations tab are switched off on the local copy. |
 | 0.7 | 12-10-26 21:36 | Claude (Claude Code) | Rendered half, sign-in 6 (Mark Marketing): Submission Admin (empty queue), the Email templates editor (new section, not in the code half), Marketing Management\'s Leads, Campaigns, Lists, Review, Calls and Imports tabs, and the home page\'s Analytics panel. |
 | 0.6 | 12-10-26 19:18 | Claude (Claude Code) | Rendered half, sign-in 5 (Sally Sponsor): Funder Management list only; every funder record refused for a missing CRM read grant, so the record, Contributions and Grants are not checked. Question 40 added. |
 | 0.5 | 12-10-26 19:08 | Claude (Claude Code) | Rendered half, sign-in 4 (Partner Manager): Partner Management — the list, the Add a partner pop-up, and a partner record with its Overview, Referred Clients, Campaigns and History tabs. 10 lines confirmed, 5 added. |
