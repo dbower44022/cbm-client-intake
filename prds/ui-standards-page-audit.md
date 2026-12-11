@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 21:45 · Revision 0.8 — change log at the end.
+Last Updated: 12-10-26 21:47 · Revision 0.9 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 7 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor, Mark Marketing, Admin) done — 136 lines confirmed on screen, 4 struck, 93 added in all. The public pages, with nobody signed in, follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: done for every sign-in and the public pages — 140 lines confirmed on screen, 4 struck, 98 added. Pages switched off on the local copy, or needing a save, a link or a submission, are marked "Not checked" with the reason.
 
 ## The home page (`/`)
 
@@ -1248,6 +1248,7 @@ Public page: UI-2, UI-14, UI-21, UI-22 to UI-25 and UI-30 do not apply.
 - UI-32 · The calendar's time line has no time zone ("2:00 PM - 3:30 PM | WEBINAR"), and the recordings' dates are upper-case ("DEC 9, 2026"). The rule wants the zone on events. (inferred from the code: events/service.py:104-113, 654)
 - UI-4 · The presenting invitation's paragraphs are capped at 70ch. See Questions. (inferred from the code: events/public_frontend/public.css:226)
 - Pass in doubt · `busy.js` loads first (UI-1) and the page carries the `cbm-org` meta tag (UI-3). Error messages use the `--error` class, which the bridge raises as a pop-up (UI-18). (inferred from the code: events/public_frontend/index.html:5, 122, events/public_frontend/public.js:22-28)
+- Not checked on screen: `/webinars/` answers the raw JSON `{"detail":"Not found"}` on the local copy (switched off). UI-29: a visitor sees raw text, not a page. (seen on screen)
 
 ### The calendar's Sign Up pop-up (`/webinars/`, Sign Up)
 
@@ -1937,6 +1938,8 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-24: on Review & Submit an empty answer shows "—"; the rule wants "Not set" in pale italics. (inferred from the code: forms/client_intake/frontend/app.js:299)
 - UI-27: the review labels are fragments ("How heard", "Zip", "Needs"); the rule wants the member's full words, such as "How you heard about us". (inferred from the code: forms/client_intake/frontend/app.js:309)
 - Pass in doubt: the ZIP code box takes a pasted address and lifts the ZIP code out (UI-13); the form asks for no street. (inferred from the code: forms/client_intake/frontend/app.js:482)
+- Seen with nobody signed in, at full width only: Request a Mentor, Become a Mentor, Request Information, Become a Partner and Become a Sponsor all open on their first step with full-width boxes, red asterisks, a purpose line under the title and pale step names, as the code half says. F1 opens the staff Help pop-up on them (Shared pieces 11). Not submitted. (seen on screen)
+- Not checked: the 1,000- and 700-pixel views of the public forms (the browser refused the narrow-width frame), and every later step and result page, which need typing or a submission.
 
 ### The result page ("Thank you.")
 
@@ -1956,6 +1959,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - Pass in doubt: as for Request a Mentor. (inferred from the code: forms/info_request/frontend/index.html:82)
 
 ## Get our newsletter (`/newsletter/`)
+- Not checked on screen: `/newsletter/` answers the raw JSON `{"detail":"Not Found"}` on the local copy, because the form is switched off there. UI-29: a visitor with an old link sees that raw text. (seen on screen)
 
 ### The form
 
@@ -2062,8 +2066,10 @@ One page serves every survey purpose: the Business Evaluation, the intake survey
 ### This link is no longer valid
 
 - UI-27: the page's tab title reads "Business Evaluation" for every survey purpose, and it tells the person to "contact your mentor" even for a feedback survey. (inferred from the code: surveys/frontend/invalid.html:8, surveys/frontend/invalid.html:16)
+- Seen with a made-up link: the page says "This link is no longer valid" and "Please contact your mentor at Business Mentors Association, who can send you a new one." It names the chapter from the settings and passes UI-3 and UI-29. In doubt: it is drawn in a different typeface from every other page. The rest of the survey pages are not checked: they need a valid link. (seen on screen)
 
 ## Password pages (`/password/{token}`)
+- Not checked on screen: `/password/…` answers the raw JSON `{"detail":"Not Found"}` on the local copy (switched off), so even the error page could not be seen. (seen on screen)
 
 ### Choose your password
 
@@ -2097,7 +2103,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 9. UI-30: The menu's **My Settings** uses `location.href`. From the home page, it replaces the home page in the home tab. (inferred from the code: frontend/shared/header.js:181) [1]
 10. UI-8: Folding away an old page's "Signed in as" corner also removes every action button inside it, unless the button is marked `data-cbm-menu-item`. On Event Administration, **Website preview** and **Email templates** disappear. The fold should take only the sign-in text, Sign out and Home. (inferred from the code: frontend/shared/header.js:523-527; events/frontend/index.html:37-46) [6]
-11. UI-30: F1 opens the staff Help pop-up on every page, including the public forms, survey pages and password pages, because the key is handled before the page is checked for being a staff page. A member of the public then sees the Documentation Center, the Training Center and About. The switches also load the header, copy and format scripts on public pages. (inferred from the code: frontend/shared/header.js:143) [9]
+11. UI-30: F1 opens the staff Help pop-up on every page, including the public forms, survey pages and password pages, because the key is handled before the page is checked for being a staff page. A member of the public then sees the Documentation Center, the Training Center and About. The switches also load the header, copy and format scripts on public pages. (seen on screen; code: frontend/shared/header.js:143) [9]
 12. UI-33: Help's requests skip the sign-in watch (`realFetch`). An ended sign-in therefore shows the raw "Not authenticated." instead of the Sign in again pop-up. (inferred from the code: frontend/shared/header.js:298, 304) [1]
 13. UI-1: The switches put `dialog.js`, `header.js`, `format.js`, `copy.js` and `viewscreen.js` at the end of the head, so they run before `busy.js` on every page. `header.js` also keeps an unwrapped `fetch` of its own. (inferred from the code: core/branding.py:170, 225) [9]
 14. UI-34: The menu items remove the focus ring (`outline: none`) and show a pale background instead. The rule wants a navy ring that is never removed. (inferred from the code: frontend/shared/header.css:55) [1, 8]
@@ -2185,11 +2191,11 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 59. UI-18: A delivery failure reads "… could not be fully completed in the system of record. It has been recorded for completion." It uses jargon and gives no reference to quote. (inferred from the code: core/app.py:395) [9]
 60. UI-27: "This is taking longer than expected — your connection may be slow." has a dash aside. (inferred from the code: frontend/shared/wizard.js:143) [9]
 61. UI-18: "Please complete the highlighted fields." does not say which fields, why, or what to do. (inferred from the code: frontend/shared/wizard.js:61) [9]
-62. UI-8: The wizard hides Back on the first step, Next on the last step, and the submit button until the last step. See Questions for Doug. (inferred from the code: frontend/shared/wizard.js:82) [9]
+62. UI-8: The wizard hides Back on the first step, Next on the last step, and the submit button until the last step. See Questions for Doug. (seen on screen; code: frontend/shared/wizard.js:82) [9]
 63. UI-34: A field that fails its check is marked only by a red border, with no words under it. (inferred from the code: frontend/shared/wizard.css:93) [9]
 64. UI-34: The field focus outline is removed and replaced by a faint 12% navy glow. (inferred from the code: frontend/shared/tokens.css:183) [9]
-65. UI-6 and UI-34: In the progress bar, the names of steps not yet reached are `#D1D5DB` on white, a contrast of about 1.5 to 1. (inferred from the code: frontend/shared/wizard.css:28) [9]
-66. UI-4: With the width cap removed, every box is `width: 100%`. On a wide window, a ZIP code box stretches across half the screen. The rule wants each field sized to what it holds. (inferred from the code: frontend/shared/tokens.css:168, look.css:169) [9]
+65. UI-6 and UI-34: In the progress bar, the names of steps not yet reached are `#D1D5DB` on white, a contrast of about 1.5 to 1. (seen on screen; code: frontend/shared/wizard.css:28) [9]
+66. UI-4: With the width cap removed, every box is `width: 100%`. On a wide window, a ZIP code box stretches across half the screen. The rule wants each field sized to what it holds. (seen on screen; code: frontend/shared/tokens.css:168, look.css:169) [9]
 67. UI-4: The intro line and the referral or campaign banner are capped at 36rem. (inferred from the code: frontend/shared/wizard.css:14-15) [9]
 68. UI-24: In the Review step, the labels are bold and the values plain, which is the reverse of the rule. (inferred from the code: frontend/shared/wizard.css:88) [9]
 
@@ -2266,6 +2272,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-10-26 21:47 | Claude (Claude Code) | Rendered half, signed out: the five public forms opened (not submitted), F1 on a public form, the survey error page; the newsletter, webinars and password pages are switched off locally and answer raw JSON. |
 | 0.8 | 12-10-26 21:45 | Claude (Claude Code) | Rendered half, sign-in 7 (Admin): System Settings (Settings, the Change setting pop-up, Feature readiness, Environment diff, Operations, History), User Administration (the list, an account, Permissions, Account health; Logins and their Contacts off), Analytics with Manage, Chapter News (empty). Event Administration, Server Administration and the Integrations tab are switched off on the local copy. |
 | 0.7 | 12-10-26 21:36 | Claude (Claude Code) | Rendered half, sign-in 6 (Mark Marketing): Submission Admin (empty queue), the Email templates editor (new section, not in the code half), Marketing Management\'s Leads, Campaigns, Lists, Review, Calls and Imports tabs, and the home page\'s Analytics panel. |
 | 0.6 | 12-10-26 19:18 | Claude (Claude Code) | Rendered half, sign-in 5 (Sally Sponsor): Funder Management list only; every funder record refused for a missing CRM read grant, so the record, Contributions and Grants are not checked. Question 40 added. |
