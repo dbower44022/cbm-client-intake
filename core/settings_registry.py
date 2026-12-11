@@ -773,6 +773,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Workspace Directories opens on a View screen designed for reading, with "
             "an Edit pop-up that keeps unsaved changes as a draft. Off keeps today's "
             "Company record."),
+    _s("ui_sessions", GROUP_FEATURES, "UI standards: Client, Partner and Funder Management", kind="bool",
+       help="The three management applications rebuilt to the UI standards: a record "
+            "opens on one Details page holding its facts, notes, sessions and "
+            "discussion, every message and confirmation opens in a pop-up, and dates "
+            "read Dec 9, 2026. Off keeps today's screens."),
     _s("ui_courses", GROUP_FEATURES, "UI standards: course pages", kind="bool",
        help="Training course steps use the width of the screen: labels in a bold "
             "column, what to do on the left and what should happen on the right, one "

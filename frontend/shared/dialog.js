@@ -14,6 +14,7 @@
  *     close: "Cancel" | "Close",           // the rightmost, grey button; default Cancel
  *     dirty: function () { return true while closing would lose typing },
  *     onClose: function () { ... },
+ *     onCloseRequest: function (d) { ... },  // Cancel and Escape call this instead of closing
  *   });
  *   d.say("text")            // a message in the pop-up's foot, above its buttons
  *   d.ask("text", actions, "Keep editing")  // a question in place of the buttons;
@@ -137,6 +138,9 @@
     }
 
     function tryClose() {
+      // A form that owns its own Cancel (a page's section form moved into a
+      // pop-up) decides what Cancel and Escape do, and closes it itself.
+      if (opts.onCloseRequest) { opts.onCloseRequest(handle); return; }
       if (opts.dirty && opts.dirty()) {
         handle.ask("Discard your changes?", [
           { label: "Discard changes", danger: true, run: function () { handle.close(); return false; } },

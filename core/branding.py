@@ -181,6 +181,8 @@ def render_page(html: str, settings: "Settings") -> str:
         html = _with_grids(html)
     if getattr(settings, "ui_courses", False):
         html = _inject(html, "", "cbm-ui-courses")
+    if getattr(settings, "ui_sessions", False):
+        html = _inject(html, "", "cbm-ui-sessions")
     if getattr(settings, "ui_help", False):
         html = _inject(html, "", "cbm-ui-help")
     if getattr(settings, "ui_pilot", False):
@@ -349,6 +351,7 @@ def brand_key(settings: "Settings") -> str:
     parts.append(f"ui_header={bool(getattr(settings, 'ui_header', False))}")
     parts.append(f"ui_grids={bool(getattr(settings, 'ui_grids', False))}")
     parts.append(f"ui_pilot={bool(getattr(settings, 'ui_pilot', False))}")
+    parts.append(f"ui_sessions={bool(getattr(settings, 'ui_sessions', False))}")
     parts.append(f"ui_courses={bool(getattr(settings, 'ui_courses', False))}")
     parts.append(f"ui_help={bool(getattr(settings, 'ui_help', False))}")
     joined = "\x1f".join(parts)

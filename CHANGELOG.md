@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.435.0] — 2026-12-11
+
+**feat(ui): Client, Partner and Funder Management converted** (`UI_SESSIONS`,
+off by default; on at the local copy; phase 6 of
+`prds/ui-standards-build-plan.md`; the page audit's lines for `sessions/`).
+Built as one piece for one combined test (Doug, 12-11-26).
+
+- Messages: a failure or a warning opens a pop-up; a success shows on the
+  button that was pressed (UI-18). Confirmations are pop-ups naming what
+  will happen, never a button that asks for a second click: Accept, Remove
+  a contact, Remove a conversation, Archive and Restore a document, and
+  Discard changes, which in an Edit pop-up asks in its foot (UI-10).
+- The record page: **Details** comes first and takes in the Overview (facts,
+  notes, the next session and the discussion, then the field groups; Doug's
+  ruling on audit question 8); the tabs follow UI-36's order; Sessions shows
+  its count; the open tab is part of the address; the browser tab reads
+  "Brightline Bakehouse · Client Management" (UI-30, UI-36).
+- A Details section's **Edit** opens in the shared pop-up, keeping the
+  section's own checks, drafts and save; Cancel and Escape go through the
+  section's discard question (UI-10, UI-28). The shared pop-up gains
+  `onCloseRequest` for this.
+- Labels above values on Details, several to a row; section buttons filled
+  (UI-24, UI-20). The page's own pop-ups lose the corner x and the
+  click-outside close, fill about 90% of the window and end with a grey
+  Cancel or Close, rightmost (UI-18; `sessions/frontend/ui-sessions.js`).
+  The list's status is a chip (UI-6).
+- Dates through the shared formatter (UI-32); session participants one per
+  line (UI-16); wording without dash asides or internal record names (UI-27).
+
+Not in this build, owed to the next: a designed View screen with fields
+marked Always shown or Shown when filled (UI-25); the list's shared-grid
+search, filters and count (UI-31); More ▾ past eight tabs; a date-only
+control for UI-11, which no shared component offers yet.
+
 ## [0.434.3] — 2026-12-11
 
 **fix(ui): Tab reaches the sign-in box's Show button** (UI-34; Doug, 12-11-26,

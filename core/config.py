@@ -1032,6 +1032,12 @@ class Settings(BaseSettings):
     # with drafts, and the tabs. Injects /shared/viewscreen.js, editform.js
     # and viewscreen.css and the body class `cbm-ui-pilot`.
     ui_pilot: bool = False
+    # Phase 6: Client, Partner and Funder Management converted (UI-8, UI-10,
+    # UI-18, UI-25, UI-32, UI-36): messages in pop-ups, confirmations as
+    # pop-ups, the pop-ups' buttons, dates in one style, and one Details page
+    # that takes in the Overview, first in the tab bar. Marks the body
+    # `cbm-ui-sessions` and loads the View screen's styles.
+    ui_sessions: bool = False
     # Phase 7: course and runbook steps compact and easy to follow (UI-26).
     # Only marks the body `cbm-ui-courses`; the styles are the course page's.
     ui_courses: bool = False

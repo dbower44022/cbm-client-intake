@@ -1,0 +1,91 @@
+"""Phase 6: Client, Partner and Funder Management converted (UI_SESSIONS,
+v0.435.0; prds/ui-standards-page-audit.md; UI-STANDARDS.md UI-8, UI-10,
+UI-16, UI-18, UI-24, UI-28, UI-30, UI-32, UI-36; Doug's ruling on audit
+question 8).
+
+With the switch off every page is served as before. With it on, the body
+carries `cbm-ui-sessions` and the session pages' code takes the converted
+paths, each guarded by `uiOn()`.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from core import branding
+from core.config import Settings
+from core.settings_registry import SETTINGS
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = (ROOT / "sessions" / "frontend" / "app.js").read_text()
+UI = (ROOT / "sessions" / "frontend" / "ui-sessions.js").read_text()
+HTML = (ROOT / "sessions" / "frontend" / "index.html").read_text()
+CSS = (ROOT / "sessions" / "frontend" / "styles.css").read_text()
+DIALOG = (ROOT / "frontend" / "shared" / "dialog.js").read_text()
+
+STAFF = ('<html><head><script src="/shared/textsize.js"></script></head>'
+         '<body class="x"><p>x</p></body></html>')
+
+
+def test_off_nothing_changes():
+    assert "cbm-ui-sessions" not in branding.render_page(STAFF, Settings())
+
+
+def test_on_the_body_is_marked():
+    assert "cbm-ui-sessions" in branding.render_page(STAFF, Settings(ui_sessions=True))
+
+
+def test_the_switch_is_a_setting_and_changes_the_brand_key():
+    assert any(s.key == "ui_sessions" for s in SETTINGS)
+    assert branding.brand_key(Settings()) != branding.brand_key(Settings(ui_sessions=True))
+
+
+def test_the_page_loads_its_pop_up_script_after_app_js():
+    assert HTML.index('src="app.js"') < HTML.index('src="ui-sessions.js"')
+
+
+def test_messages_go_to_a_pop_up_or_the_pressed_button():
+    body = APP[APP.index("function notice("):APP.index("function notice(") + 900]
+    assert "CBMDialog.message" in body and "CBMDialog.done" in body
+
+
+def test_every_two_click_confirmation_has_a_pop_up_path():
+    for text in ("Accept engagement", "Remove conversation", "Remove contact", "Archive document"):
+        assert text in APP, text
+    # Each "Really …?" label is reached only when the switch is off.
+    for m in re.finditer(r'textContent = "Really ', APP):
+        before = APP[max(0, m.start() - 300):m.start()]
+        assert "uiOn()" in before, APP[m.start():m.start() + 60]
+
+
+def test_details_comes_first_and_takes_in_the_overview():
+    assert '"details", "sessions"' in APP
+    assert 'tab === "details" && p.dataset.dpanel === "overview"' in APP
+    assert '(uiOn() ? "details" : "overview")' in APP
+
+
+def test_the_open_tab_is_in_the_address():
+    assert 'q.set("tab", tab)' in APP and "history.replaceState" in APP
+
+
+def test_a_section_edit_opens_in_the_shared_pop_up():
+    assert "function uiSectionEdit" in APP
+    assert "onCloseRequest" in APP and "opts.onCloseRequest" in DIALOG
+
+
+def test_dates_go_through_the_shared_formatter():
+    assert "CBMFormat.date" in APP and "CBMFormat.dateTime" in APP
+
+
+def test_the_page_pop_ups_close_only_by_a_button():
+    assert "sx__modal-backdrop" in UI and "stopPropagation" in UI
+    assert "body.cbm-ui-sessions .sx__modal-close { display: none !important; }" in CSS
+
+
+def test_labels_sit_above_values_on_details():
+    assert "body.cbm-ui-sessions .sxd__row { display: block;" in CSS
+
+
+def test_the_browser_tab_names_the_record_then_the_application():
+    assert '" · " + config.title' in APP
