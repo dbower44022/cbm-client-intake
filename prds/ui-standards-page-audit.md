@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 19:18 · Revision 0.6 — change log at the end.
+Last Updated: 12-10-26 21:36 · Revision 0.7 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 5 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor) done — 100 lines confirmed on screen, 4 struck, 62 added in all. Other sign-ins to follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 to 6 (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor, Mark Marketing) done — 113 lines confirmed on screen, 4 struck, 78 added in all. A CRM administrator's pages follow.
 
 ## The home page (`/`)
 
@@ -71,8 +71,11 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 ### Analytics panel (moved in)
 
 - UI-29: A panel that fails to draw says "Could not render this panel." with no Try again button. (inferred from the code: portal/frontend/app.js:478)
-- UI-32: "as of" times are formatted by hand with `toLocaleString`. Deferred by choice 26. (inferred from the code: portal/frontend/app.js:456)
+- UI-32: "as of" times are formatted by hand with `toLocaleString`. Deferred by choice 26. (seen on screen; code: portal/frontend/app.js:456)
 - Not checked on screen: the panel did not appear for Joe Mentor on the local copy.
+- Seen as Mark Marketing, for whom the panel appears. UI-6: Engagements by status colours each status differently (Active navy, Submitted gold, Assigned olive, Dormant purple and others), so colour no longer means one of the five fixed meanings: Active should be green, and gold is kept for the main action. (seen on screen)
+- UI-22 and UI-32: Oldest unassigned engagements counts "4 rows"; the rule wants "4 engagements". (seen on screen)
+- UI-4: The two number tiles leave a large empty block beneath them beside the tall chart. (seen on screen)
 
 ### Public pages panel
 
@@ -959,21 +962,37 @@ Only failures not already in the phase 6 findings file.
 - UI-8: The "different company" choice with no name does the same: it only changes the hint text. (inferred from the code: ops/frontend/app.js:648)
 - UI-20: Company ▾ and Profile ▾ in a grid row are gold main-action buttons. Buttons among the content are compact, pale navy, never gold. (inferred from the code: ops/frontend/app.js:627, ops/frontend/app.js:668)
 - UI-34: Row buttons use 12-pixel text, and the count chips, status badges and several labels use 10 to 12 pixels. No text may be smaller than 13 pixels at Standard size. (inferred from the code: ops/frontend/styles.css:40, ops/frontend/styles.css:70, ops/frontend/styles.css:82)
-- UI-27: The metrics line reads "backlog: 3 · needs attention: 0 · oldest pending: 5 min · avg delivery: 4s". These are lower-case fragments and internal words; the application's own rule is that "pending" never renders. On failure it reads "metrics unavailable". The rule wants plain sentences in the member's words. (inferred from the code: ops/frontend/app.js:253, ops/frontend/app.js:262-271)
-- UI-27: The count chips read "total: 12", "open: 4", "resolved: 8" in lower case. (inferred from the code: ops/frontend/app.js:306-315)
+- UI-27: The metrics line reads "backlog: 3 · needs attention: 0 · oldest pending: 5 min · avg delivery: 4s". These are lower-case fragments and internal words; the application's own rule is that "pending" never renders. On failure it reads "metrics unavailable". The rule wants plain sentences in the member's words. (seen on screen; code: ops/frontend/app.js:253, ops/frontend/app.js:262-271)
+- UI-27: The count chips read "total: 12", "open: 4", "resolved: 8" in lower case. (seen on screen; code: ops/frontend/app.js:306-315)
 - UI-27: The Sync receipts tooltip says "the hourly sweep, on demand", and the success messages name "the worker". These are internal words. (inferred from the code: ops/frontend/index.html:53, ops/frontend/app.js:557)
 - UI-14: The Submitter column shows the email address as plain text. Every email address on a staff page should open the composer. (inferred from the code: ops/frontend/app.js:344, ops/frontend/app.js:495-497)
 - UI-32: Received dates are formatted by hand with `toLocaleString` and no year ("Dec 9, 2:30 PM"). The rule wants the shared formatting, `Dec 9, 2026`. (inferred from the code: ops/frontend/app.js:153-156)
 - UI-32: The Last activity column shows "40 days ago" at any age. "2 days ago" is allowed only under a week; older activity shows the date. (inferred from the code: ops/frontend/app.js:158-166, ops/frontend/app.js:390)
-- UI-29: An empty queue says only "No submissions match." It does not say the queue opens on open submissions only, and offers no **Clear search** or **Clear filters**. (inferred from the code: ops/frontend/index.html:65, ops/frontend/app.js:459)
+- UI-29: An empty queue says only "No submissions match." It does not say the queue opens on open submissions only, and offers no **Clear search** or **Clear filters**. (seen on screen; code: ops/frontend/index.html:65, ops/frontend/app.js:459)
 - UI-31: The search box is the page's own, not the grid's: no highlighting of the matched text, no chips for active filters, and the count chips stand in for "12 of 184". Choice 19 defers this to conversion. (inferred from the code: ops/frontend/index.html:24-27, ops/frontend/app.js:217)
 - UI-31: The filters are not remembered between visits; the response filter is reset to "Open" each time. (inferred from the code: ops/frontend/app.js:82)
 - UI-29: When the whole page fails to load it shows "The server isn't responding right now. Please try again in a moment." with only a link back to the sign-in page. The rule wants **Try again**, **Home** and a reference to copy. (inferred from the code: ops/frontend/app.js:121-125, ops/frontend/index.html:37-40)
 - UI-29: A member without the team sees "Your account is not authorized to use Submission Admin (requires the Marketing Admin Team team)." The word "team" is doubled, and the line does not say who can grant it. The page still offers "Return to the sign-in page", which does not help. (inferred from the code: ops/router.py:55-61, ops/frontend/index.html:39)
 - UI-29: Server errors pass raw text through: a CRM failure becomes "message: <the exception's text>", and "Durable store is not configured." reaches the member. (inferred from the code: ops/router.py:69, ops/router.py:108, ops/router.py:898)
 - UI-4: The message panel shown when the page cannot open is capped at 420 pixels wide. (inferred from the code: ops/frontend/styles.css:24)
-- UI-8: Other correspondence is hidden unless the shared mailbox is set up on this deployment. In doubt: this is a deployment setting, not a permission, so it may count as "left out by design". (inferred from the code: ops/frontend/index.html:51, ops/frontend/app.js:1546)
+- UI-8: Other correspondence is hidden unless the shared mailbox is set up on this deployment. In doubt: this is a deployment setting, not a permission, so it may count as "left out by design". (seen on screen; code: ops/frontend/index.html:51, ops/frontend/app.js:1546)
 - Pass in doubt, UI-9: the Reference cell is a button drawn as blue link text. It opens the submission's own view, which is navigation, so it was left as a pass. (inferred from the code: ops/frontend/app.js:476-481, ops/frontend/styles.css:67-69)
+- UI-20: The count chips "total: 0" and "open: 0" are buttons drawn as chips. The rule says a button is never confused with a chip. (seen on screen)
+- UI-19: The training reminder sits under the search box and the Email templates button, not directly under the header. (seen on screen)
+- Not checked: a submission and its pop-ups, Approve and reply?, Other correspondence and the correspondence thread, because the queue on the Association's training system is empty and Other correspondence is switched off.
+
+### Email templates (`/shared/template-editor.html`, from Submission Admin's **Email templates**)
+
+No code-half reader covered this page (`frontend/shared/template-editor.html`); every line here was found on screen, as Mark Marketing.
+
+- UI-22: The template list pages with **Previous** and **Next**. The rule wants one list that scrolls. (seen on screen)
+- UI-27: Templates the application finds by name show the CRM's internal names, such as "EventCancelled" and "EventReminder", each with a "Found by name" chip. The rule wants the member's words, such as "Event cancelled". (seen on screen)
+- UI-25 and UI-28: Opening a template goes straight to an edit page, not a View screen with **Edit** opening a pop-up. (seen on screen)
+- UI-30: The edit page has two ways back: **← Back to Submission Admin** in the header and a small **Back to the list** above the title. (seen on screen)
+- UI-9: The menu reads "Other actions ▾" with a small a; the rule names it **Other Actions ▾**. (seen on screen)
+- UI-27: The help under the fields reads "Two pairs of square brackets are filled by the event emails… Never use two pairs of curly brackets, the CRM erases them.", which explains the system rather than what to do. (seen on screen)
+- UI-24: The Name field is shown as a greyed input box with a note under it, rather than as a read-only label and value. (seen on screen)
+- Not checked: Save, Preview, New template and Other actions, because each may change a template.
 
 ### A submission (`/ops/?submission=<id>`): Overview, Details, Communications
 
@@ -1308,10 +1327,10 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-18: A pop-up with nothing to save hides its action button and keeps a button reading "Cancel", where nothing would be lost. It should read Close. Seen on the fit score's reasons, the old lead pop-up, a conversation, and the bulk result. (inferred from the code: campaigns/frontend/app.js:114, campaigns/frontend/app.js:1781, campaigns/frontend/app.js:2552)
 - UI-18: The pop-up has no Escape and no Enter handling, and does not move the keyboard into itself or back to the opening button. The rule wants Escape to cancel and Enter to run the main action. (inferred from the code: campaigns/frontend/app.js:108-157)
 - UI-18: The pop-up is at most 64rem wide whatever its content. The rule wants about 90% of the window for a form pop-up. (inferred from the code: campaigns/frontend/styles.css:81)
-- UI-18: Warnings go to a coloured line at the top of the page (`cm__notice--warn`), which the bridge does not catch. Every "Build the list first", "Choose a list first", "Tick at least one lead first", "This is the last page" and every refusal of the lead's page buttons lands there. The rule wants a message pop-up. (inferred from the code: campaigns/frontend/app.js:44-49)
+- UI-18: Warnings go to a coloured line at the top of the page (`cm__notice--warn`), which the bridge does not catch. Every "Build the list first", "Choose a list first", "Tick at least one lead first", "This is the last page" and every refusal of the lead's page buttons lands there. The rule wants a message pop-up. (seen on screen; code: campaigns/frontend/app.js:44-49)
 - UI-18: Successes ("Saved.", "Moved to Running.", "List built: 40 planned…") are written into the same line. A plain success belongs on the pressed button; a success that carries counts or skips is a message. Choice 7 defers this. (inferred from the code: campaigns/frontend/app.js:44-49, campaigns/frontend/app.js:532)
 - UI-29: A failed request with no reason from the server shows "Request failed (500)". The rule wants plain words and a reference, never technical detail. (inferred from the code: campaigns/frontend/app.js:71)
-- UI-27: Switched-off features name their setting keys: "CAMPAIGNS_ENABLED at /setup", "CAMPAIGNS_CALLS at /setup", "CAMPAIGNS_EMAIL at /setup", "CAMPAIGNS_SMS at /setup". The rule bans setting and switch names in screen text. (inferred from the code: campaigns/frontend/app.js:2808, campaigns/frontend/app.js:2735, campaigns/frontend/app.js:807, campaigns/frontend/app.js:982, campaigns/frontend/app.js:1053)
+- UI-27: Switched-off features name their setting keys: "CAMPAIGNS_ENABLED at /setup", "CAMPAIGNS_CALLS at /setup", "CAMPAIGNS_EMAIL at /setup", "CAMPAIGNS_SMS at /setup". The rule bans setting and switch names in screen text. (seen on screen; code: campaigns/frontend/app.js:2808, campaigns/frontend/app.js:2735, campaigns/frontend/app.js:807, campaigns/frontend/app.js:982, campaigns/frontend/app.js:1053)
 - UI-27: The "This record is open in another tab" screen tells the member to read the browser console for "record lock yielded". That is technical detail. (inferred from the code: campaigns/frontend/index.html:57)
 - UI-27: Messages are strung together with asides set off by dashes (about 67 in `app.js` alone: "Build the list first — there is nobody on it."). The rule bans dash asides. (inferred from the code: campaigns/frontend/app.js:922, campaigns/frontend/app.js:1007)
 - UI-32: Counts are written "row(s)", "text(s)", "lead(s)". The rule wants the noun singular or plural as needed. (inferred from the code: campaigns/frontend/app.js:984, campaigns/frontend/app.js:2709, campaigns/frontend/imports.js:168, campaigns/frontend/imports.js:532)
@@ -1321,12 +1340,16 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-34: Badges, tile labels, reach chips and keyboard hints use 0.74 to 0.78rem text, about 12 pixels. No text may be smaller than 13 pixels at Standard size. (inferred from the code: campaigns/frontend/styles.css:45, campaigns/frontend/styles.css:69, campaigns/frontend/styles.css:158, campaigns/frontend/listview.css:15)
 - UI-30: A campaign, a lead, a list's members and a contact each open in a browser tab of their own (`cbm-rec-campaigns-<id>`, `cbm-lead-<id>`, `cbm-list-<id>`, `cbm-contact-<id>`). Inside an application pages open in the same tab with ← Back to …; only engagement records have their own tab. (inferred from the code: campaigns/frontend/app.js:385, campaigns/frontend/app.js:1696, campaigns/frontend/listview.js:34, campaigns/frontend/list-members.js:158-159)
 - UI-8: A signed-in caller outside the Marketing Admin Team sees only the Calls tab; the other five tabs are hidden. A hidden control reads as a bug; the rule wants the tab shown and a pop-up saying who it is for. (inferred from the code: campaigns/frontend/app.js:2817)
+- UI-18 and UI-36: The switched-off warning stays on the page after the member moves on. "Campaign lists are switched off on this deployment (Campaign lists at /setup)." appeared on the Lists tab, and the Campaigns grid stayed in view under it. "Campaign calls are switched off… (CAMPAIGNS_CALLS at /setup)" then stayed on the Review and Imports tabs. (seen on screen)
+- UI-30: The header carries a **Portal** button beside Email templates, a second way home under another name. The rule wants **Home** only, in the header. (seen on screen)
+- UI-30: The top-left button reads "← Back to Email templates", the last page visited (Shared pieces 17a). (seen on screen)
+- UI-27: The Leads paragraph promises "The counts across the top are filters", but no counts show at the top on this system. (seen on screen)
 
 ### Leads tab (`/campaigns/#prospects`)
 
-- UI-7: A purpose sentence sits above the grid ("Every lead, searched and counted by the CRM a page at a time…"). (inferred from the code: campaigns/frontend/index.html:520, campaigns/frontend/app.js:1574)
+- UI-7: A purpose sentence sits above the grid ("Every lead, searched and counted by the CRM a page at a time…"). (seen on screen; code: campaigns/frontend/index.html:520, campaigns/frontend/app.js:1574)
 - UI-11: "Arrived from" and "to" are raw browser date boxes. The rule wants `CBMDateTime`. (inferred from the code: campaigns/frontend/index.html:542-543)
-- UI-22: The grid pages 50 rows at a time with ‹ Previous and Next › buttons and a "1–50 of 812 leads" count. Grids scroll; one this size loads more as the member scrolls. (inferred from the code: campaigns/frontend/index.html:561-565, campaigns/frontend/app.js:1684-1689)
+- UI-22: The grid pages 50 rows at a time with ‹ Previous and Next › buttons and a "1–50 of 812 leads" count. Grids scroll; one this size loads more as the member scrolls. (seen on screen; code: campaigns/frontend/index.html:561-565, campaigns/frontend/app.js:1684-1689)
 - UI-23: The tick column, "Select this page", "Select all N matching" and the bulk bar are the page's own. Selection is part of the shared grid, with Shift-click and Ctrl-click, a heading box with a dash, and a footer count. (inferred from the code: campaigns/frontend/app.js:1691-1725)
 - UI-23: The Disqualify and Do Not Contact warning does not list the rows' names, and the result keeps no failed rows selected for a retry. (inferred from the code: campaigns/frontend/app.js:1735-1768)
 - UI-16: The bulk result lists up to 12 skipped or failed leads in one run joined by " · ". One item per line. (inferred from the code: campaigns/frontend/app.js:1760-1761)
@@ -1334,7 +1357,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-9: The fit score in the grid is a link that opens a pop-up. An action is a button. (inferred from the code: campaigns/frontend/app.js:1773-1782)
 - UI-8: Assign to…, More filters and AI research… are hidden until the server says the ladder or AI research is available. (inferred from the code: campaigns/frontend/index.html:537, campaigns/frontend/index.html:555, campaigns/frontend/index.html:558, campaigns/frontend/app.js:2139)
 - UI-31: Batch, ZIP or city and Fit at least are typed text filters, and the ladder's counts across the top act as filters too. Filters are drop-down lists, one per filter, with an active filter shown as a chip. (inferred from the code: campaigns/frontend/index.html:534-548, campaigns/frontend/app.js:1590-1612)
-- UI-5: The toolbar puts the search box before the filters. The ruled order is filters, then Search, then the View or Edit button. (inferred from the code: campaigns/frontend/index.html:529-551)
+- UI-5: The toolbar puts the search box before the filters. The ruled order is filters, then Search, then the View or Edit button. (seen on screen; code: campaigns/frontend/index.html:529-551)
 - UI-27: The Fit heading's tooltip says "The free pass's fit score". "Free pass" is an internal word. (inferred from the code: campaigns/frontend/app.js:1643)
 - UI-30: Opening a lead opens it in a tab of its own. (inferred from the code: campaigns/frontend/app.js:1696)
 
@@ -1373,9 +1396,9 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 ### Review tab (`/campaigns/#review`)
 
-- UI-7: A long purpose paragraph sits above the grid in both modes. (inferred from the code: campaigns/frontend/index.html:585, campaigns/frontend/app.js:1850-1851)
-- UI-10: Qualify and the contacts Save take the website, email, names and phone typed into boxes inside the grid row. Every action opens a pop-up. See the question below. (inferred from the code: campaigns/frontend/app.js:2048-2101)
-- UI-11: "Arrived from" and "to" are raw browser date boxes. (inferred from the code: campaigns/frontend/index.html:594-595)
+- UI-7: A long purpose paragraph sits above the grid in both modes. (seen on screen; code: campaigns/frontend/index.html:585, campaigns/frontend/app.js:1850-1851)
+- UI-10: Qualify and the contacts Save take the website, email, names and phone typed into boxes inside the grid row. Every action opens a pop-up. See the question below. (seen on screen; code: campaigns/frontend/app.js:2048-2101)
+- UI-11: "Arrived from" and "to" are raw browser date boxes. (seen on screen; code: campaigns/frontend/index.html:594-595)
 - UI-22: Previous and Next page buttons, 50 rows a page. (inferred from the code: campaigns/frontend/index.html:610-614)
 - UI-23: The tick column and the bulk bar are the page's own, as on Leads. (inferred from the code: campaigns/frontend/app.js:1691-1725)
 - UI-8: "Find contacts for Identified leads" is hidden on a CRM without the ladder. (inferred from the code: campaigns/frontend/index.html:583, campaigns/frontend/app.js:1875)
@@ -2226,6 +2249,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-10-26 21:36 | Claude (Claude Code) | Rendered half, sign-in 6 (Mark Marketing): Submission Admin (empty queue), the Email templates editor (new section, not in the code half), Marketing Management\'s Leads, Campaigns, Lists, Review, Calls and Imports tabs, and the home page\'s Analytics panel. |
 | 0.6 | 12-10-26 19:18 | Claude (Claude Code) | Rendered half, sign-in 5 (Sally Sponsor): Funder Management list only; every funder record refused for a missing CRM read grant, so the record, Contributions and Grants are not checked. Question 40 added. |
 | 0.5 | 12-10-26 19:08 | Claude (Claude Code) | Rendered half, sign-in 4 (Partner Manager): Partner Management — the list, the Add a partner pop-up, and a partner record with its Overview, Referred Clients, Campaigns and History tabs. 10 lines confirmed, 5 added. |
 | 0.4 | 12-10-26 19:02 | Claude (Claude Code) | Rendered half, sign-in 3 (Mentor Admin): Mentor Administration — the roster at three widths, a mentor record and its Compliance and Status tabs — and Analytics as Mentor Admin sees it. 14 lines confirmed, 1 struck (the 1,480-pixel cap), 6 added. |
