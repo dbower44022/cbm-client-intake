@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 21:47 · Revision 0.9 — change log at the end.
+Last Updated: 12-10-26 22:10 · Revision 0.10 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -113,7 +113,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-30: The page keeps its own "← Back to the portal" link in its header. The shared header draws the Back, and "portal" is not the member's word; the member knows it as Home. (inferred from the code: portal/frontend/event.html:23)
 - UI-27: "One click — we record it against your own contact record." has a dash aside and an internal word ("contact record"). (inferred from the code: portal/frontend/event.js:148)
 - UI-27: "The public webinar pages are not switched on in this deployment" uses internal words ("switched on", "deployment"). (inferred from the code: portal/frontend/event.js:103)
-- UI-4: The summary and the overview are capped at 75 characters wide. That may be a reading measure for prose, not a page cap; see Questions for Doug. (inferred from the code: portal/frontend/event.css:44, event.css:60)
+- ~~UI-4: The summary and the overview are capped at 75 characters wide. That may be a reading measure for prose, not a page cap; see Questions for Doug. (inferred from the code: portal/frontend/event.css:44, event.css:60)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - Pass, in doubt: a failed register or cancel is written as `pev__result--error`, which the bridge catches and shows as a pop-up.
 - Not checked on screen: the events rail did not appear, so there was no event to open.
 
@@ -214,7 +214,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-32: The grid's date columns show the stored value cut to `2026-12-09`, and date-time columns are formatted by hand ("Mon, Aug 4 — 3:30 PM"). The rule wants `Dec 9, 2026` and the shared formatter. Deferred by choice 26. (seen on screen; code: sessions/frontend/app.js:754, app.js:719, app.js:1666)
 - UI-9: The Company, Contact and Mentor cells are buttons drawn as blue text (`sx__link`); a click opens a pop-up, not another page. The rule says blue text only ever goes to another page. (seen on screen; code: sessions/frontend/app.js:703, app.js:715, app.js:726, sessions/frontend/styles.css:62)
 - UI-10: Client Management's Accept, on a Pending Acceptance row, is a two-step button: the first click changes its words to "Accept — set to Assigned?", the second acts. The rule wants a confirmation pop-up. It is also drawn as link text (UI-9). (inferred from the code: sessions/frontend/app.js:753)
-- UI-8: The quick add button (**Add a partner**, **Add a funder**) is hidden when the quick add switch is off, not shown and explained. See Questions for Doug. (inferred from the code: sessions/frontend/index.html:67, app.js:6974)
+- ~~UI-8: The quick add button (**Add a partner**, **Add a funder**) is hidden when the quick add switch is off, not shown and explained. See Questions for Doug. (inferred from the code: sessions/frontend/index.html:67, app.js:6974)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-36: Client records open in their own named tab, as UI-30 wants; this was looked at and passes. Partner and funder records do the same. (inferred from the code: sessions/frontend/app.js:695)
 - UI-6: The Status column is plain grey text. The rule wants status shown as a coloured chip with its word, as the home page's My clients grid already does. (seen on screen)
 - UI-27: The Client column shows the CRM's record names, such as "Verdigris Ceramics — Client Profile". The rule wants the member's words, such as the client's name alone. (seen on screen)
@@ -318,7 +318,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Documents tab
 
-- UI-8: **Upload document…** and **Include archived** are hidden when the documents switch is off, and the tab says "Document management is coming soon." See Questions for Doug. (seen on screen; code: sessions/frontend/app.js:1701)
+- ~~UI-8: **Upload document…** and **Include archived** are hidden when the documents switch is off, and the tab says "Document management is coming soon." See Questions for Doug. (seen on screen; code: sessions/frontend/app.js:1701)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-10: Choosing a file draws a row above the grid (the file's name, a Type list, **Upload**, **Cancel**), not a pop-up. (inferred from the code: sessions/frontend/index.html:496, app.js:2010)
 - UI-18: Messages from the tab are written in `docsNotice`, not caught by the bridge: a file over the size limit, "Document uploaded.", a failed upload, a failed archive, "has no Google Drive address on record". (inferred from the code: sessions/frontend/app.js:2001, app.js:2043, app.js:1787, app.js:1830)
 - UI-10: **Archive** and **Restore** are two-step buttons ("Really archive?"), not a confirmation pop-up. (inferred from the code: sessions/frontend/app.js:1812)
@@ -333,7 +333,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Communications tab
 
-- UI-8: **+ Add emails…** is hidden while email sync is off. (inferred from the code: sessions/frontend/app.js:2551)
+- ~~UI-8: **+ Add emails…** is hidden while email sync is off. (inferred from the code: sessions/frontend/app.js:2551)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-27 and UI-3: With email sync off, the tab shows sample messages and a banner, "Email integration with the CRM is still being designed — the messages below are examples…". The sample messages carry the address `mentor@cbmentors.org`, one chapter's own domain, on every chapter's page. (seen on screen; code: sessions/frontend/index.html:469, app.js:2516)
 - UI-29: A failed conversation list shows the server's raw words. (inferred from the code: sessions/frontend/app.js:2104)
 - UI-16: The Participants column is one comma-joined string from the server. (inferred from the code: sessions/frontend/app.js:2140)
@@ -601,7 +601,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 - UI-4: The access-message box is capped at 420 pixels wide. (inferred from the code: mentoradmin/frontend/styles.css:13)
 - UI-29: The no-access message doubles "team" ("requires the Mentor Administration Team team") and does not say who grants access; the page offers "Return to the sign-in page". (inferred from the code: mentoradmin/router.py:79, mentoradmin/frontend/index.html:33)
 - UI-29: A failed CRM call can show the member the server's raw technical error text. (inferred from the code: mentoradmin/router.py:120)
-- UI-8: With Mentor Admin signed in, only three toolbar buttons show (Update Mentor Status, Refresh, Sign out); Login faults, Add a member and Email Setup are hidden. (seen on screen)
+- ~~UI-8: With Mentor Admin signed in, only three toolbar buttons show (Update Mentor Status, Refresh, Sign out); Login faults, Add a member and Email Setup are hidden. (seen on screen)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design. Email Setup is the line above.
 - UI-35: At 1,000 and 700 pixels the roster keeps all eleven columns: emails break every few letters, the Record chips break inside the word ("Comp / lete"), and the grid scrolls sideways. (seen on screen)
 
 ### A mentor's record (opened from a name in the roster, or `/mentoradmin/?mentor=<id>`)
@@ -819,7 +819,7 @@ Only failures not already in the phase 6 findings file.
 - UI-24: labels sit beside their values, and empty fields vanish rather than read "Not set". (seen on screen; code: frontend/shared/detail-render.js:54-68, directory/frontend/styles.css:117-119)
 - UI-36: the first tab is named **Overview**, not **Details**, and the open tab is not part of the address, so a reload or a link always lands on Overview. (inferred from the code: directory/frontend/record.html:51, record.js:1835-1846)
 - UI-36: the tab order is Overview, Communications, Events, Analytics; Events, a work tab, comes after Communications. The tab bar does not stay visible while a tab scrolls, and only Communications shows a count, as "Communications (2)". (inferred from the code: directory/frontend/record.html:50-56, record.css:9, record.js:725-730)
-- UI-8: **Other actions ▾** is hidden from anyone outside Marketing Management, because its one item, **New code**, depends on that permission. The rule wants the menu and the item shown, with a pop-up explaining why on click. (inferred from the code: directory/frontend/record.js:455-472, router.py:127-128)
+- ~~UI-8: **Other actions ▾** is hidden from anyone outside Marketing Management, because its one item, **New code**, depends on that permission. The rule wants the menu and the item shown, with a pop-up explaining why on click. (inferred from the code: directory/frontend/record.js:455-472, router.py:127-128)~~ Struck: ruled by question 3 (Doug, 12-10-26, with question 2): a menu with no item the member may use is left out by design.
 - UI-34: the **Other actions ▾** menu does not move by arrow keys, and its items remove the focus outline (`outline: none`). (inferred from the code: directory/frontend/record.js:469-490, record.css:170)
 - UI-27: when the record is open in another tab, the page reads "This record is already open in another browser tab — use that tab, or close it and [reload here]." A dash aside, and a button whose name is a lower-case sentence fragment. (inferred from the code: directory/frontend/record.html:38-41)
 - UI-18 / UI-29: the Events tab writes a failed load into a `role="status"` notice on the page; the bridge does not catch it. The rule wants "This panel could not load." with **Try again**. (inferred from the code: directory/frontend/record.js:285-289, record.html:67)
@@ -891,7 +891,7 @@ Only failures not already in the phase 6 findings file.
 - UI-18 and UI-28: Opening Edit and pressing Escape with nothing typed asks "Discard your changes?" in the foot. The rule wants Close to close at once when nothing would be lost. (seen on screen)
 - UI-28: In the Edit pop-up the phone shows unformatted, "+12165550188", and Industry sector is cut short in its box ("Accommodation and Food Ser"). The rule wants phone numbers tidied and fields sized to what they hold. (seen on screen)
 - UI-24: The Edit pop-up's labels repeat their group: "Address: Street", "Address: City", "Address: ZIP code". The rule wants Street, City, ZIP code under the group's own label. (seen on screen)
-- UI-8: **Other actions ▾**, the Communications tab and the Events tab are on the page but hidden. (seen on screen, read from the page)
+- ~~UI-8: **Other actions ▾**, the Communications tab and the Events tab are on the page but hidden. (seen on screen, read from the page)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-6: The status chip "Prospect" is plain grey text without a tint. Choice 29 wants anything that is not a known status shown in navy. (seen on screen)
 
 ### Contacts tab on the Company record
@@ -909,7 +909,7 @@ Only failures not already in the phase 6 findings file.
 - UI-32: the birthday is hand-formatted from a month list ("December 9"). (inferred from the code: directory/frontend/mentor.js:100-107)
 - UI-27: the availability reads "2 of 5 openings open". (inferred from the code: directory/frontend/mentor.js:250)
 - UI-34: the side divider has no spoken name or value, and removes its focus outline in favour of a colour change. (inferred from the code: directory/frontend/mentor.html:71-72, mentor.css:99-100)
-- Pass in doubt, UI-4: the About, Background and Personal interests text is held to 78 characters a line (`max-width: 78ch`) inside a full-width card. It is a reading measure on a block of text, not a page, form or panel cap; see Questions.
+- Pass in doubt, UI-4: the About, Background and Personal interests text is held to 78 characters a line (`max-width: 78ch`) inside a full-width card. It is a reading measure on a block of text, not a page, form or panel cap; see Questions. Confirmed a pass by question 4 (Doug, 12-10-26).
 - Pass in doubt, UI-14: email addresses are compose links; the `mailto:` in the code is a fallback used only if the composer script failed to load.
 - UI-30: The page offers three ways back: **← Back to Mentors** at the top left, the page's own "← Mentor directory", and "« Workspace" at the right. The header names the application only as "Mentor". (seen on screen)
 - UI-27: "0 years mentoring (since 2026)" shows a zero count for a member who began this year. (seen on screen)
@@ -975,7 +975,7 @@ Only failures not already in the phase 6 findings file.
 - UI-29: A member without the team sees "Your account is not authorized to use Submission Admin (requires the Marketing Admin Team team)." The word "team" is doubled, and the line does not say who can grant it. The page still offers "Return to the sign-in page", which does not help. (inferred from the code: ops/router.py:55-61, ops/frontend/index.html:39)
 - UI-29: Server errors pass raw text through: a CRM failure becomes "message: <the exception's text>", and "Durable store is not configured." reaches the member. (inferred from the code: ops/router.py:69, ops/router.py:108, ops/router.py:898)
 - UI-4: The message panel shown when the page cannot open is capped at 420 pixels wide. (inferred from the code: ops/frontend/styles.css:24)
-- UI-8: Other correspondence is hidden unless the shared mailbox is set up on this deployment. In doubt: this is a deployment setting, not a permission, so it may count as "left out by design". (seen on screen; code: ops/frontend/index.html:51, ops/frontend/app.js:1546)
+- ~~UI-8: Other correspondence is hidden unless the shared mailbox is set up on this deployment. In doubt: this is a deployment setting, not a permission, so it may count as "left out by design". (seen on screen; code: ops/frontend/index.html:51, ops/frontend/app.js:1546)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - Pass in doubt, UI-9: the Reference cell is a button drawn as blue link text. It opens the submission's own view, which is navigation, so it was left as a pass. (inferred from the code: ops/frontend/app.js:476-481, ops/frontend/styles.css:67-69)
 - UI-20: The count chips "total: 0" and "open: 0" are buttons drawn as chips. The rule says a button is never confused with a chip. (seen on screen)
 - UI-19: The training reminder sits under the search box and the Email templates button, not directly under the header. (seen on screen)
@@ -1024,7 +1024,7 @@ No code-half reader covered this page (`frontend/shared/template-editor.html`); 
 ### Other correspondence (`/ops/`, from the Other correspondence button)
 
 - UI-7: A purpose paragraph sits under the title ("Inbound email on the shared info@ mailbox that isn't tied to a submission — usually a reply…"). The rule forbids a purpose line under a title. (inferred from the code: ops/frontend/index.html:82-84)
-- UI-4: That paragraph is capped at 70 characters wide, and the snippet in each row at 60. (inferred from the code: ops/frontend/styles.css:307, ops/frontend/styles.css:310)
+- ~~UI-4: That paragraph is capped at 70 characters wide, and the snippet in each row at 60. (inferred from the code: ops/frontend/styles.css:307, ops/frontend/styles.css:310)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - UI-6 and UI-18: When the mailbox cannot be read, the reason is shown in the green success colour, because a warning is drawn with the success class. A warning must be amber and in a pop-up. (inferred from the code: ops/frontend/app.js:1421, ops/frontend/app.js:126-130)
 - UI-18: A failed load writes red text on the page (`corrNotice`, not caught by the bridge). (inferred from the code: ops/frontend/app.js:1425, ops/frontend/index.html:85)
 - UI-30: "← Back" does not name where it returns. (inferred from the code: ops/frontend/index.html:74)
@@ -1182,7 +1182,7 @@ All of these share one hand-built pop-up (`editorModal`); choice 8 keeps its loo
 - UI-11 · **From** and **To** are the browser's own date boxes. The rule wants the shared date control. (inferred from the code: events/frontend/index.html:105-106)
 - UI-32 · The conversion grid shows dates as "2026-12-09", cut from a UTC stamp, so an evening event can show the next day's date. (inferred from the code: events/frontend/app.js:1679-1681)
 - UI-7 · An explanation paragraph sits under "Attendee → client conversion". (inferred from the code: events/frontend/index.html:115-119)
-- UI-4 · That paragraph is capped at 60ch. (inferred from the code: events/frontend/styles.css:278)
+- ~~UI-4 · That paragraph is capped at 60ch. (inferred from the code: events/frontend/styles.css:278)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - UI-30 · Reports opens as a panel swap with its own "← All events" button, outside the shared Back. (inferred from the code: events/frontend/index.html:100-102)
 
 ### The page's own pop-up (all of Event Administration's pop-ups)
@@ -1246,7 +1246,7 @@ Public page: UI-2, UI-14, UI-21, UI-22 to UI-25 and UI-30 do not apply.
 - UI-8 · A full event's **Sign Up** is replaced by a disabled **Registration closed** button when registration has closed. The rule wants the button active, with a pop-up saying why. (inferred from the code: wp-plugin/cbm-events/assets/cbm-events.js:202-204)
 - UI-34 · A recording's title opens the recording on a click but is a plain `div`, not a button or link, so a keyboard user cannot reach it. (The thumbnail beside it is a button.) (inferred from the code: wp-plugin/cbm-events/assets/cbm-events.js:524-527)
 - UI-32 · The calendar's time line has no time zone ("2:00 PM - 3:30 PM | WEBINAR"), and the recordings' dates are upper-case ("DEC 9, 2026"). The rule wants the zone on events. (inferred from the code: events/service.py:104-113, 654)
-- UI-4 · The presenting invitation's paragraphs are capped at 70ch. See Questions. (inferred from the code: events/public_frontend/public.css:226)
+- ~~UI-4 · The presenting invitation's paragraphs are capped at 70ch. See Questions. (inferred from the code: events/public_frontend/public.css:226)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - Pass in doubt · `busy.js` loads first (UI-1) and the page carries the `cbm-org` meta tag (UI-3). Error messages use the `--error` class, which the bridge raises as a pop-up (UI-18). (inferred from the code: events/public_frontend/index.html:5, 122, events/public_frontend/public.js:22-28)
 - Not checked on screen: `/webinars/` answers the raw JSON `{"detail":"Not found"}` on the local copy (switched off). UI-29: a visitor sees raw text, not a page. (seen on screen)
 
@@ -1361,7 +1361,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-16: The bulk result lists up to 12 skipped or failed leads in one run joined by " · ". One item per line. (inferred from the code: campaigns/frontend/app.js:1760-1761)
 - UI-9: "Select all N matching" and "Clear selection" are actions drawn as underlined link text. (inferred from the code: campaigns/frontend/index.html:554, campaigns/frontend/index.html:559, campaigns/frontend/styles.css:144)
 - UI-9: The fit score in the grid is a link that opens a pop-up. An action is a button. (inferred from the code: campaigns/frontend/app.js:1773-1782)
-- UI-8: Assign to…, More filters and AI research… are hidden until the server says the ladder or AI research is available. (inferred from the code: campaigns/frontend/index.html:537, campaigns/frontend/index.html:555, campaigns/frontend/index.html:558, campaigns/frontend/app.js:2139)
+- ~~UI-8: Assign to…, More filters and AI research… are hidden until the server says the ladder or AI research is available. (inferred from the code: campaigns/frontend/index.html:537, campaigns/frontend/index.html:555, campaigns/frontend/index.html:558, campaigns/frontend/app.js:2139)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-31: Batch, ZIP or city and Fit at least are typed text filters, and the ladder's counts across the top act as filters too. Filters are drop-down lists, one per filter, with an active filter shown as a chip. (inferred from the code: campaigns/frontend/index.html:534-548, campaigns/frontend/app.js:1590-1612)
 - UI-5: The toolbar puts the search box before the filters. The ruled order is filters, then Search, then the View or Edit button. (seen on screen; code: campaigns/frontend/index.html:529-551)
 - UI-27: The Fit heading's tooltip says "The free pass's fit score". "Free pass" is an internal word. (inferred from the code: campaigns/frontend/app.js:1643)
@@ -1407,7 +1407,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-11: "Arrived from" and "to" are raw browser date boxes. (seen on screen; code: campaigns/frontend/index.html:594-595)
 - UI-22: Previous and Next page buttons, 50 rows a page. (inferred from the code: campaigns/frontend/index.html:610-614)
 - UI-23: The tick column and the bulk bar are the page's own, as on Leads. (inferred from the code: campaigns/frontend/app.js:1691-1725)
-- UI-8: "Find contacts for Identified leads" is hidden on a CRM without the ladder. (inferred from the code: campaigns/frontend/index.html:583, campaigns/frontend/app.js:1875)
+- ~~UI-8: "Find contacts for Identified leads" is hidden on a CRM without the ladder. (inferred from the code: campaigns/frontend/index.html:583, campaigns/frontend/app.js:1875)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-18: Qualify with both boxes empty, a 409 from another reviewer and every AI research answer go to the page's warning or success line. (inferred from the code: campaigns/frontend/app.js:1965-1968, campaigns/frontend/app.js:1938-1942)
 - UI-27: The AI research message names an estimated cost in dollars with two decimals and says "the model". Probably fine; flagged for the wording review. (inferred from the code: campaigns/frontend/app.js:1947)
 
@@ -1506,7 +1506,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-11: A condition "after" or "before" a date is a raw browser date box. (inferred from the code: campaigns/frontend/listview.js:708)
 - UI-22: The static list's members page with Previous and Next. (inferred from the code: campaigns/frontend/index.html:251, campaigns/frontend/listview.js:1274-1282)
 - UI-23: The members' tick column and "Remove from this list" bar are the page's own; the header box ticks only this page. (inferred from the code: campaigns/frontend/index.html:239-246)
-- UI-8: "+ Associated with a partner or funder", "+ Attended an event" and the matching Leave out button are hidden on a CRM without partner associations. (inferred from the code: campaigns/frontend/index.html:220-228, campaigns/frontend/listview.js:1177)
+- ~~UI-8: "+ Associated with a partner or funder", "+ Attended an event" and the matching Leave out button are hidden on a CRM without partner associations. (inferred from the code: campaigns/frontend/index.html:220-228, campaigns/frontend/listview.js:1177)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-20: "+ Add people" is gold inside the members card. (inferred from the code: campaigns/frontend/index.html:237)
 - UI-27: The file group says "One CRM id or email address per line" and "match by CRM id". Internal words. (inferred from the code: campaigns/frontend/listview.js:719, campaigns/frontend/listview.js:740)
 - UI-20: The file group uses the browser's own Choose File control. (inferred from the code: campaigns/frontend/listview.js:722)
@@ -1581,7 +1581,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 - UI-18: Problems and failures are written into a status line above the buttons. A public page follows UI-18 too; see the question below. (inferred from the code: campaigns/landing_frontend/landing.html:105, campaigns/landing_frontend/landing.js:46-52)
 - UI-27: "Please check your connection" and "Please enter an email address" use the banned filler. (inferred from the code: campaigns/landing_frontend/landing.js:58, campaigns/landing_frontend/landing.js:130)
-- UI-4: The introduction paragraph is capped at 64 characters wide. Probably acceptable as a reading measure on a public page; noted. (inferred from the code: campaigns/landing_frontend/landing.css:11)
+- ~~UI-4: The introduction paragraph is capped at 64 characters wide. Probably acceptable as a reading measure on a public page; noted. (inferred from the code: campaigns/landing_frontend/landing.css:11)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 - UI-29: An unknown or switched-off card answers the framework's JSON 404 and a 503 "temporarily unavailable" with no page around them. A visitor sees raw text. (inferred from the code: campaigns/landing.py:180, campaigns/landing.py:187, campaigns/landing.py:189)
 - Pass: the address boxes are wired to address-paste (UI-13), and the page does not load `textsize.js`, as a public page should (UI-2). (inferred from the code: campaigns/landing_frontend/landing.js:33)
 
@@ -1712,7 +1712,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-16: The overdue banner, the "waiting for a restart" note and a scoped override's chip join their items with commas. With three or more, the rule wants one per line. (inferred from the code: setup/frontend/app.js:81, app.js:155, app.js:244, app.js:418)
 - UI-34: Chips and setting keys are 0.72 rem and 0.75 rem (about 11.5 and 12 pixels). The rule wants nothing under 13 pixels. (inferred from the code: setup/frontend/styles.css:77, styles.css:81)
 - UI-27: Screen text sets many asides off with dashes, which the rule bans. Examples: "Doing nothing is safe — it reverts", "It works — keep it", "Temporary — remind me to review it" and "Running X now — will become Y". (inferred from the code: setup/frontend/app.js:375, app.js:383, app.js:112, setup/frontend/index.html:173)
-- UI-4: Every explanatory note (`.su__note`) is capped at 68 characters wide. The rule says no page, form or panel has a maximum width. A paragraph's measure is in doubt. (inferred from the code: setup/frontend/styles.css:151)
+- ~~UI-4: Every explanatory note (`.su__note`) is capped at 68 characters wide. The rule says no page, form or panel has a maximum width. A paragraph's measure is in doubt. (inferred from the code: setup/frontend/styles.css:151)~~ Struck: ruled by question 4 (Doug, 12-10-26, option A): a block of running text may be held to about 75 characters a line; never a field, grid or panel.
 
 ### Settings tab
 
@@ -1774,7 +1774,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 ### Operations tab
 
 - UI-10: "Apply the plan" runs a job that changes data with one press. No pop-up confirms what will be changed. The rule wants every action to open a pop-up. (seen on screen; code: setup/frontend/app.js:1307, app.js:1375)
-- UI-8: A job that cannot run on this deployment shows its reason in place of its buttons, so Dry run and Apply are hidden. The rule wants the buttons there, with the reason in a pop-up on click. (inferred from the code: setup/frontend/app.js:1308)
+- ~~UI-8: A job that cannot run on this deployment shows its reason in place of its buttons, so Dry run and Apply are hidden. The rule wants the buttons there, with the reason in a pop-up on click. (inferred from the code: setup/frontend/app.js:1308)~~ Struck: ruled by question 2 (Doug, 12-10-26, option A): an action whose feature is switched off, or whose CRM field does not exist, is left out by design.
 - UI-9: Each past run's "Show" is a borderless button styled as a link. The rule wants it to look like a button. (inferred from the code: setup/frontend/app.js:1345)
 - UI-7: The tab opens on a paragraph about how jobs run ("A job that changes anything runs in two steps …"). The rule wants no purpose sentence before the content. (seen on screen; code: setup/frontend/index.html:116)
 - UI-28 and UI-34: The reason box has no label, only "Reason (required to apply)" inside the box. The rule wants a label above, with "Required" after it. (seen on screen; code: setup/frontend/app.js:1317)
@@ -2004,7 +2004,7 @@ This form has its own copy of the wizard in `app.js` rather than using `wizard.j
 - UI-7: a purpose sentence sits under the page title ("Volunteer your experience to help local small businesses succeed. This takes a few minutes."). (inferred from the code: forms/volunteer/frontend/index.html:19)
 - UI-27: the browser tab reads "Volunteer / Become a Mentor" while the page says "Become a Mentor"; the rule wants one name per thing. (inferred from the code: forms/volunteer/frontend/index.html:7)
 - UI-28: required fields carry a red asterisk, not "Required" in words. (inferred from the code: forms/volunteer/frontend/index.html:48)
-- UI-4: the Middle Initial box, which holds one letter, is as wide as the First Name box; with the width cap gone it spans half the window. The rule wants each field sized to what it holds. (inferred from the code: forms/volunteer/frontend/index.html:52)
+- ~~UI-4: the Middle Initial box, which holds one letter, is as wide as the First Name box; with the width cap gone it spans half the window. The rule wants each field sized to what it holds. (inferred from the code: forms/volunteer/frontend/index.html:52)~~ Struck: covered by Shared pieces 66 as restated by question 5; the box no longer spans half the window once the column is back.
 - UI-20: Upload Resume is the browser's own "Choose File" control, not a proper button such as "Upload a resume" (as found on My Mentor Profile). (inferred from the code: forms/volunteer/frontend/index.html:115)
 - UI-18: a resume over 5 MB is refused with a line written on the page under the box ("That file is larger than 5 MB …"). The line is a help paragraph, not an alert, so the bridge does not catch it, and no screen reader hears it (UI-34). The rule wants a pop-up. (inferred from the code: forms/volunteer/frontend/app.js:103, forms/volunteer/frontend/index.html:116)
 - UI-8: once six choices are ticked in Industry Experience or Areas of Expertise, every other box becomes disabled, with no message. The rule wants the boxes left active and a pop-up saying "Choose up to 6" when a seventh is ticked. (inferred from the code: forms/volunteer/frontend/app.js:79)
@@ -2097,7 +2097,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 5. UI-34: When the page has just put the focus on its message, as every public form does, the bridge records that message as the pop-up's opener and then hides it. On close, the focus goes back to a hidden element and is lost. (inferred from the code: frontend/shared/dialog.js:66, 172) [9]
 6. UI-18: A bridged pop-up carries only the page's own sentence, so it seldom says what happened, why, and what to do next. (inferred from the code: frontend/shared/dialog.js:270) [8]
 7. UI-18: In a form shown inside a chapter website's frame, the frame grows to the whole form's height. The message pop-up opens at the frame's centre, which can be far above or below what the visitor sees. (inferred from the code: frontend/shared/dialog.js:190, website/static/frame.js:22) [9]
-8. UI-18: The bridge's pop-up is titled "Message", but choice 5 says "Please note". See Questions for Doug. (inferred from the code: frontend/shared/dialog.js:270) [1, 3, 5, 6, 7, 8, 9]
+8. ~~UI-18: The bridge's pop-up is titled "Message", but choice 5 says "Please note". See Questions for Doug. (inferred from the code: frontend/shared/dialog.js:270) [1, 3, 5, 6, 7, 8, 9]~~ Struck: ruled by question 1 (Doug, 12-10-26): "Message" stays.
 
 ### The shared header, menu and Help (`frontend/shared/header.js`, `header.css`)
 
@@ -2195,8 +2195,8 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 63. UI-34: A field that fails its check is marked only by a red border, with no words under it. (inferred from the code: frontend/shared/wizard.css:93) [9]
 64. UI-34: The field focus outline is removed and replaced by a faint 12% navy glow. (inferred from the code: frontend/shared/tokens.css:183) [9]
 65. UI-6 and UI-34: In the progress bar, the names of steps not yet reached are `#D1D5DB` on white, a contrast of about 1.5 to 1. (seen on screen; code: frontend/shared/wizard.css:28) [9]
-66. UI-4: With the width cap removed, every box is `width: 100%`. On a wide window, a ZIP code box stretches across half the screen. The rule wants each field sized to what it holds. (seen on screen; code: frontend/shared/tokens.css:168, look.css:169) [9]
-67. UI-4: The intro line and the referral or campaign banner are capped at 36rem. (inferred from the code: frontend/shared/wizard.css:14-15) [9]
+66. UI-4, restated by question 5 (Doug, 12-10-26, option B): the public forms lost their column when the look switch removed the width cap. Restore a centred column of about 750 pixels on public forms; the full-width boxes then fill only that column. Was: with the width cap removed, every box is `width: 100%`. On a wide window, a ZIP code box stretches across half the screen. The rule wants each field sized to what it holds. (seen on screen; code: frontend/shared/tokens.css:168, look.css:169) [9]
+67. ~~UI-4: The intro line and the referral or campaign banner are capped at 36rem. (inferred from the code: frontend/shared/wizard.css:14-15) [9]~~ Struck: ruled by question 5 (Doug, 12-10-26, option B): public forms keep a sized column.
 68. UI-24: In the Review step, the labels are bold and the values plain, which is the reverse of the rule. (inferred from the code: frontend/shared/wizard.css:88) [9]
 
 ### The campaign link greeting (`frontend/shared/campaign-link.js`)
@@ -2221,11 +2221,11 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 The readers raised 51 questions. Where several readers asked the same thing, the questions are merged here.
 
-1. **The bridge's title.** Choice 5 says the bridge's pop-up is titled "Please note", but the code says "Message" (`dialog.js:270`). Which one is meant? Seven readers raised this.
-2. **Hidden while a switch is off, or while the CRM lacks a field (UI-8).** In many applications, buttons and tabs are hidden while their feature switch is off. Examples: Add a partner or Add a funder, Upload document…, + Add emails…, Login faults, Add a member, the Business profile, Mentor match and History tabs, Promote this event, Cancel event, the Campaigns tab, AI research, Assign to, and the campaign record's Audience and content and Recipients tabs. Others are hidden because the CRM lacks a field. Readers 3 and 6 treated these as "left out by design" and did not list them. Readers 2 and 7 asked instead. Should a switched-off feature stay hidden, or show and explain itself on click? (readers 2, 3, 6, 7)
-3. **A menu with no permitted item (UI-8).** A Contact's **Other actions ▾** holds only **New code**, which only Marketing Management may use. Should the menu show and explain itself, or be left out for others? (reader 4)
-4. **A reading width for prose (UI-4).** Several places cap a paragraph's line length: the event page's summary (75 characters), the Mentor page's About text (78), System Settings' notes (68), a course's opening (38rem), public paragraphs (70 to 75), and the 420-pixel sign-in card. Is a reading width on a block of text allowed, or is it a width cap? (readers 1, 4, 6, 8)
-5. **Public forms' width (UI-4).** The look removed the 750-pixel form column, so a public form now spans the whole window, or the whole frame on a website. Should public forms keep a sized column, or have their fields sized to content and packed across? (reader 9)
+1. **The bridge's title.** **Ruled 12-10-26 (Doug): option A, "Message".** Choice 5 in `prds/ui-standards-build-choices.md` is to be corrected to match; no code change. Choice 5 says the bridge's pop-up is titled "Please note", but the code says "Message" (`dialog.js:270`). Which one is meant? Seven readers raised this.
+2. **Hidden while a switch is off, or while the CRM lacks a field (UI-8).** **Ruled 12-10-26 (Doug): option A.** Such an action is left out by design; UI-8 gains the sentence "An action whose feature is switched off for the chapter, or whose CRM field does not exist, is left out by design." The lines this covered are struck above. In many applications, buttons and tabs are hidden while their feature switch is off. Examples: Add a partner or Add a funder, Upload document…, + Add emails…, Login faults, Add a member, the Business profile, Mentor match and History tabs, Promote this event, Cancel event, the Campaigns tab, AI research, Assign to, and the campaign record's Audience and content and Recipients tabs. Others are hidden because the CRM lacks a field. Readers 3 and 6 treated these as "left out by design" and did not list them. Readers 2 and 7 asked instead. Should a switched-off feature stay hidden, or show and explain itself on click? (readers 2, 3, 6, 7)
+3. **A menu with no permitted item (UI-8).** **Ruled 12-10-26 (Doug), with question 2:** left out by design. A Contact's **Other actions ▾** holds only **New code**, which only Marketing Management may use. Should the menu show and explain itself, or be left out for others? (reader 4)
+4. **A reading width for prose (UI-4).** **Ruled 12-10-26 (Doug): option A.** UI-4 gains: "A block of running text may be held to about 75 characters a line; a field, grid or panel never is." A small box standing on its own, such as the sign-in card, is allowed too. Several places cap a paragraph's line length: the event page's summary (75 characters), the Mentor page's About text (78), System Settings' notes (68), a course's opening (38rem), public paragraphs (70 to 75), and the 420-pixel sign-in card. Is a reading width on a block of text allowed, or is it a width cap? (readers 1, 4, 6, 8)
+5. **Public forms' width (UI-4).** **Ruled 12-10-26 (Doug): option B.** Public forms keep a centred column of about 750 pixels, as UI-4's second exception. The look removed the 750-pixel form column, so a public form now spans the whole window, or the whole frame on a website. Should public forms keep a sized column, or have their fields sized to content and packed across? (reader 9)
 6. **Labels at 12 or 13 pixels.** UI-24 says labels are "about 12 pixels", and the shared styles use 12. UI-34 says no text under 13 pixels. Which governs? (readers 4, 8)
 7. **Which records open in their own tab (UI-30).** UI-30 names "a client, partner or funder engagement record". Partner and funder records open in their own tab today. Client Administration opens an engagement as a pop-up over its list. Marketing Management opens the list's View page (ruling 130), the campaign record and the lead's page in tabs of their own, with a lock against a second tab. Which of these keep their own tab? (readers 2, 3, 7)
 8. **Overview before Details (UI-36).** Engagement records and Submission Admin's submissions do their work on Overview. Submission Admin's Details is raw JSON kept for support. Should the designed View screen take in the Overview, or should Overview stay as a work tab after Details? (readers 2, 5)
@@ -2272,6 +2272,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-10-26 22:10 | Claude (Claude Code) | Doug\'s rulings on questions 1 to 5 (12-10-26): the bridge keeps "Message"; switched-off features and empty menus are left out by design; prose may keep a reading width; public forms keep a 750-pixel column. 20 lines struck or restated. |
 | 0.9 | 12-10-26 21:47 | Claude (Claude Code) | Rendered half, signed out: the five public forms opened (not submitted), F1 on a public form, the survey error page; the newsletter, webinars and password pages are switched off locally and answer raw JSON. |
 | 0.8 | 12-10-26 21:45 | Claude (Claude Code) | Rendered half, sign-in 7 (Admin): System Settings (Settings, the Change setting pop-up, Feature readiness, Environment diff, Operations, History), User Administration (the list, an account, Permissions, Account health; Logins and their Contacts off), Analytics with Manage, Chapter News (empty). Event Administration, Server Administration and the Integrations tab are switched off on the local copy. |
 | 0.7 | 12-10-26 21:36 | Claude (Claude Code) | Rendered half, sign-in 6 (Mark Marketing): Submission Admin (empty queue), the Email templates editor (new section, not in the code half), Marketing Management\'s Leads, Campaigns, Lists, Review, Calls and Imports tabs, and the home page\'s Analytics panel. |
