@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 22:10 · Revision 0.10 — change log at the end.
+Last Updated: 12-10-26 22:23 · Revision 0.11 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -169,7 +169,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Password panel
 
-- UI-10: Changing the password is a form drawn on the page, not a pop-up opened by an action. See Questions for Doug. (inferred from the code: mysettings/frontend/index.html:55)
+- ~~UI-10: Changing the password is a form drawn on the page, not a pop-up opened by an action. See Questions for Doug. (inferred from the code: mysettings/frontend/index.html:55)~~ Struck: ruled by question 10 (Doug, 12-10-26, option A): a settings page may keep its forms on the page.
 - UI-16: The CRM's password rules are joined with commas into one sentence ("The CRM asks for at least 8 characters, a number, a capital letter, …"), and a refused password names them joined by semicolons. The rule wants one per line. (inferred from the code: mysettings/frontend/app.js:155, mysettings/router.py:193)
 - UI-28: The three fields carry no "Required" after their labels, and are checked only on Save, not as each field is left. (seen on screen; code: mysettings/frontend/index.html:59, mysettings/frontend/app.js:169)
 - UI-27: "The CRM could not change your password just now. … Try again in a minute; if it fails again, tell …" carries "just now", which choice 36 removed elsewhere, and two ideas joined by a semicolon. (inferred from the code: mysettings/router.py:200)
@@ -1344,7 +1344,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 - UI-6: The application draws its own cards (`cm__card` with an `h3`), not the shared panel standard's navy head band. (inferred from the code: campaigns/frontend/styles.css, campaigns/frontend/index.html:88-124)
 - UI-20: Row and card buttons (`cm__rowbtn`) are white with a thin grey border on a white card, so their fill does not stand out from the background. (inferred from the code: campaigns/frontend/styles.css:77)
 - UI-34: Badges, tile labels, reach chips and keyboard hints use 0.74 to 0.78rem text, about 12 pixels. No text may be smaller than 13 pixels at Standard size. (inferred from the code: campaigns/frontend/styles.css:45, campaigns/frontend/styles.css:69, campaigns/frontend/styles.css:158, campaigns/frontend/listview.css:15)
-- UI-30: A campaign, a lead, a list's members and a contact each open in a browser tab of their own (`cbm-rec-campaigns-<id>`, `cbm-lead-<id>`, `cbm-list-<id>`, `cbm-contact-<id>`). Inside an application pages open in the same tab with ← Back to …; only engagement records have their own tab. (inferred from the code: campaigns/frontend/app.js:385, campaigns/frontend/app.js:1696, campaigns/frontend/listview.js:34, campaigns/frontend/list-members.js:158-159)
+- UI-30: A campaign, a lead, a list's members and a contact each open in a browser tab of their own (`cbm-rec-campaigns-<id>`, `cbm-lead-<id>`, `cbm-list-<id>`, `cbm-contact-<id>`). Inside an application pages open in the same tab with ← Back to …; only engagement records have their own tab. (inferred from the code: campaigns/frontend/app.js:385, campaigns/frontend/app.js:1696, campaigns/frontend/listview.js:34, campaigns/frontend/list-members.js:158-159) Stands as a failure by question 7 (Doug, 12-10-26): only engagement records keep their own tab, so the tab locks go.
 - UI-8: A signed-in caller outside the Marketing Admin Team sees only the Calls tab; the other five tabs are hidden. A hidden control reads as a bug; the rule wants the tab shown and a pop-up saying who it is for. (inferred from the code: campaigns/frontend/app.js:2817)
 - UI-18 and UI-36: The switched-off warning stays on the page after the member moves on. "Campaign lists are switched off on this deployment (Campaign lists at /setup)." appeared on the Lists tab, and the Campaigns grid stayed in view under it. "Campaign calls are switched off… (CAMPAIGNS_CALLS at /setup)" then stayed on the Review and Imports tabs. (seen on screen)
 - UI-30: The header carries a **Portal** button beside Email templates, a second way home under another name. The rule wants **Home** only, in the header. (seen on screen)
@@ -1403,7 +1403,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 ### Review tab (`/campaigns/#review`)
 
 - UI-7: A long purpose paragraph sits above the grid in both modes. (seen on screen; code: campaigns/frontend/index.html:585, campaigns/frontend/app.js:1850-1851)
-- UI-10: Qualify and the contacts Save take the website, email, names and phone typed into boxes inside the grid row. Every action opens a pop-up. See the question below. (seen on screen; code: campaigns/frontend/app.js:2048-2101)
+- ~~UI-10: Qualify and the contacts Save take the website, email, names and phone typed into boxes inside the grid row. Every action opens a pop-up. See the question below. (seen on screen; code: campaigns/frontend/app.js:2048-2101)~~ Struck: ruled by question 9 (Doug, 12-10-26, option C): Review's row entry is a recorded exception to UI-10, to be written into campaigns/CLAUDE.md.
 - UI-11: "Arrived from" and "to" are raw browser date boxes. (seen on screen; code: campaigns/frontend/index.html:594-595)
 - UI-22: Previous and Next page buttons, 50 rows a page. (inferred from the code: campaigns/frontend/index.html:610-614)
 - UI-23: The tick column and the bulk bar are the page's own, as on Leads. (inferred from the code: campaigns/frontend/app.js:1691-1725)
@@ -1415,7 +1415,7 @@ Choice 8 keeps the pop-up's look until conversion; listed so phase 6 knows the w
 
 - UI-16: The Partners, Event and Funders cells join their names with commas. (inferred from the code: campaigns/frontend/app.js:353-359, campaigns/frontend/app.js:428)
 - UI-31: The count reads "12 of 40" with no noun. The rule wants "12 of 40 campaigns". (inferred from the code: campaigns/frontend/app.js:399)
-- UI-30: A campaign opens in its own tab. (inferred from the code: campaigns/frontend/app.js:385-389)
+- UI-30: A campaign opens in its own tab. (inferred from the code: campaigns/frontend/app.js:385-389) Stands as a failure by question 7 (Doug, 12-10-26): only engagement records keep their own tab, so the tab locks go.
 
 #### New campaign pop-up
 
@@ -2210,7 +2210,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 ### Label size in the shared styles
 
-72. UI-4, in doubt: The shared label style (`look.css`) and the View screen's labels are 12 pixels, which follows UI-24's "about 12 pixels" but falls below UI-34's 13-pixel floor. See Questions for Doug. (inferred from the code: frontend/shared/viewscreen.css:40, look.css) [4, 8]
+72. UI-34 and UI-24, ruled by question 6 (Doug, 12-10-26): 13 pixels is the floor for labels too, so this is a failure, fixed once in `look.css` and `panel.css`. Was: UI-4, in doubt: The shared label style (`look.css`) and the View screen's labels are 12 pixels, which follows UI-24's "about 12 pixels" but falls below UI-34's 13-pixel floor. See Questions for Doug. (inferred from the code: frontend/shared/viewscreen.css:40, look.css) [4, 8]
 
 ### Not yet read in full
 
@@ -2226,11 +2226,11 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 3. **A menu with no permitted item (UI-8).** **Ruled 12-10-26 (Doug), with question 2:** left out by design. A Contact's **Other actions ▾** holds only **New code**, which only Marketing Management may use. Should the menu show and explain itself, or be left out for others? (reader 4)
 4. **A reading width for prose (UI-4).** **Ruled 12-10-26 (Doug): option A.** UI-4 gains: "A block of running text may be held to about 75 characters a line; a field, grid or panel never is." A small box standing on its own, such as the sign-in card, is allowed too. Several places cap a paragraph's line length: the event page's summary (75 characters), the Mentor page's About text (78), System Settings' notes (68), a course's opening (38rem), public paragraphs (70 to 75), and the 420-pixel sign-in card. Is a reading width on a block of text allowed, or is it a width cap? (readers 1, 4, 6, 8)
 5. **Public forms' width (UI-4).** **Ruled 12-10-26 (Doug): option B.** Public forms keep a centred column of about 750 pixels, as UI-4's second exception. The look removed the 750-pixel form column, so a public form now spans the whole window, or the whole frame on a website. Should public forms keep a sized column, or have their fields sized to content and packed across? (reader 9)
-6. **Labels at 12 or 13 pixels.** UI-24 says labels are "about 12 pixels", and the shared styles use 12. UI-34 says no text under 13 pixels. Which governs? (readers 4, 8)
-7. **Which records open in their own tab (UI-30).** UI-30 names "a client, partner or funder engagement record". Partner and funder records open in their own tab today. Client Administration opens an engagement as a pop-up over its list. Marketing Management opens the list's View page (ruling 130), the campaign record and the lead's page in tabs of their own, with a lock against a second tab. Which of these keep their own tab? (readers 2, 3, 7)
-8. **Overview before Details (UI-36).** Engagement records and Submission Admin's submissions do their work on Overview. Submission Admin's Details is raw JSON kept for support. Should the designed View screen take in the Overview, or should Overview stay as a work tab after Details? (readers 2, 5)
-9. **Fast queues and the pop-up rule (UI-10).** Submission Admin's Re-drive and Approve confirm with a second click on a relabelled button. Marketing Management's Review queue qualifies a lead when Enter is pressed in its row. A pop-up for each row would slow both queues. Should either be a recorded exception? (readers 5, 7)
-10. **Settings pages and UI-10 and UI-28.** My settings' password change and My details are forms drawn on the page. Do UI-10 and UI-28 govern a settings page? (reader 1)
+6. **Labels at 12 or 13 pixels.** **Ruled 12-10-26 (Doug): option A.** 13 pixels is the floor everywhere; UI-24 is to say "13 pixels". UI-24 says labels are "about 12 pixels", and the shared styles use 12. UI-34 says no text under 13 pixels. Which governs? (readers 4, 8)
+7. **Which records open in their own tab (UI-30).** **Ruled 12-10-26 (Doug): option A.** Only client, partner and funder engagement records open in their own tab. Campaigns, leads and list members open in the same tab with ← Back to …, and their tab locks go; this overturns the tab part of ruling 130. Client Administration keeps its engagement pop-up. UI-30 names "a client, partner or funder engagement record". Partner and funder records open in their own tab today. Client Administration opens an engagement as a pop-up over its list. Marketing Management opens the list's View page (ruling 130), the campaign record and the lead's page in tabs of their own, with a lock against a second tab. Which of these keep their own tab? (readers 2, 3, 7)
+8. **Overview before Details (UI-36).** **Ruled 12-10-26 (Doug): option A.** The designed View screen takes in the Overview: one Details page with the key facts, notes, next session and discussion first, then the field groups; no separate Overview tab. A submission's raw JSON moves to a support-only section at the foot. Engagement records and Submission Admin's submissions do their work on Overview. Submission Admin's Details is raw JSON kept for support. Should the designed View screen take in the Overview, or should Overview stay as a work tab after Details? (readers 2, 5)
+9. **Fast queues and the pop-up rule (UI-10).** **Ruled 12-10-26 (Doug): option C.** Submission Admin's Re-drive and Approve open a confirmation pop-up (they write CRM records). Marketing Management's Review keeps typing and Enter in the row, as a recorded exception in `campaigns/CLAUDE.md`. Submission Admin's Re-drive and Approve confirm with a second click on a relabelled button. Marketing Management's Review queue qualifies a lead when Enter is pressed in its row. A pop-up for each row would slow both queues. Should either be a recorded exception? (readers 5, 7)
+10. **Settings pages and UI-10 and UI-28.** **Ruled 12-10-26 (Doug): option A.** A settings page may keep its forms on the page (a named exception to UI-10). UI-28's checks still apply: "Required" in words, a check as each field is left, tidying, messages under the field. No drafts, and a password is never kept as a draft. My settings' password change and My details are forms drawn on the page. Do UI-10 and UI-28 govern a settings page? (reader 1)
 11. **A Help report's success (UI-18).** The form closes on Send, so there is no button left to show "Sent ✓". One choice: keep the form open with "Sent ✓" on its button for two seconds, then close it. (reader 1)
 12. **The birthday greeting (UI-18).** It covers the window, closes on any click, and closes by itself after 9 seconds. Is it a pop-up under UI-18, or a celebration outside the rule? (reader 1)
 13. **The notes double-click (UI-21).** A double-click on the Overview's notes opens the full notes. Keep it as a recorded exception, or give the double-click back to copying? (reader 2)
@@ -2272,6 +2272,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-10-26 22:23 | Claude (Claude Code) | Doug's rulings on questions 6 to 10 (12-10-26): 13 pixels is the floor for labels; only engagement records open in their own tab; the View screen takes in the Overview; Submission Admin confirms in a pop-up while Review keeps row entry; a settings page keeps its forms. |
 | 0.10 | 12-10-26 22:10 | Claude (Claude Code) | Doug\'s rulings on questions 1 to 5 (12-10-26): the bridge keeps "Message"; switched-off features and empty menus are left out by design; prose may keep a reading width; public forms keep a 750-pixel column. 20 lines struck or restated. |
 | 0.9 | 12-10-26 21:47 | Claude (Claude Code) | Rendered half, signed out: the five public forms opened (not submitted), F1 on a public form, the survey error page; the newsletter, webinars and password pages are switched off locally and answer raw JSON. |
 | 0.8 | 12-10-26 21:45 | Claude (Claude Code) | Rendered half, sign-in 7 (Admin): System Settings (Settings, the Change setting pop-up, Feature readiness, Environment diff, Operations, History), User Administration (the list, an account, Permissions, Account health; Logins and their Contacts off), Analytics with Manage, Chapter News (empty). Event Administration, Server Administration and the Integrations tab are switched off on the local copy. |
