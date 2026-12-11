@@ -46,6 +46,18 @@
   if (window.CBMDialog) return;
 
   var stack = [];
+  // Escape that closes something open inside the top pop-up (a time grid, a
+  // rich text menu, a list) closes only that. Seen first, on the window,
+  // before the control's own handler closes it.
+  var innerEscapeAt = 0;
+  window.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape" || !stack.length) return;
+    var top = stack[stack.length - 1].el;
+    var open = Array.prototype.some.call(top.querySelectorAll(
+      ".cbm-dt__pop, .jodit-popup, [role='listbox'], [role='menu'], [class*='dropdown'], [class*='__menu']"),
+      function (n) { return !n.hidden && n.getClientRects().length; });
+    if (open) innerEscapeAt = Date.now();
+  }, true);
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -179,6 +191,7 @@
     handle.close = function () {
       if (handle.closed) return;
       handle.closed = true;
+      releaseAdopted(dlg);
       try { dlg.close(); } catch (e) { /* already closed */ }
       dlg.remove();
       stack.splice(stack.indexOf(handle), 1);
@@ -189,7 +202,21 @@
     drawButtons(opts.actions, closeLabel, tryClose);
 
     // Escape does what Cancel or Close does; a click outside does nothing.
-    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); tryClose(); });
+    // An Escape that closes something open inside the pop-up (a time grid, a
+    // rich text menu, a list) closes only that.
+    dlg.addEventListener("cancel", function (ev) {
+      ev.preventDefault();
+      if (Date.now() - innerEscapeAt < 300) return;
+      tryClose();
+    });
+    // Chrome closes a modal dialog on a second Escape without a click in
+    // between, whatever the page says. If that happens, the pop-up opens
+    // again and Escape goes through its own Cancel, as UI-18 wants.
+    dlg.addEventListener("close", function () {
+      if (handle.closed || !document.contains(dlg)) return;
+      try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); }
+      if (Date.now() - innerEscapeAt >= 300) tryClose();
+    });
     // Enter in a one-line field does the main action, unless it deletes.
     dlg.addEventListener("keydown", function (ev) {
       if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
@@ -393,6 +420,14 @@
     root.setAttribute("data-cbm-popup", "");
     x.classList.add("cbm-dlg-x");
     var card = cardOf(root, x);
+    // A pop-up holding a form or a table covers about 90% of the window's
+    // width (UI-18); a short message keeps its own size.
+    if (!card.hasAttribute("data-cbm-sized") && card !== root &&
+        card.querySelector("input:not([type='hidden']), select, textarea, table")) {
+      card.setAttribute("data-cbm-sized", "");
+      card.style.width = "90%";
+      card.style.maxWidth = "none";
+    }
     // The pop-up's own foot, when it is showing; a foot shown only in an edit
     // mode is passed over, and a foot of our own is added instead.
     var foot = card.querySelector(":scope > [class*='foot'], :scope > [class*='actions']:not([class*='head'])");
@@ -438,10 +473,69 @@
     c.addEventListener("click", function () { x.click(); });
     foot.appendChild(c);
   }
+  // A page's own pop-up opened while a shared pop-up is showing (a session
+  // editor's "Unsaved changes" question, inside the session's pop-up) would
+  // sit under the shared pop-up, which the browser keeps above everything and
+  // whose page behind cannot be clicked. Such a pop-up is taken into the
+  // shared pop-up while it shows, and put back where it came from after.
+  var adopted = [];   // {el, home, into}
+  function adoptOverlays() {
+    if (!stack.length) return;
+    var top = stack[stack.length - 1].el;
+    Array.prototype.forEach.call(document.querySelectorAll(
+      "[role='dialog'], [role='alertdialog'], [aria-modal='true'], [class*='modal'], [class*='overlay']"), function (n) {
+      if (n.closest(".cbm-dlg") || n.contains(top) || !n.getClientRects().length) return;
+      if (adopted.some(function (a) { return a.el === n || a.el.contains(n); })) return;
+      if (window.getComputedStyle(n).position !== "fixed") return;
+      var home = document.createComment("cbm-dlg-adopted");
+      n.parentNode.insertBefore(home, n);
+      top.appendChild(n);
+      adopted.push({ el: n, home: home, into: top });
+    });
+    adopted = adopted.filter(function (a) {
+      if (a.el.getClientRects().length && document.contains(a.el)) return true;
+      putBack(a);
+      return false;
+    });
+  }
+  function putBack(a) {
+    if (a.home.parentNode) { a.home.parentNode.insertBefore(a.el, a.home); a.home.remove(); }
+  }
+  function releaseAdopted(dlg) {
+    adopted = adopted.filter(function (a) {
+      if (a.into !== dlg) return true;
+      putBack(a);
+      return false;
+    });
+  }
+  // One pop-up at a time (UI-18): of an application's pop-ups showing
+  // together (Mentor detail over Available Mentors), only the top one shows;
+  // the one underneath comes back when the top one closes.
+  function onePopupAtATime() {
+    var roots = Array.prototype.filter.call(document.querySelectorAll("[data-cbm-popup]"), function (r) {
+      return r.getClientRects().length || r.classList.contains("cbm-dlg-under");
+    });
+    var shown = roots.filter(function (r) {
+      if (!r.classList.contains("cbm-dlg-under")) return true;
+      r.classList.remove("cbm-dlg-under");
+      var on = !!r.getClientRects().length;
+      r.classList.add("cbm-dlg-under");
+      return on;
+    });
+    if (shown.length < 2) { roots.forEach(function (r) { r.classList.remove("cbm-dlg-under"); }); return; }
+    var top = shown.reduce(function (a, b) {
+      var za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0, zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
+      if (za !== zb) return zb > za ? b : a;
+      return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ? b : a;
+    });
+    shown.forEach(function (r) { r.classList.toggle("cbm-dlg-under", r !== top); });
+  }
   function sweepPopups() {
+    adoptOverlays();
     Array.prototype.forEach.call(document.querySelectorAll(CORNER), function (b) {
       if (b.getClientRects().length && isCornerX(b)) fixPopup(b);
     });
+    onePopupAtATime();
   }
   function watchPopups() {
     document.addEventListener("click", function (ev) {

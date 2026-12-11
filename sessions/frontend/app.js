@@ -148,12 +148,38 @@
     if (e && e.status === 403) { showMessage(e.message); return; }
     showMessage("The server isn't responding right now. Please try again in a moment.");
   }
-  function hideAll() { hide($("msgView")); hide($("blockedView")); hide($("listView")); hide($("detailView")); hide($("editorView")); hide($("sessionView")); }
+  function hideAll() { uiEditorClose(); hide($("msgView")); hide($("blockedView")); hide($("listView")); hide($("detailView")); hide($("editorView")); hide($("sessionView")); }
   function showList() { hideAll(); show($("listView")); }
   function showBlocked() { hideAll(); show($("blockedView")); }
   function showDetail() { hideAll(); show($("detailView")); }
-  function showEditor() { hideAll(); show($("editorView")); }
-  function showSessionView() { hideAll(); show($("sessionView")); }
+  function showEditor() { hideAll(); show($("editorView")); if (uiOn()) uiEditorOpen(); }
+  // UI-10, UI-25, UI-28 (UI_SESSIONS): a new or changed session opens in a
+  // pop-up over the record, never in place of it. The editor itself moves
+  // into the pop-up, so its tabs, checks, draft and save are unchanged; the
+  // pop-up's Save session presses the editor's own, and Cancel goes through
+  // the editor's own "Unsaved changes" question.
+  var uiEditorDlg = null, uiEditorHome = null;
+  function uiEditorOpen() {
+    if (uiEditorDlg) return;
+    var v = $("editorView");
+    uiEditorHome = document.createComment("editor");
+    v.parentNode.insertBefore(uiEditorHome, v);
+    show($("detailView"));   // the record stays behind the pop-up
+    uiEditorDlg = window.CBMDialog.open({
+      title: ($("editorTitle").textContent || "Session").trim(), body: v, size: "large", close: "Cancel",
+      actions: [{ label: "Save session", main: true, keepOpen: true, run: function () { $("saveSessionBtn").click(); return false; } }],
+      onCloseRequest: function () { leaveEditor(); },
+      onClose: function () {
+        uiEditorDlg = null;
+        if (uiEditorHome && uiEditorHome.parentNode) { uiEditorHome.parentNode.insertBefore(v, uiEditorHome); uiEditorHome.remove(); }
+        uiEditorHome = null;
+        hide(v);
+      },
+    });
+    v.classList.add("ui-editorview");
+  }
+  function uiEditorClose() { if (uiEditorDlg) { var h = uiEditorDlg; uiEditorDlg = null; h.close(); } }
+  function showSessionView() { hideAll(); show($("sessionView")); if (typeof uiNameBack === "function") uiNameBack(); }
 
   // --- The UI standards, converted (UI_SESSIONS; page audit, phase 6) -----
   function uiOn() { return document.body.classList.contains("cbm-ui-sessions") && !!window.CBMDialog; }
@@ -212,6 +238,10 @@
   $("saveSessionBtn").addEventListener("click", function () { saveSession(); });
   // Read-only session view.
   $("viewBackBtn").addEventListener("click", function () { showDetail(); });
+  // "← Back to Brightline Bakehouse — Mentoring" (UI-30: Back names where it returns).
+  function uiNameBack() {
+    if (uiOn() && currentDetail) $("viewBackBtn").textContent = "\u2190 Back to " + (currentDetail.name || "the record");
+  }
   $("viewPrevBtn").addEventListener("click", function () { stepSessionView(-1); });
   $("viewNextBtn").addEventListener("click", function () { stepSessionView(1); });
   $("viewEditBtn").addEventListener("click", function () {
@@ -1101,6 +1131,8 @@
   // in a full-page, freely resizable pop-up.
   var notesPanelPx = null;  // user-dragged cap (px); survives re-renders this page
   function renderOverallNotes(d) {
+    // The notes' Edit pop-up closes when the editor is done (saved or cancelled).
+    if (uiNotesDlg && !uiNotesOpening) { var nd = uiNotesDlg; uiNotesDlg = null; nd.close(); }
     overallNotesDirty = false;  // read view = nothing unsaved in this panel
     var box = $("overallNotes"); box.innerHTML = "";
     var n = d.overallNotes;
@@ -1273,11 +1305,14 @@
       var dirtyNow = overallNotesDirty ||
         JSON.stringify(readField(input)) !== JSON.stringify(stored);
       if (dirtyNow && uiOn()) {
-        uiConfirm("Discard your changes to the notes?", "Discard changes", true).then(function (yes) {
-          if (!yes) return;
-          closed = true; clearEditDraft(dkey); overallNotesDirty = false;
-          renderOverallNotes(d);
-        });
+        var discardNotes = function () { closed = true; clearEditDraft(dkey); overallNotesDirty = false; renderOverallNotes(d); };
+        if (uiNotesDlg) {   // the question takes the pop-up's foot (UI-18: one pop-up at a time)
+          uiNotesDlg.ask("Discard your changes to the notes?", [
+            { label: "Discard changes", danger: true, run: function () { discardNotes(); return false; } },
+          ], "Keep editing");
+          return;
+        }
+        uiConfirm("Discard your changes to the notes?", "Discard changes", true).then(function (yes) { if (yes) discardNotes(); });
         return;
       }
       if (dirtyNow && btn.dataset.armed !== "1") {  // two-step discard
@@ -1352,6 +1387,33 @@
       card.addEventListener(ev, function () { clearTimeout(stashTimer); stashTimer = setTimeout(stash, 300); });
     });
     box.appendChild(card);
+    if (uiOn()) uiNotesInDialog(d, card, n.label);
+  }
+
+  // UI-10, UI-28 (UI_SESSIONS): the record's notes are edited in a pop-up.
+  // The page keeps the notes' read view; the pop-up holds the notes' own
+  // editor, so its draft, discard question and save are unchanged.
+  var uiNotesDlg = null, uiNotesOpening = false;
+  function uiNotesInDialog(d, card, label) {
+    if (uiNotesDlg) { var old = uiNotesDlg; uiNotesDlg = null; old.close(); }
+    card.remove();
+    var keep = overallNotesDirty;
+    uiNotesOpening = true; renderOverallNotes(d); uiNotesOpening = false;
+    overallNotesDirty = keep;
+    card.classList.add("ui-editform");
+    function press(label) {
+      var b = Array.prototype.find.call(card.querySelectorAll(".sx__overall-actions button"), function (x) {
+        return (x.textContent || "").trim() === label;
+      });
+      if (b) b.click();
+    }
+    var dlg = window.CBMDialog.open({
+      title: "Edit " + String(label || "notes").toLowerCase(), body: card, size: "large", close: "Cancel",
+      actions: [{ label: "Save notes", main: true, keepOpen: true, run: function () { press("Save"); return false; } }],
+      onCloseRequest: function () { press("Cancel"); },
+      onClose: function () { if (uiNotesDlg === dlg) uiNotesDlg = null; },
+    });
+    uiNotesDlg = dlg;
   }
 
   // "Other contacts" (engagement contacts besides the primary, labeled) + the
@@ -5869,7 +5931,7 @@
         "far more often than more. You can still send all of them.";
     });
     var sending = false;
-    var sendBtn = evlButton("Send", false, async function () {
+    var sendBtn = evlButton(uiOn() ? "Send evaluation" : "Send", false, async function () {
       if (sending) return;
       var areas = picked();
       if (!areas.length) { err.textContent = "Choose at least one area to send."; err.hidden = false; return; }
@@ -7839,6 +7901,8 @@
   function copyableCell(value, what) {
     var cell = document.createElement("td");
     if (!value) { cell.textContent = "—"; return cell; }
+    // A phone reads (216) 555-0188 (UI-32); the copy keeps the same form.
+    if (what === "phone" && uiOn()) value = fmtPhone(value);
     cell.appendChild(document.createTextNode(value + " "));
     var b = document.createElement("button"); b.type = "button"; b.className = "sx__copycell";
     b.title = "Copy " + what; b.setAttribute("aria-label", "Copy " + what); b.textContent = "⧉";
@@ -8588,6 +8652,16 @@
   function leaveEditor() {
     if (!currentDetail) return;
     if (!editorHasUnsavedChanges()) { openDetail(currentDetail.id); return; }
+    if (uiEditorDlg) {   // one pop-up at a time: the question takes the session pop-up's foot (UI-18)
+      uiEditorDlg.ask("You have unsaved changes. Save them before going back?", [
+        { label: "Save changes", main: true, run: function () { saveSession(); return false; } },
+        { label: "Discard", danger: true, run: function () {
+          var dk = sessionDraftKey(); if (dk) clearEditDraft(dk);
+          openDetail(currentDetail.id); return false;
+        } },
+      ], "Keep editing");
+      return;
+    }
     openConfirm({
       title: "Unsaved changes",
       msg: "You have unsaved changes. Save them before going back?",

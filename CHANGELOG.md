@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.435.4] — 2026-12-11
+
+**fix(ui): the rest of Client, Partner and Funder Management's known faults,
+and one pop-up at a time everywhere** (`UI_SESSIONS`, `UI_POPUPS`).
+
+- The record's notes **Edit** and the **session editor** (new and changed
+  sessions) open as pop-ups over the record, with Save and Cancel at the
+  foot; the editor's "Unsaved changes" question asks in the pop-up's foot
+  (UI-10, UI-18, UI-28).
+- The shared pop-up takes a page's own pop-up inside itself while it shows,
+  so a question the page opens over it can be clicked; Escape closes only an
+  open time grid, list or rich text menu inside a pop-up; and a pop-up the
+  browser closes on a repeated Escape opens again and goes through Cancel.
+  The time grid closes on Escape (`datetime.js`).
+- The session read view's Back names the record ("← Back to Brightline
+  Bakehouse — Mentoring"), and attendees' phones read (216) 555-0188.
+- Buttons inside a tab are second buttons, so the page has one gold button;
+  contact rows' Edit, Make primary and Remove are compact buttons; a form
+  pop-up's buttons stay in view at its foot; Send Evaluation's button reads
+  **Send evaluation** (UI-9, UI-18, UI-20).
+- Every application: of two of its own pop-ups open together (Mentor detail
+  over Available Mentors), only the top one shows; and a pop-up holding a
+  form or a table covers about 90% of the window's width (UI-18).
+
+Checked on screen as Joe Mentor: the notes Edit pop-up and its rich text
+menus, the session pop-up, its time grid and Escape, Cancel back to the
+record, the session read view's Back and phones.
+
 ## [0.435.3] — 2026-12-11
 
 **fix(ui): a Close in a pop-up's head moves to its foot** (`UI_POPUPS`,

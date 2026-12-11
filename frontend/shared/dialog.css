@@ -139,3 +139,6 @@ body.cbm-ui-popups .cbm-dlg-closebtn {
 }
 body.cbm-ui-popups .cbm-dlg-closebtn:hover { background: #D1D5DB !important; }
 body.cbm-ui-popups .cbm-dlg-closebtn:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
+/* One pop-up at a time: an application's pop-up under another is hidden
+   until the top one closes (UI-18). */
+body.cbm-ui-popups .cbm-dlg-under { visibility: hidden !important; }

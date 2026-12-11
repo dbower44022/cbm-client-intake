@@ -84,6 +84,9 @@
     });
   }
   document.addEventListener("click", function () { closeAll(null); });
+  // Escape closes an open time grid (UI-34); inside a pop-up it closes only
+  // the grid, not the pop-up (dialog.js sees the grid open first).
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
 
   CBMDateTime.create = function (options) {
     var opts = options || {};
