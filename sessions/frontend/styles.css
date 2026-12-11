@@ -1146,3 +1146,6 @@ body.cbm-ui-sessions .cbm-dlg .ui-editform .sx__dpanel-actions { display: none !
 body.cbm-ui-sessions #detailsSections > [data-dkey="parent"] { display: none !important; }
 body.cbm-ui-sessions .ui-factsedit { display: block; width: auto; margin: 0 0 6px auto; justify-self: end; align-self: flex-end; }
 body.cbm-ui-sessions .ui-actsright { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+/* The full notes view is a pop-up like the others: its foot carries Close. */
+body.cbm-ui-sessions .sx__notesview-card { display: flex; flex-direction: column; }
+body.cbm-ui-sessions .sx__notesview-body { flex: 1 1 auto; min-height: 0; overflow: auto; }

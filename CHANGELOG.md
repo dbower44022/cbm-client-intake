@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.435.3] — 2026-12-11
+
+**fix(ui): a Close in a pop-up's head moves to its foot** (`UI_POPUPS`,
+`UI_SESSIONS`). Found checking Client Management on screen as Joe Mentor:
+the full Engagement Notes view kept its Close in the top corner. Both the
+shared fixer and the session pages' fixer now move such a Close to the
+foot; the session fixer also recognises a pop-up card named `…-card`.
+Checked on screen as Joe Mentor: the list, a record's Details page and
+tabs, the notes view, the record's Edit pop-up ("Edit engagement"), Send
+Evaluation, the composer and a session's read view.
+
 ## [0.435.2] — 2026-12-11
 
 **fix(ui): every application's pop-ups — two faults found on screen**

@@ -28,7 +28,7 @@
   var CLOSE_WORDS = /^(Close|Cancel|Keep editing|Keep writing|Back)$/;
   // The foot ends with Cancel or Close, grey and rightmost.
   function fixFoot(modal) {
-    var card = modal.querySelector(".sx__modal-card");
+    var card = modal.querySelector(".sx__modal-card, [class*='-card']");
     if (!card) return;
     var x = card.querySelector(".sx__modal-close");
     var foot = card.querySelector(".sx__modal-foot");
@@ -56,6 +56,16 @@
       return;
     }
     if (added) { added.hidden = false; foot.hidden = false; return; }
+    // A Close in the pop-up's head moves to its foot (UI-18).
+    var headClose = Array.prototype.find.call(card.querySelectorAll(".sx__modal-head button"), function (b) {
+      return CLOSE_WORDS.test((b.textContent || "").trim()) && b.getClientRects().length;
+    });
+    if (headClose) {
+      headClose.classList.add("ui-closebtn");
+      foot.appendChild(headClose);
+      foot.hidden = false;
+      return;
+    }
     if (!x) return;
     var close = document.createElement("button");
     close.type = "button";

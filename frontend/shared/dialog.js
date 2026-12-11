@@ -421,6 +421,16 @@
       return;
     }
     if (added) { added.hidden = false; foot.hidden = false; return; }
+    // A Close in the pop-up's head moves to its foot (UI-18).
+    var headClose = Array.prototype.find.call(card.querySelectorAll("button"), function (b) {
+      return b !== x && CLOSE_WORDS.test((b.textContent || "").trim()) && b.getClientRects().length && inHead(b, card);
+    });
+    if (headClose) {
+      headClose.classList.add("cbm-dlg-closebtn");
+      foot.appendChild(headClose);
+      foot.hidden = false;
+      return;
+    }
     var c = document.createElement("button");
     c.type = "button";
     c.className = "cbm-dlg-closebtn cbm-dlg-added";
