@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 18:59 · Revision 0.3 — change log at the end.
+Last Updated: 12-10-26 19:02 · Revision 0.4 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -8,7 +8,7 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 **What is not repeated here.** The failures already in `prds/ui-standards-phase6-findings.md` (My Mentor Profile, Ambassador Activity, the footer's missing space) and its ruling on My Mentor Profile's two colour-coded checkboxes. Choices already made in `prds/ui-standards-build-choices.md` count as passes. A deferral there, such as choice 7 (status lines) or choice 26 (date formats), is still listed, so phase 6 knows the work.
 
-**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 (Joe Mentor) and 2 (Kitty Cat) done — 76 lines confirmed on screen, 3 struck, 49 added in all. Other sign-ins to follow.
+**Status.** Code half done: 1232 lines under the applications and 74 under Shared pieces, all inferred from the code. Rendered half: sign-ins 1 (Joe Mentor), 2 (Kitty Cat) and 3 (Mentor Admin) done — 89 lines confirmed on screen, 4 struck, 55 added in all. Other sign-ins to follow.
 
 ## The home page (`/`)
 
@@ -573,45 +573,51 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### The mentor roster (`/mentoradmin/`)
 
-- UI-4: The whole application is capped at 1,480 pixels wide (`.ma` max-width). On a 4K monitor the page sits in a narrow column. (inferred from the code: mentoradmin/frontend/styles.css:6)
-- UI-30: The roster's toolbar keeps its own *Sign out* button. The shared header folds only the page's header, and this button sits in the list's toolbar, so the member sees Sign out twice. (inferred from the code: mentoradmin/frontend/index.html:46)
+- ~~UI-4: The whole application is capped at 1,480 pixels wide (`.ma` max-width). On a 4K monitor the page sits in a narrow column. (inferred from the code: mentoradmin/frontend/styles.css:6)~~ Struck: not seen; with the look switched on, the page fills the window (1,924 of 1,951 pixels).
+- UI-30: The roster's toolbar keeps its own *Sign out* button. The shared header folds only the page's header, and this button sits in the list's toolbar, so the member sees Sign out twice. (seen on screen; code: mentoradmin/frontend/index.html:46)
 - UI-8: *Email Setup* is hidden from anyone who is not a CRM administrator. The rule wants it shown, with a pop-up explaining why on click. (inferred from the code: mentoradmin/frontend/app.js:90)
 - UI-9: The toolbar holds six full-size buttons (Login faults, Add a member, Update Mentor Status, Email Setup, Refresh, Sign out), two of them gold. The rule wants one main action and **Other Actions ▾**. (inferred from the code: mentoradmin/frontend/index.html:40)
-- UI-5: The toolbar sits on a row of its own above the search box, and the search box comes before the three filters. The rule wants filters, then Search, then the buttons, on one line. (inferred from the code: mentoradmin/frontend/index.html:38, mentoradmin/frontend/index.html:50)
+- UI-5: The toolbar sits on a row of its own above the search box, and the search box comes before the three filters. The rule wants filters, then Search, then the buttons, on one line. (seen on screen; code: mentoradmin/frontend/index.html:38, mentoradmin/frontend/index.html:50)
 - UI-34: The search box has no label or `aria-label`, only a placeholder. (inferred from the code: mentoradmin/frontend/index.html:50)
 - UI-18: Load failures, the Update Mentor Status failure and "Could not load the editable-field definitions…" are written into an on-page box (`ma__notice is-error`, `role="status"`) that the bridge does not catch. (inferred from the code: mentoradmin/frontend/app.js:97, mentoradmin/frontend/index.html:56)
 - UI-29: "Could not load the editable-field definitions…" ends with the server's raw words in brackets. (inferred from the code: mentoradmin/frontend/app.js:158)
 - UI-29: "No mentors match." does not say what was searched and offers no **Clear search** or **Clear filters**. (inferred from the code: mentoradmin/frontend/index.html:73)
-- UI-32: The Created column shows the raw "2026-11-12". (inferred from the code: mentoradmin/frontend/app.js:269)
+- UI-32: The Created column shows the raw "2026-11-12". (seen on screen; code: mentoradmin/frontend/app.js:269)
 - UI-32: Number columns are centred, not right-aligned. (inferred from the code: mentoradmin/frontend/styles.css:40)
-- UI-27: The "Record" column name and its values (Complete, Incomplete, Duplicate) do not say what is complete; "Assigned (30d)" is shorthand. (inferred from the code: mentoradmin/frontend/index.html:61)
+- UI-27: The "Record" column name and its values (Complete, Incomplete, Duplicate) do not say what is complete; "Assigned (30d)" is shorthand. (seen on screen; code: mentoradmin/frontend/index.html:61)
 - UI-31: Search and filters are the page's own, with no chips and no **Clear filters**; the count reads "Showing 12 of 40 mentors". Choice 19 defers the shared search. (inferred from the code: mentoradmin/frontend/app.js:231)
 - UI-6: Departed, Inactive, Suspended and Declined statuses are red. Red means overdue or at risk; a departed mentor is neither. (inferred from the code: mentoradmin/frontend/styles.css:56)
 - UI-4: The access-message box is capped at 420 pixels wide. (inferred from the code: mentoradmin/frontend/styles.css:13)
 - UI-29: The no-access message doubles "team" ("requires the Mentor Administration Team team") and does not say who grants access; the page offers "Return to the sign-in page". (inferred from the code: mentoradmin/router.py:79, mentoradmin/frontend/index.html:33)
 - UI-29: A failed CRM call can show the member the server's raw technical error text. (inferred from the code: mentoradmin/router.py:120)
+- UI-8: With Mentor Admin signed in, only three toolbar buttons show (Update Mentor Status, Refresh, Sign out); Login faults, Add a member and Email Setup are hidden. (seen on screen)
+- UI-35: At 1,000 and 700 pixels the roster keeps all eleven columns: emails break every few letters, the Record chips break inside the word ("Comp / lete"), and the grid scrolls sideways. (seen on screen)
 
 ### A mentor's record (opened from a name in the roster, or `/mentoradmin/?mentor=<id>`)
 
-- UI-25: The mentor record has no designed View screen. Opening a mentor shows a row of summary facts, then the edit form itself across tabs: the record is edited in place, never read. The rule wants a View screen built for reading and an Edit pop-up. This line also covers the CRM-layout mentor pop-up in Client Administration. (inferred from the code: mentoradmin/frontend/app.js:278, mentoradmin/frontend/app.js:548)
-- UI-28: The edit form is on the page, not in a pop-up. It marks no field *Required*, checks nothing as a field is left, and keeps no draft. (inferred from the code: mentoradmin/frontend/app.js:1342)
-- UI-11: Eight date fields are the browser's raw date box: Mentor pause start date, Mentor pause end date, Mentor start date, Background check date, Training completion date, Dues payment date, Dues renewal date, Departure date. The rule wants the shared date control. (inferred from the code: mentoradmin/frontend/app.js:1467, mentoradmin/service.py:144)
+- UI-25: The mentor record has no designed View screen. Opening a mentor shows a row of summary facts, then the edit form itself across tabs: the record is edited in place, never read. The rule wants a View screen built for reading and an Edit pop-up. This line also covers the CRM-layout mentor pop-up in Client Administration. (seen on screen; code: mentoradmin/frontend/app.js:278, mentoradmin/frontend/app.js:548)
+- UI-28: The edit form is on the page, not in a pop-up. It marks no field *Required*, checks nothing as a field is left, and keeps no draft. (seen on screen; code: mentoradmin/frontend/app.js:1342)
+- UI-11: Eight date fields are the browser's raw date box: Mentor pause start date, Mentor pause end date, Mentor start date, Background check date, Training completion date, Dues payment date, Dues renewal date, Departure date. The rule wants the shared date control. (seen on screen; code: mentoradmin/frontend/app.js:1467, mentoradmin/service.py:144)
 - UI-28: Industry experience, Areas of expertise, Fluent languages and Permission teams are walls of checkboxes. A list of more than about ten choices needs a box to type into that narrows it. (inferred from the code: mentoradmin/frontend/app.js:1451)
-- UI-36: There is no Details tab. The tabs are the field groups in the server's order (Profile, Contact, Status, Capacity, Expertise, Compliance, Departure, Bio), then Documents, Analytics, History, Feedback and Ambassador. History should be last, Documents and Analytics before it, and the open tab is not in the page's address (only `?tab=feedback` is read). (inferred from the code: mentoradmin/frontend/app.js:553, mentoradmin/frontend/app.js:597)
-- UI-30: *← Back to list* does not name where it returns ("← Back to Mentors"). The record is drawn in the same page without changing the address, so the browser's Back and a reload lose it, and the list comes back scrolled to the top. (inferred from the code: mentoradmin/frontend/index.html:80, mentoradmin/frontend/app.js:294)
+- UI-36: There is no Details tab. The tabs are the field groups in the server's order (Profile, Contact, Status, Capacity, Expertise, Compliance, Departure, Bio), then Documents, Analytics, History, Feedback and Ambassador. History should be last, Documents and Analytics before it, and the open tab is not in the page's address (only `?tab=feedback` is read). (seen on screen; code: mentoradmin/frontend/app.js:553, mentoradmin/frontend/app.js:597)
+- UI-30: *← Back to list* does not name where it returns ("← Back to Mentors"). The record is drawn in the same page without changing the address, so the browser's Back and a reload lose it, and the list comes back scrolled to the top. (seen on screen; code: mentoradmin/frontend/index.html:80, mentoradmin/frontend/app.js:294)
 - UI-30: The browser tab's title stays "… — Mentor Administration" while a mentor is open. The rule wants the record's name first. (inferred from the code: mentoradmin/frontend/app.js:286)
 - UI-18: "Saved.", "Saved, with a note…", "Document uploaded.", "Document archived." and save failures go into an on-page box the bridge does not catch. Choice 7 defers success-on-the-button; the failures and warnings are not deferred. (inferred from the code: mentoradmin/frontend/app.js:1736, mentoradmin/frontend/app.js:1745)
 - UI-20: Completeness is a chip (Complete, Incomplete) that is also a button opening a pop-up. The rule says a button is never confused with a chip. (inferred from the code: mentoradmin/frontend/app.js:327)
-- UI-24: Summary facts are centred under 11-pixel upper-case labels, and an empty fact is left out rather than shown as "Not set". (inferred from the code: mentoradmin/frontend/styles.css:64, mentoradmin/frontend/app.js:299)
+- UI-24: Summary facts are centred under 11-pixel upper-case labels, and an empty fact is left out rather than shown as "Not set". (seen on screen; code: mentoradmin/frontend/styles.css:64, mentoradmin/frontend/app.js:299)
 - UI-34: Summary labels are 11 pixels, below the 13-pixel floor. (inferred from the code: mentoradmin/frontend/styles.css:66)
 - UI-14: The summary's email uses the compose link, with a `mailto:` only if the compose script failed to load. Pass, in doubt.
 - UI-12: The rich-text fields fall back to a home-made `contenteditable` editor with its own toolbar if the shared editor fails to load. The rule says a page never builds its own. (inferred from the code: mentoradmin/frontend/app.js:1400)
-- UI-24: Field labels repeat the record's name: "Mentor pause start date", "Mentor start date". (inferred from the code: mentoradmin/service.py:144)
+- UI-24: Field labels repeat the record's name: "Mentor pause start date", "Mentor start date". (seen on screen; code: mentoradmin/service.py:144)
 - UI-13: The address takes a pasted address (address-paste attached). Pass.
+- UI-36: The record has twelve tabs in one row and no **More ▾**. The rule wants the rest under More ▾ past about eight. (seen on screen)
+- UI-27: The Status tab names the product: "Assign this mentor's login to one or more EspoCRM Permission Teams.", then "Team assignment isn't configured on this server." The rule wants no product, system or setting names. (seen on screen)
+- UI-32: The summary's phone reads "(216)-555-0142" (Shared pieces 37). (seen on screen)
+- Not checked: Update Mentor Status, the Documents tab's pop-ups, Save and Discard, because each may change a record.
 
 ### The Status tab's Permission teams (inside a mentor's record)
 
-- UI-7: The heading is followed by a purpose line, "Assign this mentor's login to one or more EspoCRM Permission Teams.". (inferred from the code: mentoradmin/frontend/app.js:1237)
+- UI-7: The heading is followed by a purpose line, "Assign this mentor's login to one or more EspoCRM Permission Teams.". (seen on screen; code: mentoradmin/frontend/app.js:1237)
 - UI-27: "EspoCRM" is an internal product name in screen text, here and in "No Permission Teams are defined in EspoCRM.". (inferred from the code: mentoradmin/frontend/app.js:1292)
 - UI-8: *Save teams* is hidden until the teams load and whenever team assignment is unavailable. (inferred from the code: mentoradmin/frontend/app.js:1243, mentoradmin/frontend/app.js:1277)
 - UI-18: "Teams updated.", the not-yet-Active warning and failures go into an on-page box the bridge does not catch. (inferred from the code: mentoradmin/frontend/app.js:1306, mentoradmin/frontend/app.js:1338)
@@ -1033,6 +1039,7 @@ Only failures not already in the phase 6 findings file.
 - UI-4: The message panel shown when the page cannot open is capped at 34rem. (inferred from the code: analytics/frontend/styles.css:32-33)
 - UI-34: The page tabs carry `role="tab"` with no linked panels and no arrow keys. (inferred from the code: analytics/frontend/app.js:124-127)
 - UI-34: Several labels are 11 to 12 pixels (the Manage filter labels, table headings, tags, panel heads). (inferred from the code: analytics/frontend/styles.css:72, analytics/frontend/styles.css:88, analytics/frontend/styles.css:92, analytics/frontend/styles.css:149)
+- Seen as Mentor Admin, who gets one page, the feedback dashboard, with no page choice and no Manage. Its panel heads are plain text on white (Shared pieces 44), each carries a tiny "live" tag, and empty panels say "Nothing to show." (Shared pieces 45). (seen on screen)
 
 ### The Analytics agent pane (from "Ask the Analytics agent")
 
@@ -2107,7 +2114,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 ### Analytics panels and drill-down (`charts.js`, `charts.css`, `analytics-drill.js`)
 
 44. UI-6: A panel card's head is plain navy text on white, not the navy band `#D6E1EE`. This shows on the dashboards and on every record's Analytics tab. (seen on screen; code: frontend/shared/charts.css:88-89) [5]
-45. UI-29: A panel whose metric failed shows the server's raw error, with no **Try again**. An empty panel says "No data." or "Nothing to show." as a fragment. (inferred from the code: frontend/shared/charts.js:189, 409, 541-542) [5]
+45. UI-29: A panel whose metric failed shows the server's raw error, with no **Try again**. An empty panel says "No data." or "Nothing to show." as a fragment. (seen on screen; code: frontend/shared/charts.js:189, 409, 541-542) [5]
 46. UI-16: "Not filtered by A, B, C" sits on one line. (inferred from the code: frontend/shared/charts.js:559) [5]
 47. UI-32: Numbers and percentages are formatted by hand, and percentages keep one decimal place. (inferred from the code: frontend/shared/charts.js:33-38) [5]
 48. UI-20: A panel head's Other actions ▾ button is shrunk to 0.8rem text with no minimum height, under the 32-pixel compact size. (inferred from the code: frontend/shared/charts.css:162) [5]
@@ -2210,6 +2217,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-10-26 19:02 | Claude (Claude Code) | Rendered half, sign-in 3 (Mentor Admin): Mentor Administration — the roster at three widths, a mentor record and its Compliance and Status tabs — and Analytics as Mentor Admin sees it. 14 lines confirmed, 1 struck (the 1,480-pixel cap), 6 added. |
 | 0.3 | 12-10-26 18:59 | Claude (Claude Code) | Rendered half, sign-in 2 (Kitty Cat): Client Administration — the list, the engagement pop-up and its tabs, Available Mentors and Mentor detail, at full width, 1,000 and 700 pixels. 19 lines confirmed, 6 added. |
 | 0.2 | 12-10-26 18:23 | Claude (Claude Code) | Rendered half, sign-in 1 (Joe Mentor): the home page and Help, Client Management, My Mentor Profile, Ambassador Activity, the Workspace Directories (grids, the Company pilot, a Contact, a Mentor), My Email, the Training center and My settings. 57 lines confirmed, 3 struck, 42 added; Shared pieces 17a added (Back names the last application visited). |
 | 0.1 | 12-10-26 18:12 | Claude (Claude Code) | Code half: the nine readers' files merged into one, with Shared pieces de-duplicated and the questions merged. `prds/ui-audit/` removed. |
