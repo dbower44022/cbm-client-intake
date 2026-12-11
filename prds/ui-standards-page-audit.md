@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-10-26 23:27 · Revision 0.18 — change log at the end.
+Last Updated: 12-10-26 23:33 · Revision 0.19 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2219,7 +2219,7 @@ Failures in `frontend/shared/…` and the server pieces every page uses. Each on
 
 ## Questions for Doug
 
-The readers raised 51 questions. Where several readers asked the same thing, the questions are merged here.
+All 41 questions were ruled by Doug on 12-10-26; each carries its ruling. The readers raised 51 questions. Where several readers asked the same thing, the questions are merged here.
 
 1. **The bridge's title.** **Ruled 12-10-26 (Doug): option A, "Message".** Choice 5 in `prds/ui-standards-build-choices.md` is to be corrected to match; no code change. Choice 5 says the bridge's pop-up is titled "Please note", but the code says "Message" (`dialog.js:270`). Which one is meant? Seven readers raised this.
 2. **Hidden while a switch is off, or while the CRM lacks a field (UI-8).** **Ruled 12-10-26 (Doug): option A.** Such an action is left out by design; UI-8 gains the sentence "An action whose feature is switched off for the chapter, or whose CRM field does not exist, is left out by design." The lines this covered are struck above. In many applications, buttons and tabs are hidden while their feature switch is off. Examples: Add a partner or Add a funder, Upload document…, + Add emails…, Login faults, Add a member, the Business profile, Mentor match and History tabs, Promote this event, Cancel event, the Campaigns tab, AI research, Assign to, and the campaign record's Audience and content and Recipients tabs. Others are hidden because the CRM lacks a field. Readers 3 and 6 treated these as "left out by design" and did not list them. Readers 2 and 7 asked instead. Should a switched-off feature stay hidden, or show and explain itself on click? (readers 2, 3, 6, 7)
@@ -2260,8 +2260,32 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 37. **Campaign names shown to the public.** **Ruled 12-10-26 (Doug): option A.** The "You arrived through …" campaign banner is removed from the public forms; the campaign is still recorded on the submission. A lead link's greeting by name is a separate feature and stays. The banner "You arrived through …" shows the campaign name as staff wrote it. Should the name be written for the public, or the banner dropped? (reader 9)
 38. **Staff scripts on public pages.** **Ruled 12-10-26 (Doug): option A.** Public pages load only the pop-up script and their own form scripts; `core/branding.py` gains a staff-or-public check. This is the fix for Shared pieces 11 (F1). Should the public pages get only the pop-up, without the header, copy and format scripts? (reader 9)
 39. **"Submit Application" (UI-27).** **Ruled 12-10-26 (Doug): option A.** "Submit Application" and the like stay. Doug's reason: "Those rules were for the application, not public facing forms that may have unique needs." Does "never Submit" cover a button that names its object, such as "Submit Application" and "Submit survey"? (reader 9)
-40. **Sally Sponsor cannot use Funder Management on the Association's training system.** On the local copy, signed in as Sally Sponsor, the Funder Management list says the session field definitions failed (HTTP 500), and every funder record is refused because her CRM role lacks read access to `CSponsorProfile`. This looks like a missing role grant on the Association's CRM, not a page fault. Should it be fixed there and the funder record audited again? (seen on screen, 12-10-26)
+40. **Sally Sponsor cannot use Funder Management on the Association's training system.** **Ruled 12-10-26 (Doug): option B.** Logged as `OPEN-ITEMS.md` #115; the funder record's Contributions and Grants tabs are audited when phase 6 converts Funder Management. On the local copy, signed in as Sally Sponsor, the Funder Management list says the session field definitions failed (HTTP 500), and every funder record is refused because her CRM role lacks read access to `CSponsorProfile`. This looks like a missing role grant on the Association's CRM, not a page fault. Should it be fixed there and the funder record audited again? (seen on screen, 12-10-26)
 41. **Public pages follow only named rules.** Raised 12-10-26 from Doug's reason on question 39. **Ruled 12-10-26 (Doug): option A.** `UI-STANDARDS.md` gains a short "Public pages" section: UI-1 to UI-36 govern the applications, and public pages follow only UI-3, UI-13, UI-27 (except where ruled), UI-29, UI-34 and UI-35, plus the public rulings of questions 5, 28, 32 to 35, 37 and 38. The public lines this covered are struck above; lines on messages that do not name their fields, the delivery failure with no reference, and the client's read-only survey stand.
+
+## Changes owed from the rulings
+
+Every question above was ruled by Doug on 12-10-26. These document changes follow from the rulings and are not yet made. Each goes through its own file's rules: a revision and a change-log row, and for `prds/prospect-marketing/rulings.md` an appended ruling, with one session on that arc at a time.
+
+- `UI-STANDARDS.md`:
+  - UI-4: the reading-width sentence (question 4), and public forms' 750-pixel column (5)
+  - UI-7: the public form introduction (32)
+  - UI-8: switched-off features and CRM fields left out by design (2), menus with no permitted item (3), a wizard's step buttons (33)
+  - UI-10: settings pages keep their forms (10), dry-run controls outside the standard (27)
+  - UI-15: the client's read-only survey (35)
+  - UI-17: every setup, administrators' included (17)
+  - UI-18: the birthday greeting (12), the copied Sign Up pop-up (23), public pages show problems on the page (28)
+  - UI-21: a secret shown once to be copied (30)
+  - UI-24: labels at 13 pixels (6)
+  - UI-27: setting keys on System Settings (22), Sponsor on public pages and Funder inside (36)
+  - UI-31: a grid defined as a table of records that can be sorted (17)
+  - a new "Public pages" section (41)
+- `prds/ui-standards-build-choices.md`: choice 5's title corrected to "Message" (1).
+- `prds/prospect-marketing/rulings.md`: a ruling appended that overturns the tab part of ruling 130 (7).
+- `campaigns/CLAUDE.md`: Review's row entry recorded as an exception to UI-10 (9).
+- `sessions/CLAUDE.md`: no exception for the notes double-click (13); nothing to add.
+- Root `CLAUDE.md`: the My Mentor Profile line "Keep the marked block in styles.css in sync" removed when the copied preview goes (15).
+- `OPEN-ITEMS.md`: #115 added (40); done.
 
 ## Not checked
 
@@ -2273,6 +2297,7 @@ The readers raised 51 questions. Where several readers asked the same thing, the
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-10-26 23:33 | Claude (Claude Code) | Question 40 ruled (option B, `OPEN-ITEMS.md` #115); every question now ruled. New section "Changes owed from the rulings". |
 | 0.18 | 12-10-26 23:27 | Claude (Claude Code) | Question 41 added and ruled (Doug, 12-10-26, option A): public pages follow only the rules their own section names. 18 public-page lines struck. |
 | 0.17 | 12-10-26 23:25 | Claude (Claude Code) | Doug's rulings on questions 34 to 39 (12-10-26): "Required" in words everywhere; the client's survey uses UI-15; Sponsor on public pages, Funder inside; the campaign banner goes; public pages load only the pop-up; "Submit Application" stays, because the rules were written for the application, not public forms. |
 | 0.16 | 12-10-26 23:13 | Claude (Claude Code) | Doug's rulings on questions 30 to 33 (12-10-26): a secret may be shown once to copy; live facts move out of subtitles; public forms keep a one-sentence introduction; a wizard's step buttons are outside UI-8. |
