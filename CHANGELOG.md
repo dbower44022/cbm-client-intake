@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.443.0] — 2026-12-12
+
+**feat(ui): Client and Mentor Administration's lists follow UI-31**
+(`UI_GRIDS`; UI-STANDARDS.md UI-5, UI-29, UI-31; `#114`).
+
+- **Client Administration's engagement list:** a forgiving search (any part
+  of a word, capitals and accents ignored, every word somewhere in the
+  row), the matched text highlighted, a Clear button; a chip per status
+  while not every status is chosen, with Clear filters (every status); the
+  count "12 of 184 engagements" against every engagement in the CRM
+  (`allTotal`, new on `GET /assignments/api/engagements`); the member's
+  statuses come back on the next visit (the action-needed statuses on the
+  first); nothing found says what was searched, with Clear search and Clear
+  filters.
+- **Mentor Administration's roster:** filters first, then search (UI-5);
+  the same search, chips, count ("12 of 40 mentors"), memory of the three
+  filters, and nothing-found line.
+- Not yet: the Available Mentors list inside Client Administration.
+
+
 ## [0.442.0] — 2026-12-12
 
 **feat(ui): the Workspace Directories' search, filters and count**

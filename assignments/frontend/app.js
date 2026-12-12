@@ -242,6 +242,7 @@
       .map(function (c) { return c.value; });
     syncStatusAllToggle();
     updateStatusSummary();
+    if (uiOn()) uiSaveStatuses();
     reloadEngagements();
   }
 
@@ -250,7 +251,49 @@
     var qs = statusQuery();
     var eng = await busyOver($("tableWrap"), api("/engagements" + (qs ? "?" + qs : "")));
     notesRich = !!eng.notesRich;
+    if (typeof eng.allTotal === "number") engAllTotal = eng.allTotal;
     return eng;
+  }
+  var engAllTotal = null;
+
+  // --- UI-31 (UI_GRIDS): chips, a forgiving search over every column shown
+  // with highlighting, a named count, memory, UI-29. ------------------------
+  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
+  function uiAllStatuses() { return Array.prototype.map.call(statusOptionBoxes(), function (c) { return c.value; }); }
+  function uiStatusesFiltered() { var all = uiAllStatuses(); return all.length && selectedStatuses.length < all.length; }
+  function uiSaveStatuses() { if (engGrid && engGrid.saveFilters) engGrid.saveFilters({ statuses: selectedStatuses.slice() }); }
+  function uiSetStatuses(list) {
+    selectedStatuses = list.slice();
+    Array.prototype.forEach.call(statusOptionBoxes(), function (c) { c.checked = selectedStatuses.indexOf(c.value) >= 0; });
+    syncStatusAllToggle(); updateStatusSummary(); uiSaveStatuses(); reloadEngagements();
+  }
+  var uiReady = false;
+  function uiSetup() {
+    if (uiReady || !uiOn()) return;
+    uiReady = true;
+    var search = $("engSearch");
+    search.value = ""; engQuery = "";
+    search.placeholder = "Search every column";
+    var clear = document.createElement("button"); clear.type = "button";
+    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
+    clear.addEventListener("click", function () { search.value = ""; engQuery = ""; repaintEngagements(); search.focus(); });
+    search.insertAdjacentElement("afterend", clear);
+    var chips = document.createElement("div"); chips.id = "uiChips"; chips.hidden = true;
+    document.querySelector(".assign__controls").insertAdjacentElement("afterend", chips);
+    var count = document.createElement("p"); count.id = "uiCount"; count.className = "assign__count";
+    chips.insertAdjacentElement("afterend", count);
+  }
+  function uiChips() {
+    var items = uiStatusesFiltered() ? selectedStatuses.map(function (st) { return { key: st, label: "Status: " + st }; }) : [];
+    CBMGrid.filterChips($("uiChips"), items, function (st) {
+      var left = selectedStatuses.filter(function (x) { return x !== st; });
+      uiSetStatuses(left.length ? left : uiAllStatuses());
+    }, function () { uiSetStatuses(uiAllStatuses()); });
+  }
+  function uiCount(seen) {
+    var noun = "engagement|engagements";
+    var all = typeof engAllTotal === "number" ? engAllTotal : engRows.length;
+    $("uiCount").textContent = seen < all ? seen + " of " + CBMGrid.plural(all, noun) : CBMGrid.plural(all, noun);
   }
 
   async function loadData() {
@@ -336,7 +379,14 @@
   var engGrid = null;
   function ensureEngGrid() {
     if (engGrid || !window.CBMGrid) return;
-    engGrid = CBMGrid.enhance($("engTable"), { key: "assignments.engagements", onSort: function () { repaintEngagements(); } });
+    engGrid = CBMGrid.enhance($("engTable"), { key: "assignments.engagements", onSort: function () { repaintEngagements(); },
+      // UI-31: the member's statuses come back on the next visit.
+      onFilters: uiOn() ? function (f) {
+        if (!f || !Array.isArray(f.statuses) || !f.statuses.length) return;
+        selectedStatuses = f.statuses.slice();
+        Array.prototype.forEach.call(statusOptionBoxes(), function (c) { c.checked = selectedStatuses.indexOf(c.value) >= 0; });
+        syncStatusAllToggle(); updateStatusSummary(); reloadEngagements();
+      } : undefined });
   }
   // A spinner over a grid or panel while it waits on the server.
   function busyOver(el, promise) { return window.CBMBusy && CBMBusy.loading ? CBMBusy.loading(el, promise) : promise; }
@@ -347,7 +397,30 @@
     ensureEngGrid();
     var rows = engRows.slice();
     var q = engQuery.trim().toLowerCase();
-    if (q) {
+    if (uiOn()) {
+      uiSetup(); uiChips();
+      // Forgiving: any part of a word, capitals and accents ignored, every
+      // word somewhere in the row's columns.
+      if (q) rows = rows.filter(function (e) { return CBMGrid.matches(engHaystack(e), engQuery); });
+      uiCount(rows.length);
+      if (!rows.length && engRows.length) {
+        var e = $("emptyState"), act = uiStatusesFiltered();
+        e.textContent = "No engagements match" + (q ? " \u201c" + engQuery.trim() + "\u201d" : "") +
+          (act ? (q ? " with " : " ") + "Status: " + selectedStatuses.join(", ") : "") + ". ";
+        if (q) {
+          var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
+          cs.addEventListener("click", function () { $("engSearch").value = ""; engQuery = ""; repaintEngagements(); });
+          e.appendChild(cs);
+        }
+        if (act) {
+          var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
+          cf.addEventListener("click", function () { uiSetStatuses(uiAllStatuses()); });
+          e.appendChild(cf);
+        }
+        hide($("engTable")); show(e);
+        return;
+      }
+    } else if (q) {
       rows = rows.filter(function (e) { return engHaystack(e).indexOf(q) >= 0; });
     }
     if (!rows.length) {
@@ -364,6 +437,10 @@
     rows.forEach(function (eng) { body.appendChild(buildRow(eng)); });
     show($("engTable"));
     if (engGrid) engGrid.refresh();
+    if (uiOn() && q) {
+      var words = CBMGrid.queryWords(engQuery);
+      Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
+    }
   }
 
   // --- row selection (click) + context menu (right-click) ---
