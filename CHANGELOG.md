@@ -5,6 +5,14 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.447.4] — 2026-12-12
+
+**fix(ui): a fitting grid's column headings sit on the bottom of the
+heading row** (Doug, 12-12-26; UI-37; #113). A heading on two lines, such
+as the Training center's *Last completed*, left the others floating at the
+top of the row with a gap above the first row. `frontend/shared/grid.css`,
+for grids that ask for the fit (the Training center today).
+
 ## [0.447.3] — 2026-12-12
 
 **fix(courses): the Training center's filter labels at the page's text

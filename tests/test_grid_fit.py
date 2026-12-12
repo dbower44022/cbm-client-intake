@@ -108,3 +108,8 @@ def test_the_review_fixes_of_12_12_26():
     assert 'clip.setAttribute("data-cbm-full"' in js and "clip.title" not in js
     center = (ROOT / "courses/frontend/assets/center.js").read_text()
     assert "document.body.appendChild(menu);" in center and "m._home.appendChild(m)" in center
+
+
+def test_the_headings_sit_on_the_bottom_of_the_heading_row():
+    """Doug, 12-12-26: no gap between the headings and the first row."""
+    assert ".cbm-grid--fit thead th { vertical-align: bottom; }" in (SHARED / "grid.css").read_text()

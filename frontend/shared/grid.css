@@ -107,3 +107,6 @@ body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td:last-child { bo
   font-size: 16px; line-height: 1.45; box-shadow: 0 6px 18px rgba(16, 32, 64, .18); pointer-events: none;
 }
 .cbm-grid__tip[hidden] { display: none; }
+/* Column headings sit on the bottom of the heading row, so a heading that
+   takes two lines never leaves a gap above the first row (Doug, 12-12-26). */
+.cbm-grid--fit thead th { vertical-align: bottom; }
