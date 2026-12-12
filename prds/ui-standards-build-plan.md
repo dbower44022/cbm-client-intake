@@ -1,6 +1,6 @@
 # UI standards build — plan
 
-Last Updated: 12-10-26 03:19 · Revision 0.4 — change log at the end.
+Last Updated: 12-12-26 17:52 · Revision 0.5 — change log at the end.
 
 **Status: approved by Doug 12-10-26 00:55, with D1 settled (the Companies record).** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
 
@@ -79,6 +79,22 @@ Each application gets its View screens, Edit pop-ups and tabs, in an order Doug 
 
 The `axe` check run over every page; findings fixed or recorded. Run again whenever several user interface changes have built up.
 
+### Phase 10 — track B: colours, buttons, markers and filters (UI-6, UI-15, UI-18, UI-20, UI-31)
+
+Added 12-12-26 (Doug's go: "start track B"), from `UI-STANDARDS.md` revision 0.34 and `prds/ui-grid-fit-and-buttons-plan.md` revision 0.4, whose track A (UI-37, grids fit the window) the Training center session builds. **The shared grid files** (`frontend/shared/grid.js`, `grid.css`, `splitpane.js`) are edited by one session at a time: this session tells the Training center session before it starts in them and when its push lands.
+
+**How each round runs (Doug, 12-12-26).** One look round at a time on the local copy (`http://localhost:8010/`), with its clickable addresses given to Doug every time; Doug's changes are made on the local copy in the same round; one push per round, after the full suite (`uv run pytest -q -n auto`). Every change stays behind its switch (`UI_LOOK` for colours, buttons and markers; `UI_GRIDS` for filters), off in Cleveland's production. A change that alters nothing on screen, such as a colour moved into a token with the same value, needs no switch.
+
+**Round B1a — every shared colour a token (UI-6).** Each colour written into a shared stylesheet (`frontend/shared/*.css`, about 600 today across 23 files) becomes a named token in `tokens.css` with the same value, so nothing on screen changes. Tokens are named by purpose (button, marker, panel, header, pop-up, grid, chart), and the five meaning colours (red, amber, navy, green, purple) are their own tokens, never changed by a chapter's colour file. Guard test: a colour written directly into a shared stylesheet other than `tokens.css` fails. *No look round:* checked by Claude comparing pages before and after; pushed after the full suite.
+
+**Round B1b — buttons (UI-20, UI-18).** One shared button style, 36 pixels high with 14-pixel text, its colours from the tokens: gold for the one main action of a page or pop-up, pale navy for every other action, white with a navy border for Cancel or Close (replacing the grey fill in the shared pop-up and in the pages that copied it). Every page that shows more than one gold button gets one main action or none; Claude drafts which, page by page, and Doug decides at the stop. The grid footer's Clear sort, Reset columns and Clear selection become buttons (`grid.js`, `grid.css`; the Training center session told first). Guard test: a button height or a gold fill defined outside the shared style fails. **Stop B1: Doug looks on the local copy** at the home page, Client Management's record and Edit pop-up, Client Administration, Mentor Administration, the Workspace Directories and the Training center, at the addresses given; changes are made in the same round; then the push.
+
+**Round B2 — markers as coloured words (UI-6, UI-15, UI-20).** The `cbm-pill` and `cbm-count` boxes in the shared panel styles, and every page's own status pills, badges and count boxes, become coloured words in the meaning colours with no box and no fill: *Completed* in green, *Overdue* in red, *Draft* in grey italic. A search lists them before the round starts (`cbm-pill` and `cbm-count` are in 11 files; about 25 pages draw a pill, badge or chip of their own). UI-15's answer choices become one coloured word per choice. Guard test: a filled marker (a background on a pill, badge, chip or count class) fails. **Stop B2: Doug looks on the local copy** at the home page, Client Management's list and record, Submission Admin's statuses, a survey's answers and Chapter News; then the push.
+
+**Round B3 — filters without chips (UI-31).** In the shared grid (`grid.js`, `grid.css`; the Training center session told first): the chip line is replaced by a filtered drop-down list marked in place (a navy border, its value in bold), "filtered" in the count line ("12 of 184 mentors, filtered"), and one Clear filters button always present beside the filters, which says so in a pop-up when nothing is filtered. Applied to the nine lists with chips today (Client, Partner and Funder Management's records; the four Workspace Directories; Client Administration's engagements and Available Mentors; Mentor Administration's roster; Submission Admin's queue), to Event Administration's list (v0.448.0, built with a chip and held unpushed: it is folded into this round) and to the Training center. **Stop B3: Doug looks on the local copy** at Client Management, the Companies directory, Client Administration and the Training center; Submission Admin and Event Administration, switched off on the local copy, are looked at on the Association after the push; then the push.
+
+**Round B4 — the record.** `UI-STANDARDS.md` notes each rule as built and names its guard tests; the build choices and the page audit are brought up to date. No stop; Doug reads it at the end.
+
 ## 5. Decisions for Doug
 
 - **D1 — the pilot screen. Settled: the Workspace Directories' Companies record** (Doug, 12-10-26). It needs a grid, a designed View screen, an Edit pop-up, tabs and filters, so it exercises every shared piece; it is staff-facing and low-risk; and UI-25 already rules its CRM-layout pop-up out. The alternative is Client Management's engagement record, the screen mentors use most: the biggest gain, but the biggest risk if the pilot teaches something that changes the rules.
@@ -93,6 +109,7 @@ The `axe` check run over every page; findings fixed or recorded. Run again whene
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-12-26 17:52 | Claude (Claude Code) | Phase 10, track B of `prds/ui-grid-fit-and-buttons-plan.md`: rounds B1a (tokens), B1b (buttons), B2 (markers), B3 (filters) and B4 (the record), with stops B1 to B3 on the local copy and one push per round (Doug, 12-12-26). |
 | 0.4 | 12-10-26 03:19 | Claude (Claude Code) | Doug: build all nine phases, then one final review; stops become the review's checklist; choices drafted in `prds/ui-standards-build-choices.md`; standing permission to push each piece after a green full suite, dark in production. |
 | 0.3 | 12-10-26 01:03 | Claude (Claude Code) | Phase 1 built as v0.426.0 behind `UI_LOOK`; stop 1 owed. |
 | 0.2 | 12-10-26 00:55 | Claude (Claude Code) | Approved by Doug; D1 settled: the pilot is the Workspace Directories' Companies record. |
