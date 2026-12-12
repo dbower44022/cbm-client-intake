@@ -1,12 +1,12 @@
 # Training courses — user guide
 
-Last Updated: 12-12-26 17:41 · Revision 3.0 — see change log at the end.
+Last Updated: 12-12-26 17:44 · Revision 3.1 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
 
 Training courses teach members to use the applications, step by step, inside the applications themselves. Each person's progress and completion are recorded. Part 1 is for members taking a course, and for the Training center, the one page that lists every course a member can take. Part 2 is for the team that reads the training report. Part 3 is for administrators. Part 4 is for course writers. How a course is written is in `training/CLAUDE.md`; the design and Doug's rulings are in `prds/training-app-plan.md` and, for the Training center, `prds/training-center-plan.md`.
 
-**Status.** Approved by Doug 12-02-26; revision 2.x, the Training center, approved by Doug 12-09-26. Revision 3.0, the Training center as one grid (`prds/training-center-grid-plan.md`), is a draft for Doug's review (stop 4), not yet published.
+**Status.** Approved by Doug 12-02-26; revision 2.x, the Training center, approved by Doug 12-09-26. Revision 3.x, the Training center as one grid (`prds/training-center-grid-plan.md`), approved by Doug 12-12-26 and published to the documentation site.
 
 ## Terms
 
@@ -198,6 +198,7 @@ How a course is written is in `training/CLAUDE.md`. Two lines of every course's 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.1 | 12-12-26 17:44 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center as one grid (12-12-26) and published to the documentation site with 2.2's course-page changes. |
 | 3.0 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid (`prds/training-center-grid-plan.md`, phases 2 and 3, and UI-37 from `prds/ui-grid-fit-and-buttons-plan.md`): *The Training center* rewritten for the grid, its toolbar, where it opens, the remembered filters, the preview and narrower windows; *Finding your courses* names Training for this application and the application filter; *Taking a course again* gives Other Actions ▾'s three entries; the terms Group retired and Preview added; new Part 4 for course writers. Draft for Doug's review (stop 4). |
 | 2.2 | 12-10-26 14:23 | Claude (Claude Code) | The course page's one-step-at-a-time layout (UI-26, with UI standards: course pages on): Done — next step, Save — next step for checkpoints, the section list's progress and splitter. To be published after Doug's review. |
 | 2.1 | 12-09-26 00:16 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center (12-09-26) and published to the documentation site (his OK). |

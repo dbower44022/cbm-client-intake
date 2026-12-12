@@ -1,8 +1,8 @@
 # The Training center as one grid — plan
 
-Last Updated: 12-12-26 17:42 · Revision 1.4 — see change log at the end.
+Last Updated: 12-12-26 17:44 · Revision 1.5 — see change log at the end.
 
-**Status: phases 1 to 3 built and live (v0.425.0, v0.444.0, v0.445.0, with UI-37 from v0.447.0); stop 1 passed 12-09-26, stop 3 passed 12-12-26 with stop A1 of `prds/ui-grid-fit-and-buttons-plan.md`. Phase 4, the documentation, written 12-12-26: `training-courses.md` 3.0, `training/CLAUDE.md` 2.7, `prds/training-center-plan.md` 1.9; stop 4, Doug's approval, next.** Open item `OPEN-ITEMS.md` #113.
+**Status: closed 12-12-26.** Phases 1 to 4 built and live (v0.425.0, v0.444.0, v0.445.0, UI-37 from v0.447.0); stops 1, 3 and 4 passed (stop 4: Doug approved the documentation 12-12-26, `training-courses.md` republished). Open item `OPEN-ITEMS.md` #113.
 
 This plan reworks the Training center (`prds/training-center-plan.md`, rulings TC1 and TC2, closed 12-09-26) and adds rules for how courses are declared. It extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12) and does not reopen those rulings, except where ruling TCG6 below amends TC1.
 
@@ -118,6 +118,7 @@ Topic categories (Doug chose job and screen, 12-09-26). Bulk actions. Courses a 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-12-26 17:44 | Claude (Claude Code) | Stop 4 passed (Doug approved the documentation); the arc is closed. |
 | 1.4 | 12-12-26 17:42 | Claude (Claude Code) | Status: phase 4 written; stop 4 next. |
 | 1.3 | 12-12-26 16:44 | Claude (Claude Code) | Decision 2 superseded: the search reads every column (Doug, 12-12-26; v0.447.2). Stop 3 passed with stop A1 of `prds/ui-grid-fit-and-buttons-plan.md` the same day. |
 | 1.2 | 12-12-26 01:13 | Claude (Claude Code) | Status line: phases 2 and 3 built (v0.444.0, v0.445.0). No design change. |
