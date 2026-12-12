@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.440.1] — 2026-12-11
+
+**fix(ui): a company's role groups show only for that role** (`UI_PILOT`;
+`#114`).
+
+- As a client, As a partner and As a funder show only on a company typed
+  Client, Partner or Sponsor, on the screen and in the Edit pop-up. Public
+  announcements allowed, marked *Always*, had put the partner group on every
+  company, funders and clients included.
+
+
 ## [0.440.0] — 2026-12-11
 
 **feat(ui): the Company screen places every Account field** (`UI_PILOT`;

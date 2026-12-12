@@ -48,6 +48,9 @@ class ViewGroup:
     title: str
     fields: tuple[ViewField, ...]
     long: bool = False        # a full-width section for long text
+    # Shown only on a record of this kind: (multi-enum field, value), e.g. the
+    # partner group only on a company typed Partner.
+    only_if: Optional[tuple[str, str]] = None
 
 
 @dataclass(frozen=True)
@@ -116,24 +119,26 @@ COMPANY_VIEW = ViewArrangement(
             ViewField("cTargetPopulation", "Target population", FILLED, "longtext"),
             ViewField("assignedUser", "Managed by", FILLED, "user"),
         )),
+        # Each role's group shows only on a company of that type, so its
+        # Always fields never appear on a company in another role.
         ViewGroup("As a client", (
             ViewField("cClientProfile", "Client profile", FILLED, "link"),
             ViewField("cApplicantSinceTimestamp", "Applicant since", FILLED, "date"),
             ViewField("cClientNotes", "Client notes", FILLED, "longtext"),
-        )),
+        ), only_if=("cCompanyType", "Client")),
         ViewGroup("As a partner", (
             ViewField("cPartnerOrganizationType", "Partner organization type", FILLED, "enum"),
             ViewField("cAssignedLiaison", "Liaison", FILLED, "link", href="/directory/contacts/record/{id}"),
             ViewField("cPublicAnnouncementAllowed", "Public announcements allowed", ALWAYS, "bool"),
             ViewField("cPartnerNotes", "Partner notes", FILLED, "longtext"),
-        )),
+        ), only_if=("cCompanyType", "Partner")),
         ViewGroup("As a funder", (
             ViewField("cSponsorshipLevel", "Sponsorship level", FILLED, "enum"),
             ViewField("cSponsorshipStartDate", "Sponsorship start date", FILLED, "date"),
             ViewField("cSponsorshipRenewalDate", "Renewal date", FILLED, "date"),
             ViewField("cAnnualPledgeAmount", "Annual pledge", FILLED, "money"),
             ViewField("cSponsorNotes", "Funder notes", FILLED, "longtext"),
-        )),
+        ), only_if=("cCompanyType", "Sponsor")),
         ViewGroup("Marketing", (
             ViewField("cFunnelStage", "Funnel stage", FILLED, "enum"),
             ViewField("cEntryStage", "Entry stage", FILLED, "enum"),

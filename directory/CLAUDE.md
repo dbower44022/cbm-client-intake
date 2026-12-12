@@ -21,7 +21,7 @@ A record type's View screen is declared in `directory/views.py`, never generated
 - **People:** the contacts, summed up, with a button to the Contacts tab.
 - **Record:** Created, Created by, Last changed, Changed by (*Always*), last and muted.
 
-A group shows only when one of its fields has a value. Rich text notes show as plain text and are edited in Client, Partner and Funder Management, never in this Edit pop-up; the pledge and the links are shown only.
+A group shows only when one of its fields has a value; As a client, As a partner and As a funder show only on a company of that type (Company type Client, Partner or Sponsor), on the screen and in the Edit pop-up. Rich text notes show as plain text and are edited in Client, Partner and Funder Management, never in this Edit pop-up; the pledge and the links are shown only.
 
 Left out on purpose, with the reason in `views.py`: name (the header's title), shippingAddress, type, sicCode, teams, assignedUsers, cIndustrySubsector (its only choice is a placeholder), isLocked, originalLead, target lists, contactRole and contactIsInactive (computed). Doug approved the whole arrangement 12-11-26.
 

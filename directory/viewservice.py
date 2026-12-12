@@ -129,6 +129,7 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
         names.update(p for p in PERSON_NAME_PARTS if p in fdefs)
     if arrangement.status_field and arrangement.status_field in fdefs:
         names.add(arrangement.status_field)
+    names.update(g.only_if[0] for g in arrangement.groups if g.only_if and g.only_if[0] in fdefs)
     names.update(n for n in arrangement.facts if n in fdefs or (
         n.endswith("Name") and n[:-4] in fdefs))
     rec = await client.get(cfg.entity, record_id, select=",".join(sorted(names)))
@@ -138,6 +139,10 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
 
     groups = []
     for g in arrangement.groups:
+        if g.only_if:
+            kinds = rec.get(g.only_if[0]) or []
+            if g.only_if[1] not in (kinds if isinstance(kinds, list) else [kinds]):
+                continue
         items = []
         for f in g.fields:
             if f not in present:
@@ -181,6 +186,10 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
     for g in arrangement.groups:
         if g.title == "Record":
             continue
+        if g.only_if:
+            kinds = rec.get(g.only_if[0]) or []
+            if g.only_if[1] not in (kinds if isinstance(kinds, list) else [kinds]):
+                continue
         fields = []
         for f in g.fields:
             fdef = fdefs.get(f.name) or {}

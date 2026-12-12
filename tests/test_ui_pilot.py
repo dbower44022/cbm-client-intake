@@ -213,3 +213,10 @@ def test_company_fields_approved_12_11_26():
     fields = {"billingAddressCity": {"type": "varchar"}, "cAnnualPledgeAmountConverted": {"type": "currencyConverted"},
               "shippingAddressStreet": {"type": "text"}}
     assert unplaced(fields, COMPANY_VIEW) == []
+
+
+def test_a_role_group_shows_only_on_a_company_of_that_type():
+    only = {g.title: g.only_if for g in COMPANY_VIEW.groups}
+    assert only["As a client"] == ("cCompanyType", "Client")
+    assert only["As a partner"] == ("cCompanyType", "Partner")
+    assert only["As a funder"] == ("cCompanyType", "Sponsor")
