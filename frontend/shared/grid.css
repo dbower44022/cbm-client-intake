@@ -77,3 +77,17 @@ body.cbm-ui-grids .cbm-grid tbody tr.cbm-grid__current { outline: 2px solid #173
 .cbm-grid__multilist label { display: flex; gap: 8px; align-items: center; padding: 6px 12px; font-size: 14px; cursor: pointer; }
 .cbm-grid__multilist label:hover { background: #EEF4FA; }
 
+
+/* UI-37: a grid that fits the window (opts.fit, while UI_GRIDS is on). The
+   table scrolls sideways inside its own box; the first column and the actions
+   column stay pinned; each cell but the buttons holds two lines. */
+.cbm-grid__scroll { overflow-x: auto; max-width: 100%; }
+.cbm-grid--fit td { overflow-wrap: normal; }
+.cbm-grid--fit .cbm-grid__clip {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; overflow-wrap: break-word;
+}
+.cbm-grid--fit td.cbm-grid__pinl, .cbm-grid--fit td.cbm-grid__pinr { position: sticky; z-index: 1; background-color: #fff; }
+.cbm-grid--fit th.cbm-grid__pinl, .cbm-grid--fit th.cbm-grid__pinr { position: sticky; z-index: 3; background-color: var(--cbm-page, #F6F7F9); }
+.cbm-grid--fit .cbm-grid__pinl { box-shadow: 1px 0 0 #D8DEE6; }
+.cbm-grid--fit .cbm-grid__pinr { right: 0; box-shadow: -1px 0 0 #D8DEE6; }

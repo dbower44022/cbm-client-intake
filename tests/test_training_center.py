@@ -389,7 +389,7 @@ def test_the_grid_has_the_columns_of_tcg3_in_order_with_the_buttons_last():
     labels = re.findall(r'<th data-col="[a-z]+"[^>]*>([^<]+)</th>', html)
     assert labels == ["Course", "Status", "Reminder", "Applications", "Teams", "Length",
                       "Revision", "Last completed", "Marker", "About"]
-    assert '<th data-col="acts" data-sortable="false"' in html
+    assert '<th data-col="acts" data-kind="actions" data-sortable="false"' in html
 
 
 def test_the_grid_uses_the_shared_grid_and_divider():

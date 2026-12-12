@@ -213,9 +213,11 @@ main.tcc.cbm-container { max-width: none; }
 .tcc__shown[hidden] { display: none; }
 #chips { margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 #chips[hidden] { display: none; }
-/* Overflow visible: a row's Other Actions ▾ menu is drawn over what lies
-   below the grid, never clipped by the grid's box. */
+/* The grid's own box scrolls sideways (UI-37, frontend/shared/grid.css); the
+   page's box around it does not, and the preview pane stays beside it, never
+   wrapping below. */
 .tr__gridbox.tcg__gridbox { overflow: visible; }
+.tr__split.tcg__split { flex-wrap: nowrap; }
 .tcg__status { white-space: nowrap; }
 .tcg__grid tbody tr { cursor: pointer; }
 .tcg__grid tbody tr:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: -2px; }

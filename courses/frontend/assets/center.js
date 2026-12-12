@@ -161,6 +161,24 @@
     if (own) own.close();
   });
 
+  // A menu opened from a grid row is placed over the page (position fixed),
+  // so the grid's sideways-scrolling box never cuts it off (UI-37). The page
+  // may be zoomed to the member's text size (UI-2), so the button's place is
+  // read in the page's own pixels.
+  function place(btn, menu) {
+    var z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    var r = btn.getBoundingClientRect();
+    var top = r.bottom / z + 4, right = window.innerWidth / z - r.right / z;
+    menu.style.position = "fixed";
+    menu.style.left = "auto";
+    menu.style.right = Math.max(4, right) + "px";
+    menu.style.top = top + "px";
+    // Not enough room below: open upwards.
+    if (top + menu.offsetHeight > window.innerHeight / z - 4) menu.style.top = Math.max(4, r.top / z - menu.offsetHeight - 4) + "px";
+  }
+  // Scrolling moves the button away from a fixed menu: close it.
+  window.addEventListener("scroll", function () { closeMenus(); }, true);
+
   function otherActions(c) {
     var wrap = el("span", "tcc__menuwrap");
     var more = el("button", "cbm-action--second", "Other Actions ▾");
@@ -191,9 +209,10 @@
       closeMenus();
       if (open) {
         ul.hidden = false;
+        place(more, ul);
         more.setAttribute("aria-expanded", "true");
         var first = ul.querySelector("button");
-        if (first) first.focus();
+        if (first) first.focus({ preventScroll: true });
       }
     });
     ul.addEventListener("keydown", function (ev) {
@@ -667,12 +686,24 @@
           // The sort line under the table, inside the grid's box, never
           // between the grid and the preview pane.
           statusAfter: $("grid"),
+          // UI-37: two-line rows, minimum widths by each heading's data-kind,
+          // sideways scrolling with Course and the buttons pinned, widths per
+          // kind of screen.
+          fit: true,
           sort: [{ col: "teams", dir: "asc" }, { col: "status", dir: "asc" }, { col: "course", dir: "asc" }],
           total: function () { return data ? data.courses.length : 0; },
           onFilters: recall,
         });
+        // The preview toggle (UI-37): the pane stays while the grid can show
+        // its Course column, then closes until the member opens it again.
         if (window.CBMSplit) CBMSplit.attach($("gridBox"), $("pane"), {
-          key: "courses.center", initial: 420, min: 300, max: 900, label: "Resize the course preview" });
+          key: "courses.center", initial: 420, min: 300, max: 900, label: "Resize the course preview",
+          toggle: $("paneToggle"),
+          minLeft: function () {
+            var th = $("grid").tHead && $("grid").tHead.rows[0].cells[0];
+            return (th ? th.offsetWidth : 200) + 24;
+          },
+        });
       }
       draw();
       paintPane();

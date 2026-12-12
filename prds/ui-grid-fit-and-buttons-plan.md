@@ -1,8 +1,8 @@
 # Grids fit the window, and one look for buttons — build plan
 
-Last Updated: 12-12-26 14:26 · Revision 0.1 — see change log at the end.
+Last Updated: 12-12-26 14:39 · Revision 0.2 — see change log at the end.
 
-**Status: draft for Doug's approval.** Nothing built. Open items `OPEN-ITEMS.md` #113 (the Training center, where the problems were found) and #114 (the UI standards build).
+**Status: approved by Doug 12-12-26 ("start step 1").** Phase A1 built as v0.447.0 (12-12-26), not yet pushed; stop A1 next. Open items `OPEN-ITEMS.md` #113 (the Training center, where the problems were found) and #114 (the UI standards build).
 
 This plan builds `UI-STANDARDS.md` revision 0.33, approved by Doug 12-12-26: UI-37 (grids fit the window), UI-20 rewritten (one button size, three colours, nothing else looks like a button), UI-18 (Cancel or Close white with a navy border), UI-6 (markers are coloured words; every shared colour a token), UI-31 (no filter chips), UI-35 (no Columns choice for grids) and UI-15 (answer choices as coloured words). The rules are in that file; this plan says only who builds what, in what order, and where it stops.
 
@@ -26,7 +26,7 @@ All of it is in the shared grid and the shared divider, behind the existing `UI_
 5. **Kinds of screen.** The grid reads the window's width at the current text size (the text-size zoom of UI-2 taken into account): under 700 pixels mobile, 700 to 1,600 laptop, over 1,600 desktop. Saved widths are kept per kind, in the member's grid memory (UI-31), and the old one-set-for-all widths are read as the desktop set. Moving between kinds swaps the set; nothing is scaled. Columns the member never resized are fitted again when the window changes within a kind. **Reset columns** clears the current kind only.
 6. **The preview pane's toggle.** The shared divider gains a **Hide preview** / **Show preview** button, placed by the page in its toolbar. While on, the pane keeps its width and the grid scrolls; when the grid's box can no longer show its first column, the pane closes and the toggle reads **Show preview**, and nothing reopens it but the member. The toggle and the pane's width are remembered per member, per kind of screen; the pane starts on for desktop and laptop and off for mobile.
 
-**Pages.** Every page that calls `CBMGrid.enhance` (32 scripts, read 12-12-26) gets items 1 to 5 with no change of its own; each then marks its long-text and buttons columns. Three pages use the shared divider today (the Training center, the training report and Marketing Management's list view). Other pages draw a preview pane of their own (Client and Mentor Administration, the Workspace Directories, Client Management, Event Administration, Analytics, Chapter News and others found by a search on 12-12-26); each moves onto the shared divider so it gets the toggle, and the list is confirmed in phase A2.
+**Pages.** Every page that calls `CBMGrid.enhance` (32 scripts, read 12-12-26) gets items 1 to 5 by asking for them (`fit: true`) and marking its long-text and buttons columns. **Changed in phase A1, announced 12-12-26:** the fit is opt-in until phase A2, because at least six grids pin their headings while the page scrolls, and a sideways-scrolling box would unpin them; phase A2 gives each of those a vertical scroll of its own, then turns the fit on for every grid. Three pages use the shared divider today (the Training center, the training report and Marketing Management's list view). Other pages draw a preview pane of their own (Client and Mentor Administration, the Workspace Directories, Client Management, Event Administration, Analytics, Chapter News and others found by a search on 12-12-26); each moves onto the shared divider so it gets the toggle, and the list is confirmed in phase A2.
 
 ## 3. Track B — what it covers
 
@@ -53,4 +53,5 @@ The mobile application of UI-35. Grids larger than about 2,000 rows that load as
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-12-26 14:39 | Claude (Claude Code) | Approved by Doug 12-12-26. Phase A1 built (v0.447.0); the fit opt-in until phase A2 (§ 2, Pages). |
 | 0.1 | 12-12-26 14:26 | Claude (Claude Code) | First draft, from `UI-STANDARDS.md` 0.33 (Doug's rulings of 12-12-26) and the split agreed with the UI standards page audit session the same day. |

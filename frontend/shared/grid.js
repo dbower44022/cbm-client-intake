@@ -26,7 +26,16 @@
  *
  * Widths: a handle on each heading's right edge drags the width; a
  * double-click fits the column to its widest cell; arrow keys move it when
- * the handle has focus. Visual only — it never disables anything. */
+ * the handle has focus. Visual only — it never disables anything.
+ *
+ * Fitting the window (UI-37, opts.fit, while UI_GRIDS is on): the table sits
+ * in its own sideways-scrolling box; each heading's data-kind (code, name —
+ * the default —, date, long, actions) sets its minimum and its opening-fit
+ * maximum; every cell but the buttons is held to two lines, with its full
+ * text as a tooltip when cut; the first column and the actions column are
+ * pinned; widths are kept separately for each kind of screen (mobile,
+ * laptop, desktop: bandOf), and opts.widths gives a column a fixed starting
+ * width. */
 (function (root) {
   "use strict";
   var STORE = "cbm.grid.";
@@ -111,6 +120,63 @@
     return keys.map(function (k) { return k.col + ":" + k.dir; }).join(",");
   }
 
+  // --- UI-37: kinds of column and kinds of screen (pure; tested under node) ---
+
+  /* Minimum and opening-fit maximum, in characters at the current text size. */
+  var KINDS = {
+    code: { min: 6, max: 12 }, name: { min: 12, max: 30 }, date: { min: 12, max: 12 },
+    long: { min: 25, max: 0 }, actions: null, pick: null,
+  };
+  /* The kind of screen, from the window's width in CSS pixels at the current
+   * text size (Doug, 12-12-26): under 700 mobile, to 1,600 laptop, else desktop. */
+  function bandOf(width) {
+    return width < 700 ? "mobile" : (width <= 1600 ? "laptop" : "desktop");
+  }
+  /* The columns' widths for a box of `box` pixels. cols: [{col, kind, natural,
+   * saved, fixed}] in pixels, ch the width of one character. A width the
+   * member set (saved) or the page fixed comes first, never below the kind's
+   * minimum; otherwise the content's width held between minimum and maximum,
+   * and a long-text column its minimum. Room left over goes to the long-text
+   * columns nobody sized, else to the last column nobody sized. */
+  function planWidths(cols, box, ch) {
+    var out = {}, sum = 0, grow = [];
+    cols.forEach(function (c) {
+      var k = KINDS.hasOwnProperty(c.kind) ? KINDS[c.kind] : KINDS.name, w;
+      if (!k) w = c.saved || c.fixed || c.natural || 48;
+      else {
+        var min = k.min * ch, max = k.max ? k.max * ch : 0;
+        if (c.saved) w = Math.max(min, c.saved);
+        else if (c.fixed) w = c.fixed;
+        else if (c.kind === "long") { w = min; grow.push(c.col); }
+        else w = Math.max(min, Math.min(max, c.natural || min));
+      }
+      out[c.col] = Math.round(w);
+      sum += out[c.col];
+    });
+    var extra = box - sum;
+    if (extra > 0) {
+      if (!grow.length) {
+        for (var i = cols.length - 1; i >= 0; i--) {
+          var c = cols[i];
+          if (KINDS[c.kind] !== null && !c.saved && !c.fixed) { grow.push(c.col); break; }
+        }
+      }
+      if (grow.length) {
+        var each = Math.floor(extra / grow.length);
+        grow.forEach(function (col) { out[col] += each; });
+        sum += each * grow.length;
+      }
+    }
+    return { widths: out, total: sum };
+  }
+  /* The window's width in CSS pixels at the member's text size (UI-2 zooms
+   * the whole page). */
+  function viewWidth() {
+    var z = 1;
+    try { z = parseFloat(root.getComputedStyle(root.document.documentElement).zoom) || 1; } catch (_) { z = 1; }
+    return (root.innerWidth || 1200) / z;
+  }
+
   function load(key) {
     if (!key) return {};
     try { return JSON.parse(root.localStorage.getItem(STORE + key) || "{}") || {}; } catch (_) { return {}; }
@@ -145,6 +211,22 @@
     };
     table.classList.add("cbm-grid");
 
+    // UI-37: fitting the window, for a grid that asks (opts.fit) while the UI
+    // standards are on. Widths are kept per kind of screen; a set saved before
+    // there were kinds is read as the desktop's.
+    var fitOn = !!opts.fit && uiGrids();
+    var scroller = null, natural = {};
+    if (fitOn) {
+      state.bands = stored.bands || (Object.keys(state.widths).length ? { desktop: state.widths } : {});
+      state.band = bandOf(viewWidth());
+      state.widths = copyOf(state.bands[state.band]);
+      scroller = doc.createElement("div");
+      scroller.className = "cbm-grid__scroll";
+      table.parentNode.insertBefore(scroller, table);
+      scroller.appendChild(table);
+      table.classList.add("cbm-grid--fit");
+    }
+
     var status = doc.createElement("div");
     status.className = "cbm-grid__status";
     var statusText = doc.createElement("span");
@@ -157,6 +239,7 @@
     status.appendChild(countText); status.appendChild(selText); status.appendChild(selClear);
     status.appendChild(statusText); status.appendChild(clearBtn); status.appendChild(resetBtn);
     var host = opts.statusAfter || (table.parentElement && /overflow|tablebox|gridbox/.test(table.parentElement.className) ? table.parentElement : table);
+    if (scroller && (host === table || host === scroller)) host = scroller;
     host.insertAdjacentElement("afterend", status);
 
     function heads() { return Array.prototype.slice.call(table.querySelectorAll("thead th")); }
@@ -176,8 +259,10 @@
     }
 
     function persist() {
-      save(opts.key, { sort: state.keys, widths: state.widths });
-      if (uiGrids()) saveForMember(opts.key, { sort: state.keys, widths: state.widths, filters: state.filters || null });
+      if (fitOn) state.bands[state.band] = copyOf(state.widths);
+      var bands = fitOn ? state.bands : undefined;
+      save(opts.key, { sort: state.keys, widths: state.widths, bands: bands });
+      if (uiGrids()) saveForMember(opts.key, { sort: state.keys, widths: state.widths, filters: state.filters || null, bands: bands });
     }
 
     function paintStatus() {
@@ -249,6 +334,7 @@
     // the browser never spreads spare width over the columns someone sized.
     function lastIndex() { return heads().length - 1; }
     function layout() {
+      if (fitOn) { fitLayout(); return; }
       var hs = heads(), sum = 0;
       hs.forEach(function (th, i) {
         var col = colOf(th, i);
@@ -268,7 +354,7 @@
     function freeze() {
       // The first resize records every column at its current width, so moving
       // one edge never reflows the others.
-      if (table.style.tableLayout === "fixed") return;
+      if (fitOn || table.style.tableLayout === "fixed") return;
       heads().forEach(function (th, i) {
         var col = colOf(th, i);
         if (!state.widths[col] && i !== lastIndex()) state.widths[col] = Math.round(th.getBoundingClientRect().width);
@@ -278,6 +364,10 @@
 
     function setWidth(th, col, w) {
       w = Math.max(48, Math.round(w));
+      if (fitOn) {
+        var k = KINDS[kindOf(th)];
+        if (k) w = Math.max(Math.round(k.min * charWidth()), w);
+      }
       freeze();
       state.widths[col] = w;
       layout();
@@ -299,6 +389,131 @@
       });
       setWidth(th, col, Math.min(widest, 900));
       persist(); paintStatus();
+    }
+
+    // --- UI-37: fitting the window ------------------------------------------
+
+    function kindOf(th) {
+      if (th.classList.contains("cbm-grid__pick")) return "pick";
+      var k = th.getAttribute("data-kind") || "name";
+      return KINDS.hasOwnProperty(k) ? k : "name";
+    }
+    var chCache = 0;
+    function charWidth() {
+      if (chCache) return chCache;
+      var probe = doc.createElement("span");
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;";
+      probe.textContent = "0000000000";
+      (table.tBodies[0] || table).appendChild(probe);
+      chCache = (probe.offsetWidth / 10) || 8;
+      probe.remove();
+      return chCache;
+    }
+    // The widest value of a column among the first 200 rows, in pixels; the
+    // buttons column by the width of its buttons. Only ever grows, so the
+    // columns do not jump as a filter hides and shows rows.
+    function measureCol(i, col, kind) {
+      var hs = heads(), th = hs[i];
+      var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr")).slice(0, 200);
+      var widest = 0;
+      if (kind === "actions") {
+        rows.forEach(function (tr) {
+          var td = tr.cells[i]; if (!td) return;
+          var w = 0;
+          Array.prototype.forEach.call(td.children, function (c) { w += c.offsetWidth + 8; });
+          var cs = root.getComputedStyle(td);
+          widest = Math.max(widest, w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+        });
+      } else {
+        [th].concat(rows.map(function (tr) { return tr.cells[i]; })).forEach(function (c) {
+          if (!c) return;
+          var probe = doc.createElement("span");
+          probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:inherit;";
+          probe.textContent = (c === th ? th.textContent.replace(/[▲▼]\d*/g, "") : c.textContent).trim();
+          c.appendChild(probe);
+          var cs = root.getComputedStyle(c);
+          widest = Math.max(widest, probe.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (c === th ? 30 : 4));
+          probe.remove();
+        });
+      }
+      natural[col] = Math.max(natural[col] || 0, Math.ceil(widest));
+      return natural[col];
+    }
+    function fitLayout() {
+      if (!fitOn) return;
+      var hs = heads();
+      var box = scroller.clientWidth;
+      if (!hs.length || !box) return;
+      var ch = charWidth();
+      var cols = hs.map(function (th, i) {
+        var col = colOf(th, i), kind = kindOf(th);
+        return { col: col, kind: kind, natural: kind === "long" ? 0 : measureCol(i, col, kind),
+                 saved: state.widths[col] || null, fixed: (opts.widths && opts.widths[col]) || null };
+      });
+      // Two pixels spare, so borders and rounding never make a scroll bar
+      // appear for a grid that fits.
+      var plan = planWidths(cols, box - 2, ch);
+      hs.forEach(function (th, i) {
+        th.style.boxSizing = "border-box";
+        th.style.width = plan.widths[cols[i].col] + "px";
+      });
+      table.style.tableLayout = "fixed";
+      table.style.width = plan.total + "px";
+      table.style.minWidth = plan.total + "px";
+      pinAndClip();
+    }
+    // The first column (after any tick-box column) pinned left, the actions
+    // column pinned right; every other cell held to two lines (UI-37), with
+    // its full text as a tooltip when it is cut.
+    function pinAndClip() {
+      var hs = heads(), first = -1, last = -1, offset = 0;
+      hs.forEach(function (th, i) {
+        var k = kindOf(th);
+        if (k === "pick" && first < 0) { offset += th.offsetWidth; return; }
+        if (first < 0) first = i;
+        if (k === "actions") last = i;
+      });
+      var rows = [table.tHead ? table.tHead.rows[0] : null].concat(Array.prototype.slice.call(table.tBodies[0] ? table.tBodies[0].rows : []));
+      rows.forEach(function (tr) {
+        if (!tr) return;
+        Array.prototype.forEach.call(tr.cells, function (c, i) {
+          c.classList.toggle("cbm-grid__pinl", i === first);
+          c.classList.toggle("cbm-grid__pinr", i === last && last !== first);
+          c.style.left = i === first ? offset + "px" : "";
+          if (c.tagName !== "TD" || !hs[i]) return;
+          var k = kindOf(hs[i]);
+          if (k === "actions" || k === "pick" || c.querySelector("input, select, textarea, button")) return;
+          var clip = c.firstElementChild && c.firstElementChild.classList.contains("cbm-grid__clip") && c.childNodes.length === 1
+            ? c.firstElementChild : null;
+          if (!clip) {
+            clip = doc.createElement("div");
+            clip.className = "cbm-grid__clip";
+            while (c.firstChild) clip.appendChild(c.firstChild);
+            c.appendChild(clip);
+          }
+          if (clip.scrollHeight > clip.clientHeight + 1) clip.title = clip.textContent.replace(/\s+/g, " ").trim();
+          else clip.removeAttribute("title");
+        });
+      });
+    }
+    // A change of window: a new kind of screen swaps in its own widths;
+    // within a kind, the columns nobody sized are fitted again.
+    function onResize() {
+      if (!fitOn) return;
+      var band = bandOf(viewWidth());
+      if (band !== state.band) {
+        state.bands[state.band] = copyOf(state.widths);
+        state.band = band;
+        state.widths = copyOf(state.bands[band]);
+        paintStatus();
+      }
+      fitLayout();
+    }
+    if (fitOn) {
+      var resizeTimer = null;
+      var later = function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(onResize, 120); };
+      if (root.ResizeObserver) new root.ResizeObserver(later).observe(scroller);
+      root.addEventListener("resize", later);
     }
 
     function addHandles() {
@@ -343,6 +558,7 @@
     }
 
     function applyStoredWidths() {
+      if (fitOn) { fitLayout(); return; }
       var cols = Object.keys(state.widths);
       table.style.tableLayout = ""; table.style.width = ""; table.style.minWidth = "";
       heads().forEach(function (th) { th.style.width = ""; });
@@ -380,6 +596,7 @@
       paintHeads();
       paintStatus();
       sortRows();
+      if (fitOn) fitLayout();
     }
 
     var api;
@@ -397,12 +614,16 @@
     paintHeads();
     paintStatus();
     sortRows();
+    if (fitOn) fitLayout();
 
     // UI-31: the member's own widths, sort and filters, on any computer.
     if (uiGrids() && opts.key) {
       loadForMember(opts.key).then(function (v) {
         if (!v) return;
-        if (v.widths) state.widths = v.widths;
+        if (fitOn) {
+          state.bands = v.bands || (v.widths && Object.keys(v.widths).length ? { desktop: v.widths } : state.bands);
+          state.widths = copyOf(state.bands[state.band]);
+        } else if (v.widths) state.widths = v.widths;
         if (v.filters) state.filters = v.filters;
         applyStoredWidths();
         if (v.sort && !opts.fixedSort) applySort(v.sort, true);
@@ -421,6 +642,8 @@
       keys: function () { return state.keys.slice(); },
       setSort: function (keys, quiet) { applySort(keys || [], quiet); },
       sortParam: function () { return sortParam(state.keys); },
+      band: function () { return state.band || bandOf(viewWidth()); },
+      fit: function () { fitLayout(); },
       status: status
     };
     return api;
@@ -428,6 +651,11 @@
 
   // --- The UI standards (UI_GRIDS; UI-22, UI-23, UI-31, UI-34) ------------------
 
+  function copyOf(o) {
+    var out = {};
+    Object.keys(o || {}).forEach(function (k) { out[k] = o[k]; });
+    return out;
+  }
   function uiGrids() {
     return !!(root.document && root.document.body && root.document.body.classList.contains("cbm-ui-grids"));
   }
@@ -902,6 +1130,10 @@
 
   root.CBMGrid = {
     enhance: enhance,
+    bandOf: bandOf,
+    planWidths: planWidths,
+    viewWidth: viewWidth,
+    KINDS: KINDS,
     loadAll: loadAll,
     matches: function (text, q) { return matches(text, fold(q).split(/\s+/).filter(Boolean)); },
     queryWords: queryWords,

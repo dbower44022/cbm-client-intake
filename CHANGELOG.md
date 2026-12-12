@@ -5,6 +5,41 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.447.0] — 2026-12-12
+
+**feat(ui): grids fit the window, first on the Training center** (UI-37 of
+`UI-STANDARDS.md` 0.33; phase A1 of `prds/ui-grid-fit-and-buttons-plan.md`;
+#113, #114). Behind `UI_GRIDS`, and only for a grid that asks
+(`CBMGrid.enhance(table, {fit: true})`): the Training center in this
+version; every other grid in phase A2. No migration, no CRM change.
+
+- **Two lines a row.** Every cell but the buttons is held to two lines,
+  ending in "…", with its full text as a tooltip. Doug's report: About
+  squeezed to one word a line beside the preview pane.
+- **Kinds of column.** A heading's `data-kind` (`code`, `name` by default,
+  `date`, `long`, `actions`) sets its minimum (6, 12, 12, 25 characters)
+  and the opening fit's maximum (12, 30, 12); long text takes the room
+  left. `opts.widths` fixes a column's starting width.
+- **Sideways scrolling.** The table scrolls inside its own box; the first
+  column and the buttons column are pinned. No column is hidden.
+- **Kinds of screen.** Widths are kept separately for mobile (under 700
+  pixels), laptop (to 1,600) and desktop, read at the member's text size;
+  an older single set counts as the desktop's. Untouched columns refit as
+  the window changes; Reset columns clears the current kind only.
+- **The preview toggle** (`CBMSplit.attach(…, {toggle, minLeft})`): Hide
+  preview / Show preview, remembered per member and kind of screen, on for
+  desktop and laptop and off for mobile at first. The pane keeps its width
+  while the grid scrolls, and closes, never to reopen by itself, when the
+  grid can no longer show its first column.
+- The Training center's row menus open over the page (position fixed), so
+  the scrolling box never cuts them off.
+- Checked in Chrome on a local copy at the three kinds of screen.
+- **Changed from the plan, announced:** the fit is opt-in in this phase.
+  At least six grids keep their headings pinned while the page scrolls
+  (Submission Admin, Event Administration, the Directories, Marketing
+  Management and others), and a sideways-scrolling box would unpin them;
+  each is handled in phase A2, when every grid turns the fit on.
+
 ## [0.446.0] — 2026-12-12
 
 **feat(ui): Submission Admin's lists follow UI-31** (`UI_GRIDS`; UI-STANDARDS.md
