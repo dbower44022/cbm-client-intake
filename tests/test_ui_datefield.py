@@ -88,3 +88,7 @@ def test_the_value_stays_on_the_original_input():
 
 def test_escape_in_a_popup_closes_only_the_calendar():
     assert ".cbm-date__pop" in (SHARED / "dialog.js").read_text()
+
+
+def test_enter_in_the_date_box_never_saves_the_pop_up():
+    assert 'else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); commit(); }' in JS

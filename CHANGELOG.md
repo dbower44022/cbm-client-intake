@@ -5,6 +5,16 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.439.1] — 2026-12-11
+
+**fix(ui): Enter in a date box confirms the date, never the pop-up's Save**
+(`UI_GRIDS`; `#114`).
+
+- In a pop-up, Enter in a one-line field presses the pop-up's main action
+  (UI-18). In the date box, Enter is also how a typed date is confirmed, so
+  confirming a date saved the whole form. It now only confirms the date.
+
+
 ## [0.439.0] — 2026-12-11
 
 **feat(ui): the Contact record's designed View screen** (`UI_PILOT`;

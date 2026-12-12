@@ -256,7 +256,10 @@
         var b = pop.querySelector(".cbm-date__day[tabindex='0']");
         if (b) b.focus();
       } else if (e.key === "Escape" && !pop.hidden) { e.preventDefault(); close(); }
-      else if (e.key === "Enter") { commit(); }
+      // Enter confirms the typed date and nothing more: inside a pop-up it
+      // must not also press the pop-up's Save (found 12-11-26, when a typed
+      // date was saved by the Enter that confirmed it).
+      else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); commit(); }
     });
     function commit() {
       var text = box.value.trim();
