@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.446.0] — 2026-12-12
+
+**feat(ui): Submission Admin's lists follow UI-31** (`UI_GRIDS`; UI-STANDARDS.md
+UI-5, UI-29, UI-31; `#114`).
+
+- **The queue:** the filters first, then the search box with Clear, moved
+  into the toolbar from the top bar; a forgiving search (any part of a word,
+  capitals and accents ignored, every word somewhere), highlighted; a chip
+  per active filter with Clear filters; the count "12 of 40 submissions";
+  the member's filters remembered (Response: open on a first visit, as
+  before); nothing found says what was searched, with Clear search and
+  Clear filters.
+- The count chips stay as the queue's summary (Doug, 12-12-26, option A),
+  grey and headed "Counts:", apart from the filter chips.
+- **Other correspondence:** a search with Clear and the count "3 of 8
+  threads".
+
+
 ## [0.445.0] — 2026-12-12
 
 **feat(courses): the Training center is one grid** (phase 3 of

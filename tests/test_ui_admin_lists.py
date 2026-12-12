@@ -29,3 +29,10 @@ def test_available_mentors_list():
                  "mentorGrid.saveFilters(f)", "CBMGrid.rowMatches(tr, words)", 'label: "Capacity: Has capacity"',
                  "if (uiOn()) mfAfterRows(pool.length);"):
         assert text in ASSIGN, text
+
+
+def test_submission_admin_lists():
+    ops = (ROOT / "ops" / "frontend" / "app.js").read_text()
+    for text in ("controls.insertBefore(search, anchor);", "CBMGrid.filterChips(", "CBMGrid.matches(", "CBMGrid.highlightRow(",
+                 "subGrid.saveFilters({ intake:", '"submission|submissions"', '"thread|threads"', 'anchor.classList.add("ui-summary")'):
+        assert text in ops, text
