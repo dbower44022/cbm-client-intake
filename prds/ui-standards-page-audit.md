@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-12-26 00:24 · Revision 0.30 — change log at the end.
+Last Updated: 12-12-26 00:58 · Revision 0.31 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2286,7 +2286,7 @@ Built 12-11-26 as v0.435.0 behind `UI_SESSIONS`, then corrected through v0.435.4
 - as the administrator: Partner Management's list, Add a partner, a record's Details page and its Edit pop-up, the company pop-up, the Sessions, Referred Clients and Documents tabs; Funder Management's record, Contributions and New contribution; Client Administration's engagement pop-up, Available Mentors, and Mentor detail now shown alone (Available Mentors returns when it closes); the Workspace Directories' View and Edit pop-up; Analytics' metric editor and Marketing Management's New campaign at about 90% of the window; Chapter News' editor
 - as Joe Mentor: Client Management's list and record, its tab order, title and Close, the notes view and the notes Edit pop-up with its rich text menus, the record's Edit pop-up, Send evaluation, the composer, the session editor as a pop-up with its time grid and Escape, Cancel back to the record, and the session read view's Back and phones
 
-**Owed:** designed View screens for the other record types (UI-25; Contacts and Companies done 12-11-26); the shared search, filters and count (UI-31) on the other applications' lists (Client, Partner and Funder Management and the Workspace Directories done 12-12-26); the applications switched off on the local copy (Event Administration, My Email, Submission Admin's correspondence, Server Administration) and the Training center's pop-ups are not checked. ~~A record page sometimes takes 15 to 20 seconds to appear after a reload.~~ Closed 12-11-26 as not reproduced (Doug, option A): as Joe Mentor, three client records showed their Overview in 1.4 to 1.7 seconds, and a forced reload in 1.7 (the record read 0.7 seconds, 15 CRM calls side by side). The slow loads were seen only in Claude's automated browser tab, which slows pages not in front; inferred, not proven. Partner and Funder records were not measured as the administrator.
+**Owed:** designed View screens for the other record types (UI-25; Contacts and Companies done 12-11-26); the shared search, filters and count (UI-31) on the other applications' lists (Client, Partner and Funder Management, the Workspace Directories, Client Administration's engagements and Mentor Administration's roster done 12-12-26); the applications switched off on the local copy (Event Administration, My Email, Submission Admin's correspondence, Server Administration) and the Training center's pop-ups are not checked. ~~A record page sometimes takes 15 to 20 seconds to appear after a reload.~~ Closed 12-11-26 as not reproduced (Doug, option A): as Joe Mentor, three client records showed their Overview in 1.4 to 1.7 seconds, and a forced reload in 1.7 (the record read 0.7 seconds, 15 CRM calls side by side). The slow loads were seen only in Claude's automated browser tab, which slows pages not in front; inferred, not proven. Partner and Funder records were not measured as the administrator.
 
 ## Phase 6, third build: the date-only control
 
@@ -2311,6 +2311,10 @@ v0.441.0, behind `UI_SESSIONS`: Client, Partner and Funder Management's record l
 ## Phase 6, seventh build: the Workspace Directories' search and filters
 
 v0.442.0, behind `UI_GRIDS`: the Companies, Contacts, Mentors and Partners grids follow UI-31 (a server search word by word over every column shown, highlighted, with Clear; chips with Clear filters; "12 of 184 companies"; the member's filter memory; UI-29's empty message). Each filter keeps one choice; the grids still load a page at a time (UI-22, owed). Checked by Claude as Joe Mentor on all four grids 12-12-26; Doug's runbook (https://claude.ai/artifact/W3cVrpiLhpsi7X4ct7RzEe) done 12-12-26, no difference reported.
+
+## Phase 6, eighth build: Client and Mentor Administration's lists
+
+v0.443.0, behind `UI_GRIDS`: Client Administration's engagement list (forgiving search with highlighting and Clear, status chips with Clear filters, "5 of 19 engagements" against every engagement, the member's statuses remembered, the action-needed statuses on a first visit, UI-29) and Mentor Administration's roster (filters first, the same search, chips, count, memory and UI-29). Checked by Claude as the administrator 12-12-26; Doug's runbook (https://claude.ai/artifact/VBvizyKEwDKhfu96KvjZd2) done 12-12-26, no difference reported. Not yet: the Available Mentors list inside Client Administration.
 
 ## Changes owed from the rulings
 
@@ -2346,6 +2350,7 @@ Every question above was ruled by Doug on 12-10-26. These document changes follo
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.31 | 12-12-26 00:58 | Claude (Claude Code) | New section: phase 6's eighth build, Client and Mentor Administration's lists (v0.443.0), checked and pushed. |
 | 0.30 | 12-12-26 00:24 | Claude (Claude Code) | New section: phase 6's seventh build, the Workspace Directories' search and filters (v0.442.0), checked and pushed. |
 | 0.29 | 12-12-26 00:04 | Claude (Claude Code) | New section: phase 6's sixth build, the record lists' search and filters (v0.441.0), checked and pushed. |
 | 0.28 | 12-11-26 23:36 | Claude (Claude Code) | New section: phase 6's fifth build, More ▾ and the Contact and Company View screens, checked and pushed. |
