@@ -104,7 +104,7 @@ a.cbm-row:hover { background: var(--cbm-page); text-decoration: none; }
 .cbm-row__name { font-weight: 600; color: var(--cbm-text-strong); }
 /* The single most urgent row of a list, and no other row. */
 .cbm-row--urgent {
-  background: #FFF7F7;
+  background: var(--cbm-c-red-0, #fff7f7);
   color: var(--cbm-text);
 }
 
@@ -131,15 +131,15 @@ a.cbm-row:hover { background: var(--cbm-page); text-decoration: none; }
 
 /* --- The five colour meanings (§ 5.3), for chips, pills and counts --------- */
 /* Overdue or at risk. */
-.cbm-tone--red    { background: #FDECEC; color: #9B1C1C; }
+.cbm-tone--red    { background: var(--cbm-c-red-50-fdecec, #fdecec); color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
 /* Missing, waiting, or must be acknowledged. */
-.cbm-tone--amber  { background: #FFF0D6; color: #7A4A00; }
+.cbm-tone--amber  { background: var(--cbm-c-amber-100-fff0d6, #fff0d6); color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
 /* Informational: email, summary, new, pinned. */
-.cbm-tone--navy   { background: #E8EEF6; color: #173B60; }
+.cbm-tone--navy   { background: var(--cbm-c-blue-50-e8eef6, #e8eef6); color: var(--cbm-c-blue-750-173b60, #173b60); }
 /* Healthy: Active. */
-.cbm-tone--green  { background: #E6F6EA; color: #1D6B34; }
+.cbm-tone--green  { background: var(--cbm-c-green-50-e6f6ea, #e6f6ea); color: var(--cbm-c-green-750-1d6b34, #1d6b34); }
 /* Staff work queue. */
-.cbm-tone--purple { background: #EDE9FE; color: #5B21B6; }
+.cbm-tone--purple { background: var(--cbm-c-purple-50, #ede9fe); color: var(--cbm-c-purple-600, #5b21b6); }
 
 /* --- Buttons --------------------------------------------------------------- */
 .cbm-action,

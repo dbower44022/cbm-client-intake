@@ -11,79 +11,79 @@
   gap: 16px;
   min-height: 56px;
   padding: 0 24px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E3E8EF;
+  background: var(--cbm-c-white, #ffffff);
+  border-bottom: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef);
 }
 .cbm-hdr__names { display: flex; align-items: baseline; gap: 12px; flex: 1 1 auto; min-width: 0; }
-.cbm-hdr__org { font-size: 15px; font-weight: 600; color: #4B5563; white-space: nowrap; }
-.cbm-hdr__app { font-size: 20px; font-weight: 700; color: #173B60; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbm-hdr__org { font-size: 15px; font-weight: 600; color: var(--cbm-c-blue-650, #4b5563); white-space: nowrap; }
+.cbm-hdr__app { font-size: 20px; font-weight: 700; color: var(--cbm-c-blue-750-173b60, #173b60); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cbm-hdr__right { display: flex; align-items: center; gap: 10px; flex: none; }
 .cbm-hdr__home {
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px;
-  border-radius: 6px; background: #D6E1EE; color: #173B60; font-weight: 600; text-decoration: none;
+  border-radius: 6px; background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); color: var(--cbm-c-blue-750-173b60, #173b60); font-weight: 600; text-decoration: none;
 }
-.cbm-hdr__home:hover { background: #C7D6E8; text-decoration: none; }
+.cbm-hdr__home:hover { background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8); text-decoration: none; }
 .cbm-hdr__menuwrap { position: relative; }
 .cbm-hdr__me {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px 0 4px;
-  border: 0; border-radius: 20px; background: transparent; color: #173B60; font: inherit; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 20px; background: transparent; color: var(--cbm-c-blue-750-173b60, #173b60); font: inherit; font-weight: 600; cursor: pointer;
 }
-.cbm-hdr__me:hover { background: #EEF3F9; }
+.cbm-hdr__me:hover { background: var(--cbm-c-blue-50-eef3f9, #eef3f9); }
 .cbm-hdr__avatar {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; border-radius: 50%; background: #173B60; color: #FFFFFF; font-size: 13px; font-weight: 700;
+  width: 32px; height: 32px; border-radius: 50%; background: var(--cbm-c-blue-750-173b60, #173b60); color: var(--cbm-c-white, #ffffff); font-size: 13px; font-weight: 700;
 }
-.cbm-hdr__me--training .cbm-hdr__avatar { background: #7A4A00; }
+.cbm-hdr__me--training .cbm-hdr__avatar { background: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
 .cbm-hdr__caret { font-size: 13px; }
 .cbm-hdr__menu {
   position: absolute; right: 0; top: calc(100% + 6px); min-width: 260px; z-index: 60;
-  background: #FFFFFF; border: 1px solid #C7D6E8; border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18); padding: 6px 0;
+  background: var(--cbm-c-white, #ffffff); border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 8px;
+  box-shadow: 0 10px 30px var(--cbm-c-blue-900-a18-15-23-42-018, rgba(15,23,42,0.18)); padding: 6px 0;
 }
 .cbm-hdr__menu[hidden] { display: none; }
-.cbm-hdr__who { padding: 8px 14px 10px; border-bottom: 1px solid #E3E8EF; margin-bottom: 4px; }
-.cbm-hdr__who-name { font-weight: 700; color: #111827; }
-.cbm-hdr__who-mail { font-size: 13px; color: #4B5563; overflow-wrap: anywhere; }
+.cbm-hdr__who { padding: 8px 14px 10px; border-bottom: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); margin-bottom: 4px; }
+.cbm-hdr__who-name { font-weight: 700; color: var(--cbm-c-blue-900, #111827); }
+.cbm-hdr__who-mail { font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); overflow-wrap: anywhere; }
 .cbm-hdr__tag {
   display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
-  background: #FFF0D6; color: #7A4A00; font-size: 13px; font-weight: 600;
+  background: var(--cbm-c-amber-100-fff0d6, #fff0d6); color: var(--cbm-c-amber-750-7a4a00, #7a4a00); font-size: 13px; font-weight: 600;
 }
 .cbm-hdr__item {
   display: block; width: 100%; padding: 8px 14px; border: 0; background: transparent;
-  color: #1F2937; font: inherit; text-align: left; cursor: pointer;
+  color: var(--cbm-c-blue-850, #1f2937); font: inherit; text-align: left; cursor: pointer;
 }
-.cbm-hdr__item:hover, .cbm-hdr__item:focus-visible { background: #EEF3F9; }
+.cbm-hdr__item:hover, .cbm-hdr__item:focus-visible { background: var(--cbm-c-blue-50-eef3f9, #eef3f9); }
 /* The focus ring is never removed (UI-34; page audit Shared pieces 14). */
-.cbm-hdr__item:focus-visible { outline: 2px solid #173B60; outline-offset: -2px; }
-.cbm-hdr__line { border: 0; border-top: 1px solid #E3E8EF; margin: 4px 0; }
-.cbm-hdr__me:focus-visible, .cbm-hdr__home:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
+.cbm-hdr__item:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: -2px; }
+.cbm-hdr__line { border: 0; border-top: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); margin: 4px 0; }
+.cbm-hdr__me:focus-visible, .cbm-hdr__home:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
 
 /* The page's own title, subtitle and sign-in corner, folded away. */
 body.cbm-ui-header .cbm-hdr-folded { display: none !important; }
 
 /* Help and About. */
 .cbm-hdr__help { display: grid; gap: 18px; }
-.cbm-hdr__helpsec { border-bottom: 1px solid #E3E8EF; padding-bottom: 14px; }
+.cbm-hdr__helpsec { border-bottom: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); padding-bottom: 14px; }
 .cbm-hdr__helpsec:last-child { border-bottom: 0; }
-.cbm-hdr__helph { margin: 0 0 8px; font-size: 16px; color: #173B60; }
+.cbm-hdr__helph { margin: 0 0 8px; font-size: 16px; color: var(--cbm-c-blue-750-173b60, #173b60); }
 .cbm-hdr__helprow { display: flex; flex-wrap: wrap; gap: 10px; }
 .cbm-hdr__helpbtn {
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 6px;
-  background: #D6E1EE; color: #173B60; font-weight: 600; text-decoration: none;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); color: var(--cbm-c-blue-750-173b60, #173b60); font-weight: 600; text-decoration: none;
   /* A <button> gets the same look as a link: no border, the page's font
      (page audit: Report a defect drew a dark outline in another typeface). */
   border: 0; font: inherit; font-weight: 600; cursor: pointer;
 }
-.cbm-hdr__helpbtn:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
-.cbm-hdr__helpbtn:hover { background: #C7D6E8; text-decoration: none; }
+.cbm-hdr__helpbtn:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
+.cbm-hdr__helpbtn:hover { background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8); text-decoration: none; }
 .cbm-hdr__news { margin: 0; padding-left: 1.1rem; }
 .cbm-hdr__news li { margin: 0 0 8px; }
 .cbm-hdr__news p { margin: 2px 0 0; }
-.cbm-hdr__newsdate { color: #4B5563; font-size: 13px; }
+.cbm-hdr__newsdate { color: var(--cbm-c-blue-650, #4b5563); font-size: 13px; }
 .cbm-hdr__about { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 24px; margin: 0; }
 .cbm-hdr__aboutrow { min-width: 0; }
-.cbm-hdr__about dt { color: #4B5563; font-size: 13px; }
-.cbm-hdr__about dd { margin: 2px 0 0; font-weight: 600; font-size: 15px; color: #111827; overflow-wrap: anywhere; white-space: pre-line; }
+.cbm-hdr__about dt { color: var(--cbm-c-blue-650, #4b5563); font-size: 13px; }
+.cbm-hdr__about dd { margin: 2px 0 0; font-weight: 600; font-size: 15px; color: var(--cbm-c-blue-900, #111827); overflow-wrap: anywhere; white-space: pre-line; }
 .cbm-hdr__signin-lead { margin: 0 0 12px; }
 
 @media (max-width: 700px) {
@@ -100,11 +100,11 @@ body.cbm-ui-header .cbm-hdr-folded { display: none !important; }
 .cbm-hdr__chat { display: grid; gap: 8px; }
 .cbm-hdr__chatlog { max-height: calc(36 * var(--cbm-vh, 1vh)); overflow: auto; display: grid; gap: 8px; }
 .cbm-hdr__chatlog p { margin: 0; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; line-height: 1.5; }
-.cbm-hdr__chatme { background: #D6E1EE; justify-self: end; max-width: 85%; }
-.cbm-hdr__chatai { background: #F7F9FB; border: 1px solid #E3E8EF; }
-.cbm-hdr__chatsys { color: #4B5563; font-size: 14px; }
+.cbm-hdr__chatme { background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); justify-self: end; max-width: 85%; }
+.cbm-hdr__chatai { background: var(--cbm-c-blue-0, #f7f9fb); border: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }
+.cbm-hdr__chatsys { color: var(--cbm-c-blue-650, #4b5563); font-size: 14px; }
 .cbm-hdr__chatform { display: flex; gap: 8px; align-items: flex-end; }
-.cbm-hdr__chatq { flex: 1; width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid #C7D6E8; border-radius: 6px; resize: vertical; }
+.cbm-hdr__chatq { flex: 1; width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; resize: vertical; }
 
 /* An element a page hides with the hidden attribute stays hidden, whatever
    display these rules give its class ("display beats [hidden]", root
@@ -118,14 +118,14 @@ body.cbm-ui-header .tc__bar { top: 56px; }
 /* Back to … and Close (UI-30): compact, at the top left. */
 .cbm-hdr__back {
   flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer;
-  background: #D6E1EE; color: #173B60; font: inherit; font-size: 14px; font-weight: 600;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); color: var(--cbm-c-blue-750-173b60, #173b60); font: inherit; font-size: 14px; font-weight: 600;
 }
-.cbm-hdr__back:hover { background: #C7D6E8; }
-.cbm-hdr__back:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
+.cbm-hdr__back:hover { background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8); }
+.cbm-hdr__back:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
 
 /* A field's label above it (UI-28), and the agent's answer drawn as
    formatting, never as literal asterisks (page audit, Help). */
-.cbm-hdr__label { display: block; margin: 0 0 4px; font-size: 13px; color: #4B5563; }
+.cbm-hdr__label { display: block; margin: 0 0 4px; font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); }
 .cbm-hdr__chatai ul, .cbm-hdr__chatai ol { margin: 4px 0; padding-left: 1.3rem; }
 .cbm-hdr__chatai div.cbm-hdr__md { white-space: normal; }
 .cbm-hdr__chatlog .cbm-hdr__chatai { white-space: normal; }

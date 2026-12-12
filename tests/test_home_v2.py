@@ -157,8 +157,15 @@ def test_the_sections_preference_is_kept_per_member(monkeypatch):
 
 def _tokens() -> dict[str, str]:
     css = (ROOT / "frontend" / "shared" / "tokens.css").read_text()
-    root = css[css.index(":root {"):css.index("}", css.index(":root {"))]
-    return dict(re.findall(r"(--cbm-[\w-]+)\s*:\s*([^;]+);", root))
+    # Every :root block (the colour tokens of round B1a sit in a second one).
+    out: dict[str, str] = {}
+    at = 0
+    while ":root {" in css[at:]:
+        start = css.index(":root {", at)
+        end = css.index("}", start)
+        out.update(re.findall(r"(--cbm-[\w-]+)\s*:\s*([^;]+);", css[start:end]))
+        at = end
+    return out
 
 
 def _resolve(value: str, tokens: dict[str, str]) -> str | None:

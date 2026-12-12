@@ -76,7 +76,7 @@ def test_escape_runs_cancel_and_an_outside_click_never_closes():
 def test_cancel_or_close_is_the_last_button_and_grey():
     draw = JS[JS.index("function drawButtons"):JS.index("function run(")]
     assert draw.rindex('"close"') > draw.rindex("forEach")
-    assert ".cbm-dlg__btn--close { background: #E5E7EB" in CSS
+    assert ".cbm-dlg__btn--close { background: var(--cbm-c-blue-100-e5e7eb, #e5e7eb)" in CSS
 
 
 def test_head_and_foot_stay_while_the_body_scrolls():

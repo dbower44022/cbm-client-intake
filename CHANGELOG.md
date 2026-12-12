@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.448.0] — 2026-12-12
+
+**refactor(ui): every shared colour is a token** (round B1a of track B,
+`prds/ui-standards-build-plan.md` phase 10; UI-STANDARDS.md UI-6; `#114`).
+
+- Every colour written into a shared stylesheet (`frontend/shared/*.css`, 370
+  uses of 117 colours in 23 files) is now a token in `tokens.css`, in a second
+  `:root` block, named by colour family and depth (`--cbm-c-blue-750-173b60`).
+  Each use keeps its value as the fallback (`var(--cbm-c-…, #173b60)`), so a
+  page that loads a shared stylesheet without `tokens.css` looks as before.
+- Nothing on screen changes: the computed colours of every element on six
+  pages were compared before and after. No existing brand token is reused,
+  so a chapter's colour file changes nothing new yet.
+- Guard test `tests/test_ui_tokens.py`: a colour written directly into a
+  shared stylesheet, outside a `var()` fallback, fails.
+
+
 ## [0.447.4] — 2026-12-12
 
 **fix(ui): a fitting grid's column headings sit on the bottom of the

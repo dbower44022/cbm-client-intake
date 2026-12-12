@@ -5,7 +5,7 @@
 .news-item { gap: 12px; align-items: flex-start; }
 .news-item .cbm-kind-chip { min-width: 96px; margin-top: 2px; }
 /* The single item waiting to be confirmed carries the amber tint. */
-.news-item--ack { background: #FFF8EA; }
+.news-item--ack { background: var(--cbm-c-amber-50-fff8ea, #fff8ea); }
 .news-item__what { flex: 1 1 auto; min-width: 0; }
 .news-item__title {
   display: inline;
@@ -35,5 +35,5 @@
 /* The whole row opens the item (11-20-26). */
 .news-item { cursor: pointer; }
 .news-item:hover { background: var(--cbm-page); }
-.news-item--ack:hover { background: #FFF0D6; }
+.news-item--ack:hover { background: var(--cbm-c-amber-100-fff0d6, #fff0d6); }
 .news-item__body { cursor: auto; }

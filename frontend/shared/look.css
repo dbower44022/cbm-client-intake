@@ -20,32 +20,32 @@
 /* --- UI-6: the panel head band ------------------------------------------- */
 body.cbm-ui-look .cbm-panel__head,
 body.cbm-ui-look .sx__facts-h {
-  background: #D6E1EE;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee);
 }
 body.cbm-ui-look .sx__facts-h {
-  color: #173B60;
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 
 /* --- UI-20: other actions, pale navy with navy text ----------------------- */
 body.cbm-ui-look .cbm-button--secondary,
 body.cbm-ui-look .cbm-action--second {
-  background: #D6E1EE;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee);
   border: 0;
-  color: #173B60;
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 body.cbm-ui-look .cbm-button--secondary:hover,
 body.cbm-ui-look .cbm-action--second:hover {
-  background: #C7D6E8;
-  color: #173B60;
+  background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8);
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 /* A quiet control (collapse, hide) gets a fill too: never a bare outline. */
 body.cbm-ui-look .cbm-action--quiet {
-  background: #D6E1EE;
-  color: #173B60;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee);
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 body.cbm-ui-look .cbm-action--quiet:hover {
-  background: #C7D6E8;
-  color: #173B60;
+  background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8);
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 
 /* In a panel's head band, a button that is not the main action is white, so
@@ -54,13 +54,13 @@ body.cbm-ui-look .cbm-panel__head .cbm-button--secondary,
 body.cbm-ui-look .cbm-panel__head .cbm-action--second,
 body.cbm-ui-look .cbm-panel__head .cbm-action--quiet,
 body.cbm-ui-look .sx__facts-h .cbm-button--secondary {
-  background: #FFFFFF;
-  color: #173B60;
+  background: var(--cbm-c-white, #ffffff);
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 body.cbm-ui-look .cbm-panel__head .cbm-button--secondary:hover,
 body.cbm-ui-look .cbm-panel__head .cbm-action--second:hover,
 body.cbm-ui-look .cbm-panel__head .cbm-action--quiet:hover {
-  background: #EEF3F9;
+  background: var(--cbm-c-blue-50-eef3f9, #eef3f9);
 }
 
 /* --- UI-20: buttons among the content are compact ------------------------- */
@@ -112,34 +112,34 @@ body.cbm-ui-look .sx__fact-l {
   display: block;
   margin-bottom: 2px;
   font-size: 13px;
-  color: #4B5563;
+  color: var(--cbm-c-blue-650, #4b5563);
 }
 body.cbm-ui-look .sx__fact-v {
   font-size: 15px;
   font-weight: 600;
-  color: #111827;
+  color: var(--cbm-c-blue-900, #111827);
 }
 
 /* --- UI-19: the training reminder, compact and muted ---------------------- */
 body.cbm-ui-look .cbm-training-bar {
   margin: 4px 0 12px;
-  border: 1px solid #D6E1EE;
+  border: 1px solid var(--cbm-c-blue-100-d6e1ee, #d6e1ee);
   border-left-width: 1px;
   border-radius: 6px;
-  background: #EEF3F9;
+  background: var(--cbm-c-blue-50-eef3f9, #eef3f9);
   font-size: 13px;
-  color: #374151;
+  color: var(--cbm-c-blue-750-374151, #374151);
 }
 body.cbm-ui-look .cbm-training-bar__row {
   padding: 4px 10px;
   gap: 4px 12px;
 }
 body.cbm-ui-look .cbm-training-bar__row + .cbm-training-bar__row {
-  border-top: 1px solid #D6E1EE;
+  border-top: 1px solid var(--cbm-c-blue-100-d6e1ee, #d6e1ee);
 }
 body.cbm-ui-look .cbm-training-bar__text strong {
   font-weight: 600;
-  color: #173B60;
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 body.cbm-ui-look .cbm-training-bar .cbm-button,
 body.cbm-ui-look .cbm-training-bar .cbm-button--secondary {
@@ -149,13 +149,13 @@ body.cbm-ui-look .cbm-training-bar .cbm-button--secondary {
   line-height: 1.2;
   display: inline-flex;
   align-items: center;
-  background: #FFFFFF;
-  color: #173B60;
+  background: var(--cbm-c-white, #ffffff);
+  color: var(--cbm-c-blue-750-173b60, #173b60);
   border: 0;
 }
 body.cbm-ui-look .cbm-training-bar .cbm-button:hover {
-  background: #DCE6F2;
-  color: #173B60;
+  background: var(--cbm-c-blue-100-dce6f2, #dce6f2);
+  color: var(--cbm-c-blue-750-173b60, #173b60);
 }
 
 /* An element a page hides with the hidden attribute stays hidden, whatever

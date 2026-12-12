@@ -16,9 +16,9 @@
 .enr__acts { white-space: nowrap; }
 .enr__acts button { margin-right: 0.3rem; }
 .enr__empty { color: var(--cbm-slate-700, #4a5560); margin: 0.4rem 0; }
-.enr__overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 1rem; }
+.enr__overlay { position: fixed; inset: 0; background: var(--cbm-c-blue-900-a45-15-23-42-045, rgba(15,23,42,0.45)); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 1rem; }
 .enr__overlay[hidden] { display: none; }
-.enr__dialog { background: #fff; color: var(--cbm-ink, #1f2933); border-radius: var(--cbm-radius, 6px); padding: 1.2rem 1.4rem; width: min(36rem, 100%); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.enr__dialog { background: var(--cbm-c-white, #ffffff); color: var(--cbm-ink, #1f2933); border-radius: var(--cbm-radius, 6px); padding: 1.2rem 1.4rem; width: min(36rem, 100%); box-shadow: 0 10px 30px var(--cbm-c-black-a25, rgba(0,0,0,0.25)); }
 .enr__dialog h3 { margin: 0 0 0.6rem; }
 .enr__dialog p { margin: 0.4rem 0; }
 .enr__dialog .enr__msg { color: var(--cbm-danger, #b3261e); min-height: 1.2em; }

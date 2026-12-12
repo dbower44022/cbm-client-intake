@@ -101,9 +101,10 @@ def test_the_review_fixes_of_12_12_26():
     an unbroken frame on the current row, menus above the pinned cells, and
     a grid that always fills its box (the width plan above)."""
     css = (SHARED / "grid.css").read_text()
-    assert ".cbm-grid--fit tbody td { background-color: #fff; }" in css
+    # Colours are tokens since round B1a (UI-6), the value kept as the fallback.
+    assert ".cbm-grid--fit tbody td { background-color: var(--cbm-c-white, #ffffff); }" in css
     assert ".cbm-grid__tip {" in css and "font-size: 16px" in css
-    assert "tr.cbm-grid__current > td:first-child { box-shadow: inset 2px 0 0 #173B60" in css
+    assert "tr.cbm-grid__current > td:first-child { box-shadow: inset 2px 0 0 var(--cbm-c-blue-750-173b60, #173b60)" in css
     js = (SHARED / "grid.js").read_text()
     assert 'clip.setAttribute("data-cbm-full"' in js and "clip.title" not in js
     center = (ROOT / "courses/frontend/assets/center.js").read_text()
