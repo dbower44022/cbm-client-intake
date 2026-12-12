@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.450.0] — 2026-12-12
+
+**feat(ui): one button size, three colours** (round B1b of track B; `UI_LOOK`;
+UI-STANDARDS.md UI-18, UI-20; `#114`).
+
+- Every button is 36 pixels high with 14-pixel text: page toolbars, grid rows,
+  panels, the grid footer's Clear sort, Reset columns and Clear selection,
+  the header's Home and Close, and every pop-up's foot.
+- Gold is the one main action (the chapter's own button colour); every other
+  action is pale navy; Cancel or Close is white with a navy border. A gold
+  button inside a grid row, a panel, a preview pane or the facts takes the
+  pale navy of every other action. `look.js` (new, with `look.css`) marks a
+  page's own Cancel and Close buttons.
+- Client Administration's Reassign Mentor and Review Mentors are both pale
+  navy: the page has no single main action (a draft for stop B1).
+- No red buttons (Doug, 12-12-26, option A, on condition every delete asks
+  first): the pop-ups' danger buttons, Chapter News' and Analytics' red
+  buttons are pale navy. The six deletes that acted at once now ask in a
+  pop-up: My Settings' Remove picture, My Mentor Profile's Remove photo,
+  Event Administration's event graphic and presenter photo, System Settings'
+  website images, and Submission Admin's Discard.
+- The button tokens (`--cbm-button-*`) are in `tokens.css`.
+- Guard tests: a page's own stylesheet that paints a button gold fails; the
+  six deletes ask first.
+
+
 ## [0.449.0] — 2026-12-12
 
 **feat(central): central services, phase 1 — the central foundation and the

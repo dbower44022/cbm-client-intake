@@ -1,6 +1,13 @@
 /* My Mentor Profile — edit your own record with a live website preview. */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/mentorprofile/api";
   var fieldSpec = [];      // [{name,label,type,group,row?,entity?,preview?}]
@@ -600,6 +607,7 @@
   }
 
   async function onPhotoRemove() {
+    if (!(await askFirst("Remove your photo? Your profile shows no photo until you add one.", "Remove photo"))) return;
     try {
       await api("/photo", { method: "DELETE" });
       record.profilePhotoId = null;

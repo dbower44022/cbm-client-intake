@@ -17,6 +17,13 @@
  */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/mysettings/api";
   var PREFS = "/api/portal/preferences/";
@@ -303,7 +310,8 @@
         };
         reader.readAsDataURL(f);
       });
-      drop.addEventListener("click", function () {
+      drop.addEventListener("click", async function () {
+        if (!(await askFirst("Remove your picture? Your initials show in its place.", "Remove picture"))) return;
         say(msg, "");
         var done = window.CBMBusy ? CBMBusy.start(drop) : function () {};
         request(API + "/details/picture", { method: "DELETE" })

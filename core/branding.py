@@ -261,7 +261,8 @@ def _inject(html: str, head_html: str, body_class: str) -> str:
 def _with_look(html: str) -> str:
     """The look (UI_LOOK): ``/shared/look.css`` last in the head, and the
     ``cbm-ui-look`` body class."""
-    return _inject(html, f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n', LOOK_CLASS)
+    return _inject(html, f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n'
+                         '  <script src="/shared/look.js"></script>\n', LOOK_CLASS)
 
 
 #: The pop-ups (UI_POPUPS, prds/ui-standards-build-plan.md phase 2).

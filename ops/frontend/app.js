@@ -10,6 +10,13 @@
    via the shared quick-mail widget). */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/ops/api";
   var STATUSES = ["pending", "processing", "retry", "completed", "needs_attention", "held_honeypot", "held_review", "held_duplicate", "held_company", "held_mentor", "discarded"];
@@ -639,6 +646,7 @@
   }
 
   async function discard(r, noticeEl, reason, note) {
+    if (!(await askFirst("Discard submission " + r.id.slice(0, 8) + " (" + reason + ")? It leaves the queue and is never delivered.", "Discard submission"))) return;
     try {
       await api("/submissions/" + encodeURIComponent(r.id) + "/discard",
         { method: "POST", body: JSON.stringify({ reason: reason, note: note || "" }) });

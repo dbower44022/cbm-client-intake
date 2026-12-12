@@ -34,7 +34,8 @@ def test_off_the_page_is_unchanged_but_for_the_tokens():
 def test_on_the_stylesheet_is_linked_last_in_the_head():
     out = branding.render_page(PAGE, Settings(ui_look=True))
     head = out[: out.index("</head>")]
-    assert head.rstrip().endswith('<link rel="stylesheet" href="/shared/look.css" />')
+    # The stylesheet is the last one in the head; look.js follows it (B1b).
+    assert head.rstrip().endswith('<link rel="stylesheet" href="/shared/look.css" />\n  <script src="/shared/look.js"></script>')
     assert head.index("/shared/tokens.css") < head.index("/shared/look.css")
 
 
@@ -98,7 +99,17 @@ def test_every_rule_in_look_css_is_scoped_to_the_switch():
     selectors = re.findall(r"([^{}]+)\{", css)
     assert selectors
     for group in selectors:
-        for sel in group.split(","):
+        # Split on the commas between selectors, not those inside :is( … ).
+        depth, parts, cur = 0, [], ""
+        for ch in group:
+            depth += ch == "("
+            depth -= ch == ")"
+            if ch == "," and depth == 0:
+                parts.append(cur); cur = ""
+            else:
+                cur += ch
+        parts.append(cur)
+        for sel in parts:
             assert sel.strip().startswith("body.cbm-ui-look"), sel.strip()
 
 
@@ -106,9 +117,13 @@ def test_the_band_is_the_colour_doug_chose():
     assert "#D6E1EE" in LOOK.read_text()
 
 
-def test_compact_buttons_are_never_below_32_pixels():
-    heights = [int(h) for h in re.findall(r"min-height:\s*(\d+)px", LOOK.read_text())]
-    assert heights and min(heights) >= 32
+def test_every_button_is_one_size():
+    # UI-20 (round B1b, 12-12-26): one size, 36 pixels, from the token.
+    tokens = (ROOT / "frontend" / "shared" / "tokens.css").read_text()
+    assert "--cbm-button-height: 36px;" in tokens and "--cbm-button-font: 14px;" in tokens
+    look = LOOK.read_text()
+    assert "min-height: var(--cbm-button-height);" in look
+    assert not re.findall(r"min-height:\s*(\d+)px", look)
 
 
 def test_the_reminder_button_reads_dismiss_with_the_look():
@@ -128,3 +143,42 @@ def test_a_hidden_element_stays_hidden_under_every_switch():
 def test_the_shared_container_never_caps_the_page():
     """UI-4: 31 pages sat in a 1200-pixel container (Doug's review, E1)."""
     assert "body.cbm-ui-look .cbm-container { max-width: none; }" in LOOK.read_text()
+
+
+def test_gold_is_only_the_shared_main_action():
+    # UI-20 (round B1b, 12-12-26): gold, the main action, comes only from the
+    # shared button style. A page's own stylesheet never paints a button gold.
+    # Allowed, each with its reason: the birthday greeting (a celebration,
+    # outside UI-18 and UI-20 by ruling), the course page's Done (courses/ is
+    # the Training center session's; owed to it), the mentor page's divider (a
+    # drag handle, not a button), and the panel styles' own
+    # main action (.cbm-action), which the shared style governs.
+    allowed = {"portal/frontend/styles.css:.bday__go", "courses/frontend/assets/styles.css:body.cbm-ui-courses .tc-donebtn",
+               "directory/frontend/mentor.css:.mp2__split:hover,\n.mp2__split:focus-visible,\nbody.mp2--resizing .mp2__split"}
+    bad = []
+    for p in ROOT.rglob("*.css"):
+        rel = str(p.relative_to(ROOT))
+        if ".venv" in rel or "node_modules" in rel or rel.startswith("frontend/shared/") or "/vendor/" in rel:
+            continue
+        css = re.sub(r"/\*.*?\*/", "", p.read_text(), flags=re.S)
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if re.search(r"background(-color)?:\s*(var\(--cbm-(gold|btn-bg|button-main-bg)\)|#8[fF]6420)", body):
+                key = rel + ":" + sel.strip()
+                if key not in allowed:
+                    bad.append(key)
+    assert not bad, bad
+
+
+def test_every_delete_asks_first():
+    # Doug, 12-12-26: red buttons go only because every delete of data asks
+    # first in a pop-up. The six that acted at once now ask.
+    for rel, text in (("mysettings/frontend/app.js", "Remove your picture?"),
+                      ("mentorprofile/frontend/app.js", "Remove your photo?"),
+                      ("events/frontend/app.js", "Remove the event's graphic?"),
+                      ("events/frontend/app.js", "Remove this presenter's photo?"),
+                      ("setup/frontend/app.js", "Remove this website image?"),
+                      ("ops/frontend/app.js", "It leaves the queue and is never delivered.")):
+        src = (ROOT / rel).read_text()
+        assert text in src and "function askFirst(" in src, (rel, text)
+    look = LOOK.read_text()
+    assert ".cbm-dlg__btn--danger" in look and "--cbm-button-other-bg" in look

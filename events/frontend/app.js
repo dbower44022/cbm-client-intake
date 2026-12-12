@@ -14,6 +14,13 @@
  */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/events/api";
   var state = {
@@ -1267,6 +1274,7 @@
 
     remove.addEventListener("click", async function () {
       if (!raw.eventGraphicId) { notice("This event has no graphic.", "warn"); return; }
+      if (!(await askFirst("Remove the event's graphic? The event shows no picture until you upload one.", "Remove graphic"))) return;
       try {
         await api("/events/" + encodeURIComponent(raw.id) + "/graphic", { method: "DELETE" });
         raw.eventGraphicId = "";
@@ -1893,6 +1901,7 @@
     });
     clearBtn.addEventListener("click", async function () {
       if (!p.photoUrl) { notice("This presenter has no photo.", "warn"); return; }
+      if (!(await askFirst("Remove this presenter's photo? The mentor's own profile photo is unchanged.", "Remove photo"))) return;
       try {
         var result = await api(base + "/photo", { method: "DELETE" });
         p = result.presenter || p;

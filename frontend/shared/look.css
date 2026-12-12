@@ -63,33 +63,91 @@ body.cbm-ui-look .cbm-panel__head .cbm-action--quiet:hover {
   background: var(--cbm-c-blue-50-eef3f9, #eef3f9);
 }
 
-/* --- UI-20: buttons among the content are compact ------------------------- */
-body.cbm-ui-look .cbm-action--quiet,
-body.cbm-ui-look .cbm-panel__head .cbm-button,
-body.cbm-ui-look .cbm-panel__head .cbm-action,
-body.cbm-ui-look .cbm-panel__head .cbm-action--second,
-body.cbm-ui-look .cbm-row .cbm-button,
-body.cbm-ui-look .cbm-row .cbm-action,
-body.cbm-ui-look .cbm-row .cbm-action--second,
-body.cbm-ui-look td .cbm-button,
-body.cbm-ui-look td .cbm-action,
-body.cbm-ui-look td .cbm-action--second,
-body.cbm-ui-look .cbm-panel__body .cbm-button,
-body.cbm-ui-look .cbm-panel__body .cbm-action,
-body.cbm-ui-look .cbm-panel__body .cbm-action--second,
-body.cbm-ui-look .sx__facts .cbm-button {
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: 13px;
+/* --- UI-20 (round B1b, 12-12-26): one size, three colours ----------------
+   Every button is 36 pixels high with 14-pixel text. Gold is the one main
+   action of a page or pop-up; every other action is pale navy; Cancel or
+   Close is white with a navy border (UI-18). A main-action button inside a
+   grid row, a panel, a preview pane or a reminder is never the page's main
+   action, so it takes the pale navy of every other action. Colours are the
+   button tokens in tokens.css (UI-6). */
+body.cbm-ui-look :is(.cbm-button, .cbm-action, .cbm-action--second, .cbm-action--quiet,
+  .cbm-dlg__btn, .cbm-grid__link, .sxd__btn, .sxd__rowedit, .ui-otherbtn, .ui-closebtn,
+  .cbm-view__edit, .cbm-view__relbtn, .cbm-view__draftbtn, .cbm-hdr__close, .cbm-hdr__home,
+  .cbm-btn--close) {
+  min-height: var(--cbm-button-height);
+  height: auto;
+  padding: 0 14px;
+  font-size: var(--cbm-button-font);
+  font-weight: 600;
   line-height: 1.2;
+  border-radius: var(--cbm-button-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+/* Gold: the one main action. */
+body.cbm-ui-look :is(.cbm-button:not(.cbm-button--secondary), .cbm-action, .cbm-dlg__btn--main, .cbm-view__edit) {
+  background: var(--cbm-button-main-bg);
+  color: var(--cbm-button-main-text);
+  border: 0;
+}
+body.cbm-ui-look :is(.cbm-button:not(.cbm-button--secondary), .cbm-action, .cbm-dlg__btn--main, .cbm-view__edit):hover {
+  background: var(--cbm-button-main-hover);
+  color: var(--cbm-button-main-text);
+}
+/* Pale navy: every other action, and a main-action button that sits in a
+   row, a panel, a preview pane or the facts. */
+body.cbm-ui-look :is(.cbm-button--secondary, .cbm-action--second, .cbm-action--quiet,
+  .cbm-dlg__btn--second, .cbm-grid__link, .sxd__btn, .sxd__rowedit, .ui-otherbtn,
+  .cbm-view__relbtn, .cbm-view__draftbtn, .cbm-hdr__home),
+body.cbm-ui-look :is(td, .cbm-row, .cbm-panel__body, .sx__facts, [class*="preview"], .cbm-view__group)
+  :is(.cbm-button:not(.cbm-button--secondary), .cbm-action) {
+  background: var(--cbm-button-other-bg);
+  color: var(--cbm-button-other-text);
+  border: 0;
+}
+body.cbm-ui-look :is(.cbm-button--secondary, .cbm-action--second, .cbm-action--quiet,
+  .cbm-dlg__btn--second, .cbm-grid__link, .sxd__btn, .sxd__rowedit, .ui-otherbtn,
+  .cbm-view__relbtn, .cbm-view__draftbtn, .cbm-hdr__home):hover,
+body.cbm-ui-look :is(td, .cbm-row, .cbm-panel__body, .sx__facts, [class*="preview"], .cbm-view__group)
+  :is(.cbm-button:not(.cbm-button--secondary), .cbm-action):hover {
+  background: var(--cbm-button-other-hover);
+  color: var(--cbm-button-other-text);
+}
+/* No red button (UI-20, Doug 12-12-26, option A): a delete or discard is an
+   ordinary action, pale navy; every delete asks first in a pop-up that says
+   what is lost. */
+body.cbm-ui-look :is(.cbm-dlg__btn--danger, .nw__danger, .cbm-button.an__danger-btn) {
+  background: var(--cbm-button-other-bg);
+  color: var(--cbm-button-other-text);
+  border: 0;
+}
+body.cbm-ui-look :is(.cbm-dlg__btn--danger, .nw__danger, .cbm-button.an__danger-btn):hover {
+  background: var(--cbm-button-other-hover);
+  color: var(--cbm-button-other-text);
+}
+/* White with a navy border: Cancel or Close (UI-18). look.js marks a page's
+   own Cancel and Close buttons with .cbm-btn--close. */
+body.cbm-ui-look :is(.cbm-dlg__btn--close, .ui-closebtn, .cbm-hdr__close, .cbm-btn--close),
+body.cbm-ui-look .cbm-dlg .cbm-dlg__btn--close {
+  background: var(--cbm-button-close-bg) !important;
+  color: var(--cbm-button-close-text) !important;
+  border: 1px solid var(--cbm-button-close-border) !important;
+}
+body.cbm-ui-look :is(.cbm-dlg__btn--close, .ui-closebtn, .cbm-hdr__close, .cbm-btn--close):hover {
+  background: var(--cbm-button-close-hover) !important;
+}
+body.cbm-ui-look :is(.cbm-button, .cbm-action, .cbm-dlg__btn, .cbm-grid__link, .sxd__btn,
+  .sxd__rowedit, .ui-otherbtn, .ui-closebtn, .cbm-btn--close):focus-visible {
+  outline: 2px solid var(--cbm-button-close-border);
+  outline-offset: 2px;
 }
 /* The home page's Past news sat flush as a text link; filled, it needs its
    padding back (the home page's own rule set it to 0). */
 body.cbm-ui-look .home2__pastbtn {
-  padding: 0 10px;
+  padding: 0 14px;
 }
 
 /* --- UI-24: labels above strong values (Client Management's details) ------ */
@@ -143,9 +201,9 @@ body.cbm-ui-look .cbm-training-bar__text strong {
 }
 body.cbm-ui-look .cbm-training-bar .cbm-button,
 body.cbm-ui-look .cbm-training-bar .cbm-button--secondary {
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: 13px;
+  min-height: var(--cbm-button-height);
+  padding: 0 14px;
+  font-size: var(--cbm-button-font);
   line-height: 1.2;
   display: inline-flex;
   align-items: center;

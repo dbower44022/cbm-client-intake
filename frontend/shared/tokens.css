@@ -190,6 +190,24 @@ a:hover { text-decoration: underline; }
    them (the button's own display rule would otherwise beat [hidden]). */
 [data-template-door][hidden] { display: none !important; }
 
+/* The buttons (UI-20, UI-18; round B1b, 12-12-26): one size, three kinds.
+   Gold follows the chapter's own button colour; the others are fixed. */
+:root {
+  --cbm-button-height: 36px;
+  --cbm-button-font: 14px;
+  --cbm-button-radius: 6px;
+  --cbm-button-main-bg: var(--cbm-btn-bg);
+  --cbm-button-main-hover: var(--cbm-btn-bg-hover);
+  --cbm-button-main-text: var(--cbm-btn-color);
+  --cbm-button-other-bg: #d6e1ee;
+  --cbm-button-other-hover: #c7d6e8;
+  --cbm-button-other-text: #173b60;
+  --cbm-button-close-bg: #ffffff;
+  --cbm-button-close-hover: #eef3f9;
+  --cbm-button-close-border: #173b60;
+  --cbm-button-close-text: #173b60;
+}
+
 /* Every colour the shared styles use (UI-6; round B1a, 12-12-26). Named by
    colour family and depth (50 pale to 1000 dark), then the value where two
    share a name; -aNN is the opacity. The shared stylesheets use only tokens;
