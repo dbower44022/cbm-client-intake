@@ -5,6 +5,16 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.447.3] — 2026-12-12
+
+**fix(courses): the Training center's filter labels at the page's text
+size** (Doug, 12-12-26; #113). The labels over the four drop-down lists and
+the search box used the shared section-label style, in capitals and spaced
+out, and read much larger than the page. They are field labels (UI-28):
+ordinary capitals, no extra spacing, at the grid's 14-pixel text size. The
+Training center's toolbar only; the shared style is part of track B's
+restyle (`prds/ui-grid-fit-and-buttons-plan.md`).
+
 ## [0.447.2] — 2026-12-12
 
 **fix(courses): the Training center's search box in line, searching every

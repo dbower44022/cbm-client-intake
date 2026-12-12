@@ -489,3 +489,9 @@ def test_the_menu_entry_sits_above_my_settings():
     js = (ROOT / "portal/frontend/home.js").read_text()
     assert js.index('"Training center"') < js.index('"My settings"')
     assert "data.home.trainingCenter" in js and 'tc.href = "/courses/"' in js
+
+
+def test_the_toolbar_labels_are_field_labels_at_the_grid_text_size():
+    """Doug, 12-12-26: the filter labels read much larger than the page."""
+    css = (ROOT / "courses/frontend/assets/styles.css").read_text()
+    assert ".tcg__bar .cbm-label { font-size: var(--cbm-text-sm, 14px); text-transform: none; letter-spacing: 0; }" in css

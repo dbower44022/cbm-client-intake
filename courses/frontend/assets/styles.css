@@ -200,6 +200,10 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 main.tcc.cbm-container { max-width: none; }
 .tcg__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 0 0 0.5rem; }
 .tcc__field { display: grid; gap: 0.25rem; }
+/* The filter and search labels are field labels (UI-28), in the grid's own
+   text size and ordinary capitals (Doug, 12-12-26: the shared section-label
+   style, in capitals and spaced out, read much larger than the page). */
+.tcg__bar .cbm-label { font-size: var(--cbm-text-sm, 14px); text-transform: none; letter-spacing: 0; }
 .tcc__field--grow { flex: 1 1 18rem; }
 .tcc__field select, .tcc__field input {
   min-height: 40px; padding: 0 0.6rem; font: inherit;
