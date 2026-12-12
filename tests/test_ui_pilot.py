@@ -199,3 +199,17 @@ def test_the_contact_edit_names_its_name_parts_and_skips_unstored_fields():
     src = (ROOT / "directory" / "viewservice.py").read_text()
     assert '"salutationName": "Salutation"' in src and '"firstName": "First name"' in src
     assert 'fdef.get("notStorable") or fdef.get("directUpdateDisabled")' in src
+
+
+def test_company_fields_approved_12_11_26():
+    titles = [g.title for g in COMPANY_VIEW.groups]
+    assert titles == ["How to reach them", "Online", "The company", "As a client", "As a partner",
+                      "As a funder", "Marketing", "About the company", "Record"]
+    from directory.viewservice import _html_text
+    assert _html_text("<p>One &amp; two</p><p>Three<br>Four</p>") == "One & two\nThree\nFour"
+    assert _value({"cAnnualPledgeAmount": 5000, "cAnnualPledgeAmountCurrency": "USD"},
+                  "cAnnualPledgeAmount", "money", {}) == {"amount": 5000, "currency": "USD"}
+    # An address's parts and a currency's companions count as placed.
+    fields = {"billingAddressCity": {"type": "varchar"}, "cAnnualPledgeAmountConverted": {"type": "currencyConverted"},
+              "shippingAddressStreet": {"type": "text"}}
+    assert unplaced(fields, COMPANY_VIEW) == []

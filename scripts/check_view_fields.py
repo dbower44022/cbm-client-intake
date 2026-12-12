@@ -29,6 +29,12 @@ SYSTEM = {
 def unplaced(fields: dict, arrangement) -> list[str]:
     shown = arrangement.names()
     left = {name for name, _ in arrangement.left_out}
+    # An address's parts and map, and a currency's companions, belong to the
+    # field they make up.
+    whole = shown | left
+    covered = {name for name in fields if any(
+        name == w + p for w in whole for p in ("Street", "City", "State", "PostalCode", "Country", "Map",
+                                                "Currency", "Converted"))}
     out = []
     for name, fdef in sorted(fields.items()):
         if not isinstance(fdef, dict) or fdef.get("disabled") or name in SYSTEM:
@@ -36,7 +42,7 @@ def unplaced(fields: dict, arrangement) -> list[str]:
         if fdef.get("type") in ("linkMultiple", "linkParent", "attachmentMultiple") and name not in shown:
             # Related records are summed up, not placed as fields.
             continue
-        if name not in shown and name not in left:
+        if name not in shown and name not in left and name not in covered:
             out.append(f"{name} ({fdef.get('type')})")
     return out
 

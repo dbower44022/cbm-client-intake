@@ -49,6 +49,11 @@
       return box;
     }
     switch (item.kind) {
+      case "money":
+        var amt = Number(v.amount);
+        box.textContent = F() && F().money && !isNaN(amt) && (v.currency || "USD") === "USD"
+          ? F().money(amt) : String(v.amount) + " " + (v.currency || "");
+        break;
       case "link":
         // A related record: its name, a link to its page when it has one.
         if (item.href) {
@@ -84,7 +89,7 @@
         box.textContent = F() ? F().phone(String(v)) : String(v);
         break;
       case "date":
-        box.textContent = F() ? F().date(v) : String(v);
+        box.textContent = F() ? F().date(String(v).slice(0, 10)) : String(v).slice(0, 10);
         break;
       case "datetime":
         box.textContent = F() ? F().dateTime(v) : String(v);

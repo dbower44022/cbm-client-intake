@@ -35,9 +35,24 @@ def _attrs(fdef: dict[str, Any], name: str, kind: str) -> list[str]:
     """The record attributes one view field needs."""
     if kind == "address" or (fdef or {}).get("type") == "address":
         return [name + p for p in ADDRESS_PARTS]
+    if kind == "money":
+        return [name, name + "Currency"]
     if kind in ("user", "link") or (fdef or {}).get("type") in ("link", "linkOne", "linkParent"):
         return [name + "Id", name + "Name"]
     return [name]
+
+
+def _html_text(html: Any) -> str:
+    """A rich text field read as plain text for the View screen: paragraphs
+    and line breaks kept, tags and entities removed."""
+    import html as _h
+    import re as _re
+    s = str(html or "")
+    s = _re.sub(r"(?i)<\s*br\s*/?>", "\n", s)
+    s = _re.sub(r"(?i)</\s*(p|div|li|h[1-6])\s*>", "\n", s)
+    s = _re.sub(r"<[^>]+>", "", s)
+    s = _h.unescape(s)
+    return "\n".join(l.strip() for l in s.splitlines() if l.strip())
 
 
 def _person_name(rec: dict[str, Any]) -> str:
@@ -74,6 +89,14 @@ def _value(rec: dict[str, Any], name: str, kind: str, fdef: dict[str, Any]) -> A
         if not rid and not rname:
             return None
         return {"id": rid, "name": rname or "(no name)"}
+    if kind == "money":
+        amt = rec.get(name)
+        if amt in (None, ""):
+            return None
+        return {"amount": amt, "currency": rec.get(name + "Currency") or "USD"}
+    if kind == "longtext" and (fdef or {}).get("type") == "wysiwyg":
+        text = _html_text(rec.get(name))
+        return text or None
     if kind == "flag":
         return "Yes" if rec.get(name) else None
     if kind == "birthday":
@@ -168,7 +191,10 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
                 for a, n in f.parts:
                     if a in spec:
                         fields.append(dict(spec[a], label=n + " accepted"))
-            elif (fdef.get("notStorable") or fdef.get("directUpdateDisabled")):
+            elif (fdef.get("notStorable") or fdef.get("directUpdateDisabled")
+                  or fdef.get("type") == "wysiwyg"):
+                # Rich text notes are edited where they belong (Client,
+                # Partner and Funder Management), never as raw HTML here.
                 # Shown, never offered for editing: the CRM drops a write to it
                 # (Contact.title, read from the company link).
                 continue

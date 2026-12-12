@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.440.0] — 2026-12-11
+
+**feat(ui): the Company screen places every Account field** (`UI_PILOT`;
+UI-STANDARDS.md UI-25; `#114`).
+
+- New groups Online, As a client, As a partner, As a funder and Marketing,
+  and Primary contact, LinkedIn page, Organization type, Parent company and
+  Target population in the existing ones, as Doug approved 12-11-26. A group
+  shows only when one of its fields has a value.
+- Rich text notes show as plain text on the screen and are not offered in
+  the Edit pop-up (they are edited in Client, Partner and Funder
+  Management); the pledge shows as money.
+- `scripts/check_view_fields.py` counts an address's parts and a currency's
+  companions as placed; both screens pass on the Association's CRM.
+
+
 ## [0.439.2] — 2026-12-11
 
 **fix(ui): the Contact Edit pop-up's name labels and an unstored field**

@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-11-26 20:53 · Revision 0.2 — change log at the end.
+Last Updated: 12-11-26 23:07 · Revision 0.3 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -10,13 +10,20 @@ A record type's View screen is declared in `directory/views.py`, never generated
 
 **The Company record (Account)**, the pilot of `prds/ui-standards-build-plan.md` phase 5. Header: the name, Client status as the chip, and Company type, Industry sector and Business stage as the key facts. Groups, in reading order:
 
-- **How to reach them:** Phone (*Always shown*, "Missing: phone number" when empty), Email (*Shown when filled*), Website (*Always*), Address (*Always*, one block).
-- **The company:** Company type (*Always*, "Missing: company type"), Client status, Industry sector (*Always*), Business stage, Industry, Managed by (all others *Shown when filled*).
+- **How to reach them:** Phone (*Always shown*, "Missing: phone number" when empty), Email (*Shown when filled*), Website (*Always*), Address (*Always*, one block), Primary contact (a link) and LinkedIn page (*Shown when filled*).
+- **Online:** Facebook, Instagram, X (Twitter), TikTok, YouTube (*Shown when filled*).
+- **The company:** Company type (*Always*, "Missing: company type"), Client status, Industry sector (*Always*), Business stage, Industry, Organization type, Parent company (a link), Target population, Managed by (all others *Shown when filled*).
+- **As a client:** Client profile, Applicant since, Client notes (*Shown when filled*).
+- **As a partner:** Partner organization type, Liaison (a link), Partner notes (*Shown when filled*); Public announcements allowed (*Always*, Yes or No).
+- **As a funder:** Sponsorship level, Sponsorship start date, Renewal date, Annual pledge (money), Funder notes (*Shown when filled*).
+- **Marketing:** Funnel stage, Entry stage, Outreach campaign, Campaign (*Shown when filled*).
 - **About the company:** Notes (*Shown when filled*), full width.
 - **People:** the contacts, summed up, with a button to the Contacts tab.
 - **Record:** Created, Created by, Last changed, Changed by (*Always*), last and muted.
 
-Left out on purpose, with the reason in `views.py`: name (the header's title), shippingAddress, type, sicCode, teams, assignedUsers. These markings are Claude's draft for Doug's final review (`prds/ui-standards-build-choices.md`).
+A group shows only when one of its fields has a value. Rich text notes show as plain text and are edited in Client, Partner and Funder Management, never in this Edit pop-up; the pledge and the links are shown only.
+
+Left out on purpose, with the reason in `views.py`: name (the header's title), shippingAddress, type, sicCode, teams, assignedUsers, cIndustrySubsector (its only choice is a placeholder), isLocked, originalLead, target lists, contactRole and contactIsInactive (computed). Doug approved the whole arrangement 12-11-26.
 
 **The Contact record (Contact)**, approved by Doug 12-11-26. Header: the whole name in one line (salutation, first, middle and last name, suffix), with "goes by" for a preferred name; Funnel stage as the chip; Contact type, Company and Role at the company as the key facts. Groups, in reading order:
 
@@ -36,5 +43,6 @@ Left out on purpose, with the reason in `views.py`: the name and address parts (
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-11-26 23:07 | Claude (Claude Code) | The Company screen's remaining Account fields placed, approved by Doug 12-11-26 (v0.440.0). |
 | 0.2 | 12-11-26 20:53 | Claude (Claude Code) | The Contact record's designed View screen, approved by Doug 12-11-26 (v0.439.0). |
 | 0.1 | 12-10-26 03:50 | Claude (Claude Code) | Created with the Company record's designed View screen (UI_PILOT, phase 5). |

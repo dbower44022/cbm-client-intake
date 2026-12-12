@@ -26,7 +26,9 @@ KINDS = ("text", "url", "phone", "email", "enum", "multi", "address", "longtext"
          # link: a related record's name, as a link when ``href`` is set;
          # flag: a yes/no shown only when it is yes; birthday: month and day;
          # agreements: the consent boxes summed up in one line.
-         "link", "flag", "birthday", "agreements")
+         "link", "flag", "birthday", "agreements",
+         # money: an amount with its currency.
+         "money")
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,16 @@ COMPANY_VIEW = ViewArrangement(
             ViewField("emailAddress", "Email", FILLED, "email"),
             ViewField("website", "Website", ALWAYS, "url"),
             ViewField("billingAddress", "Address", ALWAYS, "address"),
+            ViewField("cPrimaryContact", "Primary contact", FILLED, "link", href="/directory/contacts/record/{id}"),
+            ViewField("cLinkedInPage", "LinkedIn page", FILLED, "url"),
+        )),
+        # Doug approved the rest of the Account fields 12-11-26.
+        ViewGroup("Online", (
+            ViewField("cFacebookLink", "Facebook", FILLED, "url"),
+            ViewField("cInstagramLink", "Instagram", FILLED, "url"),
+            ViewField("cTwitterLink", "X (Twitter)", FILLED, "url"),
+            ViewField("cTikTokLink", "TikTok", FILLED, "url"),
+            ViewField("cYoutubeLink", "YouTube", FILLED, "url"),
         )),
         ViewGroup("The company", (
             ViewField("cCompanyType", "Company type", ALWAYS, "multi", attention="Missing: company type"),
@@ -99,7 +111,34 @@ COMPANY_VIEW = ViewArrangement(
             ViewField("cIndustrySector", "Industry sector", ALWAYS, "enum"),
             ViewField("cBusinessStage", "Business stage", FILLED, "enum"),
             ViewField("industry", "Industry", FILLED, "enum"),
+            ViewField("cOrganizationType", "Organization type", FILLED, "enum"),
+            ViewField("cParentAccount", "Parent company", FILLED, "link", href="/directory/companies/record/{id}"),
+            ViewField("cTargetPopulation", "Target population", FILLED, "longtext"),
             ViewField("assignedUser", "Managed by", FILLED, "user"),
+        )),
+        ViewGroup("As a client", (
+            ViewField("cClientProfile", "Client profile", FILLED, "link"),
+            ViewField("cApplicantSinceTimestamp", "Applicant since", FILLED, "date"),
+            ViewField("cClientNotes", "Client notes", FILLED, "longtext"),
+        )),
+        ViewGroup("As a partner", (
+            ViewField("cPartnerOrganizationType", "Partner organization type", FILLED, "enum"),
+            ViewField("cAssignedLiaison", "Liaison", FILLED, "link", href="/directory/contacts/record/{id}"),
+            ViewField("cPublicAnnouncementAllowed", "Public announcements allowed", ALWAYS, "bool"),
+            ViewField("cPartnerNotes", "Partner notes", FILLED, "longtext"),
+        )),
+        ViewGroup("As a funder", (
+            ViewField("cSponsorshipLevel", "Sponsorship level", FILLED, "enum"),
+            ViewField("cSponsorshipStartDate", "Sponsorship start date", FILLED, "date"),
+            ViewField("cSponsorshipRenewalDate", "Renewal date", FILLED, "date"),
+            ViewField("cAnnualPledgeAmount", "Annual pledge", FILLED, "money"),
+            ViewField("cSponsorNotes", "Funder notes", FILLED, "longtext"),
+        )),
+        ViewGroup("Marketing", (
+            ViewField("cFunnelStage", "Funnel stage", FILLED, "enum"),
+            ViewField("cEntryStage", "Entry stage", FILLED, "enum"),
+            ViewField("cOutreachCampaign", "Outreach campaign", FILLED, "link"),
+            ViewField("campaign", "Campaign", FILLED, "link"),
         )),
         ViewGroup("About the company", (
             ViewField("description", "Notes", FILLED, "longtext"),
@@ -113,6 +152,11 @@ COMPANY_VIEW = ViewArrangement(
         ("sicCode", "not used by the chapter"),
         ("teams", "access, not information for the reader"),
         ("assignedUsers", "access, not information for the reader"),
+        ("cIndustrySubsector", "its only choice on the CRM is the placeholder Option 1"),
+        ("isLocked", "the CRM's own record lock"),
+        ("originalLead", "CRM bookkeeping"), ("targetList", "CRM bookkeeping"),
+        ("targetListIsOptedOut", "CRM bookkeeping"),
+        ("contactRole", "computed by the CRM"), ("contactIsInactive", "computed by the CRM"),
     ),
 )
 
