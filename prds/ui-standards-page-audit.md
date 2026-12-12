@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-11-26 19:58 · Revision 0.27 — change log at the end.
+Last Updated: 12-11-26 23:36 · Revision 0.28 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2286,7 +2286,7 @@ Built 12-11-26 as v0.435.0 behind `UI_SESSIONS`, then corrected through v0.435.4
 - as the administrator: Partner Management's list, Add a partner, a record's Details page and its Edit pop-up, the company pop-up, the Sessions, Referred Clients and Documents tabs; Funder Management's record, Contributions and New contribution; Client Administration's engagement pop-up, Available Mentors, and Mentor detail now shown alone (Available Mentors returns when it closes); the Workspace Directories' View and Edit pop-up; Analytics' metric editor and Marketing Management's New campaign at about 90% of the window; Chapter News' editor
 - as Joe Mentor: Client Management's list and record, its tab order, title and Close, the notes view and the notes Edit pop-up with its rich text menus, the record's Edit pop-up, Send evaluation, the composer, the session editor as a pop-up with its time grid and Escape, Cancel back to the record, and the session read view's Back and phones
 
-**Owed:** a designed View screen with every field marked (UI-25); the list's shared search, filters and count (UI-31); More ▾ past eight tabs; the applications switched off on the local copy (Event Administration, My Email, Submission Admin's correspondence, Server Administration) and the Training center's pop-ups are not checked. ~~A record page sometimes takes 15 to 20 seconds to appear after a reload.~~ Closed 12-11-26 as not reproduced (Doug, option A): as Joe Mentor, three client records showed their Overview in 1.4 to 1.7 seconds, and a forced reload in 1.7 (the record read 0.7 seconds, 15 CRM calls side by side). The slow loads were seen only in Claude's automated browser tab, which slows pages not in front; inferred, not proven. Partner and Funder records were not measured as the administrator.
+**Owed:** designed View screens for the other record types (UI-25; Contacts and Companies done 12-11-26); the list's shared search, filters and count (UI-31); the applications switched off on the local copy (Event Administration, My Email, Submission Admin's correspondence, Server Administration) and the Training center's pop-ups are not checked. ~~A record page sometimes takes 15 to 20 seconds to appear after a reload.~~ Closed 12-11-26 as not reproduced (Doug, option A): as Joe Mentor, three client records showed their Overview in 1.4 to 1.7 seconds, and a forced reload in 1.7 (the record read 0.7 seconds, 15 CRM calls side by side). The slow loads were seen only in Claude's automated browser tab, which slows pages not in front; inferred, not proven. Partner and Funder records were not measured as the administrator.
 
 ## Phase 6, third build: the date-only control
 
@@ -2297,6 +2297,12 @@ Built 12-11-26 as v0.436.0 behind `UI_GRIDS` (`frontend/shared/datefield.js`, `d
 ## Phase 6, fourth build: contact rows in pop-ups
 
 Built 12-11-26 as v0.437.0 behind `UI_SESSIONS`: a contact row's Edit opens a pop-up, Make primary and Remove sit in Other Actions ▾ and ask first, + Add's choices open in pop-ups, and no row button is greyed out. Checked on screen by Claude as the administrator (Partner Management) and as Joe Mentor (Client Management); Doug's runbook (https://claude.ai/artifact/Pm95LET4BaoBKFuPsM9y3S) done 12-11-26, no difference reported. Pushed 12-11-26; the Association and production read v0.437.0 at 19:00. Not checked: Make primary, Funder Management, and an action that writes to the CRM.
+
+## Phase 6, fifth build: More ▾ and the designed View screens
+
+- **More ▾** (v0.438.0, v0.438.1, behind `UI_SESSIONS`): only tabs that would wrap go under More ▾ (Doug, 12-11-26, option B). Checked by Claude as Joe Mentor; pushed 12-11-26.
+- **The Contact View screen** (v0.439.0 to v0.439.2, behind `UI_PILOT`): approved by Doug 12-11-26; checked by Claude as the administrator on Nora Ashworth; pushed. Two test values saved during the runbooks (Nora's preferred name, Sable Point's start date) were cleared through the application; Enter in a date box no longer saves a pop-up.
+- **The Company View screen's remaining fields** (v0.440.0, v0.440.1, behind `UI_PILOT`): approved by Doug 12-11-26; role groups show only for that role. Checked by Claude on Maple Ridge Enterprise Center and by Doug on the Association (Blue Heron Foundation: As a partner gone) 12-11-26. The field check passes for both screens on the Association's CRM.
 
 ## Changes owed from the rulings
 
@@ -2332,6 +2338,7 @@ Every question above was ruled by Doug on 12-10-26. These document changes follo
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.28 | 12-11-26 23:36 | Claude (Claude Code) | New section: phase 6's fifth build, More ▾ and the Contact and Company View screens, checked and pushed. |
 | 0.27 | 12-11-26 19:58 | Claude (Claude Code) | The slow record page closed as not reproduced (Doug, option A), with the measurements. |
 | 0.26 | 12-11-26 19:00 | Claude (Claude Code) | New section: phase 6's fourth build, contact rows in pop-ups (v0.437.0), checked and pushed. |
 | 0.25 | 12-11-26 15:56 | Claude (Claude Code) | Question 8 overturned for every record page (Doug, 12-11-26, option A). |
