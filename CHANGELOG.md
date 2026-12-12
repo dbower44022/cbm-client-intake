@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.439.2] — 2026-12-11
+
+**fix(ui): the Contact Edit pop-up's name labels and an unstored field**
+(`UI_PILOT`; `#114`).
+
+- The name parts are labelled Salutation, First name, Middle name, Last
+  name, Suffix and Preferred name (they showed the CRM's attribute names).
+- Role at the company is shown on the View screen but no longer offered in
+  the Edit pop-up: the CRM reads it from the company link and drops any
+  write to it.
+
+
 ## [0.439.1] — 2026-12-11
 
 **fix(ui): Enter in a date box confirms the date, never the pop-up's Save**

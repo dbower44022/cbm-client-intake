@@ -193,3 +193,9 @@ def test_the_contact_field_check_counts_the_agreement_boxes():
     fields = {"cTermsOfUseAccepted": {"type": "bool"}, "cPrivacyPolicyAccepted": {"type": "bool"},
               "cCodeOfConductAccepted": {"type": "bool"}, "brandNew": {"type": "varchar"}}
     assert unplaced(fields, CONTACT_VIEW) == ["brandNew (varchar)"]
+
+
+def test_the_contact_edit_names_its_name_parts_and_skips_unstored_fields():
+    src = (ROOT / "directory" / "viewservice.py").read_text()
+    assert '"salutationName": "Salutation"' in src and '"firstName": "First name"' in src
+    assert 'fdef.get("notStorable") or fdef.get("directUpdateDisabled")' in src

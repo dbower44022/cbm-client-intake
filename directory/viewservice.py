@@ -19,6 +19,10 @@ from .config import DirectoryConfig
 from .service import _company_contacts, _Meta
 from .views import ALWAYS, PERSON_NAME_PARTS, ViewArrangement
 
+PERSON_NAME_LABELS = {"salutationName": "Salutation", "firstName": "First name",
+                      "middleName": "Middle name", "lastName": "Last name",
+                      "cSuffix": "Suffix", "cPreferredName": "Preferred name"}
+
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December")
 
@@ -146,7 +150,7 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
     edit_groups = []
     name_spec = spec.get("name")
     if arrangement.person:
-        parts = [dict(spec[p], label=(labels.get(p) or p)) for p in PERSON_NAME_PARTS if p in spec]
+        parts = [dict(spec[p], label=PERSON_NAME_LABELS.get(p, p)) for p in PERSON_NAME_PARTS if p in spec]
         if parts:
             edit_groups.append({"title": "Name", "fields": parts})
     elif name_spec:
@@ -164,6 +168,10 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
                 for a, n in f.parts:
                     if a in spec:
                         fields.append(dict(spec[a], label=n + " accepted"))
+            elif (fdef.get("notStorable") or fdef.get("directUpdateDisabled")):
+                # Shown, never offered for editing: the CRM drops a write to it
+                # (Contact.title, read from the company link).
+                continue
             elif f.name in spec:
                 s = dict(spec[f.name], label=f.label)
                 if fdef.get("required"):
