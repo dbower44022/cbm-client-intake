@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.439.0] — 2026-12-11
+
+**feat(ui): the Contact record's designed View screen** (`UI_PILOT`;
+UI-STANDARDS.md UI-25; `#114`).
+
+- The Contact record's Overview is designed, as the Company's is: the whole
+  name with "goes by", the funnel stage as its chip, Contact type, Company
+  and Role at the company as key facts, then How to reach them, At the
+  chapter, Marketing, Agreements (one line), Personal, Notes and the Record
+  group. Every Contact field is marked *Always shown* or *Shown when
+  filled*, or left out with its reason (`directory/views.py`,
+  `directory/CLAUDE.md`), approved by Doug 12-11-26.
+- Related records (Company, Mentor, Partner and Funder profiles, Referred
+  by) show as links to their pages; Partner and Funder open in their own tab.
+- The Edit pop-up edits the name parts, the fields shown, the address parts
+  and the three agreement boxes.
+- `scripts/check_view_fields.py` now checks Contacts too (it passes on the
+  Association's CRM). It also reports Account fields added since the Company
+  screen was designed: those are listed, not yet placed.
+
+
 ## [0.438.1] — 2026-12-11
 
 **fix(ui): More ▾ by width** (`UI_SESSIONS`; UI-STANDARDS.md UI-36 revision

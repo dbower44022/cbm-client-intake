@@ -357,7 +357,7 @@
   var pilotView = null, pilotDraft = null;
   function pilotOn() {
     return document.body.classList.contains("cbm-ui-pilot") && window.CBMView && window.CBMEdit
-      && session && session.companyPage;
+      && session && (session.viewScreen || session.companyPage);
   }
   async function loadPilot() {
     pilotView = await api("/records/" + encodeURIComponent(RECORD_ID) + "/view");
@@ -378,12 +378,12 @@
       onEdit: function () { openPilotEdit(false); },
       highlight: highlight || [],
       draft: pilotDraft ? { savedAt: pilotDraft.savedAt, onReview: function () { openPilotEdit(true); } } : null,
-      contactsTab: function () { switchTab("contacts"); },
+      contactsTab: KIND === "companies" ? function () { switchTab("contacts"); } : null,
     });
   }
   function openPilotEdit(restore) {
     CBMEdit.open({
-      title: "Edit " + (pilotView.name || "company"),
+      title: "Edit " + (pilotView.name || (KIND === "contacts" ? "contact" : "company")),
       groups: pilotView.edit.groups,
       values: pilotView.edit.values,
       restoreDraft: !!restore,
@@ -1847,7 +1847,8 @@
               b.dataset.crtab);
           });
         });
-        document.title = (pilotView && pilotView.name ? pilotView.name : detail.name || "Company") + " · Companies";
+        document.title = (pilotView && pilotView.name ? pilotView.name : detail.name || "Record") + " · " +
+          (KIND === "contacts" ? "Contacts" : "Companies");
       }
       renderOverview();
       if (pilotView) {

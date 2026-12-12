@@ -17,7 +17,10 @@ from sessions.details import _acl_edit_levels, _editable_for, _field_spec
 
 from .config import DirectoryConfig
 from .service import _company_contacts, _Meta
-from .views import ALWAYS, ViewArrangement
+from .views import ALWAYS, PERSON_NAME_PARTS, ViewArrangement
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
+          "September", "October", "November", "December")
 
 log = logging.getLogger(__name__)
 
@@ -28,9 +31,23 @@ def _attrs(fdef: dict[str, Any], name: str, kind: str) -> list[str]:
     """The record attributes one view field needs."""
     if kind == "address" or (fdef or {}).get("type") == "address":
         return [name + p for p in ADDRESS_PARTS]
-    if kind == "user" or (fdef or {}).get("type") in ("link", "linkParent"):
+    if kind in ("user", "link") or (fdef or {}).get("type") in ("link", "linkOne", "linkParent"):
         return [name + "Id", name + "Name"]
     return [name]
+
+
+def _person_name(rec: dict[str, Any]) -> str:
+    """A person's whole name in one line, with "goes by" for a preferred name."""
+    parts = [rec.get(p) or "" for p in ("salutationName", "firstName", "middleName", "lastName")]
+    name = " ".join(str(p).strip() for p in parts if str(p).strip())
+    if rec.get("cSuffix"):
+        name = f"{name}, {rec['cSuffix']}" if name else str(rec["cSuffix"])
+    name = name or rec.get("name") or ""
+    pref = (rec.get("cPreferredName") or "").strip()
+    first = (rec.get("firstName") or "").strip()
+    if pref and pref != first:
+        name = f"{name} (goes by {pref})"
+    return name
 
 
 def _value(rec: dict[str, Any], name: str, kind: str, fdef: dict[str, Any]) -> Any:
@@ -48,6 +65,19 @@ def _value(rec: dict[str, Any], name: str, kind: str, fdef: dict[str, Any]) -> A
         return lines
     if kind == "user":
         return rec.get(name + "Name") or None
+    if kind == "link":
+        rid, rname = rec.get(name + "Id"), rec.get(name + "Name")
+        if not rid and not rname:
+            return None
+        return {"id": rid, "name": rname or "(no name)"}
+    if kind == "flag":
+        return "Yes" if rec.get(name) else None
+    if kind == "birthday":
+        v = str(rec.get(name) or "")
+        try:
+            return f"{MONTHS[int(v[5:7]) - 1]} {int(v[8:10])}"
+        except (ValueError, IndexError):
+            return None
     v = rec.get(name)
     if v in ("", None, []):
         return None
@@ -60,13 +90,20 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
     fdefs = await meta.fields()
     labels = await meta.labels()
     present = [f for f in arrangement.fields() if f.name in fdefs or f.name in (
-        "createdAt", "modifiedAt", "createdBy", "modifiedBy")]
+        "createdAt", "modifiedAt", "createdBy", "modifiedBy")
+        or (f.parts and any(a in fdefs for a, _ in f.parts))]
     names: set[str] = {"id", "name", "assignedUserId", "assignedUsersIds", "createdById"}
     for f in present:
-        names.update(_attrs(fdefs.get(f.name) or {}, f.name, f.kind))
+        if f.parts:
+            names.update(a for a, _ in f.parts if a in fdefs)
+        else:
+            names.update(_attrs(fdefs.get(f.name) or {}, f.name, f.kind))
+    if arrangement.person:
+        names.update(p for p in PERSON_NAME_PARTS if p in fdefs)
     if arrangement.status_field and arrangement.status_field in fdefs:
         names.add(arrangement.status_field)
-    names.update(n for n in arrangement.facts if n in fdefs)
+    names.update(n for n in arrangement.facts if n in fdefs or (
+        n.endswith("Name") and n[:-4] in fdefs))
     rec = await client.get(cfg.entity, record_id, select=",".join(sorted(names)))
 
     levels = await _acl_edit_levels(client, {cfg.entity})
@@ -78,14 +115,23 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
         for f in g.fields:
             if f not in present:
                 continue
-            v = _value(rec, f.name, f.kind, fdefs.get(f.name) or {})
+            if f.parts:
+                have = [(a, n) for a, n in f.parts if a in fdefs]
+                pending = [n for a, n in have if rec.get(a) is not True]
+                v = ("All accepted" if not pending else ", ".join(pending) + " pending") if have else None
+            else:
+                v = _value(rec, f.name, f.kind, fdefs.get(f.name) or {})
             if v is None and f.mark != ALWAYS:
                 continue
-            items.append({
+            item = {
                 "name": f.name, "label": f.label, "kind": f.kind, "value": v,
                 "always": f.mark == ALWAYS,
                 "attention": f.attention if (v is None and f.attention) else None,
-            })
+            }
+            if f.kind == "link" and v and f.href and v.get("id"):
+                item["href"] = f.href.replace("{id}", str(v["id"]))
+                item["newTab"] = f.new_tab
+            items.append(item)
         if items:
             groups.append({"title": g.title, "long": g.long, "muted": g.title == "Record", "items": items})
 
@@ -93,13 +139,17 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
         v = rec.get(n)
         if v in (None, "", []):
             return None
-        return {"name": n, "label": labels.get(n) or n, "value": v}
+        return {"name": n, "label": dict(arrangement.fact_labels).get(n) or labels.get(n) or n, "value": v}
 
     # The Edit pop-up: editable fields in the View screen's order.
     spec = {s["name"]: s for s in _field_spec(fdefs, cfg.entity) if s.get("editable")}
     edit_groups = []
     name_spec = spec.get("name")
-    if name_spec:
+    if arrangement.person:
+        parts = [dict(spec[p], label=(labels.get(p) or p)) for p in PERSON_NAME_PARTS if p in spec]
+        if parts:
+            edit_groups.append({"title": "Name", "fields": parts})
+    elif name_spec:
         edit_groups.append({"title": "Name", "fields": [dict(name_spec, label="Company name", required=True)]})
     for g in arrangement.groups:
         if g.title == "Record":
@@ -110,6 +160,10 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
             if f.kind == "address" or fdef.get("type") == "address":
                 fields.append({"name": f.name, "label": f.label, "type": "address",
                                "parts": [f.name + p for p in ADDRESS_PARTS], "editable": True})
+            elif f.parts:
+                for a, n in f.parts:
+                    if a in spec:
+                        fields.append(dict(spec[a], label=n + " accepted"))
             elif f.name in spec:
                 s = dict(spec[f.name], label=f.label)
                 if fdef.get("required"):
@@ -122,11 +176,11 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
     return {
         "id": record_id,
         "entity": cfg.entity,
-        "name": rec.get("name"),
+        "name": _person_name(rec) if arrangement.person else rec.get("name"),
         "status": fact(arrangement.status_field) if arrangement.status_field else None,
         "facts": [x for x in (fact(n) for n in arrangement.facts) if x],
         "groups": groups,
-        "contacts": await _company_contacts(client, cfg, record_id),
+        "contacts": await _company_contacts(client, cfg, record_id) if arrangement.people else None,
         "editable": editable,
         "edit": {"groups": edit_groups, "values": values},
     }

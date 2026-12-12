@@ -49,6 +49,15 @@
       return box;
     }
     switch (item.kind) {
+      case "link":
+        // A related record: its name, a link to its page when it has one.
+        if (item.href) {
+          var ln = el("a", "cbm-view__link", String(v.name || ""));
+          ln.href = item.href;
+          if (item.newTab) { ln.target = "_blank"; ln.rel = "noopener"; }
+          box.appendChild(ln);
+        } else box.textContent = String(v.name || "");
+        break;
       case "multi":
         (Array.isArray(v) ? v : [v]).forEach(function (x) { box.appendChild(chip(String(x), "navy")); });
         box.classList.add("cbm-view__v--chips");

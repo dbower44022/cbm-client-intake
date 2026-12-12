@@ -117,6 +117,9 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             # The Company record page: shares record.html with View Contact
             # but hides Communications (Companies talk through their people).
             "companyPage": cfg.company_page,
+            # A designed View screen (directory/views.py) for this kind, shown
+            # while UI_PILOT is on (UI-25).
+            "viewScreen": _has_view(cfg.slug),
             "commsEnabled": get_settings().gmail_sync,
             # True => the record page shows an Analytics tab rendering this
             # record's dashboard from the analytics app (Phase E).
@@ -419,3 +422,9 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         register_contact_comms(router, cfg, _require_user, _crm_failure)
 
     return router
+
+
+def _has_view(slug: str) -> bool:
+    from .views import VIEWS
+    return slug in VIEWS
+

@@ -22,7 +22,11 @@ FILLED = "filled"   # shown only when it has a value
 
 # How a value is drawn. "text" is the default.
 KINDS = ("text", "url", "phone", "email", "enum", "multi", "address", "longtext",
-         "date", "datetime", "bool", "user", "count")
+         "date", "datetime", "bool", "user", "count",
+         # link: a related record's name, as a link when ``href`` is set;
+         # flag: a yes/no shown only when it is yes; birthday: month and day;
+         # agreements: the consent boxes summed up in one line.
+         "link", "flag", "birthday", "agreements")
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,9 @@ class ViewField:
     mark: str = FILLED        # ALWAYS or FILLED
     kind: str = "text"
     attention: Optional[str] = None   # words shown in amber when an ALWAYS field is empty
+    href: Optional[str] = None        # a link kind's address, with {id} for the record's id
+    new_tab: bool = False             # an engagement record opens in its own tab (UI-30)
+    parts: tuple[tuple[str, str], ...] = ()   # agreements: (attribute, name) for each box
 
 
 @dataclass(frozen=True)
@@ -49,12 +56,21 @@ class ViewArrangement:
     groups: tuple[ViewGroup, ...]
     # Fields of the entity deliberately left off the View screen, with why.
     left_out: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    # The header's title is a person's whole name, built from these parts.
+    person: bool = False
+    # A Company sums up its people in a group of their own.
+    people: bool = False
+    # A header fact's label, when the attribute is not a field (a link's name).
+    fact_labels: tuple[tuple[str, str], ...] = field(default_factory=tuple)
 
     def fields(self) -> list[ViewField]:
         return [f for g in self.groups for f in g.fields]
 
     def names(self) -> set[str]:
-        return {f.name for f in self.fields()}
+        out = {f.name for f in self.fields()}
+        for f in self.fields():
+            out.update(a for a, _ in f.parts)
+        return out
 
 
 # The bookkeeping group, last and muted, on every View screen (UI-25).
@@ -67,6 +83,7 @@ BOOKKEEPING = ViewGroup("Record", (
 
 COMPANY_VIEW = ViewArrangement(
     entity="Account",
+    people=True,
     status_field="cClientStatus",
     facts=("cCompanyType", "cIndustrySector", "cBusinessStage"),
     groups=(
@@ -99,4 +116,91 @@ COMPANY_VIEW = ViewArrangement(
     ),
 )
 
-VIEWS: dict[str, ViewArrangement] = {"companies": COMPANY_VIEW}
+# The Contact record, approved by Doug 12-11-26 (UI-25; compact facts, UI-24's
+# Overview exception).
+PERSON_NAME_PARTS = ("salutationName", "firstName", "middleName", "lastName", "cSuffix", "cPreferredName")
+
+CONTACT_VIEW = ViewArrangement(
+    entity="Contact",
+    status_field="cFunnelStage",
+    facts=("cContactType", "cPrimaryCompanyName", "title"),
+    fact_labels=(("cPrimaryCompanyName", "Company"),),
+    person=True,
+    groups=(
+        ViewGroup("How to reach them", (
+            ViewField("emailAddress", "Email", ALWAYS, "email", attention="Missing: email"),
+            ViewField("phoneNumber", "Phone", ALWAYS, "phone"),
+            ViewField("cPreferredContactMethod", "Preferred contact method", FILLED, "enum"),
+            ViewField("address", "Address", FILLED, "address"),
+            ViewField("cLinkedInProfile", "LinkedIn", FILLED, "url"),
+            ViewField("cMeetingPreference", "Meeting preference", FILLED, "enum"),
+            ViewField("cNotificationPreference", "Notification preference", FILLED, "enum"),
+            ViewField("doNotCall", "Do not call", FILLED, "flag"),
+        )),
+        ViewGroup("At the chapter", (
+            ViewField("cContactType", "Contact type", ALWAYS, "multi", attention="Missing: contact type"),
+            ViewField("cPrimaryCompany", "Company", ALWAYS, "link", href="/directory/companies/record/{id}"),
+            ViewField("title", "Role at the company", FILLED),
+            ViewField("cAssignedUser", "Looked after by", FILLED, "user"),
+            ViewField("cMentorProfile", "Mentor profile", FILLED, "link", href="/directory/mentors/record/{id}"),
+            ViewField("cPartnerProfile", "Partner profile", FILLED, "link", href="/partnersessions/record/{id}", new_tab=True),
+            ViewField("cSponsorProfile", "Funder profile", FILLED, "link", href="/sponsorsessions/record/{id}", new_tab=True),
+            ViewField("cClientContact", "Client", FILLED, "link"),
+            ViewField("cReferredBy", "Referred by", FILLED, "link", href="/directory/mentors/record/{id}"),
+            ViewField("cHowDidYouHear", "How they heard of us", FILLED, "enum"),
+            ViewField("cEmploymentStatus", "Employment status", FILLED, "enum"),
+        )),
+        ViewGroup("Marketing", (
+            ViewField("cFunnelStage", "Funnel stage", FILLED, "enum"),
+            ViewField("cEntryStage", "Entry stage", FILLED, "enum"),
+            ViewField("cLeadCode", "Lead code", FILLED),
+            ViewField("cOutreachCampaign", "Outreach campaign", FILLED, "link"),
+            ViewField("campaign", "Campaign", FILLED, "link"),
+            ViewField("cMarketingOptIn", "Marketing opt-in", ALWAYS, "bool"),
+            ViewField("cSmsOptIn", "SMS opt-in", ALWAYS, "bool"),
+        )),
+        ViewGroup("Agreements", (
+            ViewField("agreements", "Agreements", ALWAYS, "agreements", parts=(
+                ("cTermsOfUseAccepted", "Terms of use"),
+                ("cPrivacyPolicyAccepted", "Privacy policy"),
+                ("cCodeOfConductAccepted", "Code of conduct"),
+            )),
+        )),
+        ViewGroup("Personal", (
+            ViewField("cBirthday", "Birthday", FILLED, "birthday"),
+            ViewField("cSpouseName", "Spouse", FILLED),
+            ViewField("cPersonalProfile", "Personal profile", FILLED, "longtext"),
+        ), long=True),
+        ViewGroup("Notes", (
+            ViewField("description", "Notes", FILLED, "longtext"),
+        ), long=True),
+        BOOKKEEPING,
+    ),
+    left_out=(
+        ("name", "the header's title, built from the name parts"),
+        ("salutationName", "part of the header's name"),
+        ("firstName", "part of the header's name"),
+        ("middleName", "part of the header's name"),
+        ("lastName", "part of the header's name"),
+        ("cSuffix", "part of the header's name"),
+        ("cPreferredName", "shown as \"goes by\" in the header"),
+        ("addressStreet", "part of Address"), ("addressCity", "part of Address"),
+        ("addressState", "part of Address"), ("addressPostalCode", "part of Address"),
+        ("addressCountry", "part of Address"), ("addressMap", "computed by the CRM"),
+        ("account", "Company (cPrimaryCompany) is the person's company"),
+        ("accountType", "a mirror of the CRM's own Account link"),
+        ("accountAnyId", "computed by the CRM"), ("accountIsInactive", "computed by the CRM"),
+        ("accountRole", "Role at the company (title) shows it"),
+        ("cPartnerProfiles", "related records, not a field"),
+        ("originalLead", "CRM bookkeeping"), ("targetList", "CRM bookkeeping"),
+        ("targetListIsOptedOut", "CRM bookkeeping"),
+        ("acceptanceStatus", "computed by the CRM"), ("acceptanceStatusCalls", "computed by the CRM"),
+        ("acceptanceStatusMeetings", "computed by the CRM"), ("opportunityRole", "computed by the CRM"),
+        ("originalEmail", "computed by the CRM"), ("hasPortalUser", "computed by the CRM"),
+        ("portalUser", "computed by the CRM"),
+        ("teams", "access, not information for the reader"),
+        ("assignedUsers", "access, not information for the reader"),
+    ),
+)
+
+VIEWS: dict[str, ViewArrangement] = {"companies": COMPANY_VIEW, "contacts": CONTACT_VIEW}

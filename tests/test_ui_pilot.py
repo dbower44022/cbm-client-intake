@@ -157,3 +157,39 @@ def test_edit_is_never_hidden_and_explains_itself_without_permission():
     view = (ROOT / "frontend" / "shared" / "viewscreen.js").read_text()
     assert "if (opts.onEdit) {" in view and "p.editable" in view
     assert "You do not have permission to edit" in view
+
+
+# --- the Contact View screen (Doug approved 12-11-26) ------------------------------
+
+def test_the_contact_screen_is_declared():
+    from directory.views import CONTACT_VIEW
+    assert VIEWS["contacts"] is CONTACT_VIEW and CONTACT_VIEW.person
+    titles = [g.title for g in CONTACT_VIEW.groups]
+    assert titles == ["How to reach them", "At the chapter", "Marketing", "Agreements",
+                      "Personal", "Notes", "Record"]
+    marks = {f.name: f.mark for f in CONTACT_VIEW.fields()}
+    assert marks["emailAddress"] == ALWAYS and marks["phoneNumber"] == ALWAYS
+    assert marks["cContactType"] == ALWAYS and marks["cPrimaryCompany"] == ALWAYS
+    assert marks["cMarketingOptIn"] == ALWAYS and marks["agreements"] == ALWAYS
+    assert marks["cBirthday"] == FILLED and marks["description"] == FILLED
+
+
+def test_a_person_name_birthday_flag_and_link_read_as_designed():
+    from directory.viewservice import _person_name
+    rec = {"salutationName": "Mr.", "firstName": "Joseph", "lastName": "Mentor",
+           "cSuffix": "Jr.", "cPreferredName": "Joe"}
+    assert _person_name(rec) == "Mr. Joseph Mentor, Jr. (goes by Joe)"
+    assert _person_name({"firstName": "Joe", "cPreferredName": "Joe", "lastName": "M"}) == "Joe M"
+    assert _value({"cBirthday": "1970-03-09"}, "cBirthday", "birthday", {}) == "March 9"
+    assert _value({"doNotCall": False}, "doNotCall", "flag", {}) is None
+    assert _value({"doNotCall": True}, "doNotCall", "flag", {}) == "Yes"
+    assert _value({"cPrimaryCompanyId": "a1", "cPrimaryCompanyName": "Acme"},
+                  "cPrimaryCompany", "link", {}) == {"id": "a1", "name": "Acme"}
+    assert _value({}, "cPrimaryCompany", "link", {}) is None
+
+
+def test_the_contact_field_check_counts_the_agreement_boxes():
+    from directory.views import CONTACT_VIEW
+    fields = {"cTermsOfUseAccepted": {"type": "bool"}, "cPrivacyPolicyAccepted": {"type": "bool"},
+              "cCodeOfConductAccepted": {"type": "bool"}, "brandNew": {"type": "varchar"}}
+    assert unplaced(fields, CONTACT_VIEW) == ["brandNew (varchar)"]
