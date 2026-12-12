@@ -1,8 +1,8 @@
 # The Training center as one grid — plan
 
-Last Updated: 12-09-26 13:45 · Revision 1.0 — see change log at the end.
+Last Updated: 12-12-26 01:02 · Revision 1.1 — see change log at the end.
 
-**Status: approved by Doug as written, 12-09-26.** Nothing built. Phase 1's prompt is approved (`prompts/training-center-grid-phase-1-prompt-v0.1.md`). Open item `OPEN-ITEMS.md` #113.
+**Status: phase 1 built (v0.425.0) and pushed; stop 1 passed 12-09-26** (review page https://claude.ai/artifact/P9VSihQtYBRCn2KXjLEf6q). Phases 2 to 4 not started. **TCG2 confirmed 12-12-26** against UI-31 of `UI-STANDARDS.md` (see § 5.1). Open item `OPEN-ITEMS.md` #113.
 
 This plan reworks the Training center (`prds/training-center-plan.md`, rulings TC1 and TC2, closed 12-09-26) and adds rules for how courses are declared. It extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12) and does not reopen those rulings, except where ruling TCG6 below amends TC1.
 
@@ -57,7 +57,9 @@ Doug's requirement, 12-09-26: a member looks for training by job from a screen t
 
 `/courses/` with `TRAINING_CENTER` on. A heading, the toolbar (the four filters, the search box, Show all my training, My training record, and the training report link for the report team), the grid, and the preview pane to its right behind the shared divider (`frontend/shared/splitpane.js`). No page width cap.
 
-The starting filter comes from the address: `?app=<route>` sets the Application filter; no `app` sets none. The filter and search are not remembered across page opens, so every open starts where TCG1 and TCG5 say. Column widths and the sort are remembered per browser, as the shared grid does everywhere.
+The grid follows UI-31 of `UI-STANDARDS.md` (Doug, 12-12-26, after UI-31 had named the Training center a short list): the shared grid remembers each member's filters, sort and column widths between visits, and every visit starts with an empty search. The address overrides the remembered filters for one visit: `?app=<route>` sets the Application filter alone (TCG1). With no `app`, the remembered filters apply; on a member's first visit there are none, so TCG5 holds (every course, sorted by Team). Show all my training clears the filters and the search.
+
+**Changed from revision 1.0, announced 12-12-26:** decision 3 (Status starts on All) applies on a first visit only, and the remembered filters replace it after. Revision 1.0 said filters were never remembered; UI-31, ruled after it, governs every grid.
 
 With `TRAINING_CENTER` off, `/courses/` keeps serving the older course list (`index.html`), unchanged.
 
@@ -116,5 +118,6 @@ Topic categories (Doug chose job and screen, 12-09-26). Bulk actions. Courses a 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-12-26 01:02 | Claude (Claude Code) | Status: phase 1 built and stop 1 passed. TCG2 confirmed by Doug 12-12-26 against UI-31 (which had named the Training center a short list); UI-31 amended in `UI-STANDARDS.md` 0.32. § 5.1 follows UI-31: filters remembered per member, the address's `app` overriding them for one visit. |
 | 1.0 | 12-09-26 13:45 | Doug | Approved as written. |
 | 0.1 | 12-09-26 13:38 | Claude (Claude Code) | First draft, from Doug's report and his rulings in the session of 12-09-26 (TCG1 to TCG7). |

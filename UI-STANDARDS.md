@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-11-26 20:25 · Revision 0.31 — see the change log at the end.
+Last Updated: 12-12-26 01:02 · Revision 0.32 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -563,7 +563,9 @@ Every grid's search and filters behave the same way, cover the whole list (UI-22
 
 Build: search, filters and the per-member memory are part of the shared grid (UI-5); a page never writes its own. The memory is kept in the application's own database, one entry per member per grid.
 
-A grid, here and in UI-5 and UI-22, is a table of records that can be sorted. A short list, such as the Training center's course rows, is not a grid and keeps its simple search (Doug, 12-10-26).
+A grid, here and in UI-5 and UI-22, is a table of records that can be sorted. A short list is not a grid and keeps its simple search (Doug, 12-10-26). The Training center is a grid (Doug, 12-12-26, confirming ruling TCG2 of `prds/training-center-grid-plan.md`).
+
+A page opened with filter values in its address, as each application's Training button opens the Training center filtered to that application, starts that visit with those values in place of the remembered filters; the remembered sort and column widths still apply, and the remembered filters return on the next visit without them (Doug, 12-12-26).
 
 **What the member sees.**
 - **One search box per grid,** searching every column the grid shows.
@@ -701,6 +703,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.32 | 12-12-26 01:02 | Claude (Claude Code) | UI-31: the Training center is a grid, not a short list (Doug, 12-12-26, confirming TCG2 of `prds/training-center-grid-plan.md`, #113); filter values in a page's address replace the remembered filters for that visit. |
 | 0.31 | 12-11-26 20:25 | Claude (Claude Code) | UI-36: tabs go under More ▾ by width, not by count (Doug, 12-11-26, option B). |
 | 0.30 | 12-11-26 18:15 | Claude (Claude Code) | UI-24's exception widened to every Overview: compact facts, label beside value (Doug, 12-11-26, option A). UI-36 follows. |
 | 0.29 | 12-11-26 15:56 | Claude (Claude Code) | UI-36 rewritten: every record page opens on Overview, its View screen; Details only where a separate editing page exists (Doug, 12-11-26, option A, overturning audit question 8 for all record pages). |
