@@ -194,28 +194,66 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tr__qa .tr__hq { background: #fff7e0; font-weight: 600; margin-bottom: 0.3rem; }
 .tc-help__a code { background: #eef1f5; border-radius: 4px; padding: 0 0.25rem; font-size: 0.9em; overflow-wrap: anywhere; }
 
-/* The Training center (prds/training-center-plan.md § 5.1): one panel per
-   team, one row per course, the buttons on the right. Never width-capped. */
-.tcc__tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.25rem; margin: 0 0 1rem; }
+/* The Training center as one grid (prds/training-center-grid-plan.md § 5):
+   the toolbar, the grid and the preview pane behind the shared divider.
+   Never width-capped (UI-4). */
+main.tcc.cbm-container { max-width: none; }
+.tcg__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 0 0 0.5rem; }
 .tcc__field { display: grid; gap: 0.25rem; }
 .tcc__field--grow { flex: 1 1 18rem; }
 .tcc__field select, .tcc__field input {
   min-height: 40px; padding: 0 0.6rem; font: inherit;
   border: 1px solid var(--cbm-panel-border, #c8d0da); border-radius: 6px; background: #fff;
 }
+.tcg__search { display: flex; gap: 0.4rem; align-items: center; }
+.tcg__search input { flex: 1 1 auto; min-width: 0; }
+.tcg__hint { font-size: 13px; color: var(--cbm-text-muted, #555); }
+.tcg__baracts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .tcc__shown { margin: 0 0 0.6rem; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__groups { display: grid; gap: 1rem; }
-.tcc__row { flex-wrap: wrap; }
-.tcc__main { flex: 1 1 24rem; min-width: 0; display: grid; gap: 0.2rem; }
-.tcc__title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.tcc__change, .tcc__also { margin: 0; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__minutes { flex: 0 0 9rem; color: var(--cbm-text-muted, #555); font-variant-numeric: tabular-nums; }
-.tcc__state { flex: 0 0 16rem; font-weight: 600; display: grid; gap: 0.1rem; }
-.tcc__off { font-weight: 400; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__acts { flex: 0 0 auto; min-width: 17rem; margin-left: auto; display: flex; flex-wrap: wrap;
-  justify-content: flex-end; gap: 0.5rem; }
+.tcc__shown[hidden] { display: none; }
+#chips { margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+#chips[hidden] { display: none; }
+/* Overflow visible: a row's Other Actions ▾ menu is drawn over what lies
+   below the grid, never clipped by the grid's box. */
+.tr__gridbox.tcg__gridbox { overflow: visible; }
+.tcg__status { white-space: nowrap; }
+.tcg__grid tbody tr { cursor: pointer; }
+.tcg__grid tbody tr:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: -2px; }
+.tcg__grid tr.is-open > td { background: #E8EEF6; box-shadow: none; }
+.tcg__grid tr.is-open > td:first-child { box-shadow: inset 3px 0 0 var(--cbm-navy, #173B60); }
+.tcg__name .cbm-row__name { font-weight: 600; }
+.tcg__status { font-weight: 600; }
+.tcg__num { text-align: right; font-variant-numeric: tabular-nums; }
+.tcg__about { color: var(--cbm-text-muted, #555); }
+td.tcg__acts { white-space: nowrap; }
+td.tcg__acts > * + * { margin-left: 0.4rem; }
+.tcg__muted { color: var(--cbm-text-muted, #555); }
+.tcg__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tcg__none { padding: 1rem 0; }
+.tcg__noneacts, .tcg__msgacts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tcg__pane { padding: 1rem 1.1rem; }
+.tcg__paneempty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--cbm-navy, #173B60); }
+.tcg__paneempty p { margin: 0; color: var(--cbm-text-muted, #555); }
+.tcg__panehead { display: grid; gap: 0.5rem; margin: 0 0 0.75rem; }
+.tcg__panetitle { margin: 0; font-size: 1.2rem; color: var(--cbm-navy, #173B60); }
+.tcg__marks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tcg__paneacts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.tcg__pane .tcg__about { margin: 0 0 0.75rem; color: inherit; max-width: 75ch; }
+.tcg__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem 1.2rem; margin: 0 0 0.75rem; }
+.tcg__fact { display: grid; gap: 2px; align-content: start; }
+.tcg__label { font-size: 13px; color: #4B5563; }
+.tcg__value { font-size: 15px; font-weight: 600; color: #111827; }
+.tcg__list { margin: 0; padding-left: 1.1rem; }
+.tcg__fact .tcg__list { font-weight: 600; color: #111827; }
+.tcg__h { margin: 1rem 0 0.4rem; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: #4B5563; }
+.tcg__sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.tcg__section { font-weight: 600; }
+.tcg__sections .tcg__list { list-style: none; padding-left: 1rem; font-weight: 400; color: inherit; font-size: var(--cbm-text-sm); }
+.tcg__changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.tcg__changes li { display: grid; gap: 2px; }
+.tcg__changehead { font-size: 13px; color: #4B5563; }
 
-/* Other actions ▾ and the pop-up (phase 2), as in the Analytics Manage view. */
+/* Other Actions ▾ and the page's own pop-up (used while UI_POPUPS is off). */
 .tcc__menuwrap { position: relative; display: inline-block; }
 .tcc__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; margin: 0;
   padding: 0.25rem 0; min-width: 10rem; background: #fff; border: 1px solid var(--cbm-panel-border, #c8d0da);
@@ -230,10 +268,9 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tcc-modal__backdrop { position: absolute; inset: 0; background: rgba(16, 32, 64, 0.45); }
 .tcc-modal__card { position: relative; background: #fff; border-radius: 12px; width: min(640px, calc(96 * var(--cbm-vw, 1vw)));
   max-height: calc(84 * var(--cbm-vh, 1vh)); display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(16, 32, 64, 0.3); }
-.tcc-modal__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem;
+.tcc-modal__head { display: flex; align-items: center; padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--cbm-line, #eef1f5); }
 .tcc-modal__head h2 { margin: 0; font-size: 1.2rem; color: var(--cbm-navy, #00205B); }
-.tcc-modal__close { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #667; }
 .tcc-modal__body { padding: 1.25rem; overflow-y: auto; }
 .tcc-modal__body p { margin: 0 0 0.75rem; }
 .tcc-modal__msg { margin: 0 1.25rem 0.5rem; }
@@ -244,7 +281,6 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tcc-history li { display: flex; gap: 1rem; padding: 0.45rem 0.6rem; border-radius: 6px; background: #f6f8fb; }
 .tcc-history__rev { flex: 1 1 auto; font-weight: 600; }
 .tcc-history__date { font-variant-numeric: tabular-nums; }
-.tcc__none { color: var(--cbm-text-muted, #555); }
 
 /* My training record (prds/training-center-plan.md decision 10; phase 3).
    The bar reuses the report's; the count takes the room on the left. */

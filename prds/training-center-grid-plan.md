@@ -1,8 +1,8 @@
 # The Training center as one grid — plan
 
-Last Updated: 12-12-26 01:02 · Revision 1.1 — see change log at the end.
+Last Updated: 12-12-26 01:13 · Revision 1.2 — see change log at the end.
 
-**Status: phase 1 built (v0.425.0) and pushed; stop 1 passed 12-09-26** (review page https://claude.ai/artifact/P9VSihQtYBRCn2KXjLEf6q). Phases 2 to 4 not started. **TCG2 confirmed 12-12-26** against UI-31 of `UI-STANDARDS.md` (see § 5.1). Open item `OPEN-ITEMS.md` #113.
+**Status: phase 1 built (v0.425.0) and pushed; stop 1 passed 12-09-26** (review page https://claude.ai/artifact/P9VSihQtYBRCn2KXjLEf6q). Phase 2 built v0.444.0 and phase 3 v0.445.0 (12-12-26), on branch `feat/training-center-grid-phase2`, not pushed; the two ship together, and phase 3 follows § 5.1 as revised in 1.1. Stop 3 is next; phase 4 not started. **TCG2 confirmed 12-12-26** against UI-31 of `UI-STANDARDS.md` (see § 5.1). Open item `OPEN-ITEMS.md` #113.
 
 This plan reworks the Training center (`prds/training-center-plan.md`, rulings TC1 and TC2, closed 12-09-26) and adds rules for how courses are declared. It extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12) and does not reopen those rulings, except where ruling TCG6 below amends TC1.
 
@@ -118,6 +118,7 @@ Topic categories (Doug chose job and screen, 12-09-26). Bulk actions. Courses a 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-12-26 01:13 | Claude (Claude Code) | Status line: phases 2 and 3 built (v0.444.0, v0.445.0). No design change. |
 | 1.1 | 12-12-26 01:02 | Claude (Claude Code) | Status: phase 1 built and stop 1 passed. TCG2 confirmed by Doug 12-12-26 against UI-31 (which had named the Training center a short list); UI-31 amended in `UI-STANDARDS.md` 0.32. § 5.1 follows UI-31: filters remembered per member, the address's `app` overriding them for one visit. |
 | 1.0 | 12-09-26 13:45 | Doug | Approved as written. |
 | 0.1 | 12-09-26 13:38 | Claude (Claude Code) | First draft, from Doug's report and his rulings in the session of 12-09-26 (TCG1 to TCG7). |

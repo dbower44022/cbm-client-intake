@@ -10,19 +10,20 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/signin.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/splitpane.css" />
   <link rel="stylesheet" href="/courses/assets/styles.css" />
 </head>
 <body class="cbm-page">
+  <!-- The Training center as one grid (prds/training-center-grid-plan.md
+       § 5.1 to 5.3, rulings TCG1 to TCG5; phase 3). -->
   <main class="cbm-container tc tcc">
     <header class="tc__header">
       <div>
         <h1>Training center</h1>
-        <p class="tc__sub">Every {{org}} course you can take, grouped by team. Your progress is saved as you go, so you can stop and come back on any computer.</p>
       </div>
       <div class="tc__user" id="userBar" hidden>
         <span class="tc__who">Signed in as <strong id="whoName"></strong></span>
-        <a class="cbm-action--second" id="reportLink" href="/courses/report" hidden>Training report</a>
-        <button type="button" class="cbm-action--second" id="recordBtn">My training record</button>
         <a class="cbm-action--second" href="/">Home</a>
         <button type="button" class="cbm-action--second" id="logoutBtn">Sign out</button>
       </div>
@@ -31,42 +32,106 @@
     <div id="signin" hidden></div>
 
     <section id="msgView" hidden>
-      <p class="tc__error" id="msgText" role="alert"></p>
-      <p><a href="/">Return to the home page</a></p>
+      <p class="tc__error" id="msgText" data-cbm-inline></p>
+      <p class="tcg__msgacts">
+        <button type="button" class="cbm-action" id="retryBtn">Try again</button>
+        <a class="cbm-action--second" href="/">Home</a>
+      </p>
     </section>
 
     <section id="listView" hidden>
-      <div class="tcc__tools" role="search">
+      <div class="tcg__bar" role="search">
         <label class="tcc__field">
-          <span class="cbm-label">Show</span>
-          <select id="filter">
-            <option value="available">Available</option>
+          <span class="cbm-label">Status</span>
+          <select id="fStatus">
+            <option value="">All</option>
+            <option value="not_started">Not started</option>
+            <option value="in_progress">In progress</option>
             <option value="completed">Completed</option>
-            <option value="all">All</option>
           </select>
         </label>
-        <label class="tcc__field tcc__field--grow">
-          <span class="cbm-label">Search course titles</span>
-          <input type="search" id="search" autocomplete="off" spellcheck="false" />
+        <label class="tcc__field">
+          <span class="cbm-label">Reminder</span>
+          <select id="fReminder">
+            <option value="">All</option>
+            <option value="due">Due</option>
+            <option value="again">Due again</option>
+            <option value="off">Off</option>
+            <option value="none">None</option>
+          </select>
         </label>
-        <p class="tcc__shown" id="shownText" aria-live="polite"></p>
+        <label class="tcc__field">
+          <span class="cbm-label">Application</span>
+          <select id="fApp"><option value="">All</option></select>
+        </label>
+        <label class="tcc__field">
+          <span class="cbm-label">Team</span>
+          <select id="fTeam"><option value="">All</option></select>
+        </label>
+        <label class="tcc__field tcc__field--grow">
+          <span class="cbm-label">Search</span>
+          <span class="tcg__search">
+            <input type="search" id="search" autocomplete="off" spellcheck="false" aria-describedby="searchHelp" />
+            <button type="button" class="cbm-action--quiet" id="searchClear">Clear</button>
+          </span>
+          <span class="tcg__hint" id="searchHelp">Course, About and Applications</span>
+        </label>
+        <span class="tcg__baracts">
+          <button type="button" class="cbm-action--second" id="showAllBtn">Show all my training</button>
+          <button type="button" class="cbm-action--second" id="recordBtn">My training record</button>
+          <a class="cbm-action--second" id="reportLink" href="/courses/report" hidden>Training report</a>
+        </span>
       </div>
-      <p class="tc__notice" id="notice" role="status" hidden></p>
-      <div class="tcc__groups" id="groups"></div>
-      <p class="tcc__none" id="noneText" hidden></p>
+      <div id="chips" hidden></div>
+      <p class="tcc__shown" id="shownText" aria-live="polite"></p>
+
+      <div class="tr__split tcg__split" id="split">
+        <div class="tr__gridbox tcg__gridbox" id="gridBox">
+          <table class="tr__grid tcg__grid" id="grid" data-noun="course|courses">
+            <thead><tr>
+              <th data-col="course">Course</th>
+              <th data-col="status">Status</th>
+              <th data-col="reminder">Reminder</th>
+              <th data-col="apps">Applications</th>
+              <th data-col="teams">Teams</th>
+              <th data-col="length">Length</th>
+              <th data-col="revision">Revision</th>
+              <th data-col="last">Last completed</th>
+              <th data-col="marker">Marker</th>
+              <th data-col="about">About</th>
+              <th data-col="acts" data-sortable="false" title="The course's buttons"><span class="tcg__sr">Actions</span></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="tcg__none" id="noneBox" hidden>
+            <p id="noneText"></p>
+            <p class="tcg__noneacts">
+              <button type="button" class="cbm-action--second" id="noneClearSearch">Clear search</button>
+              <button type="button" class="cbm-action--second" id="noneClearFilters">Clear filters</button>
+            </p>
+          </div>
+        </div>
+        <aside class="tr__pane tcg__pane" id="pane" aria-label="Course preview" aria-live="polite">
+          <div id="paneEmpty" class="tcg__paneempty">
+            <h2 id="paneHead">Choose a course</h2>
+            <p>Click a course in the list to see what it covers, its changes and your history.</p>
+          </div>
+          <div id="paneBody" hidden></div>
+        </aside>
+      </div>
     </section>
 
-    <!-- Restart and History (phase 2): every action opens this pop-up,
-         never the browser's confirm or alert (the action rules, v0.394.0). -->
+    <!-- The page's own pop-up, used only while the shared one (CBMDialog,
+         UI_POPUPS) is off. It follows UI-18 all the same: no corner ×, no
+         close on an outside click, Cancel or Close rightmost. -->
     <div class="tcc-modal" id="popup" hidden role="dialog" aria-modal="true" aria-labelledby="popupTitle">
-      <div class="tcc-modal__backdrop" id="popupBackdrop"></div>
+      <div class="tcc-modal__backdrop"></div>
       <div class="tcc-modal__card" role="document">
         <div class="tcc-modal__head">
           <h2 id="popupTitle"></h2>
-          <button type="button" class="tcc-modal__close" id="popupClose" aria-label="Close">×</button>
         </div>
         <div class="tcc-modal__body" id="popupBody"></div>
-        <p class="tc__error tcc-modal__msg" id="popupMsg" role="alert" hidden></p>
+        <p class="tc__error tcc-modal__msg" id="popupMsg" data-cbm-inline hidden></p>
         <div class="tcc-modal__actions" id="popupActions"></div>
       </div>
     </div>
@@ -79,6 +144,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/signin.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/shared/splitpane.js"></script>
   <script src="/courses/assets/center.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

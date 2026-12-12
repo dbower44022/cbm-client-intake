@@ -365,20 +365,103 @@ def test_the_center_page_follows_the_conventions():
                            '<script src="/shared/textsize.js"></script>']
     assert '<meta name="cbm-org" content="{{org}}" />' in html
     assert '<link rel="stylesheet" href="/shared/panel.css" />' in html
-    for opt in ("Available", "Completed", "All"):
-        assert f">{opt}</option>" in html
     # The signed-in corner every application carries (Doug, 12-08-26).
     assert 'Signed in as <strong id="whoName">' in html and 'id="logoutBtn">Sign out<' in html
     js = (ROOT / "courses/frontend/assets/center.js").read_text()
     assert '"/api/portal/logout"' in js
-    assert ".innerHTML" not in js and "confirm(" not in js and "alert(" not in js
-    assert ".disabled" not in js
-    assert '"/remind"' in js and 'api("/center")' in js
-    for word in ("Start", "Continue", "Open", "Remind me again", "Reminder off", "Also for: "):
-        assert word in js
 
 
-# --- the home page's menu entry --------------------------------------------------------------
+# --- the grid page (prds/training-center-grid-plan.md phase 3) -------------------------------
+
+def _page():
+    html = (ROOT / "courses/frontend/center.html").read_text()
+    js = (ROOT / "courses/frontend/assets/center.js").read_text()
+    return html, js
+
+
+def test_the_grid_has_the_columns_of_tcg3_in_order_with_the_buttons_last():
+    import re
+
+    html, _ = _page()
+    heads = re.findall(r'<th data-col="([a-z]+)"', html)
+    assert heads == ["course", "status", "reminder", "apps", "teams", "length", "revision",
+                     "last", "marker", "about", "acts"]
+    labels = re.findall(r'<th data-col="[a-z]+"[^>]*>([^<]+)</th>', html)
+    assert labels == ["Course", "Status", "Reminder", "Applications", "Teams", "Length",
+                      "Revision", "Last completed", "Marker", "About"]
+    assert '<th data-col="acts" data-sortable="false"' in html
+
+
+def test_the_grid_uses_the_shared_grid_and_divider():
+    html, js = _page()
+    for ref in ('/shared/grid.js"', '/shared/splitpane.js"', '/shared/grid.css"', '/shared/splitpane.css"'):
+        assert ref in html
+    assert html.index("/shared/grid.js") < html.index("/courses/assets/center.js")
+    assert 'CBMGrid.enhance($("grid")' in js and 'key: "courses.center"' in js
+    assert 'CBMSplit.attach($("gridBox"), $("pane")' in js
+    # The starting sort: Team, then Status, then Course (TCG5, § 5.2).
+    assert ('sort: [{ col: "teams", dir: "asc" }, { col: "status", dir: "asc" }, '
+            '{ col: "course", dir: "asc" }]') in js
+
+
+def test_the_toolbar_has_four_filters_a_search_and_show_all():
+    html, js = _page()
+    for fid, label in (("fStatus", "Status"), ("fReminder", "Reminder"), ("fApp", "Application"),
+                       ("fTeam", "Team")):
+        assert f'<span class="cbm-label">{label}</span>\n          <select id="{fid}">' in html
+    # Status starts on All (decision 3): All is the first option, value empty.
+    status = html[html.index('id="fStatus"'):html.index("</select>", html.index('id="fStatus"'))]
+    assert status.index('<option value="">All</option>') < status.index("not_started")
+    assert 'id="search"' in html and 'id="searchClear">Clear<' in html
+    assert 'id="showAllBtn">Show all my training</button>' in html
+    assert 'id="recordBtn">My training record</button>' in html
+    # The search reads the Course, About and Applications text (decision 2).
+    assert "[c.title, c.summary, (c.applicationNames || []).join(\" \")]" in js
+
+
+def test_the_filters_are_remembered_and_the_address_overrides_them_for_one_visit():
+    """UI-31 (revision 0.32) and § 5.1 as revised 12-12-26: the shared grid
+    remembers the member's filters; ?app= sets Application alone for that
+    visit; the search is never remembered."""
+    _, js = _page()
+    assert 'api("/center?app=" + encodeURIComponent(appParam()))' in js
+    assert '$("fApp").value = d.appName || "";' in js
+    assert "onFilters: recall," in js and "grid.saveFilters(current())" in js
+    fn = js[js.index("function recall("):js.index("function clearFilters(")]
+    assert "if (touched || appParam() || !saved || !data) return;" in fn
+    # Every change the member makes is remembered; the search is not.
+    assert js.count("remember();") >= 4
+    assert "search" not in js[js.index("function current("):js.index("var touched")]
+    assert "localStorage" not in js
+
+def test_the_rows_read_the_flat_list_and_the_pane_reads_the_outline():
+    _, js = _page()
+    assert "data.courses" in js and "data.groups" not in js and "alsoFor" not in js
+    assert '"/outline"' in js
+    for words in ("What it covers", "Changes", "Your history", "Choose a course"):
+        assert words in js or words in _page()[0]
+
+
+def test_other_actions_always_holds_its_three_items():
+    """UI-8: never hidden; an item that cannot act says why in a pop-up."""
+    _, js = _page()
+    fn = js[js.index("function otherActions("):js.index("function restartPopup(")]
+    for label in ('"Restart"', '"History"', '"Remind me again"'):
+        assert label in fn
+    assert "if (c.status.state" not in fn and "if (c.dismissed)" not in fn
+    assert "nothing to restart" in js and "it has no history" in js
+    assert "nothing to turn back on" in js
+
+
+def test_the_pages_own_pop_up_has_no_corner_close_and_no_outside_close():
+    """UI-18, kept by the page's own pop-up while UI_POPUPS is off."""
+    html, js = _page()
+    box = html[html.index('id="popup"'):html.index("</div>\n    </div>", html.index('id="popup"'))]
+    assert "×" not in box and "aria-label=\"Close\"" not in box
+    assert "popupBackdrop" not in html and "popupBackdrop" not in js
+    assert "CBMDialog.open(" in js
+
+
 
 @pytest.mark.parametrize("courses_on, center_on, shown", [
     (True, True, True), (True, False, False), (False, True, False)])

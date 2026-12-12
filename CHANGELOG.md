@@ -5,6 +5,50 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.445.0] — 2026-12-12
+
+**feat(courses): the Training center is one grid** (phase 3 of
+`prds/training-center-grid-plan.md` § 5.1 to 5.3, rulings TCG1 to TCG5;
+`OPEN-ITEMS.md` #113). Behind `TRAINING_CENTER`, as before; it replaces
+the team panels wherever the switch is on (the Business Mentors
+Association, Boston after the next release). No migration, no CRM change.
+
+- **The grid** (`courses/frontend/center.html`, `assets/center.js`), on
+  the shared grid and divider: Course, Status, Reminder, Applications,
+  Teams, Length, Revision, Last completed, Marker, About, then Start,
+  Continue or Open and **Other Actions ▾**. The starting sort is Team, then
+  Status, then Course. The shared grid remembers the member's filters, sort
+  and column widths (UI-31, revision 0.32, Doug 12-12-26); the search is
+  never remembered. A filter the member changes is remembered on any visit.
+- **The toolbar:** Status, Reminder, Application and Team, one drop-down
+  list each, Status starting on All; a search over Course, About and
+  Applications, every word matching, with Clear; **Show all my training**;
+  My training record; the Training report for its team. Active filters
+  show as chips.
+- **The address overrides the remembered filters for one visit:** the
+  Training button's `/courses/?app=events` opens on Application: Event
+  Administration alone (TCG1, the bug Doug found 12-09-26); the next visit
+  without it brings the remembered filters back. A first visit opens on
+  every course (TCG5). The Training button is unchanged.
+- **The preview pane:** clicking a row (or Enter on it) shows its About
+  text, status, reminder, length, revision, applications and teams, the
+  member's history, the outline and the change log (read once per course
+  from `/outline`), with Start, Continue or Open.
+- **Other Actions ▾ always holds Restart, History and Remind me again**
+  (UI-8); one that cannot act says why in a pop-up. Remind me again moved
+  into the menu from its own row button. Pop-ups are the shared one where
+  `UI_POPUPS` is on; the page's own pop-up lost its corner × and its close
+  on an outside click (UI-18).
+- Never width-capped (UI-4), even with `UI_LOOK` off. The "grouped by
+  team" subtitle is gone (UI-7). Whole-page failures say what happened
+  with Try again and Home, never the server's words (UI-29, UI-27).
+- Checked in Chrome on a local copy with the real courses, with the UI
+  switches off and on.
+- **The two Analytics courses' lines, approved by Doug 12-12-26:** both
+  `teams: [Analytics Admin Team]`; *Analytics — reading the dashboards*
+  now ends its summary "For the Analytics Admin Team.", the team that
+  opens Analytics by default.
+
 ## [0.444.0] — 2026-12-12
 
 **feat(courses): the Training center's server is one flat list** (phase 2

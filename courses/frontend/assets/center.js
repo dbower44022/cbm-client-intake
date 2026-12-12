@@ -1,18 +1,38 @@
-/* The Training center (prds/training-center-plan.md § 5.1, phase 1): every
-   course the member may take, in one panel per team, each once with the
-   other teams it is for named on its row. The filter (Available, Completed,
-   All) and the search box work in the browser on what /api/courses/center
-   returned. Built with DOM calls, never innerHTML from data. Buttons are
-   never disabled or hidden (the root CLAUDE.md convention).
+/* The Training center as one grid (prds/training-center-grid-plan.md § 5.1
+   to 5.3, rulings TCG1 to TCG5; phase 3).
 
-   Phase 2: Other actions ▾ holds Restart (completed courses) and History
-   (any course with a completion); each opens a pop-up, never the browser's
-   confirm or alert (the Manage view's action rules, v0.394.0). */
+   One row per course the member may take, from GET /api/courses/center.
+   The four filters (Status, Reminder, Application, Team) and the search
+   (Course, About and Applications, decision 2) work in the browser. The
+   shared grid (frontend/shared/grid.js) remembers each member's filters,
+   sort and column widths between visits (UI-31, § 5.1 as revised
+   12-12-26); every visit starts with an empty search. The address
+   overrides the remembered filters for one visit: ?app=<route> sets the
+   Application filter alone (TCG1, decision 4), and the remembered filters
+   return on the next visit without it. On a first visit nothing is
+   remembered, so every course shows, Status on All (TCG5, decision 3).
+   The starting sort is Team, then Status, then Course (§ 5.2). A filter
+   the member changes is remembered, on any visit; the address's own
+   value is not.
+
+   Clicking a row (not its buttons) fills the preview pane (§ 5.3): About,
+   the applications and teams, the outline and change log
+   (GET /api/courses/{id}/outline, read once per course), the member's
+   history and the Start, Continue or Open button.
+
+   Other Actions ▾ always holds Restart, History and Remind me again
+   (UI-8: never hidden); one that cannot act says why in a pop-up. Every
+   pop-up is the shared one (CBMDialog) where UI_POPUPS is on, else the
+   page's own, which keeps the same rules (UI-18). Built with DOM calls,
+   never innerHTML from data. Buttons are never disabled. */
 (function () {
   "use strict";
 
   var API = "/api/courses";
   var data = null;
+  var grid = null;
+  var selectedId = "";
+  var outlines = {};
   function $(id) { return document.getElementById(id); }
 
   function el(tag, cls, text) {
@@ -28,7 +48,7 @@
     return fetch(API + path, o).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (!r.ok) {
-          var e = new Error((d && d.detail) || ("The server answered " + r.status + "."));
+          var e = new Error((d && d.detail) || "The server did not answer as expected.");
           e.status = r.status;
           throw e;
         }
@@ -37,19 +57,97 @@
     });
   }
 
-  function fail(text) {
-    $("msgText").textContent = text;
-    $("msgView").hidden = false;
-    $("listView").hidden = true;
-    $("signin").hidden = true;
+  function uiGrids() { return document.body.classList.contains("cbm-ui-grids"); }
+
+  // --- dates and lengths (UI-32 through CBMFormat where it is loaded) -------
+  function fmtDate(iso, fallback) {
+    if (window.CBMFormat && iso) return CBMFormat.date(iso);
+    return fallback || "";
+  }
+  function fmtDateTime(h) {
+    if (window.CBMFormat && h.completedAt) return CBMFormat.dateTime(h.completedAt);
+    var d = new Date(h.completedAt);
+    if (isNaN(d.getTime())) return h.date;
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    return two(d.getMonth() + 1) + "-" + two(d.getDate()) + "-" + two(d.getFullYear() % 100) +
+      " " + two(d.getHours()) + ":" + two(d.getMinutes());
+  }
+  function fmtLength(min) {
+    if (!min) return "";
+    if (window.CBMFormat) return CBMFormat.duration(min);
+    return min + " min";
   }
 
-  function notice(text) {
-    $("notice").textContent = text || "";
-    $("notice").hidden = !text;
+  // --- pop-ups ----------------------------------------------------------------
+  // popup({title, body: [nodes], actions: [{label, main, run(ctx)}], close})
+  // returns {say(text), close()}. ctx is the same object.
+  var own = null;
+  function popup(o) {
+    var body = el("div");
+    (o.body || []).forEach(function (n) { body.appendChild(n); });
+    var closeWord = o.close || ((o.actions && o.actions.length) ? "Cancel" : "Close");
+    if (window.CBMDialog && document.body.classList.contains("cbm-ui-popups")) {
+      var d = CBMDialog.open({
+        title: o.title, body: body, close: closeWord,
+        size: o.size || ((o.actions && o.actions.length) ? "compact" : "large"),
+        actions: (o.actions || []).map(function (a) {
+          return { label: a.label, main: !!a.main, run: function () { a.run(ctx); } };
+        }),
+      });
+      var ctx = { say: function (t) { d.say(t); }, close: function () { d.close(); } };
+      return ctx;
+    }
+    return ownPopup(o.title, body, o.actions || [], closeWord);
   }
 
-  // --- Other actions ▾ and the pop-up --------------------------------------
+  function ownPopup(title, body, actions, closeWord) {
+    var last = document.activeElement;
+    $("popupTitle").textContent = title;
+    var b = $("popupBody");
+    b.textContent = "";
+    b.appendChild(body);
+    $("popupMsg").textContent = "";
+    $("popupMsg").hidden = true;
+    var act = $("popupActions");
+    act.textContent = "";
+    var ctx = {
+      say: function (t) { $("popupMsg").textContent = t || ""; $("popupMsg").hidden = !t; },
+      close: function () {
+        $("popup").hidden = true;
+        own = null;
+        if (last && last.focus) last.focus();
+      },
+    };
+    actions.forEach(function (a) {
+      var btn = el("button", a.main ? "cbm-action" : "cbm-action--second", a.label);
+      btn.type = "button";
+      btn.addEventListener("click", function () { a.run(ctx); });
+      act.appendChild(btn);
+    });
+    var cancel = el("button", "cbm-action--quiet", closeWord);
+    cancel.type = "button";
+    cancel.addEventListener("click", ctx.close);
+    act.appendChild(cancel);
+    $("popup").hidden = false;
+    own = ctx;
+    (act.firstChild || cancel).focus();
+    return ctx;
+  }
+
+  function message(title, text) {
+    return popup({ title: title, body: [el("p", "", text)], close: "Close", size: "compact" });
+  }
+
+  // A success with nothing to decide shows on the pressed button (UI-18).
+  function done(btn, text) {
+    if (!btn) return;
+    if (window.CBMDialog && CBMDialog.done) { CBMDialog.done(btn, text); return; }
+    var was = btn.textContent;
+    btn.textContent = text + " ✓";
+    setTimeout(function () { btn.textContent = was; }, 2000);
+  }
+
+  // --- Other Actions ▾ ------------------------------------------------------------
   function closeMenus() {
     Array.prototype.forEach.call(document.querySelectorAll(".tcc__menu"), function (m) { m.hidden = true; });
     Array.prototype.forEach.call(document.querySelectorAll(".tcc__menuwrap > button"), function (b) {
@@ -60,20 +158,24 @@
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     closeMenus();
-    if (!$("popup").hidden) closePopup();
+    if (own) own.close();
   });
 
-  function otherActions(title, items) {
+  function otherActions(c) {
     var wrap = el("span", "tcc__menuwrap");
-    var more = el("button", "cbm-action--second", "Other actions ▾");
+    var more = el("button", "cbm-action--second", "Other Actions ▾");
     more.type = "button";
     more.setAttribute("aria-haspopup", "menu");
     more.setAttribute("aria-expanded", "false");
-    more.setAttribute("aria-label", "Other actions for " + title);
+    more.setAttribute("aria-label", "Other Actions for " + c.title);
     var ul = el("ul", "tcc__menu");
     ul.setAttribute("role", "menu");
     ul.hidden = true;
-    items.forEach(function (it) {
+    [
+      { label: "Restart", run: function () { restartPopup(c); } },
+      { label: "History", run: function () { historyPopup(c); } },
+      { label: "Remind me again", run: function () { remind(c, more); } },
+    ].forEach(function (it) {
       var li = el("li");
       li.setAttribute("role", "none");
       var b = el("button", "", it.label);
@@ -87,201 +189,464 @@
       ev.stopPropagation();
       var open = ul.hidden;
       closeMenus();
-      if (open) { ul.hidden = false; more.setAttribute("aria-expanded", "true"); }
+      if (open) {
+        ul.hidden = false;
+        more.setAttribute("aria-expanded", "true");
+        var first = ul.querySelector("button");
+        if (first) first.focus();
+      }
+    });
+    ul.addEventListener("keydown", function (ev) {
+      var items = Array.prototype.slice.call(ul.querySelectorAll("button"));
+      var at = items.indexOf(document.activeElement);
+      if (ev.key === "ArrowDown") { ev.preventDefault(); items[(at + 1) % items.length].focus(); }
+      if (ev.key === "ArrowUp") { ev.preventDefault(); items[(at - 1 + items.length) % items.length].focus(); }
     });
     wrap.appendChild(more);
     wrap.appendChild(ul);
     return wrap;
   }
 
-  var lastFocus = null;
-  function popupMsg(text) {
-    $("popupMsg").textContent = text || "";
-    $("popupMsg").hidden = !text;
-  }
-  function openPopup(title, body, actions) {
-    lastFocus = document.activeElement;
-    $("popupTitle").textContent = title;
-    var b = $("popupBody");
-    b.textContent = "";
-    body.forEach(function (n) { b.appendChild(n); });
-    popupMsg("");
-    var act = $("popupActions");
-    act.textContent = "";
-    (actions || []).forEach(function (a) { act.appendChild(a); });
-    var cancel = el("button", "cbm-action--second", actions && actions.length ? "Cancel" : "Close");
-    cancel.type = "button";
-    cancel.addEventListener("click", closePopup);
-    act.appendChild(cancel);
-    $("popup").hidden = false;
-    (act.firstChild || $("popupClose")).focus();
-  }
-  function closePopup() {
-    $("popup").hidden = true;
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-
-  // Restart (decision 6): what it clears, what it keeps, then Restart or Cancel.
+  // Restart (training center decision 6): what it clears, what it keeps.
   function restartPopup(c) {
-    var go = el("button", "cbm-action", "Restart");
-    go.type = "button";
-    go.addEventListener("click", function () {
-      var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
-      api("/" + encodeURIComponent(c.id) + "/restart", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ asUser: data.user.id, asName: data.user.name })
-      }).then(function () {
-        done();
-        closePopup();
-        reload("You restarted " + c.title + ". Continue opens it at the first step; your earlier completions are kept.");
-      }).catch(function (e) {
-        done();
-        popupMsg(e.message);
-      });
+    if (c.status.retake) {
+      message("Restart " + c.title, "You have already restarted this course. Press Continue to work through it again.");
+      return;
+    }
+    if (c.status.state !== "completed") {
+      message("Restart " + c.title, "You have not completed this course, so there is nothing to restart. Press " +
+        startLabel(c) + " to take it.");
+      return;
+    }
+    popup({
+      title: "Restart " + c.title,
+      body: [
+        el("p", "", "Restart clears your ticks and your checkpoint answers in this course at revision " + c.revision + ", so you can work it again from the first step."),
+        el("p", "", "It keeps every completion and its date. They stay in History, and finishing the course again records another completion beside them."),
+      ],
+      actions: [{
+        label: "Restart this course", main: true, run: function (ctx) {
+          api("/" + encodeURIComponent(c.id) + "/restart", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ asUser: data.user.id, asName: data.user.name })
+          }).then(function () {
+            ctx.close();
+            reload();
+          }).catch(function (e) { ctx.say(e.message); });
+        }
+      }],
     });
-    openPopup("Restart " + c.title, [
-      el("p", "", "Restart clears your ticks and your checkpoint answers in this course at revision " + c.revision + ", so you can work it again from the first step."),
-      el("p", "", "It keeps every completion and its date. They stay in History, and finishing the course again records another completion beside them."),
-    ], [go]);
   }
 
-  // A completion's date and time in the member's own time, MM-DD-YY HH:MM:
-  // two completions on one day must not read the same.
-  function when(h) {
-    var d = new Date(h.completedAt);
-    if (isNaN(d.getTime())) return h.date;
-    function two(n) { return (n < 10 ? "0" : "") + n; }
-    return two(d.getMonth() + 1) + "-" + two(d.getDate()) + "-" + two(d.getFullYear() % 100) +
-      " " + two(d.getHours()) + ":" + two(d.getMinutes());
-  }
-
-  // History: every completion of the course, newest first.
-  function historyPopup(c) {
+  function historyList(c) {
     var ul = el("ul", "tcc-history");
     c.history.forEach(function (h) {
       var li = el("li");
       li.appendChild(el("span", "tcc-history__rev", "Revision " + h.revision + ", attempt " + h.attempt));
-      li.appendChild(el("span", "tcc-history__date", "Completed " + when(h)));
+      li.appendChild(el("span", "tcc-history__date", "Completed " + fmtDateTime(h)));
       ul.appendChild(li);
     });
-    var n = c.history.length;
-    openPopup("History of " + c.title, [
-      el("p", "", n === 1 ? "You have completed this course once." : "You have completed this course " + n + " times, newest first."),
-      ul,
-    ], []);
+    return ul;
   }
 
-  function pill(tone, text) { return el("span", "cbm-pill cbm-tone--" + tone, text); }
-
-  // What the filter keeps: Available is everything not completed at the
-  // current revision (decision 5).
-  function shown(c, filter, words) {
-    var done = c.status.state === "completed";
-    if (filter === "available" && done) return false;
-    if (filter === "completed" && !done) return false;
-    return !words || c.title.toLowerCase().indexOf(words) !== -1;
+  // History: every completion of the course, newest first.
+  function historyPopup(c) {
+    if (!c.history || !c.history.length) {
+      message("History of " + c.title, "You have not completed this course yet, so it has no history.");
+      return;
+    }
+    var n = c.history.length;
+    popup({
+      title: "History of " + c.title, close: "Close",
+      body: [el("p", "", n === 1 ? "You have completed this course once." : "You have completed this course " + n + " times, newest first."),
+             historyList(c)],
+    });
   }
 
   function remind(c, btn) {
+    if (!c.dismissed) {
+      message("Remind me again", "The reminder for " + c.title + " is not turned off, so there is nothing to turn back on.");
+      return;
+    }
     api("/" + encodeURIComponent(c.id) + "/remind", { method: "POST" }).then(function () {
-      c.dismissed = false;
-      notice("The reminder for " + c.title + " is on again.");
-      draw();
+      return reload().then(function () {
+        var row = document.querySelector('#rows tr[data-course="' + cssId(c.id) + '"] .tcc__menuwrap > button');
+        done(row || btn, "Reminder on");
+      });
     }).catch(function (e) {
-      notice("The reminder could not be turned back on: " + e.message);
-      btn.focus();
+      message("Remind me again", "The reminder could not be turned back on. " + e.message);
     });
+  }
+
+  function cssId(id) { return String(id).replace(/["\\]/g, "\\$&"); }
+
+  function startLabel(c) {
+    return c.status.state === "in_progress" ? "Continue" : (c.status.state === "completed" ? "Open" : "Start");
+  }
+  function startButton(c, cls) {
+    var label = startLabel(c);
+    var go = el("button", cls, label);
+    go.type = "button";
+    go.setAttribute("aria-label", label + " " + c.title);
+    go.addEventListener("click", function (ev) { ev.stopPropagation(); window.location.href = c.url; });
+    return go;
+  }
+
+  function statusWords(c) { return c.status.state === "completed" ? "Completed" : c.status.words; }
+
+  function pill(tone, text) { return el("span", "cbm-pill cbm-tone--" + tone, text); }
+
+  // --- the filters ------------------------------------------------------------
+  var STATUS_RANK = { not_started: 1, in_progress: 2, completed: 3 };
+  var FILTERS = [
+    { id: "fStatus", label: "Status" },
+    { id: "fReminder", label: "Reminder" },
+    { id: "fApp", label: "Application" },
+    { id: "fTeam", label: "Team" },
+  ];
+
+  function words() { return CBMGrid.queryWords($("search").value || ""); }
+
+  function keeps(c, w) {
+    var st = $("fStatus").value, rem = $("fReminder").value, app = $("fApp").value, team = $("fTeam").value;
+    if (st && c.status.state !== st) return false;
+    if (rem === "none" && c.reminder.key) return false;
+    if (rem && rem !== "none" && c.reminder.key !== rem) return false;
+    if (app && (c.applicationNames || []).indexOf(app) < 0) return false;
+    if (team && (c.teams || []).indexOf(team) < 0) return false;
+    if (!w.length) return true;
+    var text = CBMGrid.queryWords([c.title, c.summary, (c.applicationNames || []).join(" ")].join(" ")).join(" ");
+    return w.every(function (x) { return text.indexOf(x) >= 0; });
+  }
+
+  function options(sel, values) {
+    var keep = sel.value;
+    sel.textContent = "";
+    var all = el("option", "", "All");
+    all.value = "";
+    sel.appendChild(all);
+    values.forEach(function (v) {
+      var o = el("option", "", v);
+      o.value = v;
+      sel.appendChild(o);
+    });
+    sel.value = values.indexOf(keep) >= 0 ? keep : "";
+  }
+
+  function union(key) {
+    var seen = {};
+    data.courses.forEach(function (c) { (c[key] || []).forEach(function (v) { seen[v] = true; }); });
+    return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function activeFilters() {
+    return FILTERS.filter(function (f) { return $(f.id).value; }).map(function (f) {
+      var s = $(f.id);
+      return { key: f.id, label: f.label + ": " + s.options[s.selectedIndex].textContent };
+    });
+  }
+
+  // The four filters as the grid remembers them (UI-31), by their ids.
+  function current() {
+    var out = {};
+    FILTERS.forEach(function (f) { out[f.id] = $(f.id).value || ""; });
+    return out;
+  }
+  // A change the member made: remembered for their next visit.
+  var touched = false;
+  function remember() {
+    touched = true;
+    if (grid) grid.saveFilters(current());
+  }
+  // The remembered filters, applied on a visit with no filter in its address.
+  function recall(saved) {
+    if (touched || appParam() || !saved || !data) return;
+    FILTERS.forEach(function (f) {
+      var sel = $(f.id), v = saved[f.id] || "";
+      sel.value = v;
+      if (sel.value !== v) sel.value = "";
+    });
+    draw();
+  }
+
+  function clearFilters() {
+    FILTERS.forEach(function (f) { $(f.id).value = ""; });
+    remember();
+    draw();
+  }
+  function clearSearch() {
+    $("search").value = "";
+    draw();
+  }
+
+  // --- the grid -------------------------------------------------------------------
+  function cell(text, sort, cls) {
+    var td = el("td", cls || "", text);
+    if (sort !== undefined && sort !== null) td.setAttribute("data-sort", String(sort));
+    return td;
+  }
+
+  function revSort(rev) {
+    var p = String(rev).split(".");
+    return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0);
   }
 
   function row(c) {
-    var li = el("li", "cbm-row tcc__row");
-    li.dataset.course = c.id;
+    var tr = el("tr", "tcg__row");
+    tr.dataset.course = c.id;
+    tr.tabIndex = 0;
+    tr.setAttribute("aria-selected", c.id === selectedId ? "true" : "false");
+    if (c.id === selectedId) tr.classList.add("is-open");
 
-    var main = el("div", "tcc__main");
-    var head = el("div", "tcc__title");
-    head.appendChild(el("span", "cbm-row__name", c.title));
-    if (c.draft) head.appendChild(pill("navy", "Draft"));
-    if (c["new"]) head.appendChild(pill("navy", "New"));
-    if (c.updated) head.appendChild(pill("amber", "Updated"));
-    main.appendChild(head);
-    if (c.updated && c.change) main.appendChild(el("p", "tcc__change", "What changed: " + c.change));
-    if (c.alsoFor && c.alsoFor.length) main.appendChild(el("p", "tcc__also", "Also for: " + c.alsoFor.join(", ")));
-    li.appendChild(main);
+    var name = el("td", "tcg__name");
+    name.appendChild(el("span", "cbm-row__name", c.title));
+    tr.appendChild(name);
+    // § 5.2: Not started, In progress, 7 of 12, or Completed; the date of a
+    // completion is the Last completed column's.
+    tr.appendChild(cell(statusWords(c), STATUS_RANK[c.status.state] || 9, "tcg__status tc__state--" + c.status.state));
 
-    li.appendChild(el("span", "tcc__minutes", c.minutes ? "About " + c.minutes + " minutes" : ""));
+    var rem = cell("", c.reminder.words || "");
+    if (c.reminder.key === "due") rem.appendChild(pill("navy", "Due"));
+    else if (c.reminder.key === "again") rem.appendChild(pill("amber", "Due again"));
+    else if (c.reminder.key === "off") rem.appendChild(el("span", "tcg__muted", "Off"));
+    tr.appendChild(rem);
 
-    var st = el("span", "tcc__state tc__state--" + c.status.state, c.status.words);
-    if (c.dismissed) st.appendChild(el("span", "tcc__off", "Reminder off"));
-    li.appendChild(st);
+    tr.appendChild(cell((c.applicationNames || []).join(", ")));
+    tr.appendChild(cell((c.teams || []).join(", ")));
+    tr.appendChild(cell(fmtLength(c.minutes), c.minutes || "", "tcg__num"));
 
-    var acts = el("div", "tcc__acts");
-    if (c.dismissed) {
-      var again = el("button", "cbm-action--second", "Remind me again");
-      again.type = "button";
-      again.addEventListener("click", function () { remind(c, again); });
-      acts.appendChild(again);
-    }
-    var label = c.status.state === "in_progress" ? "Continue"
-      : (c.status.state === "completed" ? "Open" : "Start");
-    var go = el("button", "cbm-action", label);
-    go.type = "button";
-    go.setAttribute("aria-label", label + " " + c.title);
-    go.addEventListener("click", function () { window.location.href = c.url; });
-    acts.appendChild(go);
-    var items = [];
-    if (c.status.state === "completed") items.push({ label: "Restart", run: function () { restartPopup(c); } });
-    if (c.history && c.history.length) items.push({ label: "History", run: function () { historyPopup(c); } });
-    if (items.length) acts.appendChild(otherActions(c.title, items));
-    li.appendChild(acts);
-    return li;
+    var rev = cell(c.revision + " ", revSort(c.revision));
+    if (c.draft) rev.appendChild(pill("navy", "Draft"));
+    tr.appendChild(rev);
+
+    var last = c.history && c.history[0];
+    tr.appendChild(cell(last ? fmtDate(last.completedAt, last.date) + " (" + last.revision + ")" : "",
+      last ? last.completedAt : ""));
+
+    var mk = cell("", c["new"] ? "New" : (c.updated ? "Updated" : ""));
+    if (c["new"]) mk.appendChild(pill("navy", "New"));
+    if (c.updated) mk.appendChild(pill("amber", "Updated"));
+    tr.appendChild(mk);
+
+    tr.appendChild(cell(c.summary || "", null, "tcg__about"));
+
+    var acts = el("td", "tcg__acts");
+    acts.appendChild(startButton(c, "cbm-action--second"));
+    acts.appendChild(otherActions(c));
+    tr.appendChild(acts);
+
+    tr.addEventListener("click", function (ev) {
+      if (ev.target.closest("button, a, .tcc__menu")) return;
+      select(c.id);
+    });
+    tr.addEventListener("keydown", function (ev) {
+      if (ev.target !== tr) return;
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(c.id); }
+      if (ev.key === "ArrowDown" && tr.nextElementSibling) { ev.preventDefault(); tr.nextElementSibling.focus(); }
+      if (ev.key === "ArrowUp" && tr.previousElementSibling) { ev.preventDefault(); tr.previousElementSibling.focus(); }
+    });
+    return tr;
   }
 
   function draw() {
-    var filter = $("filter").value;
-    var words = $("search").value.trim().toLowerCase();
-    var box = $("groups");
-    box.textContent = "";
-    var total = 0, count = 0;
-    data.groups.forEach(function (g) {
-      total += g.courses.length;
-      var keep = g.courses.filter(function (c) { return shown(c, filter, words); });
-      if (!keep.length) return;
-      count += keep.length;
-      var sec = el("section", "cbm-panel tcc__group");
-      var head = el("div", "cbm-panel__head");
-      var h = el("h2", "cbm-panel__title", g.team);
-      h.appendChild(el("span", "cbm-count cbm-tone--navy", String(keep.length)));
-      head.appendChild(h);
-      sec.appendChild(head);
-      var ul = el("ul", "cbm-rows");
-      keep.forEach(function (c) { ul.appendChild(row(c)); });
-      sec.appendChild(ul);
-      box.appendChild(sec);
+    var w = words();
+    var tb = $("rows");
+    tb.textContent = "";
+    var keep = data.courses.filter(function (c) { return keeps(c, w); });
+    keep.forEach(function (c) {
+      var tr = row(c);
+      tb.appendChild(tr);
+      if (w.length) CBMGrid.highlightRow(tr, w);
     });
-    $("shownText").textContent = count + " of " + total + " courses shown";
-    var none = $("noneText");
+    if (grid) grid.refresh();
+
+    var total = data.courses.length;
+    // The shared grid's footer counts the rows while UI_GRIDS is on.
+    $("shownText").textContent = uiGrids() ? "" :
+      (keep.length < total ? keep.length + " of " + total + " courses" : total + (total === 1 ? " course" : " courses"));
+    $("shownText").hidden = uiGrids();
+
+    var chips = activeFilters();
+    CBMGrid.filterChips($("chips"), chips, function (key) { $(key).value = ""; remember(); draw(); }, clearFilters);
+
+    var none = $("noneBox");
+    none.hidden = keep.length > 0;
+    $("grid").hidden = !keep.length;
     if (!total) {
-      none.textContent = "There are no courses for the applications you use yet.";
-    } else if (!count) {
-      none.textContent = words ? "No course title matches your search."
-        : (filter === "completed" ? "You have not completed any course at its current revision yet."
-          : "You have completed every course. Choose All to see them.");
+      $("noneText").textContent = "There is no training for the applications you use yet.";
+      $("noneClearSearch").hidden = true;
+      $("noneClearFilters").hidden = true;
+    } else if (!keep.length) {
+      var what = [];
+      if ($("search").value.trim()) what.push("\u201c" + $("search").value.trim() + "\u201d");
+      chips.forEach(function (ch) { what.push(ch.label); });
+      $("noneText").textContent = "No course matches " + what.join(" with ") + ".";
+      $("noneClearSearch").hidden = false;
+      $("noneClearFilters").hidden = false;
     }
-    none.hidden = count > 0;
   }
 
-  // After a restart: read the list again and keep the filter and search.
-  function reload(text) {
-    var p = api("/center").then(function (d) {
+  // --- the preview pane -----------------------------------------------------------
+  function find(id) {
+    for (var i = 0; i < data.courses.length; i++) if (data.courses[i].id === id) return data.courses[i];
+    return null;
+  }
+
+  function select(id) {
+    selectedId = id;
+    Array.prototype.forEach.call(document.querySelectorAll("#rows tr"), function (tr) {
+      var on = tr.dataset.course === id;
+      tr.classList.toggle("is-open", on);
+      tr.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    paintPane();
+  }
+
+  function fact(label, value) {
+    var d = el("div", "tcg__fact");
+    d.appendChild(el("span", "tcg__label", label));
+    if (value instanceof Node) d.appendChild(value);
+    else d.appendChild(el("span", "tcg__value", value));
+    return d;
+  }
+  function list(items) {
+    var ul = el("ul", "tcg__list");
+    items.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    return ul;
+  }
+  function heading(text) { return el("h3", "tcg__h", text); }
+
+  function paintPane() {
+    var c = selectedId && find(selectedId);
+    $("paneEmpty").hidden = !!c;
+    var box = $("paneBody");
+    box.hidden = !c;
+    box.textContent = "";
+    if (!c) return;
+
+    var head = el("div", "tcg__panehead");
+    var h = el("h2", "tcg__panetitle", c.title);
+    h.id = "paneTitle";
+    head.appendChild(h);
+    var marks = el("div", "tcg__marks");
+    if (c.draft) marks.appendChild(pill("navy", "Draft"));
+    if (c["new"]) marks.appendChild(pill("navy", "New"));
+    if (c.updated) marks.appendChild(pill("amber", "Updated"));
+    if (marks.firstChild) head.appendChild(marks);
+    var acts = el("div", "tcg__paneacts");
+    acts.appendChild(startButton(c, "cbm-action"));
+    acts.appendChild(otherActions(c));
+    head.appendChild(acts);
+    box.appendChild(head);
+
+    if (c.summary) box.appendChild(el("p", "tcg__about", c.summary));
+    if (c.updated && c.change) box.appendChild(fact("What changed", c.change));
+
+    var facts = el("div", "tcg__facts");
+    facts.appendChild(fact("Status", statusWords(c)));
+    facts.appendChild(fact("Reminder", c.reminder.words || "None"));
+    facts.appendChild(fact("Length", fmtLength(c.minutes) || "Not set"));
+    facts.appendChild(fact("Revision", c.revision + (c.draft ? ", a draft" : "")));
+    facts.appendChild(fact("Applications", list(c.applicationNames || [])));
+    facts.appendChild(fact("Teams", list(c.teams || [])));
+    box.appendChild(facts);
+
+    box.appendChild(heading("Your history"));
+    if (c.history && c.history.length) box.appendChild(historyList(c));
+    else box.appendChild(el("p", "tcg__muted", "You have not completed this course yet."));
+
+    var outlineBox = el("div", "tcg__outline");
+    box.appendChild(outlineBox);
+    paintOutline(c, outlineBox);
+  }
+
+  function paintOutline(c, host) {
+    var got = outlines[c.id];
+    if (got) { drawOutline(got, host); return; }
+    var p = api("/" + encodeURIComponent(c.id) + "/outline").then(function (o) {
+      outlines[c.id] = o;
+      if (selectedId === c.id) drawOutline(o, host);
+    }).catch(function () {
+      host.textContent = "";
+      host.appendChild(el("p", "", "The outline of this course could not load."));
+      var again = el("button", "cbm-action--second", "Try again");
+      again.type = "button";
+      again.addEventListener("click", function () { paintOutline(c, host); });
+      host.appendChild(again);
+    });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(host, p);
+  }
+
+  function drawOutline(o, host) {
+    host.textContent = "";
+    host.appendChild(heading("What it covers"));
+    // The section and step titles carry their own numbers (1., 1.1).
+    var ol = el("ul", "tcg__sections");
+    (o.sections || []).forEach(function (s) {
+      var li = el("li");
+      li.appendChild(el("span", "tcg__section", s.title));
+      if (s.steps && s.steps.length) li.appendChild(list(s.steps));
+      ol.appendChild(li);
+    });
+    host.appendChild(ol);
+    host.appendChild(heading("Changes"));
+    if (!o.changes || !o.changes.length) {
+      host.appendChild(el("p", "tcg__muted", "This course has no change log."));
+      return;
+    }
+    var ul = el("ul", "tcg__changes");
+    o.changes.forEach(function (ch) {
+      var li = el("li");
+      li.appendChild(el("span", "tcg__changehead", "Revision " + ch.revision + (ch.date ? ", " + fmtDate(dayIso(ch.date), ch.date) : "")));
+      li.appendChild(el("span", "", ch.change));
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+  }
+
+  // The change log's day is MM-DD-YY; CBMFormat reads YYYY-MM-DD.
+  function dayIso(d) {
+    var m = /^(\d{2})-(\d{2})-(\d{2})$/.exec(d || "");
+    return m ? "20" + m[3] + "-" + m[1] + "-" + m[2] : "";
+  }
+
+  // --- loading ------------------------------------------------------------------------
+  function appParam() {
+    try { return new URLSearchParams(window.location.search).get("app") || ""; } catch (_) { return ""; }
+  }
+
+  function fill() {
+    options($("fApp"), union("applicationNames").concat(
+      data.appName && union("applicationNames").indexOf(data.appName) < 0 ? [data.appName] : []));
+    options($("fTeam"), union("teams"));
+  }
+
+  // After a restart or a reminder: read the list again and keep the
+  // filters, the search and the selected row.
+  function reload() {
+    var p = api("/center?app=" + encodeURIComponent(appParam())).then(function (d) {
       data = d;
+      fill();
       draw();
-      notice(text);
-    }).catch(function (e) { notice("The list could not be read again: " + e.message + " Reload the page."); });
-    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("groups"), p);
+      if (selectedId && !find(selectedId)) selectedId = "";
+      paintPane();
+    });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("gridBox"), p);
+    return p.catch(function () {
+      message("Training center", "The list could not be read again. Reload the page to see your courses as they are now.");
+    });
+  }
+
+  function fail(text) {
+    $("msgText").textContent = text;
+    $("msgView").hidden = false;
+    $("listView").hidden = true;
+    $("signin").hidden = true;
   }
 
   function start() {
-    var p = api("/center").then(function (d) {
+    $("msgView").hidden = true;
+    var p = api("/center?app=" + encodeURIComponent(appParam())).then(function (d) {
       data = d;
       $("signin").hidden = true;
       $("userBar").hidden = false;
@@ -289,16 +654,37 @@
       // The report team's way in (TC2): shown only to them.
       $("reportLink").hidden = !d.reportAllowed;
       $("listView").hidden = false;
+      // The starting filter (TCG1, TCG5): the Application named by the
+      // address, nothing else; the remembered filters arrive from the grid
+      // (onFilters) on a visit without one.
+      FILTERS.forEach(function (f) { $(f.id).value = ""; });
+      $("search").value = "";
+      fill();
+      $("fApp").value = d.appName || "";
+      if (!grid) {
+        grid = CBMGrid.enhance($("grid"), {
+          key: "courses.center",
+          // The sort line under the table, inside the grid's box, never
+          // between the grid and the preview pane.
+          statusAfter: $("grid"),
+          sort: [{ col: "teams", dir: "asc" }, { col: "status", dir: "asc" }, { col: "course", dir: "asc" }],
+          total: function () { return data ? data.courses.length : 0; },
+          onFilters: recall,
+        });
+        if (window.CBMSplit) CBMSplit.attach($("gridBox"), $("pane"), {
+          key: "courses.center", initial: 420, min: 300, max: 900, label: "Resize the course preview" });
+      }
       draw();
+      paintPane();
     }).catch(function (e) {
       if (e.status === 401) {
         $("userBar").hidden = true;
         $("signin").hidden = false;
-        CBMSignIn.mount($("signin"), { title: "Sign in to see your courses", onSignedIn: start });
+        CBMSignIn.mount($("signin"), { title: "Sign in to see your training", onSignedIn: start });
         return;
       }
-      if (e.status === 404) { fail("The Training center is not switched on."); return; }
-      fail(e.message);
+      if (e.status === 404) { fail("Training is not available on this system yet."); return; }
+      fail("Your training could not load. " + (e.status ? "Try again in a minute." : "Check your connection, then try again."));
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(document.querySelector(".tc"), p);
   }
@@ -310,11 +696,24 @@
       .catch(function () {})
       .then(function () { location.href = "/"; });
   });
-  // My training record (phase 3, decision 10): every completion, printable.
+  // My training record (training center decision 10): every completion, printable.
   $("recordBtn").addEventListener("click", function () { location.href = "/courses/record"; });
-  $("popupClose").addEventListener("click", closePopup);
-  $("popupBackdrop").addEventListener("click", closePopup);
-  $("filter").addEventListener("change", function () { if (data) draw(); });
-  $("search").addEventListener("input", function () { if (data) draw(); });
+  // Show all my training (decision 5): every filter and the search cleared.
+  $("showAllBtn").addEventListener("click", function () {
+    FILTERS.forEach(function (f) { $(f.id).value = ""; });
+    remember();
+    $("search").value = "";
+    if (data) draw();
+  });
+  FILTERS.forEach(function (f) { $(f.id).addEventListener("change", function () { remember(); if (data) draw(); }); });
+  var typing = null;
+  $("search").addEventListener("input", function () {
+    clearTimeout(typing);
+    typing = setTimeout(function () { if (data) draw(); }, 200);
+  });
+  $("searchClear").addEventListener("click", function () { clearSearch(); $("search").focus(); });
+  $("noneClearSearch").addEventListener("click", clearSearch);
+  $("noneClearFilters").addEventListener("click", clearFilters);
+  $("retryBtn").addEventListener("click", start);
   start();
 })();
