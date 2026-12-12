@@ -15,7 +15,7 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from assignments.auth import clear_session, current_user, is_member, session_expired
+from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
 from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, validation_message
@@ -60,7 +60,7 @@ def _require_user(request: Request) -> dict:
             status_code=403,
             detail=(
                 "Your account is not authorized to use My Mentor Profile "
-                f"(requires the {', '.join(settings.mentor_profile_allowed_teams_list) or 'admin'} team)."
+                f"(requires {team_requirement(settings.mentor_profile_allowed_teams_list)})."
             ),
         )
     return user

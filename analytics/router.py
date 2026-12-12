@@ -127,7 +127,7 @@ def _require_user(request: Request, *, admin: bool = False) -> dict:
             status_code=403,
             detail=(
                 "Your account is not authorized to use Analytics "
-                f"(requires the {', '.join(teams) or 'admin'} team)."
+                f"(requires {auth.team_requirement(teams)})."
             ),
         )
     return user

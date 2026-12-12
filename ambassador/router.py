@@ -26,7 +26,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from assignments.auth import clear_session, current_user, is_member
+from assignments.auth import clear_session, current_user, is_member, team_requirement
 from assignments.espo_user import client_for
 from core.config import Settings, get_settings
 from core.branding import render_text
@@ -68,7 +68,7 @@ def _mentor(request: Request) -> tuple[dict[str, Any], Settings]:
     if not is_member(user, teams):
         raise HTTPException(status_code=403, detail=(
             "Your account is not set up to log ambassador activities "
-            f"(it needs the {', '.join(teams) or 'admin'} team)."))
+            f"(it needs {team_requirement(teams)})."))
     return user, settings
 
 
@@ -80,7 +80,7 @@ def _reviewer(request: Request, *, mentor_admin: bool = False) -> tuple[dict[str
     if not is_member(user, teams):
         raise HTTPException(status_code=403, detail=(
             "Your account is not on the Ambassador Program team "
-            f"(it needs the {', '.join(settings.ambassador_review_teams_list) or 'admin'} team)."))
+            f"(it needs {team_requirement(settings.ambassador_review_teams_list)})."))
     return user, settings
 
 

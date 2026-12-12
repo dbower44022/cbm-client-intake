@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.437.1] — 2026-12-11
+
+**fix: an application's refusal names its team once** (`#114`).
+
+- "Your account is not authorized to use Partner Management (requires the
+  Partner Management Team team)" now reads "(requires the Partner
+  Management Team)". One helper, `assignments.auth.team_requirement`,
+  words it for all fourteen applications that refuse by team; with no team
+  set it reads "an administrator's account".
+
+
 ## [0.437.0] — 2026-12-11
 
 **feat(ui): contact rows act in pop-ups** (`UI_SESSIONS`; UI-STANDARDS.md

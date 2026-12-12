@@ -58,7 +58,7 @@ def _gate(request: Request, target_type: str) -> dict:
     if not ok:
         raise HTTPException(status_code=403, detail=(
             f"Your account is not authorized to do this in {app} "
-            f"(requires the {', '.join(teams) or 'admin'} team)."))
+            f"(requires {auth.team_requirement(teams)})."))
     return user
 
 

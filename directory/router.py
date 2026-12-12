@@ -18,7 +18,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from assignments.auth import clear_session, current_user, is_member, session_expired
+from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
 from core import inline_images, member_kinds
 from core.config import Settings, get_settings
@@ -64,7 +64,7 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
                 status_code=403,
                 detail=(
                     f"Your account is not authorized to use the {cfg.title} directory "
-                    f"(requires the {', '.join(teams) or 'admin'} team)."
+                    f"(requires {team_requirement(teams)})."
                 ),
             )
         return user

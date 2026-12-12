@@ -69,7 +69,7 @@ def _require_user(request: Request) -> dict:
             status_code=403,
             detail=(
                 "Your account is not authorized to use Client Administration "
-                f"(requires the {', '.join(settings.assign_allowed_teams_list) or 'admin'} team)."
+                f"(requires {auth.team_requirement(settings.assign_allowed_teams_list)})."
             ),
         )
     return user

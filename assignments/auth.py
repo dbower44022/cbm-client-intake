@@ -327,6 +327,17 @@ def is_member(
     return bool(set(user.get("roles") or []) & set(allowed_roles or []))
 
 
+def team_requirement(teams: list[str]) -> str:
+    """Words naming who may use an application, for its refusal message:
+    "the Partner Management Team", never "the Partner Management Team team"
+    (seen on screen 12-11-26). No team set means administrators only."""
+    names = [t for t in (teams or []) if t]
+    if not names:
+        return "an administrator's account"
+    words = [n if n.lower().endswith(" team") else f"{n} team" for n in names]
+    return "the " + " or the ".join(words)
+
+
 # --- session helpers (Starlette SessionMiddleware backs request.session) ---
 
 def set_session(request, user: dict[str, Any], key: str = SESSION_KEY) -> None:

@@ -24,7 +24,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from assignments.auth import current_user, is_member
+from assignments.auth import current_user, is_member, team_requirement
 from assignments.espo_user import client_for
 from core.action_log import CAT_COMMUNICATION, CAT_RECORD_EDIT, CAT_STATUS, record_action
 from core import history
@@ -61,7 +61,7 @@ def _require_user(request: Request) -> dict:
             status_code=403,
             detail=(
                 "Your account is not authorized to use Event Administration "
-                f"(requires the {', '.join(teams) or 'admin'} team)."
+                f"(requires {team_requirement(teams)})."
             ),
         )
     return user

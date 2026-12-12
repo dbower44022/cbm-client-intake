@@ -19,7 +19,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
-from assignments.auth import clear_session, current_user, is_member, session_expired
+from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
 from core import action_log, history
 from core.admin_client import admin_client_factory
@@ -365,7 +365,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 status_code=403,
                 detail=(
                     f"Your account is not authorized to use {cfg.title} "
-                    f"(requires the {', '.join(teams) or 'admin'} team)."
+                    f"(requires {team_requirement(teams)})."
                 ),
             )
         return user
