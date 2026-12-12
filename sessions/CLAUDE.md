@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-11-26 18:52 · Revision 1.18
+Last Updated: 12-11-26 20:21 · Revision 1.19
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -367,12 +367,15 @@ Watch for these when touching this package:
   made to keep UI-18 by `ui-sessions.js`, loaded after `app.js`. Contact rows
   act in pop-ups (v0.437.0): Edit opens `uiRowEdit`, Make primary and Remove
   sit in `uiOtherActions` and ask first, + Add's panels open through
-  `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…").
+  `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…"). Past
+  eight tabs, `uiTabsMore` keeps seven in the bar and puts the rest under
+  More ▾ (v0.438.0).
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.19 | 12-11-26 20:21 | Claude (Claude Code) | More ▾ past eight tabs under UI_SESSIONS (v0.438.0). |
 | 1.18 | 12-11-26 18:52 | Claude (Claude Code) | Contact rows act in pop-ups under UI_SESSIONS (v0.437.0). |
 | 1.17 | 12-11-26 15:49 | Claude (Claude Code) | The Overview's compact facts kept, an exception to UI-24 (Doug, 12-11-26, v0.436.2). |
 | 1.16 | 12-11-26 15:16 | Claude (Claude Code) | UI_SESSIONS: Overview is its own first tab again and the record opens on it; Details is second, for editing (Doug, 12-11-26, v0.436.1). |

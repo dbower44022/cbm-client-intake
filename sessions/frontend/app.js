@@ -334,6 +334,7 @@
       if (t.placeholder) ensurePlaceholderPanel(t);
       if (t.key === "history") ensureHistoryPanel();
     });
+    if (uiOn()) uiTabsMore(nav);
   }
 
   // UI-36 and Doug's ruling on audit question 8, overturned 12-11-26: the
@@ -380,6 +381,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-dpanel]"), function (p) {
       p.hidden = p.dataset.dpanel !== tab;
     });
+    if (uiOn()) uiTabsMoreMark(tab);
     // The open tab is part of the page's address (UI-36), so a reload, Back
     // or a link lands on it.
     if (uiOn() && RECORD_ID) {
@@ -3255,8 +3257,14 @@
   function uiOtherActions(items) {
     var btn = document.createElement("button"); btn.type = "button";
     btn.className = "sxd__rowedit ui-otherbtn"; btn.textContent = "Other Actions ▾";
+    return uiMenuButton(btn, function () { return items; });
+  }
+  // A button that opens a list of items ({label, run}) under it; the items
+  // are read when it opens, so a label can follow a count.
+  function uiMenuButton(btn, getItems) {
     btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
     function open() {
+      var items = getItems();
       uiCloseMenu();
       var list = document.createElement("div"); list.className = "ui-othermenu"; list.setAttribute("role", "menu");
       items.forEach(function (it) {
@@ -3283,6 +3291,33 @@
     btn.addEventListener("click", function (e) { e.stopPropagation(); if (uiOpenMenu && uiOpenMenu.btn === btn) uiCloseMenu(); else open(); });
     btn.addEventListener("keydown", function (e) { if (e.key === "ArrowDown") { e.preventDefault(); open(); } });
     return btn;
+  }
+
+  // UI-36 (UI_SESSIONS): past eight tabs, the first seven stay in the bar and
+  // the rest go under More ▾. A tab opened from the list names itself on the
+  // button ("More: History ▾"), underlined as the open tab.
+  var UI_TABS_SHOWN = 7;
+  function uiTabsMore(nav) {
+    var bs = Array.prototype.slice.call(nav.querySelectorAll("[data-dtab]"));
+    if (bs.length <= UI_TABS_SHOWN + 1) return;
+    var extra = bs.slice(UI_TABS_SHOWN);
+    extra.forEach(function (b) { b.classList.add("ui-tab-more"); });
+    var more = document.createElement("button"); more.type = "button";
+    more.className = "sx__tab ui-tabmore"; more.textContent = "More ▾";
+    uiMenuButton(more, function () {
+      return extra.map(function (b) {
+        return { label: b.textContent, run: function () { activateDetailTab(b.dataset.dtab); } };
+      });
+    });
+    nav.appendChild(more);
+  }
+  function uiTabsMoreMark(tab) {
+    var more = document.querySelector("#detailTabs .ui-tabmore");
+    if (!more) return;
+    var b = document.querySelector('#detailTabs .ui-tab-more[data-dtab="' + tab + '"]');
+    more.textContent = b ? "More: " + b.textContent + " ▾" : "More ▾";
+    more.classList.toggle("is-active", !!b);
+    if (b) more.setAttribute("aria-selected", "true"); else more.removeAttribute("aria-selected");
   }
   // A row action already running answers a second press in words (Doug's
   // rule: never a greyed-out button).

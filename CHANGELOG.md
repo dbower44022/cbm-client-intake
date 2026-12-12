@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.438.0] — 2026-12-11
+
+**feat(ui): More ▾ past eight tabs** (`UI_SESSIONS`; UI-STANDARDS.md UI-36;
+`#114`).
+
+- On a Client, Partner or Funder record with more than eight tabs, the
+  first seven stay in the bar and the rest go under **More ▾**. A tab
+  opened from the list names itself on the button ("More: Communications
+  ▾"), underlined as the open tab, and stays in the page's address.
+
+
 ## [0.437.1] — 2026-12-11
 
 **fix: an application's refusal names its team once** (`#114`).

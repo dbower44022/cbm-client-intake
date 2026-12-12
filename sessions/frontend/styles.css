@@ -1207,4 +1207,6 @@ body.cbm-ui-sessions .sx__modal-card .ui-actsright {
 .ui-othermenu button:hover, .ui-othermenu button:focus-visible { background: #EEF4FA; outline: 2px solid #173B60; outline-offset: -2px; }
 /* + Add's panel inside its pop-up: no band of its own. */
 .cbm-dlg .sxd__addpanel.ui-addpanel { padding: 0; border: 0; background: none; }
+/* UI-36 (UI_SESSIONS): tabs past the seventh live under More ▾. */
+body.cbm-ui-sessions #detailTabs .sx__tab.ui-tab-more { display: none; }
 
