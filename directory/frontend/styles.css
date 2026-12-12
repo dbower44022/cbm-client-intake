@@ -156,3 +156,7 @@ html, body { height: 100%; margin: 0; }
 .dir__modal-card--sm { width: min(40rem, calc(92 * var(--cbm-vw, 1vw))); }
 /* The nested contact pop-up sits above the company pop-up. */
 #peekModal { z-index: 60; }
+/* UI-29 (UI_GRIDS): the nothing-found line inside the grid. */
+.dir__emptyrow { padding: 16px 12px; color: #374151; }
+.dir__emptyrow .cbm-button { margin-left: 8px; }
+

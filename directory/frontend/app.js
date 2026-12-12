@@ -94,6 +94,11 @@
         key: "directory." + KIND,
         statusAfter: $("grid").parentElement,
         onSort: function (keys) { state.sort = CBMGrid.sortParam(keys); state.page = 1; loadRecords(); },
+        // UI-31: the member's filters come back on the next visit.
+        onFilters: uiOn() ? function (f) {
+          if (!f || typeof f !== "object") return;
+          state.applied = f; state.page = 1; renderFilters(); loadRecords();
+        } : undefined,
       });
       state.sort = grid.sortParam();
     } else grid.refresh();
@@ -189,7 +194,87 @@
 
     var from = state.total ? (state.page - 1) * state.pageSize + 1 : 0;
     var to = (state.page - 1) * state.pageSize + state.rows.length;
+    if (uiOn()) { uiAfterRender(from, to); return; }
     $("pageInfo").textContent = state.total ? ("Showing " + from + "–" + to + " of " + state.total) : "No records";
+  }
+
+  // --- UI-31 (UI_GRIDS): search every column shown, chips, a named count,
+  // the member's memory, and UI-29's empty message. The search runs on the
+  // server (this grid is paged), word by word over every column shown.
+  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
+  function uiNoun() {
+    return { companies: "company|companies", contacts: "contact|contacts", mentors: "mentor|mentors",
+             partners: "partner|partners" }[KIND] || "record|records";
+  }
+  function uiFilterLabel(key, v) {
+    var f = (state.session.filters || []).filter(function (x) { return x.key === key; })[0];
+    var label = f ? f.label : key;
+    if (typeof v === "boolean") return label + ": " + (v ? "Yes" : "No");
+    return label + ": " + (Array.isArray(v) ? v.join(", ") : v);
+  }
+  function uiActive() {
+    return Object.keys(state.applied).filter(function (k) {
+      var v = state.applied[k]; return !(v == null || v === "" || (Array.isArray(v) && !v.length));
+    });
+  }
+  function uiSaveFilters() { if (grid && grid.saveFilters) grid.saveFilters(state.applied); }
+  function uiChips() {
+    var host = $("uiChips");
+    if (!host) return;
+    var items = uiActive().map(function (k) { return { key: k, label: uiFilterLabel(k, state.applied[k]) }; });
+    CBMGrid.filterChips(host, items, function (k) {
+      delete state.applied[k]; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords();
+    }, function () {
+      state.applied = {}; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords();
+    });
+  }
+  function uiAfterRender(from, to) {
+    var words = CBMGrid.queryWords(state.q || "");
+    if (words.length) Array.prototype.forEach.call($("gridBody").rows, function (tr) { CBMGrid.highlightRow(tr, words); });
+    uiChips();
+    var noun = uiNoun(), all = typeof state.allTotal === "number" ? state.allTotal : state.total;
+    var count = !state.total ? "" : (state.total < all ? state.total + " of " + CBMGrid.plural(all, noun) : CBMGrid.plural(state.total, noun));
+    var pages = Math.ceil(state.total / state.pageSize);
+    $("pageInfo").textContent = count + (pages > 1 ? " · showing " + from + "–" + to : "");
+    if (!state.total) uiEmpty();
+  }
+  // UI-29: what was searched, with the ways out.
+  function uiEmpty() {
+    var q = (state.q || "").trim(), active = uiActive();
+    var row = el("tr"), td = el("td");
+    td.colSpan = Math.max(1, state.columns.length);
+    td.className = "dir__emptyrow";
+    var nouns = uiNoun().split("|")[1];
+    if (!q && !active.length) { td.textContent = "No " + nouns + " yet."; }
+    else {
+      td.appendChild(document.createTextNode("No " + nouns + " match" + (q ? " \u201c" + q + "\u201d" : "") +
+        (active.length ? (q ? " with " : " ") + active.map(function (k) { return uiFilterLabel(k, state.applied[k]); }).join(" and ") : "") + ". "));
+      if (q) {
+        var cs = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear search"); cs.type = "button";
+        cs.addEventListener("click", function () { $("search").value = ""; state.q = ""; state.page = 1; loadRecords(); });
+        td.appendChild(cs);
+      }
+      if (active.length) {
+        var cf = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear filters"); cf.type = "button";
+        cf.addEventListener("click", function () { state.applied = {}; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords(); });
+        td.appendChild(cf);
+      }
+    }
+    row.setAttribute("data-cbm-norow", "");
+    row.appendChild(td); $("gridBody").appendChild(row);
+    $("pageInfo").textContent = "";
+  }
+  function uiSetup() {
+    if (!uiOn()) return;
+    var search = $("search");
+    search.value = ""; state.q = "";
+    search.placeholder = "Search every column";
+    var clear = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear"); clear.type = "button"; clear.id = "uiSearchClear";
+    clear.addEventListener("click", function () { search.value = ""; state.q = ""; state.page = 1; loadRecords(); search.focus(); });
+    search.insertAdjacentElement("afterend", clear);
+    var chips = el("div"); chips.id = "uiChips"; chips.hidden = true;
+    var bar = document.querySelector(".dir__toolbar");
+    if (bar) bar.insertAdjacentElement("afterend", chips);
   }
 
   // The Contact id a row's name click opens the View Contact page for: the row
@@ -209,6 +294,7 @@
   var toldOneColumn = false;
   async function loadRecords() {
     var params = new URLSearchParams({ q: state.q, page: String(state.page), pageSize: String(state.pageSize) });
+    if (uiOn()) params.set("words", "1");
     if (state.sort) params.set("sort", state.sort);
     if (Object.keys(state.applied).length) params.set("filters", JSON.stringify(state.applied));
     var req = api("/records?" + params.toString());
@@ -216,7 +302,7 @@
     try {
       var data = await req;
       state.columns = data.columns; state.rows = data.rows;
-      state.total = data.total; state.hasMore = data.hasMore;
+      state.total = data.total; state.hasMore = data.hasMore; state.allTotal = data.allTotal;
       renderGrid();
       // A CRM without the sorted-list endpoint sorted by the first column
       // only: say so once, and show the sort that was used.
@@ -490,6 +576,7 @@
         if (!v) delete state.applied[f.key];
         else if (f.type === "bool") state.applied[f.key] = (v === "yes");
         else state.applied[f.key] = [v];
+        if (uiOn()) uiSaveFilters();
         state.page = 1; loadRecords();
       });
       bar.appendChild(sel);
@@ -542,6 +629,7 @@
       $("whoName").textContent = s.name || s.userName;
       show($("mainView"));
       wire();
+      uiSetup();
       renderFilters();
       fitGrid();            // before the first load, so a remembered sort is used
       await loadRecords();

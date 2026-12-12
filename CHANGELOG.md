@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.442.0] — 2026-12-12
+
+**feat(ui): the Workspace Directories' search, filters and count**
+(`UI_GRIDS`; UI-STANDARDS.md UI-29, UI-31; `#114`).
+
+On the Companies, Contacts, Mentors and Partners grids:
+
+- One search over every column shown, run on the server (the grid is
+  paged): every word must match in some column, so "retail lakewood" finds
+  retail companies in Lakewood; matched text highlighted; a Clear button.
+- Each active filter is a chip under the toolbar, with Clear filters.
+- The count names the records: "12 of 184 companies" while a search or
+  filter is on, "184 companies" otherwise; past one page it adds the rows
+  shown.
+- The member's filters come back on the next visit, on any computer; the
+  search starts empty.
+- Nothing found says what was searched, with Clear search and Clear filters.
+- Server: `GET …/records?words=1` (sent only with the switch on) searches
+  word by word over the stored text columns shown and returns `allTotal`.
+
+
 ## [0.441.0] — 2026-12-11
 
 **feat(ui): the record lists' search, filters and count** (`UI_SESSIONS`,

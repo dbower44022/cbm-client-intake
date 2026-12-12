@@ -266,13 +266,39 @@ async def _search_fields(meta: _Meta, cfg: DirectoryConfig) -> list[str]:
     return names or [cfg.search_attr]
 
 
+async def _shown_search_fields(meta: _Meta, cfg: DirectoryConfig, cols: list[dict[str, Any]]) -> list[str]:
+    """UI-31: the search covers every column the grid shows — each stored
+    text-ish column, the name, and every stored text-ish field when the
+    grid searches the whole record (``search_all_fields``)."""
+    fields = await meta.fields()
+    names = list(await _search_fields(meta, cfg))
+    for c in cols:
+        fdef = fields.get(c["key"])
+        if (isinstance(fdef, dict) and fdef.get("type") in _SEARCHABLE_TYPES
+                and not fdef.get("notStorable") and not fdef.get("disabled") and c["key"] not in names):
+            names.append(c["key"])
+    return names
+
+
+def _word_where(words: list[str], search_fields: list[str]) -> list[dict[str, Any]]:
+    """Every word must match somewhere: an AND of one OR per word."""
+    out = []
+    for w in words:
+        ors = [{"type": "contains", "attribute": f, "value": w} for f in search_fields]
+        out.append(ors[0] if len(ors) == 1 else {"type": "or", "value": ors})
+    return out
+
+
 def _where(
     cfg: DirectoryConfig, q: str, applied: dict[str, Any],
     filter_types: dict[str, str], search_fields: list[str],
+    words: bool = False,
 ) -> list[dict[str, Any]]:
     where: list[dict[str, Any]] = []
     q = (q or "").strip()
-    if len(q) >= 2:
+    if words and q:
+        where.extend(_word_where([w for w in q.split() if w], search_fields))
+    elif len(q) >= 2:
         if len(search_fields) == 1:
             where.append({"type": "contains", "attribute": search_fields[0], "value": q})
         else:
@@ -330,6 +356,7 @@ async def list_records(
     order_by: Optional[str] = None,
     order: Optional[str] = None,
     sort: str = "",
+    words: bool = False,
 ) -> dict[str, Any]:
     """One page of the directory grid: ACL-scoped, searched, filtered, sorted.
     Returns ``{columns, rows, total, page, pageSize, hasMore, sort,
@@ -343,8 +370,9 @@ async def list_records(
     meta = _Meta(client, cfg.entity)
     cols = await columns(client, cfg)
     filter_defs = {f["key"]: f["type"] for f in await filters(client, cfg)}
-    search_fields = await _search_fields(meta, cfg)
-    where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields)
+    # UI-31 (UI_GRIDS): each word matched in any column shown.
+    search_fields = (await _shown_search_fields(meta, cfg, cols)) if words else await _search_fields(meta, cfg)
+    where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields, words=words)
     if cfg.mentoring_only:
         where.append(member_kinds.where_mentoring_profile())
 
@@ -401,7 +429,19 @@ async def list_records(
     total = data.get("total")
     if not isinstance(total, int) or total < 0:
         total = offset + len(raw)
+    # The whole list's size, for "12 of 184 companies" while a search or a
+    # filter is on (UI-31).
+    all_total = total
+    if words and ((q or "").strip() or any(v not in (None, "", []) for v in (applied_filters or {}).values())):
+        base = [member_kinds.where_mentoring_profile()] if cfg.mentoring_only else None
+        try:
+            counted_all = await client.list(cfg.entity, select="id", where=base, max_size=1)
+            if isinstance(counted_all.get("total"), int):
+                all_total = counted_all["total"]
+        except EspoError:
+            all_total = None
     return {
+        "allTotal": all_total,
         "columns": cols,
         "rows": rows,
         "total": total,
