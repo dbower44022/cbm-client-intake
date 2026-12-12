@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-12-26 01:02 · Revision 0.32 — see the change log at the end.
+Last Updated: 12-12-26 14:08 · Revision 0.33 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -76,9 +76,10 @@ Test: none.
 Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's ruling 10-27-26): `CBMGrid.enhance(table, {key, onSort})` gives resizable columns, alternating rows and sorting on several columns. A server-paged grid sorts through `onSort`; its unsortable columns carry `data-sortable="false"` and say why. A grid with a preview pane puts `frontend/shared/splitpane.js` between them. A long free-text column, such as a reason or a note, goes last, so the short fields read first. Plan: `prds/shared-grid-plan.md`.
 
 **What the member sees.**
-- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths for the member, on any computer (UI-31), and *Reset columns* in the grid's footer restores them.
+- **How a grid fits the window** (row height, minimum widths, sideways scrolling, the preview pane's toggle, widths per kind of screen) is UI-37.
+- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths for the member, on any computer, for each kind of screen (UI-31, UI-37), and the **Reset columns** button in the grid's footer restores them.
 - **Alternating rows.** Every second row is shaded. The selected row and a hovered row stay distinct from the shading.
-- **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with *Clear sort*. Numbers sort as numbers and dates as dates.
+- **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with a **Clear sort** button. Numbers sort as numbers and dates as dates.
 - **A grid too large to load whole** (UI-22) sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
 - **The preview divider.** On a screen with a preview pane, a bar between the grid and the pane drags to resize both. With focus, the arrow keys move it; a double-click restores the default. Its position is remembered in that browser.
 - **Column order.** A long free-text column, such as a reason or a note, comes last, so the short fields read first.
@@ -95,17 +96,20 @@ A screen reworked after the new home page takes its look from `frontend/shared/p
 - The page behind the panels is a pale grey; each panel is white, with a 1-pixel border, 8-pixel corners and no shadow.
 - Rows inside a panel are separated by 1-pixel dividers, never by gaps.
 - **A panel's head is a mid navy band,** `#D6E1EE`, so the top of every panel reads at a glance on a page of several panels (Doug, 12-09-26, option B2 of five drawn). It applies wherever panels are used. A button in the head has a white fill, so it stands out from the band (UI-20).
-- A panel's title, in that band, is 18-pixel bold navy text in normal capitalisation; a count may follow it as a small pill. A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
+- A panel's title, in that band, is 18-pixel bold navy text in normal capitalisation; a count may follow it as a number in a coloured word, never in a box (UI-20). A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
 - A row shows the record's name in strong text and the reason in body text. Only the single most urgent row in a list may carry the red tint.
-- The main button is gold with white text; a second button has a pale navy fill with navy text (UI-20). A page or pop-up button is at least 40 pixels high; a compact button among the content is at least 32 (UI-20).
+- The one main action of a page or pop-up is gold with white text; every other action has a pale navy fill with navy text; Cancel or Close is white with a navy border (UI-18, UI-20). Every button is 36 pixels high (UI-20).
 - **Colour means status and urgency, and nothing else.** Everything else is navy, grey or white. The five meanings are fixed, and a chapter's colour file cannot change them:
   - red: overdue or at risk
   - amber: missing, waiting, or must be acknowledged
   - navy: information, such as an email, a summary, new or pinned
   - green: healthy, such as Active
   - purple: the staff work queue
-- Colour never carries meaning alone: every chip and pill also says its meaning in words. All text reaches a contrast of 4.5 to 1 with its background.
+- **A status or a marker is a coloured word, never a filled box** (Doug, 12-12-26; UI-20): *Completed* in green, *Overdue* in red, *Draft* in grey italic. Only a button has a filled shape.
+- Colour never carries meaning alone: every marker is a word that says its meaning. All text reaches a contrast of 4.5 to 1 with its background.
 - A panel with nothing to show says so in one plain line.
+
+Build (Doug, 12-12-26): every colour the shared styles use, for buttons, markers, panels, the header, pop-ups and grids, is a named token in `frontend/shared/tokens.css`, and the shared styles use only tokens. One file then defines the colour scheme, and a chapter's colour file (UI-3) changes it everywhere. The five meaning colours above stay fixed. A guard test fails on a colour written directly into a shared stylesheet.
 
 Test: none.
 
@@ -217,9 +221,9 @@ Test: `tests/test_shared_compose.py`, `tests/test_quicksend.py`.
 
 ### UI-15 · Answers stand out from questions
 
-Wherever a staff page shows questions with their answers, such as survey or profile answers, and on the client's own read-only survey (Doug, 12-10-26), the answer is the prominent element: the question a small grey label, the answer dark and larger in a tinted box, each choice of a multiple-choice answer as its own chip, and "Not answered" pale and in italics (Doug, 11-16-26). Such a view is drawn from structured data, never from ready-made HTML. Worked example: `surveys.answers.answer_sections`.
+Wherever a staff page shows questions with their answers, such as survey or profile answers, and on the client's own read-only survey (Doug, 12-10-26), the answer is the prominent element: the question a small grey label, the answer dark and larger in a tinted box, each choice of a multiple-choice answer as its own coloured word (Doug, 12-12-26: nothing but a button has a filled shape, UI-20), and "Not answered" pale and in italics (Doug, 11-16-26). Such a view is drawn from structured data, never from ready-made HTML. Worked example: `surveys.answers.answer_sections`.
 
-**What the member sees.** Each question as a small grey label; under it, the answer in larger dark text in a tinted box; a multiple-choice answer as one chip per choice; an unanswered question as pale italic "Not answered".
+**What the member sees.** Each question as a small grey label; under it, the answer in larger dark text in a tinted box; a multiple-choice answer as one coloured word per choice, never a filled box; an unanswered question as pale italic "Not answered".
 
 Test: none.
 
@@ -257,7 +261,7 @@ Outside this rule (Doug, 12-10-26): the home page's birthday greeting, a celebra
 **What the member sees.**
 - **A message pop-up** dims the page behind it and says three things: what happened, why, and what to do next. For example: "The mentor was not assigned. Their profile is Inactive. Change the status in Mentor Administration, then try again."
 - **A success with nothing to decide** shows on the button that was pressed: it reads, for example, "Saved ✓" for two seconds, then returns to its label. No pop-up, no click. Every failure, warning and question uses a pop-up.
-- **The buttons, at the foot of every pop-up:** the Cancel or Close button is the rightmost button, and every action button sits to its left. Cancel or Close is a different colour from every action button: a neutral grey fill, where the main action is gold and any other action has a pale navy fill (UI-20).
+- **The buttons, at the foot of every pop-up:** the Cancel or Close button is the rightmost button, and every action button sits to its left. Cancel or Close is white with a navy border and navy text, where the main action is gold and any other action has a pale navy fill (UI-20; Doug, 12-12-26, option A of three drawn, replacing a grey fill that read as an error or as switched off).
 - **Cancel or Close:** the button reads *Cancel* while closing would abandon something (unsaved typing, an action not taken), and *Close* when nothing would be lost. A pop-up always has one.
 - **Action buttons are named by what they do,** such as *Delete mentor* or *Send anyway*, never a bare OK or Yes.
 - **No × in the corner,** and a click outside the pop-up never closes it.
@@ -278,9 +282,9 @@ Not reminders, and outside this rule: a message from a button press (UI-18), and
 Build: the training reminder (`frontend/shared/training.js` and `training.css`) is the first reminder; a new reminder uses the same bar. A dismissal is stored on the server for the member, never only in the browser.
 
 **What the member sees.**
-- **One compact line per reminder**, directly under the page header, in smaller text than the page and with less height than the page's own buttons and panels.
+- **One compact line per reminder**, directly under the page header, in smaller text than the page, no taller than its buttons need.
 - **A muted colour:** a pale navy tint with muted text, the information colour of UI-6. Never gold, never red or amber, and no heavy border, so it never looks like the page's main action or a warning.
-- **Small, quiet buttons:** the reminder's own action, such as *Start*, and **Dismiss**, both compact (UI-20), with a white fill that stands out from the bar's navy tint, and never gold. Dismiss is the rightmost, as in UI-18.
+- **Quiet buttons:** the reminder's own action, such as *Start*, and **Dismiss**, at the one button size (UI-20), with a white fill that stands out from the bar's navy tint, and never gold. Dismiss is the rightmost, as in UI-18.
 - **Never in the way:** the reminder never covers a control, never opens a pop-up by itself, and never stops the member using the page. It appears with the page, not after the member has started working, so the page does not jump under the pointer.
 - **Dismiss** removes the reminder at once, with no pop-up, from this page and from every other open tab, and it stays away on every page and every computer. A dismissal that fails says so in a pop-up (UI-18), and the reminder stays.
 - **It comes back only for a new reason,** which it names. For example, a course that has changed since it was dismissed returns as "This course has changed. Please take it again", with what changed.
@@ -288,23 +292,26 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 
 Test: none yet.
 
-### UI-20 · Buttons among the content are compact, filled and calm
+### UI-20 · Buttons: one size, three colours, and nothing else looks like one
 
-A button placed among the content, such as *Edit* in a section, *Add contact* in a panel or a button in a grid row, is smaller and more compact than the page's main action buttons, so the two are never confused. The page's main action buttons are the top bar's actions (UI-9) and a page's closing button at the bottom. Every button, of every kind, has a fill colour that stands out from what is behind it; a button is never only an outline in its background's colour. A button is always recognisable as a button and never draws the eye away from the content (Doug, 12-09-26).
+Revised 12-12-26 (Doug, from the Training center: "We have things that look like buttons and are the same color as buttons but are not buttons. We have different size buttons, and some with different colors for random reasons… A HUGE mess"). The revision of 12-09-26 had two sizes, a compact one among the content and a full one for page actions; Doug ruled one size, because different sizes make the interface look junky.
 
-Build: the exact colour values are set once, in the shared button styles, and each fill is measured against its background and its text for contrast.
+Every button on every page has the same size and the same text. Its colour says what kind of action it is, and nothing that is not a button may look like one: only a button has a filled shape. An action looks the same wherever it appears. Every button, of every kind, has a fill colour that stands out from what is behind it; the one exception is Cancel or Close (UI-18), white with a navy border.
+
+Build: one shared button style, its colours from the tokens (UI-6). A guard test fails on a button height, a filled marker or an underlined action defined anywhere else.
 
 **What the member sees.**
-- **Three kinds of button, each recognisable at a glance:**
-  - the page's main action: full size, a gold fill, white text; the only gold on the page
-  - other page actions, in the top bar or a pop-up's foot: full size, a pale navy fill clearly darker than the panel, navy text
-  - buttons among the content: compact, with smaller text and less padding, the same pale navy fill and navy text; never gold
-- **Cancel or Close** keeps its neutral grey fill (UI-18), distinct from every action.
+- **One size:** every button is 36 pixels high, with 14-pixel text and the same side padding: in the header, the toolbar, a grid row, a panel, the preview pane and a pop-up's foot. Rank shows by colour and place, never by size.
+- **Three colours, each with one meaning:**
+  - gold, white text: the one main action of a whole page or pop-up, such as **Save** in an Edit pop-up or **Send** in the composer. A page with no single main action, such as the Training center, shows no gold.
+  - pale navy, navy text: every other action
+  - white with a navy border, navy text: Cancel or Close (UI-18)
+- **One action, one look:** an action that appears in two places, such as *Start* in a grid row and in the preview pane, looks the same in both. A preview pane is content, never a page of its own, so it has no gold.
+- **Nothing else looks like a button:** a status, a marker or a count, such as *Completed*, *Draft*, *New* or "Sessions 12", is a coloured word in UI-6's meaning colours, with no box and no fill. A filled shape always means "click me".
+- **Every action is a button,** including the grid footer's **Clear sort**, **Reset columns** and **Clear selection**, never an underlined link (UI-9). A link drawn as a button, such as **Home** or **Training report**, takes the same size and colours.
 - **Every button's fill is visibly different from its background,** and its text reaches a contrast of 4.5 to 1 with the fill.
-- **Compact buttons are at least 32 pixels high,** against 40 for page and pop-up buttons, so they stay easy to click.
-- **A button is never confused with a chip.** A chip (UI-6) is small text in a tinted box with no button shape; a button has a button's shape and padding.
 
-Test: none yet.
+Test: the guard test above, once written.
 
 ### UI-21 · A double-click copies the data
 
@@ -408,7 +415,7 @@ Every field on a View screen is marked, when the screen is designed, either *Alw
 Build: each record type's View screen is designed on purpose, never generated from a list of fields. Its arrangement and every field's marking are written down in that application's own `CLAUDE.md`. A check lists any field of the record's CRM entity that its View screen neither shows nor marks, so a field added in the CRM is noticed rather than silently missing; a field with no marking fails the check. The Workspace Directories' View pop-ups, which took their arrangement from the CRM's own detail layouts, come under this rule too: the designed screen replaces the CRM's layout (Doug, 12-09-26).
 
 **What the member sees on a View screen.**
-- **A header that says who or what this is, and how it is doing:** the record's name, its status as a coloured chip (UI-6), the two or three facts that matter most for that kind of record, and the actions: *Edit* and **Other Actions ▾** (UI-9).
+- **A header that says who or what this is, and how it is doing:** the record's name, its status as a coloured word (UI-6, UI-20), the two or three facts that matter most for that kind of record, and the actions: *Edit* and **Other Actions ▾** (UI-9).
 - **Combined fields:**
   - a street address as one block, laid out as on an envelope
   - a person's name parts as one name
@@ -441,7 +448,7 @@ A training course page lays each step out to use the width of the screen, with i
 - **No indent** under the step's title; the body starts at the card's edge.
 - **A copy box as wide as its value,** with its Copy button beside it.
 - **"What it does" as one muted line across the foot** of the step.
-- **I need help as a compact button in the step's title row** (UI-20).
+- **I need help as a button in the step's title row** (UI-20).
 - **A list of the course's sections down the left on a wide screen,** each ticked when its steps are done; a click goes to that section.
 - **"Before you start" folds to one line** once its steps are ticked, so a returning trainee lands on the work.
 
@@ -574,9 +581,10 @@ A page opened with filter values in its address, as each application's Training 
 - **The matched text is highlighted** in the rows.
 - **The search box has a Clear button.**
 - **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service.
-- **Each active filter shows as a chip under the toolbar,** such as "Industry: Retail". Clicking a chip removes that filter; **Clear filters** removes them all.
-- **The count says how much is hidden:** "12 of 184 mentors" while a search or filter is on, "184 mentors" when nothing is.
-- **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the chips and the count, with the search box empty.
+- **A filtered drop-down list is marked where it is:** a navy border and its value in bold, so a member sees at a glance which filters are on, in the place they would change them. There are no filter chips (Doug, 12-12-26: the chips repeated the lists above them, and looked like buttons; UI-20).
+- **One Clear filters button,** always present beside the filters (UI-8); with nothing filtered, it says so in a pop-up.
+- **The count says how much is hidden:** "12 of 184 mentors, filtered" while a search or filter is on, "184 mentors" when nothing is.
+- **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the marked lists and the count, with the search box empty.
 - **Nothing found** follows UI-29: what was searched, with **Clear search** and **Clear filters**.
 
 Test: none yet.
@@ -651,7 +659,7 @@ The mobile application follows these standards wherever they apply; where a phon
 **What the member sees in a narrow window.**
 - **Below about 700 pixels wide, side-by-side columns stack,** as course steps already do (UI-26).
 - **Pop-ups fill the screen.**
-- **A grid keeps its key columns** and hides the rest behind a **Columns** choice.
+- **A grid scrolls sideways,** with its first column and its buttons column pinned, and no column is ever hidden (UI-37; Doug, 12-12-26, withdrawing the **Columns** choice of 12-10-26).
 - **On a phone, a phone number is tap-to-call,** and a long press copies a value, in place of the desktop's double-click (UI-21).
 
 Test: none yet.
@@ -665,11 +673,30 @@ A record page's tabs come in one standard order, show what they hold, and open o
 - **Overview is the record's View screen (UI-25).** It shows as much about the record as it can without a click. A record whose editing happens in a pop-up or an editor has no Details tab. A submission's Details tab holds its raw data, kept for support.
 - **A record opens on Overview.** A link that names a tab, such as an email reminder about a session, opens on that tab instead.
 - Doug's ruling, 12-11-26, option A, overturning audit question 8 for every record page: the engagement records (Client, Partner and Funder Management) first, then Contacts, Companies, events and submissions. Every Overview shows its facts compactly, each label beside its value (an exception to UI-24, ruled 12-11-26).
-- **A tab shows its count** where a count means something, such as "Sessions 12"; a count needing attention is a coloured chip (UI-6), such as a red "2 overdue".
+- **A tab shows its count** where a count means something, such as "Sessions 12"; a count needing attention is a coloured word (UI-6, UI-20), such as a red "2 overdue".
 - **The tab bar stays visible** under the header while the tab's content scrolls.
 - **Tabs that do not fit go under More ▾** (Doug, 12-11-26): every tab that fits on one line of the window stays in the bar; only the tabs that would wrap go under **More ▾**, fitted again when the window changes size. A tab opened from the list names itself on the button, such as "More: History ▾".
 - **A tab the member may not open is still shown** (UI-8); clicking it explains why, in a pop-up. A tab left out by design, such as History in Client Management, stays left out.
 - **The open tab is part of the page's address,** so reloading, Back or a link lands on that tab.
+
+Test: none yet.
+
+### UI-37 · Grids fit the window
+
+A grid stays readable at any window width and any text size (Doug, 12-12-26, after the Training center's About column squeezed to one word a line beside its preview pane). Rows stay short, every column keeps a usable width, and when the columns do not fit, the grid scrolls sideways; nothing is hidden. Each kind of screen keeps its own column widths, because a layout scaled from a desktop to a laptop looks wrong.
+
+Build: all of it is part of the shared grid (UI-5); a page never writes its own. The details Claude proposed on 12-12-26 were approved by Doug the same day.
+
+**What the member sees.**
+- **A row is at most two lines tall** (Doug, 12-12-26, option A). Longer text ends in "…". The full text is in the preview pane, and in a tooltip when the pointer rests on the cell; a double-click copies the full text (UI-21). the limit applies to every column, so a name may take two lines, never three.
+- **Every column keeps a minimum width.** in characters at the current text size, 6 for a short code or number, 12 for a name or a date, 25 for long text; the buttons column keeps its natural width.
+- **When the columns do not fit, the grid scrolls sideways** inside its own box, with the first column (the record's name) and the buttons column pinned while the others scroll (Doug, 12-12-26, option A). No column is ever hidden, on any kind of screen (Doug, 12-12-26; UI-35).
+- **The preview pane has an on and off toggle** the member controls (Doug, 12-12-26). While it is on, it stays beside the grid as the window narrows, and the grid's sideways scrolling absorbs the loss. Only when the grid is down to its first column alone does the pane close, and its toggle then reads off; it never reopens by itself (Doug, 12-12-26, option A). the toggle is a button in the toolbar, **Hide preview** or **Show preview**, beside the other page actions on the right (UI-9).
+- **On opening, each column fits its content** between its kind's minimum and maximum, and long-text columns take the room that is left, never less than their minimum (Doug, 12-12-26, option A). A page may set a fixed starting width for a particular column of a particular grid, which replaces the fit for that column. the maximum for the opening fit is 30 characters for a name and 12 for a date or number; a grid larger than 200 rows fits to its first 200.
+- **Each kind of screen keeps its own widths:** desktop, laptop and mobile, recognised by the window's width at the current text size (Doug, 12-12-26, option C, then option A): under 700 pixels is mobile, 700 to 1,600 is laptop, over 1,600 is desktop. A half-width window on a desktop uses the laptop layout. Widths are never scaled from one kind to another; a kind with nothing saved opens with the fit above.
+- **Reset columns** returns the current kind of screen to its opening fit and leaves the other two kinds alone.
+- a column the member never resized is fitted again when the window changes width within a kind; a column the member resized keeps its width.
+- the toggle and the pane's width are remembered for the member, on any computer, for each kind of screen (with the filters, UI-31). The pane starts on for desktop and laptop and off for mobile.
 
 Test: none yet.
 
@@ -703,6 +730,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.33 | 12-12-26 14:08 | Claude (Claude Code) | Doug's rulings of 12-12-26, from the Training center (#113). New rule UI-37, grids fit the window: rows at most two lines; minimum widths; sideways scrolling with the first and buttons columns pinned; the preview pane's toggle; the opening fit; widths per kind of screen. Approved by Doug 12-12-26, with its details. UI-15: a multiple-choice answer's choices are coloured words, not chips (Doug, 12-12-26, option A). UI-20 rewritten: one button size, 36 pixels; three colours with one meaning each; one action, one look; nothing but a button has a filled shape. UI-18: Cancel or Close white with a navy border (grey retired). UI-6: markers are coloured words; every shared colour a token. UI-31: no filter chips; filtered lists marked in place, "filtered" in the count, one Clear filters button. UI-35: no Columns choice for grids. UI-5, UI-19, UI-25, UI-26, UI-36 follow. |
 | 0.32 | 12-12-26 01:02 | Claude (Claude Code) | UI-31: the Training center is a grid, not a short list (Doug, 12-12-26, confirming TCG2 of `prds/training-center-grid-plan.md`, #113); filter values in a page's address replace the remembered filters for that visit. |
 | 0.31 | 12-11-26 20:25 | Claude (Claude Code) | UI-36: tabs go under More ▾ by width, not by count (Doug, 12-11-26, option B). |
 | 0.30 | 12-11-26 18:15 | Claude (Claude Code) | UI-24's exception widened to every Overview: compact facts, label beside value (Doug, 12-11-26, option A). UI-36 follows. |
