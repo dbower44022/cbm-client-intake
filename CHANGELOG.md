@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.443.1] — 2026-12-12
+
+**feat(ui): Available Mentors follows UI-31** (`UI_GRIDS`; `#114`).
+
+- Client Administration's Available Mentors list: filters first, then search
+  (UI-5); "Has capacity" becomes a drop-down, Capacity: Any / Has capacity;
+  a chip per active filter with Clear filters; a forgiving search over every
+  column shown, highlighted, with Clear; the count "12 of 40 mentors" (opened
+  from an engagement, members who do not mentor stay out of the total, as
+  out of the list); the member's filters remembered, Status: Active on a
+  first visit; nothing found says what was searched, with Clear search and
+  Clear filters.
+
+
 ## [0.443.0] — 2026-12-12
 
 **feat(ui): Client and Mentor Administration's lists follow UI-31**

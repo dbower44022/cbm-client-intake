@@ -22,3 +22,10 @@ def test_mentor_administration_roster():
     for text in ("controls.appendChild(search);", "CBMGrid.filterChips(", "CBMGrid.rowMatches(", "CBMGrid.highlightRow(",
                  "rosterGrid.saveFilters({ status:", '"mentor|mentors"', '"Clear search"', '"Clear filters"'):
         assert text in MA, text
+
+
+def test_available_mentors_list():
+    for text in ('cap.appendChild(new Option("Capacity: Any", ""))', "controls.appendChild(search);",
+                 "mentorGrid.saveFilters(f)", "CBMGrid.rowMatches(tr, words)", 'label: "Capacity: Has capacity"',
+                 "if (uiOn()) mfAfterRows(pool.length);"):
+        assert text in ASSIGN, text

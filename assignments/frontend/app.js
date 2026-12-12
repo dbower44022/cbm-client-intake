@@ -1693,7 +1693,14 @@
   function mentorKeys() { var k = mentorGrid ? mentorGrid.keys() : []; return k.length ? k : MENTOR_DEFAULT; }
   function ensureMentorGrid() {
     if (mentorGrid || !window.CBMGrid) return;
-    mentorGrid = CBMGrid.enhance($("mentorTable"), { key: "assignments.mentors", sort: MENTOR_DEFAULT, onSort: function () { applyMentorFilter(); } });
+    mentorGrid = CBMGrid.enhance($("mentorTable"), { key: "assignments.mentors", sort: MENTOR_DEFAULT, onSort: function () { applyMentorFilter(); },
+      // UI-31: the member's filters come back the next time the list opens.
+      onFilters: uiOn() ? function (f) {
+        if (!f || typeof f !== "object") return;
+        MF_KEYS.forEach(function (k) { if (typeof f[k] === "string") mentorFilter[k] = f[k]; });
+        mentorFilter.availOnly = !!f.availOnly;
+        mfSyncControls(); applyMentorFilter();
+      } : undefined });
   }
 
   function distinct(getList) {
@@ -1731,8 +1738,97 @@
       : reviewMentors;
   }
 
+  // --- UI-31 (UI_GRIDS) on Available Mentors: filters first, Capacity as a
+  // drop-down, chips, a forgiving search over every column shown with
+  // highlighting, a named count, memory, UI-29. ------------------------------
+  var MF_KEYS = ["status", "type", "industry", "expertise"];
+  var MF_LABELS = { status: "Status", type: "Type", industry: "Industry", expertise: "Expertise" };
+  var MF_SELECTS = { status: "mentorStatusFilter", type: "mentorTypeFilter", industry: "mentorIndustryFilter", expertise: "mentorExpertiseFilter" };
+  function mfSyncControls() {
+    MF_KEYS.forEach(function (k) { if ($(MF_SELECTS[k])) $(MF_SELECTS[k]).value = mentorFilter[k]; });
+    if ($("mfCapacity")) $("mfCapacity").value = mentorFilter.availOnly ? "yes" : "";
+    if ($("mentorAvailOnly")) $("mentorAvailOnly").checked = mentorFilter.availOnly;
+  }
+  function mfSave() {
+    if (!mentorGrid || !mentorGrid.saveFilters) return;
+    var f = { availOnly: mentorFilter.availOnly };
+    MF_KEYS.forEach(function (k) { f[k] = mentorFilter[k]; });
+    mentorGrid.saveFilters(f);
+  }
+  function mfActive() {
+    var out = MF_KEYS.filter(function (k) { return mentorFilter[k]; })
+      .map(function (k) { return { key: k, label: MF_LABELS[k] + ": " + mentorFilter[k] }; });
+    if (mentorFilter.availOnly) out.push({ key: "availOnly", label: "Capacity: Has capacity" });
+    return out;
+  }
+  function mfClearAll() { MF_KEYS.forEach(function (k) { mentorFilter[k] = ""; }); mentorFilter.availOnly = false; mfSyncControls(); mfSave(); applyMentorFilter(); }
+  var mfReady = false;
+  function mfSetup() {
+    if (mfReady || !uiOn()) return;
+    mfReady = true;
+    var controls = document.querySelector("#mentorModal .mentor-controls"), search = $("mentorSearch");
+    // Capacity: Any / Has capacity, a drop-down in place of the check box.
+    var avail = document.querySelector("#mentorModal .mentor-availonly");
+    if (avail) avail.style.display = "none";
+    var cap = document.createElement("select"); cap.id = "mfCapacity"; cap.setAttribute("aria-label", "Filter by capacity");
+    cap.appendChild(new Option("Capacity: Any", "")); cap.appendChild(new Option("Has capacity", "yes"));
+    cap.value = mentorFilter.availOnly ? "yes" : "";
+    cap.addEventListener("change", function () { mentorFilter.availOnly = cap.value === "yes"; mfSave(); applyMentorFilter(); });
+    controls.appendChild(cap);
+    controls.appendChild(search);    // filters first, then search (UI-5)
+    search.value = ""; mentorFilter.q = "";
+    search.placeholder = "Search every column";
+    var clear = document.createElement("button"); clear.type = "button";
+    clear.className = "cbm-button cbm-button--secondary"; clear.id = "mfSearchClear"; clear.textContent = "Clear";
+    clear.addEventListener("click", function () { search.value = ""; mentorFilter.q = ""; applyMentorFilter(); search.focus(); });
+    controls.appendChild(clear);
+    var chips = document.createElement("div"); chips.id = "mfChips"; chips.hidden = true;
+    controls.insertAdjacentElement("afterend", chips);
+    MF_KEYS.forEach(function (k) { if ($(MF_SELECTS[k])) $(MF_SELECTS[k]).addEventListener("change", mfSave); });
+  }
+  function mfAfterRows(pool) {
+    CBMGrid.filterChips($("mfChips"), mfActive(), function (k) {
+      if (k === "availOnly") mentorFilter.availOnly = false; else mentorFilter[k] = "";
+      mfSyncControls(); mfSave(); applyMentorFilter();
+    }, mfClearAll);
+    var words = CBMGrid.queryWords(mentorFilter.q || ""), seen = 0;
+    var tb = $("mentorTbody");
+    Array.prototype.slice.call(tb.rows).forEach(function (tr) {
+      if (tr.querySelector(".mentor-empty")) { tr.remove(); return; }
+      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
+      if (words.length) CBMGrid.highlightRow(tr, words);
+      seen++;
+    });
+    var noun = "mentor|mentors";
+    $("mentorCount").textContent = (seen < pool ? seen + " of " + CBMGrid.plural(pool, noun) : CBMGrid.plural(pool, noun)) +
+      (reviewMetricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
+    if (seen) return;
+    // UI-29: what was searched, with the ways out.
+    var q = (mentorFilter.q || "").trim(), act = mfActive();
+    var tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 13; td.className = "mentor-empty";
+    if (!q && !act.length) td.textContent = "No mentors yet.";
+    else {
+      td.textContent = "No mentors match" + (q ? " \u201c" + q + "\u201d" : "") +
+        (act.length ? (q ? " with " : " ") + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ";
+      if (q) {
+        var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
+        cs.addEventListener("click", function () { $("mentorSearch").value = ""; mentorFilter.q = ""; applyMentorFilter(); });
+        td.appendChild(cs);
+      }
+      if (act.length) {
+        var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
+        cf.addEventListener("click", mfClearAll);
+        td.appendChild(cf);
+      }
+    }
+    tr.setAttribute("data-cbm-norow", "");
+    tr.appendChild(td); tb.appendChild(tr);
+  }
+
   function applyMentorFilter() {
     var q = mentorFilter.q.trim().toLowerCase();
+    if (uiOn()) { mfSetup(); q = ""; }
     var pool = mentorPool();
     var rows = pool.filter(function (m) {
       if (q && mentorHaystack(m).indexOf(q) < 0) return false;
@@ -1746,7 +1842,8 @@
     ensureMentorGrid();
     if (window.CBMGrid) rows = CBMGrid.sortBy(rows, mentorKeys(), sortVal);
     renderMentorRows(rows);
-    $("mentorCount").textContent =
+    if (uiOn()) mfAfterRows(pool.length);
+    else $("mentorCount").textContent =
       "Showing " + rows.length + " of " + pool.length + " mentors" +
       (reviewMetricsAvailable ? "" :
         " — client counts unavailable (your account can't read engagements)");
