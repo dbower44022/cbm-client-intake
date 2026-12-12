@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.447.1] — 2026-12-12
+
+**fix(ui): the grid's five faults from stop A1** (Doug, 12-12-26; UI-37,
+`UI-STANDARDS.md` 0.34; #113, #114). Behind `UI_GRIDS`, for a grid that
+asks (`fit: true`): the Training center.
+
+- **The pinned columns stood out as white strips.** A fitting grid is now a
+  white panel (UI-6), so the pinned Course and buttons columns match their
+  rows.
+- **The tooltip was the browser's own,** small and in the desktop's colours.
+  The grid draws its own: 16-pixel text, dark on white with a navy border,
+  about 60 characters wide, after half a second.
+- **The selected row's frame was broken** at the pinned columns. The frame
+  is now drawn on each of the row's cells.
+- **The Other Actions ▾ menu fell behind the rows below.** While open, it is
+  moved to the top of the page, then back to its row.
+- **At full width the columns left empty space.** A grid always fills its
+  box (Doug, 12-12-26): spare room goes to the long-text columns, resized
+  or not, else to every column but the buttons in proportion; a column may
+  grow past the width the member set, never below it.
+
 ## [0.447.0] — 2026-12-12
 
 **feat(ui): grids fit the window, first on the Training center** (UI-37 of

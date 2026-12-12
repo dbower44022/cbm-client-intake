@@ -149,7 +149,11 @@
 
   // --- Other Actions ▾ ------------------------------------------------------------
   function closeMenus() {
-    Array.prototype.forEach.call(document.querySelectorAll(".tcc__menu"), function (m) { m.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tcc__menu"), function (m) {
+      m.hidden = true;
+      // Back from the top of the page to its own row (see place).
+      if (m._home && m.parentNode !== m._home) m._home.appendChild(m);
+    });
     Array.prototype.forEach.call(document.querySelectorAll(".tcc__menuwrap > button"), function (b) {
       b.setAttribute("aria-expanded", "false");
     });
@@ -166,6 +170,11 @@
   // may be zoomed to the member's text size (UI-2), so the button's place is
   // read in the page's own pixels.
   function place(btn, menu) {
+    // Out of the grid while open: each pinned buttons cell is its own layer,
+    // and the rows below would cover a menu left inside one.
+    menu._home = menu._home || menu.parentNode;
+    document.body.appendChild(menu);
+    menu.style.zIndex = "1000";
     var z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     var r = btn.getBoundingClientRect();
     var top = r.bottom / z + 4, right = window.innerWidth / z - r.right / z;

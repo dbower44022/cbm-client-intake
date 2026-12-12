@@ -51,8 +51,19 @@ def test_a_width_the_member_set_or_the_page_fixed_wins_but_never_below_the_minim
                  {"col": "b", "kind": "name", "natural": 500, "fixed": 130},
                  {"col": "c", "kind": "long", "saved": 400}], 2000)["widths"]
     assert got["a"] == 96 and got["b"] == 130
-    # Nothing left unsized to grow but the last column nobody sized: none here.
-    assert got["c"] == 400
+    # A grid always fills its box (Doug, 12-12-26): the long-text column
+    # grows past the width the member gave it.
+    assert got["c"] == 2000 - 96 - 130
+
+
+def test_with_no_long_text_the_room_left_is_shared_in_proportion():
+    got = _plan([{"col": "a", "kind": "name", "natural": 100, "saved": 100},
+                 {"col": "b", "kind": "code", "natural": 50},
+                 {"col": "d", "kind": "actions", "natural": 150}], 1000)
+    w = got["widths"]
+    assert w["d"] == 150                                       # the buttons never grow
+    assert w["a"] == 566 and w["b"] == 283                     # 100 and 48 scaled to fill 850
+    assert 998 <= got["total"] <= 1000
 
 
 def test_the_shared_grid_fits_only_a_grid_that_asks_while_the_standards_are_on():
@@ -83,3 +94,17 @@ def test_the_training_center_asks_for_the_fit_and_marks_its_columns():
     js = (ROOT / "courses/frontend/assets/center.js").read_text()
     assert "fit: true," in js and 'toggle: $("paneToggle"),' in js and "minLeft:" in js
     assert 'menu.style.position = "fixed";' in js
+
+
+def test_the_review_fixes_of_12_12_26():
+    """Doug's five findings at stop A1: white rows, the grid's own tooltip,
+    an unbroken frame on the current row, menus above the pinned cells, and
+    a grid that always fills its box (the width plan above)."""
+    css = (SHARED / "grid.css").read_text()
+    assert ".cbm-grid--fit tbody td { background-color: #fff; }" in css
+    assert ".cbm-grid__tip {" in css and "font-size: 16px" in css
+    assert "tr.cbm-grid__current > td:first-child { box-shadow: inset 2px 0 0 #173B60" in css
+    js = (SHARED / "grid.js").read_text()
+    assert 'clip.setAttribute("data-cbm-full"' in js and "clip.title" not in js
+    center = (ROOT / "courses/frontend/assets/center.js").read_text()
+    assert "document.body.appendChild(menu);" in center and "m._home.appendChild(m)" in center

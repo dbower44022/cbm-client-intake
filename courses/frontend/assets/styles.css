@@ -220,9 +220,7 @@ main.tcc.cbm-container { max-width: none; }
 .tr__split.tcg__split { flex-wrap: nowrap; }
 .tcg__status { white-space: nowrap; }
 .tcg__grid tbody tr { cursor: pointer; }
-.tcg__grid tbody tr:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: -2px; }
-.tcg__grid tr.is-open > td { background: #E8EEF6; box-shadow: none; }
-.tcg__grid tr.is-open > td:first-child { box-shadow: inset 3px 0 0 var(--cbm-navy, #173B60); }
+.tcg__grid tr.is-open > td { background: #E8EEF6; }
 .tcg__name .cbm-row__name { font-weight: 600; }
 .tcg__status { font-weight: 600; }
 .tcg__num { text-align: right; font-variant-numeric: tabular-nums; }

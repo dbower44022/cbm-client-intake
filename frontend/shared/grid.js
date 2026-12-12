@@ -136,8 +136,9 @@
    * saved, fixed}] in pixels, ch the width of one character. A width the
    * member set (saved) or the page fixed comes first, never below the kind's
    * minimum; otherwise the content's width held between minimum and maximum,
-   * and a long-text column its minimum. Room left over goes to the long-text
-   * columns nobody sized, else to the last column nobody sized. */
+   * and a long-text column its minimum. A grid always fills its box (Doug,
+   * 12-12-26): room left over goes to the long-text columns, sized or not,
+   * else to every column but the buttons, in proportion to its width. */
   function planWidths(cols, box, ch) {
     var out = {}, sum = 0, grow = [];
     cols.forEach(function (c) {
@@ -152,19 +153,22 @@
       }
       out[c.col] = Math.round(w);
       sum += out[c.col];
+      if (c.kind === "long" && (c.saved || c.fixed)) grow.push(c.col);
     });
     var extra = box - sum;
     if (extra > 0) {
-      if (!grow.length) {
-        for (var i = cols.length - 1; i >= 0; i--) {
-          var c = cols[i];
-          if (KINDS[c.kind] !== null && !c.saved && !c.fixed) { grow.push(c.col); break; }
-        }
-      }
       if (grow.length) {
         var each = Math.floor(extra / grow.length);
         grow.forEach(function (col) { out[col] += each; });
         sum += each * grow.length;
+      } else {
+        var share = cols.filter(function (c) { return KINDS[c.kind] !== null; });
+        var base = share.reduce(function (t, c) { return t + out[c.col]; }, 0);
+        share.forEach(function (c) {
+          var add = base ? Math.floor(extra * out[c.col] / base) : 0;
+          out[c.col] += add;
+          sum += add;
+        });
       }
     }
     return { widths: out, total: sum };
@@ -491,8 +495,9 @@
             while (c.firstChild) clip.appendChild(c.firstChild);
             c.appendChild(clip);
           }
-          if (clip.scrollHeight > clip.clientHeight + 1) clip.title = clip.textContent.replace(/\s+/g, " ").trim();
-          else clip.removeAttribute("title");
+          // The full text of a cut cell, shown by the grid's own tooltip.
+          if (clip.scrollHeight > clip.clientHeight + 1) clip.setAttribute("data-cbm-full", clip.textContent.replace(/\s+/g, " ").trim());
+          else clip.removeAttribute("data-cbm-full");
         });
       });
     }
@@ -509,6 +514,7 @@
       }
       fitLayout();
     }
+    if (fitOn) tipFor(table);
     if (fitOn) {
       var resizeTimer = null;
       var later = function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(onResize, 120); };
@@ -650,6 +656,46 @@
   }
 
   // --- The UI standards (UI_GRIDS; UI-22, UI-23, UI-31, UI-34) ------------------
+
+  // --- UI-37: the grid's own tooltip for a cut cell (Doug, 12-12-26: the
+  // browser's own was small and in its own colours). Larger text, dark on
+  // white with a navy border, after half a second; one box for the page.
+  var tipBox = null, tipTimer = null;
+  function hideTip() { clearTimeout(tipTimer); if (tipBox) tipBox.hidden = true; }
+  function showTip(el) {
+    var doc = root.document, text = el.getAttribute("data-cbm-full");
+    if (!text) return;
+    if (!tipBox) {
+      tipBox = doc.createElement("div");
+      tipBox.className = "cbm-grid__tip";
+      tipBox.setAttribute("role", "tooltip");
+      tipBox.hidden = true;
+      doc.body.appendChild(tipBox);
+    }
+    tipBox.textContent = text;
+    tipBox.hidden = false;
+    var z = 1;
+    try { z = parseFloat(root.getComputedStyle(doc.documentElement).zoom) || 1; } catch (_) { z = 1; }
+    var r = el.getBoundingClientRect(), vw = root.innerWidth / z, vh = root.innerHeight / z;
+    var left = Math.min(r.left / z, vw - tipBox.offsetWidth - 8);
+    var top = r.bottom / z + 6;
+    if (top + tipBox.offsetHeight > vh - 8) top = Math.max(8, r.top / z - tipBox.offsetHeight - 6);
+    tipBox.style.left = Math.max(8, left) + "px";
+    tipBox.style.top = top + "px";
+  }
+  function tipFor(table) {
+    table.addEventListener("mouseover", function (e) {
+      var el = e.target.closest && e.target.closest(".cbm-grid__clip[data-cbm-full]");
+      if (!el) return;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { showTip(el); }, 500);
+    });
+    table.addEventListener("mouseout", function (e) {
+      var el = e.target.closest && e.target.closest(".cbm-grid__clip[data-cbm-full]");
+      if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hideTip();
+    });
+    root.addEventListener("scroll", hideTip, true);
+  }
 
   function copyOf(o) {
     var out = {};

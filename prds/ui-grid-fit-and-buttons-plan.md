@@ -1,8 +1,8 @@
 # Grids fit the window, and one look for buttons — build plan
 
-Last Updated: 12-12-26 14:39 · Revision 0.2 — see change log at the end.
+Last Updated: 12-12-26 15:52 · Revision 0.3 — see change log at the end.
 
-**Status: approved by Doug 12-12-26 ("start step 1").** Phase A1 built as v0.447.0 (12-12-26), not yet pushed; stop A1 next. Open items `OPEN-ITEMS.md` #113 (the Training center, where the problems were found) and #114 (the UI standards build).
+**Status: approved by Doug 12-12-26 ("start step 1").** Phase A1 built as v0.447.0 and pushed (12-12-26); stop A1 run by Doug the same day: everything passed but five faults, fixed in v0.447.1. Their re-check closes stop A1. Open items `OPEN-ITEMS.md` #113 (the Training center, where the problems were found) and #114 (the UI standards build).
 
 This plan builds `UI-STANDARDS.md` revision 0.33, approved by Doug 12-12-26: UI-37 (grids fit the window), UI-20 rewritten (one button size, three colours, nothing else looks like a button), UI-18 (Cancel or Close white with a navy border), UI-6 (markers are coloured words; every shared colour a token), UI-31 (no filter chips), UI-35 (no Columns choice for grids) and UI-15 (answer choices as coloured words). The rules are in that file; this plan says only who builds what, in what order, and where it stops.
 
@@ -53,5 +53,6 @@ The mobile application of UI-35. Grids larger than about 2,000 rows that load as
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-12-26 15:52 | Claude (Claude Code) | Status: stop A1 run; five faults fixed (v0.447.1); the re-check closes it. |
 | 0.2 | 12-12-26 14:39 | Claude (Claude Code) | Approved by Doug 12-12-26. Phase A1 built (v0.447.0); the fit opt-in until phase A2 (§ 2, Pages). |
 | 0.1 | 12-12-26 14:26 | Claude (Claude Code) | First draft, from `UI-STANDARDS.md` 0.33 (Doug's rulings of 12-12-26) and the split agreed with the UI standards page audit session the same day. |

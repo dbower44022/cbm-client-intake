@@ -87,7 +87,23 @@ body.cbm-ui-grids .cbm-grid tbody tr.cbm-grid__current { outline: 2px solid #173
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   overflow: hidden; overflow-wrap: break-word;
 }
-.cbm-grid--fit td.cbm-grid__pinl, .cbm-grid--fit td.cbm-grid__pinr { position: sticky; z-index: 1; background-color: #fff; }
+/* The grid is a white panel (UI-6), so the pinned columns match their rows. */
+.cbm-grid--fit tbody td { background-color: #fff; }
+.cbm-grid--fit td.cbm-grid__pinl, .cbm-grid--fit td.cbm-grid__pinr { position: sticky; z-index: 1; }
 .cbm-grid--fit th.cbm-grid__pinl, .cbm-grid--fit th.cbm-grid__pinr { position: sticky; z-index: 3; background-color: var(--cbm-page, #F6F7F9); }
 .cbm-grid--fit .cbm-grid__pinl { box-shadow: 1px 0 0 #D8DEE6; }
 .cbm-grid--fit .cbm-grid__pinr { right: 0; box-shadow: -1px 0 0 #D8DEE6; }
+/* The current row's frame is drawn on its cells, so the pinned columns,
+   each on its own layer, never break it. */
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current,
+.cbm-grid--fit tbody tr:focus-visible { outline: none; }
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td { box-shadow: inset 0 2px 0 #173B60, inset 0 -2px 0 #173B60; }
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td:first-child { box-shadow: inset 2px 0 0 #173B60, inset 0 2px 0 #173B60, inset 0 -2px 0 #173B60; }
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td:last-child { box-shadow: inset -2px 0 0 #173B60, inset 0 2px 0 #173B60, inset 0 -2px 0 #173B60; }
+/* The grid's own tooltip for a cut cell. */
+.cbm-grid__tip {
+  position: fixed; z-index: 1000; max-width: 60ch; padding: 10px 14px;
+  background: #fff; color: #111827; border: 1px solid #173B60; border-radius: 6px;
+  font-size: 16px; line-height: 1.45; box-shadow: 0 6px 18px rgba(16, 32, 64, .18); pointer-events: none;
+}
+.cbm-grid__tip[hidden] { display: none; }
