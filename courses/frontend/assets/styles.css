@@ -207,7 +207,6 @@ main.tcc.cbm-container { max-width: none; }
 }
 .tcg__search { display: flex; gap: 0.4rem; align-items: center; }
 .tcg__search input { flex: 1 1 auto; min-width: 0; }
-.tcg__hint { font-size: 13px; color: var(--cbm-text-muted, #555); }
 .tcg__baracts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .tcc__shown { margin: 0 0 0.6rem; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
 .tcc__shown[hidden] { display: none; }

@@ -5,6 +5,15 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.447.2] — 2026-12-12
+
+**fix(courses): the Training center's search box in line, searching every
+column** (Doug, 12-12-26, after stop A1 passed; #113). The line "Course,
+About and Applications" under the box pushed it out of line with the
+drop-down lists, and its meaning was unclear: it is gone. The search now
+reads every column the grid shows, as UI-31 says, not three of them
+(decision 2 of `prds/training-center-grid-plan.md`, superseded).
+
 ## [0.447.1] — 2026-12-12
 
 **fix(ui): the grid's five faults from stop A1** (Doug, 12-12-26; UI-37,

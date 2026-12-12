@@ -413,10 +413,15 @@ def test_the_toolbar_has_four_filters_a_search_and_show_all():
     status = html[html.index('id="fStatus"'):html.index("</select>", html.index('id="fStatus"'))]
     assert status.index('<option value="">All</option>') < status.index("not_started")
     assert 'id="search"' in html and 'id="searchClear">Clear<' in html
+    # No line under the box (Doug, 12-12-26): it pushed the box out of line.
+    assert "searchHelp" not in html and "tcg__hint" not in html
     assert 'id="showAllBtn">Show all my training</button>' in html
     assert 'id="recordBtn">My training record</button>' in html
-    # The search reads the Course, About and Applications text (decision 2).
-    assert "[c.title, c.summary, (c.applicationNames || []).join(\" \")]" in js
+    # The search reads every column the grid shows (UI-31).
+    fn = js[js.index("function keeps("):js.index("function options(")]
+    for part in ("c.title", "statusWords(c)", "c.reminder.words", "c.applicationNames", "c.teams",
+                 "fmtLength(c.minutes)", "c.revision", "c.summary"):
+        assert part in fn
 
 
 def test_the_filters_are_remembered_and_the_address_overrides_them_for_one_visit():

@@ -1,8 +1,8 @@
 # The Training center as one grid — plan
 
-Last Updated: 12-12-26 01:13 · Revision 1.2 — see change log at the end.
+Last Updated: 12-12-26 16:44 · Revision 1.3 — see change log at the end.
 
-**Status: phase 1 built (v0.425.0) and pushed; stop 1 passed 12-09-26** (review page https://claude.ai/artifact/P9VSihQtYBRCn2KXjLEf6q). Phase 2 built v0.444.0 and phase 3 v0.445.0 (12-12-26), on branch `feat/training-center-grid-phase2`, not pushed; the two ship together, and phase 3 follows § 5.1 as revised in 1.1. Stop 3 is next; phase 4 not started. **TCG2 confirmed 12-12-26** against UI-31 of `UI-STANDARDS.md` (see § 5.1). Open item `OPEN-ITEMS.md` #113.
+**Status: phases 1 to 3 built and live (v0.425.0, v0.444.0, v0.445.0, with UI-37 from v0.447.0); stop 1 passed 12-09-26, stop 3 passed 12-12-26 with stop A1 of `prds/ui-grid-fit-and-buttons-plan.md`. Phase 4, the documentation, is next.** Open item `OPEN-ITEMS.md` #113.
 
 This plan reworks the Training center (`prds/training-center-plan.md`, rulings TC1 and TC2, closed 12-09-26) and adds rules for how courses are declared. It extends the training application (`prds/training-app-plan.md`, rulings TR1 to TR12) and does not reopen those rulings, except where ruling TCG6 below amends TC1.
 
@@ -42,7 +42,7 @@ Doug's requirement, 12-09-26: a member looks for training by job from a screen t
 ## 4. Decisions announced in the session (not asked; Doug may correct them at review)
 
 1. **Filters**: one drop-down list each, as in the Directories (Doug, 12-06-26): Status, Reminder, Application, Team.
-2. **Search** matches the Course, About and Applications text.
+2. **Search** matches the Course, About and Applications text. *Superseded 12-12-26 (v0.447.2): the search reads every column the grid shows, as UI-31 says.*
 3. **Status starts on All**, not Available. Available hides completed courses; at stop 1 of the Training center (12-08-26) it hid a whole group and briefly looked like a defect.
 4. **Opened from an application's Training button**, the Application filter starts on that application, and the sort is still Team, then Course.
 5. **A Show all my training button** clears every filter and the search. It is always visible.
@@ -118,6 +118,7 @@ Topic categories (Doug chose job and screen, 12-09-26). Bulk actions. Courses a 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-12-26 16:44 | Claude (Claude Code) | Decision 2 superseded: the search reads every column (Doug, 12-12-26; v0.447.2). Stop 3 passed with stop A1 of `prds/ui-grid-fit-and-buttons-plan.md` the same day. |
 | 1.2 | 12-12-26 01:13 | Claude (Claude Code) | Status line: phases 2 and 3 built (v0.444.0, v0.445.0). No design change. |
 | 1.1 | 12-12-26 01:02 | Claude (Claude Code) | Status: phase 1 built and stop 1 passed. TCG2 confirmed by Doug 12-12-26 against UI-31 (which had named the Training center a short list); UI-31 amended in `UI-STANDARDS.md` 0.32. § 5.1 follows UI-31: filters remembered per member, the address's `app` overriding them for one visit. |
 | 1.0 | 12-09-26 13:45 | Doug | Approved as written. |

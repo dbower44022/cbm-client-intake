@@ -3,7 +3,9 @@
 
    One row per course the member may take, from GET /api/courses/center.
    The four filters (Status, Reminder, Application, Team) and the search
-   (Course, About and Applications, decision 2) work in the browser. The
+   (every column the grid shows, UI-31; Doug, 12-12-26, after the line naming
+   three columns under the box confused him and pushed it out of line) work
+   in the browser. The
    shared grid (frontend/shared/grid.js) remembers each member's filters,
    sort and column widths between visits (UI-31, § 5.1 as revised
    12-12-26); every visit starts with an empty search. The address
@@ -343,7 +345,11 @@
     if (app && (c.applicationNames || []).indexOf(app) < 0) return false;
     if (team && (c.teams || []).indexOf(team) < 0) return false;
     if (!w.length) return true;
-    var text = CBMGrid.queryWords([c.title, c.summary, (c.applicationNames || []).join(" ")].join(" ")).join(" ");
+    var last = c.history && c.history[0];
+    var text = CBMGrid.queryWords([c.title, statusWords(c), c.reminder.words, (c.applicationNames || []).join(" "),
+      (c.teams || []).join(" "), fmtLength(c.minutes), c.revision, c.draft ? "Draft" : "",
+      last ? fmtDate(last.completedAt, last.date) : "", c["new"] ? "New" : "", c.updated ? "Updated" : "",
+      c.summary].join(" ")).join(" ");
     return w.every(function (x) { return text.indexOf(x) >= 0; });
   }
 
