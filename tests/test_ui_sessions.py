@@ -130,3 +130,30 @@ def test_more_tabs_past_eight():
     assert "function uiTabsFit()" in APP and "last.offsetTop === bs[0].offsetTop" in APP
     assert 'more.textContent = b ? "More: " + b.textContent + " ▾" : "More ▾";' in APP
     assert "if (uiOn()) uiTabsMore(nav);" in APP and "uiTabsFit(); }" in APP
+
+
+def test_the_record_list_follows_ui_31():
+    # Filters first and a several-choice Status; chips; search of every column
+    # shown with highlighting; a count with a noun; the member's memory; UI-29.
+    for text in ("function uiListSetup()", "CBMGrid.multiFilter(", "CBMGrid.filterChips(",
+                 "CBMGrid.highlightRow(", "g.saveFilters({ status:", "onFilters: uiListRestore",
+                 '"engagement|engagements"', '"partner|partners"', '"funder|funders"',
+                 'cs.textContent = "Clear search"', 'cf.textContent = "Clear filters"'):
+        assert text in APP, text
+    assert "bar.insertBefore(uiStatusBox, searchEl);" in APP
+
+
+def test_the_shared_grid_offers_list_pieces():
+    import json, shutil, subprocess
+    node = shutil.which("node")
+    if not node:
+        import pytest
+        pytest.skip("no node runtime available")
+    prog = ("require(" + json.dumps(str(ROOT / "frontend" / "shared" / "grid.js")) + ");"
+            "const G=globalThis.CBMGrid; console.log(JSON.stringify([G.queryWords('  Lakewood  RÉTAIL '),"
+            "G.plural(1,'partner|partners'), G.plural(8,'partner|partners'),"
+            "typeof G.filterChips, typeof G.multiFilter, typeof G.highlightRow]));")
+    out = subprocess.run([node, "-e", prog], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [["lakewood", "retail"], "1 partner", "8 partners",
+                                      "function", "function", "function"]

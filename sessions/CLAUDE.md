@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-11-26 20:21 · Revision 1.19
+Last Updated: 12-11-26 23:46 · Revision 1.20
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -369,12 +369,15 @@ Watch for these when touching this package:
   sit in `uiOtherActions` and ask first, + Add's panels open through
   `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…").
   `uiTabsMore` and `uiTabsFit` put only the tabs that would wrap
-  under More ▾ (v0.438.1, by width).
+  under More ▾ (v0.438.1, by width). The record list follows UI-31 through
+  `uiListSetup` and the shared grid's list pieces (v0.441.0): filters
+  first, chips, a search over every column shown, a named count, memory.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.20 | 12-11-26 23:46 | Claude (Claude Code) | The record list follows UI-31 under UI_SESSIONS (v0.441.0). |
 | 1.19 | 12-11-26 20:21 | Claude (Claude Code) | More ▾ past eight tabs under UI_SESSIONS (v0.438.0). |
 | 1.18 | 12-11-26 18:52 | Claude (Claude Code) | Contact rows act in pop-ups under UI_SESSIONS (v0.437.0). |
 | 1.17 | 12-11-26 15:49 | Claude (Claude Code) | The Overview's compact facts kept, an exception to UI-24 (Doug, 12-11-26, v0.436.2). |

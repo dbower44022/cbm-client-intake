@@ -798,10 +798,118 @@
     };
   }
 
+  // --- Search, chips and a several-choice filter for a page's own list ---------
+  // (UI-31). A page that draws its rows from data filters them itself and
+  // calls these, so every list searches, highlights and shows its filters the
+  // same way. A page never writes its own versions.
+
+  function queryWords(q) { return fold(q).split(/\s+/).filter(Boolean); }
+
+  /* Mark each search word inside a row (not inside its buttons or fields). */
+  function highlightRow(tr, words) {
+    var doc = root.document;
+    if (!doc || !words.length) return;
+    var walker = doc.createTreeWalker(tr, 4, null), nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      // Text in a name drawn as a link button is marked too; a real
+      // action button, a field and an existing mark are not.
+      if (node.parentElement && node.parentElement.closest("button:not([class*='link']), input, select, textarea, mark")) return;
+      var src = node.nodeValue, low = fold(src), cuts = [];
+      words.forEach(function (w) {
+        var at = low.indexOf(w);
+        while (at >= 0 && w) { cuts.push([at, at + w.length]); at = low.indexOf(w, at + w.length); }
+      });
+      if (!cuts.length) return;
+      cuts.sort(function (a, b) { return a[0] - b[0]; });
+      var frag = doc.createDocumentFragment(), pos = 0;
+      cuts.forEach(function (c) {
+        if (c[0] < pos) return;
+        frag.appendChild(doc.createTextNode(src.slice(pos, c[0])));
+        var m = doc.createElement("mark"); m.className = "cbm-grid__hit"; m.textContent = src.slice(c[0], c[1]);
+        frag.appendChild(m); pos = c[1];
+      });
+      frag.appendChild(doc.createTextNode(src.slice(pos)));
+      node.replaceWith(frag);
+    });
+  }
+
+  /* The active filters as chips under a toolbar: items [{key, label}];
+   * clicking a chip removes it, Clear filters removes them all. */
+  function filterChips(host, items, onRemove, onClearAll) {
+    var doc = root.document;
+    host.textContent = "";
+    host.hidden = !items.length;
+    host.classList.add("cbm-grid__chips");
+    items.forEach(function (it) {
+      var b = doc.createElement("button"); b.type = "button"; b.className = "cbm-grid__chip";
+      b.textContent = it.label + " \u00d7";
+      b.setAttribute("aria-label", "Remove the filter " + it.label);
+      b.addEventListener("click", function () { onRemove(it.key); });
+      host.appendChild(b);
+    });
+    if (items.length) {
+      var all = doc.createElement("button"); all.type = "button"; all.className = "cbm-grid__link";
+      all.textContent = "Clear filters";
+      all.addEventListener("click", onClearAll);
+      host.appendChild(all);
+    }
+  }
+
+  /* A drop-down filter that allows several choices: a button reading
+   * "Status: All ▾" (or the choices made) opening a list of check boxes.
+   * opts: {label, options: [values], value: [values], onChange(values)}. */
+  function multiFilter(opts) {
+    var doc = root.document;
+    var wrap = doc.createElement("span"); wrap.className = "cbm-grid__multi";
+    var btn = doc.createElement("button"); btn.type = "button"; btn.className = "cbm-grid__multibtn";
+    btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
+    var list = doc.createElement("div"); list.className = "cbm-grid__multilist"; list.hidden = true;
+    var chosen = (opts.value || []).slice(), options = (opts.options || []).slice();
+    function paint() {
+      btn.textContent = opts.label + ": " + (chosen.length ? chosen.join(", ") : "All") + " \u25be";
+      list.textContent = "";
+      options.forEach(function (o) {
+        var l = doc.createElement("label"), c = doc.createElement("input");
+        c.type = "checkbox"; c.value = o; c.checked = chosen.indexOf(o) >= 0;
+        c.addEventListener("change", function () {
+          chosen = options.filter(function (x) {
+            return x === o ? c.checked : chosen.indexOf(x) >= 0;
+          });
+          btn.textContent = opts.label + ": " + (chosen.length ? chosen.join(", ") : "All") + " \u25be";
+          if (opts.onChange) opts.onChange(chosen.slice());
+        });
+        l.appendChild(c); l.appendChild(doc.createTextNode(" " + o));
+        list.appendChild(l);
+      });
+    }
+    function close() { list.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      list.hidden = !list.hidden; btn.setAttribute("aria-expanded", String(!list.hidden));
+      if (!list.hidden) { var f = list.querySelector("input"); if (f) f.focus(); }
+    });
+    list.addEventListener("keydown", function (e) { if (e.key === "Escape") { close(); btn.focus(); } });
+    doc.addEventListener("click", function (e) { if (!wrap.contains(e.target)) close(); });
+    wrap.appendChild(btn); wrap.appendChild(list);
+    paint();
+    wrap.cbm = {
+      values: function () { return chosen.slice(); },
+      set: function (vals, newOptions) { if (newOptions) options = newOptions.slice(); chosen = (vals || []).filter(function (v) { return options.indexOf(v) >= 0; }); paint(); },
+    };
+    return wrap;
+  }
+
   root.CBMGrid = {
     enhance: enhance,
     loadAll: loadAll,
     matches: function (text, q) { return matches(text, fold(q).split(/\s+/).filter(Boolean)); },
+    queryWords: queryWords,
+    rowMatches: function (tr, words) { return matches(tr.textContent, words); },
+    highlightRow: highlightRow,
+    filterChips: filterChips,
+    multiFilter: multiFilter,
+    plural: plural,
     countRows: countRows,
     sortBy: sortBy,
     compare: compareValues,

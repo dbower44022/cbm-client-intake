@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.441.0] — 2026-12-11
+
+**feat(ui): the record lists' search, filters and count** (`UI_SESSIONS`,
+`UI_GRIDS`; UI-STANDARDS.md UI-5, UI-29, UI-31; `#114`).
+
+On Client, Partner and Funder Management's record lists:
+
+- Filters first, then search. Status allows several choices; "Unread only"
+  is a drop-down, Mail: All / Unread only.
+- Each active filter is a chip under the toolbar; a chip's × removes it and
+  Clear filters removes them all.
+- One search box over every column shown: forgiving (any part of a word,
+  capitals and accents ignored, every word must match), the matched text
+  highlighted, with a Clear button.
+- The count names the records: "12 of 40 engagements", "8 partners".
+- The member's filters, sort and widths come back on the next visit, on any
+  computer; the search box starts empty.
+- Nothing found says what was searched, with Clear search and Clear filters.
+- The shared grid (`frontend/shared/grid.js`) gains the pieces any list
+  calls: `queryWords`, `rowMatches`, `highlightRow`, `filterChips`,
+  `multiFilter`, `plural`.
+
+
 ## [0.440.1] — 2026-12-11
 
 **fix(ui): a company's role groups show only for that role** (`UI_PILOT`;

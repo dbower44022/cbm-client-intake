@@ -585,11 +585,12 @@
       // administrator has to link it — say so), while an empty list on a linked
       // profile just gets the domain's plain empty message. A Refresh picks up
       // either fix (re-queried each call).
-      $("emptyState").textContent = res.profileFound === false
+      uiEmptyText = $("emptyState").textContent = res.profileFound === false
         ? (config.noProfileMessage || "Your login isn't linked to a profile — ask an administrator.")
         : (config.emptyMessage || "No records found.");
       renderProfileChoice(res.profileChoice);
       refreshStatusFilter();
+      if (uiOn()) { uiListSetup(); uiListSync(); }
       renderTable();
       loadUnreadChips();
     } catch (e) {
@@ -645,6 +646,7 @@
     var wrap = $("unreadFilterWrap");
     if (wrap) wrap.hidden = !anyUnread;
     if (!anyUnread && unreadOnly) { unreadOnly = false; if ($("unreadOnly")) $("unreadOnly").checked = false; }
+    if (uiOn()) uiListSync();
     renderTable();
   }
 
@@ -676,6 +678,13 @@
   }
 
   function matches(r) {
+    if (uiOn()) {
+      // UI-31: several statuses may be chosen; the search runs over the
+      // drawn rows (every column shown), in renderTable.
+      if (uiStatuses.length && config && config.statusKey && uiStatuses.indexOf(r[config.statusKey] || "") < 0) return false;
+      if (unreadOnly && !((recordUnread[r.id] || {}).unread > 0)) return false;
+      return true;
+    }
     if (statusFilter && config && config.statusKey && (r[config.statusKey] || "") !== statusFilter) return false;
     if (unreadOnly && !((recordUnread[r.id] || {}).unread > 0)) return false;
     if (!search.trim()) return true;
@@ -716,12 +725,12 @@
   // a grid whose cells say it all is sorted in place (gridRefresh after a
   // paint). Sort and widths are remembered per browser, per application.
   var sharedGrids = {};
-  function fitGrid(id, key, repaint, sort) {
+  function fitGrid(id, key, repaint, sort, more) {
     var t = $(id);
     if (!t || !window.CBMGrid) return null;
     if (!sharedGrids[id]) {
-      sharedGrids[id] = CBMGrid.enhance(t, { key: SLUG + "." + key, sort: sort || [],
-        onSort: repaint ? function () { repaint(); } : undefined });
+      sharedGrids[id] = CBMGrid.enhance(t, Object.assign({ key: SLUG + "." + key, sort: sort || [],
+        onSort: repaint ? function () { repaint(); } : undefined }, more || {}));
     }
     return sharedGrids[id];
   }
@@ -759,13 +768,15 @@
       });
       head.appendChild(htr);
       if (sharedGrids.recordsTable) gridRefresh("recordsTable");
-      else fitGrid("recordsTable", "records", renderTable);
+      else fitGrid("recordsTable", "records", renderTable, null,
+        uiOn() ? { onFilters: uiListRestore } : null);
     }
 
     var rows = gridOrder("recordsTable", records.filter(matches), recordSortVal);
-    $("count").textContent = records.length ? "Showing " + rows.length + " of " + records.length : "";
+    if (!uiOn()) $("count").textContent = records.length ? "Showing " + rows.length + " of " + records.length : "";
     var tb = $("recordsBody"); tb.innerHTML = "";
-    if (!rows.length) { show($("emptyState")); hide($("recordsTable")); return; }
+    if (uiOn()) uiListChips();
+    if (!rows.length) { if (uiOn()) uiListEmpty(); else { show($("emptyState")); hide($("recordsTable")); } return; }
     hide($("emptyState"));
     var contactKey = config && config.contactKey;
     var companyKey = config && config.companyKey;
@@ -842,6 +853,135 @@
       tb.appendChild(tr);
     });
     show($("recordsTable"));
+    if (uiOn()) uiListSearch();
+  }
+
+  // --- UI-31 (UI_SESSIONS): the record list's filters, search and count ---
+  // Filters first, then search (UI-5); Status allows several choices and
+  // Mail is a drop-down; each active filter is a chip; the search covers
+  // every column shown, forgiving, highlighted; the count names the records;
+  // the member's filters, sort and widths come back on the next visit.
+  var uiStatuses = [], uiStatusBox = null, uiListReady = false, uiEmptyText = "";
+  function uiNoun() {
+    return SLUG === "partnersessions" ? "partner|partners"
+      : SLUG === "sponsorsessions" ? "funder|funders" : "engagement|engagements";
+  }
+  function uiListSetup() {
+    if (uiListReady || !window.CBMGrid || !CBMGrid.multiFilter) return;
+    uiListReady = true;
+    var bar = document.querySelector("#listView .sx__filters");
+    var searchEl = $("search");
+    // Status: a drop-down allowing several choices.
+    var swrap = $("statusFilterWrap");
+    uiStatusBox = CBMGrid.multiFilter({ label: "Status", options: [], value: [], onChange: function (v) {
+      uiStatuses = v; uiListSave(); renderTable();
+    } });
+    uiStatusBox.id = "uiStatusFilter";
+    uiStatusBox.hidden = swrap ? swrap.hidden : true;
+    if (swrap) swrap.style.display = "none";
+    bar.insertBefore(uiStatusBox, searchEl);
+    // Mail: All / Unread only, as a drop-down.
+    var uwrap = $("unreadFilterWrap");
+    var mail = document.createElement("select"); mail.id = "uiMailFilter"; mail.setAttribute("aria-label", "Mail");
+    mail.appendChild(new Option("Mail: All", "")); mail.appendChild(new Option("Mail: Unread only", "unread"));
+    mail.addEventListener("change", function () { unreadOnly = mail.value === "unread"; uiListSave(); renderTable(); });
+    var mwrap = document.createElement("span"); mwrap.id = "uiMailWrap"; mwrap.appendChild(mail);
+    mwrap.hidden = uwrap ? uwrap.hidden : true;
+    if (uwrap) uwrap.style.display = "none";
+    bar.insertBefore(mwrap, searchEl);
+    // Search: cleared on every visit, with a Clear button.
+    searchEl.value = ""; search = "";
+    searchEl.placeholder = "Search every column";
+    var clear = document.createElement("button"); clear.type = "button";
+    clear.className = "cbm-button cbm-button--secondary sx__sm"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
+    clear.addEventListener("click", function () { searchEl.value = ""; search = ""; renderTable(); searchEl.focus(); });
+    searchEl.insertAdjacentElement("afterend", clear);
+    // The chips line under the toolbar.
+    var chips = document.createElement("div"); chips.id = "uiListChips"; chips.hidden = true;
+    bar.insertAdjacentElement("afterend", chips);
+  }
+  // The page keeps its own Status and Unread choices in step with the boxes.
+  function uiListSync() {
+    if (!uiStatusBox) return;
+    var key = config && config.statusKey, seen = {}, vals = [];
+    records.forEach(function (r) { var v = key && r[key]; if (v && !seen[v]) { seen[v] = 1; vals.push(v); } });
+    vals.sort();
+    uiStatuses = uiStatuses.filter(function (v) { return vals.indexOf(v) >= 0 || !records.length; });
+    uiStatusBox.cbm.set(uiStatuses, vals);
+    uiStatusBox.hidden = !key;
+    var uwrap = $("unreadFilterWrap"), mwrap = $("uiMailWrap");
+    if (mwrap) mwrap.hidden = uwrap ? uwrap.hidden : true;
+    if ($("uiMailFilter")) $("uiMailFilter").value = unreadOnly ? "unread" : "";
+  }
+  function uiListSave() {
+    var g = sharedGrids.recordsTable;
+    if (g && g.saveFilters) g.saveFilters({ status: uiStatuses.slice(), mail: unreadOnly ? "unread" : "" });
+  }
+  function uiListRestore(f) {
+    if (!f) return;
+    uiStatuses = Array.isArray(f.status) ? f.status.slice() : [];
+    unreadOnly = f.mail === "unread";
+    uiListSync();
+    renderTable();
+  }
+  function uiListChips() {
+    var host = $("uiListChips");
+    if (!host) return;
+    var items = uiStatuses.map(function (v) { return { key: "status:" + v, label: "Status: " + v }; });
+    if (unreadOnly) items.push({ key: "mail", label: "Mail: Unread only" });
+    CBMGrid.filterChips(host, items, function (key) {
+      if (key === "mail") unreadOnly = false;
+      else uiStatuses = uiStatuses.filter(function (v) { return "status:" + v !== key; });
+      uiListSave(); uiListSync(); renderTable();
+    }, function () {
+      uiStatuses = []; unreadOnly = false; uiListSave(); uiListSync(); renderTable();
+    });
+  }
+  function uiListFilters() {
+    var parts = [];
+    if (uiStatuses.length) parts.push("Status: " + uiStatuses.join(", "));
+    if (unreadOnly) parts.push("Mail: Unread only");
+    return parts;
+  }
+  function uiListCount(seen) {
+    var noun = uiNoun(), total = records.length;
+    $("count").textContent = !total ? "" : (seen < total ? seen + " of " + CBMGrid.plural(total, noun) : CBMGrid.plural(total, noun));
+  }
+  function uiListSearch() {
+    var words = CBMGrid.queryWords(search || "");
+    var trs = Array.prototype.slice.call($("recordsBody").rows), seen = 0;
+    trs.forEach(function (tr) {
+      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
+      if (words.length) CBMGrid.highlightRow(tr, words);
+      seen++;
+    });
+    if (!seen) { uiListEmpty(); return; }
+    hide($("emptyState"));
+    uiListCount(seen);
+  }
+  // UI-29: what was searched, with the ways out.
+  function uiListEmpty() {
+    hide($("recordsTable"));
+    var e = $("emptyState");
+    uiListCount(0);
+    var filters = uiListFilters(), q = (search || "").trim();
+    if (!records.length || (!q && !filters.length)) { if (uiEmptyText) e.textContent = uiEmptyText; show(e); return; }
+    var nouns = uiNoun().split("|")[1];
+    e.textContent = "No " + nouns + " match" + (q ? " \u201c" + q + "\u201d" : "") +
+      (filters.length ? (q ? " with " : " ") + filters.join(" and ") : "") + ". ";
+    if (q) {
+      var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary sx__sm";
+      cs.textContent = "Clear search";
+      cs.addEventListener("click", function () { $("search").value = ""; search = ""; renderTable(); });
+      e.appendChild(cs);
+    }
+    if (filters.length) {
+      var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary sx__sm";
+      cf.textContent = "Clear filters";
+      cf.addEventListener("click", function () { uiStatuses = []; unreadOnly = false; uiListSave(); uiListSync(); renderTable(); });
+      e.appendChild(cf);
+    }
+    show(e);
   }
 
   // The grid's accept action: first click arms ("Accept — set to Assigned?"),
