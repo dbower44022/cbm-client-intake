@@ -1,6 +1,6 @@
 # The Training center — plan
 
-Last Updated: 12-09-26 00:17 · Revision 1.8 — see change log at the end.
+Last Updated: 12-12-26 17:41 · Revision 1.9 — see change log at the end.
 
 **Status: phase 1 built and pushed (v0.406.0, 12-07-26), switch off; stop 1 passed on the Association 12-08-26 (Doug, as Kitty Cat).** The signed-in corner moved to the top right with Sign out during the stop (v0.408.1). Phase 2's prompt is approved (`prompts/training-center-phase-2-prompt-v0.1.md`, 12-08-26). **Phase 2 built and pushed 12-08-26 (v0.409.0); stop 2 passed on the Association 12-08-26** (Doug, as Kitty Cat, every step). Phase 3's prompt approved 12-08-26 (`prompts/training-center-phase-3-prompt-v0.1.md`). **Phase 3 built and pushed 12-08-26 (v0.411.0); stop 3 passed on the Association 12-08-26** (Doug, as Kitty Cat). Phase 4, the documentation, written 12-09-26; **stop 4 passed 12-09-26** (Doug approved `training-courses.md` 2.0; published to the documentation site). **The arc is closed.** Open item `OPEN-ITEMS.md` #108.
 
@@ -20,7 +20,7 @@ A member today finds a course through the Training button inside one application
 
 ## 3. Doug's rulings
 
-**TC1 — Courses are grouped by team, worked out from the applications, and the author may change the grouping** (12-07-26, option A with an author override). A course's group comes from the team that gates each application the course lists. A course writer may write `teams:` in `course.yaml`, which replaces the worked-out group. Access is unchanged: who may take a course still follows the applications' team gates (TR2).
+**TC1 — Courses are grouped by team, worked out from the applications, and the author may change the grouping** (12-07-26, option A with an author override). *Amended 12-09-26 by ruling TCG6 of `prds/training-center-grid-plan.md`: every course declares its teams, `teams:` is required and nothing is worked out; and replaced in effect by TCG2: the team panels are retired, and the teams are a column of one grid (built v0.444.0 to v0.445.0). Access is unchanged.* A course's group comes from the team that gates each application the course lists. A course writer may write `teams:` in `course.yaml`, which replaces the worked-out group. Access is unchanged: who may take a course still follows the applications' team gates (TR2).
 
 **TC2 — Every suggested capability is built** (12-07-26): continue where you left off, what changed, completion history per revision, length and draft markers, dismissed reminders with Remind me again, a search box, my training record, the training report link, and a link from the home page.
 
@@ -74,6 +74,7 @@ Required or assigned courses, and quizzes (TR1, TR2). A Training center entry on
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-12-26 17:41 | Claude (Claude Code) | TC1 marked amended by TCG6 and replaced in effect by TCG2 of `prds/training-center-grid-plan.md` (that plan's phase 4). No other change. |
 | 1.8 | 12-09-26 00:17 | Claude (Claude Code) | Status: stop 4 passed; the guide published; the arc closed. |
 | 1.7 | 12-09-26 00:04 | Claude (Claude Code) | Status: phase 4 written. Decided in the approved phase 4 prompt: the two settings are documented in Part 3 of `training-courses.md`, where every other training setting is, not in `SYSTEM-SETTINGS-SETUP.md`, which documents no individual feature setting; § 6's phase 4 line is read that way. |
 | 1.6 | 12-08-26 23:46 | Claude (Claude Code) | Status: phase 3 pushed 12-08-26 23:22; stop 3 passed (Doug, every step). |
