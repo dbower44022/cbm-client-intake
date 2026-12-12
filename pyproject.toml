@@ -33,6 +33,7 @@ dependencies = [
 dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
+    "pytest-xdist>=3.9.0",
 ]
 
 # This is a deployed application, not a library — uv manages the environment

@@ -110,7 +110,7 @@ def test_call_again_plans_the_row_at_the_chosen_time():
 @pytest.mark.parametrize("when,words", [
     ("tomorrow", "Choose the day and time"),
     (_stamp(datetime.now(timezone.utc) - timedelta(hours=2)), "already passed"),
-])
+], ids=["not-a-time", "in-the-past"])   # fixed names: parallel workers must collect the same tests
 def test_call_again_refuses_a_bad_time_and_writes_nothing(when, words):
     crm = FakeCrm()
     _running_call_campaign(crm, teams={"t-m": "Mentor Team"})

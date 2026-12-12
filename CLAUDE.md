@@ -288,6 +288,7 @@ showcase records: `training/training-guide.md` and `training/demo-records.md`.
 uv sync                                  # install deps (uv-managed; package = false)
 uv run uvicorn main:app --reload --port 8000   # run locally -> http://localhost:8000/
 uv run pytest -q                         # tests
+uv run pytest -q -n auto                 # the full suite in parallel, about 1.5 min (pytest-xdist)
 docker build -t cbm-intake . && docker run --rm -p 8099:8080 cbm-intake  # prod-like run
 ./scripts/deploy.sh                      # deploy to DO App Platform (see DEPLOYMENT.md)
 uv run python scripts/sync_form_options.py          # dry-run: form dropdowns vs live CRM enums
