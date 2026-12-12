@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-11-26 18:15 · Revision 0.30 — see the change log at the end.
+Last Updated: 12-11-26 20:25 · Revision 0.31 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -665,7 +665,7 @@ A record page's tabs come in one standard order, show what they hold, and open o
 - Doug's ruling, 12-11-26, option A, overturning audit question 8 for every record page: the engagement records (Client, Partner and Funder Management) first, then Contacts, Companies, events and submissions. Every Overview shows its facts compactly, each label beside its value (an exception to UI-24, ruled 12-11-26).
 - **A tab shows its count** where a count means something, such as "Sessions 12"; a count needing attention is a coloured chip (UI-6), such as a red "2 overdue".
 - **The tab bar stays visible** under the header while the tab's content scrolls.
-- **More than about eight tabs:** the rest go under **More ▾**.
+- **Tabs that do not fit go under More ▾** (Doug, 12-11-26): every tab that fits on one line of the window stays in the bar; only the tabs that would wrap go under **More ▾**, fitted again when the window changes size. A tab opened from the list names itself on the button, such as "More: History ▾".
 - **A tab the member may not open is still shown** (UI-8); clicking it explains why, in a pop-up. A tab left out by design, such as History in Client Management, stays left out.
 - **The open tab is part of the page's address,** so reloading, Back or a link lands on that tab.
 
@@ -701,6 +701,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.31 | 12-11-26 20:25 | Claude (Claude Code) | UI-36: tabs go under More ▾ by width, not by count (Doug, 12-11-26, option B). |
 | 0.30 | 12-11-26 18:15 | Claude (Claude Code) | UI-24's exception widened to every Overview: compact facts, label beside value (Doug, 12-11-26, option A). UI-36 follows. |
 | 0.29 | 12-11-26 15:56 | Claude (Claude Code) | UI-36 rewritten: every record page opens on Overview, its View screen; Details only where a separate editing page exists (Doug, 12-11-26, option A, overturning audit question 8 for all record pages). |
 | 0.28 | 12-11-26 15:49 | Claude (Claude Code) | UI-24: the engagement Overview keeps its compact label-beside-value facts, a recorded exception (Doug, 12-11-26). |

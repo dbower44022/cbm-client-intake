@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.438.1] — 2026-12-11
+
+**fix(ui): More ▾ by width** (`UI_SESSIONS`; UI-STANDARDS.md UI-36 revision
+0.31; `#114`).
+
+- Every tab that fits on one line stays in the bar; only the tabs that
+  would wrap go under More ▾, fitted again when the window changes size
+  (Doug, 12-11-26, option B). On a normal window a client record's nine
+  tabs all show, Communications included.
+
+
 ## [0.438.0] — 2026-12-11
 
 **feat(ui): More ▾ past eight tabs** (`UI_SESSIONS`; UI-STANDARDS.md UI-36;

@@ -381,7 +381,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-dpanel]"), function (p) {
       p.hidden = p.dataset.dpanel !== tab;
     });
-    if (uiOn()) uiTabsMoreMark(tab);
+    if (uiOn()) { $("detailTabs").dataset.open = tab; uiTabsFit(); }
     // The open tab is part of the page's address (UI-36), so a reload, Back
     // or a link lands on it.
     if (uiOn() && RECORD_ID) {
@@ -3293,24 +3293,38 @@
     return btn;
   }
 
-  // UI-36 (UI_SESSIONS): past eight tabs, the first seven stay in the bar and
-  // the rest go under More ▾. A tab opened from the list names itself on the
-  // button ("More: History ▾"), underlined as the open tab.
-  var UI_TABS_SHOWN = 7;
+  // UI-36 (UI_SESSIONS, Doug 12-11-26, option B): every tab that fits on one
+  // line stays in the bar; only the tabs that would wrap go under More ▾.
+  // Fitted again when the window changes size. A tab opened from the list
+  // names itself on the button ("More: History ▾"), underlined as open.
   function uiTabsMore(nav) {
-    var bs = Array.prototype.slice.call(nav.querySelectorAll("[data-dtab]"));
-    if (bs.length <= UI_TABS_SHOWN + 1) return;
-    var extra = bs.slice(UI_TABS_SHOWN);
-    extra.forEach(function (b) { b.classList.add("ui-tab-more"); });
     var more = document.createElement("button"); more.type = "button";
-    more.className = "sx__tab ui-tabmore"; more.textContent = "More ▾";
+    more.className = "sx__tab ui-tabmore"; more.textContent = "More ▾"; more.hidden = true;
     uiMenuButton(more, function () {
-      return extra.map(function (b) {
+      return Array.prototype.map.call(nav.querySelectorAll(".ui-tab-more"), function (b) {
         return { label: b.textContent, run: function () { activateDetailTab(b.dataset.dtab); } };
       });
     });
     nav.appendChild(more);
+    uiTabsFit();
   }
+  function uiTabsFit() {
+    var nav = $("detailTabs"), more = nav && nav.querySelector(".ui-tabmore");
+    if (!more || !nav.getClientRects().length) return;
+    var bs = Array.prototype.slice.call(nav.querySelectorAll("[data-dtab]"));
+    bs.forEach(function (b) { b.classList.remove("ui-tab-more"); });
+    more.hidden = true;
+    function oneLine(last) { return !bs.length || last.offsetTop === bs[0].offsetTop; }
+    if (!oneLine(bs[bs.length - 1])) {
+      more.hidden = false;
+      for (var i = bs.length - 1; i > 0 && !oneLine(more); i--) bs[i].classList.add("ui-tab-more");
+    }
+    uiTabsMoreMark(nav.dataset.open || "");
+  }
+  var uiFitTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(uiFitTimer); uiFitTimer = setTimeout(uiTabsFit, 120);
+  });
   function uiTabsMoreMark(tab) {
     var more = document.querySelector("#detailTabs .ui-tabmore");
     if (!more) return;

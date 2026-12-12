@@ -367,9 +367,9 @@ Watch for these when touching this package:
   made to keep UI-18 by `ui-sessions.js`, loaded after `app.js`. Contact rows
   act in pop-ups (v0.437.0): Edit opens `uiRowEdit`, Make primary and Remove
   sit in `uiOtherActions` and ask first, + Add's panels open through
-  `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…"). Past
-  eight tabs, `uiTabsMore` keeps seven in the bar and puts the rest under
-  More ▾ (v0.438.0).
+  `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…").
+  `uiTabsMore` and `uiTabsFit` put only the tabs that would wrap
+  under More ▾ (v0.438.1, by width).
 
 ## Change log
 

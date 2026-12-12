@@ -125,7 +125,8 @@ def test_contact_row_actions_never_grey_out():
 
 
 def test_more_tabs_past_eight():
-    # UI-36: past eight tabs, the first seven stay and the rest go under More ▾.
-    assert "var UI_TABS_SHOWN = 7;" in APP
+    # UI-36: tabs that would wrap go under More ▾.
+    # By width (Doug, 12-11-26, option B): only tabs that would wrap move.
+    assert "function uiTabsFit()" in APP and "last.offsetTop === bs[0].offsetTop" in APP
     assert 'more.textContent = b ? "More: " + b.textContent + " ▾" : "More ▾";' in APP
-    assert "if (uiOn()) uiTabsMore(nav);" in APP and "if (uiOn()) uiTabsMoreMark(tab);" in APP
+    assert "if (uiOn()) uiTabsMore(nav);" in APP and "uiTabsFit(); }" in APP
