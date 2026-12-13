@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-11-26 23:07 · Revision 0.3 — change log at the end.
+Last Updated: 12-13-26 01:19 · Revision 0.4 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -37,12 +37,15 @@ Left out on purpose, with the reason in `views.py`: name (the header's title), s
 
 Left out on purpose, with the reason in `views.py`: the name and address parts (combined), the CRM's own Account fields, the CRM's computed fields, target lists, the original lead, teams and assigned users.
 
+**The grids' search (UI-31, `UI_GRIDS`, v0.442.0 and v0.453.0).** The grids are paged on the server, so the search runs there: `GET …/records?words=1` (sent only with the switch on) matches every word in some stored text column the grid shows (`service._shown_search_fields`, `_word_where`) and returns `allTotal` for "12 of 184 companies, filtered". Filters are drop-down lists marked in place, with one Clear filters button; the member's filters are remembered by the shared grid.
+
 **Check:** `uv run python scripts/check_view_fields.py`, where the CRM settings are set, lists any Account field that is neither shown nor left out.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-13-26 01:19 | Claude (Claude Code) | The grids' search and filters (v0.442.0, v0.453.0); the field check's address and currency parts. |
 | 0.3 | 12-11-26 23:07 | Claude (Claude Code) | The Company screen's remaining Account fields placed, approved by Doug 12-11-26 (v0.440.0). |
 | 0.2 | 12-11-26 20:53 | Claude (Claude Code) | The Contact record's designed View screen, approved by Doug 12-11-26 (v0.439.0). |
 | 0.1 | 12-10-26 03:50 | Claude (Claude Code) | Created with the Company record's designed View screen (UI_PILOT, phase 5). |
