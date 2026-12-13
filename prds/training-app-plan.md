@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-09-26 16:00 · Revision 0.18 — see change log at the end.
+Last Updated: 12-13-26 17:57 · Revision 0.19 — see change log at the end.
 
 **Status: done — all six phases built, stops 1 to 5 passed on the Association, stop 6 passed 12-02-26 (Doug approved the documentation); `OPEN-ITEMS.md` #92 holds what is still owed.** Earlier: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -79,6 +79,8 @@ clears it in all of them. Cost, accepted: a member can be reminded of a
 course mostly about another role's job. Where that matters, the fix is in
 the courses (a short role course listed only in that role's application),
 not in the application.
+
+**Amended 12-13-26 (open item 119, Doug's option A):** a course the member may not take is refused with a message naming the applications it needs, the teams that open them and who is signed in (HTTP 403); only an unknown course says "That course was not found." Courses hold nothing private, so they are an exception to the application's rule that a gated record answers like a missing one.
 
 **TR4 — Only a significant revision makes a course due again, shown by its
 revision number** (11-21-26, option B). A change to the whole number (1.4 to
@@ -459,6 +461,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-13-26 17:57 | Claude (Claude Code) | A course the member may not take names why (open item 119, Doug's option A, 12-13-26); noted under TR3. |
 | 0.18 | 12-09-26 16:00 | Claude (Claude Code) | The events marketing manager course's plan is now at `prds/events-marketing-manager-course/PLAN.md`: moved out of `training/` at stop 1 of the Training center grid plan (Doug, 12-09-26). |
 | 0.17 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders (Doug, 12-02-26); the Reminder definition says so. TR6 keeps its words. |
 | 0.16 | 12-02-26 12:31 | Claude (Claude Code) | Stop 6 passed; the arc is closed. |

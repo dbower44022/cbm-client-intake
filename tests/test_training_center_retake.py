@@ -71,7 +71,7 @@ def test_restart_is_behind_both_switches(monkeypatch, tmp_path, store):
 
 def test_restart_is_gated_like_the_course(monkeypatch, tmp_path, store):
     c = _center(monkeypatch, tmp_path)
-    assert c.post("/api/courses/mentors/restart", json=AS).status_code == 404
+    assert c.post("/api/courses/mentors/restart", json=AS).status_code == 403
     assert c.post("/api/courses/nope/restart", json=AS).status_code == 404
     other = c.post("/api/courses/small/restart", json={"asUser": "u-joe", "asName": "Joe"})
     assert other.status_code == 409 and "Nothing was saved" in other.json()["detail"]

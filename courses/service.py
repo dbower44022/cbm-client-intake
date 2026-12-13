@@ -179,6 +179,29 @@ def app_names(course: Course) -> list[str]:
     return [ROUTE_TITLES.get(r, r) for r in course.applications]
 
 
+def _either(names: list[str]) -> str:
+    """"A", "A or B", "A, B or C"."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
+
+
+def refusal(course: Course, user: dict[str, Any], settings: Settings) -> str:
+    """What a member who may not take a course is told (open item 119, Doug's
+    option A, 12-13-26): the applications it needs, the teams that open
+    them by this deployment's own settings, and who is signed in, since the
+    wrong sign-in in the window is the usual cause. An exception to TR2 and
+    TR3's same-words rule for courses only: they hold nothing private."""
+    from portal.router import route_teams
+
+    teams: list[str] = []
+    for route in course.applications:
+        for team in route_teams(route, settings) or [ADMIN_GROUP]:
+            if team not in teams:
+                teams.append(team)
+    who = user.get("name") or user.get("userName") or "someone else"
+    return (f"This course is for people who can open {_either(app_names(course))} "
+            f"({_either(teams)}). You are signed in as {who}.")
+
+
 def markers(course: Course, state: dict[str, Any], completions: list[dict[str, Any]],
             new_days: int, today) -> dict[str, Any]:
     """The row's markers: *Draft* at 0.x; *Updated* when the member completed

@@ -4,8 +4,11 @@
 progress, saving a tick or an answer, and completing the course. Behind
 ``TRAINING_COURSES``, read per request: off, every route answers 404
 (decision 11). Signed in, and able to open one of the course's applications
-(TR2, TR3); a course the member may not take answers 404 in the same words
-as an unknown id, like every other gated record in this application.
+(TR2, TR3). An unknown id answers 404; a course the member may not take
+answers 403 naming the applications it needs, the teams that open them and
+who is signed in (open item 119, Doug's option A, 12-13-26). That is an
+exception, for courses only, to the rule that a gated record answers in the
+same words as a missing one: courses hold nothing private.
 
 Ticks, answers and completions are the application's own data (decision
 12): no CRM call and no action log entry. The one exception is the mentor
@@ -71,8 +74,10 @@ def _store(settings: Settings):
 
 def _course(course_id: str, user: dict[str, Any], settings: Settings) -> Course:
     course = service.courses(settings).get(course_id)
-    if course is None or not service.may_take(course, service.routes_for(user, settings)):
+    if course is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
+    if not service.may_take(course, service.routes_for(user, settings)):
+        raise HTTPException(status_code=403, detail=service.refusal(course, user, settings))
     return course
 
 

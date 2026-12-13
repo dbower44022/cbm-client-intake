@@ -345,10 +345,11 @@ def test_the_outline_endpoint_follows_the_course_gate(monkeypatch, tmp_path, sto
     assert got.status_code == 200
     body = got.json()
     assert body["id"] == "small" and body["sections"] and body["changes"][0]["revision"] == "2.1"
-    # A course the member may not take, and an unknown one: the course page's 404.
-    for cid in ("other", "nope"):
+    # A course the member may not take (403, open item 119) and an unknown one
+    # (404): the course page's answer either way.
+    for cid, code in (("other", 403), ("nope", 404)):
         r = c.get(f"/api/courses/{cid}/outline")
-        assert r.status_code == 404 and r.json()["detail"] == c.get(f"/api/courses/{cid}").json()["detail"]
+        assert r.status_code == code and r.json()["detail"] == c.get(f"/api/courses/{cid}").json()["detail"]
     off = _center_client(monkeypatch, tmp_path, user, on=False, courses=discover(tmp_path))
     assert off.get("/api/courses/small/outline").status_code == 404
 

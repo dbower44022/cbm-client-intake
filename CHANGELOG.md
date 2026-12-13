@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.467.0] — 2026-12-13
+
+**feat(courses): a course the member may not take says why** (open item
+119, Doug's option A, 12-13-26). No switch, no migration, no CRM change.
+
+- A course whose applications the member cannot open now answers 403
+  with "This course is for people who can open Chapter News (Marketing
+  Admin Team). You are signed in as Joe Mentor.": the applications by
+  their screen names, the teams that open them by this deployment's own
+  settings (*CRM administrators* for an application with no team gate),
+  and the person signed in, since the wrong sign-in in the window is the
+  usual cause. `courses/service.refusal`; every course route that took a
+  course (the page, a tick, Complete, Restart, dismiss, Remind me again,
+  the outline) gives the same answer.
+- An unknown or hidden course still answers 404 "That course was not
+  found."
+- Found by Doug 12-12-26: the Chapter News demo said "not found" while the
+  normal window was signed in as Joe Mentor. An exception, for courses
+  only, to the rule that a gated record answers like a missing one;
+  recorded under TR3 in `prds/training-app-plan.md` (0.19).
+
 ## [0.466.0] — 2026-12-13
 
 **feat(reporting): more in a defect report — what the page sent and

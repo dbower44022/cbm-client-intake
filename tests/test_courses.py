@@ -289,11 +289,16 @@ def test_signed_out_is_401(monkeypatch, tmp_path, store):
     assert c.get("/api/courses/small").status_code == 401
 
 
-def test_a_course_of_another_application_is_not_found(monkeypatch, tmp_path, store):
+def test_a_course_of_another_application_names_why(monkeypatch, tmp_path, store):
+    """Open item 119 (Doug's option A, 12-13-26): the applications, their
+    teams and the person signed in; an unknown id is still not found."""
     c = _client(monkeypatch, tmp_path, user=JOE)
     r = c.get("/api/courses/small")
+    assert r.status_code == 403
+    assert r.json()["detail"] == ("This course is for people who can open Client Administration "
+                                  "(Client Administration Team). You are signed in as Joe Mentor.")
+    r = c.get("/api/courses/nope")
     assert r.status_code == 404 and r.json()["detail"] == "That course was not found."
-    assert c.get("/api/courses/nope").json()["detail"] == "That course was not found."
     assert [x["id"] for x in c.get("/api/courses/mine").json()["courses"]] == ["mentors"]
 
 
@@ -515,7 +520,7 @@ def test_remind_me_again_undoes_the_dismissal_at_this_revision_only(monkeypatch,
 
 
 def test_remind_me_again_is_gated_like_the_course(monkeypatch, tmp_path, store):
-    assert _client(monkeypatch, tmp_path, user=JOE).post("/api/courses/small/remind").status_code == 404
+    assert _client(monkeypatch, tmp_path, user=JOE).post("/api/courses/small/remind").status_code == 403
     off = _client(monkeypatch, tmp_path, on=False, user=KITTY)
     assert off.post("/api/courses/small/remind").status_code == 404
 
@@ -530,7 +535,7 @@ def test_a_dismissal_for_another_person_is_refused(monkeypatch, tmp_path, store)
 def test_dismissing_is_gated_like_the_course(monkeypatch, tmp_path, store):
     c = _client(monkeypatch, tmp_path, user=JOE)
     r = c.post("/api/courses/small/dismiss", json={"asUser": "u-joe", "asName": "Joe Mentor"})
-    assert r.status_code == 404 and store.dismissed == []
+    assert r.status_code == 403 and store.dismissed == []
     off = _client(monkeypatch, tmp_path, on=False, user=KITTY)
     assert off.post("/api/courses/small/dismiss", json=AS).status_code == 404
 
