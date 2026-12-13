@@ -67,8 +67,10 @@ DIRECTORY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "directory" / 
 MYEMAIL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "myemail" / "frontend"
 ACTIVITY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "activity" / "frontend"
 SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "frontend"
+CENTRAL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "central" / "frontend"
 USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
 MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
+REPORTING_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "reporting" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1181,6 +1183,21 @@ def create_app(
         from servers import api_router as servers_router
 
         app.include_router(servers_router)
+        # Central services (prds/central-services-plan.md): the administrator's
+        # screens and the API chapters call. Always mounted; CENTRAL_SERVICES
+        # is read per request.
+        from central import api_router as central_router
+        from central import chapter_router as central_chapter_router
+        from central import handoff_router as central_handoff_router
+
+        app.include_router(central_router)
+        app.include_router(central_chapter_router)
+        app.include_router(central_handoff_router)
+        # The chapter's side: Central services opened from this chapter's
+        # home page (phase 2). CENTRAL_REPORTING is read per request.
+        from reporting.router import router as reporting_router
+
+        app.include_router(reporting_router)
         # User Administration (prds/user-administration-plan.md). Always
         # mounted; USER_ADMIN is read per request.
         from users import api_router as users_router
@@ -1214,6 +1231,11 @@ def create_app(
         from courses import api_router as courses_router
 
         app.include_router(courses_router)
+        # Help (UI-STANDARDS.md UI-30): the help agent and the member's
+        # reports. Always mounted; UI_HELP is read per request.
+        from helpdesk import api_router as help_router
+
+        app.include_router(help_router)
         app.include_router(assignments_router)
         app.include_router(ops_router)
         app.include_router(mentoradmin_router)
@@ -1557,6 +1579,12 @@ def create_app(
             BrandedStaticFiles(directory=str(SERVERS_FRONTEND_DIR), html=True),
             name="servers-frontend",
         )
+    if settings.assignments_active and CENTRAL_FRONTEND_DIR.is_dir():
+        app.mount(
+            "/central",
+            BrandedStaticFiles(directory=str(CENTRAL_FRONTEND_DIR), html=True),
+            name="central-frontend",
+        )
     if settings.assignments_active and USERS_FRONTEND_DIR.is_dir():
         app.mount(
             "/users",
@@ -1583,6 +1611,26 @@ def create_app(
             "/mysettings",
             BrandedStaticFiles(directory=str(MYSETTINGS_FRONTEND_DIR), html=True),
             name="mysettings-frontend",
+        )
+    if settings.assignments_active and REPORTING_FRONTEND_DIR.is_dir():
+        # My reports (central services, phase 5): the page answers 404 while
+        # CENTRAL_REPORTING is off (read per request); its assets are served
+        # either way. The routes come before the mount, as for My settings.
+        @app.get("/reporting/reports", include_in_schema=False)
+        @app.get("/reporting/reports/", include_in_schema=False)
+        @app.get("/reporting/reports/index.html", include_in_schema=False)
+        async def reporting_shell() -> HTMLResponse:
+            live = get_settings()
+            if not live.central_reporting:
+                raise HTTPException(status_code=404, detail="Not found.")
+            html = render_branding(
+                (REPORTING_FRONTEND_DIR / "index.html").read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+        app.mount(
+            "/reporting/reports",
+            BrandedStaticFiles(directory=str(REPORTING_FRONTEND_DIR), html=True),
+            name="reporting-frontend",
         )
     if settings.assignments_active and NEWS_FRONTEND_DIR.is_dir():
         app.mount(

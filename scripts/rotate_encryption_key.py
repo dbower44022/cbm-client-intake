@@ -16,6 +16,7 @@ What it touches — every place the application stores ciphertext:
   the secret);
 * ``app_config.value_encrypted`` (Email Setup's Google service-account blob);
 * ``mailing_connection.access_token`` / ``refresh_token`` (Constant Contact).
+* ``central_link.token`` (this chapter's central services token).
 
 The dry run counts each value as already on the newest key, on an older key
 (to re-encrypt), or unreadable with every key given (left alone and named —
@@ -42,6 +43,7 @@ import hashlib  # noqa: E402
 
 from core.crypto import CryptoError, SecretCipher, split_keys  # noqa: E402
 from core.mailing import mailing_connection  # noqa: E402
+from reporting.store import central_link  # noqa: E402
 from core.settings_store import app_setting  # noqa: E402
 from core.store import make_async_engine  # noqa: E402
 
@@ -50,6 +52,7 @@ TARGETS = [
     (app_setting, "key", ["value", "previous_value"], "encrypted"),
     (app_config, "key", ["value_encrypted"], None),
     (mailing_connection, "id", ["access_token", "refresh_token"], None),
+    (central_link, "id", ["token"], None),
 ]
 
 

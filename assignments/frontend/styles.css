@@ -701,3 +701,16 @@ body { display: flex; flex-direction: column; }
 .mmatch__room.is-full { background: #FEF3C7; color: #92400E; font-weight: 600; }
 .mmatch__reason { margin: .25rem 0 0; line-height: 1.45; color: var(--cbm-slate-900, #0F172A); }
 .mmatch__points { margin: .25rem 0 0; padding-left: 1.25rem; }
+
+/* UI-20 (round B1b, 12-12-26): Client Administration has no single main
+   action, so neither toolbar action is gold; both take the pale navy of
+   every other action (Claude's draft for stop B1). */
+body.cbm-ui-look #reassignBtn,
+body.cbm-ui-look #reviewMentorsBtn {
+  background: var(--cbm-button-other-bg);
+  color: var(--cbm-button-other-text);
+}
+body.cbm-ui-look #reassignBtn:hover,
+body.cbm-ui-look #reviewMentorsBtn:hover {
+  background: var(--cbm-button-other-hover);
+}

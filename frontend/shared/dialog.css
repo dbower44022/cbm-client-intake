@@ -1,0 +1,144 @@
+/* CBMDialog — the one pop-up (UI-STANDARDS.md UI-10, UI-18, UI-34;
+   prds/ui-standards-build-plan.md phase 2). Loaded with dialog.js while the
+   UI_POPUPS switch is on. Heights are written with --cbm-vh, never a bare
+   window unit (UI-2); the width comes from the dialog's fixed inset. */
+
+.cbm-dlg {
+  position: fixed;
+  padding: 0;
+  border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8);
+  border-radius: 8px;
+  background: var(--cbm-c-white, #ffffff);
+  color: var(--cbm-c-blue-850, #1f2937);
+  box-shadow: 0 12px 40px var(--cbm-c-blue-900-a28, rgba(15,23,42,0.28));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-width: none;
+  max-height: none;
+}
+.cbm-dlg:not([open]) { display: none; }
+.cbm-dlg::backdrop { background: var(--cbm-c-blue-900-a45-15-23-42-045, rgba(15,23,42,0.45)); }
+
+/* Sizes (UI-18): large by default, about 90% of the window; compact for a
+   sentence or two; beside, for a pop-up used alongside the page. */
+.cbm-dlg--large {
+  inset: 0;
+  margin: auto;
+  width: 90%;
+  height: calc(90 * var(--cbm-vh, 1vh));
+}
+.cbm-dlg--compact {
+  inset: 0;
+  margin: auto;
+  width: min(560px, 92%);
+  height: fit-content;
+  max-height: calc(90 * var(--cbm-vh, 1vh));
+}
+.cbm-dlg--beside {
+  inset: auto 24px 24px auto;
+  margin: 0;
+  width: min(480px, 92%);
+  max-height: calc(80 * var(--cbm-vh, 1vh));
+}
+
+/* The title and the buttons never scroll away; only the middle does. */
+.cbm-dlg__head {
+  flex: none;
+  padding: 12px 20px;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee);
+  border-bottom: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8);
+}
+.cbm-dlg__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cbm-c-blue-750-173b60, #173b60);
+}
+.cbm-dlg__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+}
+.cbm-dlg__text { margin: 0 0 10px; line-height: 1.5; }
+.cbm-dlg__text:last-child { margin-bottom: 0; }
+.cbm-dlg__ref code { background: var(--cbm-c-blue-50-eef1f5, #eef1f5); border-radius: 4px; padding: 1px 6px; }
+.cbm-dlg__foot {
+  flex: none;
+  padding: 12px 20px;
+  border-top: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef);
+  background: var(--cbm-c-white, #ffffff);
+}
+.cbm-dlg__note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--cbm-c-amber-100-fff0d6, #fff0d6);
+  color: var(--cbm-c-amber-750-7a4a00, #7a4a00);
+}
+.cbm-dlg__note[hidden] { display: none; }
+
+/* Buttons: the actions on the left, Cancel or Close rightmost and grey. */
+.cbm-dlg__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cbm-dlg__btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cbm-dlg__btn--main { background: var(--cbm-c-amber-650, #8f6420); color: var(--cbm-c-white, #ffffff); }
+.cbm-dlg__btn--main:hover { background: var(--cbm-c-amber-700, #7a5518); }
+.cbm-dlg__btn--second { background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); color: var(--cbm-c-blue-750-173b60, #173b60); }
+.cbm-dlg__btn--second:hover { background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8); }
+.cbm-dlg__btn--danger { background: var(--cbm-c-red-650-9b1c1c, #9b1c1c); color: var(--cbm-c-white, #ffffff); }
+.cbm-dlg__btn--danger:hover { background: var(--cbm-c-red-700-7f1717, #7f1717); }
+.cbm-dlg__btn--close { background: var(--cbm-c-blue-100-e5e7eb, #e5e7eb); color: var(--cbm-c-blue-850, #1f2937); }
+.cbm-dlg__btn--close:hover { background: var(--cbm-c-blue-150-d1d5db, #d1d5db); }
+.cbm-dlg__btn[aria-busy="true"] { opacity: 0.7; }
+.cbm-dlg__btn:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
+
+/* A page message the bridge has moved into a pop-up is not shown twice. */
+body.cbm-ui-popups .cbm-dlg-moved { display: none !important; }
+
+/* Success on the pressed button (UI-18). */
+.cbm-dlg-done { background: var(--cbm-c-green-50-e6f6ea, #e6f6ea) !important; color: var(--cbm-c-green-750-1d6b34, #1d6b34) !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cbm-dlg[open] { animation: cbm-dlg-in 0.12s ease-out; }
+  @keyframes cbm-dlg-in { from { opacity: 0; transform: translateY(6px); } }
+}
+@media (max-width: 700px) {
+  .cbm-dlg--large, .cbm-dlg--compact, .cbm-dlg--beside {
+    inset: 0; margin: 0; width: 100%; height: 100%; max-height: none; border-radius: 0;
+  }
+}
+
+/* An element a page hides with the hidden attribute stays hidden, whatever
+   display these rules give its class ("display beats [hidden]", root
+   CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
+   + Add, which only Partner and Funder Management offer. */
+body.cbm-ui-popups [hidden] { display: none !important; }
+
+/* Every application's own pop-ups (v0.435.1): no corner x, and a grey
+   Close or Cancel, rightmost at the foot (UI-18). */
+body.cbm-ui-popups .cbm-dlg-x { display: none !important; }
+body.cbm-ui-popups .cbm-dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }
+body.cbm-ui-popups .cbm-dlg-closebtn {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; cursor: pointer;
+  background: var(--cbm-c-blue-100-e5e7eb, #e5e7eb) !important; color: var(--cbm-c-blue-850, #1f2937) !important; font: inherit; font-weight: 600;
+}
+body.cbm-ui-popups .cbm-dlg-closebtn:hover { background: var(--cbm-c-blue-150-d1d5db, #d1d5db) !important; }
+body.cbm-ui-popups .cbm-dlg-closebtn:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
+/* One pop-up at a time: an application's pop-up under another is hidden
+   until the top one closes (UI-18). */
+body.cbm-ui-popups .cbm-dlg-under { visibility: hidden !important; }

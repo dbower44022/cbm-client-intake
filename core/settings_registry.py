@@ -201,6 +201,7 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "do_api_token",
     "do_app_api_token",
     "do_snapshot_token",
+    "central_enrollment_code",
     "postal_webhook_secret",
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
@@ -688,6 +689,28 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "read by an agent installed on the server, with an alarm when the server "
             "goes silent and a nightly database copy. Only CRM administrators add or "
             "remove a server. Off, the page and the agent's reports answer Not found."),
+    _s("central_services", GROUP_FEATURES, "Central services", kind="bool",
+       help="This application serves as the central system for the chapter network: a page "
+            "for CRM administrators listing each chapter, its enrollment and when it was last "
+            "heard from, and the connection chapters use to send to it. Off, the page and the "
+            "connection answer Not found."),
+    _s("central_reporting", GROUP_FEATURES, "Central services — this chapter's connection",
+       kind="bool", component="both",
+       help="This chapter's application connects to the central system: the worker sends the "
+            "enrollment code below once, keeps the token it receives, and checks in every few "
+            "minutes with this application's version. Feature readiness shows whether the "
+            "chapter is enrolled and when the central system last heard from it. Off, nothing "
+            "is sent."),
+    _s("central_services_url", GROUP_FEATURES, "Central services — central system's web address",
+       component="both",
+       help="The web address of the central system's application, such as "
+            "https://apps.example.org. A token is only ever sent to the address it was "
+            "received from, so changing this needs a new enrollment code."),
+    _s("central_enrollment_code", GROUP_FEATURES, "Central services — enrollment code",
+       component="both",
+       help="The one-time code the central system's administrator issued for this chapter, "
+            "such as K7QM-2XPA-9RTE. The worker sends it within a minute and clears it here "
+            "once it has been used. It works once and expires."),
     _s("server_silence_minutes", GROUP_FEATURES, "Server Administration — silence alarm",
        kind="int", component="worker", unit="minutes",
        help="How long a server may go without a report before the alert says it may be "
@@ -744,6 +767,50 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "a greeting, and sections that can be collapsed and hidden. Off shows "
             "today's home page. Phase 1 builds the frame; the sections fill in later "
             "releases."),
+    _s("ui_look", GROUP_FEATURES, "UI standards: the new look", kind="bool",
+       help="The first part of the UI standards on every page: a navy band at the top "
+            "of every panel, buttons that stand out from what is behind them, smaller "
+            "buttons among the content, labels above their values in Client "
+            "Management's details, and a compact training reminder with Dismiss. "
+            "Off keeps today's look."),
+    _s("ui_popups", GROUP_FEATURES, "UI standards: pop-ups", kind="bool",
+       help="Every message a page shows after a button press opens in a pop-up over "
+            "the page instead of sitting on the page, and pop-ups follow the UI "
+            "standards: Cancel or Close on the right, no corner x, the title and "
+            "buttons always in view. Off keeps today's messages."),
+    _s("ui_header", GROUP_FEATURES, "UI standards: header and Help", kind="bool",
+       help="Every staff and mentor page gets the same header: the chapter's and the "
+            "application's names, Home, and the member's name opening Help, My "
+            "Settings and Sign Out. Help holds the guides, the training, What's new and "
+            "About. The sign-in stays alive while the member works, and an ended "
+            "sign-in is renewed in a pop-up without losing the page. Off keeps today's "
+            "headers."),
+    _s("ui_grids", GROUP_FEATURES, "UI standards: grids, copying and dates", kind="bool",
+       help="Grids show how many rows they hold and remember each member's sort, "
+            "column widths and filters on any computer; rows can be moved through with "
+            "the arrow keys. A double-click on a value or its label copies it, in a "
+            "form that pastes cleanly elsewhere. Dates and numbers follow one style. "
+            "Off keeps today's grids."),
+    _s("ui_pilot", GROUP_FEATURES, "UI standards: the Company record", kind="bool",
+       help="The first screen rebuilt to the UI standards: a company's record in the "
+            "Workspace Directories opens on a View screen designed for reading, with "
+            "an Edit pop-up that keeps unsaved changes as a draft. Off keeps today's "
+            "Company record."),
+    _s("ui_sessions", GROUP_FEATURES, "UI standards: Client, Partner and Funder Management", kind="bool",
+       help="The three management applications rebuilt to the UI standards: a record "
+            "opens on one Details page holding its facts, notes, sessions and "
+            "discussion, every message and confirmation opens in a pop-up, and dates "
+            "read Dec 9, 2026. Off keeps today's screens."),
+    _s("ui_courses", GROUP_FEATURES, "UI standards: course pages", kind="bool",
+       help="Training course steps use the width of the screen: labels in a bold "
+            "column, what to do on the left and what should happen on the right, one "
+            "action per line, and a list of the course's sections down the left. Off "
+            "keeps today's course page."),
+    _s("ui_help", GROUP_FEATURES, "UI standards: Help completed", kind="bool",
+       help="Help's pop-up gains its assistant, which answers questions from the user "
+            "guides, and the Report a defect and Request an enhancement forms, which are "
+            "sent to the alert address. My Settings gains the date format. Needs the "
+            "header switch, and the Anthropic key for the assistant."),
     _s("member_settings", GROUP_FEATURES, "My settings", kind="bool",
        help="Every signed-in member's own settings page, opened from the menu under "
             "their name on the new home page: text size, notifications, resetting the "

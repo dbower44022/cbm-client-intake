@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training center grid stop A1</title>
+<meta name="claude:search" content="A step-by-step check list for a staff training page shown as one sortable grid of courses. Each numbered step has a done box, text to copy, what should happen and what to do if not; a bar at the top counts the steps done. Also called a runbook or test script.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; each step is a row with its done box on the left. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5b6660; --line: #d8ddd9;
+  --accent: #0b6e4f; --accent-soft: #e3f1ea; --warn: #8a4b00; --warn-soft: #fff1dc; --code: #eef1ef;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a201d; --fg: #e4ebe7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5cc79c; --accent-soft: #1d3329; --warn: #ffbf6b; --warn-soft: #3a2a12; --code: #232b27; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 5rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .25rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .35rem; text-wrap: balance; }
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 1rem; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .6rem .9rem; margin: 0 -.9rem 1rem; }
+.progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+button { font: inherit; cursor: pointer; }
+.reset { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.why { color: var(--muted); margin: 0 0 .75rem; }
+.step { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 4rem; }
+.step:first-of-type { border-top: 0; }
+.step input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+.step .body { min-width: 0; }
+.step .num { font-weight: 700; color: var(--accent); margin-right: .35rem; }
+.step.done .detail { display: none; }
+.step.done .head { color: var(--muted); text-decoration: line-through; }
+.detail p { margin: .4rem 0; }
+.lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .6rem 0 .2rem; }
+.entry { display: flex; gap: .5rem; align-items: stretch; background: var(--code); border-radius: 6px; margin: .3rem 0; }
+.entry code { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem .7rem; font: .9rem/1.4 var(--mono); white-space: pre; }
+.entry button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 .8rem; font-size: .85rem; font-weight: 600; border-radius: 0 6px 6px 0; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; font-size: .92rem; }
+.check { background: var(--accent-soft); border-radius: 8px; padding: .7rem .9rem; margin-top: .75rem; font-size: .95rem; }
+code.inline { font-family: var(--mono); font-size: .9em; background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Training center: stop A1, grids fit the window, on the Business Mentors Association's system</h1>
+  <p class="meta">Runbook · version 1.0 · last updated 12-12-26 14:40 · plan prds/ui-grid-fit-and-buttons-plan.md phase A1, and stop 3 of prds/training-center-grid-plan.md · open items #113, #114</p>
+
+  <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
+
+  <div class="box">
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Mark Marketing's password (username mark.marketing@bma.test) from Proton Pass, and about 15 minutes. v0.447.0 must be live on the Association; step 1.2 checks its footer. This page replaces the stop 3 page.
+    <p class="why" style="margin:.5rem 0 0">Mark Marketing is a regular user, not an administrator, in two teams: the Analytics Admin Team and the Marketing Admin Team. Nothing here changes a course or a completion. Section 3 saves and then clears Mark Marketing's own Training center filters.</p>
+  </div>
+
+  <div id="steps"></div>
+
+  <h2>Change log</h2>
+  <div class="box"><p style="margin:0"><strong>1.0 · 12-12-26 14:40</strong> — First version, for v0.447.0 (UI-37 on the Training center). It replaces the stop 3 page, whose three sections are sections 1, 3 and 4 here, with section 2 new. Owner: Doug Bower.</p></div>
+</div>
+
+<script>
+
+var APP = "https://apps.businessmentorsassociation.org/";
+function signIn(page, pageWords) {
+  return [
+    { head: "In Chrome on your desktop computer (host name doug-System-Product-Name), open a private window with Ctrl+Shift+N. Keep this runbook in its ordinary window.", expect: "A dark private window.", fail: "If no private window opens, stop and tell me." },
+    { head: "Paste the address below into the private window's address bar and press Enter.", entries: [APP], expect: "The sign-in box, or the home page if Mark Marketing is already signed in in this private window. At the foot of the page the version reads v0.447.0 or later.", fail: "If the version is lower, wait ten minutes and reload with Ctrl+Shift+R. If it is still lower, stop and tell me the version." },
+    { head: "Only if the sign-in box shows: type the username below in Username, Mark Marketing's password from Proton Pass in Password, and click Sign in.", entries: ["mark.marketing@bma.test"], expect: "The home page, with Mark Marketing at the top right. If no sign-in box showed, tick this step.", fail: "If the top right names anyone else, stop and tell me the name." },
+  ].concat(page ? [{ head: "Paste the address below into the same private window's address bar and press Enter.", entries: [page], expect: pageWords, fail: "If a red message or a blank page shows, stop and tell me its words." }] : []);
+}
+
+var SECTIONS = [
+ { title: "1. From the home page: the grid, sorted by team, with short rows", why: "A private window signed in as Mark Marketing (mark.marketing@bma.test), a regular user in the Analytics Admin Team and the Marketing Admin Team. Chrome full screen.",
+   steps: signIn(null).concat([
+   { head: "On the home page, click Mark Marketing at the top right. In the menu, click Training center. If the menu has no Training center, click Help instead, then Training Center in the Help pop-up.", expect: "A new tab titled Training center: four drop-down lists (Status, Reminder, Application, Team), a Search box, the buttons Hide preview, Show all my training and My training record, a grid of courses, and a box on the right reading Choose a course.", fail: "If there is no Hide preview button, reload with Ctrl+Shift+R. If it is still missing, stop and tell me the version in the footer." },
+   { head: "Read the four drop-down lists and the line under the grid.", expect: "All four read All. The line under the grid starts with the number of courses, such as 6 courses, then Sorted by Teams ▲, then Status ▲, then Course ▲.", fail: "If a list reads anything but All, tell me which and what it reads." },
+   { head: "Read the Course column, top to bottom.", expect: "These six: Analytics — building metrics and pages; Analytics — reading the dashboards; Business Evaluation — the training demo; then Chapter News — the training demo and Writing email templates in either order; The Ambassador Program — demo last.", fail: "If a course is missing or extra, tell me its name; the chapter's team settings can differ from the defaults, so that is a finding, not a failure." },
+   { head: "Look at the About column.", expect: "Each About text takes at most two lines and ends in … where it is longer. No row is taller than two lines of text.", fail: "If a row is taller, tell me which course." },
+   { head: "Rest the pointer on the About text of Writing email templates for two seconds.", expect: "A tooltip shows the whole About text.", fail: "If no tooltip appears, tell me." },
+   { head: "Click the words Writing email templates in its row (not its buttons).", expect: "The row is shaded. The box on the right fills: the course name, Open, Continue or Start, Other Actions ▾, the About text in full, Status, Reminder, Length (45 min), Revision, Applications and Teams, Your history, What it covers (its sections and steps) and Changes.", fail: "If the box stays on Choose a course, or says the outline could not load, stop and tell me." },
+   { head: "Type the words below into the Search box.", entries: ["template placeholder"], expect: "Only Writing email templates remains, with both words marked. The line under the grid reads 1 of 6 courses (or 1 of however many step 1.5 showed).", fail: "Tell me which rows remain." },
+   { head: "Click the Clear button beside the Search box.", expect: "Every course is back.", fail: "Tell me what shows." },
+   { head: "In any row, click Other Actions ▾.", expect: "A menu with three items, Restart, History and Remind me again, wholly visible, not cut off by the grid. Click History.", fail: "If the menu is cut off or has fewer items, tell me." },
+   { head: "Read the pop-up History opened, then click Close.", expect: "The course's completions, or You have not completed this course yet, so it has no history. No × in its corner.", fail: "Tell me the pop-up's words." },
+ ]), report: "Send me: the number of courses in step 1.5, any course missing or extra, and any step that did not match." },
+
+ { title: "2. A narrower window: the grid scrolls, the preview stays, then closes", why: "The same private window, signed in as Mark Marketing (mark.marketing@bma.test), on the Training center. This section changes only the window's size.",
+   steps: signIn(APP + "courses/", "The Training center grid, with the preview box on the right.").concat([
+   { head: "Press the Super key and the Left Arrow key together (Super is the Windows-logo key), so the private window fills the left half of the screen.", expect: "The window takes half the screen. The grid now has a scroll bar along its bottom. Course stays at the left and the Start or Open and Other Actions ▾ buttons stay at the right; the columns between them scroll. The preview box is still on the right.", fail: "If the window did not change size, drag its right edge to the middle of the screen instead. If the grid has no scroll bar, tell me." },
+   { head: "Drag the grid's scroll bar, under the last row, to the right.", expect: "Status, Reminder, Applications and the other middle columns slide under Course, which stays put, until About shows. The buttons stay at the right throughout.", fail: "If Course scrolls away too, tell me." },
+   { head: "Drag the private window's right edge slowly to the left, watching the preview box.", expect: "The grid narrows first, scrolling more. When the grid can show little more than its Course column, the preview box closes, the grid takes the room, and the button reads Show preview.", fail: "If the preview box closes while several grid columns still show, or never closes, tell me how wide the window was." },
+   { head: "Drag the window's right edge back out to half the screen.", expect: "The preview box stays closed: it never reopens by itself. The button still reads Show preview.", fail: "If it reopened, tell me." },
+   { head: "Click Show preview.", expect: "The preview box comes back beside the grid, and the button reads Hide preview.", fail: "If a pop-up says the window is too narrow, widen the window a little and click again. Tell me what happened." },
+   { head: "Press the Super key and the Up Arrow key together.", expect: "The window fills the screen again. The preview box shows, and the grid has no scroll bar.", fail: "Tell me what shows." },
+ ]), report: "Send me: whether the preview box closed at about the right width in step 2.7, and any step that did not match." },
+
+ { title: "3. From Event Administration's Training button: one application", why: "A private window signed in as Mark Marketing (mark.marketing@bma.test), full screen. The button now opens the grid filtered to the application (the problem found on 12-09-26).",
+   steps: signIn(APP + "events/", "Event Administration, signed in as Mark Marketing.").concat([
+   { head: "Click Mark Marketing at the top right. In the menu, click Training for this application. If the page instead shows a Training button in its header, click that.", expect: "The Training center opens in its own tab. The Application list reads Event Administration, and the grid shows Writing email templates alone.", fail: "If every course shows, or the Application list reads All, stop and tell me." },
+   { head: "Read the other three drop-down lists.", expect: "Status, Reminder and Team all read All.", fail: "Tell me what each reads." },
+   { head: "Click Show all my training.", expect: "Every list reads All and every course shows again.", fail: "Tell me what shows." },
+ ]), report: "Send me: whether 3.5 showed only Writing email templates, and any step that did not match." },
+
+ { title: "4. The Training center remembers Mark's filters", why: "A private window signed in as Mark Marketing (mark.marketing@bma.test). UI-31: a grid remembers each member's filters between visits; the Training button's address replaces them for that one visit.",
+   steps: signIn(APP + "courses/", "The Training center grid.").concat([
+   { head: "In the Team drop-down list, choose Marketing Admin Team.", warn: "It saves Mark Marketing's filter on the Training center for his next visits. To undo, step 4.10 clicks Show all my training.", expect: "Only the courses whose Teams include Marketing Admin Team show.", fail: "Tell me what shows." },
+   { head: "Type the word below into the Search box.", entries: ["news"], expect: "Only Chapter News — the training demo shows.", fail: "Tell me what shows." },
+   { head: "Paste the address below into the same tab's address bar and press Enter.", entries: [APP + "courses/"], expect: "The Training center opens with Team still Marketing Admin Team, and the Search box empty.", fail: "If Team reads All, wait five seconds and reload once. If it still reads All, stop and tell me." },
+   { head: "Paste the address below into the same tab's address bar and press Enter. It is the address the Event Administration Training button opens.", entries: [APP + "courses/?app=events"], expect: "Application reads Event Administration, and Team reads All: the address replaces the remembered filters for this visit.", fail: "Tell me what each list reads." },
+   { head: "Paste the address below into the same tab's address bar and press Enter.", entries: [APP + "courses/"], expect: "Team reads Marketing Admin Team again; Application reads All.", fail: "Tell me what each list reads." },
+   { head: "Click Show all my training.", warn: "It clears Mark Marketing's remembered filters, putting them back as they were before step 4.5.", expect: "Every list reads All and every course shows.", fail: "Tell me what shows." },
+   { head: "Close the private window.", expect: "The private window closes; this runbook stays open.", fail: "Nothing to report." },
+ ]), report: "Send me: \"stop A1 done\", and any step that did not match, with what it showed." }
+];
+
+(function () {
+  var KEY = "tc-grid-stopA1-v1";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function entry(text) {
+    var row = el("div", "entry"); var c = el("code", null, text); var b = el("button", null, "Copy"); b.type = "button";
+    row.appendChild(c); row.appendChild(b); return row;
+  }
+  var root = document.getElementById("steps"); var all = [];
+  SECTIONS.forEach(function (sec, si) {
+    root.appendChild(el("h2", null, sec.title));
+    var box = el("div", "box"); box.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (st, i) {
+      var id = "s" + (si + 1) + "-" + (i + 1);
+      var row = el("div", "step"); row.id = id;
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + id; cb.setAttribute("aria-label", "Section " + (si + 1) + ", step " + (i + 1) + " done");
+      var body = el("div", "body");
+      var head = el("label", "head"); head.htmlFor = cb.id;
+      head.appendChild(el("span", "num", (si + 1) + "." + (i + 1))); head.appendChild(document.createTextNode(st.head));
+      var det = el("div", "detail");
+      if (st.warn) det.appendChild(el("div", "warn", "Changes something. " + st.warn));
+      (st.entries || []).forEach(function (t) { det.appendChild(entry(t)); });
+      det.appendChild(el("div", "lbl", "You should see")); det.appendChild(el("p", null, st.expect));
+      det.appendChild(el("div", "lbl", "If not")); det.appendChild(el("p", null, st.fail));
+      body.appendChild(head); body.appendChild(det); row.appendChild(cb); row.appendChild(body); box.appendChild(row);
+      all.push({ id: id, row: row, cb: cb });
+      cb.checked = !!done[id]; row.classList.toggle("done", cb.checked);
+      cb.addEventListener("change", function () {
+        done[id] = cb.checked; save(); row.classList.toggle("done", cb.checked); update();
+        if (cb.checked) {
+          var idx = all.findIndex(function (s) { return s.id === id; });
+          var next = all.slice(idx + 1).find(function (s) { return !s.cb.checked; });
+          if (next) requestAnimationFrame(function () { next.row.scrollIntoView({ block: "start", behavior: "smooth" }); });
+        }
+      });
+    });
+    box.appendChild(el("div", "check", sec.report)); root.appendChild(box);
+  });
+  function update() {
+    var n = all.filter(function (s) { return s.cb.checked; }).length;
+    document.getElementById("progress").textContent = n + " of " + all.length + " done";
+    document.getElementById("meter").style.width = (all.length ? 100 * n / all.length : 0) + "%";
+  }
+  document.getElementById("reset").addEventListener("click", function () {
+    done = {}; save(); all.forEach(function (s) { s.cb.checked = false; s.row.classList.remove("done"); }); update(); window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".entry button"); if (!b) return;
+    var code = b.previousElementSibling; var text = code.textContent;
+    function selectIt() { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, selectIt);
+    } catch (err) { selectIt(); }
+  });
+  update();
+})();
+</script>
+</body></html>

@@ -32,7 +32,14 @@ The kinds, most urgent first (answer 7):
 7. **Staff** (purple): each staff queue with items, after every mentoring
    row, largest count first (answer 7; ruling 3 is kept by the attention
    counts' own team gates).
-8. **Course** (green): a training course due for the member (TR6,
+8. **Report** (central services, phase 5; prds/central-services-plan.md
+   CS18, CS19 and stop 5a's decision 2): a question waiting on the member
+   (amber, *Question*, ranked after Email: the report waits on them) and,
+   after New, a new message on their own report or a change on a report they
+   follow that answers "when do I get it?" (navy, *Report*). Worked out by
+   ``reporting.members.reminders``; each is **dismissible** (UI-19), the only
+   kind here that is, because nothing else resolves it.
+9. **Course** (green): a training course due for the member (TR6,
    prds/training-app-plan.md § 5.3), last of all: training waits, clients
    do not. Whether a course is due is ``courses.service.due`` alone, never
    re-decided here; :func:`course_items` only words the rows.
@@ -49,8 +56,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Optional
 
 #: Urgency, most urgent first (answer 7).
-RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "summary": 4, "new": 5,
-        "staff": 6, "course": 7}
+RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
+        "new": 5, "report": 5.5, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
@@ -60,6 +67,8 @@ CHIP = {
     "email": ("navy", "Email"),
     "summary": ("navy", "Summary"),
     "new": ("navy", "New"),
+    "reportq": ("amber", "Question"),
+    "report": ("navy", "Report"),
     "staff": ("purple", "Staff"),
     "course": ("green", "Course"),
 }
@@ -313,6 +322,18 @@ def course_items(due: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             reason = length
         out.append(_item("course", f"Course due: {c['title']}", reason,
                          {"url": c["url"], "target": f"cbm-course-{c['id']}"}))
+    return out
+
+
+def report_items(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``reporting.members.reminders`` rows as Reminders, each carrying its
+    ``dismiss`` key (UI-19)."""
+    out = []
+    for r in rows:
+        item = _item(r["kind"], r["name"], r["reason"], {"url": r["url"], "target": r["target"]},
+                     age=float(r.get("age") or 0.0))
+        item["dismiss"] = r["key"]
+        out.append(item)
     return out
 
 

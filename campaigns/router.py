@@ -63,7 +63,7 @@ def _require_user(request: Request) -> dict:
         raise HTTPException(
             status_code=403,
             detail=(f"Your account is not authorized to use Marketing Management "
-                    f"(requires the {', '.join(teams) or 'admin'} team)."),
+                    f"(requires {auth.team_requirement(teams)})."),
         )
     return user
 

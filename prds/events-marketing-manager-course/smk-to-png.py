@@ -8,7 +8,7 @@ beside it before the course can show it.
 Run it with no arguments after saving captures:
 
     uv run python \\
-      /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/smk-to-png.py
+      /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/smk-to-png.py
 
 It writes only PNGs that are missing or older than their ``.smk``; pass
 ``--force`` to rewrite them all. The ``.smk`` files are git-ignored working

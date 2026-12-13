@@ -102,6 +102,7 @@
     return parts.join(", ") || "—";
   }
 
+  var historyUi = null, historyUiTried = false;
   function renderHistory() {
     var body = $("im_historyRows"); if (!body) return; body.innerHTML = "";
     state.batches.forEach(function (b) {
@@ -132,7 +133,15 @@
       tr.appendChild(act);
       body.appendChild(tr);
     });
-    text($("im_historyCount"), state.batches.length + " recent");
+    // UI-31 (UI_GRIDS): the search and count through the page's shared
+    // list piece (uilist.js), set up once.
+    if (!historyUiTried) {
+      historyUiTried = true;
+      if (window.CMList && CMList.on()) historyUi = CMList.setup({ search: null, anchor: $("im_historyCount"), selects: [],
+        count: $("im_historyCount"), noun: "import|imports", onChange: renderHistory });
+    }
+    if (historyUi) historyUi.draw(body, state.batches.length);
+    else text($("im_historyCount"), state.batches.length + " recent");
     $("im_historyEmpty").hidden = state.batches.length > 0;
   }
 

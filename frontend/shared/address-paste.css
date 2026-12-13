@@ -54,6 +54,6 @@
 /* Shows WHICH fields the parse touched. Fades rather than flashes — the point
    is that the eye can follow it, not that it demands attention. */
 .cbm-addrpaste-hit {
-  background-color: #FDF3E0;
+  background-color: var(--cbm-c-amber-50-fdf3e0, #fdf3e0);
   transition: background-color 1.2s ease-out;
 }

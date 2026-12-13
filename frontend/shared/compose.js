@@ -899,7 +899,9 @@
     var send = document.createElement("button"); send.type = "button";
     send.className = "cbm-button"; send.textContent = "Send";
     foot.appendChild(footSummary); foot.appendChild(footMsg);
-    foot.appendChild(cancel); foot.appendChild(send);
+    // Cancel is the rightmost button, with Send to its left (UI-18; page
+    // audit Shared pieces 24).
+    foot.appendChild(send); foot.appendChild(cancel);
 
     function footErr(text) {
       footMsg.textContent = text; footMsg.className = "sx__foot-msg form-error";

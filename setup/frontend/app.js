@@ -8,6 +8,13 @@
  */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/setup/api";
   var state = { page: null, tab: "settings", editing: null, subtab: null, area: "", closed: {}, dialog: null };
@@ -1095,8 +1102,51 @@
         + warn
         + (checks ? "<ul class=\"su__checks\">" + checks + "</ul>" : "")
         + (f.key === "mailing" ? renderMailing(data.mailing) : "")
+        + (f.key === "central_reporting" ? renderCentral(data.central) : "")
         + "</section>";
     }).join("");
+  }
+
+  // --- central services: this chapter's connection (central services phase 1) ---
+  // The status in words from reporting/service.status, with the times in the
+  // reader's own clock. Check now is never hidden or disabled: with the
+  // connection switched off, the server answers why.
+  function localTime(stamp) {
+    if (!stamp) return "";
+    var d = new Date(stamp);
+    if (isNaN(d)) return String(stamp);
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit" });
+  }
+  function renderCentral(c) {
+    if (!c) return "";
+    var lines = ['<p class="su__mailing-line"><strong>' + esc(c.summary || "") + "</strong></p>"];
+    if (c.message) lines.push('<p class="su__mailing-line">' + esc(c.message) + "</p>");
+    if (c.enrolledAt) lines.push('<p class="su__mailing-line">Enrolled on ' + esc(localTime(c.enrolledAt)) + ".</p>");
+    lines.push('<p class="su__mailing-line">' + (c.heardAt
+      ? "The central system last heard from this application on " + esc(localTime(c.heardAt)) + "."
+      : "The central system has not heard from this application yet.") + "</p>");
+    if (c.attemptAt) lines.push('<p class="su__mailing-line su__muted">Last attempt: ' + esc(localTime(c.attemptAt)) + ".</p>");
+    // Phase 3: where Help's report buttons go, and what waits to be sent.
+    if (c.on) lines.push('<p class="su__mailing-line">' + (c.reportsOn
+      ? "Help's Report a defect and Request an enhancement send reports to central services."
+      : "Help's Report a defect and Request an enhancement send email, because the central system does not take reports from this chapter yet.") + "</p>");
+    if (c.reportsWaiting != null) lines.push('<p class="su__mailing-line">' + (c.reportsWaiting
+      ? (c.reportsWaiting === 1 ? "1 report is" : c.reportsWaiting + " reports are") + " saved here and waiting to be sent. Check now sends them."
+      : "No report is waiting to be sent.") + "</p>");
+    return '<div class="su__mailing" id="centralCard">' + lines.join("")
+      + '<p class="su__mailing-actions"><button type="button" class="cbm-button cbm-button--secondary" data-central-check="1">Check now</button>'
+      + ' <span class="su__fixmsg" id="centralMsg" role="alert"></span></p></div>';
+  }
+  async function centralCheck(btn) {
+    var msg = $("centralMsg");
+    if (msg) text(msg, "");
+    try {
+      await api("/central/check", { method: "POST", body: "{}" });
+      await loadReadiness();
+    } catch (e) {
+      if (msg) text(msg, e.message);
+    }
   }
 
   // --- mailing service connection (Phase C) -----------------------------------
@@ -1528,6 +1578,7 @@
       renderWebsiteImages();
       return;
     }
+    if (!(await askFirst("Remove this website image? The website shows no image in its place until you upload one.", "Remove image"))) return;
     try {
       websiteImages = await api("/website/images/" + encodeURIComponent(name), { method: "DELETE" });
       websiteImagesNote[name] = { error: false, text: "Removed." };
@@ -1620,6 +1671,7 @@
     if (t.dataset && t.dataset.copy) { copyText(t.dataset.copy, t); return; }
     if (t.dataset && t.dataset.mailingDisconnect) { disconnectMailing(t); return; }
     if (t.dataset && t.dataset.fix) { runFix(t); return; }
+    if (t.dataset && t.dataset.centralCheck) { centralCheck(t); return; }
     if (t.dataset && t.dataset.mailingConnect) { connectMailing(ev); return; }
     if (t.dataset && t.dataset.imgUpload) {
       var input = document.querySelector('input[data-img-file="' + t.dataset.imgUpload + '"]');

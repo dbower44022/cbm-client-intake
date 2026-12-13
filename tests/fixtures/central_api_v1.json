@@ -1,0 +1,48 @@
+{
+  "apiVersion": "1.0",
+  "majors": [
+    1
+  ],
+  "headers": [
+    "X-CBM-Version",
+    "X-CBM-Release-Tag",
+    "X-CBM-Central-API"
+  ],
+  "endpoints": {
+    "enroll": {
+      "method": "POST",
+      "path": "/central/api/v1/enroll",
+      "requires": [
+        "code"
+      ],
+      "optional": [],
+      "answers": [
+        "apiVersion",
+        "majors",
+        "token",
+        "chapter",
+        "chapter.name",
+        "chapter.abbreviation",
+        "chapter.shortName",
+        "chapter.status",
+        "heardAt"
+      ]
+    },
+    "handshake": {
+      "method": "POST",
+      "path": "/central/api/v1/handshake",
+      "requires": [],
+      "optional": [],
+      "answers": [
+        "apiVersion",
+        "majors",
+        "chapter",
+        "chapter.name",
+        "chapter.abbreviation",
+        "chapter.shortName",
+        "chapter.status",
+        "heardAt"
+      ]
+    }
+  }
+}

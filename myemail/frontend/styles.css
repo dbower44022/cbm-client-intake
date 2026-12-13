@@ -61,3 +61,8 @@
 .me__msg-html p { margin: 0 0 0.6rem; }
 .me__msg-html blockquote.quoted-reply { border-left: 3px solid var(--cbm-border, #d7dce2); margin: 0.6rem 0 0; padding: 0.2rem 0 0.2rem 0.8rem; color: #556; }
 .me__openrec { margin-right: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+/* UI-31 (UI_GRIDS): the Show list, the search's Clear and the count. */
+.me__show { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 13px; font-weight: 600; color: var(--cbm-slate-700, #374151); }
+.me__show select { padding: 0.45rem 0.6rem; font: inherit; font-weight: 400; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
+.me__uicount { margin: 0 0 0.5rem; font-size: 13px; color: #374151; }

@@ -1,0 +1,468 @@
+/* CBMReport — the central report form (prds/central-services-plan.md CS8,
+ * CS10, CS20; phase 3). Opened by Help's Report a defect (Problem) and
+ * Request an enhancement (Idea) where this chapter is enrolled at the central
+ * system and the central system takes reports (header.js loads this file the
+ * first time). Needs dialog.js.
+ *
+ *   CBMReport.open({ kind: "problem" | "idea", app: "Client Management", onClose: fn });
+ *
+ * The member chooses Problem or Idea, gives a short title, answers the three
+ * questions and says how urgent it is. The application adds the rest on the
+ * server: the chapter, the page address and the record id, the version and
+ * release tag, the member, the browser and the time; the page sends the
+ * browser's recent failures (CBMBusy.recentFailures) and the screenshot,
+ * which the member sees before sending and may remove.
+ *
+ * UI-28: labels above their fields, "Required" in words, a field checked when
+ * the member leaves it and every field again on Send, a problem under its
+ * field and the count in the foot. Typing is kept in this tab while the form
+ * is open, and offered back if the form is closed and opened again; closing
+ * with typing asks first (UI-18). Send saves the report in the chapter's own
+ * database and says so on the button; the chapter sends it on (CS20).
+ */
+(function () {
+  "use strict";
+  if (window.CBMReport) return;
+
+  var DRAFT_KEY = "cbm-report-draft";
+  var URGENCY = [["stops", "It stops my work"], ["slows", "It slows me down"], ["can_wait", "It can wait"]];
+  var QUESTIONS = [
+    ["trying", "What were you trying to do?"],
+    ["happened", "What happened?"],
+    ["expected", "What did you expect?"],
+  ];
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function readDraft() {
+    try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null"); } catch (_) { return null; }
+  }
+  function writeDraft(v) {
+    try {
+      if (v) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v)); else sessionStorage.removeItem(DRAFT_KEY);
+    } catch (_) { /* storage blocked: the typing stays in the open form only */ }
+  }
+  function timeOf(ms) {
+    var d = new Date(ms);
+    return window.CBMFormat && window.CBMFormat.dateTime ? window.CBMFormat.dateTime(d.toISOString())
+      : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  /* The screenshot (stop 3a, Doug 12-12-26: automatic, option C). The page
+   * draws itself into a picture with the vendored modern-screenshot, so no
+   * browser prompt appears; embedded frames come out blank. The report form
+   * itself is left out (data-cbm-noshot). A JPEG scaled to fit the central
+   * system's 1.5 MB limit; after 8 seconds the report goes without it.
+   * Returns a Promise of a data address, or null. */
+  var SHOT_MAX = 1500000;
+  var SHOT_MS = 8000;
+  var shotLib = null;
+  function loadShotLib() {
+    if (window.modernScreenshot) return Promise.resolve();
+    if (shotLib) return shotLib;
+    shotLib = new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = "/shared/vendor/modern-screenshot/modern-screenshot.js";
+      sc.onload = function () { resolve(); };
+      sc.onerror = function () { shotLib = null; reject(new Error("load")); };
+      document.head.appendChild(sc);
+    });
+    return shotLib;
+  }
+  function bytesOf(dataUrl) { return Math.floor((dataUrl.length - dataUrl.indexOf(",") - 1) * 3 / 4); }
+  function capture() {
+    var root = document.documentElement;
+    var width = Math.max(root.scrollWidth, window.innerWidth || 0) || 1600;
+    function draw(scale, quality) {
+      return window.modernScreenshot.domToJpeg(root, {
+        scale: scale, quality: quality, backgroundColor: "#ffffff",
+        width: window.innerWidth, height: window.innerHeight,
+        style: { transform: "translateY(-" + (window.scrollY || 0) + "px)" },
+        filter: function (node) {
+          return !(node && node.nodeType === 1 && node.hasAttribute && node.hasAttribute("data-cbm-noshot"));
+        },
+      });
+    }
+    var work = loadShotLib().then(function () {
+      var scale = Math.min(1, 1600 / width);
+      return draw(scale, 0.8).then(function (url) {
+        return bytesOf(url) <= SHOT_MAX ? url : draw(scale * 0.6, 0.6).then(function (u2) {
+          return bytesOf(u2) <= SHOT_MAX ? u2 : null;
+        });
+      });
+    });
+    var late = new Promise(function (resolve) { setTimeout(function () { resolve("late"); }, SHOT_MS); });
+    return Promise.race([work, late]).then(function (r) {
+      if (r === "late") throw new Error("late");
+      return r;
+    });
+  }
+
+  /* What was on the screen (Doug, 12-12-26: "the more information the
+   * better"): the open tab, an open pop-up, the selected row, the sort, the
+   * searches, the text size, the window and every value on the page,
+   * passwords never. Read before the report form opens. */
+  var FIELD_MAX = 60;
+  function textOf(n, max) { return (n && n.textContent || "").replace(/\s+/g, " ").trim().slice(0, max || 200); }
+  function visible(n) { return !!(n.offsetParent || n.closest("dialog[open]")); }
+  function labelOf(c) {
+    var l = c.id && document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(c.id) : c.id) + '"]');
+    var lab = (l && textOf(l, 120)) || c.getAttribute("aria-label") || "";
+    if (!lab && c.getAttribute("aria-labelledby")) lab = textOf(document.getElementById(c.getAttribute("aria-labelledby")), 120);
+    if (!lab && c.closest("label")) lab = textOf(c.closest("label"), 120);
+    return lab || c.getAttribute("placeholder") || c.name || c.id || c.tagName.toLowerCase();
+  }
+  function pageState() {
+    var st = {};
+    var tabs = Array.prototype.map.call(document.querySelectorAll('[role="tab"][aria-selected="true"]'), function (t) { return textOf(t, 60); })
+      .filter(Boolean);
+    if (tabs.length) st.tab = tabs.join(" > ");
+    var dlgs = Array.prototype.map.call(document.querySelectorAll("dialog[open]"), function (d) {
+      return textOf(d.querySelector("h1, h2, h3, .cbm-dlg__title"), 200);
+    }).filter(Boolean);
+    if (dlgs.length) st.dialog = dlgs.join(" > ");
+    var sel = document.querySelector("tr.is-selected, tbody tr[aria-selected='true']");
+    if (sel) st.selected = (sel.cells && sel.cells.length
+      ? Array.prototype.map.call(sel.cells, function (c) { return textOf(c, 80); }).filter(Boolean).join(" | ")
+      : textOf(sel, 200)).slice(0, 200);
+    var sorts = Array.prototype.map.call(document.querySelectorAll("th[aria-sort]"), function (th) {
+      var a = th.getAttribute("aria-sort");
+      return a && a !== "none" ? textOf(th, 60).replace(/[▲▼]\d*/g, "").trim() + " " + a : "";
+    }).filter(Boolean);
+    if (sorts.length) st.sort = sorts.join(", ");
+    var searches = [];
+    var fieldsOut = [];
+    document.querySelectorAll("input, textarea, select, [contenteditable='true']").forEach(function (c) {
+      if (fieldsOut.length >= FIELD_MAX || !visible(c) || c.closest("[data-cbm-noshot], .cbm-hdr__help")) return;
+      var type = (c.type || "").toLowerCase();
+      if (/^(password|hidden|file|submit|button|reset|image)$/.test(type)) return;
+      if (/password|secret|token/i.test((c.name || "") + " " + (c.id || "") + " " + (c.autocomplete || ""))) return;
+      var value;
+      if (c.isContentEditable && c.tagName !== "INPUT" && c.tagName !== "TEXTAREA") value = textOf(c, 500);
+      else if (c.tagName === "SELECT") value = Array.prototype.filter.call(c.options, function (o) { return o.selected; })
+        .map(function (o) { return o.text; }).join(", ");
+      else if (type === "checkbox" || type === "radio") { if (!c.checked) return; value = "Ticked"; }
+      else value = String(c.value || "");
+      value = value.trim().slice(0, 500);
+      if (!value) return;
+      var label = labelOf(c);
+      if (type === "search" || /search/i.test(label)) searches.push(value.slice(0, 200));
+      else fieldsOut.push({ label: label.slice(0, 120), value: value });
+    });
+    if (searches.length) st.searches = searches.slice(0, 10);
+    if (fieldsOut.length) st.fields = fieldsOut;
+    var zoom = parseFloat(getComputedStyle(document.documentElement).zoom || getComputedStyle(document.body).zoom || "1");
+    if (zoom && zoom !== 1) st.textSize = Math.round(zoom * 100) + "%";
+    st.window = (window.innerWidth || 0) + " x " + (window.innerHeight || 0);
+    if (window.scrollY) st.scroll = Math.round(window.scrollY) + " px down";
+    return st;
+  }
+
+  function open(opts) {
+    if (!window.CBMDialog) return null;
+    opts = opts || {};
+    var state = {};
+    try { state = pageState(); } catch (e) { state = {}; }
+    var requests = window.CBMBusy && window.CBMBusy.recentRequests ? window.CBMBusy.recentRequests() : [];
+    var form = el("form", "cbm-rpt");
+    form.noValidate = true;
+    form.addEventListener("submit", function (e) { e.preventDefault(); });
+    var grid = el("div", "cbm-rpt__grid");
+    form.appendChild(grid);
+    var fields = {};
+
+    function field(name, label, control, o) {
+      o = o || {};
+      var wrap = el("div", "cbm-rpt__field" + (o.wide ? " cbm-rpt__field--wide" : ""));
+      var lab = el(o.group ? "span" : "label", "cbm-rpt__label", label);
+      lab.id = "cbm-rpt-l-" + name;
+      if (!o.group) { control.id = "cbm-rpt-" + name; lab.htmlFor = control.id; }
+      else control.setAttribute("aria-labelledby", lab.id);
+      if (o.required) lab.appendChild(el("span", "cbm-rpt__req", " Required"));
+      wrap.appendChild(lab);
+      wrap.appendChild(control);
+      if (o.help) wrap.appendChild(el("p", o.warn ? "cbm-rpt__warn" : "cbm-rpt__help", o.help));
+      var err = el("p", "cbm-rpt__err");
+      err.setAttribute("data-cbm-inline", "");
+      err.hidden = true;
+      wrap.appendChild(err);
+      (o.into || grid).appendChild(wrap);
+      fields[name] = { c: control, err: err, check: o.check };
+      control.addEventListener("blur", function () { check(name); }, true);
+      return control;
+    }
+    function check(name) {
+      var f = fields[name];
+      var why = f.check ? f.check() : "";
+      f.err.textContent = why;
+      f.err.hidden = !why;
+      if (f.c.classList) f.c.classList.toggle("cbm-rpt--bad", !!why);
+      return !why;
+    }
+
+    // Problem or Idea: Report a defect chose Problem, Request an enhancement
+    // chose Idea; the member may change it.
+    var kinds = el("div", "cbm-rpt__kinds");
+    kinds.setAttribute("role", "radiogroup");
+    [["problem", "Problem: something is broken"], ["idea", "Idea: something to add or change"]].forEach(function (k) {
+      var lab = el("label", "cbm-rpt__kind");
+      var r = el("input"); r.type = "radio"; r.name = "cbm-rpt-kind"; r.value = k[0];
+      r.checked = (opts.kind || "problem") === k[0];
+      lab.appendChild(r); lab.appendChild(document.createTextNode(k[1]));
+      kinds.appendChild(lab);
+    });
+    field("kind", "What is it?", kinds, { group: true, required: true, wide: true });
+    function kind() { var r = kinds.querySelector("input:checked"); return r ? r.value : ""; }
+
+    var title = el("input", "cbm-rpt__input"); title.type = "text"; title.maxLength = 200;
+    field("title", "Title", title, { required: true, wide: true,
+      help: "Do not type a client's name or other personal details. Describe the page and what happened instead.",
+      warn: true,
+      check: function () { return title.value.trim() ? "" : "Give the report a short title."; } });
+
+    // Similar reports (central services, phase 5, CS19): as the member types
+    // a title, triaged reports across the network whose summaries share its
+    // words appear, each with This is my problem too, which makes the member
+    // a follower and adds their support instead of filing a new report.
+    // Shown only once the central system offers following (API 1.4).
+    var similar = el("div", "cbm-rpt__similar");
+    similar.setAttribute("aria-live", "polite");
+    similar.hidden = true;
+    grid.appendChild(similar);
+    var summaries = null, simTimer = null, supported = {};
+    function loadSummaries() {
+      if (summaries) return summaries;
+      summaries = window.fetch("/reporting/api/network", { credentials: "same-origin", headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return d && d.features && d.features.follow ? (d.reports || []) : []; })
+        .catch(function () { return []; });
+      return summaries;
+    }
+    // Words that say only that something is a report (problem, idea, bug,
+    // broken, test...) never make two reports similar: "Test problem from
+    // Doug Bower" matched "Test problem: the campaigns list" on them alone
+    // (stop 5, 12-13-26).
+    var STOP = " the and for with that this from into when what then than have has was were are not but you your our its can cannot does did doesnt dont page button "
+      + "problem problems issue issues idea ideas bug bugs error errors broken wrong work works working worked fix fixed please test testing ";
+    function tokens(text) {
+      return (text || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
+        .filter(function (w) { return w.length >= 3 && STOP.indexOf(" " + w + " ") < 0; });
+    }
+    function score(words, summary) {
+      var have = tokens(summary);
+      return words.filter(function (w) {
+        var stem = w.slice(0, Math.max(4, Math.min(w.length, 6)));
+        return have.some(function (h) { return h.indexOf(stem) === 0 || w.indexOf(h.slice(0, 6)) === 0 && h.length >= 4; });
+      }).length;
+    }
+    var CLOSED = ["fixed", "built", "cant_reproduce", "as_designed", "duplicate", "declined"];
+    function drawSimilar() {
+      var words = tokens(title.value);
+      if (!words.length) { similar.hidden = true; return; }
+      loadSummaries().then(function (list) {
+        var need = Math.min(2, words.length);
+        var hits = list.filter(function (r) { return !r.yours && CLOSED.indexOf(r.status) < 0; })
+          .map(function (r) { return { r: r, n: score(words, r.summary) }; })
+          .filter(function (x) { return x.n >= need; })
+          .sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
+        similar.textContent = "";
+        similar.hidden = !hits.length;
+        if (!hits.length) return;
+        similar.appendChild(el("p", "cbm-rpt__label", "Already reported? These look similar"));
+        hits.forEach(function (x) {
+          var r = x.r;
+          var row = el("div", "cbm-rpt__simrow");
+          var what = el("div", "cbm-rpt__simwhat");
+          what.appendChild(el("div", "cbm-rpt__simsum", r.summary));
+          what.appendChild(el("div", "cbm-rpt__help", [r.kindWords, r.statusWords, r.targetWords].filter(Boolean).join(" · ")));
+          row.appendChild(what);
+          if (r.supporting || supported[r.id]) {
+            row.appendChild(el("span", "cbm-rpt__simdone", "You support this"));
+          } else {
+            var b = el("button", "cbm-dlg__btn cbm-dlg__btn--second", "This is my problem too");
+            b.type = "button";
+            b.addEventListener("click", function () { supportIt(r, b); });
+            row.appendChild(b);
+          }
+          similar.appendChild(row);
+        });
+      });
+    }
+    function supportIt(r, b) {
+      window.fetch("/reporting/api/reports/" + encodeURIComponent(r.id) + "/follow", { method: "POST",
+        credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ following: true, supporting: true }) })
+        .then(function (resp) { return resp.json().catch(function () { return {}; }).then(function (j) { return { ok: resp.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            dlg.say((res.j && typeof res.j.detail === "string" && res.j.detail)
+              || "Your support was not added. Try again in a minute.");
+            return;
+          }
+          supported[r.id] = true;
+          done = true;
+          writeDraft(null);
+          window.CBMDialog.done(b, "Added");
+          setTimeout(drawSimilar, 2000);
+          dlg.say("You now follow " + r.reference + " and support it. There is no need to send this report. "
+            + "Close the form, or send it if your problem is a different one. Follow it under My reports.");
+        }, function () { dlg.say("Your support was not added: the connection failed. Try again in a minute."); });
+    }
+    title.addEventListener("input", function () {
+      clearTimeout(simTimer);
+      simTimer = setTimeout(drawSimilar, 350);
+    });
+
+    QUESTIONS.forEach(function (q) {
+      var t = el("textarea", "cbm-rpt__input"); t.rows = 4; t.maxLength = 4000;
+      field(q[0], q[1], t, { wide: true, check: function () {
+        var any = QUESTIONS.some(function (x) { return fields[x[0]] && fields[x[0]].c.value.trim(); });
+        return any || q[0] !== "happened" ? "" : "Answer at least one of the three questions.";
+      } });
+    });
+
+    var urgency = el("select", "cbm-rpt__input");
+    urgency.appendChild(el("option", null, "Choose one")).value = "";
+    URGENCY.forEach(function (u) { var o = el("option", null, u[1]); o.value = u[0]; urgency.appendChild(o); });
+    field("urgency", "How urgent is it?", urgency, { required: true,
+      check: function () { return urgency.value ? "" : "Choose how urgent it is."; } });
+
+    // The screenshot, shown before sending, with a button to remove it.
+    var shot = null;
+    var shotBox = el("div", "cbm-rpt__shot");
+    field("screenshot", "Screenshot of the page", shotBox, { group: true, wide: true,
+      help: "It may show client details. Only you, the support team and the committee can see it." });
+    function drawShot(text) {
+      shotBox.textContent = "";
+      if (!shot) { shotBox.appendChild(el("p", "cbm-rpt__shotnone", text || "No screenshot is attached.")); return; }
+      var img = el("img", "cbm-rpt__shotimg");
+      img.src = shot; img.alt = "The screenshot sent with this report";
+      shotBox.appendChild(img);
+      var rm = el("button", "cbm-dlg__btn cbm-dlg__btn--second", "Remove screenshot");
+      rm.type = "button";
+      rm.addEventListener("click", function () { shot = null; drawShot("You removed the screenshot. The report is sent without it."); });
+      shotBox.appendChild(rm);
+    }
+    drawShot("Taking the screenshot…");
+
+    // What is sent with it, folded away.
+    var failures = window.CBMBusy && window.CBMBusy.recentFailures ? window.CBMBusy.recentFailures() : [];
+    var sent = el("details", "cbm-rpt__sent");
+    sent.appendChild(el("summary", null, "Sent with your report"));
+    var facts = el("dl", "cbm-rpt__facts");
+    [["Page", location.pathname + location.search], ["Application", opts.app || document.title],
+     ["Also sent", "Your name, email, teams and access, the version, the time and your browser"],
+     ["The screen", [state.tab ? "Tab: " + state.tab : "", state.dialog ? "Pop-up: " + state.dialog : "",
+       state.selected ? "Selected row" : "", state.sort ? "Sorted by " + state.sort : "", "Window " + state.window]
+       .filter(Boolean).join("; ")],
+     ["What is filled in on the page", (state.fields || []).length
+       ? state.fields.length + ((state.fields.length === 1) ? " value, as shown on the page" : " values, as shown on the page") : "None"],
+     ["Recent requests in this tab", requests.length ? String(requests.length) : "None"],
+     ["Recent problems in this tab", failures.length ? failures.length + (failures.length === 1 ? " problem" : " problems") : "None"]]
+      .forEach(function (p) { facts.appendChild(el("dt", null, p[0])); facts.appendChild(el("dd", null, p[1])); });
+    sent.appendChild(facts);
+    if (failures.length) {
+      var ul = el("ul", "cbm-rpt__fails");
+      failures.forEach(function (f) {
+        ul.appendChild(el("li", null, [f.method, f.url, f.status ? "(" + f.status + ")" : "", f.message]
+          .filter(Boolean).join(" ")));
+      });
+      sent.appendChild(ul);
+    }
+    form.appendChild(sent);
+
+    function values() {
+      var v = { kind: kind(), title: title.value, urgency: urgency.value };
+      QUESTIONS.forEach(function (q) { v[q[0]] = fields[q[0]].c.value; });
+      return v;
+    }
+    function typed() {
+      var v = values();
+      return !!(v.title.trim() || v.trying.trim() || v.happened.trim() || v.expected.trim());
+    }
+    function restore(v) {
+      kinds.querySelectorAll("input").forEach(function (r) { r.checked = r.value === v.kind; });
+      title.value = v.title || ""; urgency.value = v.urgency || "";
+      QUESTIONS.forEach(function (q) { fields[q[0]].c.value = v[q[0]] || ""; });
+    }
+    var sending = false, done = false;
+    function keep() { if (!done) writeDraft(typed() ? { at: Date.now(), values: values() } : null); }
+    form.addEventListener("input", keep);
+    form.addEventListener("change", keep);
+
+    var dlg = window.CBMDialog.open({
+      title: "Report a problem or idea", body: form, size: "large",
+      dirty: function () { return !done && !sending && typed(); },
+      onClose: function () {
+        // Closing after "Discard changes" throws the typing away; closing
+        // after sending has nothing left to keep.
+        if (!typed() || done) writeDraft(null);
+        if (opts.onClose) opts.onClose();
+      },
+      actions: [{ label: "Send report", main: true, keepOpen: true, run: function (d, b) {
+        if (sending) return false;
+        var bad = Object.keys(fields).filter(function (n) { return !check(n); });
+        if (bad.length) {
+          d.say(bad.length === 1 ? "1 field needs attention." : bad.length + " fields need attention.");
+          var first = fields[bad[0]].c;
+          if (first.scrollIntoView) first.scrollIntoView({ block: "center" });
+          if (first.focus) first.focus();
+          return false;
+        }
+        sending = true;
+        d.say("");
+        var v = values();
+        var body = { kind: v.kind, title: v.title.trim(), trying: v.trying.trim(), happened: v.happened.trim(),
+          expected: v.expected.trim(), urgency: v.urgency, app: opts.app || document.title,
+          page: location.pathname + location.search, failures: failures, requests: requests, state: state,
+          screenshot: shot || "" };
+        return window.fetch("/reporting/api/reports", { method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+          .then(function (res) {
+            sending = false;
+            if (!res.r.ok) {
+              d.say((res.j && typeof res.j.detail === "string" && res.j.detail)
+                || "The report was not saved. Your typing is kept. Try again in a minute.");
+              return false;
+            }
+            // Saved in this chapter's database: a success with nothing to
+            // decide shows on the pressed button (UI-18), then the form
+            // closes back to Help. The chapter sends it on (CS20).
+            done = true;
+            writeDraft(null);
+            window.CBMDialog.done(b, "Saved");
+            setTimeout(function () { d.close(); }, 2000);
+            return false;
+          }, function () {
+            sending = false;
+            d.say("The report was not saved: the connection failed. Your typing is kept. Try again in a minute.");
+            return false;
+          });
+      } }],
+    });
+
+    // The screenshot leaves this form out of the picture.
+    dlg.el.setAttribute("data-cbm-noshot", "");
+    capture().then(function (data) { shot = data || null; drawShot(shot ? "" : "The screenshot could not be taken. The report is sent without it."); },
+                   function () { shot = null; drawShot("The screenshot could not be taken. The report is sent without it."); });
+
+    // Typing from a form closed earlier in this tab: offer it back (UI-28).
+    var earlier = readDraft();
+    if (earlier && earlier.values) {
+      dlg.ask("You have a report you did not send, from " + timeOf(earlier.at) + ".", [
+        { label: "Restore", main: true, run: function () {
+          restore(earlier.values); dlg.el.querySelector(".cbm-dlg__btn--close").click(); return false; } },
+        { label: "Discard", danger: true, run: function () {
+          writeDraft(null); dlg.el.querySelector(".cbm-dlg__btn--close").click(); return false; } },
+      ], "Not now");
+    }
+    return dlg;
+  }
+
+  window.CBMReport = { open: open, setCapture: function (fn) { capture = fn; } };
+})();

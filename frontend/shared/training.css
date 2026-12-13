@@ -11,7 +11,7 @@
   border: 1px solid var(--cbm-gold, #c9a227);
   border-left-width: 6px;
   border-radius: var(--cbm-radius, 6px);
-  background: #fbf4dc;
+  background: var(--cbm-c-amber-100-fbf4dc, #fbf4dc);
   background: color-mix(in srgb, var(--cbm-gold, #c9a227) 12%, var(--cbm-white, #fff));
   color: var(--cbm-ink, #1b2733);
 }

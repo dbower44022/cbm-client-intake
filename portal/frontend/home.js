@@ -31,7 +31,7 @@
     { key: "clients", title: "My clients", col: "main", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
       note: "Your active clients will show here." },
     { key: "chapter", title: "At the chapter", col: "main",
-      note: "The chapter's numbers are not available just now." },
+      note: "The chapter's numbers are not available at the moment." },
     { key: "events", title: "Upcoming events", col: "rail",
       note: "There are no upcoming events to show." },
     { key: "pages", title: "Public pages", col: "rail",
@@ -295,6 +295,23 @@
     out.type = "button";
     out.addEventListener("click", function () { state.hooks.signOut(); });
     acct.menu.appendChild(out);
+    // UI-30 (with UI_HEADER on): the shared menu in UI-30's order, Help, My
+    // Settings and Sign Out, with the member's initials before their name.
+    if (window.CBMHeader && document.body.classList.contains("cbm-ui-header")) {
+      var who = data.user.name || data.user.userName;
+      var av = el("span", "cbm-hdr__avatar", window.CBMHeader.initials(who));
+      av.setAttribute("aria-hidden", "true");
+      acct.btn.insertBefore(av, acct.btn.firstChild);
+      var refill = function () {
+        window.CBMHeader.fillMenu(acct.menu, { signOut: function () { state.hooks.signOut(); } });
+      };
+      refill();
+      window.CBMHeader.load().then(refill);
+      acct.btn.addEventListener("click", refill);
+      acct.menu.addEventListener("click", function (ev) {
+        if (ev.target.closest(".cbm-hdr__item")) acct.shut();
+      });
+    }
     me.appendChild(acct.wrap);
     bar.appendChild(me);
     return bar;
@@ -570,7 +587,7 @@
       // rest of the page stands (§ 4.1).
       bodies.forEach(function (b) {
         clearBody(b);
-        note(b, "Your clients and sessions could not be read just now: " + e.message
+        note(b, "Your clients and sessions could not be read: " + e.message
           + ". Reload the page to try again.");
       });
     });
@@ -593,6 +610,41 @@
   // application on the record, in its own named tab (ruling 1). Nothing is
   // acted on here: an item leaves when its application resolves it.
   var NEEDS_URL = "/api/portal/home/needs";
+
+  var DISMISS_URL = "/reporting/api/reminders/dismiss";
+  var dismissChannel = window.BroadcastChannel ? new BroadcastChannel("cbm-reminders") : null;
+  function dropNeed(key) {
+    document.querySelectorAll(".home2__need").forEach(function (li) {
+      if (li.dataset.dismiss !== key) return;
+      li.parentNode.removeChild(li);
+      if (typeof state.greet.needs === "number" && state.greet.needs > 0) {
+        state.greet.needs -= 1;
+        greetText();
+        var rc = document.querySelector(".home2__needscount");
+        if (rc) { rc.textContent = state.greet.needs ? String(state.greet.needs) : ""; rc.hidden = !state.greet.needs; }
+      }
+    });
+  }
+  if (dismissChannel) dismissChannel.onmessage = function (ev) { if (ev.data && ev.data.key) dropNeed(ev.data.key); };
+  function dismissNeed(li, key) {
+    li.hidden = true;
+    fetch(DISMISS_URL, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: key }),
+    }).then(function (r) {
+      if (r.ok) { dropNeed(key); if (dismissChannel) dismissChannel.postMessage({ key: key }); return; }
+      return r.json().catch(function () { return null; }).then(function (d) {
+        throw new Error((d && d.detail) || ("the server answered " + r.status));
+      });
+    }).catch(function (e) {
+      li.hidden = false;
+      var text = "The reminder was not dismissed: " + (e && e.message ? e.message : "the server did not answer")
+        + ". It stays on the list. Try again in a minute.";
+      if (window.CBMDialog && CBMDialog.message) CBMDialog.message({ title: "Not dismissed", text: text });
+      else message(text);
+    });
+  }
 
   function needRow(it) {
     var li = el("li", "cbm-row home2__need" + (it.urgent ? " cbm-row--urgent" : ""));
@@ -620,6 +672,19 @@
     what.appendChild(a);
     what.appendChild(el("div", "home2__sub", it.reason));
     li.appendChild(what);
+    // A report Reminder (central services, phase 5) is dismissible (UI-19):
+    // at once, with no pop-up, here and in every other open tab, and stored
+    // on the server so it stays away on every computer until a newer change.
+    if (it.dismiss) {
+      li.dataset.dismiss = it.dismiss;
+      var dis = el("button", "cbm-action--second home2__dismiss", "Dismiss");
+      dis.type = "button";
+      dis.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        dismissNeed(li, it.dismiss);
+      });
+      li.appendChild(dis);
+    }
     return li;
   }
 
@@ -632,6 +697,8 @@
     email: "emails waiting for a reply",
     summary: "meeting summaries to review",
     "new": "newly assigned clients",
+    reportq: "questions about your reports",
+    report: "report updates",
   };
 
   // The row under a kind's third row: a real button, never a link, that
@@ -691,7 +758,7 @@
     if (rc) { rc.textContent = items.length ? String(items.length) : ""; rc.hidden = !items.length; }
     if ((data.unavailable || []).length) {
       var p = el("p", "cbm-panel__note home2__partial",
-        "Some items could not be read just now and are not shown. Reload the page to try again.");
+        "Some items could not be read and are not shown. Reload the page to try again.");
       body.appendChild(p);
     }
     return items.length;
@@ -717,7 +784,7 @@
       // The panel says one line; the rest of the page stands (§ 4.1). The
       // counts go back on the applications in the bar, so none is lost.
       clearBody(body);
-      note(body, "Your reminders could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(body, "Your reminders could not be read: " + e.message + ". Reload the page to try again.");
       if (state.hooks.badgesFallback) state.hooks.badgesFallback();
     });
   }
@@ -758,10 +825,10 @@
     }
     if ((data.unavailable || []).length) {
       note(body, shown
-        ? "Part of this panel could not be read just now. Reload the page to try again."
-        : "The chapter's numbers could not be read just now. Reload the page to try again.");
+        ? "Part of this panel could not be read. Reload the page to try again."
+        : "The chapter's numbers could not be read. Reload the page to try again.");
     } else if (!shown) {
-      note(body, "The chapter's numbers are not available just now.");
+      note(body, "The chapter's numbers are not available at the moment.");
     }
   }
 
@@ -777,7 +844,7 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) { fillChapter(body, data); }).catch(function (e) {
       clearBody(body);
-      note(body, "The chapter's numbers could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(body, "The chapter's numbers could not be read: " + e.message + ". Reload the page to try again.");
     });
   }
 
@@ -851,7 +918,7 @@
       wrap.appendChild(ul);
     }).catch(function (e) {
       clearBody(wrap);
-      note(wrap, "Past news could not be read just now: " + e.message + ". Try again in a moment.");
+      note(wrap, "Past news could not be read: " + e.message + ". Try again in a moment.");
     });
   }
 
@@ -923,7 +990,7 @@
       fillNews(sec, data);
     }).catch(function (e) {
       clearBody(sec._body);
-      note(sec._body, "The news could not be read just now: " + e.message + ". Reload the page to try again.");
+      note(sec._body, "The news could not be read: " + e.message + ". Reload the page to try again.");
     });
   }
 

@@ -29,7 +29,7 @@ the course is needed when you do.
   easier to save the `.smk` and convert afterwards, save it in the same folder
   and run:
   ```
-  uv run python /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/smk-to-png.py
+  uv run python /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/smk-to-png.py
   ```
 - **Capture the application only.** If the capture tool's own window, its
   layers panel or its filmstrip of recent captures is in frame, the screenshot
@@ -41,7 +41,7 @@ the course is needed when you do.
   to look back at this block. They all land in this one folder, which already
   exists:
   ```
-  /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/
+  /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/
   ```
 
 ---
@@ -61,7 +61,7 @@ the course is needed when you do.
 
 3. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-event-list.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-event-list.png
    ```
 
 ---
@@ -77,7 +77,7 @@ the course is needed when you do.
 
 3. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-form-behaviour-fields.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-form-behaviour-fields.png
    ```
 
 4. In the same event form, scroll to the **Publishing** group.
@@ -87,7 +87,7 @@ the course is needed when you do.
 
 6. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-publishing-group.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-publishing-group.png
    ```
 
 7. In the same event form, set **Audience** to:
@@ -101,7 +101,7 @@ the course is needed when you do.
 
 9. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-limit-to-teams.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-limit-to-teams.png
    ```
 
 10. At the bottom of the event form, click **Cancel**.
@@ -125,7 +125,7 @@ section 1 of `module-1-create.md` creates.
 
 3. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-zoom-button.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-zoom-button.png
    ```
 
 4. On the event's screen, open the event form and scroll to the **Content**
@@ -138,7 +138,7 @@ section 1 of `module-1-create.md` creates.
 
 6. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-event-graphic.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-event-graphic.png
    ```
 
 7. In the same event form, scroll to the **Presenters** group under
@@ -151,7 +151,7 @@ section 1 of `module-1-create.md` creates.
 
 9. Save the capture as:
    ```
-   /home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/m1-presenters.png
+   /home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/m1-presenters.png
    ```
 
 10. At the bottom of the event form, click **Cancel**.

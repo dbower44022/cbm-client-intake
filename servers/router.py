@@ -20,7 +20,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from assignments.auth import clear_session, current_user, is_member
+from assignments.auth import clear_session, current_user, is_member, team_requirement
 from core.config import get_settings
 
 from . import actions as _actions
@@ -50,7 +50,7 @@ def _require_user(request: Request) -> dict:
     if not is_member(user, teams):
         raise HTTPException(status_code=403, detail=(
             "Your account is not authorized to use Server Administration "
-            f"(requires the {', '.join(teams) or 'admin'} team)."))
+            f"(requires {team_requirement(teams)})."))
     return user
 
 

@@ -1,6 +1,6 @@
 # Course plan — the events marketing manager
 
-Last Updated: 11-04-26 10:22 · Revision 1.2 — see change log at the end.
+Last Updated: 12-09-26 16:00 · Revision 1.3 — see change log at the end.
 
 **Approved 11-04-26.** Module 1 is built; the development Artifact is
 https://claude.ai/artifact/T1DhFMnfVwxAHfggAXS83b
@@ -81,7 +81,7 @@ plan of its own in `prds/`. This document stays the course's plan.
 ## Proposed layout
 
 ```
-training/events-marketing-manager/
+prds/events-marketing-manager-course/
   PLAN.md                        this document
   course/
     index.html                   the player — published as the Artifact
@@ -228,6 +228,7 @@ Between two stopping points I work without asking.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-09-26 16:00 | Claude (Claude Code) | Moved from `training/events-marketing-manager/` to `prds/events-marketing-manager-course/` (Doug's approval at stop 1 of `prds/training-center-grid-plan.md`, 12-09-26): every folder under `training/` is now a served course. Paths in this folder updated; nothing else changed. Whether it is rewritten as a served steps course stays an open question in `prds/training-app-plan.md`. |
 | 1.2 | 11-04-26 10:22 | Claude (Claude Code) | Doug's two rulings of 11-04-26 recorded: no learning management system and no completion record, so authoring stays here; and screenshots rather than per-step clips. Module 1's seven slides each gained a screenshot, the player renders one and names the file when it is missing, and `recording-scripts/screenshot-capture-list.md` says how to capture them. |
 | 1.1 | 11-04-26 01:10 | Claude (Claude Code) | Approved by Doug 11-04-26 and module 1 built: the player, the content file, module 1's seven slides and its three recording scripts, published as the development Artifact. Added the finding that an Artifact cannot embed an iframe, so a walkthrough is a link out until the course moves into the application. |
 | 1.0 | 11-04-26 00:42 | Claude (Claude Code) | Created for approval. Audience and form from Doug 11-04-26; the Artifact-then-application surface ruling the same day. Five modules mapped against the application as built, the dark marketing middle held for recording, the content-as-data architecture that makes the application move cheap, and the two documentation defects found while mapping. |

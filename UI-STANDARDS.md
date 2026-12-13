@@ -1,0 +1,782 @@
+# UI standards
+
+Last Updated: 12-13-26 11:20 · Revision 0.36 — see the change log at the end.
+
+This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
+
+## How this file is enforced
+
+A Claude Code session cannot change a user interface file until it has read this file in that session. The gate is a project hook, `.claude/hooks/ui_standards_gate.py`, registered in `.claude/settings.json`; both are committed, so every computer that opens the repository has them, after Claude Code's one-time "trust this folder" question. A user interface file is any file under a `frontend/` folder, and any `.html` or `.css` file. The gate judges the Edit, Write, MultiEdit and NotebookEdit tools by their file, and a shell command by whether it names a user interface file together with a writing pattern (`sed -i`, a `>` redirect, `tee`, `cp`, `mv`, `rm`, an inline Python script); reading commands pass. The first such change in a session is refused with a message to read this file with the Read tool, and that read unlocks user interface changes for the rest of the session. The gate fails open: an error inside it lets the change through rather than stop all work. `tests/test_ui_standards_gate.py` checks it.
+
+The gate cannot see user interface written by Python code, such as the chapter website's mentor profile (`website/content.py`). The pointer line in the root `CLAUDE.md` covers that case.
+
+A rule that a machine can check also has a guard test, named under the rule. A rule with no test depends on the reader.
+
+**How a rule is written.** Each rule states the rule with its build notes, then **What the member sees**, written in full here rather than left in a plan, then its test. The plan a rule came from keeps the history and the reasons; when the two differ, this file governs, and the plan is corrected.
+
+**Changing this file.** Each rule has a number that never changes and is never reused. A new rule takes the next number. A withdrawn rule stays, marked withdrawn, with the date and the reason. Every change bumps the revision and adds a change log row.
+
+## Page setup
+
+### UI-1 · `busy.js` loads first on every page
+
+Every application page loads `frontend/shared/busy.js` before any other script. It wraps `fetch` and `XMLHttpRequest`, so it must come before any script that can start a request. It gives every button press a spinner, shows a *Loading…* pill while a page opens, and reports browser failures to the web log (`client-error`). It is visual only and never sets `disabled`.
+
+Wrap every grid or panel that waits on the server in `CBMBusy.loading(el, promise)`. Manual control: `var done = CBMBusy.start(btn); … done();`.
+
+**What the member sees.**
+- A button whose press goes to the server shows a spinner inside itself until the answer arrives (Doug, 07-20-26: "immediately after any button press a spinner is displayed so the user knows the press worked"). The button keeps its size.
+- A button that only changes the page, such as a tab or a Close, shows no spinner, because it already answers at once.
+- A page that is opening shows a *Loading…* pill until its first data arrives.
+- A grid or panel waiting on the server shows a spinner over itself, its old content dimmed, until the answer arrives.
+- A link or button that opens another page shows a spinner on itself until the browser leaves or the new tab opens.
+
+Test: `tests/test_home_mentoring.py::test_every_staff_page_applies_the_text_size_right_after_busy_js` for staff pages.
+
+### UI-2 · `textsize.js` follows `busy.js`; no bare `vh` or `vw`
+
+Every staff and mentor page loads `frontend/shared/textsize.js` right after `busy.js` (Doug's ruling 11-18-26, v0.348.0). The member's text size, chosen on the home page, scales the page with CSS `zoom`. Zoom enlarges window units too, so a staff page's CSS or JavaScript never writes a bare `vh` or `vw`: write `calc(90 * var(--cbm-vh, 1vh))`. Public pages do not load `textsize.js`.
+
+**What the member sees.**
+- The home page offers three text sizes: Standard, Large and Larger (Doug, 11-18-26: "Most of our mentors are older so will probably like a larger font").
+- The chosen size is kept as the member's preference, so it follows them to any computer, and every staff and mentor page opens at that size.
+- At Large and Larger the whole page grows, as with the browser's own zoom, and a pop-up sized to the window still fits the window.
+- The public forms and pages always show Standard.
+
+Test: `tests/test_home_mentoring.py::test_every_staff_page_applies_the_text_size_right_after_busy_js`.
+
+### UI-3 · No page names the organisation in its text
+
+Every `<title>`, footer and piece of body text uses the `{{org}}` token for the organisation's name and `{{abbr}}` for its acronym, substituted as the page is served (`core/branding.py`; settings `ORGANIZATION_NAME` and `ORGANIZATION_ABBREVIATION`). Every page also carries `<meta name="cbm-org" content="{{org}}" />` in its head, which is how its scripts read the name. Server messages use `branding.abbr()`; labels built at import time use `branding.render_text()`.
+
+`CBM`, `cbm-`, `--cbm-*` and `data-cbm-*` are identifiers, not text, and are never renamed. Chapter colours come from `CHAPTER_TOKENS_URL`, a stylesheet that may redefine `--cbm-*` on `:root` and nothing else. CRM list values and the CRM's own field labels are data, not page text, and are exempt.
+
+**What the member sees.**
+- Every page, tab title and footer names the member's own chapter, as set at System Settings, and never another chapter's name.
+- A chapter's colour file changes the colours of every page; it never changes the layout or what a colour means (UI-6).
+
+Test: `tests/test_shared_branding.py` fails on a hardcoded name and on a page without the meta tag.
+
+## Layout
+
+### UI-4 · Never cap page width
+
+No page, form or panel has a maximum width. Members use 4K monitors; density comes from fields sized to their content that pack across the full width, never from a narrower page. This rule outranks any plan or prompt document: a width cap in a specification is flagged to Doug before it is built.
+
+Two exceptions (Doug, 12-10-26). A block of running text may be held to about 75 characters a line, for reading; a field, grid or panel never is, and a small box standing on its own, such as the sign-in card, may keep its size. The public forms keep a centred column of about 750 pixels (see Public pages).
+
+**What the member sees.**
+- Every page fills the browser window, however wide.
+- A form packs its fields side by side, each sized to what it holds, rather than stacking full-width boxes in a narrow column (Doug, 07-14-26: a narrow page "just makes the app look like the 1990s").
+
+Test: none.
+
+### UI-5 · Every grid uses the shared grid
+
+Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's ruling 10-27-26): `CBMGrid.enhance(table, {key, onSort})` gives resizable columns, alternating rows and sorting on several columns. A server-paged grid sorts through `onSort`; its unsortable columns carry `data-sortable="false"` and say why. A grid with a preview pane puts `frontend/shared/splitpane.js` between them. A long free-text column, such as a reason or a note, goes last, so the short fields read first. Plan: `prds/shared-grid-plan.md`.
+
+**What the member sees.**
+- **How a grid fits the window** (row height, minimum widths, sideways scrolling, the preview pane's toggle, widths per kind of screen) is UI-37.
+- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths for the member, on any computer, for each kind of screen (UI-31, UI-37), and the **Reset columns** button in the grid's footer restores them.
+- **Alternating rows.** Every second row is shaded. The selected row and a hovered row stay distinct from the shading.
+- **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with a **Clear sort** button. Numbers sort as numbers and dates as dates.
+- **A grid too large to load whole** (UI-22) sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
+- **The preview divider.** On a screen with a preview pane, a bar between the grid and the pane drags to resize both. With focus, the arrow keys move it; a double-click restores the default. Its position is remembered in that browser.
+- **Column order.** A long free-text column, such as a reason or a note, comes last, so the short fields read first.
+- **The toolbar** (Doug, 12-06-26, ruled for the Workspace Directories, as in Client Administration's Available Mentors): first the filters, one drop-down list each, then Search, then the View or Edit button.
+- **While it loads,** the grid shows the spinner of UI-1.
+
+Test: `tests/test_shared_grid.py` and the `tests/test_grid_*.py` files.
+
+### UI-6 · Reworked screens use the shared panel standard
+
+A screen reworked after the new home page takes its look from `frontend/shared/panel.css`, the shared panel standard.
+
+**What the member sees** (from `prds/home-page-plan.md` § 5):
+- The page behind the panels is a pale grey; each panel is white, with a 1-pixel border, 8-pixel corners and no shadow.
+- Rows inside a panel are separated by 1-pixel dividers, never by gaps.
+- **A panel's head is a mid navy band,** `#D6E1EE`, so the top of every panel reads at a glance on a page of several panels (Doug, 12-09-26, option B2 of five drawn). It applies wherever panels are used. A button in the head has a white fill, so it stands out from the band (UI-20).
+- A panel's title, in that band, is 18-pixel bold navy text in normal capitalisation; a count may follow it as a number in a coloured word, never in a box (UI-20). A heading inside a panel is a small, upper-case, letter-spaced grey label that always ranks below the title.
+- A row shows the record's name in strong text and the reason in body text. Only the single most urgent row in a list may carry the red tint.
+- The one main action of a page or pop-up is gold with white text; every other action has a pale navy fill with navy text; Cancel or Close is white with a navy border (UI-18, UI-20). Every button is 36 pixels high (UI-20).
+- **Colour means status and urgency, and nothing else.** Everything else is navy, grey or white. The five meanings are fixed, and a chapter's colour file cannot change them:
+  - red: overdue or at risk
+  - amber: missing, waiting, or must be acknowledged
+  - navy: information, such as an email, a summary, new or pinned
+  - green: healthy, such as Active
+  - purple: the staff work queue
+- **A status or a marker is a coloured word, never a filled box** (Doug, 12-12-26; UI-20): *Completed* in green, *Overdue* in red, *Draft* in grey italic. Only a button has a filled shape.
+- Colour never carries meaning alone: every marker is a word that says its meaning. All text reaches a contrast of 4.5 to 1 with its background.
+- A panel with nothing to show says so in one plain line.
+
+Build (Doug, 12-12-26): every colour the shared styles use, for buttons, markers, panels, the header, pop-ups and grids, is a named token in `frontend/shared/tokens.css`, and the shared styles use only tokens. One file then defines the colour scheme, and a chapter's colour file (UI-3) changes it everywhere. The five meaning colours above stay fixed. A guard test fails on a colour written directly into a shared stylesheet.
+
+Built 12-12-26: every colour in the shared stylesheets is a token (v0.448.0, round B1a, each keeping its value as the `var()` fallback, named by colour family and depth); the markers' five meaning colours and grey are the `--cbm-marker-*` tokens (v0.451.0, round B2), behind `UI_LOOK`. The shared styles do not yet use a chapter's brand tokens for anything but gold, so a chapter's colour file changes only the main action's gold (Doug to decide whether the navy follows).
+
+Test: `tests/test_ui_tokens.py` (a colour written directly into a shared stylesheet fails); `tests/test_ui_look.py::test_every_filled_marker_is_a_coloured_word`.
+
+### UI-7 · No purpose line under a panel title
+
+A panel's title is never followed by a one-line sentence saying what the panel is for (Doug, 12-03-26: "Do not add a one-line purpose ever"). Clarity comes from the title, the layout and the content. This is never offered as a fix.
+
+An instruction the member needs is not a purpose line, but it never sits under a panel title either: an instruction about one field is that field's one-line help (UI-28), a line about the whole panel goes under the panel's main field, and a sentence that only says what the panel is for is deleted (Doug, 12-10-26).
+
+**What the member sees.** A panel's title, then its content. Nothing between them.
+
+Test: none.
+
+## Buttons and actions
+
+### UI-8 · Buttons are never disabled and never hidden
+
+An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message pop-up (UI-18) naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
+
+Also left out by design (Doug, 12-10-26): an action whose feature is switched off for the chapter, or whose CRM field does not exist; a menu with no item the member may use; and a wizard's Back, Next and Submit, shown only on the steps where they can act.
+
+**What the member sees.**
+- Every button the screen offers is there and clickable, whatever the member's permissions and whatever they have filled in.
+- A click that cannot proceed shows a pop-up saying why, in words such as "Choose a mentor first" or "You don't have permission to edit this record — ask staff if you need it". Nothing else happens.
+- A button that is sending shows its spinner (UI-1) and may refuse a second click until the answer arrives.
+
+Test: none across the product.
+
+### UI-9 · An action is a button, never a link
+
+An action is always a button, never text styled as a link (Doug, 11-15-26). Real navigation to another page may stay a link. Where a screen has one main action and several lesser ones, the main action is the primary button and a second button, **Other Actions ▾**, opens a drop-down list of the rest. Dialog footers follow the rule too: Back is a secondary button, not a link. Inside a pop-up, the order of the buttons is UI-18's: Cancel or Close rightmost, the actions to its left.
+
+Action buttons and menus sit on the right of the screen, on list pages as well as record pages. Items in a drop-down list carry no description beneath them; the pop-up the item opens says what it does (Doug, 12-04-26).
+
+**What the member sees.**
+- Every action looks like a button. Blue underlined text always goes to another page and never does anything else.
+- A screen's main action is one primary button. Every other action is in the drop-down list of the **Other Actions ▾** button beside it.
+- The action buttons are on the right of the screen.
+- A drop-down list shows only the actions' names.
+
+Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only.
+
+### UI-10 · Every action opens a pop-up
+
+Every action opens a pop-up window, never a form drawn above the grid (Doug, 12-04-26). A confirmation is a pop-up too, never the browser's own `confirm`, `alert` or `prompt`. Worked example: `servers/frontend/app.js` (`modal()`).
+
+Exceptions (Doug, 12-10-26): a settings page, such as My settings, keeps its forms on the page, and they still follow UI-28's checks, without drafts; Marketing Management's Review queue keeps its typing and Enter in the row, recorded in `campaigns/CLAUDE.md`; and a control shown only in dry run is outside the standard.
+
+**What the member sees.**
+- Every action opens a pop-up window over the page: a title, the fields or the question, a place for a message, and the buttons at the foot.
+- The pop-up says what the action will do, which is why the drop-down list does not (UI-9).
+- A problem is shown inside the pop-up, in its foot (UI-18), and the pop-up stays open so nothing typed is lost.
+- The browser's own grey dialog boxes never appear.
+
+Every delete of data asks first in a pop-up that says what is lost (Doug, 12-12-26, the condition of UI-20's no red button); built v0.450.0 for the six deletes that acted at once.
+
+Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only; `tests/test_ui_look.py::test_every_delete_asks_first`.
+
+## Fields
+
+### UI-11 · Every date and time uses `CBMDateTime`
+
+Every date or date-and-time field uses `frontend/shared/datetime.js` and `datetime.css`: a date input plus a half-hour slot grid with an "Other time" choice. Never a raw `datetime-local`. The control converts between local time and the CRM's UTC; `create({value})` takes a CRM stamp and `read(el)` returns one, so no page does date arithmetic. (A raw `datetime-local` once made every event the Events editor created four hours early.)
+
+**What the member sees.**
+- A date box beside a time box. Clicking the time box opens a grid of half-hour slots, Morning (8:00 to 11:30 AM) and Afternoon and evening (12:00 to 7:30 PM), in four columns, picked with one click.
+- An **Other time** choice takes any time typed by hand. There are no long minute lists.
+- Where the page can read the member's calendar, a slot that clashes with something already on it is tinted and says what clashes. The slot can still be chosen.
+- Every time is shown in the member's own local time.
+
+Test: `tests/test_shared_datetime.py` fails on any new quoted `"datetime-local"`.
+
+### UI-12 · Every rich text field uses `CBMRichText`
+
+Every rich text field uses `frontend/shared/richtext.js`, wrapping the vendored Jodit editor; a page never builds its own `contenteditable`. Load `jodit.min.css`, `jodit.min.js` and `richtext.js` before the page's own script. The image rules, including the two editors that refuse images by ruling, are in the root `CLAUDE.md` Conventions section.
+
+**What the member sees.**
+- One editor, with the same toolbar, in every place that takes formatted text.
+- Pasted text arrives cleaned of anything unsafe.
+- An Insert image button appears only where the text's readers can see an image; the mentor's public website text and the email signature never take images. The signature editor has an **Insert logo** button instead, which places the chapter's public logo.
+
+Test: none found.
+
+### UI-13 · Every postal address takes a pasted address
+
+Every postal-address form wires `frontend/shared/address-paste.js` and `.css`: a whole address pasted into the first input splits across the street, second line, city, state and ZIP code inputs, with an Undo. Its writes send bubbling `input` and `change` events. Plan: `prds/address-paste-parsing-plan.md`.
+
+**What the member sees** (from the staff guide, `address-paste.md`):
+- A whole address copied from a website, an email signature or a map listing is pasted into the first address box, and the street, second line, city, state and ZIP code boxes fill themselves in. For example, `1234 Main St Suite 200, Cleveland, OH 44113` gives *1234 Main St* / *Suite 200* / *Cleveland* / *OH* / *44113*.
+- It copes with an address on one line or several, and a company name in front of it.
+- An **Undo** appears beside the boxes and puts back what was there.
+- Typing an address by hand is never touched. Anything that does not look like a United States address, or lacks a state or a ZIP code, is left alone.
+- Nothing leaves the browser: the address is not looked up or checked.
+
+Test: `tests/test_shared_address.py`; a new address page is added to `ADDRESS_PAGES` there.
+
+### UI-14 · Every email address is a compose link
+
+Every email address shown on a staff page opens the application's own composer, never a bare `mailto:` link. Record pages use the record's composer; every other page uses the shared `quickmail.js` widget.
+
+**What the member sees.**
+- Clicking an email address opens a pop-up composer that sends from the member's own mailbox, or from the shared mailbox on staff tools, named on screen.
+- The composer is a large, resizable window with To, Cc and Bcc, a searchable template picker, attachments with their sizes and a 20 MB total, and Ctrl+Enter to send.
+- Closing it with a typed message asks first, and the draft is kept in that browser, so an accidental close never loses a message.
+- If the email sent but could not be recorded in the CRM, the composer says so and offers a retry.
+- Where sending is not available, the click opens the member's own email program instead.
+
+Test: `tests/test_shared_compose.py`, `tests/test_quicksend.py`.
+
+## Showing information
+
+### UI-15 · Answers stand out from questions
+
+Wherever a staff page shows questions with their answers, such as survey or profile answers, and on the client's own read-only survey (Doug, 12-10-26), the answer is the prominent element: the question a small grey label, the answer dark and larger in a tinted box, each choice of a multiple-choice answer as its own coloured word (Doug, 12-12-26: nothing but a button has a filled shape, UI-20), and "Not answered" pale and in italics (Doug, 11-16-26). Such a view is drawn from structured data, never from ready-made HTML. Worked example: `surveys.answers.answer_sections`.
+
+**What the member sees.** Each question as a small grey label; under it, the answer in larger dark text in a tinted box; a multiple-choice answer as one coloured word per choice, never a filled box; an unanswered question as pale italic "Not answered".
+
+Built 12-12-26 (v0.451.0, round B2): the answer chips are coloured words, behind `UI_LOOK`; checked on screen on the staff pages, not yet on the client's own survey page.
+
+Test: `tests/test_ui_look.py::test_every_filled_marker_is_a_coloured_word`.
+
+### UI-16 · Lists put one item per line
+
+A list of three or more items on a page puts each item on its own line, never a run joined by commas or semicolons (Doug, 09-18-26).
+
+**What the member sees.** Three or more things are shown as a list, one per line, never as a long sentence of names separated by commas.
+
+Test: none.
+
+## Guided flows
+
+### UI-17 · Setup and repair are wizards, not lists
+
+When a page guides a member through setting something up or fixing it, it shows one question or one action at a time, each saying what it is, why it matters and how to do it. The step is checked before the next appears, and the next depends on the result. A finished or discarded item shrinks to one line. A step whose effect the page already shows is never asked (Doug, 11-13-26: "Simple, Easy, Reliable"). Rulings W1 to W6 in `prds/integrations-tab-plan.md`. The rule covers every setup, including an administrator's setup used once (Doug, 12-10-26).
+
+**What the member sees** (rulings W1 to W6):
+- One screen at a time, showing one question or one action, with what it is, why it matters and how to do it.
+- A step the application can check is checked on that screen before the next appears; a step done in another company's screens is confirmed with **Done**.
+- The wizard opens at the first step that fails its check; earlier steps count as done, and **Back** revisits any of them. With every check passing, it says the setup is complete and stops.
+- A failed step shows the check's own words and what to do, and offers **Ask Claude about this**; Claude answers only when asked.
+- A finished item shrinks to one line, and a step whose effect the page already shows is never asked.
+
+Test: none.
+
+### UI-18 · Messages and pop-ups
+
+When a button press produces a message, the message appears in a pop-up window over the page, never as text placed on the page, because a member does not notice text on the page (Doug, 12-09-26). The one exception is a success with nothing to decide, which is shown on the pressed button itself. Every pop-up, whether a message or a form, is closed only by a button, never by an × in its corner (Doug, 12-09-26).
+
+Build: one shared pop-up component serves every page; until it exists, a page follows this rule with its own `<dialog>`. Heights use `--cbm-vh` (UI-2).
+
+Outside this rule (Doug, 12-10-26): the home page's birthday greeting, a celebration that closes on any click; the public calendar's Sign Up pop-up, copied from the marketing site and changed only with it; and the public pages, which show a problem on the page (see Public pages).
+
+**What the member sees.**
+- **A message pop-up** dims the page behind it and says three things: what happened, why, and what to do next. For example: "The mentor was not assigned. Their profile is Inactive. Change the status in Mentor Administration, then try again."
+- **A success with nothing to decide** shows on the button that was pressed: it reads, for example, "Saved ✓" for two seconds, then returns to its label. No pop-up, no click. Every failure, warning and question uses a pop-up.
+- **The buttons, at the foot of every pop-up:** the Cancel or Close button is the rightmost button, and every action button sits to its left. Cancel or Close is white with a navy border and navy text, where the main action is gold and any other action has a pale navy fill (UI-20; Doug, 12-12-26, option A of three drawn, replacing a grey fill that read as an error or as switched off).
+- **Cancel or Close:** the button reads *Cancel* while closing would abandon something (unsaved typing, an action not taken), and *Close* when nothing would be lost. A pop-up always has one.
+- **Action buttons are named by what they do,** such as *Delete mentor* or *Send anyway*, never a bare OK or Yes.
+- **No × in the corner,** and a click outside the pop-up never closes it.
+- **The header and the buttons never scroll away.** When the content is longer than the pop-up, only the middle part scrolls; the title stays at the top and the buttons stay visible below the scrolling part.
+- **Size:** every pop-up covers a large part of the window, about 90% of its width and height, so it cannot be overlooked. Two exceptions: a very compact message, a sentence or two with its buttons, which would look strange in a large empty window, is sized to the message; and a pop-up the member must use alongside the page behind it, such as choosing a time beside a calendar, is sized to its content and placed so the relevant part of the page stays visible.
+- **One pop-up at a time.** A message raised from inside a form pop-up, such as a failed save or "Discard your changes?", appears in that pop-up's foot in place of its buttons, with its own buttons; a second window is never stacked on the first. Nothing typed is lost.
+- **Keyboard:** Escape does what Cancel or Close does; Enter does the main action, except where the main action deletes something.
+- **An error a member may need to report** shows a short reference they can copy, such as the submission reference, and never technical detail.
+
+Built 12-12-26 (v0.450.0, round B1b): Cancel or Close white with a navy border, in the shared pop-up and on every page (`look.js` marks a page's own Cancel and Close), behind `UI_LOOK`.
+
+Test: `tests/test_ui_popups.py::test_cancel_or_close_is_the_last_button_and_grey` (the order; the colour is `look.css`'s).
+
+### UI-19 · Reminders are compact, muted and dismissible
+
+A reminder is a notice shown at the top of a page about something the member may do when they choose, such as *Training to complete*. A reminder is smaller and quieter than everything the page itself offers, so it is never mistaken for one of the page's actions and never stands in the way of the page's work; many members leave it in place and work normally (Doug, 12-09-26). Every reminder has a **Dismiss** button that stops it being shown again, until something happens that raises it afresh (Doug, 12-09-26).
+
+Not reminders, and outside this rule: a message from a button press (UI-18), and a notice that blocks work until it is dealt with, such as the sign-in-changed cover.
+
+Build: the training reminder (`frontend/shared/training.js` and `training.css`) is the first reminder; a new reminder uses the same bar. A dismissal is stored on the server for the member, never only in the browser.
+
+**What the member sees.**
+- **One compact line per reminder**, directly under the page header, in smaller text than the page, no taller than its buttons need.
+- **A muted colour:** a pale navy tint with muted text, the information colour of UI-6. Never gold, never red or amber, and no heavy border, so it never looks like the page's main action or a warning.
+- **Quiet buttons:** the reminder's own action, such as *Start*, and **Dismiss**, at the one button size (UI-20), with a white fill that stands out from the bar's navy tint, and never gold. Dismiss is the rightmost, as in UI-18.
+- **Never in the way:** the reminder never covers a control, never opens a pop-up by itself, and never stops the member using the page. It appears with the page, not after the member has started working, so the page does not jump under the pointer.
+- **Dismiss** removes the reminder at once, with no pop-up, from this page and from every other open tab, and it stays away on every page and every computer. A dismissal that fails says so in a pop-up (UI-18), and the reminder stays.
+- **It comes back only for a new reason,** which it names. For example, a course that has changed since it was dismissed returns as "This course has changed. Please take it again", with what changed.
+- **Several reminders** show as one compact line each, under one another.
+
+Test: none yet.
+
+### UI-20 · Buttons: one size, three colours, and nothing else looks like one
+
+Revised 12-12-26 (Doug, from the Training center: "We have things that look like buttons and are the same color as buttons but are not buttons. We have different size buttons, and some with different colors for random reasons… A HUGE mess"). The revision of 12-09-26 had two sizes, a compact one among the content and a full one for page actions; Doug ruled one size, because different sizes make the interface look junky.
+
+Every button on every page has the same size and the same text. Its colour says what kind of action it is, and nothing that is not a button may look like one: only a button has a filled shape. An action looks the same wherever it appears. Every button, of every kind, has a fill colour that stands out from what is behind it; the one exception is Cancel or Close (UI-18), white with a navy border.
+
+Build: one shared button style, its colours from the tokens (UI-6). A guard test fails on a button height, a filled marker or an underlined action defined anywhere else.
+
+**What the member sees.**
+- **One size:** every button is 36 pixels high, with 14-pixel text and the same side padding: in the header, the toolbar, a grid row, a panel, the preview pane and a pop-up's foot. Rank shows by colour and place, never by size.
+- **Three colours, each with one meaning:**
+  - gold, white text: the one main action of a whole page or pop-up, such as **Save** in an Edit pop-up or **Send** in the composer. A page with no single main action, such as the Training center, shows no gold.
+  - pale navy, navy text: every other action
+  - white with a navy border, navy text: Cancel or Close (UI-18)
+- **One action, one look:** an action that appears in two places, such as *Start* in a grid row and in the preview pane, looks the same in both. A preview pane is content, never a page of its own, so it has no gold.
+- **Nothing else looks like a button:** a status, a marker or a count, such as *Completed*, *Draft*, *New* or "Sessions 12", is a coloured word in UI-6's meaning colours, with no box and no fill. A filled shape always means "click me".
+- **Every action is a button,** including the grid footer's **Clear sort**, **Reset columns** and **Clear selection**, never an underlined link (UI-9). A link drawn as a button, such as **Home** or **Training report**, takes the same size and colours.
+- **Every button's fill is visibly different from its background,** and its text reaches a contrast of 4.5 to 1 with the fill.
+
+Built 12-12-26 (v0.450.0 and v0.451.0, rounds B1b and B2), behind `UI_LOOK`: the `--cbm-button-*` tokens; one size for every button; a gold button in a grid row, a panel, a preview pane or the facts takes the pale navy; no red button (Doug, 12-12-26: every delete asks first, UI-10); markers as coloured words; a clicked chip as a pale navy button, the one that is on with a navy border and bold text; an attachment's × as a **Remove** button. Client Administration shows no gold (Doug, 12-12-26).
+
+Test: `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`.
+
+### UI-21 · A double-click copies the data
+
+A double-click on any piece of data shown on a page, or on its label, copies that data to the clipboard (Doug, 12-09-26). Dates, phone numbers, email addresses and street addresses are copied in a standard format that pastes cleanly into other programs.
+
+Not covered: a form or field in edit mode, where the standard editing behaviour of clicks and double-clicks applies unchanged; and a grid, where a double-click opens a row and a double-click on a column edge resizes the column. A page that needs another exception records it, with its reason, in that page's own rules, never silently.
+
+Build: one shared script, `frontend/shared/copy.js`, wires every page; no page writes its own. It writes plain text and, for an address or formatted text, formatted text as well.
+
+**What the member sees.**
+- **A brief "Copied" mark** on the value for about a second, with no pop-up (a success with nothing to decide, UI-18). A copy the browser refuses says so in a pop-up, for example "Your browser did not allow the copy."
+- **A double-click on a label copies its value,** never the label's own text: double-clicking *Phone* copies the phone number.
+- **A value that is a link copies through its label.** An email address (a compose link, UI-14) or a record name keeps its normal single click; a double-click on its label copies it.
+- **What is shown is what is copied:** a list value's display label, never the CRM's internal code, and a value cut short on screen with "…" copies in full.
+- **The copied formats:**
+  - a date: `12/09/2026`, which spreadsheets and word processors read as a date
+  - a date and time: `12/09/2026 2:30 PM`, in the member's local time
+  - a phone number: `(216) 555-0123`; an international number keeps its `+` form
+  - an email address: the bare address, `name@example.com`, with no display name and no `mailto:`
+  - a street address: one line per part, empty parts left out, pasting as a properly laid-out address in a document or an email:
+    - `1234 Main St`
+    - `Suite 200`
+    - `Cleveland, OH 44113`
+  - money and numbers: as shown, such as `$1,234.50` or `45%`, which spreadsheets read as numbers
+  - a multiple-choice value: the choices separated by commas
+  - formatted text: with its formatting, and plain text for programs that take none
+- **A double-click on a section or panel title copies the whole section,** one "Label: value" line per field, such as a contact's name, title, phone, email and address ready to paste into an email.
+- **Never copied:** a secret, such as a password or an access key. A secret is shown only where the member must copy it, once, with its own Copy button, such as a new API key or a training sign-in's password in a course. It is never copied by a double-click and never shown again (Doug, 12-10-26).
+- **The member is told:** resting the pointer on a label shows the tooltip "Double-click to copy", and the training courses for each application say so in one line.
+
+Test: none yet.
+
+### UI-22 · Grids scroll, never page
+
+Every grid is one continuous list that the member scrolls through, with no Next or Previous buttons and no page numbers (Doug, 12-09-26). Most grids hold few rows, so a grid loads its whole list: the first rows show at once and the rest stream in behind them, and from then on sorting, search, filters and copying happen in the browser, instantly, over the whole list. Only a grid whose list is larger than about 2,000 rows instead loads more as the member scrolls, sorting and searching on the server.
+
+Build: the CRM hands over at most 200 rows a request and refuses a larger request (see the root `CLAUDE.md` gotcha on `maxSize`), so a grid fetches in batches of 200 whichever way it fills. The shared grid (UI-5) carries both ways; a page never writes its own.
+
+**What the member sees.**
+- **The column headings and the toolbar stay in place while the rows scroll.** The grid fills the rest of the window and scrolls inside it.
+- **The first 200 rows appear at once;** the rest of the list arrives within a second or two, with the spinner of UI-1 at the foot of the list until it has.
+- **A count in the footer,** such as "184 mentors", always names the whole list, never only the rows loaded so far.
+- **Search, filters, sorting, double-click copying (UI-21) and any select-all cover the whole list.**
+- **Coming back from a record returns to the same place in the list,** not to the top.
+- **A grid larger than about 2,000 rows** loads more as the member nears the bottom, with the spinner at the foot; each sort or search starts again from the top.
+
+Test: none yet.
+
+### UI-23 · Choosing several rows
+
+A grid that offers an action on several rows at once has a checkbox as its leftmost column; a grid with no such action has none. The usual selection gestures work, a checkbox in the heading selects or clears every row, and an action applies to every selected row only after a warning pop-up says how many rows it will affect (Doug, 12-09-26). A plain click and a double-click never change the selection.
+
+Build: selection is part of the shared grid (UI-5); a page never writes its own.
+
+**What the member sees.**
+- **The checkbox column** is narrow, comes first, and is never resized, sorted or copied (UI-21).
+- **The usual gestures:**
+  - ticking a row's checkbox adds or removes that row, leaving the others as they are
+  - Ctrl-click on a row (Cmd-click on a Mac) adds or removes that row
+  - Shift-click on a row or a checkbox selects every row between it and the last row chosen
+  - the space bar ticks the row that has the keyboard's focus
+- **A plain click and a double-click keep doing what they do,** such as opening the preview or the record, and never change the selection.
+- **A Ctrl-click on a link inside a row** keeps the browser's own meaning, opening the link in a new tab; a Ctrl-click anywhere else on the row selects.
+- **Shift-click selects rows, not text:** the browser's text highlighting is suppressed inside the grid.
+- **Selected rows are tinted,** distinct from the alternating shading and the hover (UI-5).
+- **The heading checkbox** is empty when nothing is selected, shows a dash when some rows are, and is ticked when all are. A click when it is empty or shows a dash selects every row; a click when it is ticked clears them all. "Every row" is the whole list as filtered (UI-22), not only the rows on screen.
+- **The footer** says how many rows are selected, such as "12 selected", with *Clear selection*.
+- **A filter or a search unselects the rows it hides,** so an action never touches a row the member cannot see. Sorting and scrolling keep the selection.
+- **An action with nothing selected** stays clickable (UI-8) and opens a pop-up: "Select at least one row first."
+- **The warning pop-up** (UI-18) names the action and the count, such as "Change the status of 12 engagements to Closed?", and lists the rows' names: the first ten, then "and 2 more". It names, before anything is done, the rows the member may not change: "3 you do not have permission to change will be skipped." Its main button repeats the count, *Close 12 engagements*, with Cancel on the right.
+- **A long action shows its progress** in the pop-up, such as "7 of 12 done", with *Stop*, which halts the rows not yet done and reports those already done.
+- **The result:** when every row succeeds, the pressed button reads, for example, "12 updated ✓" (UI-18). When any row fails, a pop-up names each failed row and its reason, and the selection keeps only the failed rows, ready for a retry.
+
+Test: none yet.
+
+### UI-24 · Labels recede, values stand out
+
+Wherever a page shows a record's details as labels with their values, the two look plainly different, so a member reading a dense screen finds the values without reading every word; the difference is obvious but never distracting (Doug, 12-09-26, option B of four drawn side by side). This covers read-only details; a form in edit mode keeps its input boxes, which already separate label from value. Questions and their answers keep the stronger treatment of UI-15.
+
+Build: one shared style serves every details view; a page never styles its own labels and values.
+
+**What the member sees.**
+- **The label above its value,** in small muted grey text, 13 pixels, the floor of UI-34 (Doug, 12-10-26).
+- **The value below it,** in strong dark text, semibold and larger than the label (about 15 pixels). The values are the layer the eye lands on; the labels recede until wanted.
+- **Fields packed across the full width** of the panel, several to a row (UI-4), which wins back the height the stacking adds.
+- **An empty value reads "Not set"** in pale italics, so a blank never looks like a label. On a View screen, only a field marked *Always shown* appears when empty (UI-25).
+- **Related fields grouped under the panel's section labels** (UI-6), so a long record breaks into groups the eye can find.
+- **A label never repeats the record's name:** on a mentor's page, *Phone*, not *Mentor phone*.
+- **A double-click on a label or a value copies the value** (UI-21).
+
+**Exception: every Overview** (Doug, 12-11-26). A record's Overview (UI-36) shows its facts compactly: each label beside its value, one fact to a row, in several columns of rows on a wide screen, so the whole record reads at a glance. Labels above values remain the rule on Details, in pop-ups and in forms. Doug: "we want to optimize the UI and are willing to violate general ui standards to do it."
+
+Test: none yet.
+
+### UI-25 · Each record has a View screen built for reading
+
+A grid whose rows can be viewed and edited has two separate screens, each built for its job. The View screen is designed for reading and is never the Edit screen made read-only. Fields that belong together are combined, key information is placed and highlighted so it is easy to spot, and nothing is a long list of attributes in an arbitrary order (Doug, 12-09-26).
+
+Every field on a View screen is marked, when the screen is designed, either *Always shown*, so a member sees that it has not been entered, or *Shown when filled*, so the screen is not cluttered with empty fields (Doug, 12-09-26). The person designing the screen decides each field before it is built.
+
+Build: each record type's View screen is designed on purpose, never generated from a list of fields. Its arrangement and every field's marking are written down in that application's own `CLAUDE.md`. A check lists any field of the record's CRM entity that its View screen neither shows nor marks, so a field added in the CRM is noticed rather than silently missing; a field with no marking fails the check. The Workspace Directories' View pop-ups, which took their arrangement from the CRM's own detail layouts, come under this rule too: the designed screen replaces the CRM's layout (Doug, 12-09-26).
+
+**What the member sees on a View screen.**
+- **A header that says who or what this is, and how it is doing:** the record's name, its status as a coloured word (UI-6, UI-20), the two or three facts that matter most for that kind of record, and the actions: *Edit* and **Other Actions ▾** (UI-9).
+- **Combined fields:**
+  - a street address as one block, laid out as on an envelope
+  - a person's name parts as one name
+  - phone and email together as one block for reaching them, as compose links (UI-14)
+  - a date with its meaning, such as "Joined March 2023, 2 years ago"
+  - a count against its limit, such as "2 of 3 clients", with a small bar
+  - a yes-or-no field as words, such as "Training completed ✓", never "true"
+- **Groups in the order a reader needs them:** how to reach them; the current state and anything needing attention; the details; the history. The record's own bookkeeping (created, modified, by whom) comes last and muted.
+- **Empty fields:** an *Always shown* field with no value reads "Not set" (UI-24), in amber where it matters, such as "Missing: phone number"; a *Shown when filled* field with no value does not appear.
+- **Anything needing attention is flagged** with UI-6's colours and words, such as a red "Overdue: 2 sessions".
+- **Long text,** such as notes or a description, has its own full-width section, never a narrow field cell.
+- **Related records are summed up,** such as "12 sessions, last on 11/30/2026", with a way to open them, never bare ids.
+- **Labels and values follow UI-24.**
+
+**What the member sees on an Edit screen.**
+- It opens from *Edit* as a pop-up (UI-10, UI-18).
+- Its fields are grouped in the same order as the View screen, so a member finds a field where they last saw it.
+- Its fields use the shared controls (UI-11 to UI-13).
+
+Test: the field check above, once the first designed View screen exists.
+
+### UI-26 · Course steps are compact and easy to follow
+
+A training course page lays each step out to use the width of the screen, with its labels plainly distinct from its text, and every action on a line of its own (Doug, 12-09-26: "a lot of wasted space"). The course page and the printed runbook pages share one renderer, `courses/render.py`, so this rule covers both. How a course is written stays in `training/CLAUDE.md`; this rule governs how it is shown.
+
+**What the member sees.**
+- **Labels in a bold navy column beside their text,** so each field is one line and a label is never mistaken for the text.
+- **Two columns on a wide screen:** what to do on the left (Where, Action, anything to paste), what should happen on the right (You should see, If not). On a narrow window they stack.
+- **Action as a bulleted list, one action per line,** never two actions on one line.
+- **No indent** under the step's title; the body starts at the card's edge.
+- **A copy box as wide as its value,** with its Copy button beside it.
+- **"What it does" as one muted line across the foot** of the step.
+- **I need help as a button in the step's title row** (UI-20).
+- **A list of the course's sections down the left on a wide screen,** each ticked when its steps are done; a click goes to that section.
+- **"Before you start" folds to one line** once its steps are ticked, so a returning trainee lands on the work.
+
+Test: none yet.
+
+### UI-27 · Screen text is clear, plain and direct
+
+Every piece of text on a screen is written for the member in a clear, concise, executive tone: labels, buttons, messages, help text, guides and training courses alike. It uses plain words in complete, natural sentences; never jargon, never filler, never choppy fragments (Doug, 12-09-26: "Keep it simple, and easy to understand"). It applies the Writing Register standard to members.
+
+Two recorded exceptions (Doug, 12-10-26): System Settings shows each setting's key under its label, because runbooks name settings by key; and the public pages say Sponsor where the staff tools say Funder, the word the chapters' websites use.
+
+Build: a guard test holds the banned words and phrases below and fails on any served page or script that uses them. Text written by administrators or trainers for themselves, such as a course's setup checks, never sits on the trainee's page: it goes in a folded *For the trainer* section or in the trainer's own guide. The existing courses are rewritten to this rule one at a time, starting with the hardest.
+
+**How text is written.**
+- **What matters comes first,** in the member's terms: what happened, what to do, or what this is for.
+- **Complete sentences of ordinary length,** one idea each. No telegraphic fragments ("Saved. Next. Done."), and no long sentence strung together with commas and semicolons.
+- **"You" and the active voice:** "Choose a mentor", not "A mentor must be selected".
+- **Things named exactly as the screen shows them,** a button or a tab in bold: **Save**, the **Sessions** tab.
+- **No internal words:** no CRM entity names such as `CSponsorProfile`, no setting or switch names, no codes, no "true". The member's words instead (Funder, Company, Client), one name per thing everywhere.
+- **Buttons say what they do,** as verbs: *Send invitation*, never *Submit* or *OK* (UI-18).
+- **A list puts one item per line** (UI-16), never a long sentence of names.
+- **No "AI speak":**
+  - no cheerleading or apology: "Great!", "You're all set!", "Oops", "We're sorry, but"
+  - no filler: "simply", "just", "please note that", "it looks like", "in order to"
+  - no marketing words: "seamless", "leverage", "robust", "empower", "streamline", "unlock", "delve", "ensure"
+  - no exclamation marks, no emoji, no asides set off with dashes
+
+**An example**, from the analytics course's *Before you start*.
+- Before: "Keep this course page in a normal window, and do every exercise in a private window. A browser holds one sign-in per site in its normal windows and another in its private windows. The training system is the same site as this course, so signing in to an exercise in the window that holds the course would sign the course out of your name."
+- After: "Keep this course open in a normal window, and do the exercises in a private window. Your browser keeps one sign-in for normal windows and another for private ones, so signing in to an exercise here would sign you out of the course."
+
+Test: the banned-words guard test above, once written.
+
+### UI-28 · Editing a record
+
+A record is edited in a pop-up (UI-25) whose title and buttons stay fixed while its fields scroll (UI-18), with its groups in the View screen's order (UI-25) and the shared controls for dates, rich text and addresses (UI-11 to UI-13). Nothing a member types is ever lost, and nothing reaches a record without the member pressing **Save** (Doug, 12-10-26).
+
+Build: the form's checks, tidying and drafts are shared by every Edit pop-up; a page never writes its own. Drafts are kept in the application's own database, one per member per record, never in the CRM, and are deleted when the member saves or discards them, or after 30 days.
+
+**What the member sees.**
+- **Labels above their fields,** as on the View screen (UI-24). A hint inside an empty box never stands in for a label.
+- **"Required" after the label** of a required field, in small text; an unmarked field is optional.
+- **Fields sized to what they hold** and packed across the width (UI-4): a ZIP code box is short, a description box wide.
+- **A long list of choices** (more than about ten) has a box to type into that narrows the list.
+- **Checking happens when the member leaves a field,** never on every keystroke, and again on **Save**. A problem shows directly under its field, in red and in words, such as "Enter a 5-digit ZIP code." On Save, the pop-up's foot says how many fields need attention (UI-18), and the first is scrolled into view with the cursor in it. This is the one message that sits on the form itself, because the form is already a pop-up and the message is beside the field the member is looking at.
+- **An optional field never blocks a save;** a value the CRM no longer accepts is dropped with a note, never stopping the save.
+- **Values are tidied when the member leaves the field:** a phone number formatted as `(216) 555-0123`, spaces trimmed, an email address in lower case.
+- **Help for a field,** where needed, is one short line under it in small text, written to UI-27.
+- **Enter saves** from a one-line field (UI-18); in a multi-line box Enter starts a new line.
+- **Only the changed fields are saved,** so two people editing different fields of one record never overwrite each other.
+- **After Save, the pop-up closes** and the View screen shows the new values, each changed field briefly highlighted.
+- **Closing the pop-up with changes** asks "Discard your changes?" in its foot (UI-18).
+- **Drafts.** While the member types, the form keeps a draft every 30 seconds, and again when the tab or window closes or the member leaves the page; a crash or a lost connection can cost at most the last 30 seconds. The browser's own "Leave site?" warning is never used (UI-10).
+- **Coming back to a draft:**
+  - opening Edit on the record shows, in the pop-up's foot, "You have unsaved changes from 12/09 7:30 PM", with **Restore** and **Discard**
+  - the record's View screen shows a line under its header, "Unsaved changes from 12/09 7:30 PM", with **Review and save**, which opens Edit with the draft restored
+  - a reminder (UI-19) on the home page and in the application, "You have unsaved changes on 2 records", lists each record with a button that opens its Edit pop-up with the draft restored; on any computer the member signs in to
+  - discarding drafts, from the reminder's **Dismiss** or the foot's **Discard**, asks first in a pop-up, because it throws away typing; this is the one reminder whose Dismiss asks
+  - when the record was changed by someone else after the draft began, the foot says so, and that the draft replaces only the fields the member edited
+
+Test: none yet.
+
+### UI-29 · Pages never go blank
+
+A grid, panel or page that has nothing to show, finds nothing, or fails to load says so in plain words and offers the way forward. It never shows a blank area, raw error text, or a spinner that never ends (Doug, 12-10-26).
+
+**What the member sees.**
+- **An empty list** says what would be there, with the first action when the member may take it: "No partners yet." with **Add a partner**; "No clients are assigned to you yet. They appear here when staff assign one."
+- **A search or filter that finds nothing** names what was searched and offers the way back: "No mentors match "Smith" with Industry: Retail." with **Clear search** and **Clear filters**.
+- **One panel that fails** says "This panel could not load." with **Try again**, and the rest of the page keeps working.
+- **A whole page that fails** shows, in place of the page, what happened, **Try again**, **Home**, and a reference to copy for support (UI-18); never technical detail.
+- **A page the member may not open** names the team it is for and who can grant it: "Mentor Administration is for the Mentor Administration Team. Ask a staff administrator if you need it."
+- **A record that is gone, or one the member may not see,** gets the same words either way: "This record does not exist or you do not have access to it.", with a button back to the list.
+- **The CRM not answering:** "The CRM is not answering right now. Nothing was saved. Try again in a few minutes."
+- **Nothing waits forever:** a load still running after about 20 seconds becomes the failure message, with **Try again**.
+
+Test: none yet.
+
+### UI-30 · One header, one menu, and one way to move around
+
+Every staff and mentor page has the same header, with the same parts in the same places, drawn by one shared script. Pages and records open in the same tab, except in places designated for working on several records at once (Doug, 12-10-26).
+
+Build: the header, its menu, the Help pop-up and the designated-tab list are shared; a page never draws its own. The designated places are listed here, under this rule, as they are named.
+
+**The header.**
+- **Left:** the chapter's name and the application's name. No subtitle or purpose sentence under the name (as UI-7 rules for panels).
+- **Right:** **Home**, then the member's avatar and name, which open the menu. The avatar is the member's photo, or their initials in a circle when there is none.
+- **It stays at the top** while the page scrolls.
+
+**The menu, in this order.**
+- At the top, who is signed in: full name and email address, with a "Training sign-in" tag when it is one. This is information, not an item.
+- The application's own items, if it has any.
+- A line, then **Help**.
+- A line, then **My Settings** and **Sign Out**. Sign Out signs the member out of every application at once.
+
+**Help** opens as a large pop-up over the current page (UI-18), so asking a question never loses the member's place. It holds:
+- a chat with the one help agent, which knows the documentation and the page the member came from, reads but never changes anything, and works within the monthly budget
+- links to the **Documentation Center** and the **Training Center**, which open in their own tab
+- **Report a defect** and **Request an enhancement**, each a short form that sends the page, the version, the time and the member along with what the member writes; where they are sent is settled when Help is built
+- **What's new**: a plain-language list of recent changes members will notice, written to UI-27
+- **About**: a detailed screen for troubleshooting, showing who is signed in (name, email, teams, training sign-in or not), the software's version and release, the system it is connected to, and the browser, all copyable for support
+
+**My Settings** holds every setting a member has, and their own user profile: their user information, text size (UI-2), date format, and all other personal settings. The mentor profile stays its own application, My Mentor Profile. A field that appears in both keeps one place to edit, as the My Settings plan rules. A chosen date format changes how dates are shown on screen; the copied format of UI-21 stays fixed.
+
+**Moving around** (Doug, 12-10-26).
+- **The home page opens each application in its own tab,** so the home page is always there. Clicking an application again switches to its tab rather than opening a second one.
+- **Inside an application, every page opens in the same tab** and carries **← Back to …** at its top left, naming where it returns: "← Back to Clients", "← Back to Workspace Directories". Back returns to the exact place: the same list, scroll position, filters, search and selected row (UI-22, UI-31). The browser's own Back does the same.
+- **A client, partner or funder engagement record opens in its own tab,** reused when the same record is opened again, and carries only **Close**, which closes the tab and leaves the member on the page they came from. A record tab opened directly, from a bookmark or an email link, cannot be closed by the page; there Close goes to the record's list.
+- **Every pop-up window over a page** keeps its **Cancel** or **Close** (UI-18), which returns to the page underneath as it was.
+- **Home** closes the application's tab and makes the home tab active (Doug, 12-10-26). An application tab opened some other way, such as from a bookmark, cannot be closed by the page: there Home shows the home tab if one is open, else opens the home page in that tab.
+- **Unsaved typing is never lost on Back or Close:** it is kept as a draft or asked about first (UI-28).
+- **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
+
+Test: none yet.
+
+### UI-31 · Search and filters
+
+Every grid's search and filters behave the same way, cover the whole list (UI-22), and make plain how much of the list is hidden. A grid remembers each member's filters, sort and column widths between visits, on any computer, and starts every visit with an empty search (Doug, 12-10-26).
+
+Build: search, filters and the per-member memory are part of the shared grid (UI-5); a page never writes its own. The memory is kept in the application's own database, one entry per member per grid.
+
+A grid, here and in UI-5 and UI-22, is a table of records that can be sorted. A short list is not a grid and keeps its simple search (Doug, 12-10-26). The Training center is a grid (Doug, 12-12-26, confirming ruling TCG2 of `prds/training-center-grid-plan.md`).
+
+A page opened with filter values in its address, as each application's Training button opens the Training center filtered to that application, starts that visit with those values in place of the remembered filters; the remembered sort and column widths still apply, and the remembered filters return on the next visit without them (Doug, 12-12-26).
+
+**What the member sees.**
+- **One search box per grid,** searching every column the grid shows.
+- **Results narrow as the member types,** after a pause of a fraction of a second.
+- **Forgiving matching:** any part of a word, capitals or not, accents ignored. Several words must all match, in any columns: "retail lakewood" finds retail clients in Lakewood.
+- **The matched text is highlighted** in the rows.
+- **The search box has a Clear button.**
+- **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service. A value no list could hold, such as a ZIP code or city, stays a typed box, marked in place like the lists; a number or a date becomes a few steps or ranges, such as Fit at least 70 or more, or Arrived in the last 30 days (Doug, 12-13-26, the Leads list).
+- **A filtered drop-down list is marked where it is:** a navy border and its value in bold, so a member sees at a glance which filters are on, in the place they would change them. There are no filter chips (Doug, 12-12-26: the chips repeated the lists above them, and looked like buttons; UI-20).
+- **One Clear filters button,** always present beside the filters (UI-8); with nothing filtered, it says so in a pop-up.
+- **The count says how much is hidden:** "12 of 184 mentors, filtered" while a search or filter is on, "184 mentors" when nothing is.
+- **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the marked lists and the count, with the search box empty.
+- **Nothing found** follows UI-29: what was searched, with **Clear search** and **Clear filters**.
+
+Built 12-12-26 (v0.441.0 to v0.453.0) behind `UI_GRIDS`: the shared grid's `queryWords`, `rowMatches`, `highlightRow`, `multiFilter`, `filterChips` (the Clear filters button and the marked controls, no chips) and `countText`, in Client, Partner and Funder Management, the four Workspace Directories, Client Administration (engagements and Available Mentors), Mentor Administration, Submission Admin and Event Administration; the Training center by its own session. Built 12-13-26 (v0.456.0 to v0.459.0): Analytics' Manage view (the metric library and the pages list), My Email's inbox (its All / Unread / Awaiting buttons become one Show list), and Marketing Management's main lists — Leads, Campaigns, Calls, Imports, Links, Responses, the list of lists and a list's members page — through the page's own wiring piece, `campaigns/frontend/uilist.js`. A list the server searches a page at a time (Leads, a list's members) highlights the page shown and counts against the whole list. Marketing Management's tables inside pop-ups keep their own search until ruled on (`OPEN-ITEMS.md` #114).
+
+Test: `tests/test_ui_admin_lists.py` (including `test_analytics_manage_lists`, `test_my_email_inbox`, `test_marketing_lists_part_one` and `test_marketing_lists_part_two`), `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py::test_the_record_list_follows_ui_31`.
+
+### UI-32 · Dates, times and numbers on screen
+
+Dates, times and numbers look the same on every screen, in forms that cannot be misread. A member chooses their date format in My Settings (UI-30); until they do, dates read `Dec 9, 2026` (Doug, 12-10-26). How these values are copied is UI-21's, and does not change with the member's choice.
+
+Build: one shared set of formatting functions serves every page; a page never formats a date, time or number by hand.
+
+**What the member sees.**
+- **Dates in the member's chosen format:** `Dec 9, 2026` (the default), `12/09/2026` or `2026-12-09`.
+- **The day of the week first where it matters,** on sessions, events and deadlines: `Wed, Dec 9, 2026`.
+- **Times on a 12-hour clock, in the member's local time:** `2:30 PM`. A time zone is shown only on events and on anything sent to people outside the chapter: `2:30 PM ET`.
+- **"Today", "Yesterday" and "Tomorrow"** in place of the date in lists of sessions, tasks and email.
+- **"2 days ago"** only for activity under a week old, in activity lists and inboxes; resting the pointer on it shows the exact date and time. Everywhere else the date is shown in full.
+- **Durations that read naturally:** `1 hr 30 min`, `45 min`.
+- **Numbers with thousands separators:** `1,234`. Money with its symbol, and cents only where cents matter: `$1,234.50` on a contribution, `$12,000` on a grant total. Percentages as whole numbers: `45%`.
+- **Counts with their noun, singular or plural as needed:** `1 client`, `3 clients`, never `3 client(s)`.
+- **Phone numbers as `(216) 555-0123`.**
+- **Numbers right-aligned in grid columns,** so their digits line up.
+
+Test: none yet.
+
+### UI-33 · A sign-in that ends never costs work
+
+While a member is using a page, the application quietly renews their sign-in, so it never ends in the middle of work; after 8 hours with no use it is allowed to end (Doug, 12-10-26). When a sign-in has ended, the member signs in again over the page they are on, and nothing they did is lost.
+
+Build: the renewal and the sign-in pop-up are shared by every page; a page never sends a member away to sign in. How long a CRM sign-in lasts on each system is read before this is built, and the 8-hour limit is set to match.
+
+**What the member sees.**
+- **A sign-in that stays alive** for as long as they keep working.
+- **When the sign-in has ended,** the next action that needs the server opens a pop-up over the page: "Your sign-in has ended. Sign in again to continue.", with the usual sign-in box.
+- **After signing in again,** the action they tried goes through, the page stays as it was, and anything typed is still there (UI-28).
+- **If a different person signs in** in that pop-up, the page reloads for them: a page always acts as the person it was opened for.
+- **Sign Out** (UI-30) still ends the sign-in everywhere at once, with no pop-up.
+
+Test: none yet.
+
+### UI-34 · Every page works by keyboard and for every reader
+
+Every page can be used without a mouse and by a member using a screen reader. The yardstick is WCAG 2.2 level AA, the international accessibility guidelines (Doug, 12-10-26). An automated accessibility check (`axe`) is run over every page on request, when several user interface changes have built up, never on every build; its findings are fixed or recorded (Doug, 12-10-26). An automated check finds only part of the real problems, so the rules below are also checked by review.
+
+Text size (UI-2), contrast (UI-6) and button sizes (UI-20) are covered by their own rules.
+
+**What the member sees.**
+- **A visible focus ring,** a navy outline, on whatever the keyboard is on. It is never removed.
+- **Tab moves through the page in the order it reads,** and every action can be reached and used without a mouse.
+- **Pop-ups (UI-18):** the keyboard moves into a pop-up when it opens, to its first field or main button; it cannot wander behind the pop-up while it is open; on close it returns to the button that opened it.
+- **Menus,** such as **Other Actions ▾** and the member's menu: Enter or Space opens one, the arrow keys move through it, Escape closes it.
+- **Grids:** the arrow keys move between rows, Enter opens a row as a double-click does, and Space ticks it (UI-23).
+- **Screen readers:** every control has a spoken name, every picture says what it shows, a pop-up or a message is announced when it appears, and nothing relies on colour alone (UI-6).
+- **No text smaller than 13 pixels** at the Standard text size, and no text drawn inside pictures.
+- **Movement is brief and purposeful,** and a member whose computer is set to reduce motion gets none.
+- **F1 opens Help** (UI-30) from any page.
+
+Test: the `axe` check, run on request; review for the rest.
+
+### UI-35 · Narrow windows and phones
+
+The staff and mentor applications are designed for a computer. The few tasks a mentor does away from a desk are done well on a phone, in a mobile-optimized application built for phones; every other page stays usable on a narrow screen without being designed for one (Doug, 12-10-26). The public forms already work fully on phones and stay that way.
+
+**The phone tasks,** which the mobile-optimized application covers:
+- today's sessions and reminders
+- a client's contact details, with tap-to-call and tap-to-email
+- recording a session's notes just after a meeting
+- reading and answering email
+- the help agent (UI-30)
+
+The mobile application follows these standards wherever they apply; where a phone needs something different, its own rules are added here as they are settled.
+
+**What the member sees in a narrow window.**
+- **Below about 700 pixels wide, side-by-side columns stack,** as course steps already do (UI-26).
+- **Pop-ups fill the screen.**
+- **A grid scrolls sideways,** with its first column and its buttons column pinned, and no column is ever hidden (UI-37; Doug, 12-12-26, withdrawing the **Columns** choice of 12-10-26).
+- **On a phone, a phone number is tap-to-call,** and a long press copies a value, in place of the desktop's double-click (UI-21).
+
+Test: none yet.
+
+### UI-36 · Tabs on a record page
+
+A record page's tabs come in one standard order, show what they hold, and open on **Overview** (Doug, 12-10-26; Overview ruled 12-11-26).
+
+**What the member sees.**
+- **The standard order:** **Overview** first; then **Details** where the record has a separate page for editing its sections; then the record's own work tabs, most used first (for an engagement, Sessions and Evaluations); then **Contacts**, **Documents**, **Communications** and **Analytics**; **History** last.
+- **Overview is the record's View screen (UI-25).** It shows as much about the record as it can without a click. A record whose editing happens in a pop-up or an editor has no Details tab. A submission's Details tab holds its raw data, kept for support.
+- **A record opens on Overview.** A link that names a tab, such as an email reminder about a session, opens on that tab instead.
+- Doug's ruling, 12-11-26, option A, overturning audit question 8 for every record page: the engagement records (Client, Partner and Funder Management) first, then Contacts, Companies, events and submissions. Every Overview shows its facts compactly, each label beside its value (an exception to UI-24, ruled 12-11-26).
+- **A tab shows its count** where a count means something, such as "Sessions 12"; a count needing attention is a coloured word (UI-6, UI-20), such as a red "2 overdue".
+- **The tab bar stays visible** under the header while the tab's content scrolls.
+- **Tabs that do not fit go under More ▾** (Doug, 12-11-26): every tab that fits on one line of the window stays in the bar; only the tabs that would wrap go under **More ▾**, fitted again when the window changes size. A tab opened from the list names itself on the button, such as "More: History ▾".
+- **A tab the member may not open is still shown** (UI-8); clicking it explains why, in a pop-up. A tab left out by design, such as History in Client Management, stays left out.
+- **The open tab is part of the page's address,** so reloading, Back or a link lands on that tab.
+
+Test: none yet.
+
+### UI-37 · Grids fit the window
+
+A grid stays readable at any window width and any text size (Doug, 12-12-26, after the Training center's About column squeezed to one word a line beside its preview pane). Rows stay short, every column keeps a usable width, and when the columns do not fit, the grid scrolls sideways; nothing is hidden. Each kind of screen keeps its own column widths, because a layout scaled from a desktop to a laptop looks wrong.
+
+Build: all of it is part of the shared grid (UI-5); a page never writes its own. The details Claude proposed on 12-12-26 were approved by Doug the same day.
+
+**What the member sees.**
+- **A row is at most two lines tall** (Doug, 12-12-26, option A). Longer text ends in "…". The full text is in the preview pane, and in the grid's own tooltip when the pointer rests on the cell for half a second: 16-pixel text, dark on white with a navy border, about 60 characters wide (Doug, 12-12-26: the browser's own tooltip was small and in the desktop's colours). A double-click copies the full text (UI-21). the limit applies to every column, so a name may take two lines, never three.
+- **Every column keeps a minimum width.** in characters at the current text size, 6 for a short code or number, 12 for a name or a date, 25 for long text; the buttons column keeps its natural width.
+- **When the columns do not fit, the grid scrolls sideways** inside its own box, with the first column (the record's name) and the buttons column pinned while the others scroll (Doug, 12-12-26, option A). No column is ever hidden, on any kind of screen (Doug, 12-12-26; UI-35).
+- **The preview pane has an on and off toggle** the member controls (Doug, 12-12-26). While it is on, it stays beside the grid as the window narrows, and the grid's sideways scrolling absorbs the loss. Only when the grid is down to its first column alone does the pane close, and its toggle then reads off; it never reopens by itself (Doug, 12-12-26, option A). the toggle is a button in the toolbar, **Hide preview** or **Show preview**, beside the other page actions on the right (UI-9).
+- **On opening, each column fits its content** between its kind's minimum and maximum, and long-text columns take the room that is left, never less than their minimum (Doug, 12-12-26, option A). A page may set a fixed starting width for a particular column of a particular grid, which replaces the fit for that column.
+- **A grid always fills its box** (Doug, 12-12-26, at stop A1: empty space at full width "is inefficient"). Room left over goes to the long-text columns, whether the member resized them or not; with none, it is spread over every column but the buttons, in proportion to its width. A column may grow past the width the member set, never below it.
+- **A grid is a white panel** (UI-6), its rows shaded as UI-5 says, so the pinned columns match their rows; the selected row's frame is unbroken across them, and a menu opened from a row is drawn above every row. the maximum for the opening fit is 30 characters for a name and 12 for a date or number; a grid larger than 200 rows fits to its first 200.
+- **Each kind of screen keeps its own widths:** desktop, laptop and mobile, recognised by the window's width at the current text size (Doug, 12-12-26, option C, then option A): under 700 pixels is mobile, 700 to 1,600 is laptop, over 1,600 is desktop. A half-width window on a desktop uses the laptop layout. Widths are never scaled from one kind to another; a kind with nothing saved opens with the fit above.
+- **Reset columns** returns the current kind of screen to its opening fit and leaves the other two kinds alone.
+- a column the member never resized is fitted again when the window changes width within a kind; a column the member resized keeps its width.
+- the toggle and the pane's width are remembered for the member, on any computer, for each kind of screen (with the filters, UI-31). The pane starts on for desktop and laptop and off for mobile.
+
+Test: none yet.
+
+## Public pages
+
+The public forms (Request a Mentor, Become a Mentor, Request Information, Become a Partner, Become a Sponsor, the newsletter and event registration), the survey and password pages, the public webinars and event pages and the postcard landing page serve visitors once, often on a phone or inside a chapter's website. UI-1 to UI-36 were written for the applications (Doug, 12-10-26: "Those rules were for the application, not public facing forms that may have unique needs"). A public page follows only these:
+
+- **UI-3**, the chapter's own name.
+- **UI-13**, a pasted address, on any address form.
+- **UI-27**, plain and direct wording. A button may name its object after "Submit", such as *Submit Application*.
+- **UI-29**, never blank and never raw error text.
+- **UI-34**, keyboard and screen readers.
+- **UI-35**, working fully on phones.
+
+And these, ruled for the public pages by Doug on 12-10-26:
+
+- **A centred column of about 750 pixels,** inside which the boxes fill the width.
+- **A one-sentence introduction** under the form's title, saying what it is for and how long it takes.
+- **Problems on the page,** under the field or beside the button they concern, never in a pop-up; each names the fields concerned. The pop-up bridge does not run on public pages.
+- **A wizard shows Back, Next and Submit only on the steps where they can act.**
+- **"Required" in words** after a required field's label, never an asterisk alone.
+- **The client's read-only survey follows UI-15.**
+- **No campaign banner:** a visitor who arrives by a campaign link sees the form only; the campaign is still recorded.
+- **Only the pop-up script and the page's own scripts load;** never the staff header, Help, double-click copying or staff formatting.
+
+What the member sees: a short centred form in the chapter's colours, plain words, the problem next to where it is, and nothing from the staff applications.
+
+Test: none yet.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.36 | 12-13-26 11:20 | Claude (Claude Code) | UI-31: a value no list could hold stays a typed box, marked in place; a number or a date becomes steps or ranges (Doug, 12-13-26, option A on the Leads list). Build and Test lines: Analytics' Manage view, My Email and Marketing Management built (v0.456.0 to v0.459.0). |
+| 0.35 | 12-13-26 00:03 | Claude (Claude Code) | Build and Test lines for UI-6, UI-10, UI-15, UI-18, UI-20 and UI-31: track B built (v0.448.0 to v0.453.0) and its guard tests named. No rule changed. |
+| 0.34 | 12-12-26 15:52 | Claude (Claude Code) | UI-37, from Doug's stop A1 findings (12-12-26): the grid's own tooltip, 16-pixel text; a grid always fills its box; a grid is a white panel, with an unbroken frame on the selected row and row menus above every row. |
+| 0.33 | 12-12-26 14:08 | Claude (Claude Code) | Doug's rulings of 12-12-26, from the Training center (#113). New rule UI-37, grids fit the window: rows at most two lines; minimum widths; sideways scrolling with the first and buttons columns pinned; the preview pane's toggle; the opening fit; widths per kind of screen. Approved by Doug 12-12-26, with its details. UI-15: a multiple-choice answer's choices are coloured words, not chips (Doug, 12-12-26, option A). UI-20 rewritten: one button size, 36 pixels; three colours with one meaning each; one action, one look; nothing but a button has a filled shape. UI-18: Cancel or Close white with a navy border (grey retired). UI-6: markers are coloured words; every shared colour a token. UI-31: no filter chips; filtered lists marked in place, "filtered" in the count, one Clear filters button. UI-35: no Columns choice for grids. UI-5, UI-19, UI-25, UI-26, UI-36 follow. |
+| 0.32 | 12-12-26 01:02 | Claude (Claude Code) | UI-31: the Training center is a grid, not a short list (Doug, 12-12-26, confirming TCG2 of `prds/training-center-grid-plan.md`, #113); filter values in a page's address replace the remembered filters for that visit. |
+| 0.31 | 12-11-26 20:25 | Claude (Claude Code) | UI-36: tabs go under More ▾ by width, not by count (Doug, 12-11-26, option B). |
+| 0.30 | 12-11-26 18:15 | Claude (Claude Code) | UI-24's exception widened to every Overview: compact facts, label beside value (Doug, 12-11-26, option A). UI-36 follows. |
+| 0.29 | 12-11-26 15:56 | Claude (Claude Code) | UI-36 rewritten: every record page opens on Overview, its View screen; Details only where a separate editing page exists (Doug, 12-11-26, option A, overturning audit question 8 for all record pages). |
+| 0.28 | 12-11-26 15:49 | Claude (Claude Code) | UI-24: the engagement Overview keeps its compact label-beside-value facts, a recorded exception (Doug, 12-11-26). |
+| 0.27 | 12-11-26 15:16 | Claude (Claude Code) | UI-36: Client, Partner and Funder Management's engagement records keep an Overview tab, first, and open on it; Details second, for editing (Doug, 12-11-26, option A; overturns audit question 8 for these three). |
+| 0.26 | 12-10-26 23:34 | Claude (Claude Code) | Doug's rulings on the page audit's questions, 12-10-26 (`prds/ui-standards-page-audit.md`, questions 1 to 41). UI-4: prose may keep about 75 characters a line; public forms keep a 750-pixel column (4, 5). UI-7: instructions move under their field (16). UI-8: switched-off features, missing CRM fields, empty menus and a wizard's step buttons are left out by design (2, 3, 33). UI-10: settings pages keep their forms; Review's row entry; dry-run controls outside (10, 9, 27). UI-15: the client's read-only survey (35). UI-17: every setup (17). UI-18: the birthday greeting, the copied Sign Up pop-up and the public pages are outside it (12, 23, 28). UI-21: a secret shown once to copy (30). UI-24: labels at 13 pixels (6). UI-27: setting keys on System Settings; Sponsor on public pages (22, 36). UI-31: a grid defined (17). New section Public pages (41, with 5, 28, 32 to 35, 37, 38, 39). No rule number changed. |
+| 0.25 | 12-10-26 16:03 | Claude (Claude Code) | UI-30: Home closes the application's tab and makes the home tab active (Doug, 12-10-26). |
+| 0.24 | 12-10-26 15:45 | Claude (Claude Code) | UI-30's Moving around rewritten (Doug, 12-10-26): applications open in their own tab from the home page; inside an application pages open in the same tab with ← Back to …; engagement records in their own tab with Close; Home switches to the home page's tab; Back returns to the exact place. |
+| 0.23 | 12-10-26 00:33 | Claude (Claude Code) | Change-log times for revisions 0.3 to 0.22 corrected to the times each was committed; they had been estimated, not read from the clock. No rule changed. |
+| 0.22 | 12-10-26 00:33 | Claude (Claude Code) | New rule UI-36, tabs on a record page (Doug, 12-10-26: a record always opens on Details). |
+| 0.21 | 12-10-26 00:31 | Claude (Claude Code) | New rule UI-35, narrow windows and phones (Doug, 12-10-26): five phone tasks served by a mobile-optimized application to be built; other pages stay usable when narrow. |
+| 0.20 | 12-10-26 00:29 | Claude (Claude Code) | New rule UI-34, every page works by keyboard and for every reader (Doug, 12-10-26: WCAG 2.2 AA as the yardstick, the `axe` check run on request after several UI changes, not on every build). |
+| 0.19 | 12-10-26 00:27 | Claude (Claude Code) | New rule UI-33, a sign-in that ends never costs work (Doug, 12-10-26: renewed while in use, ends after 8 hours idle). |
+| 0.18 | 12-10-26 00:26 | Claude (Claude Code) | New rule UI-32, dates, times and numbers on screen (Doug, 12-10-26: default date `Dec 9, 2026`). |
+| 0.17 | 12-10-26 00:25 | Claude (Claude Code) | New rule UI-31, search and filters (Doug, 12-10-26): filters, sort and widths remembered per member on any computer, search always empty on arrival. UI-5's widths follow the member. |
+| 0.16 | 12-10-26 00:23 | Claude (Claude Code) | New rule UI-30, one header, one menu and one way to move around (Doug, 12-10-26): the menu is the application's items, Help, My Settings and Sign Out; Help is a pop-up with the help agent, documentation, training, defect and enhancement forms, What's new and About; My Settings holds the user profile and every personal setting; same tab by default, designated places open records in their own tab. |
+| 0.15 | 12-10-26 00:08 | Claude (Claude Code) | New rule UI-29, pages never go blank (Doug, 12-10-26). |
+| 0.14 | 12-10-26 00:07 | Claude (Claude Code) | New rule UI-28, editing a record (Doug, 12-10-26): Save closes the pop-up; unsaved work is kept as a draft in the application, never saved into the record, with a line on the View screen and a reminder to finish it. |
+| 0.13 | 12-09-26 23:58 | Claude (Claude Code) | New rule UI-27, screen text is clear, plain and direct (Doug, 12-09-26; the banned-words test, trainer text off the trainee's page and the course rewrites accepted). |
+| 0.12 | 12-09-26 23:54 | Claude (Claude Code) | UI-6: every panel's head is a mid navy band, `#D6E1EE`, with a white fill for any button in it (Doug, 12-09-26, option B2). |
+| 0.11 | 12-09-26 23:51 | Claude (Claude Code) | New rule UI-26, course steps are compact and easy to follow (Doug, 12-09-26; all nine proposals). |
+| 0.10 | 12-09-26 23:44 | Claude (Claude Code) | New rule UI-25, each record has a View screen built for reading (Doug, 12-09-26): fields marked Always shown or Shown when filled at design time; the Workspace Directories' CRM-layout pop-ups come under it. UI-24 points to it for empty fields. |
+| 0.9 | 12-09-26 23:36 | Claude (Claude Code) | New rule UI-24, labels recede and values stand out (Doug, 12-09-26: option B, label above a strong value). |
+| 0.8 | 12-09-26 23:31 | Claude (Claude Code) | New rule UI-23, choosing several rows (Doug, 12-09-26; Ctrl- and Shift-click as usual, plain and double clicks never select; all eleven suggestions accepted). |
+| 0.7 | 12-09-26 23:23 | Claude (Claude Code) | New rule UI-22, grids scroll, never page (Doug, 12-09-26; load the whole list, the first way, with scroll-loading only above about 2,000 rows). UI-5's server-paged wording points to it. |
+| 0.6 | 12-09-26 23:21 | Claude (Claude Code) | New rule UI-21, a double-click copies the data (Doug, 12-09-26; edit mode and grids excluded; all seven suggestions accepted). |
+| 0.5 | 12-09-26 23:17 | Claude (Claude Code) | New rule UI-20, buttons among the content are compact, filled and calm (Doug, 12-09-26). It changes three rules: UI-6's second button and button heights, UI-18's other actions, and UI-19's reminder buttons, none of them now an outline. |
+| 0.4 | 12-09-26 23:17 | Claude (Claude Code) | New rule UI-19, reminders are compact, muted and dismissible (Doug, 12-09-26). |
+| 0.3 | 12-09-26 22:57 | Claude (Claude Code) | New rule UI-18, messages and pop-ups (Doug, 12-09-26; success on the pressed button, his choice of the second option). UI-8, UI-9 and UI-10 point to it. |
+| 0.2 | 12-09-26 16:20 | Claude (Claude Code) | Every rule gains **What the member sees**, written out in full from its plan, guide or component (Doug, 12-09-26: yes to expanding every rule). UI-5 gains the toolbar ruling for the Workspace Directories (Doug, 12-06-26), moved here from the root `CLAUDE.md`. No rule changed. |
+| 0.1 | 12-09-26 13:31 | Claude (Claude Code) | Created (Doug's decision, option C, with the gate). Gathers seventeen existing rules from the root `CLAUDE.md` and from Claude's memory folder on one computer; six of them (UI-7, UI-9, UI-10, UI-15, UI-16, UI-17) were held only in that memory folder until now. No new rule. |

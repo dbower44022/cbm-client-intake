@@ -257,7 +257,7 @@ async def refresh_membership(settings: Settings, user: dict[str, Any]) -> dict[s
         settings.request_timeout_seconds,
     )
     try:
-        rec = await client.get("User", user["userId"], select="type,teamsNames,rolesNames")
+        rec = await client.get("User", user["userId"], select="type,teamsNames,rolesNames,emailAddress")
     except EspoError as exc:
         if session_expired(exc):
             raise AuthError("Your session has expired — please sign in again.")
@@ -275,6 +275,10 @@ async def refresh_membership(settings: Settings, user: dict[str, Any]) -> dict[s
         updated["roles"] = roles
     if rec.get("type"):
         updated["isAdmin"] = rec["type"] == "admin"
+    # Read for the shared header's menu and About (UI-30); never stored in the
+    # session cookie (_SESSION_FIELDS leaves it out).
+    if rec.get("emailAddress"):
+        updated["email"] = rec["emailAddress"]
     return updated
 
 
@@ -321,6 +325,17 @@ def is_member(
     if set(user.get("teams") or []) & set(allowed_teams):
         return True
     return bool(set(user.get("roles") or []) & set(allowed_roles or []))
+
+
+def team_requirement(teams: list[str]) -> str:
+    """Words naming who may use an application, for its refusal message:
+    "the Partner Management Team", never "the Partner Management Team team"
+    (seen on screen 12-11-26). No team set means administrators only."""
+    names = [t for t in (teams or []) if t]
+    if not names:
+        return "an administrator's account"
+    words = [n if n.lower().endswith(" team") else f"{n} team" for n in names]
+    return "the " + " or the ".join(words)
 
 
 # --- session helpers (Starlette SessionMiddleware backs request.session) ---

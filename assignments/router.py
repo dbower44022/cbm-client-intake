@@ -69,7 +69,7 @@ def _require_user(request: Request) -> dict:
             status_code=403,
             detail=(
                 "Your account is not authorized to use Client Administration "
-                f"(requires the {', '.join(settings.assign_allowed_teams_list) or 'admin'} team)."
+                f"(requires {auth.team_requirement(settings.assign_allowed_teams_list)})."
             ),
         )
     return user
@@ -322,7 +322,17 @@ async def engagements(
         notes_rich = "description" in await service.live_wysiwyg_fields(client)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load engagements")
+    # Every engagement, whatever its status, for "12 of 184 engagements"
+    # (UI-31). Best-effort: the count is left out when it cannot be read.
+    all_total = None
+    try:
+        counted = await client.list(service.ENGAGEMENT, select="id", max_size=1)
+        if isinstance(counted, dict) and isinstance(counted.get("total"), int):
+            all_total = counted["total"]
+    except Exception:  # noqa: BLE001 — a count is decoration, never a failure
+        all_total = None
     return {
+        "allTotal": all_total,
         "engagements": rows,
         "allStatuses": service.ENGAGEMENT_STATUSES,
         "selectedStatuses": statuses,

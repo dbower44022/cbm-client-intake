@@ -32,7 +32,7 @@ window.COURSE = {
      means. It is a development affordance: drop this field when the course is
      shared with its audience, by when every screenshot exists and the note
      never renders. */
-  shotsDir: "/home/doug/Dropbox/Projects/cbm-client-intake/training/events-marketing-manager/course/shots/",
+  shotsDir: "/home/doug/Dropbox/Projects/cbm-client-intake/prds/events-marketing-manager-course/course/shots/",
 
   modules: [
     {

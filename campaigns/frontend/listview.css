@@ -181,3 +181,8 @@
   .lv__and { position: static; width: auto; }
   .lv__preview, .lv__side { position: static; max-height: none; }
 }
+
+/* UI-31 (UI_GRIDS): the list of lists' drop-down filters. */
+.lv__uifilters { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; }
+.lv__uifilter { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--cbm-muted, #4b5a63); }
+.lv__uifilter select { font: inherit; padding: .4rem .5rem; border: 1px solid var(--cbm-border, #c9d1d8); border-radius: 8px; }

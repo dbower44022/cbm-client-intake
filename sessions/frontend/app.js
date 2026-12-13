@@ -148,15 +148,71 @@
     if (e && e.status === 403) { showMessage(e.message); return; }
     showMessage("The server isn't responding right now. Please try again in a moment.");
   }
-  function hideAll() { hide($("msgView")); hide($("blockedView")); hide($("listView")); hide($("detailView")); hide($("editorView")); hide($("sessionView")); }
+  function hideAll() { uiEditorClose(); hide($("msgView")); hide($("blockedView")); hide($("listView")); hide($("detailView")); hide($("editorView")); hide($("sessionView")); }
   function showList() { hideAll(); show($("listView")); }
   function showBlocked() { hideAll(); show($("blockedView")); }
   function showDetail() { hideAll(); show($("detailView")); }
-  function showEditor() { hideAll(); show($("editorView")); }
-  function showSessionView() { hideAll(); show($("sessionView")); }
+  function showEditor() { hideAll(); show($("editorView")); if (uiOn()) uiEditorOpen(); }
+  // UI-10, UI-25, UI-28 (UI_SESSIONS): a new or changed session opens in a
+  // pop-up over the record, never in place of it. The editor itself moves
+  // into the pop-up, so its tabs, checks, draft and save are unchanged; the
+  // pop-up's Save session presses the editor's own, and Cancel goes through
+  // the editor's own "Unsaved changes" question.
+  var uiEditorDlg = null, uiEditorHome = null;
+  function uiEditorOpen() {
+    if (uiEditorDlg) return;
+    var v = $("editorView");
+    uiEditorHome = document.createComment("editor");
+    v.parentNode.insertBefore(uiEditorHome, v);
+    show($("detailView"));   // the record stays behind the pop-up
+    uiEditorDlg = window.CBMDialog.open({
+      title: ($("editorTitle").textContent || "Session").trim(), body: v, size: "large", close: "Cancel",
+      actions: [{ label: "Save session", main: true, keepOpen: true, run: function () { $("saveSessionBtn").click(); return false; } }],
+      onCloseRequest: function () { leaveEditor(); },
+      onClose: function () {
+        uiEditorDlg = null;
+        if (uiEditorHome && uiEditorHome.parentNode) { uiEditorHome.parentNode.insertBefore(v, uiEditorHome); uiEditorHome.remove(); }
+        uiEditorHome = null;
+        hide(v);
+      },
+    });
+    v.classList.add("ui-editorview");
+  }
+  function uiEditorClose() { if (uiEditorDlg) { var h = uiEditorDlg; uiEditorDlg = null; h.close(); } }
+  function showSessionView() { hideAll(); show($("sessionView")); if (typeof uiNameBack === "function") uiNameBack(); }
+
+  // --- The UI standards, converted (UI_SESSIONS; page audit, phase 6) -----
+  function uiOn() { return document.body.classList.contains("cbm-ui-sessions") && !!window.CBMDialog; }
+  // A confirmation is a pop-up naming what will happen (UI-10, UI-18), never
+  // a button that changes its words and waits for a second click.
+  function uiConfirm(text, confirmLabel, danger) {
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: confirmLabel, danger: !!danger });
+  }
+  // The button the member last pressed, for a success shown on it (UI-18).
+  var uiPressed = null;
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (b && !b.closest(".cbm-dlg")) uiPressed = b;
+  }, true);
+  // Dates in one style (UI-32), through the shared formatter.
+  function uiDate(v) { return window.CBMFormat ? CBMFormat.date(String(v).slice(0, 10)) : String(v).slice(0, 10); }
+  function uiDateTime(v) { return window.CBMFormat ? CBMFormat.dateTime(v) : String(v); }
 
   function notice(elId, text, kind) {
-    var n = $(elId); n.textContent = text;
+    var n = $(elId);
+    // UI-18: a failure or a warning opens a pop-up; a success shows on the
+    // button that was pressed. The page's line stays hidden.
+    if (uiOn()) {
+      hide(n);
+      if (kind === "error" || kind === "warn") {
+        window.CBMDialog.message({ title: kind === "error" ? "That did not work" : "Please check", text: String(text) });
+      } else if (uiPressed && document.contains(uiPressed)) {
+        var short = String(text).replace(/[.!]$/, "");
+        window.CBMDialog.done(uiPressed, short.length <= 22 ? short : "Done");
+      }
+      return;
+    }
+    n.textContent = text;
     n.className = "sx__notice " + (kind === "error" ? "is-error" : kind === "warn" ? "is-warn" : "is-success");
     show(n); n.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -182,6 +238,10 @@
   $("saveSessionBtn").addEventListener("click", function () { saveSession(); });
   // Read-only session view.
   $("viewBackBtn").addEventListener("click", function () { showDetail(); });
+  // "← Back to Brightline Bakehouse — Mentoring" (UI-30: Back names where it returns).
+  function uiNameBack() {
+    if (uiOn() && currentDetail) $("viewBackBtn").textContent = "\u2190 Back to " + (currentDetail.name || "the record");
+  }
   $("viewPrevBtn").addEventListener("click", function () { stepSessionView(-1); });
   $("viewNextBtn").addEventListener("click", function () { stepSessionView(1); });
   $("viewEditBtn").addEventListener("click", function () {
@@ -264,6 +324,7 @@
       { key: "contacts", label: "Contacts" },
       { key: "sessions", label: "Sessions" },
     ];
+    if (uiOn()) tabs = uiTabOrder(tabs);
     tabs.forEach(function (t, i) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "sx__tab" + (i === 0 ? " is-active" : "");
@@ -273,6 +334,31 @@
       if (t.placeholder) ensurePlaceholderPanel(t);
       if (t.key === "history") ensureHistoryPanel();
     });
+    if (uiOn()) uiTabsMore(nav);
+  }
+
+  // UI-36 and Doug's ruling on audit question 8, overturned 12-11-26: the
+  // record opens on Overview, its own tab, which shows as much as it can
+  // with no clicking; Details second, the page for editing; then the
+  // record's own work tabs; then Contacts, Documents, Communications and
+  // Analytics; History last.
+  var UI_TAB_ORDER = ["overview", "details", "sessions", "evaluations", "feedback", "referredClients",
+    "contributions", "grants", "events", "sponsoredEvents", "sponsoredCampaigns",
+    "contacts", "documents", "communications", "analytics", "history"];
+  function uiTabOrder(tabs) {
+    var keep = tabs.slice();
+    return keep.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) {
+      var x = UI_TAB_ORDER.indexOf(a.t.key), y = UI_TAB_ORDER.indexOf(b.t.key);
+      if (x < 0) x = 10.5; if (y < 0) y = 10.5;   // an unknown work tab sits before Contacts
+      return x - y || a.i - b.i;
+    }).map(function (o) { return o.t; });
+  }
+  // A tab shows its count where a count means something (UI-36).
+  function uiTabCount(key, n) {
+    var b = document.querySelector('#detailTabs [data-dtab="' + key + '"]');
+    if (!b) return;
+    if (!b.dataset.label) b.dataset.label = b.textContent;
+    b.textContent = b.dataset.label + (n ? " " + n : "");
   }
 
   function ensurePlaceholderPanel(t) {
@@ -295,6 +381,17 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-dpanel]"), function (p) {
       p.hidden = p.dataset.dpanel !== tab;
     });
+    if (uiOn()) { $("detailTabs").dataset.open = tab; uiTabsFit(); }
+    // The open tab is part of the page's address (UI-36), so a reload, Back
+    // or a link lands on it.
+    if (uiOn() && RECORD_ID) {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (tab === "overview") q.delete("tab"); else q.set("tab", tab);
+        var s = q.toString();
+        history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash);
+      } catch (e) { /* the address stays as it was */ }
+    }
     if (tab === "details") ensureDetails();
     if (tab === "contributions") renderContributions();
     if (tab === "grants") renderGrants();
@@ -488,11 +585,12 @@
       // administrator has to link it — say so), while an empty list on a linked
       // profile just gets the domain's plain empty message. A Refresh picks up
       // either fix (re-queried each call).
-      $("emptyState").textContent = res.profileFound === false
+      uiEmptyText = $("emptyState").textContent = res.profileFound === false
         ? (config.noProfileMessage || "Your login isn't linked to a profile — ask an administrator.")
         : (config.emptyMessage || "No records found.");
       renderProfileChoice(res.profileChoice);
       refreshStatusFilter();
+      if (uiOn()) { uiListSetup(); uiListSync(); }
       renderTable();
       loadUnreadChips();
     } catch (e) {
@@ -548,6 +646,7 @@
     var wrap = $("unreadFilterWrap");
     if (wrap) wrap.hidden = !anyUnread;
     if (!anyUnread && unreadOnly) { unreadOnly = false; if ($("unreadOnly")) $("unreadOnly").checked = false; }
+    if (uiOn()) uiListSync();
     renderTable();
   }
 
@@ -579,6 +678,13 @@
   }
 
   function matches(r) {
+    if (uiOn()) {
+      // UI-31: several statuses may be chosen; the search runs over the
+      // drawn rows (every column shown), in renderTable.
+      if (uiStatuses.length && config && config.statusKey && uiStatuses.indexOf(r[config.statusKey] || "") < 0) return false;
+      if (unreadOnly && !((recordUnread[r.id] || {}).unread > 0)) return false;
+      return true;
+    }
     if (statusFilter && config && config.statusKey && (r[config.statusKey] || "") !== statusFilter) return false;
     if (unreadOnly && !((recordUnread[r.id] || {}).unread > 0)) return false;
     if (!search.trim()) return true;
@@ -619,12 +725,12 @@
   // a grid whose cells say it all is sorted in place (gridRefresh after a
   // paint). Sort and widths are remembered per browser, per application.
   var sharedGrids = {};
-  function fitGrid(id, key, repaint, sort) {
+  function fitGrid(id, key, repaint, sort, more) {
     var t = $(id);
     if (!t || !window.CBMGrid) return null;
     if (!sharedGrids[id]) {
-      sharedGrids[id] = CBMGrid.enhance(t, { key: SLUG + "." + key, sort: sort || [],
-        onSort: repaint ? function () { repaint(); } : undefined });
+      sharedGrids[id] = CBMGrid.enhance(t, Object.assign({ key: SLUG + "." + key, sort: sort || [],
+        onSort: repaint ? function () { repaint(); } : undefined }, more || {}));
     }
     return sharedGrids[id];
   }
@@ -662,13 +768,15 @@
       });
       head.appendChild(htr);
       if (sharedGrids.recordsTable) gridRefresh("recordsTable");
-      else fitGrid("recordsTable", "records", renderTable);
+      else fitGrid("recordsTable", "records", renderTable, null,
+        uiOn() ? { onFilters: uiListRestore } : null);
     }
 
     var rows = gridOrder("recordsTable", records.filter(matches), recordSortVal);
-    $("count").textContent = records.length ? "Showing " + rows.length + " of " + records.length : "";
+    if (!uiOn()) $("count").textContent = records.length ? "Showing " + rows.length + " of " + records.length : "";
     var tb = $("recordsBody"); tb.innerHTML = "";
-    if (!rows.length) { show($("emptyState")); hide($("recordsTable")); return; }
+    if (uiOn()) uiListChips();
+    if (!rows.length) { if (uiOn()) uiListEmpty(); else { show($("emptyState")); hide($("recordsTable")); } return; }
     hide($("emptyState"));
     var contactKey = config && config.contactKey;
     var companyKey = config && config.companyKey;
@@ -745,6 +853,136 @@
       tb.appendChild(tr);
     });
     show($("recordsTable"));
+    if (uiOn()) uiListSearch();
+  }
+
+  // --- UI-31 (UI_SESSIONS): the record list's filters, search and count ---
+  // Filters first, then search (UI-5); Status allows several choices and
+  // Mail is a drop-down; each active filter is a chip; the search covers
+  // every column shown, forgiving, highlighted; the count names the records;
+  // the member's filters, sort and widths come back on the next visit.
+  var uiStatuses = [], uiStatusBox = null, uiListReady = false, uiEmptyText = "";
+  function uiNoun() {
+    return SLUG === "partnersessions" ? "partner|partners"
+      : SLUG === "sponsorsessions" ? "funder|funders" : "engagement|engagements";
+  }
+  function uiListSetup() {
+    if (uiListReady || !window.CBMGrid || !CBMGrid.multiFilter) return;
+    uiListReady = true;
+    var bar = document.querySelector("#listView .sx__filters");
+    var searchEl = $("search");
+    // Status: a drop-down allowing several choices.
+    var swrap = $("statusFilterWrap");
+    uiStatusBox = CBMGrid.multiFilter({ label: "Status", options: [], value: [], onChange: function (v) {
+      uiStatuses = v; uiListSave(); renderTable();
+    } });
+    uiStatusBox.id = "uiStatusFilter";
+    uiStatusBox.hidden = swrap ? swrap.hidden : true;
+    if (swrap) swrap.style.display = "none";
+    bar.insertBefore(uiStatusBox, searchEl);
+    // Mail: All / Unread only, as a drop-down.
+    var uwrap = $("unreadFilterWrap");
+    var mail = document.createElement("select"); mail.id = "uiMailFilter"; mail.setAttribute("aria-label", "Mail");
+    mail.appendChild(new Option("Mail: All", "")); mail.appendChild(new Option("Mail: Unread only", "unread"));
+    mail.addEventListener("change", function () { unreadOnly = mail.value === "unread"; uiListSave(); renderTable(); });
+    var mwrap = document.createElement("span"); mwrap.id = "uiMailWrap"; mwrap.appendChild(mail);
+    mwrap.hidden = uwrap ? uwrap.hidden : true;
+    if (uwrap) uwrap.style.display = "none";
+    bar.insertBefore(mwrap, searchEl);
+    // Search: cleared on every visit, with a Clear button.
+    searchEl.value = ""; search = "";
+    searchEl.placeholder = "Search every column";
+    var clear = document.createElement("button"); clear.type = "button";
+    clear.className = "cbm-button cbm-button--secondary sx__sm"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
+    clear.addEventListener("click", function () { searchEl.value = ""; search = ""; renderTable(); searchEl.focus(); });
+    searchEl.insertAdjacentElement("afterend", clear);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiListChips";
+    bar.insertBefore(chips, searchEl);
+  }
+  // The page keeps its own Status and Unread choices in step with the boxes.
+  function uiListSync() {
+    if (!uiStatusBox) return;
+    var key = config && config.statusKey, seen = {}, vals = [];
+    records.forEach(function (r) { var v = key && r[key]; if (v && !seen[v]) { seen[v] = 1; vals.push(v); } });
+    vals.sort();
+    uiStatuses = uiStatuses.filter(function (v) { return vals.indexOf(v) >= 0 || !records.length; });
+    uiStatusBox.cbm.set(uiStatuses, vals);
+    uiStatusBox.hidden = !key;
+    var uwrap = $("unreadFilterWrap"), mwrap = $("uiMailWrap");
+    if (mwrap) mwrap.hidden = uwrap ? uwrap.hidden : true;
+    if ($("uiMailFilter")) $("uiMailFilter").value = unreadOnly ? "unread" : "";
+  }
+  function uiListSave() {
+    var g = sharedGrids.recordsTable;
+    if (g && g.saveFilters) g.saveFilters({ status: uiStatuses.slice(), mail: unreadOnly ? "unread" : "" });
+  }
+  function uiListRestore(f) {
+    if (!f) return;
+    uiStatuses = Array.isArray(f.status) ? f.status.slice() : [];
+    unreadOnly = f.mail === "unread";
+    uiListSync();
+    renderTable();
+  }
+  function uiListChips() {
+    var host = $("uiListChips");
+    if (!host) return;
+    var sbtn = uiStatusBox && uiStatusBox.querySelector(".cbm-grid__multibtn");
+    var items = uiStatuses.length ? [{ key: "status", label: "Status: " + uiStatuses.join(", "), el: sbtn }] : [];
+    if (unreadOnly) items.push({ key: "mail", label: "Mail: Unread only", el: $("uiMailFilter") });
+    CBMGrid.filterChips(host, items, function (key) {
+      if (key === "mail") unreadOnly = false;
+      else uiStatuses = [];
+      uiListSave(); uiListSync(); renderTable();
+    }, function () {
+      uiStatuses = []; unreadOnly = false; uiListSave(); uiListSync(); renderTable();
+    });
+  }
+  function uiListFilters() {
+    var parts = [];
+    if (uiStatuses.length) parts.push("Status: " + uiStatuses.join(", "));
+    if (unreadOnly) parts.push("Mail: Unread only");
+    return parts;
+  }
+  function uiListCount(seen) {
+    var noun = uiNoun(), total = records.length;
+    $("count").textContent = CBMGrid.countText(seen, total, noun);
+  }
+  function uiListSearch() {
+    var words = CBMGrid.queryWords(search || "");
+    var trs = Array.prototype.slice.call($("recordsBody").rows), seen = 0;
+    trs.forEach(function (tr) {
+      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
+      if (words.length) CBMGrid.highlightRow(tr, words);
+      seen++;
+    });
+    if (!seen) { uiListEmpty(); return; }
+    hide($("emptyState"));
+    uiListCount(seen);
+  }
+  // UI-29: what was searched, with the ways out.
+  function uiListEmpty() {
+    hide($("recordsTable"));
+    var e = $("emptyState");
+    uiListCount(0);
+    var filters = uiListFilters(), q = (search || "").trim();
+    if (!records.length || (!q && !filters.length)) { if (uiEmptyText) e.textContent = uiEmptyText; show(e); return; }
+    var nouns = uiNoun().split("|")[1];
+    e.textContent = "No " + nouns + " match" + (q ? " \u201c" + q + "\u201d" : "") +
+      (filters.length ? (q ? " with " : " ") + filters.join(" and ") : "") + ". ";
+    if (q) {
+      var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary sx__sm";
+      cs.textContent = "Clear search";
+      cs.addEventListener("click", function () { $("search").value = ""; search = ""; renderTable(); });
+      e.appendChild(cs);
+    }
+    if (filters.length) {
+      var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary sx__sm";
+      cf.textContent = "Clear filters";
+      cf.addEventListener("click", function () { uiStatuses = []; unreadOnly = false; uiListSave(); uiListSync(); renderTable(); });
+      e.appendChild(cf);
+    }
+    show(e);
   }
 
   // The grid's accept action: first click arms ("Accept — set to Assigned?"),
@@ -757,7 +995,10 @@
     btn.title = "Click to accept this engagement (sets the status to " + config.statusAccept.to + ")";
     var armed = false;
     btn.addEventListener("click", async function () {
-      if (!armed) { armed = true; btn.textContent = "Accept — set to " + config.statusAccept.to + "?"; return; }
+      if (uiOn()) {
+        if (!(await uiConfirm("Accept this engagement? Its status becomes " + config.statusAccept.to + ".",
+                              "Accept engagement"))) return;
+      } else if (!armed) { armed = true; btn.textContent = "Accept — set to " + config.statusAccept.to + "?"; return; }
       btn.disabled = true; btn.textContent = "Saving…";
       try {
         var res = await api("/records/" + encodeURIComponent(r.id) + "/accept", { method: "POST" });
@@ -774,19 +1015,20 @@
     return btn;
   }
 
-  function fmtDate(v) { return v ? String(v).slice(0, 10) : "—"; }
+  function fmtDate(v) { return v ? (uiOn() ? uiDate(v) : String(v).slice(0, 10)) : "—"; }
   // Stored UTC stamp → "YYYY-MM-DD HH:MM" in the viewer's local time; a value
   // without a time component (date-only) is shown as-is.
   function fmtWhen(v) {
     if (!v) return "—";
     var s = String(v);
+    if (uiOn() && window.CBMFormat) return /[T ]\d{2}:\d{2}/.test(s) ? uiDateTime(s) : uiDate(s);
     if (!/[T ]\d{2}:\d{2}/.test(s)) return s.slice(0, 16).replace("T", " ");
     var d = parseNaive(s);
     if (!d) return s.slice(0, 16).replace("T", " ");
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
            " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
   }
-  // US display phone "(216)-555-1234" via the shared formatter
+  // US display phone "(216) 555-1234" via the shared formatter
   // (/shared/phone-format.js); edit inputs and tel: hrefs keep the raw value.
   function fmtPhone(v) {
     if (!v) return "";
@@ -808,7 +1050,8 @@
       if (RECORD_ID) { showMessage(e.message); return; }
       notice("listNotice", e.message, "error"); return;
     }
-    if (RECORD_ID) document.title = (currentDetail.name || "Record") + " — {{abbr}}";
+    if (RECORD_ID) document.title = (currentDetail.name || "Record") + (uiOn() && config && config.title
+      ? " · " + config.title : " — {{abbr}}");   // UI-30: the record, then the application
     $("detailName").textContent = currentDetail.name || "(unnamed)";
     $("detailKind").textContent = currentDetail.parentLabel || "";
     currentDetails = null;  // Details tab reloads for the new record on activation
@@ -820,6 +1063,7 @@
     var wantTab = RECORD_ID ? new URLSearchParams(location.search).get("tab") : "";
     activateDetailTab(wantTab && document.querySelector('[data-dtab="' + wantTab.replace(/[^A-Za-z]/g, "") + '"]')
       ? wantTab.replace(/[^A-Za-z]/g, "") : "overview");
+    if (uiOn()) uiTabCount("sessions", (currentDetail.sessions || []).length);
     showDetail();
     window.scrollTo(0, 0);
     openLinkedConversation(wantTab);
@@ -847,6 +1091,20 @@
         renderValue(v, item);
         row.appendChild(l); row.appendChild(v); card.appendChild(row);
       });
+      // With the UI standards, these facts are the record's one summary (the
+      // Details strip below would repeat them), so the first card carries the
+      // strip's Edit, which opens the record's fields in the Edit pop-up.
+      if (uiOn() && s === order[0]) {
+        var eb = document.createElement("button");
+        eb.type = "button"; eb.className = "sxd__btn ui-factsedit"; eb.textContent = "Edit";
+        eb.addEventListener("click", function () {
+          Promise.resolve(ensureDetails()).then(function () {
+            if (!parentEditable || parentEditable()) { detailsEditSet.parent = true; repaintDetails("parent"); }
+            else notice("detailNotice", "You don't have permission to edit this record. Ask a staff administrator if you need it.", "error");
+          });
+        });
+        card.insertBefore(eb, card.firstChild);
+      }
       sections.appendChild(card);
     });
 
@@ -869,6 +1127,7 @@
   function commentTime(s) {
     var d = s ? new Date(String(s).indexOf("T") < 0 ? String(s).replace(" ", "T") + "Z" : s) : null;
     if (!d || isNaN(d)) return "";
+    if (uiOn() && window.CBMFormat) return CBMFormat.dateTime(d);
     return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
   function commentInitials(name) {
@@ -913,7 +1172,7 @@
     var comments = (d && d.comments) || [];
     if (!comments.length) {
       var empty = document.createElement("p"); empty.className = "sx__muted";
-      empty.textContent = "No comments yet — start the thread for the team.";
+      empty.textContent = "No comments yet. Start the thread for the team.";
       list.appendChild(empty);
     } else {
       comments.forEach(function (c) { list.appendChild(commentRow(c)); });
@@ -1013,6 +1272,8 @@
   // in a full-page, freely resizable pop-up.
   var notesPanelPx = null;  // user-dragged cap (px); survives re-renders this page
   function renderOverallNotes(d) {
+    // The notes' Edit pop-up closes when the editor is done (saved or cancelled).
+    if (uiNotesDlg && !uiNotesOpening) { var nd = uiNotesDlg; uiNotesDlg = null; nd.close(); }
     overallNotesDirty = false;  // read view = nothing unsaved in this panel
     var box = $("overallNotes"); box.innerHTML = "";
     var n = d.overallNotes;
@@ -1184,6 +1445,17 @@
       // a click inside the debounce window must still get the two-step).
       var dirtyNow = overallNotesDirty ||
         JSON.stringify(readField(input)) !== JSON.stringify(stored);
+      if (dirtyNow && uiOn()) {
+        var discardNotes = function () { closed = true; clearEditDraft(dkey); overallNotesDirty = false; renderOverallNotes(d); };
+        if (uiNotesDlg) {   // the question takes the pop-up's foot (UI-18: one pop-up at a time)
+          uiNotesDlg.ask("Discard your changes to the notes?", [
+            { label: "Discard changes", danger: true, run: function () { discardNotes(); return false; } },
+          ], "Keep editing");
+          return;
+        }
+        uiConfirm("Discard your changes to the notes?", "Discard changes", true).then(function (yes) { if (yes) discardNotes(); });
+        return;
+      }
       if (dirtyNow && btn.dataset.armed !== "1") {  // two-step discard
         btn.dataset.armed = "1"; btn.textContent = "Discard changes?";
         return;
@@ -1256,6 +1528,33 @@
       card.addEventListener(ev, function () { clearTimeout(stashTimer); stashTimer = setTimeout(stash, 300); });
     });
     box.appendChild(card);
+    if (uiOn()) uiNotesInDialog(d, card, n.label);
+  }
+
+  // UI-10, UI-28 (UI_SESSIONS): the record's notes are edited in a pop-up.
+  // The page keeps the notes' read view; the pop-up holds the notes' own
+  // editor, so its draft, discard question and save are unchanged.
+  var uiNotesDlg = null, uiNotesOpening = false;
+  function uiNotesInDialog(d, card, label) {
+    if (uiNotesDlg) { var old = uiNotesDlg; uiNotesDlg = null; old.close(); }
+    card.remove();
+    var keep = overallNotesDirty;
+    uiNotesOpening = true; renderOverallNotes(d); uiNotesOpening = false;
+    overallNotesDirty = keep;
+    card.classList.add("ui-editform");
+    function press(label) {
+      var b = Array.prototype.find.call(card.querySelectorAll(".sx__overall-actions button"), function (x) {
+        return (x.textContent || "").trim() === label;
+      });
+      if (b) b.click();
+    }
+    var dlg = window.CBMDialog.open({
+      title: "Edit " + String(label || "notes").toLowerCase(), body: card, size: "large", close: "Cancel",
+      actions: [{ label: "Save notes", main: true, keepOpen: true, run: function () { press("Save"); return false; } }],
+      onCloseRequest: function () { press("Cancel"); },
+      onClose: function () { if (uiNotesDlg === dlg) uiNotesDlg = null; },
+    });
+    uiNotesDlg = dlg;
   }
 
   // "Other contacts" (engagement contacts besides the primary, labeled) + the
@@ -1590,7 +1889,7 @@
     return /^\d{4}-\d{2}-\d{2}\s*-\s*/.test(String(name)) ? null : name;
   }
   function emptyNoteCopy(cls) {
-    if (cls === "scheduled") return "Scheduled — notes are recorded when the session is held.";
+    if (cls === "scheduled") return "Scheduled. Notes are recorded when the session is held.";
     if (cls === "cancelled" || cls === "noshow") return null;  // no empty-state copy
     return "No notes recorded for this session.";              // completed / other
   }
@@ -1753,7 +2052,7 @@
   function renderDocumentRows(rows) {
     var body = $("docsBody"); body.innerHTML = "";
     if (!rows.length) {
-      $("noDocs").textContent = "No documents yet — use Upload document to add the first one.";
+      $("noDocs").textContent = "No documents yet. Use Upload document… to add the first one.";
       show($("noDocs")); hide($("docsTable")); return;
     }
     hide($("noDocs")); show($("docsTable"));
@@ -1807,7 +2106,13 @@
   // the armed state disarms itself after a few seconds.
   function lifecycleDoc(d, action, btn) {
     var idle = action === "archive" ? "Archive" : "Restore";
-    if (btn.dataset.armed !== "1") {
+    if (uiOn() && btn.dataset.confirmed !== "1") {
+      uiConfirm((action === "archive" ? "Archive" : "Restore") + " the document " + (d.name || "") + "?",
+                action === "archive" ? "Archive document" : "Restore document", action === "archive")
+        .then(function (yes) { if (yes) { btn.dataset.armed = "1"; btn.dataset.confirmed = "1"; lifecycleDoc(d, action, btn); } });
+      return;
+    }
+    if (!uiOn() && btn.dataset.armed !== "1") {
       btn.dataset.armed = "1";
       btn.textContent = "Really " + action + "?";
       setTimeout(function () {
@@ -1817,6 +2122,7 @@
       }, 4000);
       return;
     }
+    btn.dataset.confirmed = "";
     btn.disabled = true; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
     hide($("docsError")); hide($("docsNotice"));
     api(
@@ -2433,7 +2739,10 @@
     btn.className = "cbm-button cbm-button--secondary"; btn.textContent = "Not related — remove";
     var armed = false;
     btn.addEventListener("click", async function () {
-      if (!armed) { armed = true; btn.textContent = "Really remove from this record?"; return; }
+      if (uiOn()) {
+        if (!(await uiConfirm("Remove this conversation from the record? It stays in the mailbox.",
+                              "Remove conversation", true))) return;
+      } else if (!armed) { armed = true; btn.textContent = "Really remove from this record?"; return; }
       btn.disabled = true;
       try {
         await api("/records/" + encodeURIComponent(currentDetail.id) +
@@ -2521,9 +2830,9 @@
       date: "2026-07-07 09:10:00", unread: false,
       body: "Hi Pat,\n\nHere's what I'd like to cover on Thursday:\n\n1. Review last month's numbers\n2. Marketing plan next steps\n3. Hiring timeline\n\nLet me know if you'd like to add anything.\n\nBest," },
     { id: "s3", direction: "received", from: "Pat Rivera <pat.rivera@example.com>",
-      to: "mentor@cbmentors.org", subject: "Thank you!",
+      to: "mentor@cbmentors.org", subject: "Thank you!", // ui-27-data: a sample email a client wrote, not screen text
       date: "2026-06-30 17:45:00", unread: false,
-      body: "Just wanted to say thanks for all your help this month — the introductions you made were incredibly valuable." },
+      body: "Just wanted to say thanks for all your help this month — the introductions you made were incredibly valuable." }, // ui-27-data
   ];
 
   function partyName(addr) {
@@ -2947,6 +3256,11 @@
   async function loadDetails(id) {
     show($("detailsLoading")); $("detailsSections").innerHTML = ""; hide($("detailsNotice"));
     detailsEditSet = {}; detailsSnapshot = {}; detailsAdd = null;
+    // A save reloads the details: every Edit pop-up and + Add pop-up closes.
+    if (typeof uiEditDlgs === "object") {
+      Object.keys(uiEditDlgs).forEach(function (k) { var h = uiEditDlgs[k]; delete uiEditDlgs[k]; h.close(); });
+    }
+    if (uiAddDlg) { var ad = uiAddDlg; uiAddDlg = null; ad.close(); }
     try {
       var res = await api("/details/" + encodeURIComponent(id));
       res._for = id; currentDetails = res;
@@ -2976,13 +3290,248 @@
   // Re-render only the element owning `key` so an open edit form elsewhere keeps
   // its typed input. A contact-row key repaints its whole card (the row lives in
   // its table); an unknown/missing key falls back to a full re-render.
+  // UI-10, UI-28 (UI_SESSIONS): a Details section's Edit opens in a pop-up.
+  // The page keeps the section's read-only view; the pop-up holds the
+  // section's own form, so its checks, drafts and save are unchanged. The
+  // pop-up's Save and Cancel press the form's own buttons, and it closes when
+  // the form leaves edit mode (saved, or cancelled after its discard question).
+  var uiEditDlgs = {};
+  // The pop-up's Save presses the form's own Save; while a save is still
+  // running, it says so rather than doing nothing.
+  function uiPressForm(form, label, d) {
+    var b = Array.prototype.find.call(form.querySelectorAll(".sx__dpanel-actions button"), function (x) {
+      return (x.textContent || "").trim() === label;
+    });
+    if (!b) return;
+    if (b.disabled) { if (d) d.say("Still saving…"); return; }
+    if (d) d.say("");
+    b.click();
+  }
+
+  // UI-10 (UI_SESSIONS): a contact row's Edit opens that contact's form in a
+  // pop-up titled with the contact's name. The form, its checks, drafts and
+  // save are the row form's own; the table stays as it was.
+  var uiRowSecs = {};
+  function uiRowEdit(key) {
+    var info = uiRowSecs[key];
+    if (!info) return;
+    if (uiEditDlgs[key]) { var old = uiEditDlgs[key]; delete uiEditDlgs[key]; old.close(); }
+    var form = panelEditForm(info.sec, key);
+    form.classList.add("ui-editform");
+    var d = window.CBMDialog.open({
+      title: "Edit contact: " + info.name,
+      body: form, size: "large", close: "Cancel",
+      actions: [{ label: "Save changes", main: true, keepOpen: true, run: function (h) { uiPressForm(form, "Save changes", h); return false; } }],
+      onCloseRequest: function () { uiPressForm(form, "Cancel"); },
+      onClose: function () {
+        if (uiEditDlgs[key] !== d) return;
+        delete uiEditDlgs[key];
+        if (detailsEditSet[key]) { delete detailsEditSet[key]; repaintDetails(key); }
+      },
+    });
+    uiEditDlgs[key] = d;
+  }
+
+  // UI-10 (UI_SESSIONS): + Add's choices (link an existing contact, create a
+  // new one, pick a {{abbr}} member) open in a pop-up instead of a panel at
+  // the top of the card. The panel is the same; the pop-up closes when the
+  // panel does (added, or Cancel).
+  var uiAddDlg = null, uiAddKey = null;
+  function uiAddSync(cardKey) {
+    var want = detailsAdd && /^(client-existing|client-new|cbm-pick)$/.test(detailsAdd) ? detailsAdd : null;
+    var wantCard = want ? (want.indexOf("client") === 0 ? "clientContacts" : "cbmContacts") : null;
+    if (wantCard && wantCard !== cardKey) return;
+    if (!want) {
+      if (uiAddDlg && uiAddKey && (uiAddKey.indexOf("client") === 0 ? "clientContacts" : "cbmContacts") === cardKey) {
+        var h = uiAddDlg; uiAddDlg = null; uiAddKey = null; h.close();
+      }
+      return;
+    }
+    if (uiAddDlg && uiAddKey === want) return;
+    if (uiAddDlg) { var o = uiAddDlg; uiAddDlg = null; o.close(); }
+    var panel = want === "client-existing" ? addExistingPanel() : want === "client-new" ? addNewPanel() : cbmPickPanel();
+    panel.classList.add("ui-addpanel");
+    var head = panel.querySelector(".sxd__addpanel-h");
+    var title = head ? head.textContent : "Add a contact";
+    if (head) head.remove();
+    // The panel's own Cancel becomes the pop-up's Cancel, at the foot.
+    var own = Array.prototype.filter.call(panel.querySelectorAll("button"), function (b) {
+      return (b.textContent || "").trim() === "Cancel";
+    });
+    own.forEach(function (b) { b.hidden = true; });
+    var mainBtn = Array.prototype.find.call(panel.querySelectorAll("button.cbm-button:not(.cbm-button--secondary)"), function (b) { return !b.hidden; });
+    var actions = [];
+    if (mainBtn) {
+      mainBtn.hidden = true;
+      actions.push({ label: (mainBtn.textContent || "").trim(), main: true, keepOpen: true, run: function (h) {
+        if (mainBtn.disabled) { h.say("Still saving…"); return false; }
+        h.say(""); mainBtn.click(); return false;
+      } });
+    }
+    var d = window.CBMDialog.open({
+      title: title, body: panel, size: want === "client-new" ? "large" : "compact", close: "Cancel", actions: actions,
+      onClose: function () {
+        if (uiAddDlg !== d) return;
+        uiAddDlg = null; uiAddKey = null;
+        if (detailsAdd === want) { detailsAdd = null; repaintDetails(cardKey); }
+      },
+    });
+    uiAddDlg = d; uiAddKey = want;
+    var first = panel.querySelector("input, select, textarea");
+    if (first) first.focus();
+  }
+
+  // UI-9 (UI_SESSIONS): a row's lesser actions sit in an Other Actions ▾ list
+  // beside its Edit. The list is fixed to the window, so a table's scrolling
+  // box never cuts it off; arrows move through it and Escape closes it.
+  var uiOpenMenu = null;
+  function uiCloseMenu() {
+    if (!uiOpenMenu) return;
+    var m = uiOpenMenu; uiOpenMenu = null;
+    m.list.remove(); m.btn.setAttribute("aria-expanded", "false");
+  }
+  document.addEventListener("click", function (e) {
+    if (uiOpenMenu && !uiOpenMenu.list.contains(e.target) && e.target !== uiOpenMenu.btn) uiCloseMenu();
+  });
+  window.addEventListener("scroll", uiCloseMenu, true);
+  window.addEventListener("resize", uiCloseMenu);
+  function uiOtherActions(items) {
+    var btn = document.createElement("button"); btn.type = "button";
+    btn.className = "sxd__rowedit ui-otherbtn"; btn.textContent = "Other Actions ▾";
+    return uiMenuButton(btn, function () { return items; });
+  }
+  // A button that opens a list of items ({label, run}) under it; the items
+  // are read when it opens, so a label can follow a count.
+  function uiMenuButton(btn, getItems) {
+    btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
+    function open() {
+      var items = getItems();
+      uiCloseMenu();
+      var list = document.createElement("div"); list.className = "ui-othermenu"; list.setAttribute("role", "menu");
+      items.forEach(function (it) {
+        var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem");
+        b.textContent = it.label;
+        b.addEventListener("click", function () { uiCloseMenu(); it.run(btn); });
+        list.appendChild(b);
+      });
+      list.addEventListener("keydown", function (e) {
+        var bs = Array.prototype.slice.call(list.querySelectorAll("button")), i = bs.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); uiCloseMenu(); btn.focus(); }
+        else if (e.key === "Tab") { uiCloseMenu(); }
+      });
+      document.body.appendChild(list);
+      var r = btn.getBoundingClientRect();
+      list.style.top = Math.round(r.bottom + 4) + "px";
+      list.style.left = Math.round(Math.max(8, r.right - list.offsetWidth)) + "px";
+      uiOpenMenu = { list: list, btn: btn };
+      btn.setAttribute("aria-expanded", "true");
+      var f = list.querySelector("button"); if (f) f.focus();
+    }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); if (uiOpenMenu && uiOpenMenu.btn === btn) uiCloseMenu(); else open(); });
+    btn.addEventListener("keydown", function (e) { if (e.key === "ArrowDown") { e.preventDefault(); open(); } });
+    return btn;
+  }
+
+  // UI-36 (UI_SESSIONS, Doug 12-11-26, option B): every tab that fits on one
+  // line stays in the bar; only the tabs that would wrap go under More ▾.
+  // Fitted again when the window changes size. A tab opened from the list
+  // names itself on the button ("More: History ▾"), underlined as open.
+  function uiTabsMore(nav) {
+    var more = document.createElement("button"); more.type = "button";
+    more.className = "sx__tab ui-tabmore"; more.textContent = "More ▾"; more.hidden = true;
+    uiMenuButton(more, function () {
+      return Array.prototype.map.call(nav.querySelectorAll(".ui-tab-more"), function (b) {
+        return { label: b.textContent, run: function () { activateDetailTab(b.dataset.dtab); } };
+      });
+    });
+    nav.appendChild(more);
+    uiTabsFit();
+  }
+  function uiTabsFit() {
+    var nav = $("detailTabs"), more = nav && nav.querySelector(".ui-tabmore");
+    if (!more || !nav.getClientRects().length) return;
+    var bs = Array.prototype.slice.call(nav.querySelectorAll("[data-dtab]"));
+    bs.forEach(function (b) { b.classList.remove("ui-tab-more"); });
+    more.hidden = true;
+    function oneLine(last) { return !bs.length || last.offsetTop === bs[0].offsetTop; }
+    if (!oneLine(bs[bs.length - 1])) {
+      more.hidden = false;
+      for (var i = bs.length - 1; i > 0 && !oneLine(more); i--) bs[i].classList.add("ui-tab-more");
+    }
+    uiTabsMoreMark(nav.dataset.open || "");
+  }
+  var uiFitTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(uiFitTimer); uiFitTimer = setTimeout(uiTabsFit, 120);
+  });
+  function uiTabsMoreMark(tab) {
+    var more = document.querySelector("#detailTabs .ui-tabmore");
+    if (!more) return;
+    var b = document.querySelector('#detailTabs .ui-tab-more[data-dtab="' + tab + '"]');
+    more.textContent = b ? "More: " + b.textContent + " ▾" : "More ▾";
+    more.classList.toggle("is-active", !!b);
+    if (b) more.setAttribute("aria-selected", "true"); else more.removeAttribute("aria-selected");
+  }
+  // A row action already running answers a second press in words (Doug's
+  // rule: never a greyed-out button).
+  var uiRowBusy = false;
+  function uiStillSaving() {
+    window.CBMDialog.message({ title: "Still saving", text: "Still saving… Wait a moment; the table updates when it is done." });
+  }
+
+  function uiSectionEdit(key) {
+    var host = $("detailsSections");
+    var el = host.querySelector('[data-dkey="' + key + '"]');
+    if (!detailsEditSet[key]) {
+      if (uiEditDlgs[key]) { var h = uiEditDlgs[key]; delete uiEditDlgs[key]; h.close(); }
+      var ro0 = buildDetailsKey(key);
+      if (el && ro0) el.parentNode.replaceChild(ro0, el); else renderDetails();
+      return;
+    }
+    var form = buildDetailsKey(key);
+    delete detailsEditSet[key];
+    var ro = buildDetailsKey(key);
+    detailsEditSet[key] = true;
+    if (el && ro) el.parentNode.replaceChild(ro, el);
+    if (!form) return;
+    var title = key === "parent" ? ((config && config.parentLabel) || "Record")
+      : ((ro && ro.querySelector(".sxd__card-t")) || {}).textContent || "Section";
+    form.classList.add("ui-editform");
+    function press(label) {
+      var b = Array.prototype.find.call(form.querySelectorAll(".sx__dpanel-actions button"), function (x) {
+        return (x.textContent || "").trim() === label;
+      });
+      if (b) b.click();
+    }
+    if (uiEditDlgs[key]) { var old = uiEditDlgs[key]; delete uiEditDlgs[key]; old.close(); }
+    var d = window.CBMDialog.open({
+      title: "Edit " + String(title).trim().toLowerCase().replace(/^./, function (c) { return c; }),
+      body: form, size: "large", close: "Cancel",
+      actions: [{ label: "Save changes", main: true, keepOpen: true, run: function () { press("Save changes"); return false; } }],
+      onCloseRequest: function () { press("Cancel"); },
+      onClose: function () {
+        if (uiEditDlgs[key] === d) delete uiEditDlgs[key];
+        if (detailsEditSet[key]) { delete detailsEditSet[key]; uiSectionEdit(key); }
+      },
+    });
+    uiEditDlgs[key] = d;
+  }
+
   function repaintDetails(key) {
     if (!currentDetails) return;
+    if (uiOn() && window.CBMDialog && (key === "parent" || /^org\d+$/.test(key))) { uiSectionEdit(key); return; }
     // Row edit keys are "c<idx>" / "b<idx>" — match exactly, since the card key
     // "cbmContacts" also starts with "c" (mapping it to clientContacts left the
     // CBM card unrepainted, so its + Add menu never opened).
+    if (uiOn() && window.CBMDialog && /^[cb]\d+$/.test(key)) {
+      if (detailsEditSet[key]) { uiRowEdit(key); return; }
+      if (uiEditDlgs[key]) { var rh = uiEditDlgs[key]; delete uiEditDlgs[key]; rh.close(); }
+    }
     if (/^c\d+$/.test(key)) key = "clientContacts";
     if (/^b\d+$/.test(key)) key = "cbmContacts";
+    if (uiOn() && window.CBMDialog && (key === "clientContacts" || key === "cbmContacts")) uiAddSync(key);
     var host = $("detailsSections");
     var el = host.querySelector('[data-dkey="' + key + '"]');
     var next = buildDetailsKey(key);
@@ -3639,6 +4188,19 @@
       var btn = ev.currentTarget;
       // Discarding typed work needs a second click (two-step, no browser
       // dialogs — the Remove-button convention). A clean form just closes.
+      if (countDirty() && uiOn()) {
+        var discard = function () { clearEditDraft(dkey); delete detailsEditSet[key]; repaintDetails(key); };
+        // In its Edit pop-up, the question takes the foot's place (UI-18:
+        // one pop-up at a time).
+        if (uiEditDlgs[key]) {
+          uiEditDlgs[key].ask("Discard your changes?", [
+            { label: "Discard changes", danger: true, run: function () { discard(); return false; } },
+          ], "Keep editing");
+          return;
+        }
+        uiConfirm("Discard your changes to this section?", "Discard changes", true).then(function (yes) { if (yes) discard(); });
+        return;
+      }
       if (countDirty() && btn.dataset.armed !== "1") {
         btn.dataset.armed = "1"; btn.textContent = "Discard changes?";
         return;
@@ -3800,7 +4362,7 @@
     var region = [state, zip].filter(Boolean).join(" ");
     return [city, region].filter(Boolean).join(", ");
   }
-  function fmtLongDate(v) { var d = parseNaive(v); return d ? d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : String(v); }
+  function fmtLongDate(v) { if (uiOn() && v) return uiDate(v); var d = parseNaive(v); return d ? d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : String(v); }
   function fmtMonthYear(v) { var d = parseNaive(v); return d ? d.toLocaleDateString(undefined, { year: "numeric", month: "long" }) : String(v); }
   function txtLine(t) { var d = document.createElement("div"); d.textContent = t; return d; }
   function namesOf(v) { return v && typeof v === "object" ? Object.keys(v).map(function (k) { return v[k]; }).join(", ") : ""; }
@@ -3880,8 +4442,7 @@
     var card = document.createElement("div"); card.className = "sxd__card"; card.dataset.dkey = key;
     card.appendChild(cardHeadEl(sec.title, null));
     var p = document.createElement("p"); p.className = "sx__muted sxd__none";
-    p.textContent = "Your CRM role can't view this (no read access to " +
-      sec.entity + " records) — ask {{abbr}} staff if you need it.";
+    p.textContent = "You do not have access to this section. Ask a staff administrator if you need it.";
     card.appendChild(p);
     return card;
   }
@@ -4129,8 +4690,9 @@
     }
     head.appendChild(addMenuEl("client"));
     card.appendChild(head);
-    if (detailsAdd === "client-existing") card.appendChild(addExistingPanel());
-    if (detailsAdd === "client-new") card.appendChild(addNewPanel());
+    // With the UI standards these panels open in a pop-up (uiAddSync).
+    if (!uiOn() && detailsAdd === "client-existing") card.appendChild(addExistingPanel());
+    if (!uiOn() && detailsAdd === "client-new") card.appendChild(addNewPanel());
     card.appendChild(contactsTable(contacts, true));
     return card;
   }
@@ -4141,7 +4703,7 @@
     var head = cardHeadEl("{{abbr}} Contacts", "(" + rows.length + ")");
     head.appendChild(addMenuEl("cbm"));
     card.appendChild(head);
-    if (detailsAdd === "cbm-pick") card.appendChild(cbmPickPanel());
+    if (!uiOn() && detailsAdd === "cbm-pick") card.appendChild(cbmPickPanel());
     card.appendChild(contactsTable(rows, false));
     return card;
   }
@@ -4175,6 +4737,12 @@
       var sec = isClient ? item : item.contact;
       var vals = (sec && sec.values) || {};
       var editKey = (isClient ? "c" : "b") + i;
+      // With the UI standards the row's form opens in a pop-up, so the table
+      // never holds it and the row keeps its buttons.
+      var editing = !!detailsEditSet[editKey] && !uiOn();
+      if (sec) uiRowSecs[editKey] = { sec: sec, name: (isClient
+        ? ([vals.firstName, vals.lastName].filter(Boolean).join(" ") || sec.name)
+        : (item.name || sec.name)) || "this contact" };
       var tr = document.createElement("tr");
       tr.appendChild(nameCell(item, sec, isClient));
       if (!isClient || showRole) tr.appendChild(roleCell(item, vals, isClient));
@@ -4184,7 +4752,8 @@
       tr.appendChild(tdText(vals.cPreferredContactMethod || ""));
       if (isClient && showAgreements) tr.appendChild(agreementsCell(vals));
       var act = document.createElement("td"); act.className = "sxd__actions";
-      if (sec && !detailsEditSet[editKey]) {
+      var others = [];
+      if (sec && !editing) {
         var e = document.createElement("button"); e.type = "button"; e.className = "sxd__rowedit"; e.textContent = "Edit";
         var rowEditable = sec.editable, rowName = (sec.name || "this contact");
         e.addEventListener("click", function () {
@@ -4202,28 +4771,33 @@
       // (partner/funder), and never on the row that already IS primary — that
       // row carries the chip instead.
       if (isClient && contactsCfg().primarySettable && sec && sec.id &&
-          !detailsEditSet[editKey] && sec.id !== currentDetails.primaryContactId) {
-        act.appendChild(makePrimaryBtn(sec));
+          !editing && sec.id !== currentDetails.primaryContactId) {
+        if (uiOn()) others.push({ label: "Make primary", run: function (b) { uiMakePrimary(sec, b); } });
+        else act.appendChild(makePrimaryBtn(sec));
       }
       // The same one click on a CBM row (v0.253.0, Doug's request 2026-10-12):
       // an additional manager becomes the record's manager and the former
       // manager stays on as an additional one. Never on the manager's own row
       // (it carries the role badge), and only where the domain owns the link
       // (partner / funder — the engagement's mentor is Client Administration's).
-      if (!isClient && currentDetails.managerSettable && item.profileId && !item.primary &&
-          !detailsEditSet[editKey]) {
-        act.appendChild(makePrimaryManagerBtn(item));
+      if (!isClient && currentDetails.managerSettable && item.profileId && !item.primary && !editing) {
+        if (uiOn()) others.push({ label: "Make primary", run: function (b) { uiMakePrimaryManager(item, b); } });
+        else act.appendChild(makePrimaryManagerBtn(item));
       }
       // Remove = an unrelate on the PARENT record. The assigned Mentor row is
       // never removable here (that link is managed in Client Administration —
       // a design exclusion, not a permission hide); a user without edit on the
       // parent still SEES Remove and gets the permission message on click.
-      var removable = !detailsEditSet[editKey] &&
+      var removable = !editing &&
         (isClient ? !!(sec && sec.id) : item.role !== "Mentor" && !!item.profileId);
-      if (removable) act.appendChild(removeContactBtn(item, sec, isClient));
+      if (removable) {
+        if (uiOn()) others.push({ label: "Remove", run: function () { uiRemoveContact(item, sec, isClient); } });
+        else act.appendChild(removeContactBtn(item, sec, isClient));
+      }
+      if (others.length) act.appendChild(uiOtherActions(others));
       tr.appendChild(act);
       tb.appendChild(tr);
-      if (detailsEditSet[editKey] && sec) {
+      if (editing && sec) {
         var er = document.createElement("tr"); er.className = "sxd__editrow";
         var td = document.createElement("td"); td.colSpan = cols.length;
         td.appendChild(panelEditForm(sec, editKey));
@@ -4365,6 +4939,78 @@
     return false;
   }
 
+  // UI_SESSIONS: the row's Other Actions, each asking first in a pop-up and
+  // never greyed out while it runs (a second press says "Still saving…").
+  function uiContactName(c) {
+    var v = (c && c.values) || {};
+    return [v.firstName, v.lastName].filter(Boolean).join(" ") || (c && c.name) || "this contact";
+  }
+  async function uiRowRun(work, okText) {
+    if (uiRowBusy) { uiStillSaving(); return; }
+    uiRowBusy = true;
+    try {
+      var res = await work();
+      await loadDetails(currentDetail.id);
+      refreshRecordViews();
+      // The table itself shows the change (the chip moves, the row goes);
+      // only a warning from the server opens a pop-up.
+      if (typeof okText === "function") okText(res);
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return; }
+      notice("detailsNotice", e.message, "error");
+    } finally { uiRowBusy = false; }
+  }
+  async function uiMakePrimary(sec) {
+    if (uiRowBusy) { uiStillSaving(); return; }
+    if (!parentEditable()) {
+      notice("detailsNotice", "You don't have permission to change this record's primary contact. Ask {{abbr}} staff if you need it.", "error");
+      return;
+    }
+    var name = uiContactName(sec);
+    var former = (currentDetails.contacts || []).find(function (c) { return c.id === currentDetails.primaryContactId; });
+    var text = "Make " + name + " the primary contact?" + (former ? " " + uiContactName(former) + " stops being the primary contact." : "");
+    if (!(await uiConfirm(text, "Make primary", false))) return;
+    uiRowRun(function () {
+      return api("/records/" + encodeURIComponent(currentDetail.id) + "/primarycontact",
+        { method: "POST", body: JSON.stringify({ contactId: sec.id }) });
+    }, function (res) { return ((res && res.contactName) || name) + " is now the primary contact."; });
+  }
+  async function uiMakePrimaryManager(item) {
+    if (uiRowBusy) { uiStillSaving(); return; }
+    if (!parentEditable()) {
+      notice("detailsNotice", "You don't have permission to change who manages this record. Ask {{abbr}} staff if you need it.", "error");
+      return;
+    }
+    var name = item.name || "this member";
+    var former = (currentDetails.cbmContacts || []).find(function (c) { return c.primary; });
+    var text = "Make " + name + " this record's manager?" +
+      (former && former.name ? " " + former.name + " stays on as an additional manager." : "");
+    if (!(await uiConfirm(text, "Make primary", false))) return;
+    uiRowRun(function () {
+      return api("/records/" + encodeURIComponent(currentDetail.id) +
+        "/comentors/" + encodeURIComponent(item.profileId) + "/primary", { method: "POST" });
+    }, function (res) {
+      if (res && res.warning) { notice("detailsNotice", res.warning, "error"); return ""; }
+      return ((res && res.name) || name) + " is now the primary {{abbr}} contact." +
+        (res && res.formerName ? " " + res.formerName + " stays on as an additional manager." : "");
+    });
+  }
+  async function uiRemoveContact(item, sec, isClient) {
+    if (uiRowBusy) { uiStillSaving(); return; }
+    if (!parentEditable()) {
+      notice("detailsNotice", "You don't have permission to change this record's contacts. Ask {{abbr}} staff if you need it.", "error");
+      return;
+    }
+    var name = isClient ? uiContactName(sec) : (item.name || "this member");
+    if (!(await uiConfirm("Remove " + name + " from this record? The contact stays in the CRM.", "Remove contact", true))) return;
+    uiRowRun(function () {
+      var path = isClient
+        ? "/records/" + encodeURIComponent(currentDetail.id) + "/contacts/" + encodeURIComponent(sec.id)
+        : "/records/" + encodeURIComponent(currentDetail.id) + "/comentors/" + encodeURIComponent(item.profileId);
+      return api(path, { method: "DELETE" });
+    }, name + " was removed from this record.");
+  }
+
   // Two-step "Remove" (no browser confirm dialogs — same pattern as the
   // Communications "Not related" button). Unlinks the relation only: the
   // contact / mentor profile record itself stays in the CRM.
@@ -4380,7 +5026,10 @@
           "ask {{abbr}} staff if you need it.", "error");
         return;
       }
-      if (!armed) { armed = true; btn.textContent = "Really remove?"; return; }
+      if (uiOn()) {
+        if (!(await uiConfirm(isClient ? "Remove this contact from the record?" : "Remove this contact from the record?",
+                              "Remove contact", true))) return;
+      } else if (!armed) { armed = true; btn.textContent = "Really remove?"; return; }
       btn.disabled = true;
       var path = isClient
         ? "/records/" + encodeURIComponent(currentDetail.id) + "/contacts/" + encodeURIComponent(sec.id)
@@ -4579,7 +5228,8 @@
     var err = document.createElement("p"); err.className = "sx__dpanel-error"; err.hidden = true;
     var add = document.createElement("button"); add.type = "button"; add.className = "cbm-button"; add.textContent = "Add";
     add.addEventListener("click", async function () {
-      if (!sel.value) return;
+      // A press with nothing chosen says what to do (never a silent button).
+      if (!sel.value) { err.textContent = "Choose a {{abbr}} contact from the list first."; err.hidden = false; return; }
       add.disabled = true; err.hidden = true;
       try {
         var res = await api("/records/" + encodeURIComponent(currentDetail.id) + "/comentors",
@@ -4625,7 +5275,10 @@
       tr.appendChild(td(s.sessionType || "—"));
       tr.appendChild(td(fmtWhen(s.dateStart)));
       tr.appendChild(td(fmtDuration(sessionDurationSeconds(s)) || "—"));
-      tr.appendChild(td((s.participants || []).join(", ") || "—"));
+      // One name per line (UI-16), with the UI standards on.
+      var pc = td((s.participants || []).join(uiOn() ? "\n" : ", ") || "—");
+      if (uiOn()) pc.style.whiteSpace = "pre-line";
+      tr.appendChild(pc);
       var actions = document.createElement("td");
       var edit = document.createElement("button"); edit.type = "button"; edit.className = "cbm-button cbm-button--secondary sx__sm";
       edit.textContent = "Edit"; edit.addEventListener("click", function () { openEditor(s.id); });
@@ -5700,7 +6353,7 @@
         "far more often than more. You can still send all of them.";
     });
     var sending = false;
-    var sendBtn = evlButton("Send", false, async function () {
+    var sendBtn = evlButton(uiOn() ? "Send evaluation" : "Send", false, async function () {
       if (sending) return;
       var areas = picked();
       if (!areas.length) { err.textContent = "Choose at least one area to send."; err.hidden = false; return; }
@@ -7670,6 +8323,8 @@
   function copyableCell(value, what) {
     var cell = document.createElement("td");
     if (!value) { cell.textContent = "—"; return cell; }
+    // A phone reads (216) 555-0188 (UI-32); the copy keeps the same form.
+    if (what === "phone" && uiOn()) value = fmtPhone(value);
     cell.appendChild(document.createTextNode(value + " "));
     var b = document.createElement("button"); b.type = "button"; b.className = "sx__copycell";
     b.title = "Copy " + what; b.setAttribute("aria-label", "Copy " + what); b.textContent = "⧉";
@@ -8419,6 +9074,16 @@
   function leaveEditor() {
     if (!currentDetail) return;
     if (!editorHasUnsavedChanges()) { openDetail(currentDetail.id); return; }
+    if (uiEditorDlg) {   // one pop-up at a time: the question takes the session pop-up's foot (UI-18)
+      uiEditorDlg.ask("You have unsaved changes. Save them before going back?", [
+        { label: "Save changes", main: true, run: function () { saveSession(); return false; } },
+        { label: "Discard", danger: true, run: function () {
+          var dk = sessionDraftKey(); if (dk) clearEditDraft(dk);
+          openDetail(currentDetail.id); return false;
+        } },
+      ], "Keep editing");
+      return;
+    }
     openConfirm({
       title: "Unsaved changes",
       msg: "You have unsaved changes. Save them before going back?",
@@ -8603,15 +9268,15 @@
         msg = "Session saved, but the Google Calendar invitation failed: " + (cal.error || "unknown error");
         style = "error";
       } else if (cal && cal.ok && cal.meetLink) {
-        msg = cal.inviteError ? "Session saved — calendar event created." : "Session saved — calendar invitations sent.";
+        msg = cal.inviteError ? "Session saved. The calendar event was created." : "Session saved. The calendar invitations were sent.";
       } else if (cal && cal.ok && cal.cancelled) {
-        msg = "Session saved — the calendar event was cancelled.";
+        msg = "Session saved. The calendar event was cancelled.";
       } else if (cal && cal.ok && cal.updated) {
-        msg = "Session saved — the calendar event was updated.";
+        msg = "Session saved. The calendar event was updated.";
       } else if (cal && cal.sandbox) {
-        msg = "Session saved — no calendar event: " + cal.note + ".";
+        msg = "Session saved. No calendar event was made: " + cal.note + ".";
       } else if (cal && cal.ok && cal.declined) {
-        msg = "Session saved — no calendar invite was created (schedule the meeting manually).";
+        msg = "Session saved. No calendar invitation was made, so send one yourself.";
       } else {
         msg = "Session saved.";
       }

@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 12-08-26 02:30 · Revision 1.5 — change log at the end.
+Last Updated: 12-09-26 12:29 · Revision 1.6 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -224,9 +224,36 @@ registrant that "the host updated this event". Zoom's own registrant emails
 are off: our confirmation is the only one.
 
 Switching a Virtual event to **In-Person** cancels its Zoom event and tells
-registrants, so nobody is left holding a link to a room nobody will host. The
-event form has no Status field. An event set to Cancelled in the CRM itself
-has its Zoom event cancelled at its next save here.
+registrants, so nobody is left holding a link to a room nobody will host.
+
+### Cancelling an event
+
+An event that will not take place is cancelled here, in one action. The event
+form has no Status field; this is the only way to set an event to Cancelled.
+
+1. Open the event and click **Other actions ▾**, then **Cancel event**.
+2. The pop-up names the event, its date, how many people are registered and
+   how many are waiting, and what will happen. Type a reason if you want one:
+   it goes into the email.
+3. Click **Cancel the event**. **Keep the event** closes the pop-up and
+   changes nothing.
+
+What happens, at once:
+
+- The event is taken off the website and the home page, and stops taking
+  registrations.
+- Its Zoom event is deleted, **without Zoom's own email**.
+- Everyone registered or on the waiting list is sent the `EventCancelled`
+  email from the shared mailbox, with your reason in it. Each email is
+  recorded in the Registrants tab's **Emails** column as *Event Cancelled*,
+  so trying again never sends it twice.
+
+A result pop-up then says what happened to each part, and names any address
+the email could not reach (a training address is refused on purpose).
+**A cancellation cannot be undone.** To hold the event after all, create a
+new one; registrants sign up again. An event that has already started cannot
+be cancelled; mark it Held or Not Held. **Other actions ▾** shows only while
+the *Cancel an event* switch is on in System Settings.
 
 If the method's Zoom integration isn't set up, the button says so when you
 click it. It is never greyed out.
@@ -452,7 +479,7 @@ never drift out of step with the records they count.
 
 Every event email goes out as the shared **info@** identity from an **email
 template** kept in the CRM, so the wording is yours to change at any time,
-in the application. There are eight, named exactly:
+in the application. There are nine, named exactly:
 
 - **The registrant's confirmation** (switch: *Registration confirmation emails*
   in System Settings): `EventConfirmation` — the ticket, sent when a
@@ -465,8 +492,12 @@ in the application. There are eight, named exactly:
   Event Administration lists it as *Awaiting join link* until then.
 - **The five follow-ups:** `EventReminder` · `EventRecordingAvailable` ·
   `EventNoShow` · `EventMentorCTA` · `EventSurvey`.
+- **The cancellation:** `EventCancelled` — sent to everyone registered or
+  waiting when the event is cancelled (*Cancelling an event*, above).
 
-An engineer seeds all eight with plain default wording once
+An engineer seeds all nine with plain default wording once (or an
+administrator clicks *Create the missing templates* on Feature readiness's
+Event hosting card)
 (`scripts/seed_event_templates.py`); after that, change them in the
 application:
 
@@ -480,7 +511,7 @@ application:
    for that person. Placeholders the CRM could not fill are listed; the
    square-bracket ones are named as filled when the event email is sent.
 
-The eight names cannot be changed and the templates cannot be deleted in the
+The nine names cannot be changed and the templates cannot be deleted in the
 editor, because the event emails find them by name; the editor says so beside
 the name. A picture cannot go in the body, because recipients cannot see it:
 attach the file instead. The **Email templates** button shows only while the
@@ -493,7 +524,8 @@ brackets, such as `{Contact.firstName}`), and these are filled by the
 application, written in **square brackets**: `[[firstName]]`,
 `[[eventName]]`, `[[when]]`, `[[where]]`, `[[joinBlock]]` (a ready "Join
 online" line, empty when there is no link), `[[joinUrl]]`, `[[cancelUrl]]`,
-`[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]`. **Never write them in
+`[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]`, and in `EventCancelled`
+only `[[cancelReason]]` (the reason typed when cancelling, or empty). **Never write them in
 double curly brackets** (`{{eventName}}`): EspoCRM 10 treats that as its own
 syntax and erases it, so the email goes out with no date, join link or cancel
 link. The editor refuses to save a template written that way and names the
@@ -547,6 +579,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-09-26 12:29 | Claude (Claude Code) | *Cancelling an event*: the new action replaces setting Cancelled in the CRM (v0.422.0, `prds/events/event-cancellation-plan.md` phase 2); the ninth template, `EventCancelled`, and `[[cancelReason]]`. |
 | 1.5 | 12-08-26 02:30 | Claude (Claude Code) | *Follow-up emails*: the templates are changed in the application's template editor (the *Email templates* button), not in the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0). |
 | 1.4 | 12-07-26 13:50 | Claude (Claude Code) | The application's placeholders are written `[[eventName]]`; double curly brackets are erased by EspoCRM 10 (v0.403.2). |
 | 1.3 | 12-06-26 21:42 | Claude (Claude Code) | Cancelling: the email's link opens a page that asks before it cancels (v0.401.2). |

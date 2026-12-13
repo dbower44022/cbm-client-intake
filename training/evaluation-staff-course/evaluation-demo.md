@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-02-26 14:39 · Revision 0.6 — see change log at the end.
+Last Updated: 12-10-26 03:55 · Revision 0.7 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -8,9 +8,11 @@ A step-by-step demo for training new staff on the evaluation journey. The traine
 
 Every value to type is in its own box with a copy button: copy it and paste it rather than typing.
 
-## Before you start
+## For the trainer
 
 **Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that these read On or a number above 0: Business Evaluation, Intake survey, Evaluation analysis interval, Mentor match, Feedback surveys. Check also that **Analyze evaluations before a mentor is assigned** reads Off, so the trainee sees the draft written after Assign.
+
+## Before you start
 
 **Each trainee needs:**
 
@@ -399,6 +401,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 11-21-26 02:29 | Claude (Claude Code) | Drafted on Doug's decisions of 11-21-26: the whole journey for staff (A), on the documentation site (A), each trainee starting a new client from the intake form (A). |
 | 0.2 | 11-21-26 10:51 | Claude (Claude Code) | One line per paragraph (Doug saw hard breaks); the step-by-step page built from this file by `scripts/build_runbook.py` (Doug's choice A). |
 | 0.3 | 11-21-26 12:04 | Claude (Claude Code) | Served in the application (training app phase 1): `course.yaml` added; the training system's address written as `{{training_url}}` and the three sign-ins as `{{signin:…}}`; each checkpoint worded as something the trainee types. Minor revision: still a draft (decision 9). |

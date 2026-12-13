@@ -1,0 +1,123 @@
+"""Client Administration's engagement list and Mentor Administration's roster
+follow UI-31 under UI_GRIDS (v0.443.0): filters first, chips with Clear
+filters, a forgiving search with highlighting and Clear, a named count, the
+member's memory, and UI-29's nothing-found line."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSIGN = (ROOT / "assignments" / "frontend" / "app.js").read_text()
+MA = (ROOT / "mentoradmin" / "frontend" / "app.js").read_text()
+ROUTER = (ROOT / "assignments" / "router.py").read_text()
+
+
+def test_client_administration_list():
+    for text in ("CBMGrid.filterChips(", "CBMGrid.matches(engHaystack(e), engQuery)", "CBMGrid.highlightRow(",
+                 "engGrid.saveFilters({ statuses:", '"engagement|engagements"', '"Clear search"', '"Clear filters"'):
+        assert text in ASSIGN, text
+    assert '"allTotal": all_total' in ROUTER
+
+
+def test_mentor_administration_roster():
+    for text in ("controls.appendChild(search);", "CBMGrid.filterChips(", "CBMGrid.rowMatches(", "CBMGrid.highlightRow(",
+                 "rosterGrid.saveFilters({ status:", '"mentor|mentors"', '"Clear search"', '"Clear filters"'):
+        assert text in MA, text
+
+
+def test_available_mentors_list():
+    for text in ('cap.appendChild(new Option("Capacity: Any", ""))', "controls.appendChild(search);",
+                 "mentorGrid.saveFilters(f)", "CBMGrid.rowMatches(tr, words)", 'label: "Capacity: Has capacity"',
+                 "if (uiOn()) mfAfterRows(pool.length);"):
+        assert text in ASSIGN, text
+
+
+def test_submission_admin_lists():
+    ops = (ROOT / "ops" / "frontend" / "app.js").read_text()
+    for text in ("controls.insertBefore(search, anchor);", "CBMGrid.filterChips(", "CBMGrid.matches(", "CBMGrid.highlightRow(",
+                 "subGrid.saveFilters({ intake:", '"submission|submissions"', '"thread|threads"', 'anchor.classList.add("ui-summary")'):
+        assert text in ops, text
+
+
+def test_event_administration_lists():
+    ev = (ROOT / "events" / "frontend" / "app.js").read_text()
+    for text in ("controls.insertBefore(search, count);", "CBMGrid.filterChips(", "CBMGrid.matches(uiEventText(e), state.search)",
+                 "eventGrid.saveFilters({ scope: state.scope })", "if (state.events.some(needsReview)) { state.scope = \"review\"; }",
+                 '"registrant|registrants"', '"Clear search"', '"Clear filters"'):
+        assert text in ev, text
+
+
+def test_filters_have_no_chips():
+    # UI-31 revision 0.34 (round B3, 12-12-26): no filter chips; each active
+    # filter's control is marked in place; one Clear filters button; the
+    # count says "filtered".
+    grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
+    assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
+    assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
+    assert "Nothing is filtered" in grid
+    for rel in ("sessions/frontend/app.js", "directory/frontend/app.js", "assignments/frontend/app.js",
+                "mentoradmin/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
+        src = (ROOT / rel).read_text()
+        assert "CBMGrid.countText(" in src and "el: " in src, rel
+
+
+def test_analytics_manage_lists():
+    """UI-31 on Analytics' Manage view: the metric library and the pages list."""
+    src = (ROOT / "analytics" / "frontend" / "app.js").read_text()
+    for text in ("CBMGrid.matches(uiRowText(tr), f.search)", "CBMGrid.filterChips(cfg.host, act,",
+                 "CBMGrid.countText(shown.length, rows.length, cfg.noun)", "CBMGrid.highlightRow(tr, words)",
+                 'noun: "metric|metrics"', 'noun: "page|pages"', "g.saveFilters(f)",
+                 'fitGrid(table, "analytics.metrics", uiRestorer(UI_LISTS.metrics))',
+                 'fitGrid(table, "analytics.pages", uiRestorer(UI_LISTS.pages))',
+                 "bar.insertBefore(search, old);", "onSearchInput(applyMetricFilter)", '"Clear search"'):
+        assert text in src, text
+
+
+def test_my_email_inbox():
+    """UI-31 on My Email's inbox: the Show list in place of the buttons."""
+    src = (ROOT / "myemail" / "frontend" / "app.js").read_text()
+    for text in ('sel.id = "showFilter"', "buttons.hidden = true;", "grid.saveFilters({ show: filter })",
+                 "CBMGrid.rowMatches(tr, words)", "CBMGrid.highlightRow(tr, words)",
+                 'CBMGrid.countText(seen, rows.length, "conversation|conversations")',
+                 'el: $("showFilter")', "CBMGrid.filterChips(", '"Clear search"', "setTimeout(function () { search = box.value"):
+        assert text in src, text
+
+
+def test_marketing_lists_part_one():
+    """UI-31 on Marketing Management: Campaigns, Calls, Imports, Links and Responses."""
+    piece = (ROOT / "campaigns" / "frontend" / "uilist.js").read_text()
+    for text in ("CBMGrid.filterChips(host, act,", "CBMGrid.countText(seen, total, cfg.noun)", "CBMGrid.highlightRow(tr, words)",
+                 "g.saveFilters(f)", 'tr.hasAttribute("data-cm-follow")', '"Clear search"', "setTimeout(cfg.onChange, 200)",
+                 "closest(\"button, select, textarea\")", "window.CMList = { on: on, setup: setup, simple: simple, labelOf: labelOf, button: button };"):
+        assert text in piece, text
+    page = (ROOT / "campaigns" / "frontend" / "index.html").read_text()
+    assert page.index('src="uilist.js"') < page.index('src="app.js"')
+    app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
+    for text in ('noun: "campaign|campaigns"', "if (ui) ui.draw(body, state.campaigns.length);", 'noun: "import|imports"',
+                 'CMList.simple($("linksGrid"), "link|links", renderLinks)',
+                 'CMList.simple($("responsesGrid"), "response|responses", renderResponses)'):
+        assert text in app, text
+    calls = (ROOT / "campaigns" / "frontend" / "calls.js").read_text()
+    for text in ('noun: "person to call|people to call"', 'fr.setAttribute("data-cm-follow", "")', "onFilters: uiRestore"):
+        assert text in calls, text
+    imports = (ROOT / "campaigns" / "frontend" / "imports.js").read_text()
+    assert "historyUi.draw(body, state.batches.length)" in imports
+
+
+def test_marketing_lists_part_two():
+    """UI-31 on Marketing Management: Leads, the list of lists and a list's members."""
+    app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
+    for text in ('leadsSelect("pf_batch"', 'leadsSelect("pf_fit"', 'leadsSelect("pf_arrived", ARRIVED)',
+                 '["7", "Last 7 days"]', '["year", "This year"]', "CBMGrid.filterChips(leadsHost, act,",
+                 'CBMGrid.countText(g.total, all, "lead|leads")', "if (leadsHashFilters) return;",
+                 "onFilters: px === \"pf\" && leadsUi ? leadsUiRestore : undefined", "leadsUiPrepare();\n  wireGrid(\"pf\");"):
+        assert text in app, text
+    lists = (ROOT / "campaigns" / "frontend" / "listview.js").read_text()
+    for text in ('lvSelect("lv_type", "Type"', 'lvSelect("lv_show", "Show"', "CBMGrid.rowMatches(tr, words)",
+                 'CBMGrid.countText(seen, whole, "list|lists")', "onFilters: lvUi ? lvRestore : undefined"):
+        assert text in lists, text
+    members = (ROOT / "campaigns" / "frontend" / "list-members.js").read_text()
+    for text in ('sel.id = "lm_channel"', '$("lm_channels").hidden = true;', 'grid.saveFilters({ channel: st.channel || "" })',
+                 'CBMGrid.countText(res.total, all, "member|members")', "onFilters: lmUi ? lmRestore : undefined"):
+        assert text in members, text
+    page = (ROOT / "campaigns" / "frontend" / "list-members.html").read_text()
+    assert page.index('src="uilist.js"') < page.index('src="list-members.js"')

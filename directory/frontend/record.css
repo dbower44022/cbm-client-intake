@@ -21,6 +21,7 @@
 [data-crpanel="overview"] #crOverviewBody {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: 0 2rem;
 }
+[data-crpanel="overview"] #crOverviewBody.cr__overview--view { display: block; }
 
 /* Communications toolbar + list */
 .cr__comm-toolbar { display: flex; gap: 0.6rem; margin: 0 0 0.7rem; }

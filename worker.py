@@ -344,6 +344,10 @@ async def main() -> None:
     # Server Administration (prds/server-admin-plan.md): the silence alarm
     # each minute (SA2) and the hourly roll-up of readings (SA6).
     next_server_silence = datetime.now(timezone.utc)
+    next_central = datetime.now(timezone.utc)
+    # Central services, the central role (phase 4): the Needs information
+    # clock and old screenshots, every ten minutes.
+    next_central_sweep = datetime.now(timezone.utc) + timedelta(seconds=120)
     next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
     next_server_cloud = datetime.now(timezone.utc) + timedelta(seconds=60)
     # The survey engine's retry pass, one cadence per survey purpose.
@@ -1068,6 +1072,52 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("server administration check failed: %s", exc)
             next_server_silence = datetime.now(timezone.utc) + timedelta(seconds=60)
+
+        # Central services, the chapter's side (prds/central-services-plan.md
+        # CS5): send a waiting enrollment code, then check in every few
+        # minutes (reporting/service.py decides when). Read per pass.
+        if settings.central_reporting and now >= next_central:
+            try:
+                from reporting import service as _reporting
+                from reporting.store import link_store as _link_store
+
+                await _reporting.run_once(settings, _link_store(settings), settings_store)
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("central services connection failed: %s", exc)
+            # Phase 3 (CS20): send the reports that wait, then raise the
+            # alert once for any stuck past the limit.
+            try:
+                from reporting import delivery as _report_delivery
+                from reporting.store import link_store as _link_store
+                from reporting.store import queue_store as _queue_store
+
+                await _report_delivery.deliver_due(settings, _link_store(settings),
+                                                   _queue_store(settings))
+                await _report_delivery.alert_stuck(settings, _queue_store(settings))
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("central services report delivery failed: %s", exc)
+            next_central = datetime.now(timezone.utc) + timedelta(seconds=60)
+
+        # Central services, the central role (prds/central-services-plan.md
+        # CS13, detail 7): close a report its reporter has not answered 30
+        # days after first seeing the question, and delete a closed report's
+        # screenshot 90 days after it closed. Read per pass.
+        if settings.central_services and now >= next_central_sweep:
+            try:
+                from central import triage as _triage
+                from central.store import report_store as _report_store
+
+                # Never ``store``: that name holds the submission store the
+                # delivery loop claims from (v0.460.2; reusing it stopped
+                # every delivery and heartbeat after the first sweep).
+                reports_store = _report_store(settings)
+                if reports_store is not None:
+                    swept = await _triage.sweep(reports_store)
+                    if any(swept.values()):
+                        log.info("central services sweep: %s", swept)
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("central services sweep failed: %s", exc)
+            next_central_sweep = datetime.now(timezone.utc) + timedelta(seconds=600)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)

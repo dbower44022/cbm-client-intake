@@ -17,6 +17,13 @@
  */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/mysettings/api";
   var PREFS = "/api/portal/preferences/";
@@ -61,6 +68,49 @@
     $("mainView").hidden = true;
     $("msgText").textContent = text;
     $("msgView").hidden = false;
+  }
+
+  // --- date format (UI-32, with UI_HELP on) -------------------------------------
+  // The member's choice, kept as the preference ui.dateFormat; CBMFormat
+  // (format.js, with UI_GRIDS on) reads it on every page.
+  function drawDateFormat() {
+    if (!document.body.classList.contains("cbm-ui-help")) return;
+    var box = $("dateFormats");
+    $("datePanel").hidden = false;
+    var choices = [["short", "Dec 9, 2026"], ["numeric", "12/09/2026"], ["iso", "2026-12-09"]];
+    var buttons = [], now = "short";
+    function mark() {
+      buttons.forEach(function (b) {
+        var on = b.getAttribute("data-fmt") === now;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    }
+    choices.forEach(function (c) {
+      var b = el("button", "ms__choice", c[1]);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("data-fmt", c[0]);
+      b.addEventListener("click", function () {
+        var done = window.CBMBusy ? CBMBusy.start(b) : function () {};
+        fetch("/api/portal/preferences/ui.dateFormat", { method: "PUT", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: c[0] }) })
+          .then(function (r) {
+            if (!r.ok) throw new Error("the server answered " + r.status);
+            now = c[0];
+            if (window.CBMFormat) window.CBMFormat.setChoice(c[0]);
+            say($("dateMsg"), "Your date format is saved: dates now read like " + c[1] + ".");
+          })
+          .catch(function (e) { say($("dateMsg"), "Your date format was not saved: " + e.message + ".", true); })
+          .then(function () { done(); mark(); });
+      });
+      buttons.push(b);
+      box.appendChild(b);
+    });
+    fetch("/api/portal/preferences/ui.dateFormat", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.value) now = d.value; mark(); })
+      .catch(function () { mark(); });
   }
 
   // --- text size --------------------------------------------------------------
@@ -111,9 +161,9 @@
       rules.textContent = (d && d.known)
         ? (d.rules.length ? "The CRM asks for " + d.rules.join(", ") + "."
                           : "The CRM sets no rules for passwords beyond not being empty.")
-        : "The CRM's password rules could not be read just now; it will say if the new password breaks one.";
+        : "The CRM's password rules could not be read; it will say if the new password breaks one.";
     }).catch(function () {
-      rules.textContent = "The CRM's password rules could not be read just now; it will say if the new password breaks one.";
+      rules.textContent = "The CRM's password rules could not be read; it will say if the new password breaks one.";
     });
     $("pwShow").addEventListener("change", function () {
       var kind = $("pwShow").checked ? "text" : "password";
@@ -213,7 +263,7 @@
     }).catch(function (e) {
       if (e.status === 401) { showLogin(); return; }
       body.replaceChildren(el("p", "ms__note ms__note--bad",
-        "Your details could not be read just now: " + e.message + ". Reload the page to try again."));
+        "Your details could not be read: " + e.message + ". Reload the page to try again."));
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
   }
@@ -260,7 +310,8 @@
         };
         reader.readAsDataURL(f);
       });
-      drop.addEventListener("click", function () {
+      drop.addEventListener("click", async function () {
+        if (!(await askFirst("Remove your picture? Your initials show in its place.", "Remove picture"))) return;
         say(msg, "");
         var done = window.CBMBusy ? CBMBusy.start(drop) : function () {};
         request(API + "/details/picture", { method: "DELETE" })
@@ -339,7 +390,7 @@
       holder.appendChild(list);
     }).catch(function (e) {
       holder.appendChild(el("p", "ms__note ms__note--bad",
-        "Your training reminders could not be read just now: " + e.message + ". Reload the page to try again."));
+        "Your training reminders could not be read: " + e.message + ". Reload the page to try again."));
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(holder, read);
   }
@@ -428,6 +479,7 @@
         say($("textMsg"), "This system has no database, so your choices apply in this browser only.", true);
       }
       drawTextSize();
+    drawDateFormat();
       drawPassword(data.user);
       drawDetails();
       drawNotifications(data.sections);

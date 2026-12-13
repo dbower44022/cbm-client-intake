@@ -23,7 +23,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from assignments.auth import clear_session, current_user, is_member
+from assignments.auth import clear_session, current_user, is_member, team_requirement
 from core.config import Settings, get_settings
 
 from . import rules, service
@@ -173,7 +173,7 @@ def _publisher(request: Request) -> tuple[dict[str, Any], Settings]:
     if not is_member(user, teams):
         raise HTTPException(status_code=403, detail=(
             "Your account is not authorized to publish Chapter News "
-            f"(requires the {', '.join(teams) or 'admin'} team)."))
+            f"(requires {team_requirement(teams)})."))
     return user, settings
 
 

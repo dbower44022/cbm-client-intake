@@ -1,0 +1,184 @@
+# Central services, the central role — `central/`
+
+Plan and rulings: `prds/central-services-plan.md` (CS1 to CS20 are binding).
+The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
+
+- **Behind `CENTRAL_SERVICES`**, read per request. Off, the page's API and
+  the chapter API answer 404. The page is `/central/`.
+- **People sign in through their own chapter's application** (CS7, phase 2,
+  `access.py`). The chapter's application asks for a one-time ticket over the
+  chapter API (`handoff`, API 1.1) with its token; the browser brings it to
+  `GET /central/handoff`, which uses it once (60 seconds) and opens a central
+  session (`session["central_user"]`, beside the chapter's own) for two
+  hours, never renewed from here. **Only the ticket's hash is stored.** It is
+  a ticket, not a signature the browser carries, because the central system
+  holds only the hash of each token: a signature it could check with that
+  hash could be forged by anyone who read the database (decided in phase 2,
+  announced at stop 2).
+- **Every request re-reads the roles and the chapter's status**
+  (`access.identity`): a removed role, or a suspended, revoked or departed
+  chapter, is refused on the next request, and the session of a chapter that
+  is no longer active is ended.
+- **The people list** (`central_person`) is keyed by chapter and the
+  chapter's **internal user id, never the user name**. Everyone who signs in
+  is recorded as a member; a role is Administrator, Support team or
+  Committee, several at once (CS14). The chapter screens and the People page
+  need Administrator; anyone else gets the member's page. Grant and Remove
+  are logged, category *People*, with `{"roles": {"from", "to"}}`.
+- **The first administrator**: while no administrator is listed, a CRM
+  administrator of this deployment, signed in with its own sign-in, acts as
+  one (`bootstrap`), so the first can be named; once one is listed, only the
+  list decides (CS9: no chapter's administrators control central services).
+  The last administrator's role cannot be removed. A central deployment with
+  no CRM has no own sign-in, so phase 6 needs another way to name the first
+  administrator (`OPEN-ITEMS.md` #116).
+- **Only hashes are stored** (CS5): the live enrollment code, the last used
+  code (so a second use is refused as *used*), the live token and the
+  revoked token (so a revoked chapter is told so, with its status). The
+  helpers are `core/enrollment.py`, shared with Server Administration. The
+  page payload is `service.public_chapter`, which never carries a hash; a
+  test fails if it does.
+- **An enrollment code works once, for 72 hours** (`service.CODE_HOURS`,
+  decided in phase 1 and announced at stop 1): the chapter's administrator
+  receives it by message and may enter it days later. A new code replaces
+  an unused one. A code is issued only to a chapter with no token, not
+  suspended and not left.
+- **One token per chapter serves every central service** (decided in phase
+  1 and announced at stop 1). Services are told apart by their path; the
+  token says only which chapter is asking. A service that needs a narrower
+  permission adds it on the central side, never a second token.
+- **Statuses**: `enrolling` (no live token), `active` (enrolled), `suspended`
+  (token kept, every request refused with 403 in words), `left` (token
+  revoked). Revoke returns an active chapter to `enrolling`. Restore returns a
+  suspended chapter to `active`, a chapter that left to `enrolling`.
+- **Every administrator action is recorded** with `core.action_log.log_action`,
+  app *Central services*, with `details["fields"]` as `{"from", "to"}`. A
+  central deployment with no CRM loses that row (it is written through the
+  CRM): phase 6 needs a history of its own (the boot list in the plan).
+- **Every request a chapter sends carries the handshake** (CS4): headers
+  `X-CBM-Version`, `X-CBM-Release-Tag` and `X-CBM-Central-API`, recorded on
+  the chapter by `service.authenticate` (and by the enrollment trade) with
+  the time. A suspended chapter is still recorded as heard.
+
+- **Reports (phase 3, CS10, CS11, `reports.py`).** A chapter's worker sends
+  each report to `POST /central/api/v1/reports` (API 1.2, a 2.4 MB body for
+  the screenshot), stored once per chapter and chapter report id
+  (`central_report`, screenshot apart in `central_report_screenshot`). **One
+  rule says who sees a report, `reports.can_see`**: the support team and the
+  committee see every report in full, the reporter their own, anyone else
+  gets 404 in the same words as a missing report. Every answer that shows a
+  report goes through it: the list, a report, its screenshot (`no-store`). The
+  administrator role alone sees none (stop 3 has Doug grant himself Support
+  team), and changes none. The page names
+  the person's role under the shared header (`#roleLine`); never start that
+  line with "Signed in as", which the header folds away.
+- **Triage (phase 4, CS13 to CS19, `triage.py`).** Every rule of a
+  report's life is in `triage.py`; the router decides nothing. `MOVES` lists
+  each status's moves and the role that makes each (support or committee;
+  a closed status reopens, by the support team); `moves_for` marks which the
+  person may make, and the page offers all of them (UI-8). A change carries
+  `from`, the status the person saw, and a report changed meanwhile answers
+  409. Every change writes one `central_report_event` row (`kind` status,
+  field, message or note; `details["fields"]` as `{"from", "to"}`): that
+  table is the report's history, its conversation and its internal notes,
+  and needs no CRM. Stop 4a's rulings: no *In progress*; *live at your
+  chapter* worked out (`live_at`, versions compared as numbers); a Critical
+  problem's out-of-turn target, set by any committee member.
+- **What a member may see of a report** is two functions, never a third:
+  `reports.can_see` (the reporter's own, in full: `triage.reporter_view`,
+  which never carries a note or the owner's name) and `triage.summarised`
+  (every member, the summary only: `triage.summary_view`). The chapter API
+  1.3 endpoints go through them; a test reads every answer for the
+  reporter's words.
+- **Following and support (phase 5, CS19, stop 5a).** `central_report_follower`,
+  one row per person per report (chapter and internal user id). The rules are
+  `triage.follow`: only a report `triage.summarised` shows may be started
+  (another's New report answers 404 in `NOT_FOUND`'s words); support implies
+  following; a member cannot follow their own report (they follow it already
+  and count as one supporter) or start following a closed one, and may always
+  leave. **A member is told only of their own following**
+  (`triage.follow_fields`), never a count: the count is the committee's
+  (`triage_view`'s `supportCount`, the reporter included, and
+  `followerCount`). API 1.4: `report_follow`, `reports_following`.
+- **A report's milestone** (`triage.milestone`, stop 5a, decision 2) is the
+  last change worth a member's Reminder: scheduled or planned, the target
+  moved, Fixed or Built (with *live at your chapter*, so the key changes when
+  the chapter updates), closed without a fix (a duplicate names its original,
+  by summary only when that is summarised). Confirmed, Under review,
+  Approved and Needs information raise none. `key` changes with each such
+  change; the chapter keys its dismissals on it.
+- **The owner's alerts** (`triage.owner_alerts`, CS17): on the Reports tab,
+  each open report the person owns with a comment after their own last word
+  (a reporter's message, or someone else's note) or a missed target. They
+  clear themselves; no dismissal.
+- **The sweep** (`triage.sweep`, the worker every ten minutes where
+  `CENTRAL_SERVICES` is on): closes a report 30 days after its reporter
+  first saw the question (`reports/{id}/seen` starts the clock), and deletes
+  a closed report's screenshot 90 days after it closed.
+- **The context a report carries** is cleaned here (`clean_context`): known
+  keys only, each cut short, the failures (10), requests (20), screen state
+  and the values on the page (60), and the reporter's access. A new context
+  key is added here or it is dropped.
+
+## How the API is versioned
+
+The rule CS2 and CS4 call for. The central deployment tracks `release`; the
+Association's test application tracks `main`, so a chapter may be ahead of
+the central system as well as behind it. `central/contract.py` encodes it and
+`tests/test_central_contract.py` holds the central system to it against the
+frozen record `tests/fixtures/central_api_v1.json`.
+
+1. **The major version is in the path**: `/central/api/v1/…`. The minor
+   version (`contract.API_VERSION`, now `1.4`) counts additions inside a
+   major. Every answer carries `apiVersion` and `majors` (the majors served).
+2. **Inside a major, only additions.** A new endpoint, a new optional request
+   field or a new answer field raises the minor. A request never needs a field
+   it did not need when the major began; an answer never loses a field it
+   promised. The test fails otherwise.
+3. **A chapter behind the central system** sends fewer fields and perhaps no
+   handshake headers at all. The central system serves it: a missing header
+   reads as API 1.0, a missing optional field takes its default.
+4. **A chapter ahead of the central system** sends fields the central system
+   does not know. The central system ignores them, never refuses them, and
+   answers with what it has. The chapter reads answers tolerantly: a field it
+   expects and does not find means the central system is older, and the
+   feature that needs it stays dark until the central system catches up. A
+   chapter keeps speaking the newest major listed in `majors`. An endpoint
+   added after 1.0 carries `since` in `contract.ENDPOINTS`, and the chapter
+   asks `contract.offers(<the central system's last apiVersion>, name)`
+   before it uses it: the *Central services* tile is the first example.
+5. **A field is retired in two releases.** First the chapter side stops
+   reading it, and the field is entered in `contract.RETIRED` with that
+   application version; the central system keeps sending it. Only when every
+   enrolled chapter reports that version or later (the chapter grid shows
+   each chapter's version) may a later release stop sending it.
+6. **A change that cannot be made by addition is a new major**: `/v2/`,
+   served beside `/v1/` until every enrolled chapter reports a version that
+   speaks `v2`. `tests/fixtures/central_api_v1.json` is never edited to make a
+   test pass; a new major gets a new record.
+
+## Files
+
+- `store.py`: the `central_chapter` table, `central_person` and
+  `central_handoff` (`PeopleStore`), and `central_report` with its screenshot
+  (`ReportStore`) and, since phase 4, `central_report_event`; in tests,
+  `tests/central_fakes.MemoryChapterStore`,
+  `MemoryPeopleStore` and `MemoryReportStore`.
+- `service.py`: the chapter rules; `access.py`: the hand-off, the session
+  and the roles; `reports.py`: a report received, cleaned, and who sees it;
+  `triage.py`: a report's life (phase 4); `contract.py`: the API's contract; `router.py`: the central
+  screens' API (`/central/api`), `GET /central/handoff` and the chapter API
+  (`/central/api/v1`).
+- `frontend/`: four tabs, Reports and Review (support team, committee;
+  administrators see the tabs; drawn by `reports.js`, which shares
+  `app.js`'s helpers through `window.CS`), Chapters (the grid and a
+  chapter's page) and People (the grid, Grant a role, Remove a role, Hand
+  over their reports), and the member's page; every action in a pop-up
+  (`modal()`), buttons never disabled or hidden. The grid's filter memory
+  goes through the chapter's `/api/portal/preferences`, so on a central
+  deployment with no CRM it is not kept (phase 6).
+- Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
+  (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_triage.py`
+  (phase 4: every move by every role), `tests/test_central_members.py` (phase 5),
+  `tests/test_central_contract.py`,
+  `tests/test_central_store_pg.py`.

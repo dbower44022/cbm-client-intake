@@ -1,7 +1,7 @@
 /* Shared grid behaviour (frontend/shared/grid.js; prds/shared-grid-plan.md):
    the stripe, the sortable headings, the resize handles and the status line.
    Colours come from the CBM tokens, with fallbacks. */
-.cbm-grid { --cbm-grid-stripe: #F5F8FB; --cbm-grid-hover: #EDF3F9; --cbm-grid-handle: #9FB3C8; }
+.cbm-grid { --cbm-grid-stripe: var(--cbm-c-blue-50-f5f8fb, #f5f8fb); --cbm-grid-hover: var(--cbm-c-blue-50-edf3f9, #edf3f9); --cbm-grid-handle: var(--cbm-c-blue-300, #9fb3c8); }
 .cbm-grid tbody tr:nth-child(even) > td { background-color: var(--cbm-grid-stripe); }
 .cbm-grid tbody tr:hover > td { background-color: var(--cbm-grid-hover); }
 .cbm-grid th { position: relative; }
@@ -16,16 +16,105 @@
    the column edge. */
 .cbm-grid__handle { position: absolute; top: 0; right: 0; width: 12px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
 .cbm-grid__handle::after { content: ""; position: absolute; top: 15%; bottom: 15%; right: 0; width: 2px; background: var(--cbm-grid-handle); opacity: .6; }
-.cbm-grid__handle:hover { background: rgba(23, 59, 96, .08); }
+.cbm-grid__handle:hover { background: var(--cbm-c-blue-750-a8, rgba(23,59,96,0.08)); }
 .cbm-grid th:hover .cbm-grid__handle::after, .cbm-grid__handle:focus-visible::after, .cbm-grid__handle.is-dragging::after { opacity: 1; width: 3px; background: var(--cbm-navy, #173B60); top: 0; bottom: 0; }
 /* While a column is being dragged, the whole page shows the resize cursor and
    no text gets selected. */
 html.cbm-grid-resizing, html.cbm-grid-resizing * { cursor: col-resize !important; user-select: none !important; }
 .cbm-grid__handle:focus-visible { outline: none; }
-.cbm-grid__status { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; padding: .4rem .75rem; font-size: .84rem; color: #4B5563; }
+.cbm-grid__status { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; padding: .4rem .75rem; font-size: .84rem; color: var(--cbm-c-blue-650, #4b5563); }
 .cbm-grid__status[hidden] { display: none !important; }
 /* A grid the page has hidden (no rows yet) takes its status line with it. */
 table.cbm-grid[hidden] + .cbm-grid__status { display: none !important; }
 .cbm-grid__link { font: inherit; background: none; border: 0; padding: 0; color: var(--cbm-blue-dark, #045CB4); cursor: pointer; text-decoration: underline; }
 .cbm-grid__link[hidden] { display: none; }
+/* With the UI standards (UI_GRIDS), the footer's Reset columns, Clear sort
+   and Clear selection are compact buttons, never blue underlined text
+   (UI-9, UI-20; page audit Shared pieces 23). */
+body.cbm-ui-grids .cbm-grid__link {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 6px;
+  background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); color: var(--cbm-c-blue-750-173b60, #173b60); font-size: 13px; font-weight: 600; text-decoration: none;
+}
+body.cbm-ui-grids .cbm-grid__link:hover { background: var(--cbm-c-blue-150-c7d6e8, #c7d6e8); }
+body.cbm-ui-grids .cbm-grid__link:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .cbm-grid * { transition: none !important; } }
+
+/* The UI standards (UI_GRIDS; UI-22, UI-23, UI-31, UI-34). */
+.cbm-grid__search { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
+.cbm-grid__search input { min-width: 16rem; padding: 6px 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; font: inherit; }
+.cbm-grid__nomatch { display: none; }
+mark.cbm-grid__hit { background: var(--cbm-c-amber-100-fff0d6, #fff0d6); color: inherit; padding: 0; border-radius: 2px; }
+.cbm-grid__count { font-weight: 600; color: var(--cbm-c-blue-750-173b60, #173b60); margin-right: 12px; }
+.cbm-grid__selcount { font-weight: 600; color: var(--cbm-c-blue-750-173b60, #173b60); margin-right: 6px; }
+.cbm-grid th.cbm-grid__pick, .cbm-grid td.cbm-grid__pick { width: 36px; text-align: center; }
+.cbm-grid tbody tr.cbm-grid__picked > td { background: var(--cbm-c-blue-100-dce6f2, #dce6f2); }
+.cbm-grid tbody.cbm-grid__noselect, .cbm-grid tbody tr { -webkit-user-select: text; }
+.cbm-grid tbody tr:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: -2px; }
+.cbm-grid__names { margin: 0 0 10px; padding-left: 1.2rem; }
+/* The current row (UI-34): where the arrow keys are, plainly marked. */
+body.cbm-ui-grids .cbm-grid tbody tr.cbm-grid__current > td { background: var(--cbm-c-blue-50-eef3f9, #eef3f9); }
+body.cbm-ui-grids .cbm-grid tbody tr.cbm-grid__current { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: -2px; }
+
+/* UI-31: the active filters as chips, and a several-choice filter. */
+.cbm-grid__chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+.cbm-grid__chips[hidden] { display: none; }
+.cbm-grid__chip {
+  font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); background: var(--cbm-c-blue-50-eef3f9, #eef3f9); color: var(--cbm-c-blue-750-173b60, #173b60);
+}
+.cbm-grid__chip:hover { background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); }
+.cbm-grid__chip:focus-visible, .cbm-grid__multibtn:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
+.cbm-grid__multi { position: relative; display: inline-block; }
+.cbm-grid__multibtn {
+  font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px;
+  background: var(--cbm-c-white, #ffffff); color: var(--cbm-c-blue-900, #111827); cursor: pointer; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cbm-grid__multilist {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 14rem; padding: 6px 0;
+  background: var(--cbm-c-white, #ffffff); border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px; box-shadow: 0 8px 24px var(--cbm-c-black-a12, rgba(0,0,0,0.12));
+}
+.cbm-grid__multilist[hidden] { display: none; }
+.cbm-grid__multilist label { display: flex; gap: 8px; align-items: center; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+.cbm-grid__multilist label:hover { background: var(--cbm-c-blue-50-eef4fa, #eef4fa); }
+
+
+/* UI-37: a grid that fits the window (opts.fit, while UI_GRIDS is on). The
+   table scrolls sideways inside its own box; the first column and the actions
+   column stay pinned; each cell but the buttons holds two lines. */
+.cbm-grid__scroll { overflow-x: auto; max-width: 100%; }
+.cbm-grid--fit td { overflow-wrap: normal; }
+.cbm-grid--fit .cbm-grid__clip {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; overflow-wrap: break-word;
+}
+/* The grid is a white panel (UI-6), so the pinned columns match their rows. */
+.cbm-grid--fit tbody td { background-color: var(--cbm-c-white, #ffffff); }
+.cbm-grid--fit td.cbm-grid__pinl, .cbm-grid--fit td.cbm-grid__pinr { position: sticky; z-index: 1; }
+.cbm-grid--fit th.cbm-grid__pinl, .cbm-grid--fit th.cbm-grid__pinr { position: sticky; z-index: 3; background-color: var(--cbm-page, #F6F7F9); }
+.cbm-grid--fit .cbm-grid__pinl { box-shadow: 1px 0 0 var(--cbm-c-blue-150-d8dee6, #d8dee6); }
+.cbm-grid--fit .cbm-grid__pinr { right: 0; box-shadow: -1px 0 0 var(--cbm-c-blue-150-d8dee6, #d8dee6); }
+/* The current row's frame is drawn on its cells, so the pinned columns,
+   each on its own layer, never break it. */
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current,
+.cbm-grid--fit tbody tr:focus-visible { outline: none; }
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td { box-shadow: inset 0 2px 0 var(--cbm-c-blue-750-173b60, #173b60), inset 0 -2px 0 var(--cbm-c-blue-750-173b60, #173b60); }
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td:first-child { box-shadow: inset 2px 0 0 var(--cbm-c-blue-750-173b60, #173b60), inset 0 2px 0 var(--cbm-c-blue-750-173b60, #173b60), inset 0 -2px 0 var(--cbm-c-blue-750-173b60, #173b60); }
+body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td:last-child { box-shadow: inset -2px 0 0 var(--cbm-c-blue-750-173b60, #173b60), inset 0 2px 0 var(--cbm-c-blue-750-173b60, #173b60), inset 0 -2px 0 var(--cbm-c-blue-750-173b60, #173b60); }
+/* The grid's own tooltip for a cut cell. */
+.cbm-grid__tip {
+  position: fixed; z-index: 1000; max-width: 60ch; padding: 10px 14px;
+  background: var(--cbm-c-white, #ffffff); color: var(--cbm-c-blue-900, #111827); border: 1px solid var(--cbm-c-blue-750-173b60, #173b60); border-radius: 6px;
+  font-size: 16px; line-height: 1.45; box-shadow: 0 6px 18px var(--cbm-c-blue-850-a18, rgba(16,32,64,0.18)); pointer-events: none;
+}
+.cbm-grid__tip[hidden] { display: none; }
+/* Column headings sit on the bottom of the heading row, so a heading that
+   takes two lines never leaves a gap above the first row (Doug, 12-12-26). */
+.cbm-grid--fit thead th { vertical-align: bottom; }
+
+/* UI-31 (revision 0.34; round B3, 12-12-26): a filtered drop-down list is
+   marked where it is, with a navy border and its value in bold; the one
+   Clear filters button sits beside the filters. */
+.cbm-filter--on { border: 2px solid var(--cbm-button-close-border, #173b60) !important; font-weight: 700 !important; }
+.cbm-grid__clearbar { display: inline-flex; align-items: center; }
+.cbm-grid__clearbar[hidden] { display: none; }
+

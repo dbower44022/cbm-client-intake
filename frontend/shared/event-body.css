@@ -21,7 +21,7 @@
 .evb-presenter__initials {
   display: flex; align-items: center; justify-content: center;
   width: 96px; height: 96px; border-radius: 50%;
-  background: var(--cbm-navy, #1d3557); color: #fff;
+  background: var(--cbm-navy, #1d3557); color: var(--cbm-c-white, #ffffff);
   font-weight: 700; font-size: 1.6rem; letter-spacing: .02em;
 }
 .evb-presenter__body { min-width: 0; }

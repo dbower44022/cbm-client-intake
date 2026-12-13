@@ -320,3 +320,10 @@ body { margin: 0; display: flex; flex-direction: column; }
 .ops__modal-close { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--cbm-muted, #667); padding: 0 0.2rem; }
 .ops__modal-close:hover { color: var(--cbm-navy, #123); }
 .ops__modal-body { flex: 1 1 auto; overflow: auto; padding: 0.6rem 1rem 1rem; }
+
+/* UI-31 (UI_GRIDS): the count chips are the queue's summary, shown apart
+   from the filter chips (grey, no ×; Doug, 12-12-26, option A). */
+body.cbm-ui-grids .ops__counts.ui-summary .count-chip { background: #F3F4F6; color: #374151; border: 1px solid #E5E7EB; }
+body.cbm-ui-grids .ops__counts.ui-summary::before { content: "Counts:"; font-size: 13px; color: #4B5563; margin-right: 4px; }
+.ops__count { margin: 4px 0 8px; font-size: 13px; color: #374151; }
+

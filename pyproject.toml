@@ -1,6 +1,6 @@
 [project]
 name = "cbm-client-intake"
-version = "0.423.2"
+version = "0.460.2"
 description = "CBM Client Intake — multi-step wizard frontend + FastAPI proxy that creates Account/Contact/Engagement records in EspoCRM."
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -33,6 +33,7 @@ dependencies = [
 dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
+    "pytest-xdist>=3.9.0",
 ]
 
 # This is a deployed application, not a library — uv manages the environment

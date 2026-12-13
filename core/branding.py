@@ -165,6 +165,40 @@ def render_page(html: str, settings: "Settings") -> str:
     is injected and the output is the substitution alone.
     """
     html = render(html, settings, MODE_HTML)
+    # Public pages (UI-STANDARDS.md, Public pages; Doug 12-10-26, page audit
+    # questions 28, 38 and 41) take none of the UI switches' scripts or
+    # styles: no staff header, Help, copying or formatting, and no message
+    # bridge. A staff or mentor page is one that loads textsize.js (UI-2).
+    if not is_staff_page(html):
+        return _with_chapter_tokens(html, settings)
+    if getattr(settings, "ui_look", False):
+        html = _with_look(html)
+    if getattr(settings, "ui_popups", False):
+        html = _with_popups(html)
+    if getattr(settings, "ui_header", False):
+        html = _with_header(html, popups_loaded=bool(getattr(settings, "ui_popups", False)))
+    if getattr(settings, "ui_grids", False):
+        html = _with_grids(html)
+    if getattr(settings, "ui_courses", False):
+        html = _inject(html, "", "cbm-ui-courses")
+    if getattr(settings, "ui_sessions", False):
+        html = _inject(html, "", "cbm-ui-sessions")
+    if getattr(settings, "ui_help", False):
+        html = _inject(html, "", "cbm-ui-help")
+    if getattr(settings, "ui_pilot", False):
+        html = _with_pilot(html, popups_loaded=bool(
+            getattr(settings, "ui_popups", False) or getattr(settings, "ui_header", False)))
+    return _with_chapter_tokens(html, settings)
+
+
+def is_staff_page(html: str) -> bool:
+    """A staff or mentor page loads ``/shared/textsize.js`` (UI-2); a public
+    form or page never does."""
+    return "/shared/textsize.js" in html
+
+
+def _with_chapter_tokens(html: str, settings: "Settings") -> str:
+    """Thread the chapter's own colour file in after the base tokens."""
     href = (settings.chapter_tokens_url or "").strip()
     if not href:
         return html
@@ -181,6 +215,136 @@ def render_page(html: str, settings: "Settings") -> str:
     return html[: end + 1] + link + html[end + 1 :]
 
 
+#: The UI standards' look (UI_LOOK, prds/ui-standards-build-plan.md phase 1):
+#: one stylesheet, linked last in the head so it follows every page's own
+#: styles, and one class on the body for scripts that change wording with it.
+LOOK_HREF = "/shared/look.css"
+LOOK_CLASS = "cbm-ui-look"
+
+
+def _outside_comments(html: str, pattern: str):
+    """The first match of ``pattern`` that is not inside an HTML comment.
+    A page may mention ``<body class=…>`` or ``</head>`` in a comment above
+    the real tag; the home page does."""
+    import re
+
+    for m in re.finditer(pattern, html):
+        opened = html.rfind("<!--", 0, m.start())
+        if opened < 0 or html.find("-->", opened, m.start()) >= 0:
+            return m
+    return None
+
+
+def _inject(html: str, head_html: str, body_class: str) -> str:
+    """Put ``head_html`` at the end of the head and ``body_class`` on the
+    body. A page with no head or no body is left as it is; a tag named inside
+    a comment is never the one changed."""
+    import re
+
+    head_end = _outside_comments(html, r"</head>")
+    if head_end is None:
+        return html
+    at = head_end.start()
+    html = html[:at] + head_html + html[at:]
+    m = _outside_comments(html, r"<body\b[^>]*>")
+    if not m:
+        return html
+    tag = m.group(0)
+    cls = re.search(r'\bclass="([^"]*)"', tag)
+    if cls:
+        new_tag = tag[: cls.start(1)] + (cls.group(1) + " " + body_class).strip() + tag[cls.end(1):]
+    else:
+        new_tag = tag[:-1].rstrip("/").rstrip() + f' class="{body_class}">'
+    return html[: m.start()] + new_tag + html[m.end():]
+
+
+def _with_look(html: str) -> str:
+    """The look (UI_LOOK): ``/shared/look.css`` last in the head, and the
+    ``cbm-ui-look`` body class."""
+    return _inject(html, f'  <link rel="stylesheet" href="{LOOK_HREF}" />\n'
+                         '  <script src="/shared/look.js"></script>\n', LOOK_CLASS)
+
+
+#: The pop-ups (UI_POPUPS, prds/ui-standards-build-plan.md phase 2).
+POPUPS_CSS = "/shared/dialog.css"
+POPUPS_JS = "/shared/dialog.js"
+POPUPS_CLASS = "cbm-ui-popups"
+
+
+def _with_popups(html: str) -> str:
+    """The pop-ups (UI_POPUPS): the shared pop-up's stylesheet and script in
+    the head, and the ``cbm-ui-popups`` body class."""
+    return _inject(
+        html,
+        f'  <link rel="stylesheet" href="{POPUPS_CSS}" />\n'
+        f'  <script src="{POPUPS_JS}"></script>\n',
+        POPUPS_CLASS,
+    )
+
+
+#: The header (UI_HEADER, prds/ui-standards-build-plan.md phase 3).
+HEADER_CSS = "/shared/header.css"
+HEADER_JS = "/shared/header.js"
+HEADER_CLASS = "cbm-ui-header"
+
+
+def _with_header(html: str, popups_loaded: bool) -> str:
+    """The header (UI_HEADER): its stylesheet and script in the head, the
+    shared pop-up too when UI_POPUPS has not already loaded it (Help and the
+    sign-in pop-up need it), and the ``cbm-ui-header`` body class."""
+    extra = "" if popups_loaded else (
+        f'  <link rel="stylesheet" href="{POPUPS_CSS}" />\n'
+        f'  <script src="{POPUPS_JS}"></script>\n'
+    )
+    return _inject(
+        html,
+        extra
+        + f'  <link rel="stylesheet" href="{HEADER_CSS}" />\n'
+        f'  <script src="{HEADER_JS}"></script>\n',
+        HEADER_CLASS,
+    )
+
+
+#: Grids, copying and formats (UI_GRIDS, prds/ui-standards-build-plan.md phase 4).
+GRIDS_JS = ("/shared/format.js", "/shared/copy.js", "/shared/datefield.js")
+GRIDS_CSS = "/shared/datefield.css"
+GRIDS_CLASS = "cbm-ui-grids"
+
+
+def _with_grids(html: str) -> str:
+    """Grids, copying and formats (UI_GRIDS): the shared format and copy
+    scripts in the head, and the ``cbm-ui-grids`` body class the shared grid
+    reads for its count, member memory and keyboard. Since v0.436.0 also the
+    shared date-only control (datefield.js and its stylesheet)."""
+    return _inject(
+        html,
+        f'  <link rel="stylesheet" href="{GRIDS_CSS}" />\n'
+        + "".join(f'  <script src="{src}"></script>\n' for src in GRIDS_JS),
+        GRIDS_CLASS,
+    )
+
+
+#: The pilot screen (UI_PILOT, prds/ui-standards-build-plan.md phase 5).
+PILOT_CSS = "/shared/viewscreen.css"
+PILOT_JS = ("/shared/viewscreen.js", "/shared/editform.js")
+PILOT_CLASS = "cbm-ui-pilot"
+
+
+def _with_pilot(html: str, popups_loaded: bool) -> str:
+    """The designed View screen and the Edit pop-up (UI_PILOT), with the
+    shared pop-up when nothing else has loaded it."""
+    extra = "" if popups_loaded else (
+        f'  <link rel="stylesheet" href="{POPUPS_CSS}" />\n'
+        f'  <script src="{POPUPS_JS}"></script>\n'
+    )
+    return _inject(
+        html,
+        extra + f'  <link rel="stylesheet" href="{PILOT_CSS}" />\n'
+        + "".join(f'  <script src="{src}"></script>\n' for src in PILOT_JS),
+        PILOT_CLASS,
+    )
+
+
 def brand_key(settings: "Settings") -> str:
     """A short stable key for the current branding, for cache invalidation.
 
@@ -190,6 +354,14 @@ def brand_key(settings: "Settings") -> str:
     """
     parts = [f"{k}={v}" for k, v in sorted(tokens(settings).items())]
     parts.append(f"chapter_tokens_url={settings.chapter_tokens_url}")
+    parts.append(f"ui_look={bool(getattr(settings, 'ui_look', False))}")
+    parts.append(f"ui_popups={bool(getattr(settings, 'ui_popups', False))}")
+    parts.append(f"ui_header={bool(getattr(settings, 'ui_header', False))}")
+    parts.append(f"ui_grids={bool(getattr(settings, 'ui_grids', False))}")
+    parts.append(f"ui_pilot={bool(getattr(settings, 'ui_pilot', False))}")
+    parts.append(f"ui_sessions={bool(getattr(settings, 'ui_sessions', False))}")
+    parts.append(f"ui_courses={bool(getattr(settings, 'ui_courses', False))}")
+    parts.append(f"ui_help={bool(getattr(settings, 'ui_help', False))}")
     joined = "\x1f".join(parts)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 

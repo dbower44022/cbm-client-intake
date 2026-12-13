@@ -142,7 +142,9 @@
     go.target = "cbm-course-" + course.id;
     go.rel = "noopener";
     acts.appendChild(go);
-    var no = el("button", "cbm-button cbm-button--secondary", "Don't remind me again");
+    // UI-19 (with the UI_LOOK switch on): every reminder's button is Dismiss.
+    var look = document.body && document.body.classList.contains("cbm-ui-look");
+    var no = el("button", "cbm-button cbm-button--secondary", look ? "Dismiss" : "Don't remind me again");
     no.type = "button";
     no.addEventListener("click", function () { dismiss(course, row, no); });
     acts.appendChild(no);

@@ -37,10 +37,9 @@ def _finish(c, cid="small"):
 
 
 def _row(c, cid="small"):
-    for g in c.get("/api/courses/center").json()["groups"]:
-        for r in g["courses"]:
-            if r["id"] == cid:
-                return r
+    for r in c.get("/api/courses/center").json()["courses"]:
+        if r["id"] == cid:
+            return r
     raise AssertionError(cid)
 
 
@@ -258,7 +257,7 @@ def test_the_center_page_carries_restart_and_history_in_pop_ups():
     html = (ROOT / "courses/frontend/center.html").read_text()
     assert 'id="popup"' in html and 'role="dialog"' in html
     js = (ROOT / "courses/frontend/assets/center.js").read_text()
-    assert "Other actions ▾" in js and '"Restart"' in js and '"History"' in js
+    assert "Other Actions ▾" in js and '"Restart"' in js and '"History"' in js
     assert '"/restart"' in js and "asUser: data.user.id" in js
     assert "Restart clears your ticks and your checkpoint answers" in js
     assert "It keeps every completion and its date." in js

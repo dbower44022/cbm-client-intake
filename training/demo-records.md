@@ -1,6 +1,6 @@
 # Demo records — what to open, for each kind of user
 
-Last Updated: 11-17-26 02:10 · Revision 1.3 — change log at the end.
+Last Updated: 12-09-26 17:20 · Revision 1.4 — change log at the end.
 
 The training sandbox is **crm-test**: the app at
 `https://cbm-client-intake-svxs3.ondigitalocean.app` over the CRM at
@@ -96,7 +96,7 @@ clients, and holding a login), which is enough to show filtering and to make
 the choice look real.
 
 For **Reassign** and **Repair assignment**, use an already-assigned row —
-`Halstead Print Works — Mentoring` is Assigned with a single session, so the
+`Halstead Print Works — Mentoring` is Active with a single session, so the
 before-and-after is easy to see. The Notes column is populated on five rows.
 
 In **Review Mentors**, the eight mentors who hold clients carry a **Last
@@ -319,6 +319,7 @@ can be seeded before the next baseline is captured.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-09-26 17:20 | Claude (Claude Code) | Halstead Print Works is Active, not Assigned: it has a Completed session (Doug's choice B, 12-09-26). |
 | 1.3 | 11-17-26 02:10 | Claude (Claude Code) | The Association's sign-ins on `bma.test` and its twelve finished mentor profiles. |
 | 1.2 | 10-22-26 21:21 | Claude (Claude Code) | The section renamed Marketing Management, the app's new name (v0.278.0). |
 | 1.1 | 10-20-26 00:20 | Claude (Claude Code) | Campaign Management section: the six demo campaigns, the five postcard card addresses, the leads, two referring partners and the additional managers. Revision control added. |

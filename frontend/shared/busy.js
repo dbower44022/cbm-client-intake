@@ -203,7 +203,65 @@
     } catch (_) { writeQueue(readQueue().concat(reports)); }
   }
 
+  // The last few failures in this tab, newest last, for a report to central
+  // services (prds/central-services-plan.md CS10): Help's report form attaches
+  // them. Kept in this tab only and for a day at most; the same fields the
+  // log line carries, never a body or a query string.
+  var RECENT_KEY = "cbm-recent-failures";
+  var RECENT_MAX = 10;
+  var RECENT_MS = 24 * 60 * 60 * 1000;
+  function recentFailures() {
+    var now = Date.now();
+    try {
+      return (JSON.parse(sessionStorage.getItem(RECENT_KEY) || "[]") || []).filter(function (f) {
+        return f && f.t && now - f.t < RECENT_MS;
+      }).map(function (f) {
+        var out = {}; for (var k in f) if (k !== "t") out[k] = f[k];
+        out.at = new Date(f.t).toISOString();
+        return out;
+      });
+    } catch (_) { return []; }
+  }
+  function remember(r) {
+    try {
+      var list = JSON.parse(sessionStorage.getItem(RECENT_KEY) || "[]") || [];
+      var item = { t: Date.now(), page: location.pathname };
+      ["kind", "method", "url", "status", "ms", "message"].forEach(function (k) {
+        if (r[k] != null && r[k] !== "") item[k] = typeof r[k] === "string" ? r[k].slice(0, 300) : r[k];
+      });
+      list.push(item);
+      sessionStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(-RECENT_MAX)));
+    } catch (_) { /* storage blocked: the report goes without it */ }
+  }
+
+  // The last requests this tab made, failed or not, for the same report
+  // (Doug, 12-12-26: "the more information the better"): the address path,
+  // the method, the answer code and the time only, never what was sent or
+  // received.
+  var REQUESTS_KEY = "cbm-recent-requests";
+  var REQUESTS_MAX = 20;
+  function noteRequest(method, path, status, ms) {
+    try {
+      var list = JSON.parse(sessionStorage.getItem(REQUESTS_KEY) || "[]") || [];
+      list.push({ t: Date.now(), page: location.pathname, method: method, url: path, status: status, ms: ms });
+      sessionStorage.setItem(REQUESTS_KEY, JSON.stringify(list.slice(-REQUESTS_MAX)));
+    } catch (_) { /* storage blocked: the report goes without it */ }
+  }
+  function recentRequests() {
+    var now = Date.now();
+    try {
+      return (JSON.parse(sessionStorage.getItem(REQUESTS_KEY) || "[]") || []).filter(function (f) {
+        return f && f.t && now - f.t < RECENT_MS;
+      }).map(function (f) {
+        var out = {}; for (var k in f) if (k !== "t") out[k] = f[k];
+        out.at = new Date(f.t).toISOString();
+        return out;
+      });
+    } catch (_) { return []; }
+  }
+
   function report(r) {
+    remember(r);
     if (reportsSent >= REPORT_MAX) return;
     reportsSent += 1;
     r.page = location.pathname;
@@ -223,6 +281,7 @@
   function watch(promise, method, path, started) {
     if (!path || path === REPORT_PATH) return;
     promise.then(function (resp) {
+      noteRequest(method, path, resp ? resp.status : 0, Date.now() - started);
       if (resp && resp.status >= 500) {
         report({ kind: "http", method: method, url: path, status: resp.status,
                  ms: Date.now() - started, message: resp.statusText || "" });
@@ -231,6 +290,7 @@
       }
     }, function (err) {
       var ms = Date.now() - started;
+      noteRequest(method, path, 0, ms);
       var aborted = err && err.name === "AbortError";
       // An abort the page asked for a moment after starting is the page
       // moving on, not a failure; a long one is a timeout.
@@ -357,11 +417,15 @@
     var css = [
       ".cbm-sg{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;",
       "  background:rgba(23,59,96,.55);padding:1rem;}",
+      // Wide enough for its three buttons on one row, in the page's own
+      // typeface (Doug, 12-11-26: the buttons wrapped onto two rows).
       ".cbm-sg__card{background:#fff;color:#1d2733;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);",
-      "  padding:1.4rem 1.6rem;max-width:34rem;font:15px/1.45 system-ui,sans-serif;}",
+      "  padding:1.4rem 1.6rem;width:min(46rem,100%);font-family:inherit;font-size:15px;line-height:1.45;}",
       ".cbm-sg__card h2{margin:0 0 .6rem;font-size:1.15rem;color:#173B60;}",
       ".cbm-sg__card p{margin:0 0 .8rem;}",
-      ".cbm-sg__btns{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end;margin-top:1rem;}",
+      ".cbm-sg__btns{display:flex;flex-wrap:nowrap;gap:.6rem;justify-content:flex-end;margin-top:1rem;}",
+      ".cbm-sg__btns .cbm-button{white-space:nowrap;flex:none;min-height:40px;padding:0 16px;font-size:14px;}",
+      "@media (max-width:640px){.cbm-sg__btns{flex-direction:column;align-items:stretch}}",
     ].join("\n");
     if (!document.querySelector("style[data-cbm-sg]")) {
       var style = document.createElement("style");
@@ -398,6 +462,36 @@
       sgAnnounce(null);
       if (out && out.then) out.then(go, go); else go();
     };
+    // Close this tab (Doug, 12-11-26, option A): close this tab and bring
+    // the home page's tab forward, reloaded as whoever is signed in now. A
+    // browser lets a page close only a tab a script opened (every
+    // application opened from the home page); a tab it cannot close becomes
+    // the home page instead. One tab cannot bring an arbitrary other tab to
+    // the front, so the home page's tab, found by its name, is where the
+    // member lands.
+    var closeTab = function () {
+      // The home page's own tab is never closed: it reloads as the person now signed in.
+      if (window.name === "cbm-home") { location.href = "/"; return; }
+      var home = null;
+      try {
+        if (window.opener && !window.opener.closed && window.opener.name === "cbm-home") home = window.opener;
+      } catch (_) { home = null; }
+      if (!home) {
+        try {
+          var w = window.open("", "cbm-home");
+          var blank = true;
+          try { blank = !w || !w.location.href || w.location.href === "about:blank"; } catch (_) { blank = false; }
+          if (w && !blank) home = w;
+          else if (w && blank) { try { w.close(); } catch (_) { /* none */ } }
+        } catch (_) { home = null; }
+      }
+      if (home) {
+        try { home.location.href = "/"; } catch (_) { /* another origin: leave it */ }
+        try { home.focus(); } catch (_) { /* the browser decides */ }
+      }
+      window.close();
+      setTimeout(function () { if (!window.closed) location.href = "/"; }, 300);
+    };
     var first;
     if (now) {
       h.textContent = "This browser is now signed in as " + now.name;
@@ -405,12 +499,14 @@
         + " in another tab of this browser, so this page has stopped rather than act as the wrong person.";
       p2.textContent = "Nothing more was done here. Choose how to carry on.";
       first = button("Reload as " + now.name, true, function () { location.reload(); });
+      button("Close this tab", false, closeTab);
       button("Sign in again as " + was, false, signInAgain);
     } else {
       h.textContent = "This browser was signed out";
       p1.textContent = "This page was opened for " + was + ", and this browser was signed out in another tab.";
       p2.textContent = "Nothing more was done here. Sign in again to carry on.";
       first = button("Sign in again", true, signInAgain);
+      button("Close this tab", false, closeTab);
     }
     [h, p1, p2, btns].forEach(function (n) { card.appendChild(n); });
     wrap.appendChild(card);
@@ -534,6 +630,9 @@
         this.addEventListener("loadend", done);
       }
       if (xhr._cbmPath && xhr._cbmPath !== REPORT_PATH) {
+        xhr.addEventListener("loadend", function () {
+          noteRequest(xhr._cbmMethod, xhr._cbmPath, xhr.status, Date.now() - started);
+        });
         xhr.addEventListener("error", function () {
           report({ kind: "network", method: xhr._cbmMethod, url: xhr._cbmPath, status: 0,
                    ms: Date.now() - started, message: "The request got no answer" });
@@ -658,4 +757,6 @@
   });
 
   window.CBMBusy = { start: start, fetch: fetchWithTimeout, loading: loading };
+  window.CBMBusy.recentFailures = recentFailures;
+  window.CBMBusy.recentRequests = recentRequests;
 })();

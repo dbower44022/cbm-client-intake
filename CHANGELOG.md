@@ -5,6 +5,1539 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.460.2] — 2026-12-13
+
+**fix(worker): the central sweep no longer stops every delivery** (`#116`,
+found in phase 6 on 12-13-26). Phase 4 (v0.455.0) named the report store
+`store` inside the worker's loop, which is the name of the submission store
+the loop claims from. After the first sweep, two minutes after start, every
+delivery cycle and every heartbeat failed (`'ReportStore' object has no
+attribute 'claim_batch'`). Only deployments with `CENTRAL_SERVICES` on were
+hit: the Association, since v0.455.0 was deployed there early on 12-13-26. Submissions captured there
+meanwhile were kept and are delivered once this is deployed. Guard test
+`tests/test_worker_store_name.py`.
+
+
+## [0.460.1] — 2026-12-13
+
+**fix(central): the report form no longer suggests a report on generic
+words** (`#116`, found at stop 5, runbook step 2.17). "Test problem from
+Doug Bower" was offered "Test problem: the campaigns list during stop 3",
+matched only on *test* and *problem*. Words that say only that something is
+a report (problem, issue, idea, bug, error, broken, work, fix, test and their
+forms) no longer count towards a match. Guard test
+`tests/test_reportform_similar.py`.
+
+
+## [0.460.0] — 2026-12-13
+
+**feat(central): phase 5, the member's side** (`#116`; plan
+`prds/central-services-plan.md` revision 1.5; behind `CENTRAL_REPORTING` at
+the chapter and `CENTRAL_SERVICES` at the central system; migration
+`0068_central_followers`; central API 1.4).
+
+- **My reports** (`/reporting/reports/`), a home page tile and a button in
+  Help: the member's own reports in full, those saved here and not yet sent
+  shown as *Waiting to send* (CS20); a report's page with what they wrote,
+  where it stands (target release, the version it shipped in, live at their
+  chapter) and the conversation, where they answer the support team (CS18).
+  Opening a report starts a question's 30-day clock (CS13).
+- **Across the network**: every triaged report by its summary only, with
+  search and filters by kind, status and following (CS19). A report opens in
+  a pop-up with *This is my problem too*, *Follow*, *Withdraw my support* and
+  *Stop following*. A member sees only their own support, never a count
+  (stop 5a, decision 1).
+- **The report form suggests similar reports** as a title is typed, with
+  *This is my problem too*, which follows and supports the report instead of
+  filing a new one.
+- **Reminders** on the home page: a question waiting on the member (amber,
+  *Question*), a new message on their report, and, on their own or a
+  followed report, only the changes that answer "when do I get it?"
+  (stop 5a, decision 2), each with **Dismiss** (UI-19), stored for the member
+  and raised again by the next such change.
+- **The central screens** show each report's support count (the reporter
+  counts as one) and followers, a *Support* column, and the owner's alerts:
+  a comment not yet answered and a missed target (CS17).
+- Central API 1.4: `report_follow`, `reports_following`; `following` and
+  `supporting` on each summary; `milestone` and `updatedAt` on each own
+  report. A chapter whose central system is at 1.3 shows own reports and
+  summaries and keeps following dark. The central system unreachable: the
+  page says "Central services are unavailable" in words and still lists
+  the reports waiting to send.
+
+Tests: `tests/test_central_members.py`; the Postgres test of the two new
+tables in `tests/test_central_store_pg.py` (runs with `TEST_DATABASE_URL`).
+
+
+## [0.459.0] — 2026-12-13
+
+**feat(ui): Marketing Management's lists follow UI-31, part two** (`#114`;
+behind `UI_GRIDS`). Leads, the list of lists and a list's members page.
+
+- **Leads** (Doug, 12-13-26, option A). The CRM still searches and counts a
+  page at a time. The typed filters become drop-down lists where a list can
+  exist: **Batch** lists the imported batches, **Fit at least** is Any, 50 to
+  90 or more, and **Arrived from / to** becomes one **Arrived** list (Any
+  time, Last 7, 30 or 90 days, This year). **ZIP or city** stays typed. The
+  new lists keep the ids the query reads, so the address, Export and the
+  counts are unchanged; an address's own date or fit shows as a choice of
+  its own. The search moves after the filters with its own **Clear**, its
+  words highlighted on the page shown; set filters are marked in place
+  beside one **Clear filters**; the count reads "14 of 18 leads, filtered ·
+  showing 1–50"; the filters come back on the next visit unless the
+  address carries its own; nothing found names the search and the filters
+  (UI-29). The counts across the top become a grey summary, as Submission
+  Admin's.
+- **The list of lists.** The Type, In Constant Contact and Retired buttons
+  become three drop-down lists (Type, Constant Contact, Show) before the
+  search; marked when set, one Clear filters; the search covers every
+  column shown, highlighted, with its own Clear; "1 of 3 lists, filtered";
+  remembered (`lists.index`).
+- **A list's members page.** The Reachable by buttons become a drop-down
+  list beside Brought in by, before the search; the server's name search
+  gains Clear and highlighting; "2 of 3 members, filtered"; Reachable by is
+  remembered (`lists.members`; Brought in by belongs to one list, so it is
+  not).
+
+Checked on the local copy: Leads against the Association's CRM; the two
+Lists screens with stand-in lists (their switches are off locally). Switch
+off, every list behaves as before. Guard test
+`tests/test_ui_admin_lists.py::test_marketing_lists_part_two`.
+
+
+## [0.458.0] — 2026-12-13
+
+**feat(ui): Marketing Management's lists follow UI-31, part one** (`#114`;
+behind `UI_GRIDS`). Campaigns, Calls, Imports, Links and Responses, through
+one new piece for the page, `campaigns/frontend/uilist.js` (`CMList`), which
+wires the shared grid's search, marking, count and memory into a list.
+
+- **Campaigns** (both layouts): the filters shown first, then the search with
+  its own **Clear**, then **Clear filters**; set filters marked in place; a
+  forgiving search over every column shown, highlighted, after a short pause;
+  "2 of 6 campaigns, filtered"; the filters remembered
+  (`marketing.campaigns`), the search empty on arrival; the nothing-found
+  line with *Clear search* and *Clear filters* (UI-29).
+- **Calls** (classic and side-panel layouts): the same, with the Campaign
+  filter remembered once the list has its choices; an open call's form stays
+  under its call; "1 of 3 people to call, filtered · 4 called today".
+- **Imports** (the classic list and the import tool's History), **Links** and
+  **Responses**: a search with Clear and a named count; no filters added. A
+  list's own bar stays hidden while the list is empty. A search never
+  matches a row's button words.
+
+Leads, Lists and a list's members page follow in part two. Checked on the
+local copy against the Association's CRM (Campaigns) and with stand-in rows
+(Calls, a list's own bar; those switches are off locally). Switch off, every
+list behaves as before. Guard test
+`tests/test_ui_admin_lists.py::test_marketing_lists_part_one`.
+
+
+## [0.457.0] — 2026-12-13
+
+**feat(ui): My Email's inbox follows UI-31** (`#114`; behind `UI_GRIDS`).
+
+- The *All / Unread / Awaiting your reply* buttons become one drop-down
+  list, **Show**, with the counts in its choices ("Unread (2)"); marked in
+  place when set, with **Clear filters** beside it.
+- The search covers every column shown (the chips, record, people,
+  subject and snippet, date), forgiving and highlighted, after a short
+  pause, with its own **Clear**; it starts empty on every visit.
+- A named count: "1 of 3 conversations, filtered".
+- The member's Show choice comes back on the next visit
+  (`myemail.inbox`).
+- Nothing found names the search and the filter, with *Clear search* and
+  *Clear filters* (UI-29).
+
+Checked on the local copy with stand-in conversations (the email
+integration is off there). Switch off, the inbox is as before. Guard test
+`tests/test_ui_admin_lists.py::test_my_email_inbox`.
+
+
+## [0.456.0] — 2026-12-13
+
+**feat(ui): Analytics' Manage view follows UI-31** (`#114`; behind
+`UI_GRIDS`, read per page). The metric library and the pages list:
+
+- Filters first, then the search with its own **Clear**, then **Clear
+  filters** (the old single *Clear* did both jobs and is gone with the
+  switch on).
+- The search covers every column shown but the buttons, forgiving
+  (any part of a word, capitals and accents ignored, every word somewhere),
+  narrows after a fifth of a second, and highlights what it matched.
+- A set filter is marked where it is (navy border, bold value); no chips.
+- The count is named and says when rows are hidden: "15 of 68 metrics,
+  filtered".
+- The member's filters come back on the next visit, on any computer
+  (`analytics.metrics`, `analytics.pages`); the search starts empty.
+- Nothing found says what was searched and with which filters, with *Clear
+  search* and *Clear filters* (UI-29).
+
+Switch off, both lists behave exactly as before. Guard test
+`tests/test_ui_admin_lists.py::test_analytics_manage_lists`.
+
+
+## [0.455.0] — 2026-12-13
+
+**feat(central): central services, phase 4 — the support team's and the
+committee's screens** (`prds/central-services-plan.md` CS13 to CS19,
+revision 1.4; prompt `prompts/central-services-phase-4-prompt-v0.1.md`;
+`#116`). Behind `CENTRAL_SERVICES`, read per request; no new setting.
+Migration `0067_central_triage`. Central API 1.3.
+
+- **Stop 4a, Doug's three rulings (plan revision 1.4).** No *In progress*
+  status (A). *Live at your chapter* is worked out from the version each
+  chapter last reported against the version a report shipped in, never set
+  (B). Any one committee member may schedule a *Critical* problem for an
+  out-of-turn release, without waiting for the review (B).
+- **The rules, in one module (`central/triage.py`).** The two status sets
+  and every move, each with the role that makes it (CS13, CS14): the support
+  team confirms, puts under review, closes as can't reproduce, as designed or
+  duplicate, asks the reporter, marks fixed or built, and reopens; the
+  committee approves, declines, schedules and plans. A move away from *New*
+  writes the one-line summary (CS19); confirming a problem sets its priority
+  (CS16). A move made on a report someone changed meanwhile is refused (409).
+  Every change is one row in `central_report_event` with `{"from", "to"}`.
+- **Owner (CS17).** The support member who triages becomes the owner;
+  scheduling or planning hands it to the developer chosen; Change the owner by
+  hand. A person who loses both the support and the committee role leaves
+  their open reports with no owner. An administrator hands over one person's
+  open reports to another from People, *Other Actions*, and sees only a count.
+- **Target release (CS15).** A Sunday release, or for a *Critical* problem an
+  out-of-turn date; a past date, a weekday Sunday-release or an out-of-turn
+  idea is refused in words. The committee moves a target; a missed one is
+  flagged red.
+- ***Needs information* (CS13).** The question goes into the conversation;
+  the report returns to its earlier status when the reporter answers; the
+  worker's sweep closes it 30 days after the reporter first saw the question
+  (a problem as *Can't reproduce*, an idea as *Declined*), never sooner.
+- **The page (UI-25, UI-36).** The Reports tab is a grid with filters by
+  kind, status, chapter, priority, owner and target release, search over
+  every column and the shared grid's memory (UI-31). A report opens at
+  `?report=<id>` with *Change status*, *Other Actions ▾* and the tabs
+  Overview, Details, Conversation, Internal notes and History. A **Review**
+  tab lists what is new, under review, waiting on its reporter, missed its
+  target and going out of turn. The page script is split: `reports.js` beside
+  `app.js`.
+- **For phase 5 (API 1.3, `central/contract.py`).** `reports/mine` (a
+  person's own reports in full, with the conversation, never a note or the
+  owner's name), `reports/summaries` (every triaged report as its summary
+  only), `reports/{id}/reply` and `reports/{id}/seen`; the chapter calls them
+  through `reporting.service.ask_central`, which asks only a central system
+  that offers them.
+- **Decided by Claude, announced at stop 4** (plan details 4, 5, 7): only
+  problems carry a priority; the reporter never sees the owner's name; an
+  administrator's hand-over; a closed report's screenshot is deleted 90 days
+  after it closes; the committee may change a priority; the support team may
+  reopen a closed report.
+
+## [0.454.0] — 2026-12-12
+
+**feat(central): central services, phase 3 — reporting from every page**
+(`prds/central-services-plan.md` CS8, CS10, CS11, CS20, revision 1.3; prompt
+`prompts/central-services-phase-3-prompt-v0.1.md`; `#116`). Behind
+`CENTRAL_REPORTING` at the chapter and `CENTRAL_SERVICES` at the central
+system, both read per request; no new setting. Migration
+`0066_central_reports`. Central API 1.2.
+
+- **The way in (CS8).** Help's *Report a defect* and *Request an enhancement*
+  open the central report form while this chapter is enrolled at the address
+  now set and the central system, as last heard, offers reports (API 1.2,
+  `reporting.delivery.can_report`, asked through `GET /reporting/api/state`
+  each time Help opens). Otherwise they keep emailing the alert address,
+  unchanged. Where central reports are offered the two buttons show even with
+  `UI_HELP` off. *Report a defect* chooses Problem, *Request an enhancement*
+  Idea; the member may change it.
+- **The form (CS10; `frontend/shared/reportform.js`, loaded by `header.js` the
+  first time).** Title, the three questions, *How urgent is it?*, the warning
+  against typing a client's name, the screenshot with *Remove screenshot*, and
+  a folded *Sent with your report*. Labels above fields, *Required* in words,
+  checks on leaving a field and on Send, the count in the foot (UI-28);
+  typing kept in the tab and offered back. Send saves at the chapter and shows
+  *Saved ✓* on the button (UI-18).
+- **The screenshot (stop 3a, Doug 12-12-26, option C).** Automatic, drawn by
+  the page with the vendored modern-screenshot 4.7.0 (MIT,
+  `frontend/shared/vendor/modern-screenshot/`, `NOTICE`): no browser prompt;
+  embedded frames come out blank. The form is left out of the picture; JPEG,
+  at most 1.5 MB; 8 seconds, then none.
+- **Everything to recreate the situation (CS10 widened, option C).** The
+  reporter's teams, CRM administrator and training sign-in (from the sign-in,
+  never the page); the open tab, pop-up, selected row, sort, searches, text
+  size, window and scroll; every value filled in on the page, passwords never;
+  the last 20 requests the tab made (`CBMBusy.recentRequests`: address,
+  method, answer code, time) and the last 10 failures
+  (`CBMBusy.recentFailures`). The application adds the chapter, page address,
+  record id (read from the address), version, release tag, browser and time.
+- **The chapter's queue (CS20; `reporting/delivery.py`, table
+  `reporting_report`).** Saved before anything is sent, then sent at once and
+  by the worker every minute, each with its id, so a second delivery is stored
+  once. Failed tries wait 1, 2, 5, then every 10 minutes; a 400, 413 or 422 is
+  refused for good. The chapter's screenshot is deleted once accepted. A report
+  not delivered in 24 hours, or refused, raises the alert once. System
+  Settings' central card says where Help's buttons go and how many reports
+  wait; *Check now* sends them all.
+- **The central side (CS11; `central/reports.py`, tables `central_report`,
+  `central_report_screenshot`).** `POST /central/api/v1/reports` (2.4 MB body
+  limit) stores once per chapter report id; unknown fields are ignored. One
+  rule, `reports.can_see`: the support team and the committee see every
+  report, the reporter their own, everyone else 404 in the same words as a
+  missing report, on the list, a report and its screenshot (`no-store`).
+- **The central page.** A read-only **Reports** tab (shared grid, a report's
+  full details in a pop-up) for the support team, the committee and
+  administrators; an administrator with neither role is told to grant one.
+  Chapters and People stay administrators', and a click by anyone else says
+  so. The role is shown again under the shared header ("Your central services
+  role: …"). A member sees no tabs, and the member's page now points to Help.
+- Decided and announced at stop 3 (plan details 7 and 9): 10 failures, 20
+  requests, 1.5 MB, the 24-hour alert, no editing a waiting report.
+- Tests: `tests/test_central_reports.py` (29), Postgres store test added;
+  phase 1 and 2 tests updated for API 1.2.
+
+## [0.453.0] — 2026-12-12
+
+**feat(ui): filters without chips** (round B3 of track B; `UI_GRIDS`;
+UI-STANDARDS.md UI-31 revision 0.34; `#114`).
+
+- No filter chips. A filtered drop-down list is marked where it is (a navy
+  border, its value in bold), and one **Clear filters** button is always
+  present beside the filters; with nothing filtered it says so in a pop-up.
+  The count line says "filtered": "19 of 26 mentors, filtered".
+- The shared grid's `filterChips` draws the button and marks the controls
+  (`el` on each item); new `countText` writes the count line.
+- Applied to Client, Partner and Funder Management's record lists, the four
+  Workspace Directories, Client Administration's engagements and Available
+  Mentors, Mentor Administration's roster and Submission Admin's queue.
+- **Event Administration's lists** (held since v0.447.0 under that number)
+  ship here, without the chip: Show first, then the search with Clear,
+  forgiving and highlighted; Show marked in place with Clear filters;
+  "12 of 40 events, filtered"; the member's Show choice remembered, Needs
+  review still taking over when there is review work (Doug, 12-12-26); the
+  Registrants tab's search, count and nothing-found line.
+- The Training center keeps working with the new shared piece; its session
+  passes `el` and moves the button beside its filters.
+
+
+## [0.452.0] — 2026-12-12
+
+**feat(central): central services, phase 2 — signing in to the central
+screens** (`prds/central-services-plan.md` CS7, CS9, CS14; prompt
+`prompts/central-services-phase-2-prompt-v0.1.md`; `#116`). Behind the two
+switches of phase 1, both off in production.
+
+- **The hand-off (CS7).** A *Central services* tile on a chapter's home page,
+  for every signed-in member, while `CENTRAL_REPORTING` is on, the chapter is
+  enrolled and the central system offers the hand-off. The tile opens
+  `/reporting/open`, which re-reads the person's sign-in from the chapter's
+  CRM, asks the central system for a one-time ticket with the chapter's token
+  (the new chapter API endpoint `POST /central/api/v1/handoff`) and sends the
+  browser to `/central/handoff`, which uses it once and opens a central
+  session for two hours. A forged, used or expired ticket, and a chapter
+  suspended, revoked or departed, are refused in words.
+- **The central API is 1.1**: `handoff` added; the frozen 1.0 record is
+  unchanged. A chapter whose central system is still at 1.0 shows no tile.
+- **The people list (CS7, CS14).** Everyone who signs in is listed, by chapter
+  and the chapter's internal user id, never the user name, as a member until
+  given a role. The People tab: the shared grid, *Grant a role* and, under
+  Other Actions ▾, *Remove a role*, each in a pop-up and recorded with from
+  and to. Roles: Administrator, Support team, Committee.
+- **The roles' limits.** The chapter screens and the People page are for
+  central administrators by central role, re-read on every request; everyone
+  else sees a member's page saying what is coming.
+- **The first administrator**: while no administrator is listed, a CRM
+  administrator of the central deployment, with its own sign-in, acts as one;
+  once one is listed, only the list decides. The last administrator's role
+  cannot be removed.
+- Migration `0065_central_people` (`central_person`, `central_handoff`), both
+  kept by the sandbox reset.
+
+
+## [0.451.0] — 2026-12-12
+
+**feat(ui): markers are coloured words** (round B2 of track B; `UI_LOOK`;
+UI-STANDARDS.md UI-6, UI-15, UI-20; `#114`).
+
+- Every page's status pills, badges, chips, tags and counts (about 145
+  rules in 25 stylesheets) lose their box and fill and show as a word in one
+  of the five meaning colours: red (overdue, failed, declined), amber
+  (waiting, missing, pending), green (active, done), navy (information, new),
+  purple (the staff work queue), or grey italic when muted (draft, off,
+  cancelled). The colours are tokens (`--cbm-marker-*`).
+- A chip that is clicked is a button: Chapter News' team choices, Client
+  Administration's edit toggles, Marketing Management's list chips and
+  ladder counts, Submission Admin's count chips and the session options are
+  pale navy buttons; the one that is on has a navy border and bold text.
+- An attachment is its file name as text, with a **Remove** button in place
+  of the ×.
+- Guard test: a filled marker on any page that `look.css` does not turn into
+  a word (or a button) fails.
+- Left out: the grid's filter chips (round B3), the mentor profile page's own
+  look, the public pages, and the course page (the Training center
+  session's).
+
+
+## [0.450.0] — 2026-12-12
+
+**feat(ui): one button size, three colours** (round B1b of track B; `UI_LOOK`;
+UI-STANDARDS.md UI-18, UI-20; `#114`).
+
+- Every button is 36 pixels high with 14-pixel text: page toolbars, grid rows,
+  panels, the grid footer's Clear sort, Reset columns and Clear selection,
+  the header's Home and Close, and every pop-up's foot.
+- Gold is the one main action (the chapter's own button colour); every other
+  action is pale navy; Cancel or Close is white with a navy border. A gold
+  button inside a grid row, a panel, a preview pane or the facts takes the
+  pale navy of every other action. `look.js` (new, with `look.css`) marks a
+  page's own Cancel and Close buttons.
+- Client Administration's Reassign Mentor and Review Mentors are both pale
+  navy: the page has no single main action (a draft for stop B1).
+- No red buttons (Doug, 12-12-26, option A, on condition every delete asks
+  first): the pop-ups' danger buttons, Chapter News' and Analytics' red
+  buttons are pale navy. The six deletes that acted at once now ask in a
+  pop-up: My Settings' Remove picture, My Mentor Profile's Remove photo,
+  Event Administration's event graphic and presenter photo, System Settings'
+  website images, and Submission Admin's Discard.
+- The button tokens (`--cbm-button-*`) are in `tokens.css`.
+- Guard tests: a page's own stylesheet that paints a button gold fails; the
+  six deletes ask first.
+
+
+## [0.449.0] — 2026-12-12
+
+**feat(central): central services, phase 1 — the central foundation and the
+chapter record** (`prds/central-services-plan.md` CS2 to CS6; prompt
+`prompts/central-services-phase-1-prompt-v0.1.md`). Two switches, both off.
+
+- **`CENTRAL_SERVICES`, the central role** (`central/`): a page at
+  `/central/` for CRM administrators only (phase 2 brings the hand-off,
+  CS7). The chapters in the shared grid and a chapter's page; *Add a
+  chapter*, *Edit*, *Issue an enrollment code* (shown once, with a Copy
+  button), *Revoke the token*, *Suspend*, *Restore* and *Mark as left*, each
+  in a pop-up and each recorded in the action log with `{"from", "to"}`. A
+  *Central services* tile on the home page for administrators.
+- **The chapter record** (`central_chapter`, migration
+  `0064_central_services`): name, abbreviation, short name, status
+  (enrolling, active, suspended, left), application and CRM addresses,
+  support contacts, enrollment and token state, and the version, release
+  tag, API version and time of the chapter's last request. Codes and tokens
+  are stored as SHA-256 hashes only.
+- **The chapter API** (`/central/api/v1/enroll`, `/handshake`): a code is
+  traded for a token once; an expired, used or unknown code is refused in
+  words; every request carries the handshake headers, recorded with the
+  time; a revoked token is refused with 401 naming the chapter's status, a
+  suspended chapter with 403.
+- **The versioning rule** (CS2, CS4), written in `central/CLAUDE.md` and
+  held by `tests/test_central_contract.py` against the frozen record
+  `tests/fixtures/central_api_v1.json`: the major in the path, only
+  additions inside a major, chapters behind and ahead both served, a field
+  retired in two releases.
+- **`CENTRAL_REPORTING`, the chapter side** (`reporting/`, table
+  `central_link`): with `CENTRAL_SERVICES_URL` and the secret
+  `CENTRAL_ENROLLMENT_CODE` set, the worker trades the code for a token
+  within a minute, keeps the token encrypted, clears the code and checks in
+  every five minutes. Feature readiness at System Settings shows, in words,
+  whether the chapter is enrolled and when the central system last heard
+  from it, with *Check now*.
+- **Decided and announced**: an enrollment code works for 72 hours (Server
+  Administration's 30 minutes is too short for a code sent by message); one
+  token per chapter serves every central service.
+- The enrollment helpers moved to `core/enrollment.py`, shared with Server
+  Administration. Both tables are kept by the sandbox reset; the token is
+  re-locked by `scripts/rotate_encryption_key.py`.
+
+
+## [0.448.0] — 2026-12-12
+
+**refactor(ui): every shared colour is a token** (round B1a of track B,
+`prds/ui-standards-build-plan.md` phase 10; UI-STANDARDS.md UI-6; `#114`).
+
+- Every colour written into a shared stylesheet (`frontend/shared/*.css`, 370
+  uses of 117 colours in 23 files) is now a token in `tokens.css`, in a second
+  `:root` block, named by colour family and depth (`--cbm-c-blue-750-173b60`).
+  Each use keeps its value as the fallback (`var(--cbm-c-…, #173b60)`), so a
+  page that loads a shared stylesheet without `tokens.css` looks as before.
+- Nothing on screen changes: the computed colours of every element on six
+  pages were compared before and after. No existing brand token is reused,
+  so a chapter's colour file changes nothing new yet.
+- Guard test `tests/test_ui_tokens.py`: a colour written directly into a
+  shared stylesheet, outside a `var()` fallback, fails.
+
+
+## [0.447.4] — 2026-12-12
+
+**fix(ui): a fitting grid's column headings sit on the bottom of the
+heading row** (Doug, 12-12-26; UI-37; #113). A heading on two lines, such
+as the Training center's *Last completed*, left the others floating at the
+top of the row with a gap above the first row. `frontend/shared/grid.css`,
+for grids that ask for the fit (the Training center today).
+
+## [0.447.3] — 2026-12-12
+
+**fix(courses): the Training center's filter labels at the page's text
+size** (Doug, 12-12-26; #113). The labels over the four drop-down lists and
+the search box used the shared section-label style, in capitals and spaced
+out, and read much larger than the page. They are field labels (UI-28):
+ordinary capitals, no extra spacing, at the grid's 14-pixel text size. The
+Training center's toolbar only; the shared style is part of track B's
+restyle (`prds/ui-grid-fit-and-buttons-plan.md`).
+
+## [0.447.2] — 2026-12-12
+
+**fix(courses): the Training center's search box in line, searching every
+column** (Doug, 12-12-26, after stop A1 passed; #113). The line "Course,
+About and Applications" under the box pushed it out of line with the
+drop-down lists, and its meaning was unclear: it is gone. The search now
+reads every column the grid shows, as UI-31 says, not three of them
+(decision 2 of `prds/training-center-grid-plan.md`, superseded).
+
+## [0.447.1] — 2026-12-12
+
+**fix(ui): the grid's five faults from stop A1** (Doug, 12-12-26; UI-37,
+`UI-STANDARDS.md` 0.34; #113, #114). Behind `UI_GRIDS`, for a grid that
+asks (`fit: true`): the Training center.
+
+- **The pinned columns stood out as white strips.** A fitting grid is now a
+  white panel (UI-6), so the pinned Course and buttons columns match their
+  rows.
+- **The tooltip was the browser's own,** small and in the desktop's colours.
+  The grid draws its own: 16-pixel text, dark on white with a navy border,
+  about 60 characters wide, after half a second.
+- **The selected row's frame was broken** at the pinned columns. The frame
+  is now drawn on each of the row's cells.
+- **The Other Actions ▾ menu fell behind the rows below.** While open, it is
+  moved to the top of the page, then back to its row.
+- **At full width the columns left empty space.** A grid always fills its
+  box (Doug, 12-12-26): spare room goes to the long-text columns, resized
+  or not, else to every column but the buttons in proportion; a column may
+  grow past the width the member set, never below it.
+
+## [0.447.0] — 2026-12-12
+
+**feat(ui): grids fit the window, first on the Training center** (UI-37 of
+`UI-STANDARDS.md` 0.33; phase A1 of `prds/ui-grid-fit-and-buttons-plan.md`;
+#113, #114). Behind `UI_GRIDS`, and only for a grid that asks
+(`CBMGrid.enhance(table, {fit: true})`): the Training center in this
+version; every other grid in phase A2. No migration, no CRM change.
+
+- **Two lines a row.** Every cell but the buttons is held to two lines,
+  ending in "…", with its full text as a tooltip. Doug's report: About
+  squeezed to one word a line beside the preview pane.
+- **Kinds of column.** A heading's `data-kind` (`code`, `name` by default,
+  `date`, `long`, `actions`) sets its minimum (6, 12, 12, 25 characters)
+  and the opening fit's maximum (12, 30, 12); long text takes the room
+  left. `opts.widths` fixes a column's starting width.
+- **Sideways scrolling.** The table scrolls inside its own box; the first
+  column and the buttons column are pinned. No column is hidden.
+- **Kinds of screen.** Widths are kept separately for mobile (under 700
+  pixels), laptop (to 1,600) and desktop, read at the member's text size;
+  an older single set counts as the desktop's. Untouched columns refit as
+  the window changes; Reset columns clears the current kind only.
+- **The preview toggle** (`CBMSplit.attach(…, {toggle, minLeft})`): Hide
+  preview / Show preview, remembered per member and kind of screen, on for
+  desktop and laptop and off for mobile at first. The pane keeps its width
+  while the grid scrolls, and closes, never to reopen by itself, when the
+  grid can no longer show its first column.
+- The Training center's row menus open over the page (position fixed), so
+  the scrolling box never cuts them off.
+- Checked in Chrome on a local copy at the three kinds of screen.
+- **Changed from the plan, announced:** the fit is opt-in in this phase.
+  At least six grids keep their headings pinned while the page scrolls
+  (Submission Admin, Event Administration, the Directories, Marketing
+  Management and others), and a sideways-scrolling box would unpin them;
+  each is handled in phase A2, when every grid turns the fit on.
+
+## [0.446.0] — 2026-12-12
+
+**feat(ui): Submission Admin's lists follow UI-31** (`UI_GRIDS`; UI-STANDARDS.md
+UI-5, UI-29, UI-31; `#114`).
+
+- **The queue:** the filters first, then the search box with Clear, moved
+  into the toolbar from the top bar; a forgiving search (any part of a word,
+  capitals and accents ignored, every word somewhere), highlighted; a chip
+  per active filter with Clear filters; the count "12 of 40 submissions";
+  the member's filters remembered (Response: open on a first visit, as
+  before); nothing found says what was searched, with Clear search and
+  Clear filters.
+- The count chips stay as the queue's summary (Doug, 12-12-26, option A),
+  grey and headed "Counts:", apart from the filter chips.
+- **Other correspondence:** a search with Clear and the count "3 of 8
+  threads".
+
+
+## [0.445.0] — 2026-12-12
+
+**feat(courses): the Training center is one grid** (phase 3 of
+`prds/training-center-grid-plan.md` § 5.1 to 5.3, rulings TCG1 to TCG5;
+`OPEN-ITEMS.md` #113). Behind `TRAINING_CENTER`, as before; it replaces
+the team panels wherever the switch is on (the Business Mentors
+Association, Boston after the next release). No migration, no CRM change.
+
+- **The grid** (`courses/frontend/center.html`, `assets/center.js`), on
+  the shared grid and divider: Course, Status, Reminder, Applications,
+  Teams, Length, Revision, Last completed, Marker, About, then Start,
+  Continue or Open and **Other Actions ▾**. The starting sort is Team, then
+  Status, then Course. The shared grid remembers the member's filters, sort
+  and column widths (UI-31, revision 0.32, Doug 12-12-26); the search is
+  never remembered. A filter the member changes is remembered on any visit.
+- **The toolbar:** Status, Reminder, Application and Team, one drop-down
+  list each, Status starting on All; a search over Course, About and
+  Applications, every word matching, with Clear; **Show all my training**;
+  My training record; the Training report for its team. Active filters
+  show as chips.
+- **The address overrides the remembered filters for one visit:** the
+  Training button's `/courses/?app=events` opens on Application: Event
+  Administration alone (TCG1, the bug Doug found 12-09-26); the next visit
+  without it brings the remembered filters back. A first visit opens on
+  every course (TCG5). The Training button is unchanged.
+- **The preview pane:** clicking a row (or Enter on it) shows its About
+  text, status, reminder, length, revision, applications and teams, the
+  member's history, the outline and the change log (read once per course
+  from `/outline`), with Start, Continue or Open.
+- **Other Actions ▾ always holds Restart, History and Remind me again**
+  (UI-8); one that cannot act says why in a pop-up. Remind me again moved
+  into the menu from its own row button. Pop-ups are the shared one where
+  `UI_POPUPS` is on; the page's own pop-up lost its corner × and its close
+  on an outside click (UI-18).
+- Never width-capped (UI-4), even with `UI_LOOK` off. The "grouped by
+  team" subtitle is gone (UI-7). Whole-page failures say what happened
+  with Try again and Home, never the server's words (UI-29, UI-27).
+- Checked in Chrome on a local copy with the real courses, with the UI
+  switches off and on.
+- **The two Analytics courses' lines, approved by Doug 12-12-26:** both
+  `teams: [Analytics Admin Team]`; *Analytics — reading the dashboards*
+  now ends its summary "For the Analytics Admin Team.", the team that
+  opens Analytics by default.
+
+## [0.444.0] — 2026-12-12
+
+**feat(courses): the Training center's server is one flat list** (phase 2
+of `prds/training-center-grid-plan.md` § 5.4, rulings TCG1 and TCG2;
+`OPEN-ITEMS.md` #113). Behind `TRAINING_CENTER`, as before. No migration,
+no CRM change. **Ships with phase 3 (v0.445.0) only**: the page before
+it read the retired groups, so this version alone would show an empty
+Training center wherever the switch is on.
+
+- `GET /api/courses/center` returns `courses`, one row per course the
+  member may take in title order, instead of `groups`. Each row adds
+  `applicationNames` (the user-facing names, never the routes), `teams`
+  (the course's `teams:` as written) and `reminder` with `key` and `words`
+  for the Reminder column: *Due*, *Due again*, *Off* (Don't remind me
+  again at this revision) or blank. `alsoFor` is gone.
+- It accepts `app` (a route, as the Training button sends it) and echoes
+  it back with `appName` for the page's starting filter (TCG1); it never
+  narrows the list. An unknown route echoes blank.
+- `GET /api/courses/{id}/outline`: the course's section and step headings
+  and its change log rows (revision, day, words), for the preview pane. A
+  course the member may not take answers the course page's 404.
+- `courses/service.groups` and `course_teams`' worked-out group are
+  retired (TCG2). `portal/router.ROUTE_TITLES` names every application by
+  route; a test checks it against the titles `_apps_for` gives.
+- `courses/render.change_rows` reads the change log in the course's order
+  with the day; the catalog keeps it on the course (`Course.log`).
+
+## [0.443.1] — 2026-12-12
+
+**feat(ui): Available Mentors follows UI-31** (`UI_GRIDS`; `#114`).
+
+- Client Administration's Available Mentors list: filters first, then search
+  (UI-5); "Has capacity" becomes a drop-down, Capacity: Any / Has capacity;
+  a chip per active filter with Clear filters; a forgiving search over every
+  column shown, highlighted, with Clear; the count "12 of 40 mentors" (opened
+  from an engagement, members who do not mentor stay out of the total, as
+  out of the list); the member's filters remembered, Status: Active on a
+  first visit; nothing found says what was searched, with Clear search and
+  Clear filters.
+
+
+## [0.443.0] — 2026-12-12
+
+**feat(ui): Client and Mentor Administration's lists follow UI-31**
+(`UI_GRIDS`; UI-STANDARDS.md UI-5, UI-29, UI-31; `#114`).
+
+- **Client Administration's engagement list:** a forgiving search (any part
+  of a word, capitals and accents ignored, every word somewhere in the
+  row), the matched text highlighted, a Clear button; a chip per status
+  while not every status is chosen, with Clear filters (every status); the
+  count "12 of 184 engagements" against every engagement in the CRM
+  (`allTotal`, new on `GET /assignments/api/engagements`); the member's
+  statuses come back on the next visit (the action-needed statuses on the
+  first); nothing found says what was searched, with Clear search and Clear
+  filters.
+- **Mentor Administration's roster:** filters first, then search (UI-5);
+  the same search, chips, count ("12 of 40 mentors"), memory of the three
+  filters, and nothing-found line.
+- Not yet: the Available Mentors list inside Client Administration.
+
+
+## [0.442.0] — 2026-12-12
+
+**feat(ui): the Workspace Directories' search, filters and count**
+(`UI_GRIDS`; UI-STANDARDS.md UI-29, UI-31; `#114`).
+
+On the Companies, Contacts, Mentors and Partners grids:
+
+- One search over every column shown, run on the server (the grid is
+  paged): every word must match in some column, so "retail lakewood" finds
+  retail companies in Lakewood; matched text highlighted; a Clear button.
+- Each active filter is a chip under the toolbar, with Clear filters.
+- The count names the records: "12 of 184 companies" while a search or
+  filter is on, "184 companies" otherwise; past one page it adds the rows
+  shown.
+- The member's filters come back on the next visit, on any computer; the
+  search starts empty.
+- Nothing found says what was searched, with Clear search and Clear filters.
+- Server: `GET …/records?words=1` (sent only with the switch on) searches
+  word by word over the stored text columns shown and returns `allTotal`.
+
+
+## [0.441.0] — 2026-12-11
+
+**feat(ui): the record lists' search, filters and count** (`UI_SESSIONS`,
+`UI_GRIDS`; UI-STANDARDS.md UI-5, UI-29, UI-31; `#114`).
+
+On Client, Partner and Funder Management's record lists:
+
+- Filters first, then search. Status allows several choices; "Unread only"
+  is a drop-down, Mail: All / Unread only.
+- Each active filter is a chip under the toolbar; a chip's × removes it and
+  Clear filters removes them all.
+- One search box over every column shown: forgiving (any part of a word,
+  capitals and accents ignored, every word must match), the matched text
+  highlighted, with a Clear button.
+- The count names the records: "12 of 40 engagements", "8 partners".
+- The member's filters, sort and widths come back on the next visit, on any
+  computer; the search box starts empty.
+- Nothing found says what was searched, with Clear search and Clear filters.
+- The shared grid (`frontend/shared/grid.js`) gains the pieces any list
+  calls: `queryWords`, `rowMatches`, `highlightRow`, `filterChips`,
+  `multiFilter`, `plural`.
+
+
+## [0.440.1] — 2026-12-11
+
+**fix(ui): a company's role groups show only for that role** (`UI_PILOT`;
+`#114`).
+
+- As a client, As a partner and As a funder show only on a company typed
+  Client, Partner or Sponsor, on the screen and in the Edit pop-up. Public
+  announcements allowed, marked *Always*, had put the partner group on every
+  company, funders and clients included.
+
+
+## [0.440.0] — 2026-12-11
+
+**feat(ui): the Company screen places every Account field** (`UI_PILOT`;
+UI-STANDARDS.md UI-25; `#114`).
+
+- New groups Online, As a client, As a partner, As a funder and Marketing,
+  and Primary contact, LinkedIn page, Organization type, Parent company and
+  Target population in the existing ones, as Doug approved 12-11-26. A group
+  shows only when one of its fields has a value.
+- Rich text notes show as plain text on the screen and are not offered in
+  the Edit pop-up (they are edited in Client, Partner and Funder
+  Management); the pledge shows as money.
+- `scripts/check_view_fields.py` counts an address's parts and a currency's
+  companions as placed; both screens pass on the Association's CRM.
+
+
+## [0.439.2] — 2026-12-11
+
+**fix(ui): the Contact Edit pop-up's name labels and an unstored field**
+(`UI_PILOT`; `#114`).
+
+- The name parts are labelled Salutation, First name, Middle name, Last
+  name, Suffix and Preferred name (they showed the CRM's attribute names).
+- Role at the company is shown on the View screen but no longer offered in
+  the Edit pop-up: the CRM reads it from the company link and drops any
+  write to it.
+
+
+## [0.439.1] — 2026-12-11
+
+**fix(ui): Enter in a date box confirms the date, never the pop-up's Save**
+(`UI_GRIDS`; `#114`).
+
+- In a pop-up, Enter in a one-line field presses the pop-up's main action
+  (UI-18). In the date box, Enter is also how a typed date is confirmed, so
+  confirming a date saved the whole form. It now only confirms the date.
+
+
+## [0.439.0] — 2026-12-11
+
+**feat(ui): the Contact record's designed View screen** (`UI_PILOT`;
+UI-STANDARDS.md UI-25; `#114`).
+
+- The Contact record's Overview is designed, as the Company's is: the whole
+  name with "goes by", the funnel stage as its chip, Contact type, Company
+  and Role at the company as key facts, then How to reach them, At the
+  chapter, Marketing, Agreements (one line), Personal, Notes and the Record
+  group. Every Contact field is marked *Always shown* or *Shown when
+  filled*, or left out with its reason (`directory/views.py`,
+  `directory/CLAUDE.md`), approved by Doug 12-11-26.
+- Related records (Company, Mentor, Partner and Funder profiles, Referred
+  by) show as links to their pages; Partner and Funder open in their own tab.
+- The Edit pop-up edits the name parts, the fields shown, the address parts
+  and the three agreement boxes.
+- `scripts/check_view_fields.py` now checks Contacts too (it passes on the
+  Association's CRM). It also reports Account fields added since the Company
+  screen was designed: those are listed, not yet placed.
+
+
+## [0.438.1] — 2026-12-11
+
+**fix(ui): More ▾ by width** (`UI_SESSIONS`; UI-STANDARDS.md UI-36 revision
+0.31; `#114`).
+
+- Every tab that fits on one line stays in the bar; only the tabs that
+  would wrap go under More ▾, fitted again when the window changes size
+  (Doug, 12-11-26, option B). On a normal window a client record's nine
+  tabs all show, Communications included.
+
+
+## [0.438.0] — 2026-12-11
+
+**feat(ui): More ▾ past eight tabs** (`UI_SESSIONS`; UI-STANDARDS.md UI-36;
+`#114`).
+
+- On a Client, Partner or Funder record with more than eight tabs, the
+  first seven stay in the bar and the rest go under **More ▾**. A tab
+  opened from the list names itself on the button ("More: Communications
+  ▾"), underlined as the open tab, and stays in the page's address.
+
+
+## [0.437.1] — 2026-12-11
+
+**fix: an application's refusal names its team once** (`#114`).
+
+- "Your account is not authorized to use Partner Management (requires the
+  Partner Management Team team)" now reads "(requires the Partner
+  Management Team)". One helper, `assignments.auth.team_requirement`,
+  words it for all fourteen applications that refuse by team; with no team
+  set it reads "an administrator's account".
+
+
+## [0.437.0] — 2026-12-11
+
+**feat(ui): contact rows act in pop-ups** (`UI_SESSIONS`; UI-STANDARDS.md
+UI-9, UI-10, UI-18; `#114`).
+
+On the Details tab of Client, Partner and Funder Management:
+
+- A contact row's **Edit** opens that contact's form in a pop-up titled
+  "Edit contact: Ivan Petrov", with Save changes and Cancel at its foot;
+  unsaved typing asks "Discard your changes?" in the foot, and the draft
+  is kept as before. The table no longer grows a form row.
+- **Make primary** and **Remove** sit in an **Other Actions ▾** list beside
+  Edit. Make primary now asks first, naming who stops being primary (or,
+  on the BMA (chapter) table, who stays on as an additional manager); Remove
+  names the contact and says it stays in the CRM.
+- **+ Add**'s choices (link an existing contact, create a new one, add a
+  member) open in a pop-up, with the action at the foot.
+- No greyed-out buttons in these tables: a press while an action runs says
+  "Still saving…". Pressing Add with no member chosen says to choose one.
+- A section's Edit pop-up now also closes when its save reloads the
+  details (it could stay open on the old form).
+
+
+## [0.436.4] — 2026-12-11
+
+**fix(ui): every Overview shows compact facts** (`UI_PILOT`; UI-STANDARDS.md
+UI-24 and UI-36 revision 0.30; `#114`).
+
+- The designed View screen (`frontend/shared/viewscreen.css`, the Company
+  record's Overview today) shows each label beside its value, one fact to a
+  row, in columns of rows on a wide screen, as the engagement records,
+  Contacts, events and submissions already do (Doug, 12-11-26, option A).
+  A recorded exception to UI-24 for every Overview.
+
+
+## [0.436.3] — 2026-12-11
+
+**fix(ui): every record page opens on Overview** (`UI_PILOT`; UI-STANDARDS.md
+UI-36 revision 0.29; `#114`).
+
+- UI-36 rewritten (Doug, 12-11-26, option A, overturning audit question 8
+  for every record page): a record opens on **Overview**, its View screen;
+  **Details** follows only where a separate page edits the record.
+- The Company record page keeps its tab named **Overview** with the pilot
+  switch on (it had been renamed Details); its address reads `#overview`,
+  and an old `#details` link still opens it.
+
+
+## [0.436.2] — 2026-12-11
+
+**fix(ui): the engagement Overview keeps its compact facts** (`UI_LOOK`,
+`UI_SESSIONS`; UI-STANDARDS.md UI-24 revision 0.28; `#114`).
+
+- Client, Partner and Funder Management's Overview shows each fact's label
+  beside its value, one per row, as before the conversion, so the whole
+  record reads at a glance. A recorded exception to UI-24 (Doug, 12-11-26).
+  The facts card's Edit sits in a slim row at its top right.
+
+
+## [0.436.1] — 2026-12-11
+
+**fix(ui): Client, Partner and Funder Management keep their Overview tab**
+(`UI_SESSIONS`; UI-STANDARDS.md UI-36 revision 0.27; `#114`).
+
+- Overview is the first tab again and the record opens on it: it shows as
+  much about the client, partner or funder as it can without a click.
+  Details is second, the page for editing the record's sections, and shows
+  its record strip again (Doug, 12-11-26, option A; overturns audit
+  question 8 for these three). The open tab stays in the page's address;
+  Overview is the address without `?tab=`.
+- Between 900 and 1100 pixels wide, the Overview's drag bars no longer
+  show as grey blocks once its columns stack.
+
+
+## [0.436.0] — 2026-12-11
+
+**feat(ui): one date control for every staff and mentor page** (`UI_GRIDS`;
+UI-STANDARDS.md UI-11, UI-32, UI-34; `#114`).
+
+- Every date-only box on a staff or mentor page (`input type="date"`) shows
+  the date as the member reads it (Dec 9, 2026) and opens one calendar: a
+  click on the box or the calendar button, or Arrow Down. The calendar moves
+  by arrow keys, picks with Enter, closes on Escape, and has Today and Clear.
+  A date typed by hand is read in any common form (12/9/2026, 2026-12-09,
+  Dec 9 2026, 9 December 2026); one it cannot read is marked and says what
+  to type.
+- The page's own date input stays, hidden, and keeps the value as
+  YYYY-MM-DD, so no application changed. The date half of the date + time
+  control takes the same calendar.
+- No greyed-out button: a day outside the allowed range says which dates
+  may be chosen when pressed, and a date that cannot be changed shows no
+  calendar button.
+- In a pop-up, Escape closes only the open calendar.
+- New: `frontend/shared/datefield.js`, `datefield.css`, loaded by
+  `core/branding._with_grids`; `tests/test_ui_datefield.py`. Public pages
+  keep the browser's own date box.
+
+
+## [0.435.4] — 2026-12-11
+
+**fix(ui): the rest of Client, Partner and Funder Management's known faults,
+and one pop-up at a time everywhere** (`UI_SESSIONS`, `UI_POPUPS`).
+
+- The record's notes **Edit** and the **session editor** (new and changed
+  sessions) open as pop-ups over the record, with Save and Cancel at the
+  foot; the editor's "Unsaved changes" question asks in the pop-up's foot
+  (UI-10, UI-18, UI-28).
+- The shared pop-up takes a page's own pop-up inside itself while it shows,
+  so a question the page opens over it can be clicked; Escape closes only an
+  open time grid, list or rich text menu inside a pop-up; and a pop-up the
+  browser closes on a repeated Escape opens again and goes through Cancel.
+  The time grid closes on Escape (`datetime.js`).
+- The session read view's Back names the record ("← Back to Brightline
+  Bakehouse — Mentoring"), and attendees' phones read (216) 555-0188.
+- Buttons inside a tab are second buttons, so the page has one gold button;
+  contact rows' Edit, Make primary and Remove are compact buttons; a form
+  pop-up's buttons stay in view at its foot; Send Evaluation's button reads
+  **Send evaluation** (UI-9, UI-18, UI-20).
+- Every application: of two of its own pop-ups open together (Mentor detail
+  over Available Mentors), only the top one shows; and a pop-up holding a
+  form or a table covers about 90% of the window's width (UI-18).
+
+Checked on screen as Joe Mentor: the notes Edit pop-up and its rich text
+menus, the session pop-up, its time grid and Escape, Cancel back to the
+record, the session read view's Back and phones.
+
+## [0.435.3] — 2026-12-11
+
+**fix(ui): a Close in a pop-up's head moves to its foot** (`UI_POPUPS`,
+`UI_SESSIONS`). Found checking Client Management on screen as Joe Mentor:
+the full Engagement Notes view kept its Close in the top corner. Both the
+shared fixer and the session pages' fixer now move such a Close to the
+foot; the session fixer also recognises a pop-up card named `…-card`.
+Checked on screen as Joe Mentor: the list, a record's Details page and
+tabs, the notes view, the record's Edit pop-up ("Edit engagement"), Send
+Evaluation, the composer and a session's read view.
+
+## [0.435.2] — 2026-12-11
+
+**fix(ui): every application's pop-ups — two faults found on screen**
+(`UI_POPUPS`). A pop-up whose foot shows only in an edit mode (the
+Workspace Directories' View pop-up) now gets its Close in a foot of its own,
+which gives way when the edit mode's Cancel shows. A Cancel was missed on
+every staff page because the search for a pop-up's head matched the body's
+own class, `cbm-ui-header`; Analytics' editor showed Cancel and Close side by
+side. Checked on screen as the administrator: Client Administration's
+engagement and Available Mentors pop-ups, the Workspace Directories' View and
+Edit pop-up, Analytics' metric editor, Chapter News' editor, Marketing
+Management's New campaign, and Client, Partner and Funder Management's own
+pop-ups.
+
+## [0.435.1] — 2026-12-11
+
+**fix(ui): faults Doug found in v0.435.0, and the screen check that followed**
+(`UI_POPUPS`, `UI_HEADER`, `UI_SESSIONS`).
+
+- An engagement record's tab carries only **Close**, on the right where Home
+  sits on other pages; it no longer shows Home, which went to the home page
+  rather than back (UI-30).
+- **Every application's own pop-ups now keep UI-18** (`dialog.js`, with
+  `UI_POPUPS`): the corner x is hidden, the pop-up's own Cancel or Close is
+  grey and rightmost, a Close is added where it has none, and a click on the
+  dimmed page behind does nothing. Seen on Client Administration's
+  engagement and Available Mentors pop-ups (Doug's screenshots).
+- Client, Partner and Funder Management: the facts down the left are the
+  record's one summary and carry its **Edit**; the Details strip that
+  repeated them is not shown. The Edit pop-up is titled by its section
+  ("Edit company", "Edit partner"), not "Edit Edit". A pop-up whose own
+  Cancel sits in its form uses it, rather than gaining a second Close, and
+  its buttons sit at the right. A fixed pop-up is recognised as shown.
+
+## [0.435.0] — 2026-12-11
+
+**feat(ui): Client, Partner and Funder Management converted** (`UI_SESSIONS`,
+off by default; on at the local copy; phase 6 of
+`prds/ui-standards-build-plan.md`; the page audit's lines for `sessions/`).
+Built as one piece for one combined test (Doug, 12-11-26).
+
+- Messages: a failure or a warning opens a pop-up; a success shows on the
+  button that was pressed (UI-18). Confirmations are pop-ups naming what
+  will happen, never a button that asks for a second click: Accept, Remove
+  a contact, Remove a conversation, Archive and Restore a document, and
+  Discard changes, which in an Edit pop-up asks in its foot (UI-10).
+- The record page: **Details** comes first and takes in the Overview (facts,
+  notes, the next session and the discussion, then the field groups; Doug's
+  ruling on audit question 8); the tabs follow UI-36's order; Sessions shows
+  its count; the open tab is part of the address; the browser tab reads
+  "Brightline Bakehouse · Client Management" (UI-30, UI-36).
+- A Details section's **Edit** opens in the shared pop-up, keeping the
+  section's own checks, drafts and save; Cancel and Escape go through the
+  section's discard question (UI-10, UI-28). The shared pop-up gains
+  `onCloseRequest` for this.
+- Labels above values on Details, several to a row; section buttons filled
+  (UI-24, UI-20). The page's own pop-ups lose the corner x and the
+  click-outside close, fill about 90% of the window and end with a grey
+  Cancel or Close, rightmost (UI-18; `sessions/frontend/ui-sessions.js`).
+  The list's status is a chip (UI-6).
+- Dates through the shared formatter (UI-32); session participants one per
+  line (UI-16); wording without dash asides or internal record names (UI-27).
+
+Not in this build, owed to the next: a designed View screen with fields
+marked Always shown or Shown when filled (UI-25); the list's shared-grid
+search, filters and count (UI-31); More ▾ past eight tabs; a date-only
+control for UI-11, which no shared component offers yet.
+
+## [0.434.3] — 2026-12-11
+
+**fix(ui): Tab reaches the sign-in box's Show button** (UI-34; Doug, 12-11-26,
+page audit question 42, reversing his 10-11-26 ruling). A keyboard user can
+now check the password they typed; Enter in the password box still signs in
+at once.
+
+## [0.434.2] — 2026-12-11
+
+**fix(ui): the sign-in guard's cover keeps its buttons on one row**
+(`SIGNIN_GUARD`). Doug, 12-11-26: with Close this tab added, the three
+buttons wrapped onto two rows. The card is wider (46rem at most), its
+buttons are compact and never wrap on a computer screen, and it uses the
+page's own typeface. Below 640 pixels the buttons stack, full width.
+
+## [0.434.1] — 2026-12-11
+
+**feat(ui): Close this tab on the sign-in guard's cover** (`SIGNIN_GUARD`;
+UI-33; Doug, 12-11-26, option A). A tab covered because the browser was
+signed in as someone else, or signed out, in another tab now offers **Close
+this tab** beside Reload and Sign in again. It closes the tab and brings the
+home page's tab forward, reloaded as whoever is signed in now. A browser lets
+a page close only a tab a script opened, which is every application opened
+from the home page; a tab it cannot close becomes the home page instead, and
+the home page's own tab only reloads. One tab cannot bring an arbitrary other
+tab to the front, so the home page is where the member lands.
+
+## [0.434.0] — 2026-12-10
+
+**fix(ui): phase 6 begins with the shared pieces** (`UI_POPUPS`, `UI_HEADER`,
+`UI_GRIDS`, `UI_PILOT`, `UI_LOOK`; UI-4, UI-9, UI-18, UI-20, UI-24, UI-28,
+UI-29, UI-30, UI-32, UI-33, UI-34, UI-36). The failures the page audit found in
+the shared pieces (`prds/ui-standards-page-audit.md`, Shared pieces), built as
+one piece for one combined test (Doug, 12-10-26). Each rides the switch of the
+phase it repairs, except the phone format.
+
+- The message bridge catches warnings and errors written as status lines
+  (`is-error`, `is-warn`, `--warn`, `-error`, `--bad`, `data-cbm-message`),
+  moves the message itself into the pop-up so its buttons and links still
+  work, keeps one pop-up per message that follows the page's changes and
+  closes when the page clears it, leaves a whole-page failure and a field's
+  own message on the page, and returns the keyboard to the button pressed.
+- Back names the page it came from, never the last application merely
+  visited. The header fold keeps any action in the old sign-in corner, and
+  folds "Portal". My Settings opens in its own tab from the home page.
+- Help is one pop-up: About and the report forms take its place; F1 never
+  opens a second; its requests go through the sign-in watch; Send shows
+  "Sent ✓"; the agent's Markdown is drawn as formatting; the report box fits;
+  visible labels; About's labels sit above their values.
+- Public pages take none of the UI switches' scripts or styles
+  (UI-STANDARDS.md 0.26, Public pages): no staff header, F1 Help, copying or
+  bridge, and the public forms' column is back.
+- The Company pilot keeps the record in the address when a tab is chosen, its
+  View screen fills the width, and Escape with nothing typed closes the Edit
+  pop-up at once; the Edit pop-up shows phones tidied and labels its address
+  boxes Street, City, State, ZIP code, Country.
+- Shared styles: labels, chips and pills at 13 pixels; the menu's focus ring
+  back; the grid footer's actions are compact buttons; the composer's Cancel
+  is rightmost. The sign-in box's Show stays out of the Tab order, by Doug's
+  ruling of 10-11-26 (page audit Shared pieces 19 is held as a question).
+- Phones read (216) 555-1234 everywhere (`phone-format.js`,
+  `core/phone.format_us`), not behind a switch.
+
+## [0.433.3] — 2026-12-10
+
+**fix(ui): "Sign in again" only after a sign-in has ended** (`UI_HEADER`;
+UI-33). A page opened while signed out showed the "Sign in again" pop-up
+over its own sign-in box; it now shows only its own box. Also: a script to
+run the application locally against the Association's training CRM for the
+phase 6 checks (`scripts/local_association.sh`), the page audit's prompt, and
+phase 6 findings 0.2.
+
+## [0.433.2] — 2026-12-10
+
+**fix(ui): the "Signed in as" line folds away wherever a page draws it**
+(`UI_HEADER`; UI-30; found by Doug on My Mentor Profile). The shared header
+folded the line only inside a page's own header; My Mentor Profile draws it
+beside *Save changes*. `prds/ui-standards-phase6-findings.md` starts the list
+of what each application changes in phase 6, with My Mentor Profile's items
+and Doug's ruling that its two colour-coded checkboxes stay.
+
+## [0.433.1] — 2026-12-10
+
+**feat(ui): Home closes the application's tab** (`UI_HEADER`; UI-30
+revision 0.25; Doug, 12-10-26). Home brings the home page's tab forward and
+closes the application's tab. A tab the page did not open (a bookmark)
+cannot be closed by it: there Home shows the home tab if one is open, else
+opens the home page in that tab.
+
+## [0.433.0] — 2026-12-10
+
+**feat(ui): moving around, to Doug's standard** (`UI_HEADER`; UI-30,
+revision 0.24 of `UI-STANDARDS.md`; Doug, 12-10-26).
+
+- **The home page opens each application in its own tab** again (v0.428.0
+  had made it the same tab), reused when clicked again.
+- **Inside an application, a page that opened in a tab of its own opens in
+  the same tab** (the header reroutes those `window.open` calls), except a
+  client, partner or funder engagement record.
+- **← Back to …** at the header's top left names the page it returns to,
+  from a trail of the pages visited in the tab (`sessionStorage`), and goes
+  back through the browser's history, so the page returns exactly as it was;
+  the scroll position is kept for a page the browser reloads.
+- **An engagement record shows only Close,** which closes its tab, or, for a
+  tab the page did not open, goes to the record's list.
+- **Home switches to the home page's own tab** (named `cbm-home`).
+
+## [0.432.5] — 2026-12-10
+
+**feat(ui): the course page, one step at a time** (`UI_COURSES`; UI-17,
+UI-26; Doug, 12-10-26: all seven suggestions, and a splitter between the
+section list and the course).
+
+- **One step at a time:** the current step or checkpoint is open, steps done
+  fold to a ticked line, steps to come show their title; a click on a title
+  opens it to look ahead without ticking it.
+- **Done — next step** at the foot of each step, with I need help beside
+  it, folds the step and opens the next at the top; a checkpoint has
+  **Save — next step** and a compact answer box.
+- **The two columns sit close together** at a reading width (44 and 38
+  rem); the spare width goes to the section list and the help panel.
+- **An easier hierarchy:** step text at 16 pixels, the action dark and a
+  little heavier, *You should see* plain, *If not* and *What it does*
+  quieter (`courses/render.py` marks the rows `row--see`, `row--fail`).
+- **The opening text** reads in columns of about 38 rem.
+- **The section list** marks the current section and shows each section's
+  progress as a bar; it sits in its own pane that stays in place while the
+  course scrolls, beside a splitter that drags (or moves with the arrow
+  keys) to resize it, remembered in the browser, a double-click resetting.
+- `training-courses.md` 2.2 describes it; publishing the guide waits for
+  Doug's review.
+
+## [0.432.4] — 2026-12-10
+
+**fix(ui): the course page to its standard** (`UI_LOOK`, `UI_HEADER`,
+`UI_COURSES`; UI-4, UI-26; Doug's review, step E1: "lots of similar blue,
+copy buttons that are hard to read, and the page does not expand").
+
+- **No page width cap (UI-4):** with the look on, the shared
+  `cbm-container`, which held 31 pages to 1,200 pixels, fills the window.
+- **Course steps:** white cards on the grey page instead of pale blue on pale
+  blue; each copy box a grey field that reads as text, with its Copy button
+  beside it rather than squeezed; I need help in the step's title row.
+- **The course page's own bar** sits below the shared header, and a step
+  brought to the top clears both.
+- **The header** reads a title made of parts with a separator ("… pages ·
+  Draft"), never run together.
+
+## [0.432.3] — 2026-12-10
+
+**fix(ui): selecting a row and moving with the keys in Client Management**
+(`UI_GRIDS`; UI-34; Doug's review, step C3). Client Management draws its
+rows after its grid is set up, so v0.432.2's keyboard never reached them. The
+shared grid now picks up rows as a page adds them; a click on a row away from
+its links and buttons makes it the current row, plainly marked; the arrow
+keys move the current row and Enter opens it.
+
+## [0.432.2] — 2026-12-10
+
+**fix(ui): three things Doug found in the UI standards review**
+(`OPEN-ITEMS.md` #114).
+
+- **A hidden button showed** (`UI_LOOK`): Client Management's *+ Add*,
+  hidden because only Partner and Funder Management add records, appeared,
+  because the compact-button rule's `display` beat the `hidden` attribute.
+  Every switch's stylesheet now keeps `[hidden]` hidden.
+- **The header named Client Management "Sessions"** (`UI_HEADER`): the page
+  fills its title after its settings load, after the header had read the
+  placeholder. The header now follows the page's own title.
+- **Enter did not open a Client Management row** (`UI_GRIDS`): those rows
+  open through the link in their first column, not a double-click. Enter
+  now follows a row's link when it has one.
+
+## [0.432.1] — 2026-12-10
+
+**fix(ui): the View screen's Edit is never hidden** (`UI_PILOT`; UI-8,
+UI-25). The pilot's View screen left Edit out for a member without
+permission to edit; it now always shows Edit, and a click without
+permission says so in a pop-up and suggests asking a staff administrator.
+
+## [0.432.0] — 2026-12-10
+
+**feat(ui): Help completed, behind `UI_HELP`** (phase 8 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-30, UI-32;
+`OPEN-ITEMS.md` #114). Off by default; no migration, no CRM change.
+
+- **The help assistant** (`helpdesk/agent.py`): Help's *Ask a question*
+  becomes a chat that answers from the members' user guides in the
+  repository, the current application's first (`APP_GUIDES`), any other on
+  request (`read_guide`, a fixed list: never staff runbooks, CRM build notes
+  or anything else). It reads nothing else and changes nothing, answers in
+  UI-27's register, and stops on time, tool-call and cost limits. Its spend
+  is kept per month in the preferences table and bounded by the training
+  help's monthly budget; without the Anthropic key it says it is not set
+  up. `GET /api/help/state`, `POST /api/help/ask`.
+- **Report a defect and Request an enhancement** open as pop-ups from
+  Help's *Tell us*; `POST /api/help/report` sends the member's words with
+  the page, version, time, browser and the member to the system's alert
+  address (`ALERT_EMAIL_TO`; with none set it is still in the log as
+  `help-report`).
+- **My Settings' date format** (UI-32): Dec 9, 2026, 12/09/2026 or
+  2026-12-09, saved as `ui.dateFormat` and read by `CBMFormat`.
+- `courses/router.py`: "Help could not answer just now" lost its "just now".
+- `tests/test_ui_help.py`: the guides by application; only listed guides
+  read; a guide read then an answer; off with the switch; no key; a question
+  answered; a report reaching the alert address with the page and member.
+
+## [0.431.0] — 2026-12-10
+
+**feat(ui): course pages and plain screen text** (phase 7 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-26, UI-27;
+`OPEN-ITEMS.md` #114). The course page's new layout is behind
+`UI_COURSES`, off by default; the wording fixes and the runbook layout apply
+at once. No migration, no CRM change.
+
+- **Course steps (UI-26), with `UI_COURSES` on:** a bold navy label column,
+  what to do on the left (Where, Action, anything to paste) and what should
+  happen on the right (You should see, If not), Action as a bulleted list
+  of single actions (`courses/render.split_actions` splits at sentence ends
+  and ", then"), no indent, copy boxes as wide as their value, *What it
+  does* as one muted line at the foot, I need help as a compact button in
+  the title row, a list of the course's sections down the left with their
+  ticks (`course.js`), and *Before you start* folding to one line once a
+  step is ticked. Off, the page looks as before. Standalone runbook pages
+  (`scripts/build_runbook.py`) take the new layout directly.
+- **Trainer setup off the trainee's page (UI-27):** a `## For the trainer`
+  section renders folded; the administrator's and trainer's setup
+  paragraphs of seven courses moved there (minor revisions, no step
+  changed).
+- **Plain screen text (UI-27):** "could not be read just now" and the like
+  became plain statements, "Thank you!" became "Thank you.", the pop-up
+  bridge's title "Please note" became "Message", relative times say "less
+  than a minute ago", and the birthday greeting lost its exclamation marks.
+  `tests/test_screen_text.py` fails on any banned word or exclamation mark in
+  served screen text; a line of data someone else wrote is marked
+  `ui-27-data`.
+- `tests/test_ui_courses.py`: the action split, a step's columns and list,
+  and the switch.
+
+## [0.430.0] — 2026-12-10
+
+**feat(ui): the pilot screen, the Company record, behind `UI_PILOT`**
+(phase 5 of `prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-24,
+UI-25, UI-28, UI-36; `OPEN-ITEMS.md` #114). Off by default; no migration
+(drafts ride the existing preferences table), no CRM change.
+
+- **A designed View screen** for a company in the Workspace Directories:
+  `directory/views.py` declares the header's status and key facts, the
+  groups in reading order (How to reach them, The company, About the
+  company, People, Record) and every field marked *Always shown* or *Shown
+  when filled*, with the fields left out and why; `directory/viewservice.py`
+  serves it at `GET …/records/{id}/view`, reading only fields the CRM has,
+  as the member. `frontend/shared/viewscreen.js` (`CBMView`) draws it:
+  labels above strong values, an address as one block, phone and dates
+  formatted, a web address as a link, choices as chips, "Not set" and the
+  amber "Missing: …" words for empty fields that matter, long text full
+  width, the contacts summed up, and the bookkeeping last and muted.
+- **The shared Edit pop-up** (`frontend/shared/editform.js`, `CBMEdit`):
+  labels above fields, "Required" in words, a check on leaving each field
+  and on Save ("2 fields need attention", the first scrolled into view),
+  phone, spaces and email tidied, only changed fields sent, the pop-up
+  closing on Save and the View screen highlighting what changed.
+  `PUT …/records/{id}/view` saves the editable fields through the
+  directory's whitelist and the address parts as text.
+- **Drafts (UI-28):** kept every 30 seconds and when the page is left
+  (`navigator.sendBeacon`), in the application, never in the record:
+  `GET/PUT/POST/DELETE /api/portal/drafts/{kind}/{id}` and `GET
+  /api/portal/drafts`, stored as `draft.<kind>.<id>` member preferences,
+  32 KB at most, dropped after 30 days. Opening Edit offers Restore,
+  Discard (asking first) or Not now; the View screen shows "Unsaved changes
+  from …" with Review and save; with the header on, a reminder on every page
+  lists them, and its Dismiss asks before discarding.
+- **Tabs (UI-36):** the Company record's first tab reads **Details**, and
+  the open tab is in the address.
+- **`scripts/check_view_fields.py`** lists any field of the CRM entity that
+  a View screen neither shows nor leaves out; `directory/CLAUDE.md`
+  records the arrangement.
+- `tests/test_ui_pilot.py`: the arrangement's markings and kinds; the
+  bookkeeping last; the field check; the address and user values; the
+  injection; drafts kept, listed, discarded, limited and expired; no HTML
+  parsed from text.
+
+## [0.429.0] — 2026-12-10
+
+**feat(ui): grids, copying and formats, behind `UI_GRIDS`** (phase 4 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-21, UI-22, UI-23,
+UI-31, UI-32, UI-34; `OPEN-ITEMS.md` #114). Off by default; no migration
+(the member memory rides the existing preferences table), no CRM change.
+
+- **The shared grid** (`frontend/shared/grid.js`, `grid.css`), for every
+  grid with the switch on: a count in its footer ("184 mentors", "12 of 184
+  mentors" while rows are hidden; a grid sorted on the server shows one only
+  when it gives its total); each member's sort, widths and filters
+  remembered on any computer (`grid.<key>` preferences); arrow keys between
+  rows, Enter to open, Space to tick. **Opt-in for each grid** as screens
+  are converted: `search: true` (one forgiving box, accents and capitals
+  ignored, every word must match, matches highlighted), `select: true`
+  (UI-23: a checkbox column, a three-state heading box, Ctrl- and
+  Shift-click, tinted rows, "N selected" with Clear selection, filters
+  unselecting hidden rows) with `runOnSelected` (the warning naming the
+  count, one name per line and the rows the member may not change, the
+  progress with Stop, the result keeping failed rows selected), and
+  `CBMGrid.loadAll` (UI-22: batches of 200, a ceiling of 2,000).
+- **`frontend/shared/copy.js` (UI-21):** outside forms in edit mode and
+  grids, a double-click on a value or its label copies it; on a section or
+  panel title, the section as "Label: value" lines. Dates as 12/09/2026
+  (with the time when there is one), phone numbers as (216) 555-0123, email
+  addresses bare, addresses one part per line and as formatted text. A
+  "Copied" mark; a refusal in a pop-up; "Double-click to copy" on labels; a
+  link copies through its label.
+- **`frontend/shared/format.js` (UI-32, `CBMFormat`):** dates in the
+  member's chosen format (`ui.dateFormat`: Dec 9, 2026 by default, or
+  12/09/2026, or 2026-12-09), weekdays, 12-hour times with a zone when
+  asked, Today/Yesterday/Tomorrow, "2 days ago" under a week, durations,
+  numbers, money, percentages, counts with their noun, phone numbers, and
+  the fixed copied forms.
+- **Preferences** accept `grid.<key>` and `ui.dateFormat`.
+- `tests/test_ui_grids.py`: the injection; the formats and the date-format
+  choice under node; forgiving search; whole-list loading in batches of
+  200 with its ceiling; the preferences; copying's exclusions.
+
+## [0.428.0] — 2026-12-10
+
+**feat(ui): one header, one menu, Help, and a sign-in that never costs
+work, behind `UI_HEADER`** (phase 3 of `prds/ui-standards-build-plan.md`;
+`UI-STANDARDS.md` UI-30, UI-33, UI-34; `OPEN-ITEMS.md` #114). Off by
+default; no migration, no CRM change.
+
+- **`frontend/shared/header.js` and `header.css` (`CBMHeader`)** on every
+  staff and mentor page (a page that loads `textsize.js`; public pages are
+  left alone): the chapter's and application's names on the left, **Home**
+  and the member's initials and name on the right. The page's own title,
+  subtitle, "Signed in as" corner, Sign out and Training slot are folded
+  away; the header hides whole when nothing else is left in it.
+- **The menu, in UI-30's order:** who is signed in (name, email, a
+  *Training sign-in* tag), the application's items (its Training button,
+  anything marked `data-cbm-menu-item`), a line, **Help**, a line, **My
+  Settings** and **Sign Out**. Arrow keys and Escape work in it. The home
+  page keeps its own bar and fills its menu with the same function.
+- **Help** opens as a large pop-up: the help assistant's place (built in
+  phase 8), the Documentation and Training Centers in their own tab, *Tell
+  us* (phase 8), **What's new** (`frontend/shared/whats-new.json`, written to
+  UI-27) and **About** (who is signed in, teams, version, release, system,
+  page, time, browser, with *Copy all*). **F1** opens Help on any page.
+- **`GET /api/portal/me`**: who is signed in, and the sign-in's renewal
+  (one CRM read as the member). The header calls it every 10 minutes while
+  the member has used the page in the last 8 hours (UI-33).
+  `refresh_membership` now also reads the member's email (never stored in
+  the session cookie).
+- **An ended sign-in never costs work:** a request answered 401 opens a
+  "Sign in again" pop-up with the shared sign-in box; once signed in, every
+  waiting request goes again and the page carries on. A different person
+  signing in reloads the page for them.
+- **Applications open in the same tab** from the home page; a client,
+  partner or funder record keeps its own tab (UI-30's designated places).
+- One injection with the other switches; without `UI_POPUPS` the header
+  brings the shared pop-up along, without its message bridge.
+- `tests/test_ui_header.py`: the injection; `/api/portal/me` with and
+  without a sign-in and after the CRM sign-in ends; the menu's order; F1;
+  staff pages only; the sign-in endpoints never trigger the pop-up; the
+  8-hour limit; What's new; no HTML from text; same-tab opening.
+
+## [0.427.0] — 2026-12-10
+
+**feat(ui): the shared pop-up, behind `UI_POPUPS`** (phase 2 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-10, UI-18, UI-34;
+`OPEN-ITEMS.md` #114). Off by default; no migration, no CRM change.
+
+- **`frontend/shared/dialog.js` and `dialog.css` (`CBMDialog`)**, built on
+  the browser's modal `<dialog>`: `open` (large, compact or beside),
+  `message`, `confirm`, `done` (success on the pressed button), and a
+  pop-up's `say` and `ask` for a message or question in its foot. No corner
+  ×, no close on an outside click; Cancel or Close rightmost and grey with
+  the actions to its left; the title and buttons fixed while the middle
+  scrolls; Escape does Cancel, asking "Discard your changes?" when a
+  `dirty` test says typing would be lost; Enter in a one-line field does the
+  main action unless it deletes; focus goes into the pop-up and back to the
+  button that opened it. Text is never parsed as HTML.
+- **The bridge.** With the switch on, a message a page writes into its own
+  message region outside a pop-up (`role="alert"`, `.form-error`, or a
+  class naming an error) opens as a message pop-up, and the region is
+  hidden, so the 60 or so places pages write alerts follow UI-18 without
+  each being edited. A region marked `data-cbm-inline` stays in place.
+- **Browser dialogs gone with the switch on:** Marketing Management's
+  "Copy the address" and the two rich text editors' "Link URL" prompts
+  (My Mentor Profile, Mentor Administration) open pop-ups; the browser's
+  prompt remains only as the fallback while the switch is off.
+- **One switch, no page edited:** `core/branding.render_page` puts the
+  stylesheet and script in every page's head and `cbm-ui-popups` on the
+  body (sharing one injection with `UI_LOOK`). System Settings, Features,
+  *UI standards: pop-ups*.
+- `tests/test_ui_popups.py`: the injection on and off; no corner ×; Escape
+  and no outside close; Cancel last and grey; fixed head and foot; large is
+  about 90%; no HTML from text; no bare window units; no browser dialog in
+  any served script but a marked fallback.
+
+## [0.426.2] — 2026-12-10
+
+**fix(ui): smaller buttons in panels, and Past news padded** (`UI_LOOK`,
+phase 1; from Doug's stop 1 check). With the look on, the home page's
+Collapse and Hide, every button in a panel's head or rows (such as *Show 2
+more…*) and every quiet button are compact, 32 pixels high with 13-pixel
+text (UI-20); *Past news*, which the home page draws as a flush text
+button, gets its padding back now that it has a fill. CSS only.
+
+## [0.426.1] — 2026-12-10
+
+**fix(ui): the look reaches the home page's real body** (`UI_LOOK`,
+phase 1 of `prds/ui-standards-build-plan.md`; found by Doug at stop 1).
+v0.426.0 added the `cbm-ui-look` class to the first `<body` it found in a
+page, and the home page's head carries a comment naming `<body class=…>`
+above the real tag: the comment got the class, the body did not, so
+`look.css` loaded and matched nothing. `core/branding._with_look` now
+skips anything inside a comment, for `</head>` and `<body>` alike.
+`tests/test_ui_look.py` renders every page in the repository with the
+switch on and checks the class is on its real body.
+
+## [0.426.0] — 2026-12-10
+
+**feat(ui): the UI standards' look, behind `UI_LOOK`** (phase 1 of
+`prds/ui-standards-build-plan.md`; `UI-STANDARDS.md` UI-6, UI-19, UI-20,
+UI-24; `OPEN-ITEMS.md` #114). Off by default; no migration, no CRM change.
+
+- **One switch, no page edited.** `core/branding.render_page` links
+  `/shared/look.css` at the end of every served page's head and adds the
+  body class `cbm-ui-look`, only while `UI_LOOK` is on (System Settings,
+  Features, *UI standards: the new look*; read per request). The switch is
+  part of `brand_key`, so cached pages are redrawn when it changes. Off,
+  every page is served exactly as before.
+- **`frontend/shared/look.css`**, every rule scoped under the body class:
+  the mid navy band `#D6E1EE` at every panel head (`.cbm-panel__head`,
+  Client Management's `.sx__facts-h`), with a white fill for a button in
+  the band (UI-6); second buttons (`.cbm-button--secondary`,
+  `.cbm-action--second`, `.cbm-action--quiet`) a pale navy fill with navy
+  text instead of solid navy or a bare outline, and buttons in table cells
+  and panel bodies compact, at least 32 pixels high (UI-20); Client
+  Management's details as labels above strong values, packed across the
+  width (UI-24); the training reminder one compact, muted line with small
+  white buttons (UI-19).
+- **`training.js`** names the reminder's button **Dismiss** while the look
+  is on (UI-19); off, it still reads "Don't remind me again".
+- Not yet in this phase: "the only gold on the page" (UI-20) needs each
+  screen's main action named, so it comes with each screen's conversion;
+  "Not set" for empty values (UI-24) comes with the View screens (UI-25);
+  a failed dismissal still writes its message on the page until the shared
+  pop-up (phase 2).
+- `tests/test_ui_look.py`: off changes nothing; on links the stylesheet
+  last and adds the class; every rule in `look.css` is scoped; the band is
+  `#D6E1EE`; no compact button under 32 pixels; Dismiss. The setup fixture
+  gains the switch's row.
+
+## [0.425.0] — 2026-12-09
+
+**feat(courses): every course declares a summary and its teams** (phase 1
+of `prds/training-center-grid-plan.md`, rulings TCG6 and TCG7, plan
+§ 5.5; `OPEN-ITEMS.md` #113). Stop 1 approved by Doug 12-09-26. No
+switch, no migration, no CRM change.
+
+- `courses/catalog.py` reads a required `summary:` (one or two plain
+  sentences, `{{org}}` and `{{abbr}}` branded like the title) and makes
+  `teams:` required. A `course.yaml` missing either is not served, and
+  the log names the missing line. `service.summary` carries the branded
+  summary.
+- `tests/test_course_governance.py`, over `training/`: every course has a
+  summary and a `teams:` line; no team is a mismatch (each opens at least
+  one of the course's applications by the default team settings, an
+  administrators-only application counting as *CRM administrators*); every
+  `course.yaml` is served; every folder under `training/` is a course or
+  listed as not one (`prompts/`).
+- Every served course carries the two lines; the example in
+  `training/CLAUDE.md` (2.6) carries them too. The two Analytics courses
+  of v0.424.0 got drafted lines for Doug's review, both
+  `teams: [Analytics Admin Team]`.
+- **Applications, by Doug's stop 1 answers** (plan decision 6, a course
+  lists every application whose work it teaches): *Writing email
+  templates* adds Submission Admin; the Business Evaluation demo and the
+  Ambassador demo add Analytics. The **Training button** is on Submission
+  Admin and Chapter News now (Analytics had it from v0.424.0). The
+  Analytics Admin Team may now take the two demos; Marketing Admin Team
+  members are now also reminded of *Writing email templates* on Submission
+  Admin.
+- **Chapter News — the training demo is a served course**
+  (`chapter-news-demo`, draft 0.2, Chapter News page, Marketing Admin
+  Team): the training system's address and both sign-ins as tokens, the
+  course page in a normal window and the two parts taking turns in one
+  private window, typed checkpoints (`OPEN-ITEMS.md` #89 (13)(b)).
+- **The events marketing manager course moved** to
+  `prds/events-marketing-manager-course/` (its slide-and-video player and
+  recording scripts are not a served course).
+- **The Training center's panels may regroup when this is pushed**: until
+  phase 2 retires the panels, a course is listed under the named teams the
+  member belongs to.
+
+## [0.424.0] — 2026-12-09
+
+**feat(training): two Analytics courses, behind a Training button on the
+Analytics page** (Doug's choice B, 12-09-26: one course for viewers, one
+for authors; `OPEN-ITEMS.md` #112 (6)). No migration.
+
+- **The Analytics page carries the Training button** (`training.js` after
+  `textsize.js`, and the slot in its header), so a course listing
+  `analytics` is offered there. Nothing shows while *Training courses* is
+  off.
+- **Analytics — reading the dashboards** (`training/analytics-viewing-course/`,
+  25 minutes, as the *Mentor* training sign-in): fiscal periods, comparison,
+  a baseline, the records behind a figure and their download, filters and
+  the Analytics agent, on the trainer's page *Chapter activity TC*.
+- **Analytics — building metrics and pages** (`training/analytics-building-course/`,
+  60 minutes, as a new training sign-in role, *Analytics author*): a trend's
+  interval, a running total, *Share of these records*, a funnel, a baseline,
+  a page with a default comparison, a full-list team and filters, what its
+  viewers see, and an agent chart added to the page. Every name carries
+  the trainee's initials; the trainer's initials are TC.
+- **Both are drafts (0.1)**: listed as *Draft*, they remind nobody until a
+  rehearsal brings them to 1.0. They need the analytics upgrade and agent
+  on, the fiscal year starting in July, and the training sign-in entry
+  *Analytics author* on the training system.
+
 ## [0.423.2] — 2026-12-09
 
 **fix(analytics): the Analytics agent says when a viewer's own access

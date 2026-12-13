@@ -518,6 +518,16 @@ class Settings(BaseSettings):
     member_settings: bool = False
     # Minutes without a report before a server's silence alarm (SA2).
     server_silence_minutes: int = 5
+    # Central services (prds/central-services-plan.md). CENTRAL_SERVICES turns
+    # on the central role: the central/ package's screens at /central/ and the
+    # API chapters call. CENTRAL_REPORTING turns on the chapter side (the
+    # reporting/ package): the worker trades CENTRAL_ENROLLMENT_CODE for a
+    # token at CENTRAL_SERVICES_URL and keeps in touch. All off or empty by
+    # default; read per request and per worker pass.
+    central_services: bool = False
+    central_reporting: bool = False
+    central_services_url: str = ""
+    central_enrollment_code: str = ""
     # The DigitalOcean API tokens (SA9): the server's hosting account, and the
     # application's only when it is a different account. Read-only scopes.
     do_api_token: str = ""
@@ -1009,6 +1019,42 @@ class Settings(BaseSettings):
     # a greeting and the section frames. Off keeps today's page. Read per
     # request, so /setup switches it without a restart.
     home_v2: bool = False
+    # --- The UI standards build, phase 1 (prds/ui-standards-build-plan.md) ---
+    # The look of UI-STANDARDS.md: the panel head band (UI-6), filled and
+    # compact buttons (UI-20), labels above values (UI-24) and the compact
+    # reminder (UI-19). Read per request; core/branding.render_page injects
+    # /shared/look.css and the body class `cbm-ui-look` only while it is on.
+    ui_look: bool = False
+    # Phase 2: the shared pop-up (UI-10, UI-18). core/branding.render_page
+    # injects /shared/dialog.css and /shared/dialog.js and the body class
+    # `cbm-ui-popups` only while it is on; page alerts then open as pop-ups.
+    ui_popups: bool = False
+    # Phase 3: one header, one menu, Help and the sign-in that never costs
+    # work (UI-30, UI-33). Injects /shared/header.js and header.css (and the
+    # shared pop-up when UI_POPUPS is off) and the body class `cbm-ui-header`.
+    ui_header: bool = False
+    # Phase 4: grids, copying and formats (UI-21, UI-22, UI-23, UI-31, UI-32).
+    # Injects /shared/format.js and /shared/copy.js and the body class
+    # `cbm-ui-grids`, which the shared grid reads.
+    ui_grids: bool = False
+    # Phase 5: the pilot screen, the Workspace Directories' Company record
+    # (UI-24, UI-25, UI-28, UI-36): its designed View screen, the Edit pop-up
+    # with drafts, and the tabs. Injects /shared/viewscreen.js, editform.js
+    # and viewscreen.css and the body class `cbm-ui-pilot`.
+    ui_pilot: bool = False
+    # Phase 6: Client, Partner and Funder Management converted (UI-8, UI-10,
+    # UI-18, UI-25, UI-32, UI-36): messages in pop-ups, confirmations as
+    # pop-ups, the pop-ups' buttons, dates in one style, and one Details page
+    # that takes in the Overview, first in the tab bar. Marks the body
+    # `cbm-ui-sessions` and loads the View screen's styles.
+    ui_sessions: bool = False
+    # Phase 7: course and runbook steps compact and easy to follow (UI-26).
+    # Only marks the body `cbm-ui-courses`; the styles are the course page's.
+    ui_courses: bool = False
+    # Phase 8: Help completed (UI-30): the help agent, Report a defect and
+    # Request an enhancement in the Help pop-up, and My Settings' date format.
+    # Only marks the body `cbm-ui-help`; header.js and My Settings read it.
+    ui_help: bool = False
     # Needs you (phase 3): a client with no contact for longer than this many
     # days is listed. Read per request; 0 leaves the kind out.
     home_no_contact_days: int = 21

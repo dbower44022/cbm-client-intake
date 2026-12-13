@@ -241,3 +241,12 @@ body.cm--import-tool #importsGrid, body.cm--import-tool #importsEmpty, body.cm--
 #cl_panelRows tr { cursor: pointer; }
 #cl_panelRows tr.is-open td { background: var(--cbm-surface-alt, #e9f0f7); }
 #cl_panelRows tr.is-later td { color: var(--cbm-muted, #5f6b76); }
+
+/* UI-31 (UI_GRIDS): the nothing-found row's buttons and a list's own bar. */
+.cm__nomatch .cbm-button { margin-left: .5rem; }
+.cm__uibar { margin: .25rem 0 .5rem; }
+/* UI-31 (UI_GRIDS): the Leads counts across the top are the list's summary,
+   shown apart from its filters (as Submission Admin's, Doug 12-12-26). */
+body.cbm-ui-grids #pf_counts:has(.cm__countchip)::before { content: "Counts:"; font-size: 13px; color: #4B5563; align-self: center; }
+body.cbm-ui-grids #pf_counts .cm__countchip { background: #F3F4F6; color: #374151; border-color: #E5E7EB; }
+body.cbm-ui-grids #pf_counts .cm__countchip.is-active { border-color: var(--cbm-navy, #00205B); }

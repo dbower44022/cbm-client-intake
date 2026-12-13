@@ -18,7 +18,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from assignments.auth import clear_session, current_user, is_member, session_expired
+from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
 from core import inline_images, member_kinds
 from core.config import Settings, get_settings
@@ -64,7 +64,7 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
                 status_code=403,
                 detail=(
                     f"Your account is not authorized to use the {cfg.title} directory "
-                    f"(requires the {', '.join(teams) or 'admin'} team)."
+                    f"(requires {team_requirement(teams)})."
                 ),
             )
         return user
@@ -117,6 +117,9 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             # The Company record page: shares record.html with View Contact
             # but hides Communications (Companies talk through their people).
             "companyPage": cfg.company_page,
+            # A designed View screen (directory/views.py) for this kind, shown
+            # while UI_PILOT is on (UI-25).
+            "viewScreen": _has_view(cfg.slug),
             "commsEnabled": get_settings().gmail_sync,
             # True => the record page shows an Analytics tab rendering this
             # record's dashboard from the analytics app (Phase E).
@@ -187,6 +190,7 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         order: str = "asc",
         filters: str = "",
         sort: str = "",
+        words: int = 0,
     ) -> dict:
         user = _require_user(request)
         client = client_for(get_settings(), user)
@@ -200,7 +204,7 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             return await service.list_records(
                 client, cfg, q=q, applied_filters=applied,
                 page=page, page_size=pageSize,
-                order_by=orderBy or None, order=order, sort=sort,
+                order_by=orderBy or None, order=order, sort=sort, words=bool(words),
             )
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not load the directory")
@@ -365,6 +369,41 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         )
         return result
 
+    # The designed View screen and its Edit pop-up (UI_PILOT; UI-STANDARDS.md
+    # UI-25, UI-28). Only kinds with an arrangement in directory/views.py.
+    from .views import VIEWS
+
+    arrangement = VIEWS.get(cfg.slug)
+    if arrangement is not None:
+        from . import viewservice
+
+        @router.get("/records/{record_id}/view")
+        async def record_view(record_id: str, request: Request) -> dict:
+            if not get_settings().ui_pilot:
+                raise HTTPException(status_code=404, detail="Not found.")
+            user = _require_user(request)
+            client = client_for(get_settings(), user)
+            try:
+                return await viewservice.view_payload(client, cfg, arrangement, record_id, user.get("userId"))
+            except EspoError as exc:
+                raise _crm_failure(request, exc, "Could not load the record")
+
+        @router.put("/records/{record_id}/view")
+        async def record_view_save(record_id: str, body: SaveIn, request: Request) -> dict:
+            if not get_settings().ui_pilot:
+                raise HTTPException(status_code=404, detail="Not found.")
+            user = _require_user(request)
+            client = client_for(get_settings(), user)
+            try:
+                result = await viewservice.save_view_edit(client, cfg, arrangement, record_id, body.changes)
+            except service.DirectoryError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            except EspoError as exc:
+                raise _crm_failure(request, exc, "Could not save the record")
+            log.info("directory %s view save %s/%s by %s (fields: %s)", cfg.slug, cfg.entity,
+                     record_id, user["userName"], ", ".join(sorted(body.changes)) or "-")
+            return result
+
     # /mailbox + /sendmail + /emailwriteback — the shared quick-compose behind
     # every email address shown in the grid/preview/pop-up (product rule: an
     # address is a compose link, not a bare mailto). Falls back to mailto in the
@@ -384,3 +423,9 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         register_contact_comms(router, cfg, _require_user, _crm_failure)
 
     return router
+
+
+def _has_view(slug: str) -> bool:
+    from .views import VIEWS
+    return slug in VIEWS
+

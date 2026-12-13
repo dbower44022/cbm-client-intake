@@ -16,3 +16,8 @@ limitations under the License.
 This product bundles the Jodit rich-text editor
 (frontend/shared/vendor/jodit), Copyright (c) 2013-2026 https://xdsoft.net,
 under the MIT License; see frontend/shared/vendor/jodit/LICENSE.txt.
+
+This product bundles modern-screenshot 4.7.0
+(frontend/shared/vendor/modern-screenshot), Copyright (c) 2021-present wxm,
+under the MIT License; see frontend/shared/vendor/modern-screenshot/LICENSE.txt.
+It draws the page into the picture sent with a report to central services.

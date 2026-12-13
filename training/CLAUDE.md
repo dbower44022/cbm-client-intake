@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-09-26 00:27 · Revision 2.4
+Last Updated: 12-12-26 17:41 · Revision 2.7
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -79,27 +79,54 @@ markdown: evaluation-demo.md   # may be left out when the folder holds one .md
 applications: [assignments, mentorsessions, mentoradmin]   # routes (TR3)
 onboarding: mentor             # optional; a decision, see below
 guides: [business-evaluation-guide.md]   # optional; what I need help reads
-teams: [Mentor Team]           # optional; the Training center's group, never access
+summary: The whole evaluation journey, one part at a time. For Client Administration staff and mentors.   # required
+teams: [Client Administration Team, Mentor Team]   # required; the jobs it is for, never access
 ```
+
+**`summary:` and `teams:` are required** (rulings TCG6 and TCG7 of
+`prds/training-center-grid-plan.md`): a course missing either is not served,
+and `tests/test_course_governance.py` fails.
+
+`tests/test_course_governance.py` checks four things over `training/`, and
+fails on any of them:
+
+1. every course has a non-empty `summary:`;
+2. every course has a `teams:` line;
+3. no team is a **mismatch**: each team named opens at least one of the
+   course's applications by the default team settings
+   (`portal.router.route_teams`); an application for administrators only
+   counts as opened by *CRM administrators*;
+4. every folder under `training/` holds a served `course.yaml`, apart from
+   the folders the test lists as not courses (`prompts/`).
+
+A chapter that renames a team in its own settings can still make a mismatch
+the test cannot see. The Training center then shows the course with the
+team named here, and who may take it still follows the applications.
 
 - **`id`** must be unique and may not be `report`, `assets`, `api`, `mine`,
   `center` or `record`.
-- **`applications`** are routes, not page titles. The course appears behind
-  the Training button of each, and whoever can open one of them can take it.
+- **`applications`** are routes, not page titles. **List every application
+  whose work the course teaches** (decision 6 of
+  `prds/training-center-grid-plan.md`): the Training button of each opens the
+  Training center filtered to that application (TCG1), and whoever can open
+  one of them can take it. The Training center shows each application by its
+  user-facing name (`portal/router.py`, `ROUTE_TITLES`).
   Every listed application's page must load `frontend/shared/training.js`
   and have a slot in its header; a test fails otherwise.
 - **`guides`** are repository files, by their path from the repository root
   (stop 5a, 12-02-26). A guide published on the documentation site is read
   from its repository original.
-- **`teams`** (the Training center, ruling TC1 and decision 1 of
-  `prds/training-center-plan.md`) names the teams whose panel the course is
-  listed under on the Training center, in place of the group worked out
-  from its applications' team gates. It changes the grouping only, **never
-  who may take the course**, which still follows the applications (TR2). A
-  member in none of the named teams sees the course under its worked-out
-  group, so a course they may take is never hidden. Leave it out unless the
-  worked-out group is wrong for the course; `reminder-test` carries
-  `teams: [Mentor Team]` for the Training center's checks.
+- **`summary`** is one or two plain sentences: what the course teaches,
+  then who it is for, written to UI-27 (*Read, write and use an email
+  template in the applications. For staff who write the chapter's emails.*).
+  It fills the Training center's About column and its preview pane, and the
+  search reads it. `{{org}}` and `{{abbr}}` are filled in as in the title.
+- **`teams`** names the jobs the course is for, by their CRM team names
+  (`teams: [Marketing Admin Team]`). The Training center shows them in its
+  Teams column, filters and sorts by them, and opens sorted by them (TCG5).
+  It is **never who may take the course**, which still follows the
+  applications (TR2), and it must not be a mismatch (above). It replaces
+  the grouping of ruling TC1, whose team panels were retired (TCG2).
 - **The revision is never in `course.yaml`.** It is read from the Markdown's
   `Last Updated` line only (`Revision N.M`); without one the course is left
   out.
@@ -160,8 +187,9 @@ by both the course page and `scripts/build_runbook.py`.
 - `{{signin:<role>}}`: that role's training sign-in, from *Training sign-ins*
   (`TRAINING_SIGNINS`), whose role names must match exactly. In use:
   `Client Administration`, `Mentor`, `Mentor Administration`, `Ambassador
-  program team`. A new role needs its entry added to the setting on the
-  training system.
+  program team`, `Analytics author` (the Analytics courses, 12-09-26: a member
+  of the Analytics Admin Team, Mark Marketing on the Association). A new role
+  needs its entry added to the setting on the training system.
 
 **Never write the training system's address or a sign-in into a course.**
 The repository is public. The page `build_runbook.py` makes prints each
@@ -331,6 +359,9 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.7 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid, phase 4: `summary:` and `teams:` written up for the writer (what each is for, how to write it); the four governance tests and the mismatch a renamed team can make; a course lists every application whose work it teaches. The `teams:` bullet no longer describes the retired team panels. |
+| 2.6 | 12-09-26 16:10 | Claude (Claude Code) | The example `course.yaml` carries the two required lines, `summary:` and `teams:` (the Training center as one grid, phase 1). |
+| 2.5 | 12-09-26 05:06 | Claude (Claude Code) | The `Analytics author` training sign-in role, for the two Analytics courses. |
 | 2.4 | 12-09-26 00:27 | Claude (Claude Code) | The one-window case: a course taken as its own exercise sign-in (the email templates course 1.0). `{{training_crm_url}}` no longer used by any course. |
 | 2.3 | 12-09-26 00:04 | Claude (Claude Code) | `teams:` in `course.yaml` (the Training center, TC1); `center` and `record` added to the reserved ids. |
 | 2.2 | 12-07-26 23:05 | Claude (Claude Code) | The two windows: every page now stops on a sign-in change (`SIGNIN_GUARD`, v0.403.0). |

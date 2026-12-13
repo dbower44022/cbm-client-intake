@@ -290,3 +290,51 @@ def test_the_domain_move_refuses_every_crm_but_the_associations():
     _targets()
     move = _load("move_sandbox_domain")
     assert move.ASSOCIATION == "crm.businessmentorsassociation.org"
+
+
+# --- the client records carry their mentor's login (12-09-26) ---------------
+
+
+@pytest.mark.asyncio
+async def test_seeded_client_records_carry_the_mentors_login(monkeypatch):
+    """Company, contact and client profile are stamped like the engagement.
+
+    The Mentor Role reads them at "own"; an unstamped client profile showed
+    Joe Mentor "Your CRM role can't view this" on Verdigris Ceramics, a
+    Completed engagement the nightly stamp check never repairs."""
+    seed = _load("seed_training_data")
+
+    class Recorder:
+        def __init__(self):
+            self.created: list[tuple[str, dict]] = []
+
+        async def list(self, entity, **_):
+            return {"list": []}
+
+        async def create(self, entity, payload):
+            self.created.append((entity, payload))
+            return {"id": f"{entity}-{len(self.created)}"}
+
+        async def relate(self, *_):
+            return None
+
+    async def no_sessions(*_, **__):
+        return None
+
+    monkeypatch.setattr(seed, "seed_sessions", no_sessions)
+    crm = Recorder()
+    users = {login: f"user-{login}" for _, login, _ in seed.MENTORS_WITH_LOGINS}
+    profiles = {name: f"profile-{name}" for name, _, _ in seed.MENTORS_WITH_LOGINS}
+    s = seed.Seeder(crm, domain="bma.test", apply=True)
+    await seed.seed_clients(s, profiles, users)
+
+    by_name = {(e, p["name"]): p for e, p in crm.created}
+    verdigris = [by_name[("Account", "Verdigris Ceramics")],
+                 by_name[("Contact", "Nora Ashworth")],
+                 by_name[("CClientProfile", "Verdigris Ceramics — Client Profile")],
+                 by_name[("CEngagement", "Verdigris Ceramics — Mentoring")]]
+    owners = {p["assignedUserId"] for p in verdigris}
+    assert len(owners) == 1 and owners <= set(users.values())
+    assert all(p["assignedUsersIds"] == [p["assignedUserId"]] for p in verdigris)
+    # A client waiting for Client Administration belongs to nobody yet.
+    assert "assignedUserId" not in by_name[("CClientProfile", "Ember Lane Florists — Client Profile")]

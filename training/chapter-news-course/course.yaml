@@ -1,0 +1,16 @@
+# The Chapter News demo as a course served by the application (stop 1 of
+# prds/training-center-grid-plan.md, Doug's approval 12-09-26). The revision
+# is read from the Markdown's Last Updated line, never written here.
+id: chapter-news-demo
+title: Chapter News — the training demo
+minutes: 40
+markdown: chapter-news-demo.md
+# The Chapter News page, the publishers' application (TR3). The member's half
+# happens on the home page, which belongs to no application.
+applications: [news]
+# The guide the help agent reads (TR11).
+guides: [chapter-news.md]
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "Write, schedule, pin, change and withdraw news as a publisher, then read and acknowledge it as a member. For the publishers of {{org}}'s news."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Marketing Admin Team]

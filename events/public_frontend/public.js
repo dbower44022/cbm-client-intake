@@ -180,7 +180,7 @@
       await Promise.all([loadCalendar(), loadRecordings()]);
     } catch (err) {
       message(
-        "We could not load the programme just now. Please try again in a moment.",
+        "The programme could not load. Try again in a moment.",
         "error"
       );
     }
@@ -246,7 +246,7 @@
     );
     $("searchBtn").addEventListener("click", function () {
       loadRecordings().catch(function () {
-        message("The recording search did not work just now.", "error");
+        message("The recording search did not work. Try again in a moment.", "error");
       });
     });
     $("searchBox").addEventListener("keydown", function (ev) {
@@ -257,7 +257,7 @@
     $("topicFilter").addEventListener("change", function () {
       describeSearchScope();
       loadRecordings().catch(function () {
-        message("The recordings could not be filtered just now.", "error");
+        message("The recordings could not be filtered. Try again in a moment.", "error");
       });
     });
     // Clearing the box restores the full list on its own. The native clear
@@ -270,7 +270,7 @@
     $("searchBox").addEventListener("input", function () {
       if (($("searchBox").value || "").trim() === "" && lastQuery !== "") {
         loadRecordings().catch(function () {
-          message("The recordings could not be reloaded just now.", "error");
+          message("The recordings could not be reloaded. Try again in a moment.", "error");
         });
       }
     });

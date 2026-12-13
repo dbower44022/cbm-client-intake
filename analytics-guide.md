@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-09-26 01:18 · Revision 1.7 — see the change log at the end.
+Last Updated: 12-09-26 14:08 · Revision 1.9 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -16,17 +16,25 @@ and the record-level analytics that appear on a mentor's record.
 
 ---
 
-## 1. The big picture — three building blocks
+## 1. The big picture — metrics, panels and pages
 
-Analytics is made of three reusable pieces:
+Analytics has three layers: **metrics**, **panels** and **pages**. A metric says which data to count and how. A panel says how one metric is drawn. A page places panels where people will look at them. A metric is built once and can be reused on any number of panels and pages.
 
-| Piece | What it is |
-|---|---|
-| **Metric** | A reusable, named piece of data — e.g. "Total Active Mentors", "Engagements by status", "Contributions received per month". A metric produces one of four shapes: a **single number**, a **trend over time**, a **breakdown by category**, or a **list of records**. |
-| **Panel** | A metric shown a particular way (a big number, a line chart, bars, a pie, or a table). |
-| **Page** | An ordered collection of panels. A page is either a **system dashboard** (org-wide) or a **record tab** (shown on an individual record, e.g. a mentor). |
+**Metrics.** An analytics author, a member of the Analytics Admin Team, builds a metric in the metric builder (§5.1). A metric is a reusable, named source of data. The author chooses a record type, such as client engagements, sessions, mentors or contributions; filters that narrow the records, including relative dates such as "in the last 30 days"; a measure; and whether it is calculated live or cached. The measures are a count, a sum or average of a numeric field, a grouping by one field (or two, with the upgrade), a trend over time, a list of records, and a ranking. With the analytics upgrade, saved metrics can also be combined into a ratio or a funnel (§9.7). The measure decides the metric's result shape: a single number, a trend over time, a breakdown by category, a two-field grouping, or a list of records.
 
-You build a metric once and reuse it on any number of panels and pages.
+**Panels.** A panel shows one metric on one page. It sets the title, the display type, the width on the page (3 to 12 columns of 12) and, optionally, the teams allowed to see it. The display types allowed depend on the result shape:
+
+- a single number is drawn as a number;
+- a trend over time is drawn as a line, area or bar chart;
+- a breakdown is drawn as a bar chart, pie chart, ranked list or funnel;
+- a two-field grouping is drawn as stacked bars, side-by-side bars or a table;
+- a list of records is drawn as a table.
+
+A panel adds no filter of its own: the records are chosen by the metric's filters and, where the page offers them, by the page's filters (§9.6).
+
+**Pages.** A page is an ordered set of panels shown in one place in the application (§5.2). A **system dashboard** shows figures for the whole organisation, and can also be shown on the portal home page. A **record tab** is the Analytics tab on one type of record (§3), filtered to the record being viewed and calculated with the viewer's own CRM access; each record type has exactly one. A page sets its default time range and the teams allowed to view it.
+
+**What a metric cannot do.** A metric is not a structured query language (SQL) query. The application never runs SQL against the CRM: it reads records through the CRM's own interface, under the CRM's access rules, and summarises them with the measures above. An author therefore cannot join record types freely, write a subquery or compute an arbitrary expression. A ranking may follow one link one step further, such as a session's engagement to its mentor, and a ratio or a funnel may combine saved metrics. A few built-in metrics are written in code because the builder cannot express them, such as the ones that read the application's own submission records.
 
 ---
 
@@ -71,7 +79,7 @@ Analytics also live **where you do the work**. Open a record, click its
 **Analytics** tab, and you see that record's own numbers — filtered to it
 automatically, with no set-up on your part.
 
-Five record types have one, and each ships with a dashboard already built:
+Six record types have one, and each ships with a dashboard already built:
 
 | Record | Where you'll find it | What it shows out of the box |
 |---|---|---|
@@ -80,6 +88,7 @@ Five record types have one, and each ships with a dashboard already built:
 | **Partner** | Partner Management | Clients referred, meetings held, referrals per month, recent meetings |
 | **Funder** | Funder Management | Total received, pledged & committed, received per month, recent contributions |
 | **Contact** | the Contacts directory, View Contact | Meetings attended, email conversations, meetings per month, recent meetings |
+| **Company** | the Companies directory: click the company's name | Contacts at the company, engagements as a client, activity over time, its contacts |
 
 Three things to know:
 
@@ -94,8 +103,7 @@ Three things to know:
   you want something different, edit the one that's there rather than creating a
   second — the app will point you back to it if you try.
 
-Companies and client business profiles don't have a tab yet: neither has a full
-record screen in the app to hang one on.
+A client business profile has no screen of its own, so its dashboard (*Client Analytics*: total engagements, currently active, sessions per month, its engagements) appears as a second section on the engagement's Analytics tab in Client Management.
 
 ---
 
@@ -413,6 +421,8 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-09-26 14:08 | Claude (Claude Code) | §3: the Company dashboard (opened from the Companies directory) and the Client dashboard (a second section on the engagement's tab) added; the sentence saying neither had a tab removed. |
+| 1.8 | 12-09-26 14:05 | Claude (Claude Code) | §1 rewritten from Doug's description of the three layers, corrected against the application: the result shapes and display types each allows, filters belonging to the metric and the page, a panel belonging to one page, and what a metric cannot do (it is not an SQL query). |
 | 1.7 | 12-09-26 01:18 | Claude (Claude Code) | §9, the analytics upgrade, for viewers and authors: fiscal periods, comparison, baselines, the records behind a figure, Excel downloads, dashboard filters, the richer builder and the Analytics agent (v0.413.0 to v0.421.0, `prds/analytics-upgrade-plan.md`). §7's limits updated. |
 | 1.6 | 12-08-26 16:51 | Claude (Claude Code) | Table rows open pages in the applications, never the CRM (v0.410.1; Doug's option A of `OPEN-ITEMS.md` #110 (9), 12-08-26). |
 | 1.5 | 12-05-26 00:52 | Claude (Claude Code) | §5.2 and §5.3: the panel buttons are named Up and Down (v0.395.2). |

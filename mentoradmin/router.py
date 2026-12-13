@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from assignments import service as assign_service
 from assignments.auth import (
+    team_requirement,
     clear_session,
     current_user,
     is_member,
@@ -77,7 +78,7 @@ def _require_user(request: Request) -> dict:
             status_code=403,
             detail=(
                 "Your account is not authorized to use Mentor Administration "
-                f"(requires the {', '.join(settings.mentor_admin_allowed_teams_list) or 'admin'} team)."
+                f"(requires {team_requirement(settings.mentor_admin_allowed_teams_list)})."
             ),
         )
     return user

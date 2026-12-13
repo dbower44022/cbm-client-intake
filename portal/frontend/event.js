@@ -173,7 +173,7 @@
       if (e && e.status === 401) { goLogin(); return; }
       message(e && e.status === 404
         ? "That event could not be found."
-        : "We could not load this event just now. Please try again shortly.", "error");
+        : "This event could not load. Try again in a few minutes.", "error");
       return;
     }
     message("");

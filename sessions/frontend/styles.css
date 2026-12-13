@@ -283,7 +283,11 @@ td.sxd__actions { text-align: right; white-space: nowrap; }
    grid collapses to a single stacked column earlier (Discussion drops below
    the notes) — no page-width cap. */
 .sx__ov--discuss { grid-template-columns: var(--ov-left, 340px) 6px minmax(0, 1fr) 6px var(--ov-right, minmax(320px, 0.85fr)); }
-@media (max-width: 1100px) { .sx__ov--discuss { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) {
+  .sx__ov--discuss { grid-template-columns: 1fr; }
+  /* One column: the drag bars have nothing to resize (they showed as grey blocks). */
+  .sx__ov--discuss > .sx__splitter { display: none; }
+}
 /* min-width:0 lets these grid tracks shrink below their content (else the note
    feed overflows the viewport horizontally). */
 .sx__ov-facts, .sx__ov-notes, .sx__ov-discussion { min-width: 0; }
@@ -1099,3 +1103,110 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 .evl__release-copy summary { cursor: pointer; font-weight: 600; margin-bottom: 0.5rem; }
 .evl__items { margin-top: 1.5rem; }
 .evl__items h4 { margin: 0 0 0.5rem; }
+
+/* The engagement Overview keeps its compact facts: each label beside its
+   value, one per row, so the whole record reads at a glance. A recorded
+   exception to UI-24 (Doug, 12-11-26: "we want to optimize the UI and are
+   willing to violate general ui standards to do it"). It undoes the
+   labels-above look that UI_LOOK gives Client Management's facts. */
+body.cbm-ui-look [data-dpanel="overview"] .sx__facts { display: block; }
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact {
+  display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem;
+  padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--cbm-border, #eef1f4);
+}
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact:last-child { border-bottom: none; }
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact-l {
+  display: inline; margin: 0; color: var(--cbm-slate-700, #667); font-size: var(--cbm-text-sm, 0.82rem);
+}
+body.cbm-ui-look [data-dpanel="overview"] .sx__fact-v {
+  font-weight: 500; font-size: var(--cbm-text-sm, 0.9rem); color: inherit;
+}
+/* The facts card's Edit sits in a slim row at the card's top right. */
+body.cbm-ui-sessions [data-dpanel="overview"] .sx__facts > .ui-factsedit {
+  display: block; margin: 6px 8px 0 auto; min-height: 28px; padding: 2px 12px;
+}
+
+/* --- The UI standards, converted (UI_SESSIONS; page audit, phase 6) ------ */
+/* UI-24: on Details, each label sits above its value, small and grey; the
+   value is larger, dark and semibold; several fields to a row (UI-4). */
+body.cbm-ui-sessions .sxd__rows2 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 28px; }
+body.cbm-ui-sessions .sxd__row { display: block; border-top: 0; padding: 6px 0; }
+body.cbm-ui-sessions .sxd__row-k {
+  display: block; font-size: 13px; letter-spacing: 0; text-transform: none; color: #4B5563; padding: 0 0 2px;
+}
+body.cbm-ui-sessions .sxd__row-v { font-size: 15px; font-weight: 600; color: #111827; }
+/* UI-18: a pop-up is closed only by a button at its foot, is about 90% of
+   the window, and its title and buttons never scroll away. */
+body.cbm-ui-sessions .sx__modal-close { display: none !important; }
+body.cbm-ui-sessions .sx__modal-card {
+  width: 90% !important; max-width: none !important;
+  max-height: calc(90 * var(--cbm-vh, 1vh)) !important;
+  display: flex; flex-direction: column;
+}
+body.cbm-ui-sessions .sx__modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+body.cbm-ui-sessions .sx__modal-foot.ui-foot {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #E3E8EF;
+}
+body.cbm-ui-sessions .ui-closebtn {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #E5E7EB !important; color: #1F2937 !important; border-color: #E5E7EB !important;
+  font: inherit; font-weight: 600;
+}
+body.cbm-ui-sessions .ui-closebtn:hover { background: #D1D5DB !important; }
+body.cbm-ui-sessions .ui-closebtn:focus-visible { outline: 2px solid #173B60; outline-offset: 2px; }
+/* UI-20: section Edit and row buttons get a fill, never an outline only. */
+body.cbm-ui-sessions .sxd__btn { background: #D6E1EE; border-color: #D6E1EE; color: #173B60; min-height: 32px; }
+/* UI-6: the list's status is a chip with its word. */
+body.cbm-ui-sessions .ui-status {
+  display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: #E8EEF6; color: #173B60;
+}
+body.cbm-ui-sessions .ui-status--green { background: #E6F6EA; color: #1D6B34; }
+body.cbm-ui-sessions .ui-status--amber { background: #FFF0D6; color: #7A4A00; }
+body.cbm-ui-sessions .ui-status--red { background: #FDE8E8; color: #9B1C1C; }
+/* The section form inside its Edit pop-up: the pop-up's foot carries Save
+   changes and Cancel, so the form's own button rows are not shown twice. */
+body.cbm-ui-sessions .cbm-dlg .ui-editform .sx__dpanel-actions { display: none !important; }
+body.cbm-ui-sessions .ui-factsedit { display: block; width: auto; margin: 0 0 6px auto; justify-self: end; align-self: flex-end; }
+body.cbm-ui-sessions .ui-actsright { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+/* The full notes view is a pop-up like the others: its foot carries Close. */
+body.cbm-ui-sessions .sx__notesview-card { display: flex; flex-direction: column; }
+body.cbm-ui-sessions .sx__notesview-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* The session editor inside its pop-up: the pop-up's foot carries Save
+   session and Cancel, so the editor's own toolbar is not shown twice, and
+   its title is the pop-up's. */
+body.cbm-ui-sessions .cbm-dlg .ui-editorview > .sx__toolbar,
+body.cbm-ui-sessions .cbm-dlg .ui-editorview > #editorTitle { display: none !important; }
+body.cbm-ui-sessions .cbm-dlg .ui-editform .sx__overall-actions,
+body.cbm-ui-sessions .cbm-dlg .ui-editform .sx__overall-btns { display: none !important; }
+/* UI-20: one gold button on a page; buttons inside a tab are second buttons. */
+body.cbm-ui-sessions [data-dpanel] .cbm-button:not(.cbm-button--secondary):not(.ui-closebtn) {
+  background: #D6E1EE !important; color: #173B60 !important; border-color: #D6E1EE !important;
+}
+/* UI-9, UI-20: a contact row's Edit, Make primary and Remove are compact
+   buttons, never link-styled text. */
+body.cbm-ui-sessions .sxd__rowedit, body.cbm-ui-sessions .sxd__rowrm, body.cbm-ui-sessions .sxd__rowact {
+  min-height: 32px; padding: 0 10px; border-radius: 6px; background: #D6E1EE; color: #173B60;
+  font-size: 13px; text-decoration: none !important;
+}
+/* UI-18: a form pop-up's own buttons stay in view at its foot. */
+body.cbm-ui-sessions .sx__modal-card .ui-actsright {
+  position: sticky; bottom: 0; background: #FFFFFF; padding: 12px 0; border-top: 1px solid #E3E8EF; z-index: 1;
+}
+
+/* UI-9 (UI_SESSIONS): a contact row's Other Actions ▾ list, fixed to the
+   window so the table's scrolling box never cuts it off. */
+.ui-othermenu {
+  position: fixed; z-index: 1000; min-width: 12rem; padding: 4px 0; background: #fff;
+  border: 1px solid #D7DCE2; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.ui-othermenu button {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; background: none;
+  border: 0; padding: 8px 14px; cursor: pointer; color: #111827;
+}
+.ui-othermenu button:hover, .ui-othermenu button:focus-visible { background: #EEF4FA; outline: 2px solid #173B60; outline-offset: -2px; }
+/* + Add's panel inside its pop-up: no band of its own. */
+.cbm-dlg .sxd__addpanel.ui-addpanel { padding: 0; border: 0; background: none; }
+/* UI-36 (UI_SESSIONS): tabs past the seventh live under More ▾. */
+body.cbm-ui-sessions #detailTabs .sx__tab.ui-tab-more { display: none; }
+

@@ -173,6 +173,25 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "server_reading_hourly",
         "server_action",
         "server_cloud",
+        # Central services: the chapters the central system serves and this
+        # chapter's link to it (token ciphertext) — real, never training data.
+        "central_chapter",
+        "central_link",
+        # Its people list and their roles (phase 2), and the one-time sign-in
+        # tickets: real, never training data.
+        "central_person",
+        "central_handoff",
+        # Reports (phase 3): at the central system, and the chapter's queue
+        # of reports waiting to be sent. Real, never training data.
+        "central_report",
+        "central_report_screenshot",
+        "reporting_report",
+        # Each report's history, conversation and notes (phase 4).
+        "central_report_event",
+        # Who follows and supports a report, and the chapter's dismissed
+        # report Reminders (phase 5).
+        "central_report_follower",
+        "reporting_dismissal",
     }
 )
 

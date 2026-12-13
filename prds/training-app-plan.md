@@ -1,6 +1,6 @@
 # The training application — plan
 
-Last Updated: 12-02-26 18:14 · Revision 0.17 — see change log at the end.
+Last Updated: 12-09-26 16:00 · Revision 0.18 — see change log at the end.
 
 **Status: done — all six phases built, stops 1 to 5 passed on the Association, stop 6 passed 12-02-26 (Doug approved the documentation); `OPEN-ITEMS.md` #92 holds what is still owed.** Earlier: reviewed by Doug; phase 1's prompt approved as written 11-21-26**
 (`prompts/training-app-phase-1-prompt-v0.1.md`, revision 1.0); **phase 1 done 11-21-26** (v0.362.0 and v0.362.2; stop 1 passed on the Association). **Phases 2 and 3 done** (stop 2 passed 11-21-26; stop 3 passed 12-02-26 after v0.364.2). Phase 4's prompt approved 12-02-26. Elicited 11-21-26 from the planning
@@ -451,7 +451,7 @@ separate artifact until it is rewritten as steps or this arc is extended.
   original and `scripts/publish_docs.py` checks the two match.
 
 **Superseded by this arc:** the 11-04-26 ruling in
-`training/events-marketing-manager/PLAN.md` that a course "carries no
+`prds/events-marketing-manager-course/PLAN.md` (moved out of `training/` 12-09-26, stop 1 of `prds/training-center-grid-plan.md`) that a course "carries no
 completion record". It still describes the events course as built; courses
 served by the training application carry one.
 
@@ -459,6 +459,7 @@ served by the training application carry one.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-09-26 16:00 | Claude (Claude Code) | The events marketing manager course's plan is now at `prds/events-marketing-manager-course/PLAN.md`: moved out of `training/` at stop 1 of the Training center grid plan (Doug, 12-09-26). |
 | 0.17 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you panel is now Reminders (Doug, 12-02-26); the Reminder definition says so. TR6 keeps its words. |
 | 0.16 | 12-02-26 12:31 | Claude (Claude Code) | Stop 6 passed; the arc is closed. |
 | 0.15 | 12-02-26 12:28 | Claude (Claude Code) | Phase 6 written (v0.366.11); stop 6a's decisions; status set to done, pending stop 6. |

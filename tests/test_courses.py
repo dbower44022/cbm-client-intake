@@ -66,14 +66,31 @@ title: A small course
 minutes: 20
 markdown: small.md
 applications: [{apps}]
+summary: A small course for the tests.
 """
 
 
-def _write_course(root: pathlib.Path, cid="small", rev="1.0", apps="assignments", folder=None):
+def _default_teams(apps: str) -> str:
+    """Each application's first gate team, so a fixture course is grouped as
+    it was before ``teams:`` was required (TCG6)."""
+    from core.config import Settings
+    from portal.router import route_teams
+
+    out: list[str] = []
+    for app in (a.strip() for a in apps.split(",") if a.strip()):
+        team = (route_teams(app, Settings()) or ["CRM administrators"])[0]
+        if team not in out:
+            out.append(team)
+    return ", ".join(out)
+
+
+def _write_course(root: pathlib.Path, cid="small", rev="1.0", apps="assignments", folder=None,
+                  teams=None):
     d = root / (folder or cid)
     d.mkdir(parents=True, exist_ok=True)
     (d / "small.md").write_text(COURSE_MD.format(rev=rev), encoding="utf-8")
-    (d / "course.yaml").write_text(YAML.format(cid=cid, apps=apps), encoding="utf-8")
+    text = YAML.format(cid=cid, apps=apps) + f"teams: [{teams or _default_teams(apps)}]\n"
+    (d / "course.yaml").write_text(text, encoding="utf-8")
     return d
 
 
@@ -167,7 +184,7 @@ def test_revision_is_read_from_the_markdown_only(tmp_path):
 def test_the_evaluation_demo_is_a_course():
     courses = discover()
     demo = courses["evaluation-demo"]
-    assert demo.applications == ("assignments", "mentorsessions", "mentoradmin")
+    assert demo.applications == ("assignments", "mentorsessions", "mentoradmin", "analytics")
     assert demo.draft and demo.minutes == 90
     assert sum(1 for i in demo.items if i["kind"] == "checkpoint") == 8
     text = demo.markdown.read_text(encoding="utf-8")
@@ -529,6 +546,9 @@ APP_PAGES = {
     "servers": "servers/frontend/index.html",
     "users": "users/frontend/index.html",
     "events": "events/frontend/index.html",
+    "ops": "ops/frontend/index.html",
+    "analytics": "analytics/frontend/index.html",
+    "news": "news/frontend/index.html",
 }
 
 

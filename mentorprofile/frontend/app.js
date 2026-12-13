@@ -1,6 +1,13 @@
 /* My Mentor Profile — edit your own record with a live website preview. */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/mentorprofile/api";
   var fieldSpec = [];      // [{name,label,type,group,row?,entity?,preview?}]
@@ -355,8 +362,24 @@
       btn.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
       btn.addEventListener("click", function () {
         if (b.cmd === "createLink") {
-          var url = window.prompt("Link URL:", "https://");
-          if (url) document.execCommand("createLink", false, url);
+          // UI-10: the link's address is asked in a pop-up when the pop-ups
+          // are on; the selection is kept and put back before the link is made.
+          var sel = window.getSelection();
+          var range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+          var makeLink = function (url) {
+            if (!url) return;
+            if (range) { var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(range); }
+            document.execCommand("createLink", false, url);
+          };
+          if (window.CBMDialog) {
+            var box = document.createElement("input");
+            box.type = "url"; box.value = "https://"; box.style.width = "100%";
+            box.setAttribute("aria-label", "Link address");
+            window.CBMDialog.open({ title: "Add a link", size: "compact", body: box,
+              actions: [{ label: "Add link", main: true, run: function () { makeLink(box.value.trim()); } }] });
+          } else {
+            makeLink(window.prompt("Link URL:", "https://")); // ui-10-fallback
+          }
         } else {
           document.execCommand(b.cmd, false, null);
         }
@@ -584,6 +607,7 @@
   }
 
   async function onPhotoRemove() {
+    if (!(await askFirst("Remove your photo? Your profile shows no photo until you add one.", "Remove photo"))) return;
     try {
       await api("/photo", { method: "DELETE" });
       record.profilePhotoId = null;

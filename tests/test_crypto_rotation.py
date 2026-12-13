@@ -65,6 +65,7 @@ def test_the_script_classifies_without_reading_out_a_secret():
         "app_setting": ["value", "previous_value"],
         "app_config": ["value_encrypted"],
         "mailing_connection": ["access_token", "refresh_token"],
+        "central_link": ["token"],
     }
 
 

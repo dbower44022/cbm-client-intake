@@ -20,7 +20,11 @@ __pycache__/
 
 # Claude Code per-machine runtime state (scheduled task locks, local settings,
 # transcripts) — do not commit; each PC that opens the repo generates its own.
-.claude/
+# Two exceptions are shared by every computer: the project settings that
+# register the UI standards gate, and the hook scripts (UI-STANDARDS.md).
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 
 # OS
 .DS_Store

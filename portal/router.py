@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
@@ -93,9 +94,9 @@ def _directories_for(user: dict[str, Any], settings: Settings) -> list[dict[str,
 
 
 #: The team gate of each application, by route: the settings whose team lists
-#: :func:`_apps_for` checks, in order. The Training center works out a course's
-#: group from it (prds/training-center-plan.md, ruling TC1, decision 3), so a
-#: new application in ``_apps_for`` gets its row here too; a test fails
+#: :func:`_apps_for` checks, in order. The course governance test checks each
+#: course's ``teams:`` against it (prds/training-center-grid-plan.md, TCG6), so
+#: a new application in ``_apps_for`` gets its row here too; a test fails
 #: otherwise. An empty tuple is an application for CRM administrators only.
 ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
     "assignments": ("assign_allowed_teams_list",),
@@ -112,10 +113,37 @@ ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
     "analytics": ("analytics_view_allowed_teams_list",),
     "activity": ("system_management_allowed_teams_list",),
     "servers": ("system_management_allowed_teams_list",),
+    "central": (),
     "ambassador": ("ambassador_allowed_teams_list", "ambassador_review_teams_list"),
     "news": ("news_publish_allowed_teams_list",),
     "setup": (),
     "users": (),
+}
+
+#: The user-facing name of each application, by route: the titles
+#: :func:`_apps_for` gives. The Training center's Applications column and
+#: filter show these (prds/training-center-grid-plan.md § 5.4); a test fails
+#: on a route missing here or named differently there. *Ambassador Review*
+#: shares its route with *Ambassador Activity* and is not a second entry.
+ROUTE_TITLES: dict[str, str] = {
+    "assignments": "Client Administration",
+    "mentoradmin": "Mentor Administration",
+    "ops": "Submission Admin",
+    "events": "Event Administration",
+    "campaigns": "Marketing Management",
+    "mentorprofile": "My Mentor Profile",
+    "mentorsessions": "Client Management",
+    "partnersessions": "Partner Management",
+    "sponsorsessions": "Funder Management",
+    "myemail": "My Email",
+    "analytics": "Analytics",
+    "activity": "Activity",
+    "servers": "Server Administration",
+    "central": "Central services",
+    "ambassador": "Ambassador Activity",
+    "news": "Chapter News",
+    "setup": "System Settings",
+    "users": "User Administration",
 }
 
 
@@ -184,6 +212,12 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # Server Administration (prds/server-admin-plan.md, SA5): the same team sees it.
     if settings.server_admin and is_member(user, settings.system_management_allowed_teams_list):
         apps.append({"title": "Server Administration", "url": "/servers/", "target": "cbm-servers"})
+    # Central services (prds/central-services-plan.md): CRM administrators'
+    # own way in, used to name the first central administrator (phase 2,
+    # central/access.py). Every member's tile, the hand-off, is added by
+    # _central_tile, which replaces this one. Read per request.
+    if settings.central_services and user.get("isAdmin"):
+        apps.append({"title": "Central services", "url": "/central/", "target": "cbm-central"})
     # The Ambassador Program (prds/Ambassador Program/ambassador-program-prd.md):
     # members log activities; the program team reviews. Read per request.
     if settings.ambassador_program and is_member(user, settings.ambassador_allowed_teams_list):
@@ -234,7 +268,54 @@ async def _extra_tiles(payload: dict, user: dict[str, Any], settings: Settings) 
     tile = await _campaign_calls_tile(user, settings)
     if tile:
         payload["apps"].append(tile)
+    tile = await _central_tile(settings)
+    if tile:
+        # One Central services tile: the hand-off replaces the CRM
+        # administrators' own way in where both would show.
+        payload["apps"] = [a for a in payload["apps"] if a.get("url") != "/central/"]
+        payload["apps"].append(tile)
+    mine = await _my_reports_tile(settings)
+    if mine:
+        payload["apps"].append(mine)
     return payload
+
+
+async def _central_tile(settings: Settings) -> dict[str, str] | None:
+    """Central services opened from this chapter's application (prds/central-services-plan.md
+    CS7, phase 2): every signed-in member, while the connection is on, the
+    chapter is enrolled and the central system offers the hand-off."""
+    if not settings.central_reporting:
+        return None
+    try:
+        from reporting import service as reporting
+        from reporting.store import link_store
+
+        store = link_store(settings)
+        link = await store.get() if store is not None else None
+        if reporting.can_open(settings, link):
+            return {"title": "Central services", "url": "/reporting/open", "target": "cbm-central"}
+    except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
+        log.warning("central services tile: the link could not be read: %s", exc)
+    return None
+
+
+async def _my_reports_tile(settings: Settings) -> dict[str, str] | None:
+    """*My reports* (central services, phase 5, CS18): every signed-in
+    member's, while the connection is on and the central system offers a
+    person's own reports (API 1.3)."""
+    if not settings.central_reporting:
+        return None
+    try:
+        from reporting import members
+        from reporting.store import link_store
+
+        store = link_store(settings)
+        link = await store.get() if store is not None else None
+        if members.connected(settings, link):
+            return {"title": "My reports", "url": "/reporting/reports/", "target": "cbm-reporting"}
+    except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
+        log.warning("my reports tile: the link could not be read: %s", exc)
+    return None
 
 
 def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
@@ -938,8 +1019,23 @@ async def home_needs(request: Request) -> dict:
         if settings.home_overdue_sessions:
             items.extend(await _needs_overdue(request, settings, user, now, failed))
 
-    _, unread, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
-                                              overdue())
+    async def reports() -> None:
+        # Central services (phase 5): the member's report Reminders. Off with
+        # the connection; quiet where the chapter is not connected.
+        if not settings.central_reporting:
+            return
+        try:
+            from reporting import members
+            from reporting.store import dismissal_store, link_store
+
+            rows = await members.reminders(settings, link_store(settings), dismissal_store(settings), user,
+                                           now=now)
+            items.extend(needs.report_items(rows))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("reports", exc)
+
+    _, unread, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
+                                                 overdue(), reports())
     return {"items": needs.ordered(items), "unreadTotal": unread,
             "unavailable": sorted(unavailable)}
 
@@ -960,6 +1056,9 @@ PREFERENCE_KEYS = frozenset({
     # The member's text size on every application page: "standard",
     # "large" or "larger" (/shared/textsize.js; Doug, 11-18-26, option A).
     "ui.textSize",
+    # The member's date format on screen (UI-32): "short" (Dec 9, 2026, the
+    # default), "numeric" (12/09/2026) or "iso" (2026-12-09).
+    "ui.dateFormat",
 })
 #: A preference is a few choices, never a document.
 MAX_PREFERENCE_BYTES = 2048
@@ -969,8 +1068,12 @@ class PreferenceIn(BaseModel):
     value: Any = None
 
 
+#: A grid's remembered sort, widths and filters (UI-31): grid.<grid key>.
+_GRID_PREFERENCE = re.compile(r"^grid\.[A-Za-z0-9_.-]{1,64}$")
+
+
 def _preference_key(key: str) -> str:
-    if key not in PREFERENCE_KEYS:
+    if key not in PREFERENCE_KEYS and not _GRID_PREFERENCE.match(key):
         raise HTTPException(status_code=404, detail="Unknown preference.")
     return key
 
@@ -1014,10 +1117,146 @@ async def put_preference(key: str, body: PreferenceIn, request: Request) -> dict
     return {"key": key, "value": body.value, "stored": True}
 
 
+# --- Drafts of the Edit pop-up (UI_PILOT; UI-STANDARDS.md UI-28) ------------
+#
+# What a member typed and did not save, kept by the application (never in the
+# CRM) so a closed tab or a crash costs nothing. One per member per record, in
+# the preferences table under draft.<kind>.<id>; gone when saved or discarded,
+# or after 30 days.
+
+DRAFT_PREFIX = "draft."
+DRAFT_DAYS = 30
+MAX_DRAFT_BYTES = 32 * 1024
+_DRAFT_KIND = re.compile(r"^[a-z]{1,20}$")
+_DRAFT_ID = re.compile(r"^[A-Za-z0-9]{1,24}$")
+
+
+class DraftIn(BaseModel):
+    fields: dict[str, Any] = Field(default_factory=dict)
+    name: str = ""
+    url: str = ""
+
+
+def _draft_key(kind: str, record_id: str) -> str:
+    if not _DRAFT_KIND.match(kind) or not _DRAFT_ID.match(record_id):
+        raise HTTPException(status_code=404, detail="Unknown record.")
+    return f"{DRAFT_PREFIX}{kind}.{record_id}"
+
+
+def _draft_store(request: Request):
+    settings = get_settings()
+    if not settings.ui_pilot:
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    store = getattr(request.app.state, "submission_store", None)
+    return user, store
+
+
+@router.get("/drafts")
+async def list_drafts(request: Request) -> dict:
+    """The member's unsaved changes, newest first, for the reminder."""
+    import datetime as _dt
+
+    user, store = _draft_store(request)
+    if store is None:
+        return {"drafts": []}
+    out = []
+    cutoff = _dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=DRAFT_DAYS)
+    for key, value, updated in await store.list_user_preferences(user.get("userId") or "", DRAFT_PREFIX):
+        if updated is not None and updated < cutoff:
+            await store.delete_user_preference(user.get("userId") or "", key)
+            continue
+        _, kind, rid = key.split(".", 2)
+        out.append({"kind": kind, "id": rid, "name": (value or {}).get("name") or "",
+                    "url": (value or {}).get("url") or "",
+                    "savedAt": updated.isoformat() if updated else None})
+    return {"drafts": out}
+
+
+@router.get("/drafts/{kind}/{record_id}")
+async def get_draft(kind: str, record_id: str, request: Request) -> dict:
+    user, store = _draft_store(request)
+    key = _draft_key(kind, record_id)
+    if store is None:
+        return {"draft": None}
+    rows = await store.list_user_preferences(user.get("userId") or "", key)
+    for k, value, updated in rows:
+        if k == key:
+            return {"draft": {"fields": (value or {}).get("fields") or {},
+                              "savedAt": updated.isoformat() if updated else None}}
+    return {"draft": None}
+
+
+@router.put("/drafts/{kind}/{record_id}")
+@router.post("/drafts/{kind}/{record_id}")
+async def put_draft(kind: str, record_id: str, body: DraftIn, request: Request) -> dict:
+    """Keep a draft. POST too, because a closing tab sends it with
+    navigator.sendBeacon, which can only POST."""
+    import json
+
+    user, store = _draft_store(request)
+    key = _draft_key(kind, record_id)
+    value = {"fields": body.fields, "name": body.name[:200], "url": body.url[:500]}
+    if len(json.dumps(value)) > MAX_DRAFT_BYTES:
+        raise HTTPException(status_code=400, detail="That draft is too large to keep.")
+    if store is None:
+        raise HTTPException(status_code=503, detail="Drafts cannot be kept on this deployment (it has no database).")
+    await store.set_user_preference(user.get("userId") or "", key, value)
+    return {"status": "ok"}
+
+
+@router.delete("/drafts/{kind}/{record_id}")
+async def delete_draft(kind: str, record_id: str, request: Request) -> dict:
+    user, store = _draft_store(request)
+    key = _draft_key(kind, record_id)
+    if store is not None:
+        await store.delete_user_preference(user.get("userId") or "", key)
+    return {"status": "ok"}
+
+
 @router.post("/logout")
 async def logout(request: Request) -> dict:
     clear_session(request)
     return {"status": "ok"}
+
+
+# --- The shared header (UI_HEADER; UI-STANDARDS.md UI-30, UI-33) -------------
+
+@router.get("/me")
+async def me(request: Request) -> dict:
+    """Who is signed in, for the shared header's menu and Help's About, and the
+    sign-in's renewal while a page is in use (UI-33): one CRM read as the
+    member, which keeps the CRM's own sign-in alive. 401 when there is no
+    sign-in or it has ended, which the header turns into its sign-in pop-up."""
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    settings = get_settings()
+    try:
+        user = await refresh_membership(settings, user)
+    except AuthError as exc:
+        clear_session(request)
+        raise HTTPException(status_code=401, detail=str(exc))
+    set_session(request, user)
+    from courses.service import signin_usernames
+
+    training = (user.get("userName") or "").lower() in signin_usernames(settings)
+    return {
+        "name": user.get("name") or user["userName"],
+        "userName": user["userName"],
+        "email": user.get("email") or "",
+        "isAdmin": bool(user.get("isAdmin")),
+        "teams": list(user.get("teams") or []),
+        "training": training,
+        "chapter": settings.organization_name,
+        "links": {
+            "docs": settings.docs_site_url or None,
+            "trainingCenter": "/courses/" if (settings.training_courses and settings.training_center) else None,
+            "mySettings": "/mysettings/" if settings.member_settings else None,
+        },
+    }
 
 
 # --- the new home page: At the chapter (HOME_V2, phase 4) ---------------------

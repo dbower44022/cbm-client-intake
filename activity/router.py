@@ -13,7 +13,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from assignments.auth import clear_session, current_user, is_member
+from assignments.auth import clear_session, current_user, is_member, team_requirement
 from core.config import get_settings
 
 from . import service
@@ -36,7 +36,7 @@ def _require_user(request: Request) -> dict:
     if not is_member(user, teams):
         raise HTTPException(status_code=403, detail=(
             "Your account is not authorized to use the activity page "
-            f"(requires the {', '.join(teams) or 'admin'} team)."))
+            f"(requires {team_requirement(teams)})."))
     return user
 
 

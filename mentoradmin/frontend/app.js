@@ -212,11 +212,79 @@
   function rosterKeys() { var k = rosterGrid ? rosterGrid.keys() : []; return k.length ? k : ROSTER_DEFAULT; }
   function ensureRosterGrid() {
     if (rosterGrid || !window.CBMGrid) return;
-    rosterGrid = CBMGrid.enhance($("mentorTable"), { key: "mentoradmin.roster", sort: ROSTER_DEFAULT, onSort: function () { renderTable(); } });
+    rosterGrid = CBMGrid.enhance($("mentorTable"), { key: "mentoradmin.roster", sort: ROSTER_DEFAULT, onSort: function () { renderTable(); },
+      // UI-31: the member's filters come back on the next visit.
+      onFilters: uiOn() ? function (f) {
+        if (!f || typeof f !== "object") return;
+        filter.status = f.status || ""; filter.record = f.record || ""; filter.type = f.type || "";
+        uiSyncSelects(); renderTable();
+      } : undefined });
+  }
+
+  // --- UI-31 (UI_GRIDS): filters first, chips, a forgiving search over every
+  // column shown with highlighting, a named count, memory, UI-29. -----------
+  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
+  var UI_FILTERS = [["status", "statusFilter", "Status"], ["record", "recordFilter", "Record"], ["type", "typeFilter", "Type"]];
+  function uiSyncSelects() { UI_FILTERS.forEach(function (f) { if ($(f[1])) $(f[1]).value = filter[f[0]]; }); }
+  function uiSave() { if (rosterGrid && rosterGrid.saveFilters) rosterGrid.saveFilters({ status: filter.status, record: filter.record, type: filter.type }); }
+  function uiActive() { return UI_FILTERS.filter(function (f) { return filter[f[0]]; }); }
+  var uiReady = false;
+  function uiSetup() {
+    if (uiReady || !uiOn()) return;
+    uiReady = true;
+    var controls = document.querySelector(".ma__controls"), search = $("search");
+    controls.appendChild(search);   // filters first, then search (UI-5)
+    search.value = ""; filter.q = "";
+    search.placeholder = "Search every column";
+    var clear = document.createElement("button"); clear.type = "button";
+    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
+    clear.addEventListener("click", function () { search.value = ""; filter.q = ""; renderTable(); search.focus(); });
+    controls.appendChild(clear);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiChips";
+    controls.insertBefore(chips, search);
+    UI_FILTERS.forEach(function (f) { if ($(f[1])) $(f[1]).addEventListener("change", uiSave); });
+  }
+  function uiChips() {
+    CBMGrid.filterChips($("uiChips"), uiActive().map(function (f) { return { key: f[0], label: f[2] + ": " + filter[f[0]], el: $(f[1]) }; }),
+      function (k) { filter[k] = ""; uiSyncSelects(); uiSave(); renderTable(); },
+      function () { filter.status = filter.record = filter.type = ""; uiSyncSelects(); uiSave(); renderTable(); });
+  }
+  function uiAfterRows(pool) {
+    var words = CBMGrid.queryWords(filter.q || ""), seen = 0;
+    Array.prototype.slice.call($("mentorBody").rows).forEach(function (tr) {
+      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
+      if (words.length) CBMGrid.highlightRow(tr, words);
+      seen++;
+    });
+    var noun = "mentor|mentors";
+    $("count").textContent = CBMGrid.countText(seen, pool, noun) +
+      (metricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
+    if (!seen) uiEmpty(); else { hide($("emptyState")); show($("mentorTable")); }
+  }
+  // UI-29: what was searched, with the ways out.
+  function uiEmpty() {
+    hide($("mentorTable"));
+    var e = $("emptyState"), q = (filter.q || "").trim(), act = uiActive();
+    if (!q && !act.length) { e.textContent = "No mentors yet."; show(e); return; }
+    e.textContent = "No mentors match" + (q ? " \u201c" + q + "\u201d" : "") +
+      (act.length ? (q ? " with " : " ") + act.map(function (f) { return f[2] + ": " + filter[f[0]]; }).join(" and ") : "") + ". ";
+    if (q) {
+      var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
+      cs.addEventListener("click", function () { $("search").value = ""; filter.q = ""; renderTable(); });
+      e.appendChild(cs);
+    }
+    if (act.length) {
+      var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
+      cf.addEventListener("click", function () { filter.status = filter.record = filter.type = ""; uiSyncSelects(); uiSave(); renderTable(); });
+      e.appendChild(cf);
+    }
+    show(e);
   }
 
   function renderTable() {
     var q = filter.q.trim().toLowerCase();
+    if (uiOn()) { uiSetup(); q = ""; }
     var rows = mentors.filter(function (m) {
       if (q && haystack(m).indexOf(q) < 0) return false;
       if (filter.status && m.status !== filter.status) return false;
@@ -228,9 +296,10 @@
     rows = window.CBMGrid ? CBMGrid.sortBy(rows, rosterKeys(), sortVal) : rows;
 
     var tb = $("mentorBody"); tb.innerHTML = "";
-    $("count").textContent = "Showing " + rows.length + " of " + mentors.length + " mentors" +
+    if (uiOn()) uiChips();
+    else $("count").textContent = "Showing " + rows.length + " of " + mentors.length + " mentors" +
       (metricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
-    if (!rows.length) { show($("emptyState")); hide($("mentorTable")); return; }
+    if (!rows.length) { if (uiOn()) { uiAfterRows(mentors.length); return; } show($("emptyState")); hide($("mentorTable")); return; }
     hide($("emptyState"));
     rows.forEach(function (m) {
       var tr = document.createElement("tr"); tr.className = "ma-row";
@@ -254,6 +323,7 @@
       tb.appendChild(tr);
     });
     show($("mentorTable"));
+    if (uiOn()) uiAfterRows(mentors.length);
   }
   function cell(content, cls) { var td = document.createElement("td"); if (cls) td.className = cls; if (content instanceof Node) td.appendChild(content); else td.textContent = content; return td; }
   // Clickable email: opens the app's quick-compose dialog (sends as the
@@ -305,7 +375,7 @@
   }
   function roLink(href, text) { var a = document.createElement("a"); a.className = "ro-link"; a.href = href; a.textContent = text; return a; }
 
-  // US-style display phone "(216)-555-1234" — the product-wide shared formatter
+  // US-style display phone "(216) 555-1234" — the product-wide shared formatter
   // (/shared/phone-format.js); non-10-digit values are shown as-is.
   function formatPhone(raw) {
     if (!raw) return raw;
@@ -1410,8 +1480,24 @@
       btn.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
       btn.addEventListener("click", function () {
         if (b.cmd === "createLink") {
-          var url = window.prompt("Link URL:", "https://");
-          if (url) document.execCommand("createLink", false, url);
+          // UI-10: the link's address is asked in a pop-up when the pop-ups
+          // are on; the selection is kept and put back before the link is made.
+          var sel = window.getSelection();
+          var range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+          var makeLink = function (url) {
+            if (!url) return;
+            if (range) { var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(range); }
+            document.execCommand("createLink", false, url);
+          };
+          if (window.CBMDialog) {
+            var box = document.createElement("input");
+            box.type = "url"; box.value = "https://"; box.style.width = "100%";
+            box.setAttribute("aria-label", "Link address");
+            window.CBMDialog.open({ title: "Add a link", size: "compact", body: box,
+              actions: [{ label: "Add link", main: true, run: function () { makeLink(box.value.trim()); } }] });
+          } else {
+            makeLink(window.prompt("Link URL:", "https://")); // ui-10-fallback
+          }
         } else {
           document.execCommand(b.cmd, false, null);
         }
@@ -1812,7 +1898,7 @@
     function showCreds(result) {
       if (!result || !result.tempPassword) return;
       var box = document.createElement("div"); box.className = "prov-creds";
-      box.innerHTML = "The mentor's mailbox was just created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
+      box.innerHTML = "The mentor's mailbox has been created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
         "Sign-in: <code>" + escapeHtml(result.email || "") + "</code><br>" +
         "Temp password: <code>" + escapeHtml(result.tempPassword) + "</code>" +
         (result.recoveryEmail ? "<br>A password-reset can also be sent to their personal email: <code>" + escapeHtml(result.recoveryEmail) + "</code>." : "");

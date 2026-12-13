@@ -194,28 +194,69 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tr__qa .tr__hq { background: #fff7e0; font-weight: 600; margin-bottom: 0.3rem; }
 .tc-help__a code { background: #eef1f5; border-radius: 4px; padding: 0 0.25rem; font-size: 0.9em; overflow-wrap: anywhere; }
 
-/* The Training center (prds/training-center-plan.md § 5.1): one panel per
-   team, one row per course, the buttons on the right. Never width-capped. */
-.tcc__tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.25rem; margin: 0 0 1rem; }
+/* The Training center as one grid (prds/training-center-grid-plan.md § 5):
+   the toolbar, the grid and the preview pane behind the shared divider.
+   Never width-capped (UI-4). */
+main.tcc.cbm-container { max-width: none; }
+.tcg__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 0 0 0.5rem; }
 .tcc__field { display: grid; gap: 0.25rem; }
+/* The filter and search labels are field labels (UI-28), in the grid's own
+   text size and ordinary capitals (Doug, 12-12-26: the shared section-label
+   style, in capitals and spaced out, read much larger than the page). */
+.tcg__bar .cbm-label { font-size: var(--cbm-text-sm, 14px); text-transform: none; letter-spacing: 0; }
 .tcc__field--grow { flex: 1 1 18rem; }
 .tcc__field select, .tcc__field input {
   min-height: 40px; padding: 0 0.6rem; font: inherit;
   border: 1px solid var(--cbm-panel-border, #c8d0da); border-radius: 6px; background: #fff;
 }
+.tcg__search { display: flex; gap: 0.4rem; align-items: center; }
+.tcg__search input { flex: 1 1 auto; min-width: 0; }
+.tcg__baracts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .tcc__shown { margin: 0 0 0.6rem; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__groups { display: grid; gap: 1rem; }
-.tcc__row { flex-wrap: wrap; }
-.tcc__main { flex: 1 1 24rem; min-width: 0; display: grid; gap: 0.2rem; }
-.tcc__title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.tcc__change, .tcc__also { margin: 0; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__minutes { flex: 0 0 9rem; color: var(--cbm-text-muted, #555); font-variant-numeric: tabular-nums; }
-.tcc__state { flex: 0 0 16rem; font-weight: 600; display: grid; gap: 0.1rem; }
-.tcc__off { font-weight: 400; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__acts { flex: 0 0 auto; min-width: 17rem; margin-left: auto; display: flex; flex-wrap: wrap;
-  justify-content: flex-end; gap: 0.5rem; }
+.tcc__shown[hidden] { display: none; }
+#chips { margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+#chips[hidden] { display: none; }
+/* The grid's own box scrolls sideways (UI-37, frontend/shared/grid.css); the
+   page's box around it does not, and the preview pane stays beside it, never
+   wrapping below. */
+.tr__gridbox.tcg__gridbox { overflow: visible; }
+.tr__split.tcg__split { flex-wrap: nowrap; }
+.tcg__status { white-space: nowrap; }
+.tcg__grid tbody tr { cursor: pointer; }
+.tcg__grid tr.is-open > td { background: #E8EEF6; }
+.tcg__name .cbm-row__name { font-weight: 600; }
+.tcg__status { font-weight: 600; }
+.tcg__num { text-align: right; font-variant-numeric: tabular-nums; }
+.tcg__about { color: var(--cbm-text-muted, #555); }
+td.tcg__acts { white-space: nowrap; }
+td.tcg__acts > * + * { margin-left: 0.4rem; }
+.tcg__muted { color: var(--cbm-text-muted, #555); }
+.tcg__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tcg__none { padding: 1rem 0; }
+.tcg__noneacts, .tcg__msgacts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tcg__pane { padding: 1rem 1.1rem; }
+.tcg__paneempty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--cbm-navy, #173B60); }
+.tcg__paneempty p { margin: 0; color: var(--cbm-text-muted, #555); }
+.tcg__panehead { display: grid; gap: 0.5rem; margin: 0 0 0.75rem; }
+.tcg__panetitle { margin: 0; font-size: 1.2rem; color: var(--cbm-navy, #173B60); }
+.tcg__marks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tcg__paneacts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.tcg__pane .tcg__about { margin: 0 0 0.75rem; color: inherit; max-width: 75ch; }
+.tcg__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem 1.2rem; margin: 0 0 0.75rem; }
+.tcg__fact { display: grid; gap: 2px; align-content: start; }
+.tcg__label { font-size: 13px; color: #4B5563; }
+.tcg__value { font-size: 15px; font-weight: 600; color: #111827; }
+.tcg__list { margin: 0; padding-left: 1.1rem; }
+.tcg__fact .tcg__list { font-weight: 600; color: #111827; }
+.tcg__h { margin: 1rem 0 0.4rem; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: #4B5563; }
+.tcg__sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.tcg__section { font-weight: 600; }
+.tcg__sections .tcg__list { list-style: none; padding-left: 1rem; font-weight: 400; color: inherit; font-size: var(--cbm-text-sm); }
+.tcg__changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.tcg__changes li { display: grid; gap: 2px; }
+.tcg__changehead { font-size: 13px; color: #4B5563; }
 
-/* Other actions ▾ and the pop-up (phase 2), as in the Analytics Manage view. */
+/* Other Actions ▾ and the page's own pop-up (used while UI_POPUPS is off). */
 .tcc__menuwrap { position: relative; display: inline-block; }
 .tcc__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; margin: 0;
   padding: 0.25rem 0; min-width: 10rem; background: #fff; border: 1px solid var(--cbm-panel-border, #c8d0da);
@@ -230,10 +271,9 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tcc-modal__backdrop { position: absolute; inset: 0; background: rgba(16, 32, 64, 0.45); }
 .tcc-modal__card { position: relative; background: #fff; border-radius: 12px; width: min(640px, calc(96 * var(--cbm-vw, 1vw)));
   max-height: calc(84 * var(--cbm-vh, 1vh)); display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(16, 32, 64, 0.3); }
-.tcc-modal__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem;
+.tcc-modal__head { display: flex; align-items: center; padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--cbm-line, #eef1f5); }
 .tcc-modal__head h2 { margin: 0; font-size: 1.2rem; color: var(--cbm-navy, #00205B); }
-.tcc-modal__close { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #667; }
 .tcc-modal__body { padding: 1.25rem; overflow-y: auto; }
 .tcc-modal__body p { margin: 0 0 0.75rem; }
 .tcc-modal__msg { margin: 0 1.25rem 0.5rem; }
@@ -244,7 +284,6 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
 .tcc-history li { display: flex; gap: 1rem; padding: 0.45rem 0.6rem; border-radius: 6px; background: #f6f8fb; }
 .tcc-history__rev { flex: 1 1 auto; font-weight: 600; }
 .tcc-history__date { font-variant-numeric: tabular-nums; }
-.tcc__none { color: var(--cbm-text-muted, #555); }
 
 /* My training record (prds/training-center-plan.md decision 10; phase 3).
    The bar reuses the report's; the count takes the room on the left. */
@@ -268,3 +307,172 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
   .trc .tr__grid tr { break-inside: avoid; }
   .trc .tr__grid tbody tr:nth-child(even) > td { background: none; }
 }
+
+/* --- UI-26: course steps, compact and easy to follow ----------------------
+   The renderer wraps a step's fields in .step-do (Where, Action, entries) and
+   .step-check (You should see, If not), with What it does as .row--why, and
+   gives Action both its sentence and a list. Switch off (UI_COURSES), they
+   lay out as before and the list stays hidden. */
+.course .step-do, .course .step-check { display: grid; gap: 0.55rem; min-width: 0; }
+.course .act-list { display: none; }
+
+body.cbm-ui-courses .course .step-body {
+  padding: 2px 14px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 36px;
+}
+body.cbm-ui-courses .course .step-do, body.cbm-ui-courses .course .step-check { gap: 6px; align-content: start; }
+body.cbm-ui-courses .course .row { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+body.cbm-ui-courses .course .row .lab {
+  font-size: 13px; font-weight: 700; color: var(--cbm-navy, #173B60);
+  text-transform: none; letter-spacing: 0; padding-top: 1px;
+}
+body.cbm-ui-courses .course .row p { margin: 0; }
+body.cbm-ui-courses .course .act-text { display: none; }
+body.cbm-ui-courses .course .act-list { display: block; margin: 0; padding-left: 1.1rem; }
+body.cbm-ui-courses .course .act-list li { margin: 0 0 2px; }
+body.cbm-ui-courses .course .row--why {
+  grid-column: 1 / -1; display: block; border-top: 1px solid var(--cbm-border, #E3E8EF);
+  padding-top: 6px; margin-top: 4px; font-size: 13px; color: var(--cbm-text-muted, #4B5563);
+}
+body.cbm-ui-courses .course .row--why .lab { display: inline; font-size: 13px; }
+body.cbm-ui-courses .course .row--why .lab::after { content: ": "; }
+body.cbm-ui-courses .course .row--why p { display: inline; }
+body.cbm-ui-courses .course .entry { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+body.cbm-ui-courses .course .entry .lab { font-size: 13px; font-weight: 700; color: var(--cbm-navy, #173B60); }
+body.cbm-ui-courses .course .copy { display: inline-flex; max-width: 100%; justify-self: start; }
+body.cbm-ui-courses .course .copy code { flex: none; max-width: 100%; }
+body.cbm-ui-courses .course .copybtn { min-height: 32px; font-size: 13px; background: #D6E1EE; border: 0; color: #173B60; }
+body.cbm-ui-courses .course .step-head { padding-right: 14px; }
+body.cbm-ui-courses .tc-helpbtn { position: static; margin-left: auto; min-height: 32px; font-size: 13px; padding: 0 10px; }
+body.cbm-ui-courses .course .step-head { align-items: center; }
+
+/* The section list down the left on a wide screen, and Before you start folded. */
+body.cbm-ui-courses .tc__layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
+body.cbm-ui-courses .tc__rail {
+  position: sticky; top: calc(var(--tc-bar-h, 4rem) + 8px);
+  background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 8px; padding: 8px 0;
+}
+body.cbm-ui-courses .tc__rail h2 { margin: 0; padding: 6px 14px; font-size: 14px; color: #173B60; background: #D6E1EE; }
+body.cbm-ui-courses .tc__rail button {
+  display: flex; gap: 8px; width: 100%; padding: 6px 14px; border: 0; background: transparent;
+  text-align: left; font: inherit; font-size: 14px; color: #1F2937; cursor: pointer;
+}
+body.cbm-ui-courses .tc__rail button:hover { background: #EEF3F9; }
+body.cbm-ui-courses .tc__rail .is-done { color: #1D6B34; }
+body.cbm-ui-courses .tc__fold { display: flex; align-items: center; gap: 10px; }
+body.cbm-ui-courses .tc__fold button { min-height: 32px; font-size: 13px; padding: 0 10px; border: 0; border-radius: 6px; background: #D6E1EE; color: #173B60; cursor: pointer; }
+@media (max-width: 900px) {
+  body.cbm-ui-courses .tc__layout { grid-template-columns: minmax(0, 1fr); }
+  body.cbm-ui-courses .tc__rail { display: none; }
+  body.cbm-ui-courses .course .step-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  body.cbm-ui-courses .course .row, body.cbm-ui-courses .course .entry { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* UI-27: the trainer's setup, folded away (a "## For the trainer" section). */
+.course .tc__trainer { margin: 1rem 0; border: 1px solid var(--cbm-border, #E3E8EF); border-radius: var(--cbm-radius, 8px); background: #F7F9FB; }
+.course .tc__trainer > summary { cursor: pointer; padding: 0.6rem 1rem; font-weight: 600; color: var(--cbm-navy, #173B60); }
+.course .tc__trainer > .text { margin: 0 1rem 1rem; }
+
+/* UI-26 revised after Doug's review (12-10-26): white cards on the grey page
+   instead of pale blue on pale blue; a copy box that reads as text with its
+   button beside it; I need help in the step's title row. */
+body.cbm-ui-courses .tc { background: transparent; }
+body.cbm-ui-courses .course .step { background: #FFFFFF; border: 1px solid #E3E8EF; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+body.cbm-ui-courses .course .step-head { border-bottom: 1px solid #EEF1F5; padding-right: 8rem; position: relative; }
+body.cbm-ui-courses .course .step-title { color: #111827; }
+body.cbm-ui-courses .course .step-num { color: #4B5563; }
+body.cbm-ui-courses .course .text { background: #FFFFFF; border: 1px solid #E3E8EF; }
+body.cbm-ui-courses .course .entry .copy { grid-column: 2; }
+body.cbm-ui-courses .course .copy { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+body.cbm-ui-courses .course .copy code {
+  flex: 1 1 auto; min-width: 14rem; max-width: 60rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: #F3F4F6; color: #111827; border: 1px solid #E5E7EB; border-radius: 6px; padding: 6px 10px;
+}
+body.cbm-ui-courses .course .copybtn {
+  flex: none; align-self: center; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px;
+  background: #D6E1EE; color: #173B60; font-size: 13px; font-weight: 600;
+}
+body.cbm-ui-courses .course .step { position: relative; }
+body.cbm-ui-courses .tc-helpbtn {
+  position: absolute; top: 10px; right: 14px; margin: 0; min-height: 32px; padding: 0 10px; font-size: 13px;
+}
+body.cbm-ui-courses .tc__rail { background: #FFFFFF; }
+body.cbm-ui-courses .course .checkpoint { background: #FFFFFF; }
+
+/* --- UI-26, second pass (Doug, 12-10-26: all seven suggestions and a
+   splitter). One step at a time, Done at the foot, columns close together,
+   an easier hierarchy, readable opening text, compact checkpoints, the
+   current section marked, and the section list in its own pane. */
+
+/* The section list in its own pane, beside a splitter. */
+body.cbm-ui-courses .tc__layout { display: flex; align-items: flex-start; gap: 0; }
+body.cbm-ui-courses .tc__rail {
+  flex: none; width: var(--tc-rail-w, 260px);
+  position: sticky; top: var(--tc-bar-h, 7rem);
+  max-height: calc(100 * var(--cbm-vh, 1vh) - var(--tc-bar-h, 7rem) - 16px); overflow: auto;
+}
+body.cbm-ui-courses .tc__split {
+  flex: none; align-self: stretch; width: 10px; margin: 0 8px; cursor: col-resize;
+  background: linear-gradient(to right, transparent 4px, #C7D6E8 4px, #C7D6E8 6px, transparent 6px);
+}
+body.cbm-ui-courses .tc__split:hover, body.cbm-ui-courses .tc__split:focus-visible {
+  background: linear-gradient(to right, transparent 3px, #173B60 3px, #173B60 7px, transparent 7px); outline: none;
+}
+body.cbm-ui-courses .course { flex: 1 1 auto; min-width: 0; }
+body.cbm-ui-courses .tc__rail button { flex-direction: column; align-items: stretch; gap: 4px; }
+body.cbm-ui-courses .tc__railbar { display: block; height: 5px; border-radius: 3px; background: #E5E7EB; overflow: hidden; }
+body.cbm-ui-courses .tc__railbar > span { display: block; height: 100%; background: #1D6B34; }
+body.cbm-ui-courses .tc__rail button.is-current { background: #EEF3F9; box-shadow: inset 4px 0 0 #173B60; font-weight: 600; }
+
+/* The two columns close together, at a reading width (UI-4: the page is not
+   capped; the spare width goes to the section list and the help panel). */
+body.cbm-ui-courses .course .step-body {
+  grid-template-columns: minmax(0, 44rem) minmax(0, 38rem); justify-content: start; font-size: 16px;
+}
+
+/* An easier hierarchy: the action dark and a little heavier, the expected
+   result plain, If not and What it does quieter. */
+body.cbm-ui-courses .course .act-list li { color: #111827; font-weight: 500; }
+body.cbm-ui-courses .course .row--see p { color: #1F2937; }
+body.cbm-ui-courses .course .row--fail p { color: #4B5563; font-size: 14px; }
+body.cbm-ui-courses .course .row--why { font-size: 14px; }
+body.cbm-ui-courses .course .step-title { font-size: 17px; }
+
+/* One step at a time. */
+body.cbm-ui-courses .course .step.tc-later .step-body { display: none; }
+body.cbm-ui-courses .course .step.tc-later.tc-peek .step-body { display: grid; }
+body.cbm-ui-courses .course .step.tc-later .step-head { cursor: pointer; }
+body.cbm-ui-courses .course .step.tc-later .step-title { color: #4B5563; font-weight: 500; }
+body.cbm-ui-courses .course .step.tc-cur { border: 2px solid #173B60; }
+body.cbm-ui-courses .course .step.done .step-head { cursor: pointer; }
+body.cbm-ui-courses .course .step.done.tc-peek .step-body { display: grid; }
+
+/* Done at the foot, with I need help beside it. */
+body.cbm-ui-courses .course .tc-foot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding-top: 8px; }
+body.cbm-ui-courses .tc-donebtn {
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; cursor: pointer;
+  background: #8F6420; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600;
+}
+body.cbm-ui-courses .tc-donebtn:hover { background: #7A5518; }
+body.cbm-ui-courses .course .tc-foot .tc-helpbtn { position: static; min-height: 40px; font-size: 14px; }
+body.cbm-ui-courses .course .step-head { padding-right: 14px; }
+
+/* The opening text in columns of a comfortable reading width. */
+body.cbm-ui-courses .course > .text, body.cbm-ui-courses .course .tc__trainer > .text {
+  column-width: 38rem; column-gap: 3rem;
+}
+body.cbm-ui-courses .course > .text li, body.cbm-ui-courses .course > .text p { break-inside: avoid; }
+
+/* A compact checkpoint, with its own Save. */
+body.cbm-ui-courses .course .checkpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+body.cbm-ui-courses .course .checkpoint-q { flex: 1 1 100%; }
+body.cbm-ui-courses .course .checkpoint-a { flex: 0 1 40rem; min-height: 44px; height: 44px; resize: vertical; }
+body.cbm-ui-courses .course .checkpoint.tc-later { opacity: 0.6; }
+@media (max-width: 900px) {
+  body.cbm-ui-courses .tc__split { display: none; }
+}
+body.cbm-ui-courses .course .step-body .row p,
+body.cbm-ui-courses .course .step-body .act-list li { font-size: 16px; line-height: 1.5; }
+body.cbm-ui-courses .course .step-body .row--fail p,
+body.cbm-ui-courses .course .step-body .row--why p { font-size: 14px; }

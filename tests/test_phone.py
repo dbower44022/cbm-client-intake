@@ -48,20 +48,20 @@ def test_e164_or_none_drops_too_long():
     assert e164_or_none("1234567890123456") is None  # 16 digits > E.164 max
 
 
-# --- format_us: the standard US display format, (216)-555-1234 --------------
+# --- format_us: the standard US display format, (216) 555-1234 --------------
 
 def test_format_us_from_e164():
-    assert format_us("+12165550142") == "(216)-555-0142"
+    assert format_us("+12165550142") == "(216) 555-0142"
 
 
 def test_format_us_from_ten_digits_and_punctuation():
-    assert format_us("2165550142") == "(216)-555-0142"
-    assert format_us("216.555.0142") == "(216)-555-0142"
-    assert format_us("(216) 555-0142") == "(216)-555-0142"
+    assert format_us("2165550142") == "(216) 555-0142"
+    assert format_us("216.555.0142") == "(216) 555-0142"
+    assert format_us("(216) 555-0142") == "(216) 555-0142"
 
 
 def test_format_us_eleven_digit_leading_one():
-    assert format_us("1-216-555-0142") == "(216)-555-0142"
+    assert format_us("1-216-555-0142") == "(216) 555-0142"
 
 
 def test_format_us_non_us_passthrough():

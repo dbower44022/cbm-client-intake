@@ -14,6 +14,13 @@
  */
 (function () {
   "use strict";
+  // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
+  // delete of data confirms). Without the shared pop-up, it acts as before.
+  function askFirst(text, label) {
+    if (!window.CBMDialog || !window.CBMDialog.confirm) return Promise.resolve(true);
+    return window.CBMDialog.confirm({ title: "Please confirm", text: text, confirm: label, danger: true });
+  }
+
 
   var API = "/events/api";
   var state = {
@@ -104,6 +111,51 @@
     return !e.publishToWebsite && !!e.recordingUrl;
   }
 
+  // --- UI-31 (UI_GRIDS): Show first, then search; a chip for Show; a
+  // forgiving search over every column shown, highlighted; a named count;
+  // memory; UI-29. Registrants gets the search, count and empty line. ------
+  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
+  var uiRememberedScope = null, uiReady = false;
+  var SCOPE_LABELS = { review: "Needs review", published: "Shown or scheduled", upcoming: "Upcoming", past: "Past", all: "All events" };
+  function uiChooseScope() {
+    if (state.scopeChosen) return;
+    if (state.events.some(needsReview)) { state.scope = "review"; }
+    else if (uiRememberedScope && SCOPE_LABELS[uiRememberedScope]) { state.scope = uiRememberedScope; }
+    $("scopeFilter").value = state.scope;
+  }
+  function uiSaveScope() { if (uiOn() && eventGrid && eventGrid.saveFilters) eventGrid.saveFilters({ scope: state.scope }); }
+  function uiSetScope(v) { state.scopeChosen = true; state.scope = v; $("scopeFilter").value = v; uiSaveScope(); renderList(); }
+  function uiSetup() {
+    if (uiReady || !uiOn()) return;
+    uiReady = true;
+    var controls = document.querySelector("#listPanel .ev__controls"), search = $("searchBox");
+    var count = $("listCount");
+    search.value = ""; state.search = "";
+    search.placeholder = "Search every column";
+    controls.insertBefore(search, count);    // Show first, then search (UI-5)
+    var clear = document.createElement("button"); clear.type = "button";
+    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
+    clear.addEventListener("click", function () { search.value = ""; state.search = ""; renderList(); search.focus(); });
+    controls.insertBefore(clear, count);
+    // Clear filters, beside Show (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiChips";
+    controls.insertBefore(chips, search);
+    // Registrants: Clear beside its search, and a count line.
+    var rs = $("regSearch");
+    var rclear = document.createElement("button"); rclear.type = "button";
+    rclear.className = "cbm-button cbm-button--secondary"; rclear.textContent = "Clear";
+    rclear.addEventListener("click", function () { rs.value = ""; renderRegistrants(); rs.focus(); });
+    rs.insertAdjacentElement("afterend", rclear);
+    var rcount = document.createElement("p"); rcount.id = "regCount"; rcount.className = "ev__count";
+    rs.closest(".ev__controls").insertAdjacentElement("afterend", rcount);
+  }
+  function uiEventText(e) {
+    var counts = e.summary_counts || {};
+    return [e.topic, e.summary, e.category, (e.categories || []).join(" "), e.status, e.format, e.location,
+            fmtWhen(e), counts.registered, counts.attended, pct(counts.showRate),
+            (e.state || {}).label || (e.publishToWebsite ? "Shown" : "Hidden"), e.recordingUrl ? "Yes" : ""].join(" ");
+  }
+
   function visibleEvents() {
     var now = new Date().toISOString();
     var rows = state.events.filter(function (e) {
@@ -114,7 +166,9 @@
       return true;
     });
     var needle = state.search.trim().toLowerCase();
-    if (needle) {
+    if (needle && uiOn()) {
+      rows = rows.filter(function (e) { return CBMGrid.matches(uiEventText(e), state.search); });
+    } else if (needle) {
       rows = rows.filter(function (e) {
         return [e.topic, e.summary, e.category, (e.categories || []).join(" "), e.status, e.format, e.location]
           .join(" ").toLowerCase().indexOf(needle) !== -1;
@@ -134,7 +188,14 @@
 
   function ensureGrids() {
     if (!window.CBMGrid) return;
-    if (!eventGrid) eventGrid = CBMGrid.enhance($("eventGrid"), { key: "events.list", sort: EVENT_SORT, statusAfter: $("eventGrid").parentElement, onSort: function () { renderList(); } });
+    if (!eventGrid) eventGrid = CBMGrid.enhance($("eventGrid"), { key: "events.list", sort: EVENT_SORT, statusAfter: $("eventGrid").parentElement, onSort: function () { renderList(); },
+      // UI-31: the member's Show choice comes back. Needs review still takes
+      // over whenever there is review work (Doug, 12-12-26, option A).
+      onFilters: uiOn() ? function (f) {
+        if (!f || typeof f.scope !== "string") return;
+        uiRememberedScope = f.scope;
+        if (state.events.length) { uiChooseScope(); renderList(); }
+      } : undefined });
     if (!regGrid) {
       // The Emails heading carries no data-col in the page (a test reads it
       // as plain <th>Emails</th>), so it is named here before the grid sees it.
@@ -181,6 +242,7 @@
   }
 
   function renderList() {
+    if (uiOn()) uiSetup();
     var rows = visibleEvents();
     var body = $("eventRows");
     body.innerHTML = "";
@@ -225,6 +287,33 @@
     $("listEmpty").hidden = rows.length > 0;
     $("listCount").textContent =
       rows.length + " of " + state.events.length + " event" + (state.events.length === 1 ? "" : "s");
+    if (uiOn()) {
+      var noun = "event|events", total = state.events.length;
+      $("listCount").textContent = CBMGrid.countText(rows.length, total, noun);
+      var act = state.scope !== "all" ? [{ key: "scope", label: "Show: " + SCOPE_LABELS[state.scope], el: $("scopeFilter") }] : [];
+      CBMGrid.filterChips($("uiChips"), act, function () { uiSetScope("all"); }, function () { uiSetScope("all"); });
+      var words = CBMGrid.queryWords(state.search || "");
+      if (words.length) Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
+      var empty = $("listEmpty"), q = (state.search || "").trim();
+      if (!rows.length) {
+        if (!total) empty.textContent = "No events yet.";
+        else {
+          // UI-29: what was searched, with the ways out.
+          empty.textContent = "No events match" + (q ? " \u201c" + q + "\u201d" : "") +
+            (act.length ? (q ? " with " : " ") + act[0].label : "") + ". ";
+          if (q) {
+            var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
+            cs.addEventListener("click", function () { $("searchBox").value = ""; state.search = ""; renderList(); });
+            empty.appendChild(cs);
+          }
+          if (act.length) {
+            var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
+            cf.addEventListener("click", function () { uiSetScope("all"); });
+            empty.appendChild(cf);
+          }
+        }
+      }
+    }
     var waiting = state.events.filter(needsReview).length;
     var option = document.querySelector('#scopeFilter option[value="review"]');
     if (option) {
@@ -238,7 +327,8 @@
     // Open on the work, when there is any — once, and only before the user has
     // chosen for themselves. Reloading the grid later must not yank them back
     // out of the view they picked.
-    if (!state.scopeChosen && state.events.some(needsReview)) {
+    if (uiOn()) uiChooseScope();
+    else if (!state.scopeChosen && state.events.some(needsReview)) {
       state.scope = "review";
       $("scopeFilter").value = "review";
     }
@@ -537,6 +627,8 @@
     var needle = ($("regSearch").value || "").trim().toLowerCase();
     var rows = (state.current.registrations || []).filter(function (r) {
       if (!needle) return true;
+      if (uiOn()) return CBMGrid.matches([r.firstName, r.lastName, r.email, r.attendanceStatus, r.registrationSource,
+        r.minutesAttended].join(" "), needle);
       return [r.firstName, r.lastName, r.email].join(" ").toLowerCase().indexOf(needle) !== -1;
     });
     ensureGrids();
@@ -584,6 +676,19 @@
       body.appendChild(tr);
     });
     $("regEmpty").hidden = rows.length > 0;
+    if (uiOn() && $("regCount")) {
+      var all = (state.current.registrations || []).length, q = ($("regSearch").value || "").trim();
+      $("regCount").textContent = CBMGrid.countText(rows.length, all, "registrant|registrants");
+      var words = CBMGrid.queryWords(q);
+      if (words.length) Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
+      var re = $("regEmpty");
+      if (!rows.length && all && q) {
+        re.textContent = "No registrants match \u201c" + q + "\u201d. ";
+        var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
+        cs.addEventListener("click", function () { $("regSearch").value = ""; renderRegistrants(); });
+        re.appendChild(cs);
+      } else if (!rows.length) re.textContent = "Nobody has registered yet.";
+    }
   }
 
   /* The emails this registrant has received: the confirmation (D3) and each
@@ -1267,6 +1372,7 @@
 
     remove.addEventListener("click", async function () {
       if (!raw.eventGraphicId) { notice("This event has no graphic.", "warn"); return; }
+      if (!(await askFirst("Remove the event's graphic? The event shows no picture until you upload one.", "Remove graphic"))) return;
       try {
         await api("/events/" + encodeURIComponent(raw.id) + "/graphic", { method: "DELETE" });
         raw.eventGraphicId = "";
@@ -1893,6 +1999,7 @@
     });
     clearBtn.addEventListener("click", async function () {
       if (!p.photoUrl) { notice("This presenter has no photo.", "warn"); return; }
+      if (!(await askFirst("Remove this presenter's photo? The mentor's own profile photo is unchanged.", "Remove photo"))) return;
       try {
         var result = await api(base + "/photo", { method: "DELETE" });
         p = result.presenter || p;
@@ -2302,7 +2409,9 @@
     });
     $("scopeFilter").addEventListener("change", function () {
       state.scopeChosen = true;
-      state.scope = this.value; renderList();
+      state.scope = this.value;
+      uiSaveScope();
+      renderList();
     });
     $("regSearch").addEventListener("input", renderRegistrants);
     $("checkinSearch").addEventListener("input", renderRoster);
