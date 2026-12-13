@@ -1623,7 +1623,7 @@ the strength of it.
   in from the chapter's tile, reports from Help, and triage with the
   committee's review (`CENTRAL_SERVICES`, `CENTRAL_REPORTING`, on at the
   Association only; migrations 0064 to 0067; central API 1.3). Phase 5's
-  prompt is drafted (`prompts/central-services-phase-5-prompt-v0.1.md`).
+  prompt is approved (`prompts/central-services-phase-5-prompt-v0.1.md`).
   Owed in #116, with the list of what a central deployment needs to run
   with no CRM.
 Everything else still owed is in `OPEN-ITEMS.md`.
