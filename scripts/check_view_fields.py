@@ -51,6 +51,8 @@ async def main() -> int:
     from core.config import get_settings
     from core.espo import EspoClient
     from directory.views import VIEWS
+    from mentoradmin.views import MENTOR_VIEW
+    VIEWS = {**VIEWS, "mentors (Mentor Administration)": MENTOR_VIEW}
 
     s = get_settings()
     if s.espo_dry_run:

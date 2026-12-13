@@ -358,10 +358,156 @@
     // Team state is per-mentor and loaded lazily on the Status tab — clear it
     // so the newly opened mentor's teams are (re)fetched.
     teamState = null; teamsLoadedFor = null; teamBaseline = "";
+    // Save may sit in the last mentor's Edit pop-up, which the form's redraw
+    // removes: it goes back to the toolbar first.
+    var bar = $("backBtn").parentNode.querySelector(".ma__actions");
+    if (bar && !bar.contains($("saveBtn"))) bar.appendChild($("saveBtn"));
     renderReadonly(current);
     renderForm(current);
+    pilotSetup(current);
     showDetail();
     window.scrollTo(0, 0);
+  }
+
+  // --- The designed View screen (UI-25, UI_PILOT; mentoradmin/views.py) ------
+  // The record opens on a Details tab drawn by the shared CBMView from the
+  // server's view payload. Edit opens a pop-up holding the form's own fields,
+  // grouped in the View screen's order, saved by the same Save as before
+  // (they stay inside #editForm, which Save reads); Permission teams are its
+  // last section. With the switch off there is no view payload and the page
+  // is the tabbed form, unchanged.
+  var PILOT_SECTIONS = [
+    ["Name", ["name", "firstName", "lastName"]],
+    ["Contact and personal", ["cbmEmail", "emailAddress", "phoneNumber", "cLinkedInProfile", "addressStreet",
+      "addressCity", "addressState", "addressPostalCode", "description"]],
+    ["Mentoring now", ["mentorStatus", "mentorType", "acceptingNewClients", "maximumClientCapacity",
+      "mentorPauseStartDate", "mentorPauseEndDate", "mentorStatusNotes"]],
+    ["Expertise", ["areaOfExpertise", "industryExperience", "yearsOfExperience", "fluentLanguages", "boardPosition"]],
+    ["Joining and compliance", ["mentorStartDate", "ethicsAgreementAccepted", "termsAccepted", "trainingCompleted",
+      "felonyConfiction", "backgroundCheckCompleted", "trainingCompletionDate", "duesStatus", "duesPaymentDate",
+      "duesRenewalDate", "backgroundCheckDate", "publicProfile", "cEmploymentStatus", "howDidYouHearAboutCBM"]],
+    ["Departure", ["departureDate", "departureReason"]],
+    ["About them", ["aboutMentor", "mentorProfessionalBio", "mentoringWhyInterested"]],
+  ];
+  var pilotPop = null;
+  function pilotOn() { return !!(current && current.view && window.CBMView); }
+  // The pop-up's labels say what the View screen says.
+  var PILOT_LABELS = { cbmEmail: "Chapter email", emailAddress: "Personal email", cLinkedInProfile: "LinkedIn profile",
+    addressStreet: "Home address", description: "Personal interests" };
+  function pilotSetup(m) {
+    pilotPop = null;
+    if (!pilotOn()) { show($("readonly")); show($("detailName")); return; }
+    hide($("readonly"));
+    hide($("detailName"));   // the View screen's header names the mentor
+    var form = $("editForm"), tabs = $("editTabs");
+    // The field panels leave their tabs for the pop-up; the other tabs stay.
+    var fieldGroups = {};
+    fieldSpec.forEach(function (f) { fieldGroups[f.group] = true; });
+    var specOf = {};
+    fieldSpec.forEach(function (f) { specOf[f.name] = f; });
+    var wraps = {};
+    Array.prototype.forEach.call(form.querySelectorAll(".tab-row > *"), function (w) {
+      var fld = w.matches("[data-field]") ? w : w.querySelector("[data-field]");
+      if (fld) wraps[fld.dataset.field] = w;
+      var lab = fld && PILOT_LABELS[fld.dataset.field] && w.querySelector("label");
+      if (lab) lab.textContent = PILOT_LABELS[fld.dataset.field];
+    });
+    var team = form.querySelector('[data-panel="Status"]') && form.querySelector('[data-panel="Status"]').lastElementChild;
+    var teamCtl = team && !team.classList.contains("tab-row") ? team : null;
+    // The pop-up, inside the form so Save still reads every field.
+    var pop = document.createElement("div"); pop.className = "ma__editpop"; pop.hidden = true;
+    pop.setAttribute("role", "dialog"); pop.setAttribute("aria-modal", "true"); pop.setAttribute("aria-label", "Edit " + (m.name || "mentor"));
+    var card = document.createElement("div"); card.className = "ma__editcard";
+    var h = document.createElement("h2"); h.className = "ma__edittitle"; h.textContent = "Edit " + (m.name || "mentor");
+    card.appendChild(h);
+    var body = document.createElement("div"); body.className = "ma__editbody";
+    var placed = {};
+    function section(title, names) {
+      var sec = document.createElement("section"); sec.className = "ma__editsec";
+      var t = document.createElement("h3"); t.textContent = title; sec.appendChild(t);
+      var rows = {}, order = [];
+      names.forEach(function (n) {
+        if (!wraps[n] || placed[n]) return;
+        placed[n] = true;
+        var r = (specOf[n] && specOf[n].row) || "_" + n;
+        if (!rows[r]) { rows[r] = document.createElement("div"); rows[r].className = "tab-row" + (r === "checks" ? " tab-row--checks" : ""); order.push(r); }
+        rows[r].appendChild(wraps[n]);
+      });
+      order.forEach(function (r) { sec.appendChild(rows[r]); });
+      if (order.length) body.appendChild(sec);
+    }
+    PILOT_SECTIONS.forEach(function (sx) { section(sx[0], sx[1]); });
+    section("Other", Object.keys(wraps));   // anything the sections do not name
+    if (teamCtl) {
+      var ts = document.createElement("section"); ts.className = "ma__editsec";
+      var tt = document.createElement("h3"); tt.textContent = "Permission teams"; ts.appendChild(tt);
+      ts.appendChild(teamCtl); body.appendChild(ts);
+    }
+    card.appendChild(body);
+    var foot = document.createElement("div"); foot.className = "ma__editfoot";
+    var cancel = document.createElement("button"); cancel.type = "button";
+    cancel.className = "cbm-button cbm-button--secondary"; cancel.textContent = "Cancel";
+    cancel.addEventListener("click", pilotCancel);
+    var msg = document.createElement("p"); msg.className = "ma__editmsg"; msg.id = "maEditMsg"; msg.hidden = true;
+    msg.setAttribute("role", "alert");
+    foot.appendChild(msg);
+    foot.appendChild(cancel); foot.appendChild($("saveBtn"));
+    card.appendChild(foot); pop.appendChild(card);
+    pop.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); pilotCancel(); } });
+    // The field tabs and their now-empty panels go.
+    Array.prototype.slice.call(tabs.children).forEach(function (b) { if (fieldGroups[b.dataset.tab]) b.remove(); });
+    Array.prototype.slice.call(form.children).forEach(function (pn) { if (fieldGroups[pn.dataset.panel]) pn.remove(); });
+    // The Details tab, first.
+    var dbtn = document.createElement("button");
+    dbtn.type = "button"; dbtn.className = "ma__tab"; dbtn.textContent = "Details";
+    dbtn.dataset.tab = "__details"; dbtn.setAttribute("role", "tab");
+    dbtn.addEventListener("click", function () { activateTab("__details"); });
+    tabs.insertBefore(dbtn, tabs.firstChild);
+    var dpanel = document.createElement("div"); dpanel.className = "tab-panel"; dpanel.dataset.panel = "__details";
+    form.insertBefore(dpanel, form.firstChild);
+    form.appendChild(pop);
+    pilotPop = pop;
+    pilotDraw();
+    activateTab("__details");
+  }
+  function pilotDraw(highlight) {
+    var panel = $("editForm").querySelector('[data-panel="__details"]');
+    if (!panel || !current || !current.view) return;
+    CBMView.render(panel, current.view, { onEdit: pilotOpen, highlight: highlight || [] });
+  }
+  function pilotOpen() {
+    if (!pilotPop) return;
+    pilotPop.hidden = false;
+    $("maEditMsg").hidden = true;
+    ensureTeamsLoaded();
+    var first = pilotPop.querySelector("input, select, textarea");
+    if (first) first.focus();
+  }
+  function pilotClose() { if (pilotPop) pilotPop.hidden = true; }
+  function pilotCancel() {
+    var labels = unsavedFieldLabels();
+    if (!labels.length) { pilotClose(); return; }
+    modalConfirm({
+      title: "Discard unsaved changes?", intro: "You have unsaved changes to these fields:", items: labels,
+      outro: "Keep editing to save them, or discard them.", cancelLabel: "Keep editing", confirmLabel: "Discard changes",
+      onConfirm: function () { pilotClose(); openMentor(current.id); },
+    });
+  }
+  // After a save: the record is read again for its View screen, and the
+  // fields just saved are highlighted for a moment.
+  async function pilotAfterSave(changed) {
+    if (!pilotPop) return;
+    pilotClose();
+    try {
+      var fresh = await api("/mentors/" + encodeURIComponent(current.id));
+      if (fresh && fresh.view) { current.view = fresh.view; current.completeness = fresh.completeness; }
+    } catch (e) { /* the saved values stand; the View screen shows what it had */ }
+    var map = { firstName: "name", lastName: "name", addressStreet: "address", addressCity: "address",
+      addressState: "address", addressPostalCode: "address", mentorPauseEndDate: "mentorPauseStartDate",
+      totalSessionsLast30Days: "totalLifetimeSessions", termsAccepted: "ethicsAgreementAccepted",
+      trainingCompletionDate: "trainingCompleted", duesPaymentDate: "duesStatus", duesRenewalDate: "duesStatus",
+      backgroundCheckDate: "backgroundCheckCompleted", departureReason: "departureDate" };
+    pilotDraw((changed || []).map(function (n) { return map[n] || n; }));
   }
 
   // Compact, read-only summary card: status + contact + activity, at a glance.
@@ -1798,6 +1944,7 @@
       rebaseline();
       $("detailName").textContent = current.name || "(unnamed mentor)";
       renderReadonly(current);
+      if (pilotPop) pilotAfterSave(Object.keys(changes));
       // Non-fatal server-side notes (e.g. a drifted enum value dropped rather
       // than failing the save) — the save succeeded, but the user should know.
       var warn = (current.warnings && current.warnings.length) ? " " + current.warnings.join(" ") : "";
@@ -1813,6 +1960,8 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("detailNotice", e.message, "error");
+      // In the Edit pop-up the message goes where the member is looking.
+      if (pilotPop && !pilotPop.hidden) { $("maEditMsg").textContent = e.message; $("maEditMsg").hidden = false; }
     } finally { $("saveBtn").disabled = false; }
   }
 

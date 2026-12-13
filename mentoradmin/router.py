@@ -601,9 +601,74 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
             lock = {"locked": True, "login": None}
         if lock is not None:
             rec["cbmEmailLock"] = lock
+        if get_settings().ui_pilot:
+            rec["view"] = await _mentor_view(client, mentor_id, rec)
         return rec
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load mentor")
+
+
+async def _mentor_view(client: Any, mentor_id: str, rec: dict) -> dict:
+    """The designed View screen (UI-25, UI_PILOT; ``mentoradmin/views.py``):
+    the fields the form does not read are read here, where this CRM has
+    them. Best-effort: a failed extra read still draws the screen."""
+    from . import views as mentor_views
+    fdefs = await client.metadata(f"entityDefs.{service.MENTOR_PROFILE}.fields") or {}
+    extras = mentor_views.extra_select(fdefs)
+    if extras:
+        try:
+            more = await client.get(service.MENTOR_PROFILE, mentor_id, select=",".join(extras))
+            for k in extras:
+                rec.setdefault(k, more.get(k))
+        except EspoError as exc:
+            log.warning("mentor %s: View screen extras unavailable: %s", mentor_id, exc)
+    # Birthday and spouse, from the linked Contact where its CRM has them.
+    if rec.get("contactRecordId"):
+        cdefs = await client.metadata("entityDefs.Contact.fields") or {}
+        wanted = [n for n in mentor_views.CONTACT_EXTRAS if n in cdefs]
+        if wanted:
+            try:
+                c = await client.get("Contact", rec["contactRecordId"], select=",".join(wanted))
+                for k in wanted:
+                    rec[k] = c.get(k)
+            except EspoError as exc:
+                log.warning("mentor %s: birthday and spouse unavailable: %s", mentor_id, exc)
+    return mentor_views.build_view(rec, fdefs, mentor_id)
+
+
+@router.get("/mentors/{mentor_id}/photo")
+async def mentor_photo(mentor_id: str, request: Request) -> Response:
+    """The mentor's profile photo, through the application (the browser
+    cannot reach the CRM)."""
+    user = _require_user(request)
+    client = client_for(get_settings(), user)
+    try:
+        rec = await client.get(service.MENTOR_PROFILE, mentor_id, select="profilePhotoId")
+        if not rec.get("profilePhotoId"):
+            raise HTTPException(status_code=404, detail="No profile photo.")
+        data, content_type = await client.download_attachment(rec["profilePhotoId"])
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not load the photo")
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/mentors/{mentor_id}/resume")
+async def mentor_resume(mentor_id: str, request: Request) -> Response:
+    """The mentor's résumé file, through the application."""
+    user = _require_user(request)
+    client = client_for(get_settings(), user)
+    try:
+        rec = await client.get(service.MENTOR_PROFILE, mentor_id, select="resumeUploadId,resumeUploadName")
+        if not rec.get("resumeUploadId"):
+            raise HTTPException(status_code=404, detail="No résumé on file.")
+        data, content_type = await client.download_attachment(rec["resumeUploadId"])
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not load the résumé")
+    # A header carries plain ASCII only: "Résumé.pdf" goes as "Rsum.pdf".
+    name = (rec.get("resumeUploadName") or "resume").encode("ascii", "ignore").decode().replace('"', "") or "resume"
+    return Response(content=data, media_type=content_type,
+                    headers={"Cache-Control": "private, no-store",
+                             "Content-Disposition": f'inline; filename="{name}"'})
 
 
 # --- Permission-team assignment (Status tab) ---------------------------------

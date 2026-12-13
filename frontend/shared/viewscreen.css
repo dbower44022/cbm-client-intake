@@ -83,3 +83,36 @@ textarea.cbm-edit__input { resize: vertical; }
    CLAUDE.md): v0.426.0's compact buttons showed Client Management's hidden
    + Add, which only Partner and Funder Management offer. */
 body.cbm-ui-pilot [hidden] { display: none !important; }
+
+/* The mentor screen's additions (UI-25, 12-13-26): the photo, the lines
+   needing attention under the name (coloured words, UI-6), a combined value
+   in amber, and a count against its limit with a small bar. */
+.cbm-view__photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.cbm-view__alerts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: -4px 0 4px; }
+.cbm-view__alert { font-size: 14px; font-weight: 700; background: none; padding: 0; }
+.cbm-view__alert.cbm-tone--amber, .cbm-view__v--amber { color: var(--cbm-marker-amber, #7a4a00); font-weight: 700; }
+.cbm-view__alert.cbm-tone--red, .cbm-view__v--red { color: var(--cbm-marker-red, #9b1c1c); font-weight: 700; }
+.cbm-view__bar { display: inline-block; vertical-align: middle; width: 80px; height: 8px; margin-left: 10px;
+  border-radius: 4px; background: var(--cbm-c-blue-100-e3e8ef, #e3e8ef); overflow: hidden; }
+.cbm-view__barfill { display: block; height: 100%; background: var(--cbm-marker-navy, #173b60); }
+.cbm-view__barfill--full { background: var(--cbm-marker-amber, #7a4a00); }
+/* Facts at a glance inside the header, three columns with almost no labels
+   (the mentor screen, Doug 12-13-26). */
+.cbm-view__headcols { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 24px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }
+.cbm-view__headcol { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cbm-view__headline { display: flex; gap: 6px; align-items: baseline; min-width: 0; font-size: 14px; }
+.cbm-view__headline .cbm-view__v { font-size: 14px; }
+.cbm-view__headtag { flex: 0 0 auto; font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-view__headtitle { font-size: 13px; font-weight: 700; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-view__headunset { font-size: 14px; font-style: italic; color: var(--cbm-marker-amber, #7a4a00); }
+@media (max-width: 760px) { .cbm-view__headcols { grid-template-columns: minmax(0, 1fr); } }
+
+/* A dense View screen (the mentor screen, Doug 12-13-26: less white space,
+   more data): tighter groups, narrower columns, labels in a narrower track. */
+.cbm-view--compact { gap: 10px; }
+.cbm-view--compact .cbm-view__head { padding: 10px 14px; }
+.cbm-view--compact .cbm-view__gtitle { padding: 5px 14px; font-size: 15px; }
+.cbm-view--compact .cbm-view__grid { padding: 2px 14px 4px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 20px; }
+.cbm-view--compact .cbm-view__item { grid-template-columns: 8rem minmax(0, 1fr); padding: 3px 0; }
+.cbm-view--compact .cbm-view__item--wide { grid-template-columns: 8rem minmax(0, 1fr); }

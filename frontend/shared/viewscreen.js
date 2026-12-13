@@ -36,6 +36,35 @@
   }
   function chip(text, t) { return el("span", "cbm-view__chip cbm-tone--" + (t || "navy"), text); }
 
+  // How long ago a date was, in years and months: "2 years ago".
+  function since(day) {
+    var d = new Date(String(day).slice(0, 10) + "T12:00:00");
+    if (isNaN(d.getTime())) return "";
+    var now = new Date(), months = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth();
+    if (now.getDate() < d.getDate()) months -= 1;
+    if (months < 0) return "";
+    if (months < 1) return "this month";
+    if (months < 12) return months + (months === 1 ? " month ago" : " months ago");
+    var y = Math.floor(months / 12);
+    return y + (y === 1 ? " year ago" : " years ago");
+  }
+  // A combined value's parts (the mentor screen's pause, dues, training…):
+  // text, {date} drawn in the member's date format, {since} as the date and
+  // how long ago. Dates are never formatted by hand (UI-32).
+  function partsText(parts) {
+    return (parts || []).map(function (pt) {
+      if (pt == null) return "";
+      if (typeof pt === "string") return pt;
+      if (pt.date) return F() ? F().date(String(pt.date).slice(0, 10)) : String(pt.date).slice(0, 10);
+      if (pt.since) {
+        var when = F() ? F().date(String(pt.since).slice(0, 10)) : String(pt.since).slice(0, 10);
+        var ago = since(pt.since);
+        return ago ? when + ", " + ago : when;
+      }
+      return "";
+    }).join("");
+  }
+
   function valueNode(item) {
     var v = item.value;
     var box = el("div", "cbm-view__v");
@@ -49,6 +78,31 @@
       return box;
     }
     switch (item.kind) {
+      case "parts":
+        box.textContent = partsText(v.parts);
+        if (v.tone) box.classList.add("cbm-view__v--" + v.tone);
+        break;
+      case "count":
+        // A count against its limit: "2 of 3 clients", with a small bar.
+        var nouns = String(v.noun || "item|items").split("|");
+        var n = v.n == null ? null : Number(v.n), of = v.of == null || Number(v.of) === -1 ? null : Number(v.of);
+        box.appendChild(document.createTextNode(n == null ? "Not counted" :
+          (of != null ? n + " of " + of + " " + (of === 1 ? nouns[0] : nouns[1] || nouns[0])
+                      : n + " " + (n === 1 ? nouns[0] : nouns[1] || nouns[0]))));
+        if (n != null && of) {
+          var bar = el("span", "cbm-view__bar"), fill = el("span", "cbm-view__barfill");
+          fill.style.width = Math.min(100, Math.round(100 * n / of)) + "%";
+          if (n >= of) fill.classList.add("cbm-view__barfill--full");
+          bar.appendChild(fill); box.appendChild(bar);
+        }
+        break;
+      case "file":
+        if (item.href) {
+          var fl = el("a", "cbm-view__link", String(v.name || "Open"));
+          fl.href = item.href; fl.target = "_blank"; fl.rel = "noopener";
+          box.appendChild(fl);
+        } else box.textContent = String(v.name || "");
+        break;
       case "money":
         var amt = Number(v.amount);
         box.textContent = F() && F().money && !isNaN(amt) && (v.currency || "USD") === "USD"
@@ -110,11 +164,16 @@
   function render(container, p, opts) {
     opts = opts || {};
     container.textContent = "";
-    var root = el("div", "cbm-view");
+    var root = el("div", "cbm-view" + (p.compact ? " cbm-view--compact" : ""));
 
     // The header: who or what this is, and how it is doing.
     var head = el("div", "cbm-view__head");
     var who = el("div", "cbm-view__who");
+    if (p.photo) {
+      var img = el("img", "cbm-view__photo"); img.src = p.photo; img.alt = "";
+      img.addEventListener("error", function () { img.remove(); });
+      who.appendChild(img);
+    }
     var title = el("h2", "cbm-view__name", p.name || "");
     who.appendChild(title);
     if (p.status) who.appendChild(chip(String(p.status.value), tone(p.status.value)));
@@ -126,6 +185,38 @@
         facts.appendChild(el("span", "cbm-view__fact", v));
       });
       head.appendChild(facts);
+    }
+    // Facts at a glance inside the header, in columns with almost no labels
+    // (the mentor screen, Doug 12-13-26): a bare value needs none, a short
+    // muted tag says what the rest are ("Chapter", "Birthday"); a column may
+    // carry a small title ("Personal interests"). Empty ALWAYS values read
+    // "<label> not set".
+    if ((p.header || []).length) {
+      var hg = el("div", "cbm-view__headcols"), cols = {};
+      p.header.forEach(function (item) {
+        var c = String(item.col || 1);
+        if (!cols[c]) {
+          cols[c] = el("div", "cbm-view__headcol");
+          var t = (p.headerTitles || {})[c];
+          if (t) cols[c].appendChild(el("div", "cbm-view__headtitle", t));
+        }
+        var line = el("div", "cbm-view__headline");
+        line.setAttribute("data-field", item.name);
+        if (item.value == null) {
+          line.appendChild(el("span", "cbm-view__headunset", (item.label || "") + " not set"));
+        } else {
+          if (item.tag) line.appendChild(el("span", "cbm-view__headtag", item.tag));
+          if (item.kind === "url" && item.label) {
+            var u = String(item.value), a = el("a", "cbm-view__link", item.label);
+            a.href = /^https?:\/\//i.test(u) ? u : "https://" + u; a.target = "_blank"; a.rel = "noopener";
+            line.appendChild(a);
+          } else line.appendChild(valueNode(item));
+        }
+        if ((opts.highlight || []).indexOf(item.name) >= 0) line.classList.add("cbm-view__item--saved");
+        cols[c].appendChild(line);
+      });
+      Object.keys(cols).sort().forEach(function (k) { hg.appendChild(cols[k]); });
+      head.appendChild(hg);
     }
     var acts = el("div", "cbm-view__acts");
     // UI-8: Edit is never hidden. Without permission, a click says why.
@@ -145,6 +236,15 @@
     if (opts.extraActions) acts.appendChild(opts.extraActions);
     head.appendChild(acts);
     root.appendChild(head);
+
+    // Anything needing attention, under the name (UI-6's colours, UI-25).
+    if ((p.alerts || []).length) {
+      var alerts = el("div", "cbm-view__alerts");
+      p.alerts.forEach(function (a) {
+        alerts.appendChild(el("span", "cbm-view__alert cbm-tone--" + (a.tone || "amber"), partsText(a.parts)));
+      });
+      root.appendChild(alerts);
+    }
 
     // Unsaved changes (UI-28).
     if (opts.draft) {
