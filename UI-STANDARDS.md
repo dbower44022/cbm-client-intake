@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-12-26 15:52 · Revision 0.34 — see the change log at the end.
+Last Updated: 12-13-26 00:03 · Revision 0.35 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -111,7 +111,9 @@ A screen reworked after the new home page takes its look from `frontend/shared/p
 
 Build (Doug, 12-12-26): every colour the shared styles use, for buttons, markers, panels, the header, pop-ups and grids, is a named token in `frontend/shared/tokens.css`, and the shared styles use only tokens. One file then defines the colour scheme, and a chapter's colour file (UI-3) changes it everywhere. The five meaning colours above stay fixed. A guard test fails on a colour written directly into a shared stylesheet.
 
-Test: none.
+Built 12-12-26: every colour in the shared stylesheets is a token (v0.448.0, round B1a, each keeping its value as the `var()` fallback, named by colour family and depth); the markers' five meaning colours and grey are the `--cbm-marker-*` tokens (v0.451.0, round B2), behind `UI_LOOK`. The shared styles do not yet use a chapter's brand tokens for anything but gold, so a chapter's colour file changes only the main action's gold (Doug to decide whether the navy follows).
+
+Test: `tests/test_ui_tokens.py` (a colour written directly into a shared stylesheet fails); `tests/test_ui_look.py::test_every_filled_marker_is_a_coloured_word`.
 
 ### UI-7 · No purpose line under a panel title
 
@@ -164,7 +166,9 @@ Exceptions (Doug, 12-10-26): a settings page, such as My settings, keeps its for
 - A problem is shown inside the pop-up, in its foot (UI-18), and the pop-up stays open so nothing typed is lost.
 - The browser's own grey dialog boxes never appear.
 
-Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only.
+Every delete of data asks first in a pop-up that says what is lost (Doug, 12-12-26, the condition of UI-20's no red button); built v0.450.0 for the six deletes that acted at once.
+
+Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only; `tests/test_ui_look.py::test_every_delete_asks_first`.
 
 ## Fields
 
@@ -225,7 +229,9 @@ Wherever a staff page shows questions with their answers, such as survey or prof
 
 **What the member sees.** Each question as a small grey label; under it, the answer in larger dark text in a tinted box; a multiple-choice answer as one coloured word per choice, never a filled box; an unanswered question as pale italic "Not answered".
 
-Test: none.
+Built 12-12-26 (v0.451.0, round B2): the answer chips are coloured words, behind `UI_LOOK`; checked on screen on the staff pages, not yet on the client's own survey page.
+
+Test: `tests/test_ui_look.py::test_every_filled_marker_is_a_coloured_word`.
 
 ### UI-16 · Lists put one item per line
 
@@ -271,7 +277,9 @@ Outside this rule (Doug, 12-10-26): the home page's birthday greeting, a celebra
 - **Keyboard:** Escape does what Cancel or Close does; Enter does the main action, except where the main action deletes something.
 - **An error a member may need to report** shows a short reference they can copy, such as the submission reference, and never technical detail.
 
-Test: none yet.
+Built 12-12-26 (v0.450.0, round B1b): Cancel or Close white with a navy border, in the shared pop-up and on every page (`look.js` marks a page's own Cancel and Close), behind `UI_LOOK`.
+
+Test: `tests/test_ui_popups.py::test_cancel_or_close_is_the_last_button_and_grey` (the order; the colour is `look.css`'s).
 
 ### UI-19 · Reminders are compact, muted and dismissible
 
@@ -311,7 +319,9 @@ Build: one shared button style, its colours from the tokens (UI-6). A guard test
 - **Every action is a button,** including the grid footer's **Clear sort**, **Reset columns** and **Clear selection**, never an underlined link (UI-9). A link drawn as a button, such as **Home** or **Training report**, takes the same size and colours.
 - **Every button's fill is visibly different from its background,** and its text reaches a contrast of 4.5 to 1 with the fill.
 
-Test: the guard test above, once written.
+Built 12-12-26 (v0.450.0 and v0.451.0, rounds B1b and B2), behind `UI_LOOK`: the `--cbm-button-*` tokens; one size for every button; a gold button in a grid row, a panel, a preview pane or the facts takes the pale navy; no red button (Doug, 12-12-26: every delete asks first, UI-10); markers as coloured words; a clicked chip as a pale navy button, the one that is on with a navy border and bold text; an attachment's × as a **Remove** button. Client Administration shows no gold (Doug, 12-12-26).
+
+Test: `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`.
 
 ### UI-21 · A double-click copies the data
 
@@ -587,7 +597,9 @@ A page opened with filter values in its address, as each application's Training 
 - **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the marked lists and the count, with the search box empty.
 - **Nothing found** follows UI-29: what was searched, with **Clear search** and **Clear filters**.
 
-Test: none yet.
+Built 12-12-26 (v0.441.0 to v0.453.0) behind `UI_GRIDS`: the shared grid's `queryWords`, `rowMatches`, `highlightRow`, `multiFilter`, `filterChips` (the Clear filters button and the marked controls, no chips) and `countText`, in Client, Partner and Funder Management, the four Workspace Directories, Client Administration (engagements and Available Mentors), Mentor Administration, Submission Admin and Event Administration; the Training center by its own session.
+
+Test: `tests/test_ui_admin_lists.py`, `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py::test_the_record_list_follows_ui_31`.
 
 ### UI-32 · Dates, times and numbers on screen
 
@@ -732,6 +744,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.35 | 12-13-26 00:03 | Claude (Claude Code) | Build and Test lines for UI-6, UI-10, UI-15, UI-18, UI-20 and UI-31: track B built (v0.448.0 to v0.453.0) and its guard tests named. No rule changed. |
 | 0.34 | 12-12-26 15:52 | Claude (Claude Code) | UI-37, from Doug's stop A1 findings (12-12-26): the grid's own tooltip, 16-pixel text; a grid always fills its box; a grid is a white panel, with an unbroken frame on the selected row and row menus above every row. |
 | 0.33 | 12-12-26 14:08 | Claude (Claude Code) | Doug's rulings of 12-12-26, from the Training center (#113). New rule UI-37, grids fit the window: rows at most two lines; minimum widths; sideways scrolling with the first and buttons columns pinned; the preview pane's toggle; the opening fit; widths per kind of screen. Approved by Doug 12-12-26, with its details. UI-15: a multiple-choice answer's choices are coloured words, not chips (Doug, 12-12-26, option A). UI-20 rewritten: one button size, 36 pixels; three colours with one meaning each; one action, one look; nothing but a button has a filled shape. UI-18: Cancel or Close white with a navy border (grey retired). UI-6: markers are coloured words; every shared colour a token. UI-31: no filter chips; filtered lists marked in place, "filtered" in the count, one Clear filters button. UI-35: no Columns choice for grids. UI-5, UI-19, UI-25, UI-26, UI-36 follow. |
 | 0.32 | 12-12-26 01:02 | Claude (Claude Code) | UI-31: the Training center is a grid, not a short list (Doug, 12-12-26, confirming TCG2 of `prds/training-center-grid-plan.md`, #113); filter values in a page's address replace the remembered filters for that visit. |

@@ -1,6 +1,6 @@
 # UI standards page audit
 
-Last Updated: 12-12-26 13:11 · Revision 0.33 — change log at the end.
+Last Updated: 12-13-26 00:03 · Revision 0.34 — change log at the end.
 
 Every page and pop-up of the cbm-client-intake applications, checked against `UI-STANDARDS.md` revision 0.25 (UI-1 to UI-36). Phase 6 of `prds/ui-standards-build-plan.md` builds from this audit. The prompt is `prompts/ui-standards-page-audit-prompt.md`, revision 0.2.
 
@@ -2324,6 +2324,10 @@ v0.443.1, behind `UI_GRIDS`: Client Administration's Available Mentors list foll
 
 v0.446.0, behind `UI_GRIDS` (numbered after the Training center's v0.444.0 and v0.445.0, which reached main first): the queue follows UI-31 (filters first, the search moved into the toolbar with Clear, forgiving and highlighted, filter chips with Clear filters, "12 of 40 submissions", the member's filters remembered with Response: open on a first visit, UI-29); the count chips stay as a grey summary (Doug, 12-12-26, option A); Other correspondence gains a search and a count. Checked by Claude on the local copy with made-up rows in the page only; Doug's runbook on the Association with real submissions (https://claude.ai/artifact/EfWUMVJw5pUSPG6qsRJFqW) passed 12-12-26.
 
+## Phase 10, track B: colours, buttons, markers and filters
+
+Built 12-12-26 by `prds/ui-standards-build-plan.md` phase 10 and `prds/ui-grid-fit-and-buttons-plan.md` § 3: every shared colour a token (v0.448.0); one button size and three colours, no red button, six deletes made to ask first (v0.450.0); markers as coloured words, clickable chips as buttons, attachments with Remove (v0.451.0); filters without chips, marked in place, "filtered" in the count, one Clear filters button (v0.453.0, which also shipped Event Administration's lists). Stops B1, B2 and B3 passed by Doug 12-12-26 on the local copy, and on the Association for Submission Admin and Event Administration (https://claude.ai/artifact/3daeeHCiBKLRrPZF4PXCXA). This supersedes the filter chips recorded in the fifth to tenth builds above.
+
 ## Changes owed from the rulings
 
 Every question above was ruled by Doug on 12-10-26. These document changes follow from the rulings and are not yet made. Each goes through its own file's rules: a revision and a change-log row, and for `prds/prospect-marketing/rulings.md` an appended ruling, with one session on that arc at a time.
@@ -2358,6 +2362,7 @@ Every question above was ruled by Doug on 12-10-26. These document changes follo
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.34 | 12-13-26 00:03 | Claude (Claude Code) | New section: phase 10, track B, built and checked. |
 | 0.33 | 12-12-26 13:11 | Claude (Claude Code) | New section: phase 6's tenth build, Submission Admin's lists (v0.446.0), checked and pushed. |
 | 0.32 | 12-12-26 01:42 | Claude (Claude Code) | New section: phase 6's ninth build, Available Mentors (v0.443.1), checked and pushed. |
 | 0.31 | 12-12-26 00:58 | Claude (Claude Code) | New section: phase 6's eighth build, Client and Mentor Administration's lists (v0.443.0), checked and pushed. |

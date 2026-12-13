@@ -1,6 +1,6 @@
 # UI standards build — plan
 
-Last Updated: 12-12-26 17:52 · Revision 0.5 — change log at the end.
+Last Updated: 12-13-26 00:03 · Revision 0.6 — change log at the end.
 
 **Status: approved by Doug 12-10-26 00:55, with D1 settled (the Companies record).** Nothing is built. The standards are `UI-STANDARDS.md` revision 0.23 (UI-1 to UI-36). Open item #114.
 
@@ -85,6 +85,8 @@ Added 12-12-26 (Doug's go: "start track B"), from `UI-STANDARDS.md` revision 0.3
 
 **How each round runs (Doug, 12-12-26).** One look round at a time on the local copy (`http://localhost:8010/`), with its clickable addresses given to Doug every time; Doug's changes are made on the local copy in the same round; one push per round, after the full suite (`uv run pytest -q -n auto`). Every change stays behind its switch (`UI_LOOK` for colours, buttons and markers; `UI_GRIDS` for filters), off in Cleveland's production. A change that alters nothing on screen, such as a colour moved into a token with the same value, needs no switch.
 
+**Status (12-13-26): track B is built and live, switches off in Cleveland's production.** B1a as v0.448.0 (no change on screen, checked by comparing six pages); B1b as v0.450.0, stop B1 passed (Doug's decisions: Client Administration shows no gold; no red buttons, on condition every delete asks first, so six deletes gained a pop-up; the course page's Done button to its own session); B2 as v0.451.0, stop B2 passed; B3 as v0.453.0, stop B3 passed on the local copy and, for Submission Admin and Event Administration, on the Association (Event Administration's held v0.447.0 build shipped here without its chip); B4, `UI-STANDARDS.md` revision 0.35. The Training center's two B3 edits are its own session's. Two departures recorded in the change log of revision 0.6: the B1a tokens are named by colour family and depth, not by purpose; the shared styles do not follow a chapter's brand tokens except for gold.
+
 **Round B1a — every shared colour a token (UI-6).** Each colour written into a shared stylesheet (`frontend/shared/*.css`, about 600 today across 23 files) becomes a named token in `tokens.css` with the same value, so nothing on screen changes. Tokens are named by purpose (button, marker, panel, header, pop-up, grid, chart), and the five meaning colours (red, amber, navy, green, purple) are their own tokens, never changed by a chapter's colour file. Guard test: a colour written directly into a shared stylesheet other than `tokens.css` fails. *No look round:* checked by Claude comparing pages before and after; pushed after the full suite.
 
 **Round B1b — buttons (UI-20, UI-18).** One shared button style, 36 pixels high with 14-pixel text, its colours from the tokens: gold for the one main action of a page or pop-up, pale navy for every other action, white with a navy border for Cancel or Close (replacing the grey fill in the shared pop-up and in the pages that copied it). Every page that shows more than one gold button gets one main action or none; Claude drafts which, page by page, and Doug decides at the stop. The grid footer's Clear sort, Reset columns and Clear selection become buttons (`grid.js`, `grid.css`; the Training center session told first). Guard test: a button height or a gold fill defined outside the shared style fails. **Stop B1: Doug looks on the local copy** at the home page, Client Management's record and Edit pop-up, Client Administration, Mentor Administration, the Workspace Directories and the Training center, at the addresses given; changes are made in the same round; then the push.
@@ -109,6 +111,7 @@ Added 12-12-26 (Doug's go: "start track B"), from `UI-STANDARDS.md` revision 0.3
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-13-26 00:03 | Claude (Claude Code) | Phase 10 status: track B built and live (v0.448.0 to v0.453.0), stops B1 to B3 passed, B4 written. |
 | 0.5 | 12-12-26 17:52 | Claude (Claude Code) | Phase 10, track B of `prds/ui-grid-fit-and-buttons-plan.md`: rounds B1a (tokens), B1b (buttons), B2 (markers), B3 (filters) and B4 (the record), with stops B1 to B3 on the local copy and one push per round (Doug, 12-12-26). |
 | 0.4 | 12-10-26 03:19 | Claude (Claude Code) | Doug: build all nine phases, then one final review; stops become the review's checklist; choices drafted in `prds/ui-standards-build-choices.md`; standing permission to push each piece after a green full suite, dark in production. |
 | 0.3 | 12-10-26 01:03 | Claude (Claude Code) | Phase 1 built as v0.426.0 behind `UI_LOOK`; stop 1 owed. |
