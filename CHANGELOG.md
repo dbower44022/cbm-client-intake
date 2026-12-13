@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.460.2] — 2026-12-13
+
+**fix(worker): the central sweep no longer stops every delivery** (`#116`,
+found in phase 6 on 12-13-26). Phase 4 (v0.455.0) named the report store
+`store` inside the worker's loop, which is the name of the submission store
+the loop claims from. After the first sweep, two minutes after start, every
+delivery cycle and every heartbeat failed (`'ReportStore' object has no
+attribute 'claim_batch'`). Only deployments with `CENTRAL_SERVICES` on were
+hit: the Association, since v0.455.0 was deployed there early on 12-13-26. Submissions captured there
+meanwhile were kept and are delivered once this is deployed. Guard test
+`tests/test_worker_store_name.py`.
+
+
 ## [0.460.1] — 2026-12-13
 
 **fix(central): the report form no longer suggests a report on generic

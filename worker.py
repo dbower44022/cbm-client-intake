@@ -1107,9 +1107,12 @@ async def main() -> None:
                 from central import triage as _triage
                 from central.store import report_store as _report_store
 
-                store = _report_store(settings)
-                if store is not None:
-                    swept = await _triage.sweep(store)
+                # Never ``store``: that name holds the submission store the
+                # delivery loop claims from (v0.460.2; reusing it stopped
+                # every delivery and heartbeat after the first sweep).
+                reports_store = _report_store(settings)
+                if reports_store is not None:
+                    swept = await _triage.sweep(reports_store)
                     if any(swept.values()):
                         log.info("central services sweep: %s", swept)
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
