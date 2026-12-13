@@ -1,0 +1,16 @@
+# Client Administration as a course served by the application (Doug,
+# 12-13-26: the daily job plus Review Mentors, option A; each trainee submits
+# their own client first). The revision is read from the Markdown's Last
+# Updated line, never written here.
+id: client-administration
+title: Client Administration — assigning mentors to new clients
+minutes: 40
+markdown: client-administration-course.md
+# The Client Administration page (TR3).
+applications: [assignments]
+# The guide the help agent reads (TR11): how a request reaches the queue.
+guides: [intake-processing-overview.md]
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "Find a new client's request in the queue, read and update it, choose a mentor with Review Mentors, assign and reassign, and keep internal notes. For Client Administration staff."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Client Administration Team]
