@@ -241,3 +241,7 @@ body.cm--import-tool #importsGrid, body.cm--import-tool #importsEmpty, body.cm--
 #cl_panelRows tr { cursor: pointer; }
 #cl_panelRows tr.is-open td { background: var(--cbm-surface-alt, #e9f0f7); }
 #cl_panelRows tr.is-later td { color: var(--cbm-muted, #5f6b76); }
+
+/* UI-31 (UI_GRIDS): the nothing-found row's buttons and a list's own bar. */
+.cm__nomatch .cbm-button { margin-left: .5rem; }
+.cm__uibar { margin: .25rem 0 .5rem; }

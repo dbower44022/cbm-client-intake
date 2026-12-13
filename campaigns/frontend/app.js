@@ -318,7 +318,8 @@
       if (k) th.setAttribute("data-col", k); else th.setAttribute("data-sortable", "false");
     });
     if (!window.CBMGrid) return;
-    if (!campaignGrid) campaignGrid = CBMGrid.enhance($("campaignGrid"), { key: "marketing.campaigns", onSort: function () { renderCampaigns(); } });
+    if (!campaignGrid) campaignGrid = CBMGrid.enhance($("campaignGrid"), { key: "marketing.campaigns", onSort: function () { renderCampaigns(); },
+      onFilters: window.CMList && CMList.on() ? function (f) { if (campUi) campUi.restore(f); else campUiPending = f; } : undefined });
     else campaignGrid.refresh();
   }
   // A grid whose rows are drawn whole: the shared grid sorts the drawn rows.
@@ -359,8 +360,24 @@
     });
     return td;
   }
+  // UI-31 (UI_GRIDS): the Campaigns list through the page's shared list
+  // piece (uilist.js) — the filters shown, then the search, Clear and Clear
+  // filters; the count and the nothing-found line are the piece's.
+  var campUi = null, campUiPending = null, campUiTried = false;
+  function campaignsUi() {
+    if (campUiTried) return campUi;
+    campUiTried = true;
+    if (!window.CMList || !CMList.on()) return null;
+    var sels = ["statusFilter", "kindFilter", "stageFilter", "eventFilter", "partnerFilter", "funderFilter"]
+      .map(function (id) { return $(id); }).filter(function (s) { var w = s && s.closest("label"); return s && !(w && w.hidden); });
+    campUi = CMList.setup({ search: $("campaignSearch"), anchor: $("campaignCount"), selects: sels, count: $("campaignCount"),
+      noun: "campaign|campaigns", grid: function () { return campaignGrid; }, onChange: renderCampaigns });
+    if (campUi && campUiPending) { var f = campUiPending; campUiPending = null; setTimeout(function () { campUi.restore(f); }, 0); }
+    return campUi;
+  }
   function renderCampaignsListsOnly() {
-    var q = ($("campaignSearch").value || "").toLowerCase();
+    var ui = campaignsUi();
+    var q = ui ? "" : ($("campaignSearch").value || "").toLowerCase();
     var kind = $("kindFilter").value, stage = $("stageFilter").value;
     var ev = $("eventFilter").value, pa = $("partnerFilter").value, fu = $("funderFilter").value;
     state.campaigns.forEach(function (c) {
@@ -396,13 +413,15 @@
       tr.appendChild(el("td", "num", c.reached == null ? "—" : c.reached)); tr.appendChild(el("td", "num", c.submissions));
       body.appendChild(tr);
     });
-    text($("campaignCount"), rows.length + " of " + state.campaigns.length);
+    if (ui) ui.draw(body, state.campaigns.length);
+    else text($("campaignCount"), rows.length + " of " + state.campaigns.length);
     $("campaignsEmpty").hidden = state.campaigns.length > 0;
   }
 
   function renderCampaigns() {
     if (gridListsOnly()) { renderCampaignsListsOnly(); return; }
-    var q = ($("campaignSearch").value || "").toLowerCase();
+    var ui = campaignsUi();
+    var q = ui ? "" : ($("campaignSearch").value || "").toLowerCase();
     var st = $("statusFilter").value, kind = $("kindFilter").value;
     var rows = state.campaigns.filter(function (c) {
       if (st && c.campaignStatus !== st) return false;
@@ -430,7 +449,8 @@
       tr.appendChild(el("td", "num", c.links)); tr.appendChild(el("td", "num", c.visits)); tr.appendChild(el("td", "num", c.submissions));
       body.appendChild(tr);
     });
-    text($("campaignCount"), rows.length + " of " + state.campaigns.length);
+    if (ui) ui.draw(body, state.campaigns.length);
+    else text($("campaignCount"), rows.length + " of " + state.campaigns.length);
     $("campaignsEmpty").hidden = state.campaigns.length > 0;
   }
 
@@ -1219,6 +1239,9 @@
       aTd.appendChild(ret); tr.appendChild(aTd);
       body.appendChild(tr);
     });
+    // UI-31 (UI_GRIDS): a search and a count above the links.
+    var lu = window.CMList ? CMList.simple($("linksGrid"), "link|links", renderLinks) : null;
+    if (lu) lu.draw(body, links.length);
     $("linksEmpty").hidden = links.length > 0;
     gridify("linksGrid", "marketing.links");
   }
@@ -1310,6 +1333,9 @@
       links.forEach(function (l) { var a = el("a", "cm__link", l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; recTd.appendChild(a); recTd.appendChild(document.createTextNode(" ")); });
       tr.appendChild(recTd); body.appendChild(tr);
     });
+    // UI-31 (UI_GRIDS): a search and a count above the responses.
+    var ru = window.CMList ? CMList.simple($("responsesGrid"), "response|responses", renderResponses) : null;
+    if (ru) ru.draw(body, (r.responses || []).length);
     $("responsesEmpty").hidden = (r.responses || []).length > 0;
     var touches = rec.touches || [];
     // Lists only: the Recipients tab replaces the Touches table.
@@ -2645,21 +2671,36 @@
     if (importToolOn()) return window.CBMImports.load();
     try {
       var res = await busyOver("importsGrid", api("/prospects/imports"));
-      var body = $("importRows"); body.innerHTML = "";
-      (res.batches || []).forEach(function (b) {
-        var tr = el("tr");
-        tr.appendChild(el("td", null, b.name)); tr.appendChild(el("td", null, b.source)); tr.appendChild(el("td", "num", b.rowCount)); tr.appendChild(el("td", null, b.status));
-        tr.appendChild(el("td", null, fmtDate(b.createdAt))); tr.appendChild(el("td", null, b.appliedAt ? fmtDate(b.appliedAt) : "—"));
-        var c = b.result || b.counts || {};
-        tr.appendChild(el("td", null, Object.keys(c).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) { return k + " " + c[k]; }).join(", ") || "—"));
-        body.appendChild(tr);
-      });
-      text($("importsCount"), (res.batches || []).length + " recent");
-      gridify("importsGrid", "marketing.imports");
+      state.importBatches = res.batches || [];
+      drawImports();
       fillBatchOptions(res.batches);
-      $("importsEmpty").hidden = (res.batches || []).length > 0;
     } catch (e) { notice(e.message, "error"); }
   }
+  // UI-31 (UI_GRIDS): the search and count through the page's shared list
+  // piece, set up once; a search redraws from the rows already read.
+  var importsUi = null, importsUiTried = false;
+  function drawImports() {
+    var batches = state.importBatches || [];
+    if (!importsUiTried) {
+      importsUiTried = true;
+      if (window.CMList && CMList.on()) importsUi = CMList.setup({ search: null, anchor: $("importsCount"), selects: [],
+        count: $("importsCount"), noun: "import|imports", onChange: drawImports });
+    }
+    var body = $("importRows"); body.innerHTML = "";
+    batches.forEach(function (b) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, b.name)); tr.appendChild(el("td", null, b.source)); tr.appendChild(el("td", "num", b.rowCount)); tr.appendChild(el("td", null, b.status));
+      tr.appendChild(el("td", null, fmtDate(b.createdAt))); tr.appendChild(el("td", null, b.appliedAt ? fmtDate(b.appliedAt) : "—"));
+      var c = b.result || b.counts || {};
+      tr.appendChild(el("td", null, Object.keys(c).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) { return k + " " + c[k]; }).join(", ") || "—"));
+      body.appendChild(tr);
+    });
+    if (importsUi) importsUi.draw(body, batches.length);
+    else text($("importsCount"), batches.length + " recent");
+    gridify("importsGrid", "marketing.imports");
+    $("importsEmpty").hidden = batches.length > 0;
+  }
+
 
   function openImport() {
     if (importToolOn()) return window.CBMImports.openImport();
@@ -2784,7 +2825,7 @@
 
   $("newCampaignBtn").addEventListener("click", openNewCampaign);
   $("refreshBtn").addEventListener("click", loadCampaigns);
-  $("campaignSearch").addEventListener("input", renderCampaigns);
+  $("campaignSearch").addEventListener("input", function () { if (!(window.CMList && CMList.on())) renderCampaigns(); });
   $("statusFilter").addEventListener("change", renderCampaigns);
   $("kindFilter").addEventListener("change", renderCampaigns);
   $("prospectRefreshBtn").addEventListener("click", loadProspects);

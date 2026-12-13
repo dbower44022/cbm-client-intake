@@ -80,3 +80,24 @@ def test_my_email_inbox():
                  'CBMGrid.countText(seen, rows.length, "conversation|conversations")',
                  'el: $("showFilter")', "CBMGrid.filterChips(", '"Clear search"', "setTimeout(function () { search = box.value"):
         assert text in src, text
+
+
+def test_marketing_lists_part_one():
+    """UI-31 on Marketing Management: Campaigns, Calls, Imports, Links and Responses."""
+    piece = (ROOT / "campaigns" / "frontend" / "uilist.js").read_text()
+    for text in ("CBMGrid.filterChips(host, act,", "CBMGrid.countText(seen, total, cfg.noun)", "CBMGrid.highlightRow(tr, words)",
+                 "g.saveFilters(f)", 'tr.hasAttribute("data-cm-follow")', '"Clear search"', "setTimeout(cfg.onChange, 200)",
+                 "closest(\"button, select, textarea\")", "window.CMList = { on: on, setup: setup, simple: simple };"):
+        assert text in piece, text
+    page = (ROOT / "campaigns" / "frontend" / "index.html").read_text()
+    assert page.index('src="uilist.js"') < page.index('src="app.js"')
+    app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
+    for text in ('noun: "campaign|campaigns"', "if (ui) ui.draw(body, state.campaigns.length);", 'noun: "import|imports"',
+                 'CMList.simple($("linksGrid"), "link|links", renderLinks)',
+                 'CMList.simple($("responsesGrid"), "response|responses", renderResponses)'):
+        assert text in app, text
+    calls = (ROOT / "campaigns" / "frontend" / "calls.js").read_text()
+    for text in ('noun: "person to call|people to call"', 'fr.setAttribute("data-cm-follow", "")', "onFilters: uiRestore"):
+        assert text in calls, text
+    imports = (ROOT / "campaigns" / "frontend" / "imports.js").read_text()
+    assert "historyUi.draw(body, state.batches.length)" in imports

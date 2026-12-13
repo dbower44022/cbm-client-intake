@@ -37,7 +37,26 @@
     if (callGrid || !window.CBMGrid) return;
     var ths = document.querySelectorAll("#cl_callGrid thead th");
     CALL_COLS.forEach(function (c, i) { if (ths[i]) ths[i].setAttribute("data-col", c); });
-    callGrid = CBMGrid.enhance(document.getElementById("cl_callGrid"), { key: "marketing.calls", onSort: function () { render(); } });
+    callGrid = CBMGrid.enhance(document.getElementById("cl_callGrid"), { key: "marketing.calls", onSort: function () { render(); }, onFilters: uiRestore });
+  }
+  // UI-31 (UI_GRIDS): the call list through the page's shared list piece
+  // (uilist.js), in either layout. The Campaign filter comes back on the next
+  // visit once the list has filled its choices.
+  var ui = null, uiTried = false, uiPending = null;
+  function callsUi() {
+    if (uiTried) return ui;
+    uiTried = true;
+    if (!window.CMList || !CMList.on()) return null;
+    ui = CMList.setup({ search: $("cl_callSearch"), anchor: $("cl_callCount"), selects: [$("cl_campaignFilter")],
+      count: $("cl_callCount"), noun: "person to call|people to call",
+      grid: function () { return (state.data || {}).panel ? panelGrid : callGrid; },
+      onChange: function () { (state.data || {}).panel ? renderPanel() : render(); } });
+    return ui;
+  }
+  function uiRestore(f) {
+    if (!window.CMList || !CMList.on()) return;
+    if (!state.data || !ui) { uiPending = f; return; }
+    ui.restore(f);
   }
   function busy(promise) {
     var grid = document.getElementById("cl_callGrid");
@@ -57,6 +76,7 @@
     sel.innerHTML = "<option value=\"\">All</option>";
     (d.campaigns || []).forEach(function (c) { var o = el("option", null, c.name); o.value = c.id; sel.appendChild(o); });
     sel.value = keep;
+    if (callsUi() && uiPending) { var pf = uiPending; uiPending = null; setTimeout(function () { ui.restore(pf); }, 0); }
     var briefs = $("cl_briefList"); briefs.innerHTML = "";
     (d.campaigns || []).forEach(function (c) {
       if (!c.brief) return;
@@ -84,7 +104,8 @@
 
   function render() {
     var d = state.data || { rows: [] };
-    var q = ($("cl_callSearch").value || "").toLowerCase(), camp = $("cl_campaignFilter").value;
+    var u = callsUi();
+    var q = u ? "" : ($("cl_callSearch").value || "").toLowerCase(), camp = $("cl_campaignFilter").value;
     var rows = (d.rows || []).filter(function (r) {
       if (camp && r.campaignId !== camp) return false;
       return !q || [r.name, r.person, r.phone, r.campaignName, r.city].join(" ").toLowerCase().indexOf(q) >= 0;
@@ -102,8 +123,9 @@
       b.addEventListener("click", function () { state.open = state.open === r.touchId ? null : r.touchId; render(); });
       aTd.appendChild(b); tr.appendChild(aTd);
       body.appendChild(tr);
-      if (state.open === r.touchId) body.appendChild(recordRow(r));
+      if (state.open === r.touchId) { var fr = recordRow(r); fr.setAttribute("data-cm-follow", ""); body.appendChild(fr); }
     });
+    if (u) { u.draw(body, (d.rows || []).length); $("cl_callsEmpty").hidden = (d.rows || []).length > 0; return; }
     text($("cl_callCount"), rows.length + " to call");
     $("cl_callsEmpty").hidden = rows.length > 0;
   }
@@ -173,12 +195,12 @@
     if (panelGrid || !window.CBMGrid) return;
     var ths = document.querySelectorAll("#cl_panelGrid thead th");
     PANEL_COLS.forEach(function (c, i) { if (ths[i]) ths[i].setAttribute("data-col", c); });
-    panelGrid = CBMGrid.enhance(document.getElementById("cl_panelGrid"), { key: "marketing.calls.panel", onSort: function () { renderPanel(); } });
+    panelGrid = CBMGrid.enhance(document.getElementById("cl_panelGrid"), { key: "marketing.calls.panel", onSort: function () { renderPanel(); }, onFilters: uiRestore });
   }
 
   function panelRows() {
     var d = state.data || { rows: [] };
-    var q = ($("cl_callSearch").value || "").toLowerCase(), camp = $("cl_campaignFilter").value;
+    var q = callsUi() ? "" : ($("cl_callSearch").value || "").toLowerCase(), camp = $("cl_campaignFilter").value;
     var rows = (d.rows || []).filter(function (r) {
       if (camp && r.campaignId !== camp) return false;
       return !q || [r.name, r.person, r.phone, r.campaignName, r.city].join(" ").toLowerCase().indexOf(q) >= 0;
@@ -211,12 +233,18 @@
       tr.appendChild(el("td", null, last ? fmtDate(last.at) + (last.outcome ? " · " + last.outcome : "") : "—"));
       tr.appendChild(el("td", null, String(r.attempts || 0)));
       tr.appendChild(el("td", null, r.campaignName + (r.later ? " · call again " + fmtDate(r.plannedAt) : "")));
+      tr._touchId = r.touchId;
       tr.addEventListener("click", function () { openSide(r.touchId); });
       body.appendChild(tr);
     });
     $("cl_panelEmpty").hidden = rows.length > 0;
     var c = d.counts || { left: rows.length, calledToday: 0 };
-    text($("cl_callCount"), c.left + " left to call · " + c.calledToday + " called today");
+    var u = callsUi();
+    if (u) {
+      $("cl_panelEmpty").hidden = (d.rows || []).length > 0;
+      u.draw(body, (d.rows || []).length, { suffix: " · " + c.calledToday + " called today" });
+      if (state.open && !Array.prototype.some.call(body.rows, function (tr) { return tr._touchId === state.open; })) state.open = null;
+    } else text($("cl_callCount"), c.left + " left to call · " + c.calledToday + " called today");
     renderDoneToday();
     if (state.open && !rows.some(function (r) { return r.touchId === state.open; })) state.open = null;
     drawSide();
@@ -349,7 +377,7 @@
   }
 
   $("cl_callRefreshBtn").addEventListener("click", load);
-  $("cl_callSearch").addEventListener("input", function () { (state.data || {}).panel ? renderPanel() : render(); });
+  $("cl_callSearch").addEventListener("input", function () { if (window.CMList && CMList.on()) return; (state.data || {}).panel ? renderPanel() : render(); });
   $("cl_campaignFilter").addEventListener("change", function () { (state.data || {}).panel ? renderPanel() : render(); });
 
   // Shown by app.js when the Calls tab opens (it refused the tab when calls

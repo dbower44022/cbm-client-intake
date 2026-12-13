@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.458.0] — 2026-12-13
+
+**feat(ui): Marketing Management's lists follow UI-31, part one** (`#114`;
+behind `UI_GRIDS`). Campaigns, Calls, Imports, Links and Responses, through
+one new piece for the page, `campaigns/frontend/uilist.js` (`CMList`), which
+wires the shared grid's search, marking, count and memory into a list.
+
+- **Campaigns** (both layouts): the filters shown first, then the search with
+  its own **Clear**, then **Clear filters**; set filters marked in place; a
+  forgiving search over every column shown, highlighted, after a short pause;
+  "2 of 6 campaigns, filtered"; the filters remembered
+  (`marketing.campaigns`), the search empty on arrival; the nothing-found
+  line with *Clear search* and *Clear filters* (UI-29).
+- **Calls** (classic and side-panel layouts): the same, with the Campaign
+  filter remembered once the list has its choices; an open call's form stays
+  under its call; "1 of 3 people to call, filtered · 4 called today".
+- **Imports** (the classic list and the import tool's History), **Links** and
+  **Responses**: a search with Clear and a named count; no filters added. A
+  list's own bar stays hidden while the list is empty. A search never
+  matches a row's button words.
+
+Leads, Lists and a list's members page follow in part two. Checked on the
+local copy against the Association's CRM (Campaigns) and with stand-in rows
+(Calls, a list's own bar; those switches are off locally). Switch off, every
+list behaves as before. Guard test
+`tests/test_ui_admin_lists.py::test_marketing_lists_part_one`.
+
+
 ## [0.457.0] — 2026-12-13
 
 **feat(ui): My Email's inbox follows UI-31** (`#114`; behind `UI_GRIDS`).
