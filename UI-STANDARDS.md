@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-13-26 00:03 · Revision 0.35 — see the change log at the end.
+Last Updated: 12-13-26 11:20 · Revision 0.36 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -590,16 +590,16 @@ A page opened with filter values in its address, as each application's Training 
 - **Forgiving matching:** any part of a word, capitals or not, accents ignored. Several words must all match, in any columns: "retail lakewood" finds retail clients in Lakewood.
 - **The matched text is highlighted** in the rows.
 - **The search box has a Clear button.**
-- **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service.
+- **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service. A value no list could hold, such as a ZIP code or city, stays a typed box, marked in place like the lists; a number or a date becomes a few steps or ranges, such as Fit at least 70 or more, or Arrived in the last 30 days (Doug, 12-13-26, the Leads list).
 - **A filtered drop-down list is marked where it is:** a navy border and its value in bold, so a member sees at a glance which filters are on, in the place they would change them. There are no filter chips (Doug, 12-12-26: the chips repeated the lists above them, and looked like buttons; UI-20).
 - **One Clear filters button,** always present beside the filters (UI-8); with nothing filtered, it says so in a pop-up.
 - **The count says how much is hidden:** "12 of 184 mentors, filtered" while a search or filter is on, "184 mentors" when nothing is.
 - **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the marked lists and the count, with the search box empty.
 - **Nothing found** follows UI-29: what was searched, with **Clear search** and **Clear filters**.
 
-Built 12-12-26 (v0.441.0 to v0.453.0) behind `UI_GRIDS`: the shared grid's `queryWords`, `rowMatches`, `highlightRow`, `multiFilter`, `filterChips` (the Clear filters button and the marked controls, no chips) and `countText`, in Client, Partner and Funder Management, the four Workspace Directories, Client Administration (engagements and Available Mentors), Mentor Administration, Submission Admin and Event Administration; the Training center by its own session.
+Built 12-12-26 (v0.441.0 to v0.453.0) behind `UI_GRIDS`: the shared grid's `queryWords`, `rowMatches`, `highlightRow`, `multiFilter`, `filterChips` (the Clear filters button and the marked controls, no chips) and `countText`, in Client, Partner and Funder Management, the four Workspace Directories, Client Administration (engagements and Available Mentors), Mentor Administration, Submission Admin and Event Administration; the Training center by its own session. Built 12-13-26 (v0.456.0 to v0.459.0): Analytics' Manage view (the metric library and the pages list), My Email's inbox (its All / Unread / Awaiting buttons become one Show list), and Marketing Management's main lists — Leads, Campaigns, Calls, Imports, Links, Responses, the list of lists and a list's members page — through the page's own wiring piece, `campaigns/frontend/uilist.js`. A list the server searches a page at a time (Leads, a list's members) highlights the page shown and counts against the whole list. Marketing Management's tables inside pop-ups keep their own search until ruled on (`OPEN-ITEMS.md` #114).
 
-Test: `tests/test_ui_admin_lists.py`, `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py::test_the_record_list_follows_ui_31`.
+Test: `tests/test_ui_admin_lists.py` (including `test_analytics_manage_lists`, `test_my_email_inbox`, `test_marketing_lists_part_one` and `test_marketing_lists_part_two`), `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py::test_the_record_list_follows_ui_31`.
 
 ### UI-32 · Dates, times and numbers on screen
 
@@ -744,6 +744,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.36 | 12-13-26 11:20 | Claude (Claude Code) | UI-31: a value no list could hold stays a typed box, marked in place; a number or a date becomes steps or ranges (Doug, 12-13-26, option A on the Leads list). Build and Test lines: Analytics' Manage view, My Email and Marketing Management built (v0.456.0 to v0.459.0). |
 | 0.35 | 12-13-26 00:03 | Claude (Claude Code) | Build and Test lines for UI-6, UI-10, UI-15, UI-18, UI-20 and UI-31: track B built (v0.448.0 to v0.453.0) and its guard tests named. No rule changed. |
 | 0.34 | 12-12-26 15:52 | Claude (Claude Code) | UI-37, from Doug's stop A1 findings (12-12-26): the grid's own tooltip, 16-pixel text; a grid always fills its box; a grid is a white panel, with an unbroken frame on the selected row and row menus above every row. |
 | 0.33 | 12-12-26 14:08 | Claude (Claude Code) | Doug's rulings of 12-12-26, from the Training center (#113). New rule UI-37, grids fit the window: rows at most two lines; minimum widths; sideways scrolling with the first and buttons columns pinned; the preview pane's toggle; the opening fit; widths per kind of screen. Approved by Doug 12-12-26, with its details. UI-15: a multiple-choice answer's choices are coloured words, not chips (Doug, 12-12-26, option A). UI-20 rewritten: one button size, 36 pixels; three colours with one meaning each; one action, one look; nothing but a button has a filled shape. UI-18: Cancel or Close white with a navy border (grey retired). UI-6: markers are coloured words; every shared colour a token. UI-31: no filter chips; filtered lists marked in place, "filtered" in the count, one Clear filters button. UI-35: no Columns choice for grids. UI-5, UI-19, UI-25, UI-26, UI-36 follow. |
