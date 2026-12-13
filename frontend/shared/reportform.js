@@ -242,7 +242,12 @@
         .catch(function () { return []; });
       return summaries;
     }
-    var STOP = " the and for with that this from into when what then than have has was were are not but you your our its can cannot does did doesnt dont page button ";
+    // Words that say only that something is a report (problem, idea, bug,
+    // broken, test...) never make two reports similar: "Test problem from
+    // Doug Bower" matched "Test problem: the campaigns list" on them alone
+    // (stop 5, 12-13-26).
+    var STOP = " the and for with that this from into when what then than have has was were are not but you your our its can cannot does did doesnt dont page button "
+      + "problem problems issue issues idea ideas bug bugs error errors broken wrong work works working worked fix fixed please test testing ";
     function tokens(text) {
       return (text || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
         .filter(function (w) { return w.length >= 3 && STOP.indexOf(" " + w + " ") < 0; });

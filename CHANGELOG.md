@@ -5,6 +5,17 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.460.1] — 2026-12-13
+
+**fix(central): the report form no longer suggests a report on generic
+words** (`#116`, found at stop 5, runbook step 2.17). "Test problem from
+Doug Bower" was offered "Test problem: the campaigns list during stop 3",
+matched only on *test* and *problem*. Words that say only that something is
+a report (problem, issue, idea, bug, error, broken, work, fix, test and their
+forms) no longer count towards a match. Guard test
+`tests/test_reportform_similar.py`.
+
+
 ## [0.460.0] — 2026-12-13
 
 **feat(central): phase 5, the member's side** (`#116`; plan
