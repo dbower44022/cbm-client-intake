@@ -1617,12 +1617,13 @@ the strength of it.
   the *Writing email templates* course rewritten to stay in the
   application, revision 1.0. Stop 3, Doug's rehearsal on the Association,
   is owed (#110 (1)).
-- **Central services phases 1 to 3 (v0.449.0, v0.452.0, v0.454.0,
-  12-12-26) are pushed; stops 1 to 3 passed on the Association by
-  12-13-26**: the chapter record and enrollment, signing in from the
-  chapter's tile, and reports from Help (`CENTRAL_SERVICES`,
-  `CENTRAL_REPORTING`, on at the Association only; migrations 0064 to
-  0066). Phase 4 is running (`prompts/central-services-phase-4-prompt-v0.1.md`).
+- **Central services phases 1 to 4 (v0.449.0, v0.452.0, v0.454.0,
+  v0.455.0, 12-12/13-26) are pushed; stops 1 to 4 passed on the
+  Association by 12-13-26**: the chapter record and enrollment, signing
+  in from the chapter's tile, reports from Help, and triage with the
+  committee's review (`CENTRAL_SERVICES`, `CENTRAL_REPORTING`, on at the
+  Association only; migrations 0064 to 0067; central API 1.3). Phase 5's
+  prompt is drafted (`prompts/central-services-phase-5-prompt-v0.1.md`).
   Owed in #116, with the list of what a central deployment needs to run
   with no CRM.
 Everything else still owed is in `OPEN-ITEMS.md`.
