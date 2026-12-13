@@ -154,7 +154,10 @@
     return realFetch(input, init).then(function (resp) {
       // Only a sign-in that has ended: someone who never signed in on this
       // page gets the page's own sign-in, not "Sign in again".
-      if (resp.status !== 401 || !needsSignIn(url) || !window.CBMDialog || !isStaffPage() || !me) return resp;
+      // The central system alone has no sign-in of its own (central
+      // services phase 6): its page says to open it again from the chapter.
+      if (resp.status !== 401 || !needsSignIn(url) || !window.CBMDialog || !isStaffPage() || !me
+          || me.centralOnly) return resp;
       return signInAgain().then(function (ok) { return ok ? realFetch(input, init) : resp; });
     });
   };
@@ -284,9 +287,16 @@
     });
     var notYet = el("p", null,
       "Report a defect and Request an enhancement will open here. Until then, tell a staff administrator, and quote the reference under About.");
-    tell.appendChild(helpOn() ? row2 : notYet);
+    if (me && me.centralOnly) {
+      // The central system alone takes reports from the chapters' own
+      // applications (central services phase 6).
+      tell.appendChild(el("p", null,
+        "Report a defect or request an enhancement from Help in your own chapter's application. It comes straight here."));
+    } else {
+      tell.appendChild(helpOn() ? row2 : notYet);
+    }
     body.appendChild(tell);
-    window.fetch("/reporting/api/state", { credentials: "same-origin", headers: { Accept: "application/json" } })
+    if (!(me && me.centralOnly)) window.fetch("/reporting/api/state", { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (st) {
         if (!st || !st.reports) return;

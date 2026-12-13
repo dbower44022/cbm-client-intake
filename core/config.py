@@ -528,6 +528,11 @@ class Settings(BaseSettings):
     central_reporting: bool = False
     central_services_url: str = ""
     central_enrollment_code: str = ""
+    # The central role alone (phase 6, OPEN-ITEMS #116): a deployment that is
+    # ONLY the central system, with no CRM. Honoured only with
+    # CENTRAL_SERVICES on and the CRM in dry run (``central_only_active``), so
+    # a chapter with a CRM can never be shut into it by a mistaken switch.
+    central_only: bool = False
     # The DigitalOcean API tokens (SA9): the server's hosting account, and the
     # application's only when it is a different account. Read-only scopes.
     do_api_token: str = ""
@@ -1642,6 +1647,13 @@ class Settings(BaseSettings):
         return self.settings_overrides and bool(self.database_url)
 
     @property
+    def central_only_active(self) -> bool:
+        """This deployment is the central system alone, with no CRM (phase 6):
+        ``CENTRAL_ONLY`` on, ``CENTRAL_SERVICES`` on and the CRM in dry run.
+        Everything a chapter serves is then off (``core.central_only``)."""
+        return bool(self.central_only and self.central_services and self.espo_dry_run)
+
+    @property
     def environment(self) -> str:
         """Canonical deploy label for the form badge.
 
@@ -1652,6 +1664,10 @@ class Settings(BaseSettings):
         """
         if self.env_label:
             return self.env_label
+        if self.central_only_active:
+            # The central system runs in dry run (it has no CRM), which would
+            # otherwise name it Dev (phase 6, OPEN-ITEMS #116 item 1).
+            return "central"
         if self.espo_dry_run:
             return "dev"
         if "crm-test" in self.espo_base_url.lower():

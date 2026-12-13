@@ -20,6 +20,9 @@ token's (so a revoked chapter is told so, with its status, not "not known").
   report's history, conversation and internal notes.
 - ``central_report_follower`` (phase 5, CS19): who follows a triaged report
   and who supports it, by chapter and internal user id.
+- ``central_history`` and ``central_admin_code`` (phase 6): the central
+  system's own administrator history, and the one-time administrator codes
+  the deployment's console issues, by hash only.
 
 Real configuration, never training data: the sandbox reset keeps it
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
@@ -208,6 +211,38 @@ central_handoff = Table(
     Index("ix_central_handoff_created", "created_at"),
 )
 
+#: The central system's own administrator history (phase 6, OPEN-ITEMS #116
+#: item 4): what ``core.action_log`` writes through a CRM, kept here, so a
+#: central deployment with no CRM loses none of it. ``details`` is JSON, with
+#: ``fields`` as ``{"from", "to"}`` like the CRM's action log.
+central_history = Table(
+    "central_history",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("at", DateTime(timezone=True), nullable=False),
+    Column("actor_chapter_id", String(36), nullable=False, server_default=""),
+    Column("actor_user_id", String(64), nullable=False, server_default=""),
+    Column("actor_name", String(255), nullable=False, server_default=""),
+    Column("category", String(40), nullable=False, server_default=""),
+    Column("action", String(80), nullable=False, server_default=""),
+    Column("summary", Text, nullable=False, server_default=""),
+    Column("details", Text, nullable=False, server_default="{}"),
+    Index("ix_central_history_at", "at"),
+)
+
+#: One-time administrator codes (phase 6, stop 6a ruling 1): issued by
+#: ``python -m central.bootstrap`` in the deployment's console, claimed once
+#: from the member's page. Only the hash is kept.
+central_admin_code = Table(
+    "central_admin_code",
+    metadata,
+    Column("code_hash", String(64), primary_key=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+    Column("used_by", String(255), nullable=False, server_default=""),
+)
+
 
 def _person(r: Any) -> dict[str, Any]:
     d = dict(r)
@@ -276,6 +311,58 @@ class PeopleStore:
                 central_handoff.c.used_at.is_(None)).values(used_at=when))
             r = (await conn.execute(select(central_handoff).where(
                 central_handoff.c.ticket_hash == ticket_hash))).mappings().first()
+        return (dict(r) if r else None), bool(res.rowcount)
+
+    # --- the central system's own history (phase 6) ----------------------------------
+
+    async def add_history(self, values: dict[str, Any]) -> None:
+        row = dict(values)
+        row.setdefault("id", str(uuid.uuid4()))
+        row.setdefault("at", _now())
+        row["details"] = json.dumps(row.get("details") or {}, default=str)
+        async with self._engine.begin() as conn:
+            await conn.execute(central_history.insert().values(**row))
+
+    async def list_history(self, limit: int = 1000) -> list[dict[str, Any]]:
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(central_history).order_by(
+                central_history.c.at.desc()).limit(limit))).mappings().all()
+        out = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["details"] = json.loads(d.get("details") or "{}")
+            except ValueError:
+                d["details"] = {}
+            out.append(d)
+        return out
+
+    # --- one-time administrator codes (phase 6) ---------------------------------------
+
+    async def add_admin_code(self, values: dict[str, Any]) -> None:
+        async with self._engine.begin() as conn:
+            # An unused code is replaced by the newer one: only the last works.
+            await conn.execute(central_admin_code.delete().where(
+                central_admin_code.c.used_at.is_(None)))
+            await conn.execute(central_admin_code.insert().values(**values))
+
+    async def live_admin_code(self, now: Optional[datetime] = None) -> bool:
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(central_admin_code.c.code_hash).where(
+                central_admin_code.c.used_at.is_(None),
+                central_admin_code.c.expires_at > (now or _now())))).first()
+        return r is not None
+
+    async def take_admin_code(self, code_hash: str, by: str, now: Optional[datetime] = None
+                              ) -> tuple[Optional[dict[str, Any]], bool]:
+        """The code and whether this call used it: once only, even in a race."""
+        when = now or _now()
+        async with self._engine.begin() as conn:
+            res = await conn.execute(update(central_admin_code).where(
+                central_admin_code.c.code_hash == code_hash,
+                central_admin_code.c.used_at.is_(None)).values(used_at=when, used_by=by[:255]))
+            r = (await conn.execute(select(central_admin_code).where(
+                central_admin_code.c.code_hash == code_hash))).mappings().first()
         return (dict(r) if r else None), bool(res.rowcount)
 
 

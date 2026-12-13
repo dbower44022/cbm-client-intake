@@ -226,6 +226,7 @@
   window.addEventListener("popstate", function () {
     var q = new URLSearchParams(location.search);
     if (q.get("view") === "people") return showView("people", true);
+    if (q.get("view") === "history") return showView("history", true);
     if (q.get("report") || q.get("view") === "reports" || q.get("view") === "review") {
       if (!me || !staff()) return;
       view = q.get("view") === "review" ? "review" : "reports";
@@ -530,14 +531,16 @@
   function showView(name, noPush) {
     // Chapters and People are for administrators. The tabs stay shown, and a
     // click by anyone else says why (UI-36).
-    if ((name === "chapters" || name === "people") && !me.isAdministrator) {
-      message(name === "people" ? "People" : "Chapters",
-        "The chapter screens and the People page are for central services administrators. Ask a central services administrator if you need them.");
+    if ((name === "chapters" || name === "people" || name === "history") && !me.isAdministrator) {
+      message(name === "people" ? "People" : name === "history" ? "History" : "Chapters",
+        "The chapter screens, the People page and the History are for central services administrators. Ask a central services administrator if you need them.");
       return;
     }
     view = name;
     $("tabChapters").setAttribute("aria-selected", name === "chapters" ? "true" : "false");
     $("tabPeople").setAttribute("aria-selected", name === "people" ? "true" : "false");
+    $("tabHistory").setAttribute("aria-selected", name === "history" ? "true" : "false");
+    $("historyView").hidden = name !== "history";
     $("tabReports").setAttribute("aria-selected", name === "reports" ? "true" : "false");
     $("tabReview").setAttribute("aria-selected", name === "review" ? "true" : "false");
     $("peopleView").hidden = name !== "people";
@@ -547,6 +550,12 @@
     if (name === "reports" || name === "review") {
       $("listView").hidden = true; $("chapterView").hidden = true;
       return CS.reports.show(name, noPush);
+    }
+    if (name === "history") {
+      $("listView").hidden = true; $("chapterView").hidden = true;
+      if (!noPush) history.pushState({}, "", location.pathname + "?view=history");
+      document.title = "History · Central services";
+      return reloadHistory();
     }
     if (name === "people") {
       $("listView").hidden = true; $("chapterView").hidden = true;
@@ -571,6 +580,67 @@
   function roleLabel(key) {
     var r = ((people && people.roles) || []).filter(function (x) { return x.key === key; })[0];
     return r ? r.label : key;
+  }
+
+  // --- the central system's own history (phase 6) ------------------------------------
+
+  var historyGrid = null;
+  function changesText(fields) {
+    return Object.keys(fields || {}).map(function (k) {
+      var f = fields[k] || {};
+      function words(v) { return Array.isArray(v) ? (v.length ? v.join(", ") : "none") : (v == null || v === "" ? "none" : String(v)); }
+      return k + ": " + words(f.from) + " → " + words(f.to);
+    }).join("; ");
+  }
+  function drawHistory(rows) {
+    var body = $("historyBody"); body.innerHTML = "";
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      cell(tr, localTime(r.at), r.at || "");
+      cell(tr, r.who || "Not recorded");
+      cell(tr, r.category);
+      cell(tr, r.action);
+      cell(tr, changesText(r.fields));
+      cell(tr, r.summary);
+      body.appendChild(tr);
+    });
+    $("historyEmpty").hidden = rows.length > 0;
+    $("historyCount").textContent = rows.length === 1 ? "1 entry" : rows.length + " entries";
+    if (window.CBMGrid) {
+      if (!historyGrid) historyGrid = CBMGrid.enhance($("historyGrid"), { key: "central.history" });
+      else if (historyGrid.refresh) historyGrid.refresh();
+    }
+  }
+  function reloadHistory() {
+    var loading = api("/history").then(function (d) { drawHistory(d.history || []); });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("historyView"), loading);
+    return loading.catch(function (e) {
+      if (e.status === 401) return showLogin(e.message);
+      if (e.status === 403) return showMessage(e.message);
+      message("The history could not load", e.message);
+    });
+  }
+
+  // --- claiming the administrator role (phase 6, stop 6a ruling 1) ---------------------
+
+  function askClaim() {
+    var m = modal("Claim the administrator role", true);
+    m.body.appendChild(el("p", null, "Type the administrator code shown in the deployment's console. It works once. You become a central services administrator straight away."));
+    var code = input("", 18);
+    code.setAttribute("autocomplete", "off");
+    var row = el("div", "cs__frow"); m.body.appendChild(row);
+    field(row, "Administrator code", code, "Three groups of four, such as K7QM-2XPA-9RTE.", true);
+    m.button("Claim the role", "main", async function () {
+      m.say("");
+      if (!code.value.trim()) { m.say("Type the administrator code first."); return; }
+      try {
+        await api("/claim", { method: "POST", body: { code: code.value } });
+        m.close();
+        location.reload();
+      } catch (e) { failed(e, m); }
+    });
+    m.button("Cancel", "close", m.close);
+    m.show();
   }
 
   async function loadPeople() {
@@ -703,6 +773,7 @@
     $("whoName").textContent = me.name || me.userName;
     $("whoMore").textContent = (me.chapterName ? ", " + me.chapterName : "") + " (" + me.roleWords.join(", ") + ")";
     $("bootstrapNote").hidden = !me.bootstrap;
+    $("claimNote").hidden = !(me.claimOffered && !me.isAdministrator);
     // The shared header names the person; the page names the role (UI-30;
     // found at stop 2: the header had hidden the old line).
     var roles = me.roleWords.length > 1
@@ -740,6 +811,7 @@
       return showMessage(e.message);
     }
     drawMe();
+    $("claimBtn").addEventListener("click", askClaim);
     $("logoutBtn").addEventListener("click", async function () {
       try { await api("/logout", { method: "POST" }); } catch (e) {}
       location.href = "/";
@@ -751,6 +823,7 @@
     CS.reports.wire();
     $("tabChapters").addEventListener("click", function () { showView("chapters"); });
     $("tabPeople").addEventListener("click", function () { showView("people"); });
+    $("tabHistory").addEventListener("click", function () { showView("history"); });
     $("grantBtn").addEventListener("click", function () { var p = chosenPerson(); if (p) askGrant(p); });
     wireMenu($("peopleMenuBtn"), $("peopleMenu"), function () {
       return [{ label: "Remove a role", run: function () { var p = chosenPerson(); if (p) askRemove(p); } },
@@ -767,7 +840,7 @@
     chapterId = new URLSearchParams(location.search).get("chapter");
     var asked = new URLSearchParams(location.search).get("view");
     if (new URLSearchParams(location.search).get("report")) asked = "reports";
-    var startView = asked === "people" || asked === "reports" || asked === "review" ? asked
+    var startView = asked === "people" || asked === "history" || asked === "reports" || asked === "review" ? asked
       : (chapterId || !me.seesReports) && me.isAdministrator ? "chapters" : "reports";
     if (!me.isAdministrator && startView !== "reports" && startView !== "review") startView = "reports";
     if (me.isAdministrator) {
@@ -782,6 +855,7 @@
     setInterval(function () {
       if (document.querySelector("dialog[open]") || $("pageView").hidden) return;
       if (view === "people") reloadPeople();
+      else if (view === "history") reloadHistory();
       else if (view === "reports" || view === "review") CS.reports.refresh();
       else reload();
     }, REFRESH_MS);

@@ -34,6 +34,10 @@
          header names the person; the role is shown here (UI-30). -->
     <p class="cs__role" id="roleLine" hidden></p>
 
+    <!-- The first administrator, and the way back in (phase 6, stop 6a
+         ruling 1): a one-time code from the deployment's console. -->
+    <p class="cs__note" id="claimNote" hidden>No one holds the central administrator role, or a code to claim it is waiting. If you were given a code from the deployment's console, claim the role with it. <button type="button" class="cbm-button cbm-button--secondary" id="claimBtn">Claim the administrator role</button></p>
+
     <!-- What a member sees (phase 2): what is coming. -->
     <section id="memberView" hidden>
       <section class="cbm-panel cs__panel cs__member">
@@ -53,6 +57,7 @@
         <button type="button" class="cs__tab" role="tab" id="tabReview" data-view="review">Review</button>
         <button type="button" class="cs__tab" role="tab" id="tabChapters" data-view="chapters">Chapters</button>
         <button type="button" class="cs__tab" role="tab" id="tabPeople" data-view="people">People</button>
+        <button type="button" class="cs__tab" role="tab" id="tabHistory" data-view="history">History</button>
       </nav>
 
       <!-- The reports (phases 3 and 4, CS11): every report in full, for the
@@ -146,6 +151,28 @@
           </table>
         </div>
         <p class="cs__empty" id="peopleEmpty" hidden>No one has opened central services yet. A person appears here the first time they click <strong>Central services</strong> on their chapter's home page.</p>
+      </section>
+
+      <!-- The central system's own history (phase 6): every administrator
+           action, the deployment's console included, newest first. -->
+      <section id="historyView" hidden>
+        <div class="cs__bar">
+          <p class="cs__count" id="historyCount" role="status"></p>
+        </div>
+        <div class="cs__gridwrap">
+          <table class="cs__grid" id="historyGrid">
+            <thead><tr>
+              <th data-col="when" data-kind="date">When</th>
+              <th data-col="who" data-kind="name">Who</th>
+              <th data-col="category" data-kind="name">Area</th>
+              <th data-col="action" data-kind="name">Action</th>
+              <th data-col="changes" data-kind="long">Changes</th>
+              <th data-col="summary" data-kind="long">What happened</th>
+            </tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <p class="cs__empty" id="historyEmpty" hidden>Nothing has been recorded yet. Every action on the Chapters and People tabs, and every use of the deployment's console, appears here.</p>
       </section>
 
       <!-- The chapters (phase 1). -->

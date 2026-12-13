@@ -1059,6 +1059,21 @@ def create_app(
         return await call_next(request)
 
     @app.middleware("http")
+    async def _central_only(request: Request, call_next):
+        """The central system alone serves only the central screens (phase 6,
+        ``core/central_only.py``). Read per request; a chapter is untouched."""
+        if not get_settings().central_only_active:
+            return await call_next(request)
+        from . import central_only
+
+        path = request.url.path
+        if path in ("/", "/index.html"):
+            return RedirectResponse(central_only.HOME, status_code=307)
+        if central_only.allowed(path):
+            return await call_next(request)
+        return JSONResponse(status_code=404, content={"detail": central_only.REFUSED})
+
+    @app.middleware("http")
     async def _frame_ancestors(request: Request, call_next):
         response = await call_next(request)
         live = get_settings()

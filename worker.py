@@ -276,6 +276,28 @@ async def run_cycle(
         return 0
 
 
+async def _central_sweep(settings: Settings) -> datetime:
+    """Central services, the central role (prds/central-services-plan.md
+    CS13, detail 7): close a report its reporter has not answered 30 days
+    after first seeing the question, and delete a closed report's screenshot
+    90 days after it closed. Returns when the next sweep is due."""
+    try:
+        from central import triage as _triage
+        from central.store import report_store as _report_store
+
+        # Never ``store``: in ``main`` that name holds the submission store the
+        # delivery loop claims from (v0.460.2; reusing it stopped every
+        # delivery and heartbeat after the first sweep).
+        reports_store = _report_store(settings)
+        if reports_store is not None:
+            swept = await _triage.sweep(reports_store)
+            if any(swept.values()):
+                log.info("central services sweep: %s", swept)
+    except Exception as exc:  # noqa: BLE001 — never crashes the worker
+        log.warning("central services sweep failed: %s", exc)
+    return datetime.now(timezone.utc) + timedelta(seconds=600)
+
+
 async def main() -> None:
     settings = get_settings()
     setup_logging(settings.log_level)
@@ -563,6 +585,24 @@ async def main() -> None:
             next_settings = now_cfg + timedelta(
                 seconds=max(5, settings.setup_refresh_seconds)
             )
+        if settings.central_only_active:
+            # The central system alone, with no CRM (phase 6, OPEN-ITEMS
+            # #116 item 5): the heartbeat and the central sweep, and nothing
+            # below, every job of which serves a chapter and most a CRM.
+            try:
+                from core.worker_switches import snapshot as switch_snapshot
+
+                await store.heartbeat(switches=switch_snapshot(get_settings()))
+            except Exception as exc:  # noqa: BLE001 — liveness must never crash the worker
+                log.warning("heartbeat write failed: %s", exc)
+            if datetime.now(timezone.utc) >= next_central_sweep:
+                next_central_sweep = await _central_sweep(settings)
+            if not stop.is_set():
+                try:
+                    await asyncio.wait_for(stop.wait(), timeout=settings.worker_poll_seconds)
+                except asyncio.TimeoutError:
+                    pass
+            continue
         attendance_on = (
             settings.events_enabled
             and settings.events_attendance_seconds > 0
@@ -1103,21 +1143,7 @@ async def main() -> None:
         # days after first seeing the question, and delete a closed report's
         # screenshot 90 days after it closed. Read per pass.
         if settings.central_services and now >= next_central_sweep:
-            try:
-                from central import triage as _triage
-                from central.store import report_store as _report_store
-
-                # Never ``store``: that name holds the submission store the
-                # delivery loop claims from (v0.460.2; reusing it stopped
-                # every delivery and heartbeat after the first sweep).
-                reports_store = _report_store(settings)
-                if reports_store is not None:
-                    swept = await _triage.sweep(reports_store)
-                    if any(swept.values()):
-                        log.info("central services sweep: %s", swept)
-            except Exception as exc:  # noqa: BLE001 — never crashes delivery
-                log.warning("central services sweep failed: %s", exc)
-            next_central_sweep = datetime.now(timezone.utc) + timedelta(seconds=600)
+            next_central_sweep = await _central_sweep(settings)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)

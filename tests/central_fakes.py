@@ -117,6 +117,8 @@ class MemoryPeopleStore:
     def __init__(self) -> None:
         self.people: dict[tuple[str, str], dict[str, Any]] = {}
         self.tickets: dict[str, dict[str, Any]] = {}
+        self.history: list[dict[str, Any]] = []
+        self.codes: dict[str, dict[str, Any]] = {}
 
     async def seen(self, chapter_id, user_id, user_name, name, email, now=None):
         when = now or _now()
@@ -150,6 +152,35 @@ class MemoryPeopleStore:
         if row["used_at"] is not None:
             return copy.deepcopy(row), False
         row["used_at"] = now or _now()
+        return copy.deepcopy(row), True
+
+    # phase 6
+
+    async def add_history(self, values):
+        row = {"id": str(len(self.history) + 1), "at": _now(), **copy.deepcopy(values)}
+        self.history.append(row)
+
+    async def list_history(self, limit=1000):
+        rows = sorted(self.history, key=lambda r: r["at"], reverse=True)
+        return [copy.deepcopy(r) for r in rows[:limit]]
+
+    async def add_admin_code(self, values):
+        for k in [k for k, v in self.codes.items() if v["used_at"] is None]:
+            del self.codes[k]
+        self.codes[values["code_hash"]] = {"used_at": None, "used_by": "", **copy.deepcopy(values)}
+
+    async def live_admin_code(self, now=None):
+        when = now or _now()
+        return any(v["used_at"] is None and v["expires_at"] > when
+                   for v in self.codes.values())
+
+    async def take_admin_code(self, code_hash, by, now=None):
+        row = self.codes.get(code_hash)
+        if not row:
+            return None, False
+        if row["used_at"] is not None:
+            return copy.deepcopy(row), False
+        row.update(used_at=now or _now(), used_by=by)
         return copy.deepcopy(row), True
 
 

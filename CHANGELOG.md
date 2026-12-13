@@ -5,6 +5,35 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.461.0] — 2026-12-13
+
+**feat(central): phase 6, the central system with no CRM** (`#116`; plan
+`prds/central-services-plan.md` revision 1.6; migration
+`0069_central_history`; dark behind the new `CENTRAL_ONLY`, honoured only
+with `CENTRAL_SERVICES` on and the CRM in dry run, so no chapter changes).
+
+- **The first administrator and the way back in** (stop 6a, Doug's option
+  A): `python -m central.bootstrap`, run in the deployment's console,
+  lists a chapter and prints its enrollment code (`add-chapter`,
+  `issue-code`) and prints a one-time administrator code (`admin-code`,
+  72 hours, hash only). The member's page offers *Claim the administrator
+  role* while no administrator is listed or a code is waiting.
+- **The central system's own history**: `central_history`, written on
+  every administrator action and every console use, on a new **History**
+  tab for administrators. The CRM's action log is still written where the
+  deployment has a CRM.
+- **Only the central screens are served** (`core/central_only.py`): the
+  home address opens Central services; the public forms, the newsletter
+  form, the portal sign-in and every chapter application answer 404 in
+  words. The header names the person from the central session and never
+  offers the CRM sign-in; Help says to report from the chapter's own
+  application. A grid's filters are kept for the central session.
+- **The worker** runs only its heartbeat and the central sweep there.
+- **The label** is *Central* in `/healthz` and the footer, not *Dev*.
+
+Tests: `tests/test_central_only.py`.
+
+
 ## [0.460.2] — 2026-12-13
 
 **fix(worker): the central sweep no longer stops every delivery** (`#116`,

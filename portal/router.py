@@ -1078,11 +1078,44 @@ def _preference_key(key: str) -> str:
     return key
 
 
+def _central_member(request: Request) -> Optional[dict]:
+    """On the central system alone, the person's central session while it
+    lasts (phase 6); None anywhere else."""
+    if not get_settings().central_only_active:
+        return None
+    from central.access import SESSION_KEY as CENTRAL_KEY
+    import time
+
+    central = request.session.get(CENTRAL_KEY) if "session" in request.scope else None
+    if not central or float(central.get("endsAt") or 0) <= time.time():
+        return None
+    return central
+
+
+def _preference_owner(request: Request) -> Optional[dict]:
+    """Whose preferences these are. On the central system alone, which has no
+    chapter sign-in, the central session's person, kept apart from any
+    chapter user id as ``central:`` and a digest of chapter and user, which
+    fits the table's 64 characters (phase 6, #116: the grid's filter memory
+    without the chapter's portal preferences)."""
+    user = current_user(request)
+    if user or not get_settings().central_only_active:
+        return user
+    central = _central_member(request)
+    if not central:
+        return None
+    import hashlib
+
+    who = f"{central.get('chapterId')}:{central.get('userId')}".encode()
+    return {"userId": "central:" + hashlib.sha256(who).hexdigest()[:48],
+            "userName": central.get("userName") or ""}
+
+
 @router.get("/preferences/{key}")
 async def get_preference(key: str, request: Request) -> dict:
     """The member's saved value, or null. Without a database there is nowhere
     to keep one, so the answer is null and ``stored`` says why."""
-    user = current_user(request)
+    user = _preference_owner(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
     key = _preference_key(key)
@@ -1099,7 +1132,7 @@ async def get_preference(key: str, request: Request) -> dict:
 
 @router.put("/preferences/{key}")
 async def put_preference(key: str, body: PreferenceIn, request: Request) -> dict:
-    user = current_user(request)
+    user = _preference_owner(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
     key = _preference_key(key)
@@ -1230,6 +1263,22 @@ async def me(request: Request) -> dict:
     sign-in's renewal while a page is in use (UI-33): one CRM read as the
     member, which keeps the CRM's own sign-in alive. 401 when there is no
     sign-in or it has ended, which the header turns into its sign-in pop-up."""
+    central = _central_member(request)
+    if get_settings().central_only_active:
+        # The central system alone has no CRM sign-in: the header names the
+        # person from their central session (phase 6, #116 item 2).
+        if not central:
+            raise HTTPException(status_code=401, detail="Not authenticated.")
+        return {
+            "name": central.get("name") or central.get("userName") or "",
+            "userName": central.get("userName") or "",
+            "email": central.get("email") or "",
+            "isAdmin": False, "teams": [], "training": False,
+            "chapter": central.get("chapterName") or "",
+            "centralOnly": True,
+            "links": {"docs": get_settings().docs_site_url or None,
+                      "trainingCenter": None, "mySettings": None},
+        }
     user = current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
