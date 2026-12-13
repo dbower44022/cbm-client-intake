@@ -208,6 +208,18 @@ a:hover { text-decoration: underline; }
   --cbm-button-close-text: #173b60;
 }
 
+/* The markers (UI-6, UI-20; round B2, 12-12-26): a status or a count is a
+   coloured word in one of the five meaning colours, or grey when muted.
+   Fixed: a chapter's colour file does not change what they mean. */
+:root {
+  --cbm-marker-red: #9b1c1c;
+  --cbm-marker-amber: #7a4a00;
+  --cbm-marker-green: #1d6b34;
+  --cbm-marker-navy: #173b60;
+  --cbm-marker-purple: #5b21b6;
+  --cbm-marker-grey: #4b5563;
+}
+
 /* Every colour the shared styles use (UI-6; round B1a, 12-12-26). Named by
    colour family and depth (50 pale to 1000 dark), then the value where two
    share a name; -aNN is the opacity. The shared stylesheets use only tokens;

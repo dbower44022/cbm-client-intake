@@ -182,3 +182,34 @@ def test_every_delete_asks_first():
         assert text in src and "function askFirst(" in src, (rel, text)
     look = LOOK.read_text()
     assert ".cbm-dlg__btn--danger" in look and "--cbm-button-other-bg" in look
+
+
+def test_every_filled_marker_is_a_coloured_word():
+    # UI-6, UI-20 (round B2, 12-12-26): a page's pill, badge, chip, tag or
+    # count with a fill is listed in look.css, which takes its box away (or,
+    # for a clickable chip, makes it a button). Left out on purpose: the
+    # grid's filter chips (round B3 removes them), the status drop-down in
+    # Client Administration, the mentor page's own look (UI-25 exception),
+    # the status menu, and the public pages.
+    look = LOOK.read_text()
+    skip = re.compile(r"statusfilter|cbm-grid__chip|sx__statusmenu|state-dot|mp2__|:hover")
+    missing = []
+    for p in ROOT.rglob("*.css"):
+        rel = str(p.relative_to(ROOT))
+        if any(x in rel for x in (".venv", "vendor", "node_modules", "wp-plugin", "prds/", "website/", "courses/")) or rel == "frontend/shared/look.css":
+            continue
+        css = re.sub(r"/\*.*?\*/", "", p.read_text(), flags=re.S)
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if not re.search(r"(pill|badge|chip|count|tag\b|tag-|__tag|status|state-|flag|ledger|tone)", sel, re.I):
+                continue
+            m = re.search(r"background(?:-color)?\s*:\s*([^;]+)", body)
+            if not m or re.match(r"\s*(none|transparent|inherit)", m.group(1)) or re.search(r"button|btn|::before|::after", sel, re.I):
+                continue
+            for part in sel.split(","):
+                part = re.sub(r"^body\.cbm-ui-\w+\s+", "", re.sub(r"\s+", " ", part.strip()))
+                cls = re.findall(r"\.[\w-]+", part)
+                if skip.search(part) or not cls:
+                    continue
+                if not any(c in look for c in cls[-1:]):
+                    missing.append(rel + ": " + part)
+    assert not missing, missing[:15]

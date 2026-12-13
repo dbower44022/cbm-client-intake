@@ -12,6 +12,12 @@
       var t = (b.value || b.textContent || "").trim();
       if (WORDS.test(t)) b.classList.add("cbm-btn--close");
     });
+    // An attachment's x becomes a named Remove button (UI-20, round B2).
+    var xs = (root && root.querySelectorAll) ? root.querySelectorAll(".sx__chip-x:not(.cbm-btn--remove), .cr__chip-x:not(.cbm-btn--remove)") : [];
+    Array.prototype.forEach.call(xs, function (x) {
+      x.classList.add("cbm-btn--remove");
+      x.textContent = "Remove";
+    });
   }
   function start() {
     if (!document.body.classList.contains("cbm-ui-look")) return;

@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.451.0] — 2026-12-12
+
+**feat(ui): markers are coloured words** (round B2 of track B; `UI_LOOK`;
+UI-STANDARDS.md UI-6, UI-15, UI-20; `#114`).
+
+- Every page's status pills, badges, chips, tags and counts (about 145
+  rules in 25 stylesheets) lose their box and fill and show as a word in one
+  of the five meaning colours: red (overdue, failed, declined), amber
+  (waiting, missing, pending), green (active, done), navy (information, new),
+  purple (the staff work queue), or grey italic when muted (draft, off,
+  cancelled). The colours are tokens (`--cbm-marker-*`).
+- A chip that is clicked is a button: Chapter News' team choices, Client
+  Administration's edit toggles, Marketing Management's list chips and
+  ladder counts, Submission Admin's count chips and the session options are
+  pale navy buttons; the one that is on has a navy border and bold text.
+- An attachment is its file name as text, with a **Remove** button in place
+  of the ×.
+- Guard test: a filled marker on any page that `look.css` does not turn into
+  a word (or a button) fails.
+- Left out: the grid's filter chips (round B3), the mentor profile page's own
+  look, the public pages, and the course page (the Training center
+  session's).
+
+
 ## [0.450.0] — 2026-12-12
 
 **feat(ui): one button size, three colours** (round B1b of track B; `UI_LOOK`;

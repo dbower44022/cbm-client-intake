@@ -225,3 +225,380 @@ body.cbm-ui-look [hidden] { display: none !important; }
 /* UI-4: no page has a maximum width. The shared container capped 31 pages
    at 1200 pixels; with the look on it fills the window. */
 body.cbm-ui-look .cbm-container { max-width: none; }
+
+/* --- UI-6, UI-20 (round B2, 12-12-26): a marker is a coloured word, never a
+   filled box. Each page's status pills, badges, chips, tags and counts lose
+   their box and take the meaning colour of their family; a muted state is
+   grey italic. Clickable chips are buttons (UI-20) and are not listed here. */
+body.cbm-ui-look .amr__chip,
+body.cbm-ui-look .amr__chip--fu,
+body.cbm-ui-look .an__tag,
+body.cbm-ui-look .eng-status,
+body.cbm-ui-look .chip,
+body.cbm-ui-look .mentor-detail-panels .dir__pill,
+body.cbm-ui-look .bprofile__chip,
+body.cbm-ui-look .lv__tag,
+body.cbm-ui-look .lv__tag--ready,
+body.cbm-ui-look .lv__tag--warn,
+body.cbm-ui-look .cm__badge,
+body.cbm-ui-look .cm__badge--draft,
+body.cbm-ui-look .cm__badge--awaiting,
+body.cbm-ui-look .cm__badge--signed,
+body.cbm-ui-look .cm__badge--running,
+body.cbm-ui-look .cm__badge--complete,
+body.cbm-ui-look .cm__badge--cancelled,
+body.cbm-ui-look .cm__badge--late,
+body.cbm-ui-look .cm__chips li,
+body.cbm-ui-look .cm__badge--identified,
+body.cbm-ui-look .cm__badge--contactable,
+body.cbm-ui-look .cm__badge--referred,
+body.cbm-ui-look .cm__badge--disqualified,
+body.cbm-ui-look .cm__badge--stopped,
+body.cbm-ui-look .cm__badge--converted,
+body.cbm-ui-look .cm__badge--replied,
+body.cbm-ui-look .cr__tag,
+body.cbm-ui-look .cr__chip-awaiting,
+body.cbm-ui-look .cr__chip-bounced,
+body.cbm-ui-look .dir__pill,
+body.cbm-ui-look .ev__chip,
+body.cbm-ui-look .ev__ledger,
+body.cbm-ui-look .ev__tag,
+body.cbm-ui-look .cbmc-badge--in,
+body.cbm-ui-look .cbmc-badge--out,
+body.cbm-ui-look .cbmc-badge--bounce,
+body.cbm-ui-look .cbm-hdr__tag,
+body.cbm-ui-look .cbm-tone--red,
+body.cbm-ui-look .cbm-tone--amber,
+body.cbm-ui-look .cbm-tone--navy,
+body.cbm-ui-look .cbm-tone--green,
+body.cbm-ui-look .cbm-tone--purple,
+body.cbm-ui-look .status-badge,
+body.cbm-ui-look .status-Active,
+body.cbm-ui-look .status-Candidate,
+body.cbm-ui-look .status-Pending,
+body.cbm-ui-look .status-Inactive,
+body.cbm-ui-look .status-Departed,
+body.cbm-ui-look .status-Suspended,
+body.cbm-ui-look .status-Declined,
+body.cbm-ui-look .ma__doc-flag,
+body.cbm-ui-look .ma__new-tag,
+body.cbm-ui-look .me__count,
+body.cbm-ui-look .me__filter.is-active .me__count,
+body.cbm-ui-look .me__chip--awaiting,
+body.cbm-ui-look .me__chip--bounced,
+body.cbm-ui-look .ms__chip,
+body.cbm-ui-look .nw__chip,
+body.cbm-ui-look .chip-open,
+body.cbm-ui-look .chip-resolved,
+body.cbm-ui-look .status-completed,
+body.cbm-ui-look .status-needs_attention,
+body.cbm-ui-look .status-retry,
+body.cbm-ui-look .status-held_honeypot,
+body.cbm-ui-look .status-held_review,
+body.cbm-ui-look .status-held_duplicate,
+body.cbm-ui-look .status-held_company,
+body.cbm-ui-look .status-pending,
+body.cbm-ui-look .status-processing,
+body.cbm-ui-look .status-discarded,
+body.cbm-ui-look .state-sub.tone-crit,
+body.cbm-ui-look .state-sub.tone-warn,
+body.cbm-ui-look .state-sub.tone-muted,
+body.cbm-ui-look .ops__chip--owed,
+body.cbm-ui-look .portal__tile-badge,
+body.cbm-ui-look .portal__tile-badge--fault,
+body.cbm-ui-look .sx__unreadchip-n,
+body.cbm-ui-look .sx__unreadchip-aw,
+body.cbm-ui-look .sxd__pill,
+body.cbm-ui-look .sxd__badge-warn,
+body.cbm-ui-look .sxd__badge-ok,
+body.cbm-ui-look .sxd__badge-role,
+body.cbm-ui-look .sxd__badge-primary,
+body.cbm-ui-look .sx__badge,
+body.cbm-ui-look .sx__badge--active,
+body.cbm-ui-look .sx__badge--mou-contract-signed,
+body.cbm-ui-look .sx__badge--on-hold,
+body.cbm-ui-look .sx__badge--pending-acceptance,
+body.cbm-ui-look .sx__badge--proposal-sent,
+body.cbm-ui-look .sx__badge--mou-contract-sent,
+body.cbm-ui-look .sx__badge--meetings-held,
+body.cbm-ui-look .sx__badge--prospective,
+body.cbm-ui-look .sx__badge--lapsed,
+body.cbm-ui-look .sx__badge--declined,
+body.cbm-ui-look .sx__badge--assignment-declined,
+body.cbm-ui-look .sx__badge--inactive,
+body.cbm-ui-look .sx__badge--ended,
+body.cbm-ui-look .sx__chip,
+body.cbm-ui-look .sx__tag--type,
+body.cbm-ui-look .sx__tag--status,
+body.cbm-ui-look .sx__chip-scheduled,
+body.cbm-ui-look .sx__chip-completed,
+body.cbm-ui-look .sx__chip-cancelled,
+body.cbm-ui-look .sx__chip-noshow,
+body.cbm-ui-look .sx__chip-other,
+body.cbm-ui-look .sx__chip-awaiting,
+body.cbm-ui-look .sx__chip-bounced,
+body.cbm-ui-look .sx__tag--flag,
+body.cbm-ui-look .ctb__tag,
+body.cbm-ui-look .ctb__tag--up,
+body.cbm-ui-look .grt__tag,
+body.cbm-ui-look .grt__tag--overdue,
+body.cbm-ui-look .grt__tag--met,
+body.cbm-ui-look .ui-status,
+body.cbm-ui-look .ui-status--green,
+body.cbm-ui-look .ui-status--amber,
+body.cbm-ui-look .ui-status--red,
+body.cbm-ui-look .su__chip,
+body.cbm-ui-look .su__chip--override,
+body.cbm-ui-look .su__chip--muted,
+body.cbm-ui-look .su__chip--warn,
+body.cbm-ui-look .su__chip--scope,
+body.cbm-ui-look .su__chip--ready,
+body.cbm-ui-look .su__chip--done,
+body.cbm-ui-look .su__chip--blocked,
+body.cbm-ui-look .su__chip--failed,
+body.cbm-ui-look .su__chip--refused,
+body.cbm-ui-look .su__chip--off,
+body.cbm-ui-look .su__chip--unknown,
+body.cbm-ui-look .su__chip--running,
+body.cbm-ui-look .su__chip--pending,
+body.cbm-ui-look .su__badge--bad,
+body.cbm-ui-look .su__badge--ok,
+body.cbm-ui-look .su__badge--progress,
+body.cbm-ui-look .su__badge--none,
+body.cbm-ui-look .su__badge--unused,
+body.cbm-ui-look .survey__chip,
+body.cbm-ui-look .survey__chip--in_progress,
+body.cbm-ui-look .survey__chip--submitted,
+body.cbm-ui-look .ua__chip,
+body.cbm-ui-look .ua__chip--warn,
+body.cbm-ui-look .complete-badge,
+body.cbm-ui-look .complete-complete,
+body.cbm-ui-look .complete-incomplete {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  font-weight: 600;
+}
+body.cbm-ui-look .amr__chip,
+body.cbm-ui-look .an__tag,
+body.cbm-ui-look .eng-status,
+body.cbm-ui-look .chip,
+body.cbm-ui-look .mentor-detail-panels .dir__pill,
+body.cbm-ui-look .bprofile__chip,
+body.cbm-ui-look .lv__tag,
+body.cbm-ui-look .cm__badge--draft,
+body.cbm-ui-look .cm__badge--signed,
+body.cbm-ui-look .cm__chips li,
+body.cbm-ui-look .cm__badge--identified,
+body.cbm-ui-look .cm__badge--contactable,
+body.cbm-ui-look .cr__tag,
+body.cbm-ui-look .dir__pill,
+body.cbm-ui-look .ev__ledger,
+body.cbm-ui-look .cbmc-badge--in,
+body.cbm-ui-look .cbmc-badge--out,
+body.cbm-ui-look .cbm-tone--navy,
+body.cbm-ui-look .status-badge,
+body.cbm-ui-look .ma__new-tag,
+body.cbm-ui-look .me__filter.is-active .me__count,
+body.cbm-ui-look .ms__chip,
+body.cbm-ui-look .nw__chip,
+body.cbm-ui-look .status-held_review,
+body.cbm-ui-look .status-held_company,
+body.cbm-ui-look .status-pending,
+body.cbm-ui-look .status-processing,
+body.cbm-ui-look .state-sub.tone-warn,
+body.cbm-ui-look .state-sub.tone-muted,
+body.cbm-ui-look .portal__tile-badge,
+body.cbm-ui-look .sx__unreadchip-n,
+body.cbm-ui-look .sxd__pill,
+body.cbm-ui-look .sxd__badge-role,
+body.cbm-ui-look .sx__badge,
+body.cbm-ui-look .sx__chip,
+body.cbm-ui-look .sx__tag--type,
+body.cbm-ui-look .sx__tag--status,
+body.cbm-ui-look .sx__chip-scheduled,
+body.cbm-ui-look .ctb__tag--up,
+body.cbm-ui-look .ui-status,
+body.cbm-ui-look .su__chip,
+body.cbm-ui-look .su__chip--scope,
+body.cbm-ui-look .su__chip--unknown,
+body.cbm-ui-look .su__chip--running,
+body.cbm-ui-look .survey__chip,
+body.cbm-ui-look .survey__chip--submitted,
+body.cbm-ui-look .ua__chip,
+body.cbm-ui-look .complete-badge {
+  color: var(--cbm-marker-navy) !important;
+}
+body.cbm-ui-look .cm__badge,
+body.cbm-ui-look .ev__chip,
+body.cbm-ui-look .ev__tag,
+body.cbm-ui-look .status-discarded,
+body.cbm-ui-look .sx__chip-cancelled,
+body.cbm-ui-look .sx__chip-other,
+body.cbm-ui-look .ctb__tag,
+body.cbm-ui-look .grt__tag,
+body.cbm-ui-look .su__chip--muted,
+body.cbm-ui-look .su__chip--off,
+body.cbm-ui-look .su__badge--none,
+body.cbm-ui-look .su__badge--unused {
+  color: var(--cbm-marker-grey) !important;
+}
+body.cbm-ui-look .amr__chip--fu,
+body.cbm-ui-look .lv__tag--ready,
+body.cbm-ui-look .lv__tag--warn,
+body.cbm-ui-look .cm__badge--awaiting,
+body.cbm-ui-look .cm__badge--late,
+body.cbm-ui-look .cm__badge--replied,
+body.cbm-ui-look .cr__chip-awaiting,
+body.cbm-ui-look .cbm-hdr__tag,
+body.cbm-ui-look .cbm-tone--amber,
+body.cbm-ui-look .status-Candidate,
+body.cbm-ui-look .status-Pending,
+body.cbm-ui-look .ma__doc-flag,
+body.cbm-ui-look .me__count,
+body.cbm-ui-look .me__chip--awaiting,
+body.cbm-ui-look .chip-open,
+body.cbm-ui-look .status-retry,
+body.cbm-ui-look .status-held_honeypot,
+body.cbm-ui-look .sx__unreadchip-aw,
+body.cbm-ui-look .sxd__badge-primary,
+body.cbm-ui-look .sx__badge--on-hold,
+body.cbm-ui-look .sx__badge--pending-acceptance,
+body.cbm-ui-look .sx__badge--proposal-sent,
+body.cbm-ui-look .sx__badge--mou-contract-sent,
+body.cbm-ui-look .sx__badge--meetings-held,
+body.cbm-ui-look .sx__badge--prospective,
+body.cbm-ui-look .sx__badge--lapsed,
+body.cbm-ui-look .sx__chip-awaiting,
+body.cbm-ui-look .sx__tag--flag,
+body.cbm-ui-look .grt__tag--overdue,
+body.cbm-ui-look .ui-status--amber,
+body.cbm-ui-look .su__chip--warn,
+body.cbm-ui-look .su__chip--pending,
+body.cbm-ui-look .su__badge--progress,
+body.cbm-ui-look .survey__chip--in_progress,
+body.cbm-ui-look .ua__chip--warn {
+  color: var(--cbm-marker-amber) !important;
+}
+body.cbm-ui-look .cm__badge--running,
+body.cbm-ui-look .cm__badge--complete,
+body.cbm-ui-look .cm__badge--referred,
+body.cbm-ui-look .cm__badge--converted,
+body.cbm-ui-look .cbm-tone--green,
+body.cbm-ui-look .status-Active,
+body.cbm-ui-look .chip-resolved,
+body.cbm-ui-look .status-completed,
+body.cbm-ui-look .sxd__badge-ok,
+body.cbm-ui-look .sx__badge--active,
+body.cbm-ui-look .sx__badge--mou-contract-signed,
+body.cbm-ui-look .sx__chip-completed,
+body.cbm-ui-look .grt__tag--met,
+body.cbm-ui-look .ui-status--green,
+body.cbm-ui-look .su__chip--override,
+body.cbm-ui-look .su__chip--ready,
+body.cbm-ui-look .su__chip--done,
+body.cbm-ui-look .su__badge--ok,
+body.cbm-ui-look .complete-complete {
+  color: var(--cbm-marker-green) !important;
+}
+body.cbm-ui-look .cm__badge--cancelled,
+body.cbm-ui-look .cm__badge--disqualified,
+body.cbm-ui-look .cm__badge--stopped,
+body.cbm-ui-look .cr__chip-bounced,
+body.cbm-ui-look .cbmc-badge--bounce,
+body.cbm-ui-look .cbm-tone--red,
+body.cbm-ui-look .status-Inactive,
+body.cbm-ui-look .status-Departed,
+body.cbm-ui-look .status-Suspended,
+body.cbm-ui-look .status-Declined,
+body.cbm-ui-look .me__chip--bounced,
+body.cbm-ui-look .status-needs_attention,
+body.cbm-ui-look .state-sub.tone-crit,
+body.cbm-ui-look .ops__chip--owed,
+body.cbm-ui-look .portal__tile-badge--fault,
+body.cbm-ui-look .sxd__badge-warn,
+body.cbm-ui-look .sx__badge--declined,
+body.cbm-ui-look .sx__badge--assignment-declined,
+body.cbm-ui-look .sx__badge--inactive,
+body.cbm-ui-look .sx__badge--ended,
+body.cbm-ui-look .sx__chip-noshow,
+body.cbm-ui-look .sx__chip-bounced,
+body.cbm-ui-look .ui-status--red,
+body.cbm-ui-look .su__chip--blocked,
+body.cbm-ui-look .su__chip--failed,
+body.cbm-ui-look .su__chip--refused,
+body.cbm-ui-look .su__badge--bad,
+body.cbm-ui-look .complete-incomplete {
+  color: var(--cbm-marker-red) !important;
+}
+body.cbm-ui-look .cbm-tone--purple,
+body.cbm-ui-look .status-held_duplicate {
+  color: var(--cbm-marker-purple) !important;
+}
+body.cbm-ui-look .cm__badge--draft,
+body.cbm-ui-look .cm__badge--cancelled,
+body.cbm-ui-look .cm__badge--identified,
+body.cbm-ui-look .status-pending,
+body.cbm-ui-look .status-processing,
+body.cbm-ui-look .status-discarded,
+body.cbm-ui-look .state-sub.tone-muted,
+body.cbm-ui-look .sx__chip-cancelled,
+body.cbm-ui-look .sx__chip-other,
+body.cbm-ui-look .su__chip--muted,
+body.cbm-ui-look .su__chip--off,
+body.cbm-ui-look .su__badge--none,
+body.cbm-ui-look .su__badge--unused {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* --- UI-20 (round B2): a chip that is clicked is a button. Pale navy like
+   every other action; the one that is on has a navy border and bold text,
+   as a filtered list is marked (UI-31). --- */
+body.cbm-ui-look :is(.edit-chip, .lm__chip, .lv__chip, .nw__teamchip, .sx__chipopt, .cm__countchip, .count-chip) {
+  background: var(--cbm-button-other-bg) !important;
+  color: var(--cbm-button-other-text) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--cbm-button-radius) !important;
+  min-height: var(--cbm-button-height);
+  padding: 0 14px !important;
+  font-size: var(--cbm-button-font) !important;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+}
+body.cbm-ui-look :is(.edit-chip, .lm__chip, .lv__chip, .nw__teamchip, .sx__chipopt, .cm__countchip, .count-chip):hover {
+  background: var(--cbm-button-other-hover) !important;
+}
+body.cbm-ui-look :is(.edit-chip.is-on, .lm__chip.is-on, .lv__chip.is-on, .nw__teamchip[aria-pressed="true"],
+  .sx__chipopt.on, .cm__countchip.is-active, .count-chip.is-active) {
+  border-color: var(--cbm-button-close-border) !important;
+  font-weight: 700;
+  outline: none !important;
+}
+
+/* --- UI-20 (round B2): an attachment is its file name as plain text, with a
+   Remove button (look.js names it), never a chip with an x. --- */
+body.cbm-ui-look :is(.sx__attach-chip, .cr__attach-chip, .sx__att-chip, .sx__att-chip--muted) {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  gap: 8px;
+}
+body.cbm-ui-look :is(.sx__chip-x, .cr__chip-x).cbm-btn--remove {
+  background: var(--cbm-button-other-bg);
+  color: var(--cbm-button-other-text);
+  border: 0;
+  border-radius: var(--cbm-button-radius);
+  min-height: var(--cbm-button-height);
+  padding: 0 14px;
+  font-size: var(--cbm-button-font);
+  font-weight: 600;
+  cursor: pointer;
+}
+body.cbm-ui-look :is(.sx__chip-x, .cr__chip-x).cbm-btn--remove:hover {
+  background: var(--cbm-button-other-hover);
+  color: var(--cbm-button-other-text);
+}
