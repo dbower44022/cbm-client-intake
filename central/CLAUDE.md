@@ -3,6 +3,9 @@
 Plan and rulings: `prds/central-services-plan.md` (CS1 to CS20 are binding).
 The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
 
+- **Production** is `bma-central` at https://central.businessmentorsassociation.org,
+  tracking `release`, with no CRM (`DEPLOYMENT.md` § *The production central
+  system*). The Association's test application is its own test central system.
 - **Behind `CENTRAL_SERVICES`**, read per request. Off, the page's API and
   the chapter API answer 404. The page is `/central/`.
 - **People sign in through their own chapter's application** (CS7, phase 2,

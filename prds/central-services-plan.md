@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-13-26 12:21 · Revision 1.6 — see change log at the end.
+Last Updated: 12-13-26 16:47 · Revision 1.7 — see change log at the end.
 
 ## Purpose
 
@@ -81,6 +81,8 @@ Names, decided by Claude and open to Doug: the central side is the package `cent
 3. **The central system's administrator history (Claude).** A table of its own, `central_history`, written on every administrator action and every use of the console, shown to administrators on a **History** tab. Where the central system also has a CRM (the Association's test system), the CRM's action log is still written as well.
 4. **The environment label (Claude).** *Central*, in `/healthz` and the footer, on a deployment with `CENTRAL_ONLY` and `CENTRAL_SERVICES` on and the CRM in dry run. The switch is ignored anywhere else, so a chapter with a CRM can never be shut into the central role by it.
 
+**Phase 6 done, 12-13-26; the arc is closed.** v0.461.0 (the central system with no CRM) and release v0.461.0. The production central system `bma-central` runs in the Association's DigitalOcean account at https://central.businessmentorsassociation.org (Doug's options A for the release and the address). Cleveland, Boston and Finger Lakes are enrolled; Cleveland's `admin@cbmentors.org` claimed the administrator role with a console code (stop 6c). **Stop 6 ran at Finger Lakes, not Cleveland** (Doug, 12-13-26): members file reports from Help, which is part of the shared header (`UI_HEADER`, `UI_HELP`), and switching it on at Cleveland would change Cleveland's whole interface ahead of the UI standards review. A Finger Lakes mentor filed a problem, the support team asked a question at the production central system, the member answered from My reports and the report was closed. **Members of Cleveland and Boston file reports only once the shared header is switched on at their chapter**, by the UI standards work (`OPEN-ITEMS.md` #114); until then they reach Central services and My reports from their home page tiles.
+
 **Later arcs, in Doug's order (CS6):** the fleet console on the central system, then the chapter information form, then shared resources such as mentors.
 
 ## Details to settle in the phase they belong to
@@ -101,6 +103,7 @@ Each is decided by Claude and announced in its phase, unless it passes the two-p
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-13-26 16:47 | Claude (Claude Code), from Doug's rulings | Phase 6 done and the arc closed: the production central system, the three enrollments, stop 6 at Finger Lakes (Doug), and member reporting at other chapters waiting on the shared header (#114). |
 | 1.6 | 12-13-26 12:21 | Claude (Claude Code), from Doug's ruling | Stop 6a: the first administrator is named with a one-time code from a console command in the central deployment (Doug, option A). The way back in, the central system's own history and the *Central* label decided by Claude, to be announced at stop 6b. |
 | 1.5 | 12-13-26 02:25 | Claude (Claude Code), from Doug's rulings | Stop 5a: members see only their own support, the count is the committee's (B); a follower's Reminder only for the changes that answer "when do I get it?" (B). CS19 and detail 8 updated. |
 | 1.4 | 12-13-26 01:09 | Claude (Claude Code), from Doug's rulings | Stop 4a: no *In progress* (A); *Live at your chapter* worked out from each chapter's reported version (B); a *Critical* problem may be scheduled for an out-of-turn release by any one committee member (B). CS13, CS15 and detail 6 updated. |
