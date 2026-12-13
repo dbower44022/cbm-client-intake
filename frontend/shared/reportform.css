@@ -1,0 +1,27 @@
+/* The central report form (prds/central-services-plan.md CS10; reportform.js).
+   Labels above their fields, "Required" in words, a problem under its field
+   (UI-28); no width cap (UI-4). Colours are tokens only (UI-6). */
+.cbm-rpt { display: flex; flex-direction: column; gap: 14px; }
+.cbm-rpt__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 24px; }
+.cbm-rpt__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cbm-rpt__field--wide { grid-column: 1 / -1; }
+.cbm-rpt__label { font-size: 13px; font-weight: 600; color: var(--cbm-c-blue-750-374151, #374151); }
+.cbm-rpt__req { font-size: 13px; font-weight: 600; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
+.cbm-rpt__input { font: inherit; padding: 7px 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; min-height: 38px; background: var(--cbm-c-blue-0, #fff); }
+textarea.cbm-rpt__input { resize: vertical; }
+.cbm-rpt__input.cbm-rpt--bad { border-color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
+.cbm-rpt__help { margin: 0; font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-rpt__warn { margin: 0; font-size: 13px; font-weight: 600; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
+.cbm-rpt__err { margin: 0; font-size: 13px; color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); font-weight: 600; }
+.cbm-rpt__err[hidden] { display: none; }
+.cbm-rpt__kinds { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 4px; }
+.cbm-rpt__kind { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.cbm-rpt__shot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; }
+.cbm-rpt__shotimg { display: block; max-width: min(100%, 640px); max-height: calc(40 * var(--cbm-vh, 1vh)); border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; }
+.cbm-rpt__shotnone { margin: 0; font-size: 14px; font-style: italic; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-rpt__sent { border: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); border-radius: 8px; padding: 8px 14px; }
+.cbm-rpt__sent summary { cursor: pointer; font-weight: 600; color: var(--cbm-c-blue-750-173b60, #173b60); }
+.cbm-rpt__facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 10px 0 4px; }
+.cbm-rpt__facts dt { font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-rpt__facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.cbm-rpt__fails { margin: 0; padding-left: 18px; font-size: 13px; }

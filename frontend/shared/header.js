@@ -267,21 +267,33 @@
     go.appendChild(row);
     body.appendChild(go);
 
+    // Tell us: the two buttons open the central report form where this
+    // chapter is enrolled and the central system takes reports
+    // (prds/central-services-plan.md CS8 as amended 12-12-26); elsewhere they
+    // email the alert address, as before (build choice 44).
     var tell = section("Tell us");
-    if (helpOn()) {
-      var row2 = el("div", "cbm-hdr__helprow");
-      [["defect", "Report a defect"], ["enhancement", "Request an enhancement"]].forEach(function (k) {
-        var b = el("button", "cbm-hdr__helpbtn", k[1]);
-        b.type = "button";
-        b.addEventListener("click", function () { fromHelp(function (back) { reportForm(k[0], k[1], back); }); });
-        row2.appendChild(b);
+    var central = false;
+    var row2 = el("div", "cbm-hdr__helprow");
+    [["defect", "Report a defect", "problem"], ["enhancement", "Request an enhancement", "idea"]].forEach(function (k) {
+      var b = el("button", "cbm-hdr__helpbtn", k[1]);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        fromHelp(function (back) { if (central) centralReport(k[2], back); else reportForm(k[0], k[1], back); });
       });
-      tell.appendChild(row2);
-    } else {
-      tell.appendChild(el("p", null,
-        "Report a defect and Request an enhancement will open here. Until then, tell a staff administrator, and quote the reference under About."));
-    }
+      row2.appendChild(b);
+    });
+    var notYet = el("p", null,
+      "Report a defect and Request an enhancement will open here. Until then, tell a staff administrator, and quote the reference under About.");
+    tell.appendChild(helpOn() ? row2 : notYet);
     body.appendChild(tell);
+    window.fetch("/reporting/api/state", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (st) {
+        if (!st || !st.reports) return;
+        central = true;
+        if (notYet.parentNode) notYet.parentNode.replaceChild(row2, notYet);
+      })
+      .catch(function () { /* the buttons keep emailing */ });
 
     var news = section("What's new");
     var list = el("ul", "cbm-hdr__news");
@@ -400,6 +412,34 @@
             return false;
           });
       } }],
+    });
+  }
+
+  // The central report form (CS10) lives in its own script, loaded the first
+  // time it is wanted, as the sign-in pop-up is.
+  var reportLoading = null;
+  function loadReportForm() {
+    if (window.CBMReport) return Promise.resolve();
+    if (reportLoading) return reportLoading;
+    reportLoading = new Promise(function (resolve, reject) {
+      var css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = "/shared/reportform.css";
+      document.head.appendChild(css);
+      var s = document.createElement("script");
+      s.src = "/shared/reportform.js";
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reportLoading = null; reject(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return reportLoading;
+  }
+  function centralReport(kind, back) {
+    loadReportForm().then(function () {
+      window.CBMReport.open({ kind: kind, app: appNameNow(), onClose: back });
+    }, function () {
+      window.CBMDialog.message({ title: "Report a problem or idea",
+        text: "The report form could not load. Check your connection, then open Help again." })
+        .then(function () { if (back) back(); });
     });
   }
 

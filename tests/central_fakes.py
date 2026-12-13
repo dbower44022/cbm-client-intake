@@ -151,3 +151,72 @@ class MemoryPeopleStore:
             return copy.deepcopy(row), False
         row["used_at"] = now or _now()
         return copy.deepcopy(row), True
+
+
+class MemoryReportStore:
+    """In-memory twin of ``central.store.ReportStore``."""
+
+    def __init__(self) -> None:
+        self.rows: dict[str, dict[str, Any]] = {}
+        self.shots: dict[str, tuple[str, bytes]] = {}
+
+    async def add(self, values, screenshot=None):
+        for r in self.rows.values():
+            if (r["chapter_id"], r["chapter_report_id"]) == (values["chapter_id"], values["chapter_report_id"]):
+                return copy.deepcopy(r), False
+        row = copy.deepcopy(values)
+        row["has_screenshot"] = screenshot is not None
+        self.rows[row["id"]] = row
+        if screenshot is not None:
+            self.shots[row["id"]] = screenshot
+        return copy.deepcopy(row), True
+
+    async def get(self, report_id):
+        r = self.rows.get(report_id)
+        return copy.deepcopy(r) if r else None
+
+    async def list(self, chapter_id="", user_id=""):
+        rows = sorted(self.rows.values(), key=lambda r: r["received_at"], reverse=True)
+        if chapter_id or user_id:
+            rows = [r for r in rows if r["chapter_id"] == chapter_id and r["reporter_user_id"] == user_id]
+        return [copy.deepcopy(r) for r in rows]
+
+    async def screenshot(self, report_id):
+        return self.shots.get(report_id)
+
+
+class MemoryQueue:
+    """In-memory twin of ``reporting.store.QueueStore``."""
+
+    def __init__(self) -> None:
+        self.rows: dict[str, dict[str, Any]] = {}
+
+    async def add(self, row):
+        self.rows[row["id"]] = {"delivered_at": None, "central_reference": "", "alerted_at": None,
+                                **copy.deepcopy(row)}
+
+    async def get(self, report_id):
+        r = self.rows.get(report_id)
+        return copy.deepcopy(r) if r else None
+
+    async def claim_due(self, now, lease_until, limit=20, report_id="", every=False):
+        out = []
+        for r in sorted(self.rows.values(), key=lambda r: r["created_at"]):
+            if r["status"] != "waiting" or (report_id and r["id"] != report_id):
+                continue
+            if not every and r["next_attempt_at"] > now:
+                continue
+            r["next_attempt_at"] = lease_until
+            out.append(copy.deepcopy(r))
+        return out[:limit]
+
+    async def update(self, report_id, **values):
+        self.rows[report_id].update(copy.deepcopy(values))
+
+    async def stuck(self, before):
+        return [copy.deepcopy(r) for r in sorted(self.rows.values(), key=lambda r: r["created_at"])
+                if r["status"] in ("waiting", "refused") and r["created_at"] < before
+                and r["alerted_at"] is None]
+
+    async def waiting(self):
+        return sum(1 for r in self.rows.values() if r["status"] == "waiting")

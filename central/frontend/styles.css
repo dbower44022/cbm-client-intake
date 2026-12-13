@@ -88,6 +88,24 @@
 .cs__roles div { white-space: nowrap; }
 .cs__f select { font: inherit; font-size: .95rem; padding: .4rem .55rem; border: 1px solid #C9D3DE; border-radius: 4px; background: #fff; }
 
+/* Phase 3: the role line, and a report's pop-up. Answers stand out from
+   their questions (UI-15); labels above values (UI-24). */
+.cs__role { margin: .4rem 0 0; color: var(--cbm-slate-700, #4B5563); font-size: .92rem; }
+.cs__role[hidden] { display: none; }
+.cs__rsec { display: flex; flex-direction: column; gap: .5rem; }
+.cs__rsec h3 { margin: .4rem 0 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--cbm-slate-700, #4B5563); }
+.cs__vals { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem 1.2rem; margin: 0; }
+.cs__vals div { min-width: 0; }
+.cs__vals dt { font-size: .8rem; color: var(--cbm-slate-700, #4B5563); }
+.cs__vals dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cs__vals dd.cs__notset { font-weight: 400; font-style: italic; color: #8A94A3; }
+.cs__qa { margin: 0; }
+.cs__q { font-size: .8rem; color: var(--cbm-slate-700, #4B5563); margin: 0 0 .2rem; }
+.cs__a { margin: 0; padding: .55rem .8rem; background: #F1F6FC; border-radius: 6px; font-size: 1rem; color: var(--cbm-text, #1c1c1c); white-space: pre-wrap; max-width: 110ch; }
+.cs__a.cs__notset { background: none; padding: 0; font-style: italic; color: #8A94A3; }
+.cs__shot { max-width: 100%; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 6px; }
+.cs__fails { margin: 0; padding-left: 1.2rem; font-size: .9rem; }
+
 @media (max-width: 700px) {
   .cs { padding: 1rem; }
   .cs__dlg, .cs__dlg--compact { width: 100%; min-width: 0; max-height: calc(100 * var(--cbm-vh, 1vh)); }

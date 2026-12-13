@@ -1081,6 +1081,18 @@ async def main() -> None:
                 await _reporting.run_once(settings, _link_store(settings), settings_store)
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("central services connection failed: %s", exc)
+            # Phase 3 (CS20): send the reports that wait, then raise the
+            # alert once for any stuck past the limit.
+            try:
+                from reporting import delivery as _report_delivery
+                from reporting.store import link_store as _link_store
+                from reporting.store import queue_store as _queue_store
+
+                await _report_delivery.deliver_due(settings, _link_store(settings),
+                                                   _queue_store(settings))
+                await _report_delivery.alert_stuck(settings, _queue_store(settings))
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("central services report delivery failed: %s", exc)
             next_central = datetime.now(timezone.utc) + timedelta(seconds=60)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:

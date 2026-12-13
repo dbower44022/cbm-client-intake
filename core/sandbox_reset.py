@@ -181,6 +181,11 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # tickets: real, never training data.
         "central_person",
         "central_handoff",
+        # Reports (phase 3): at the central system, and the chapter's queue
+        # of reports waiting to be sent. Real, never training data.
+        "central_report",
+        "central_report_screenshot",
+        "reporting_report",
     }
 )
 

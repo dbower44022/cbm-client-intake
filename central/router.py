@@ -21,13 +21,13 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from assignments.auth import clear_session, current_user
 from core.config import get_settings
 
-from . import access, contract, service
-from .store import chapter_store, people_store
+from . import access, contract, reports, service
+from .store import chapter_store, people_store, report_store
 
 router = APIRouter(prefix="/central/api", tags=["central"])
 handoff_router = APIRouter(tags=["central"])
@@ -133,6 +133,10 @@ async def session(request: Request) -> dict:
             "chapterName": who["chapterName"], "via": who["via"], "bootstrap": who["bootstrap"],
             "roles": who["roles"], "roleWords": access.role_words(who["roles"]),
             "isAdministrator": "administrator" in who["roles"], "endsAt": who["endsAt"],
+            # The Reports tab (phase 3, CS11): every report in full for the
+            # support team and the committee; an administrator sees the tab
+            # and is told which role shows them.
+            "seesReports": reports.sees_all(who),
             "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION}
 
 
@@ -277,6 +281,61 @@ async def remove_role(chapter_id: str, user_id: str, request: Request) -> dict:
     return await _role(request, chapter_id, user_id, False)
 
 
+# --- the Reports tab (phase 3, CS11) --------------------------------------------------------
+
+
+def _reports():
+    store = report_store(get_settings())
+    if store is None:
+        raise HTTPException(status_code=503, detail=(
+            "Central services needs the application database, which this deployment does not have."))
+    return store
+
+
+async def _chapter_names() -> dict[str, str]:
+    return {c["id"]: c["name"] for c in await _store().list()}
+
+
+@router.get("/reports")
+async def report_list(request: Request) -> dict:
+    """Every report for the support team and the committee; a person's own
+    reports for anyone else (CS11). The page shows the tab only to the
+    support team, the committee and administrators."""
+    who = await _identity(request)
+    if reports.sees_all(who):
+        rows = await _reports().list()
+    else:
+        rows = await _reports().list(chapter_id=who.get("chapterId") or "",
+                                     user_id=who.get("userId") or "") if who.get("chapterId") else []
+    names = await _chapter_names()
+    return {"reports": [reports.public_report(r, names) for r in rows if reports.can_see(who, r)],
+            "seesAll": reports.sees_all(who)}
+
+
+async def _visible(request: Request, report_id: str) -> dict:
+    who = await _identity(request)
+    row = await _reports().get(report_id)
+    if not row or not reports.can_see(who, row):
+        raise HTTPException(status_code=404, detail=reports.NOT_FOUND)
+    return row
+
+
+@router.get("/reports/{report_id}")
+async def report_detail(report_id: str, request: Request) -> dict:
+    row = await _visible(request, report_id)
+    return {"report": reports.public_report(row, await _chapter_names())}
+
+
+@router.get("/reports/{report_id}/screenshot")
+async def report_screenshot(report_id: str, request: Request) -> Response:
+    row = await _visible(request, report_id)
+    shot = await _reports().screenshot(row["id"]) if row.get("has_screenshot") else None
+    if not shot:
+        raise HTTPException(status_code=404, detail="This report has no screenshot.")
+    # Never cached: the picture is as private as the report (CS11).
+    return Response(shot[1], media_type=shot[0], headers={"Cache-Control": "private, no-store"})
+
+
 # --- the browser's arrival with a ticket (CS7) ---------------------------------------------
 
 
@@ -324,9 +383,9 @@ async def handoff(request: Request, ticket: str = ""):
 # --- what chapters call (central/contract.py) ----------------------------------------------
 
 
-async def _chapter_body(request: Request) -> dict:
+async def _chapter_body(request: Request, limit: int = MAX_BODY_BYTES) -> dict:
     raw = await request.body()
-    if len(raw) > MAX_BODY_BYTES:
+    if len(raw) > limit:
         raise service.Refused(413, "The request is too large.")
     if not raw.strip():
         return {}
@@ -382,3 +441,21 @@ async def chapter_handoff(request: Request):
         return await access.issue_ticket(_people(), chapter, body)
     except service.Refused as exc:
         return _refused(exc)
+
+
+@chapter_router.post("/reports")
+async def chapter_report(request: Request):
+    """One report from a chapter's worker (API 1.2, CS20): stored once,
+    however many times it is delivered."""
+    _on()
+    store = _store()
+    try:
+        body = await _chapter_body(request, reports.MAX_REPORT_BODY_BYTES)
+        chapter = await service.authenticate(store, request.headers.get("authorization", ""),
+                                             request.headers)
+        answer = await reports.receive(_reports(), chapter, body)
+    except service.Refused as exc:
+        return _refused(exc)
+    log.info("central services: report %s from %s (%s)", answer["reference"], chapter["name"],
+             answer["stored"])
+    return answer

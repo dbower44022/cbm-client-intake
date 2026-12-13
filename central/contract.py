@@ -15,7 +15,8 @@ from __future__ import annotations
 MAJORS: tuple[int, ...] = (1,)
 #: The newest version served: major.minor. The minor counts additions.
 #: 1.1 (phase 2): the sign-in hand-off, ``handoff``.
-API_VERSION = "1.1"
+#: 1.2 (phase 3): a report, ``report``.
+API_VERSION = "1.2"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -53,6 +54,21 @@ ENDPOINTS: dict[str, dict] = {
         "optional": ("userName", "name", "email"),
         "answers": ("apiVersion", "majors", "ticket", "url", "expiresAt"),
         "since": "1.1",
+    },
+    # Added in 1.2 (phase 3, CS10, CS20): one report, delivered by the
+    # chapter's worker. ``reportId`` is the chapter's own id for it, so a
+    # report delivered twice is stored once. ``screenshot`` is a data address
+    # (``data:image/png;base64,…`` or JPEG). ``context`` is an object: the
+    # application, page address, record id, version, release tag, browser and
+    # the browser's recent failures; ``reporter`` names the person by the
+    # chapter's internal user id.
+    "report": {
+        "method": "POST", "path": PREFIX + "/reports",
+        "requires": ("reportId", "kind", "title", "reporter.userId"),
+        "optional": ("trying", "happened", "expected", "urgency", "filedAt", "context",
+                     "reporter.userName", "reporter.name", "reporter.email", "screenshot"),
+        "answers": ("apiVersion", "majors", "reportId", "reference", "receivedAt"),
+        "since": "1.2",
     },
 }
 

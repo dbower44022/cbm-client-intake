@@ -114,7 +114,7 @@ class World:
 
 def test_the_tile_opens_a_member_page_and_the_person_is_listed_by_internal_id(monkeypatch):
     w = World(monkeypatch)
-    assert w.link.row["central_api_version"] == contract.API_VERSION == "1.1"
+    assert w.link.row["central_api_version"] == contract.API_VERSION
     assert reporting.can_open(w.settings(), w.link.row)
     client = w.browser(MARK)
     me = client.get("/central/api/session").json()

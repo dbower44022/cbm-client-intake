@@ -1,8 +1,11 @@
-/* Central services (prds/central-services-plan.md, phases 1 and 2).
+/* Central services (prds/central-services-plan.md, phases 1 to 3).
  *
  * A person arrives from their own chapter's home page (the hand-off, phase 2).
- * A central administrator sees two tabs, Chapters and People; everyone else
- * sees the member's page, which says what is coming.
+ * The support team, the committee and administrators see three tabs: Reports
+ * (phase 3: every report in full for the support team and the committee,
+ * CS11), Chapters and People (administrators only; a click by anyone else
+ * says so, UI-36). Everyone else sees the member's page. The role a person
+ * holds is shown on the page, under the shared header (UI-30).
  *
  * Two views on one page. The chapters, in the shared grid: a click chooses a
  * row, a double-click or the name opens it; Add a chapter, View chapter and
@@ -34,6 +37,9 @@
   var selectedId = null;
   var chapterId = null;
   var grid = null;
+  var reportsData = null;
+  var reportsGrid = null;
+  var selectedReport = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -222,6 +228,7 @@
   window.addEventListener("popstate", function () {
     var q = new URLSearchParams(location.search);
     if (q.get("view") === "people") return showView("people", true);
+    if (q.get("view") === "reports") return showView("reports", true);
     view = "chapters";
     var id = q.get("chapter");
     if (id) openChapter(id, true); else showList(true);
@@ -231,7 +238,9 @@
     if (!data || view !== "chapters") return;
     $("tabChapters").setAttribute("aria-selected", "true");
     $("tabPeople").setAttribute("aria-selected", "false");
+    $("tabReports").setAttribute("aria-selected", "false");
     $("peopleView").hidden = true;
+    $("reportsView").hidden = true;
     if (chapterId && !find(chapterId)) {
       chapterId = null; history.replaceState({}, "", location.pathname);
       message("Chapter not found", "This chapter does not exist or you do not have access to it.");
@@ -514,10 +523,25 @@
   // --- the tabs: Chapters and People (phase 2) -----------------------------------------
 
   function showView(name, noPush) {
+    // Chapters and People are for administrators. The tabs stay shown, and a
+    // click by anyone else says why (UI-36).
+    if ((name === "chapters" || name === "people") && !me.isAdministrator) {
+      message(name === "people" ? "People" : "Chapters",
+        "The chapter screens and the People page are for central services administrators. Ask a central services administrator if you need them.");
+      return;
+    }
     view = name;
     $("tabChapters").setAttribute("aria-selected", name === "chapters" ? "true" : "false");
     $("tabPeople").setAttribute("aria-selected", name === "people" ? "true" : "false");
+    $("tabReports").setAttribute("aria-selected", name === "reports" ? "true" : "false");
     $("peopleView").hidden = name !== "people";
+    $("reportsView").hidden = name !== "reports";
+    if (name === "reports") {
+      $("listView").hidden = true; $("chapterView").hidden = true;
+      if (!noPush) history.pushState({}, "", location.pathname + "?view=reports");
+      document.title = "Reports · Central services";
+      return reloadReports();
+    }
     if (name === "people") {
       $("listView").hidden = true; $("chapterView").hidden = true;
       if (!noPush) history.pushState({}, "", location.pathname + "?view=people");
@@ -633,26 +657,158 @@
     m.show();
   }
 
+  // --- the reports (phase 3, CS11) ----------------------------------------------------
+
+  function reports() { return (reportsData && reportsData.reports) || []; }
+  function findReport(id) { return reports().filter(function (r) { return r.id === id; })[0] || null; }
+  function chosenReport() {
+    var r = selectedReport && findReport(selectedReport);
+    if (!r) message("Choose a report", "Choose a report in the list first: click its row.");
+    return r;
+  }
+  async function loadReports() {
+    reportsData = await api("/reports");
+    drawReports();
+  }
+  function reloadReports() {
+    // An administrator with neither role sees why there is nothing (CS11).
+    $("reportsNoRole").hidden = !!me.seesReports;
+    $("reportsBody").hidden = !me.seesReports;
+    if (!me.seesReports) return Promise.resolve();
+    var loading = loadReports();
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("reportsView"), loading);
+    return loading.catch(function (e) {
+      if (e.status === 401) return showLogin(e.message);
+      message("The reports could not load", e.message);
+    });
+  }
+  var KIND_TONE = { problem: "red", idea: "navy" };
+  function drawReports() {
+    var rows = reports();
+    var body = $("reportsRows"); body.innerHTML = "";
+    rows.forEach(function (r) {
+      var tr = el("tr"); tr.dataset.id = r.id;
+      if (r.id === selectedReport) tr.classList.add("is-selected");
+      cell(tr, el("span", "cs__name", r.title), r.title.toLowerCase());
+      cell(tr, el("span", "cs__status cs__status--" + (KIND_TONE[r.kind] || "navy"), r.kindWords), r.kind);
+      cell(tr, el("span", "cs__status cs__status--amber", r.statusWords), r.status);
+      cell(tr, r.urgencyWords || "Not given");
+      cell(tr, r.chapterName || "Not listed");
+      cell(tr, r.reporter.name || r.reporter.userName || "Not named");
+      cell(tr, r.context.app || "Not given");
+      cell(tr, localTime(r.receivedAt), r.receivedAt || "");
+      cell(tr, r.reference);
+      tr.addEventListener("click", function () { chooseReport(r.id); });
+      tr.addEventListener("dblclick", function () { chooseReport(r.id); openReport(r); });
+      body.appendChild(tr);
+    });
+    $("reportsEmpty").hidden = rows.length > 0;
+    $("reportsCount").textContent = rows.length === 1 ? "1 report" : rows.length + " reports";
+    if (window.CBMGrid) {
+      if (!reportsGrid) reportsGrid = CBMGrid.enhance($("reportsGrid"), { key: "central.reports" });
+      else if (reportsGrid.refresh) reportsGrid.refresh();
+    }
+  }
+  function chooseReport(id) {
+    selectedReport = id;
+    $("reportsRows").querySelectorAll("tr").forEach(function (tr) { tr.classList.toggle("is-selected", tr.dataset.id === id); });
+  }
+
+  function vals(parent, title, pairs) {
+    var sec = el("section", "cs__rsec");
+    sec.appendChild(el("h3", null, title));
+    var dl = el("dl", "cs__vals");
+    pairs.forEach(function (p) {
+      var d = el("div");
+      d.appendChild(el("dt", null, p[0]));
+      d.appendChild(el("dd", p[1] ? null : "cs__notset", p[1] || "Not set"));
+      dl.appendChild(d);
+    });
+    sec.appendChild(dl);
+    parent.appendChild(sec);
+    return sec;
+  }
+  /* A report's full details (CS10), read again from the server, which
+   * applies the visibility rule to this answer too (CS11). */
+  async function openReport(r) {
+    var m = modal(r.kindWords + ": " + r.title);
+    m.button("Close", "close", m.close);
+    m.show();
+    var rep;
+    try { rep = (await api("/reports/" + encodeURIComponent(r.id))).report; }
+    catch (e) { return failed(e, m); }
+    vals(m.body, "The report", [["Kind", rep.kindWords], ["How urgent", rep.urgencyWords],
+      ["Status", rep.statusWords], ["Reference", rep.reference],
+      ["Filed", localTime(rep.filedAt)], ["Received", localTime(rep.receivedAt)]]);
+    vals(m.body, "Reporter", [["Name", rep.reporter.name], ["Email", rep.reporter.email],
+      ["User name", rep.reporter.userName], ["Chapter", rep.chapterName]]);
+    var qs = el("section", "cs__rsec");
+    qs.appendChild(el("h3", null, "What they wrote"));
+    [["What were you trying to do?", rep.trying], ["What happened?", rep.happened],
+     ["What did you expect?", rep.expected]].forEach(function (q) {
+      var d = el("div", "cs__qa");
+      d.appendChild(el("p", "cs__q", q[0]));
+      d.appendChild(el("p", "cs__a" + (q[1] ? "" : " cs__notset"), q[1] || "Not answered"));
+      qs.appendChild(d);
+    });
+    m.body.appendChild(qs);
+    vals(m.body, "Where it happened", [["Application", rep.context.app], ["Page address", rep.context.page],
+      ["Record id", rep.context.recordId], ["Version", rep.context.version],
+      ["Release", rep.context.releaseTag], ["Browser", rep.context.browser]]);
+    var fs = el("section", "cs__rsec");
+    fs.appendChild(el("h3", null, "Recent problems in the reporter's browser"));
+    if (rep.failures.length) {
+      var ul = el("ul", "cs__fails");
+      rep.failures.forEach(function (f) {
+        ul.appendChild(el("li", null, [localTime(f.at), f.kind, f.method, f.url, f.status ? "(" + f.status + ")" : "",
+          f.message, f.page ? "on " + f.page : ""].filter(Boolean).join(" ")));
+      });
+      fs.appendChild(ul);
+    } else fs.appendChild(el("p", null, "None."));
+    m.body.appendChild(fs);
+    var ss = el("section", "cs__rsec");
+    ss.appendChild(el("h3", null, "Screenshot"));
+    if (rep.hasScreenshot) {
+      var img = el("img", "cs__shot");
+      img.alt = "The page as the reporter saw it";
+      img.src = API + "/reports/" + encodeURIComponent(rep.id) + "/screenshot";
+      img.addEventListener("error", function () { img.replaceWith(el("p", null, "The screenshot could not load.")); });
+      ss.appendChild(img);
+    } else {
+      ss.appendChild(el("p", null, rep.context.screenshotNote || "No screenshot was sent with this report."));
+    }
+    m.body.appendChild(ss);
+  }
+
   // --- who is signed in ---------------------------------------------------------------
 
   function drawMe() {
     $("whoName").textContent = me.name || me.userName;
     $("whoMore").textContent = (me.chapterName ? ", " + me.chapterName : "") + " (" + me.roleWords.join(", ") + ")";
     $("bootstrapNote").hidden = !me.bootstrap;
+    // The shared header names the person; the page names the role (UI-30;
+    // found at stop 2: the header had hidden the old line).
+    var roles = me.roleWords.length > 1
+      ? me.roleWords.slice(0, -1).join(", ") + " and " + me.roleWords[me.roleWords.length - 1]
+      : me.roleWords[0];
+    $("roleLine").textContent = (me.chapterName ? "You came here from " + me.chapterName + ". " : "")
+      + "Your central services " + (me.roleWords.length > 1 ? "roles: " : "role: ") + roles + ".";
+    $("roleLine").hidden = false;
   }
+  function staff() { return me.isAdministrator || me.seesReports; }
   /* After a role change the person may have changed their own roles: the page
    * follows what the server now says. */
   async function refreshMe() {
     try { me = await api("/session"); } catch (e) { return failed(e); }
     drawMe();
-    if (!me.isAdministrator) showMember();
+    if (!staff()) showMember();
   }
 
   function showMember() {
     $("pageView").hidden = true; $("msgView").hidden = true;
     var extra = me.roles.filter(function (r) { return r !== "administrator"; });
     $("memberRoles").textContent = extra.length
-      ? "Your role in central services: " + me.roleWords.join(", ") + ". The screens for it arrive in a later release." : "";
+      ? "The screens for your role arrive in a later release." : "";
     $("memberView").hidden = false;
     document.title = "Central services";
   }
@@ -671,8 +827,10 @@
       try { await api("/logout", { method: "POST" }); } catch (e) {}
       location.href = "/";
     });
-    if (!me.isAdministrator) return showMember();
+    if (!staff()) return showMember();
     $("pageView").hidden = false;
+    $("tabReports").addEventListener("click", function () { showView("reports"); });
+    $("viewReportBtn").addEventListener("click", function () { var r = chosenReport(); if (r) openReport(r); });
     $("tabChapters").addEventListener("click", function () { showView("chapters"); });
     $("tabPeople").addEventListener("click", function () { showView("people"); });
     $("grantBtn").addEventListener("click", function () { var p = chosenPerson(); if (p) askGrant(p); });
@@ -688,17 +846,24 @@
     });
     wireMenu($("chMenuBtn"), $("chMenu"), function () { return chapterItems(current); });
     chapterId = new URLSearchParams(location.search).get("chapter");
-    var startView = new URLSearchParams(location.search).get("view") === "people" ? "people" : "chapters";
-    var loading = load();
-    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("pageView"), loading);
-    try { await loading; } catch (e) {
-      if (e.status === 401) return showLogin(e.message);
-      return showMessage(e.message);
+    var asked = new URLSearchParams(location.search).get("view");
+    var startView = asked === "people" || asked === "reports" ? asked
+      : (chapterId || !me.seesReports) && me.isAdministrator ? "chapters" : "reports";
+    if (!me.isAdministrator && startView !== "reports") startView = "reports";
+    if (me.isAdministrator) {
+      var loading = load();
+      if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("pageView"), loading);
+      try { await loading; } catch (e) {
+        if (e.status === 401) return showLogin(e.message);
+        return showMessage(e.message);
+      }
     }
     showView(startView, true);
     setInterval(function () {
       if (document.querySelector("dialog[open]") || $("pageView").hidden) return;
-      if (view === "people") reloadPeople(); else reload();
+      if (view === "people") reloadPeople();
+      else if (view === "reports") reloadReports();
+      else reload();
     }, REFRESH_MS);
   }
   start();

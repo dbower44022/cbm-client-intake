@@ -173,12 +173,12 @@ def test_every_request_records_version_release_and_time():
     store = MemoryChapterStore()
     c, token = _enrolled(store)
     later = T0 + timedelta(minutes=5)
-    hdrs = {contract.HEADER_VERSION: "0.450.0", contract.HEADER_RELEASE: "", contract.HEADER_API: "1.2"}
+    hdrs = {contract.HEADER_VERSION: "0.450.0", contract.HEADER_RELEASE: "", contract.HEADER_API: "1.9"}
     chapter = run(service.authenticate(store, f"Bearer {token}", hdrs, now=later))
     assert chapter["id"] == c["id"]
     row = run(store.get(c["id"]))
     assert (row["last_version"], row["last_release_tag"], row["last_api_version"], row["last_heard_at"]) == (
-        "0.450.0", "", "1.2", later)
+        "0.450.0", "", "1.9", later)
     assert service.public_chapter(row)["apiRelation"] == "ahead"
 
 

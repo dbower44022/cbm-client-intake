@@ -203,7 +203,39 @@
     } catch (_) { writeQueue(readQueue().concat(reports)); }
   }
 
+  // The last few failures in this tab, newest last, for a report to central
+  // services (prds/central-services-plan.md CS10): Help's report form attaches
+  // them. Kept in this tab only and for a day at most; the same fields the
+  // log line carries, never a body or a query string.
+  var RECENT_KEY = "cbm-recent-failures";
+  var RECENT_MAX = 10;
+  var RECENT_MS = 24 * 60 * 60 * 1000;
+  function recentFailures() {
+    var now = Date.now();
+    try {
+      return (JSON.parse(sessionStorage.getItem(RECENT_KEY) || "[]") || []).filter(function (f) {
+        return f && f.t && now - f.t < RECENT_MS;
+      }).map(function (f) {
+        var out = {}; for (var k in f) if (k !== "t") out[k] = f[k];
+        out.at = new Date(f.t).toISOString();
+        return out;
+      });
+    } catch (_) { return []; }
+  }
+  function remember(r) {
+    try {
+      var list = JSON.parse(sessionStorage.getItem(RECENT_KEY) || "[]") || [];
+      var item = { t: Date.now(), page: location.pathname };
+      ["kind", "method", "url", "status", "ms", "message"].forEach(function (k) {
+        if (r[k] != null && r[k] !== "") item[k] = typeof r[k] === "string" ? r[k].slice(0, 300) : r[k];
+      });
+      list.push(item);
+      sessionStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(-RECENT_MAX)));
+    } catch (_) { /* storage blocked: the report goes without it */ }
+  }
+
   function report(r) {
+    remember(r);
     if (reportsSent >= REPORT_MAX) return;
     reportsSent += 1;
     r.page = location.pathname;
@@ -694,4 +726,5 @@
   });
 
   window.CBMBusy = { start: start, fetch: fetchWithTimeout, loading: loading };
+  window.CBMBusy.recentFailures = recentFailures;
 })();

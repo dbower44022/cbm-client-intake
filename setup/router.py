@@ -592,6 +592,14 @@ async def central_check(request: Request) -> dict:
         raise HTTPException(status_code=503, detail=(
             "This application has no database, so it cannot keep a token."))
     state = await reporting.run_once(s, store, _store(request), force=True)
+    # Phase 3 (CS20): send every report waiting here now, whatever its wait.
+    from reporting import delivery
+    from reporting.store import queue_store
+
+    try:
+        await delivery.deliver_due(s, store, queue_store(s), every=True)
+    except Exception as exc:  # noqa: BLE001 — the card shows what is still waiting
+        log.warning("central services: Check now could not send the waiting reports: %s", exc)
     await _log(user, "Central Services Check", state.get("summary") or "",
                {"result": state.get("result") or "", "enrolled": bool(state.get("enrolled"))})
     return await readiness_mod.central_block(s, await store.get())

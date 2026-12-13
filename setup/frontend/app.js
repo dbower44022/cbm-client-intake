@@ -1127,6 +1127,13 @@
       ? "The central system last heard from this application on " + esc(localTime(c.heardAt)) + "."
       : "The central system has not heard from this application yet.") + "</p>");
     if (c.attemptAt) lines.push('<p class="su__mailing-line su__muted">Last attempt: ' + esc(localTime(c.attemptAt)) + ".</p>");
+    // Phase 3: where Help's report buttons go, and what waits to be sent.
+    if (c.on) lines.push('<p class="su__mailing-line">' + (c.reportsOn
+      ? "Help's Report a defect and Request an enhancement send reports to central services."
+      : "Help's Report a defect and Request an enhancement send email, because the central system does not take reports from this chapter yet.") + "</p>");
+    if (c.reportsWaiting != null) lines.push('<p class="su__mailing-line">' + (c.reportsWaiting
+      ? (c.reportsWaiting === 1 ? "1 report is" : c.reportsWaiting + " reports are") + " saved here and waiting to be sent. Check now sends them."
+      : "No report is waiting to be sent.") + "</p>");
     return '<div class="su__mailing" id="centralCard">' + lines.join("")
       + '<p class="su__mailing-actions"><button type="button" class="cbm-button cbm-button--secondary" data-central-check="1">Check now</button>'
       + ' <span class="su__fixmsg" id="centralMsg" role="alert"></span></p></div>';

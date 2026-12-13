@@ -398,6 +398,19 @@ async def central_block(settings: Settings, link: Any = None) -> dict[str, Any]:
             log.debug("readiness: central link unreadable: %s", exc)
             link = None
     block = reporting.status(settings, link)
+    # Phase 3 (CS8, CS20): whether Help's report buttons go to the central
+    # system, and how many reports wait here to be sent.
+    from reporting import delivery
+    from reporting.store import queue_store
+
+    block["reportsOn"] = delivery.can_report(settings, link)
+    block["reportsWaiting"] = None
+    queue = queue_store(settings)
+    if queue is not None:
+        try:
+            block["reportsWaiting"] = await queue.waiting()
+        except Exception as exc:  # noqa: BLE001 — best effort, never an error page
+            log.debug("readiness: report queue unreadable: %s", exc)
     detail = block["summary"] + (f" {block['message']}" if block.get("message") else "")
     block["check"] = {"kind": "connection", "label": "central system", "ok": block["ok"],
                       "detail": detail}

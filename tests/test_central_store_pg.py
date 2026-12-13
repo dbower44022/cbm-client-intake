@@ -99,3 +99,51 @@ async def test_people_list_and_tickets_used_once():
         assert await people.take_ticket("0" * 64) == (None, False)
     finally:
         await _drop()
+
+
+# --- phase 3: reports at the central system and the chapter's queue -------------------------
+
+
+async def test_reports_are_stored_once_and_the_queue_claims_and_releases():
+    from central.store import ReportStore, central_report, central_report_screenshot
+    from reporting.store import QueueStore, reporting_report
+
+    tables = (central_report, central_report_screenshot, reporting_report)
+    engine = make_async_engine(_URL)
+    async with engine.begin() as conn:
+        for t in tables:
+            await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
+            await conn.run_sync(lambda c, t=t: t.create(c))
+    await engine.dispose()
+    try:
+        reports, queue = ReportStore(_URL), QueueStore(_URL)
+        values = {"id": "r1", "chapter_id": "c1", "chapter_report_id": "q1", "reference": "R1",
+                  "kind": "problem", "title": "T", "context": {"failures": [{"status": 502}]},
+                  "reporter_user_id": "u1", "received_at": T0}
+        row, added = await reports.add(values, ("image/png", b"png"))
+        assert added and row["context"]["failures"][0]["status"] == 502 and row["has_screenshot"]
+        again, added = await reports.add({**values, "id": "r2"}, ("image/png", b"other"))
+        assert not added and again["id"] == "r1"
+        assert await reports.screenshot("r1") == ("image/png", b"png")
+        assert [r["id"] for r in await reports.list("c1", "u1")] == ["r1"]
+        assert await reports.list("c1", "u2") == [] and len(await reports.list()) == 1
+
+        await queue.add({"id": "q1", "created_at": T0, "user_id": "u1", "user_name": "mark",
+                         "payload": "{}", "screenshot": b"png", "screenshot_type": "image/png",
+                         "status": "waiting", "attempts": 0, "next_attempt_at": T0, "last_error": ""})
+        lease = T0 + timedelta(minutes=2)
+        [claimed] = await queue.claim_due(T0, lease)
+        assert claimed["id"] == "q1" and claimed["next_attempt_at"] == lease
+        assert await queue.claim_due(T0, lease) == []          # leased
+        assert len(await queue.claim_due(T0, lease, every=True)) == 1
+        assert await queue.waiting() == 1
+        assert [r["id"] for r in await queue.stuck(T0 + timedelta(hours=1))] == ["q1"]
+        await queue.update("q1", status="delivered", screenshot=None, alerted_at=T0)
+        assert (await queue.get("q1"))["screenshot"] is None and await queue.waiting() == 0
+        assert await queue.stuck(T0 + timedelta(hours=1)) == []
+    finally:
+        engine = make_async_engine(_URL)
+        async with engine.begin() as conn:
+            for t in tables:
+                await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
+        await engine.dispose()

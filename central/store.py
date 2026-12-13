@@ -28,7 +28,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-from sqlalchemy import Column, DateTime, Index, String, Table, Text, or_, select, update
+from sqlalchemy import (Boolean, Column, DateTime, Index, Integer, LargeBinary, String, Table, Text,
+                        UniqueConstraint, false, or_, select, update)
 
 from core.config import Settings
 from core.store import metadata, shared_engine
@@ -316,3 +317,129 @@ def use(store: Optional[Any]) -> None:
     """Tests: serve ``store`` in place of the Postgres one (None restores)."""
     global _override
     _override = store
+
+
+# --- phase 3: reports and their screenshots (CS10, CS11, CS20) ---------------------------
+
+central_report = Table(
+    "central_report",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("chapter_id", String(36), nullable=False),
+    # The chapter's own id for the report: a report delivered twice is stored once.
+    Column("chapter_report_id", String(64), nullable=False),
+    Column("reference", String(16), nullable=False),
+    Column("kind", String(16), nullable=False),
+    Column("title", String(200), nullable=False),
+    Column("trying", Text, nullable=False, server_default=""),
+    Column("happened", Text, nullable=False, server_default=""),
+    Column("expected", Text, nullable=False, server_default=""),
+    Column("urgency", String(32), nullable=False, server_default=""),
+    # The automatic context (CS10), as JSON: application, page, record id,
+    # version, release tag, browser and the browser's recent failures.
+    Column("context", Text, nullable=False, server_default="{}"),
+    Column("reporter_user_id", String(64), nullable=False),
+    Column("reporter_user_name", String(255), nullable=False, server_default=""),
+    Column("reporter_name", String(255), nullable=False, server_default=""),
+    Column("reporter_email", String(255), nullable=False, server_default=""),
+    Column("status", String(32), nullable=False, server_default="new"),
+    Column("has_screenshot", Boolean, nullable=False, server_default=false()),
+    Column("filed_at", DateTime(timezone=True)),
+    Column("received_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("chapter_id", "chapter_report_id", name="uq_central_report_chapter_id"),
+    Index("ix_central_report_received", "received_at"),
+    Index("ix_central_report_reporter", "chapter_id", "reporter_user_id"),
+)
+
+central_report_screenshot = Table(
+    "central_report_screenshot",
+    metadata,
+    Column("report_id", String(36), primary_key=True),
+    Column("content_type", String(32), nullable=False),
+    Column("data", LargeBinary, nullable=False),
+    Column("size", Integer, nullable=False),
+)
+
+_REPORT_COLUMNS = tuple(c.name for c in central_report.columns)
+
+
+def _report(r: Any) -> dict[str, Any]:
+    d = dict(r)
+    try:
+        d["context"] = json.loads(d.get("context") or "{}")
+    except ValueError:
+        d["context"] = {}
+    return d
+
+
+class ReportStore:
+    """Postgres store of the reports the chapters send."""
+
+    def __init__(self, database_url: str) -> None:
+        self._engine = shared_engine(database_url)
+
+    async def add(self, values: dict[str, Any], screenshot: Optional[tuple[str, bytes]] = None
+                  ) -> tuple[dict[str, Any], bool]:
+        """Store a report once: the stored report and whether this call added
+        it (False when the chapter had delivered it before)."""
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        row = {k: v for k, v in values.items() if k in _REPORT_COLUMNS}
+        row["context"] = json.dumps(row.get("context") or {})
+        row["has_screenshot"] = screenshot is not None
+        async with self._engine.begin() as conn:
+            res = await conn.execute(pg_insert(central_report).values(**row).on_conflict_do_nothing(
+                index_elements=["chapter_id", "chapter_report_id"]))
+            added = bool(res.rowcount)
+            if added and screenshot is not None:
+                await conn.execute(central_report_screenshot.insert().values(
+                    report_id=row["id"], content_type=screenshot[0], data=screenshot[1],
+                    size=len(screenshot[1])))
+            r = (await conn.execute(select(central_report).where(
+                central_report.c.chapter_id == row["chapter_id"],
+                central_report.c.chapter_report_id == row["chapter_report_id"]))).mappings().first()
+        return _report(r), added
+
+    async def get(self, report_id: str) -> Optional[dict[str, Any]]:
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(central_report).where(
+                central_report.c.id == report_id))).mappings().first()
+        return _report(r) if r else None
+
+    async def list(self, chapter_id: str = "", user_id: str = "") -> list[dict[str, Any]]:
+        """Every report, newest first; or one person's own."""
+        q = select(central_report).order_by(central_report.c.received_at.desc())
+        if chapter_id or user_id:
+            q = q.where(central_report.c.chapter_id == chapter_id,
+                        central_report.c.reporter_user_id == user_id)
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(q)).mappings().all()
+        return [_report(r) for r in rows]
+
+    async def screenshot(self, report_id: str) -> Optional[tuple[str, bytes]]:
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(central_report_screenshot).where(
+                central_report_screenshot.c.report_id == report_id))).mappings().first()
+        return (r["content_type"], bytes(r["data"])) if r else None
+
+
+_reports: dict[str, ReportStore] = {}
+_reports_override: Optional[Any] = None
+
+
+def report_store(settings: Settings):
+    """One store per process when a database is configured, else None."""
+    if _reports_override is not None:
+        return _reports_override
+    if not settings.store_enabled:
+        return None
+    store = _reports.get(settings.database_url)
+    if store is None:
+        store = _reports[settings.database_url] = ReportStore(settings.database_url)
+    return store
+
+
+def use_reports(store: Optional[Any]) -> None:
+    """Tests: serve ``store`` in place of the Postgres one (None restores)."""
+    global _reports_override
+    _reports_override = store

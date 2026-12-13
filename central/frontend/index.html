@@ -30,13 +30,17 @@
       <p><a class="cbm-button cbm-button--secondary" href="/">Home</a></p>
     </section>
 
+    <!-- Who is using central services, and in what role (phase 3): the shared
+         header names the person; the role is shown here (UI-30). -->
+    <p class="cs__role" id="roleLine" hidden></p>
+
     <!-- What a member sees (phase 2): what is coming. -->
     <section id="memberView" hidden>
       <section class="cbm-panel cs__panel cs__member">
         <div class="cbm-panel__head"><h2 class="cbm-panel__title">Coming to central services</h2></div>
         <div class="cs__memberbody">
-          <p>Central services is where you will report a problem or suggest an idea from any page of your chapter's application, and follow what happens to it.</p>
-          <p>Reporting arrives in a later release. Until then, there is nothing for you to do here.</p>
+          <p>To report a problem or suggest an idea, open <strong>Help</strong> on any page of your chapter's application, or press F1, and click <strong>Report a defect</strong> or <strong>Request an enhancement</strong>.</p>
+          <p>Following your reports here arrives in a later release.</p>
           <p id="memberRoles"></p>
         </div>
       </section>
@@ -45,9 +49,40 @@
     <section id="pageView" hidden>
       <p class="cs__note" id="bootstrapNote" hidden>You are acting as an administrator because no central administrator is listed yet. Open <strong>People</strong> and grant the <strong>Administrator</strong> role to the person who will run central services. From then on, only the people list decides.</p>
       <nav class="cs__tabs" role="tablist" aria-label="Central services">
+        <button type="button" class="cs__tab" role="tab" id="tabReports" data-view="reports">Reports</button>
         <button type="button" class="cs__tab" role="tab" id="tabChapters" data-view="chapters">Chapters</button>
         <button type="button" class="cs__tab" role="tab" id="tabPeople" data-view="people">People</button>
       </nav>
+
+      <!-- The reports (phase 3, CS11): every report in full, for the support
+           team and the committee. Phase 4 brings triage. -->
+      <section id="reportsView" hidden>
+        <p class="cs__note" id="reportsNoRole" hidden>Reports are shown to the support team and the committee. To see them, grant yourself one of those roles on the <strong>People</strong> tab.</p>
+        <div id="reportsBody">
+          <div class="cs__bar">
+            <p class="cs__count" id="reportsCount" role="status"></p>
+            <span class="cs__spacer"></span>
+            <button type="button" class="cbm-button cbm-button--secondary" id="viewReportBtn">View report</button>
+          </div>
+          <div class="cs__gridwrap">
+            <table class="cs__grid" id="reportsGrid">
+              <thead><tr>
+                <th data-col="title">Title</th>
+                <th data-col="kind">Kind</th>
+                <th data-col="status">Status</th>
+                <th data-col="urgency">Urgency</th>
+                <th data-col="chapter">Chapter</th>
+                <th data-col="reporter">Reporter</th>
+                <th data-col="app">Application</th>
+                <th data-col="received">Received</th>
+                <th data-col="reference">Reference</th>
+              </tr></thead>
+              <tbody id="reportsRows"></tbody>
+            </table>
+          </div>
+          <p class="cs__empty" id="reportsEmpty" hidden>No report has arrived yet. A report appears here once a member sends one from Help in their chapter's application.</p>
+        </div>
+      </section>
 
       <!-- The people list (phase 2): roles by chapter and internal user id. -->
       <section id="peopleView" hidden>
