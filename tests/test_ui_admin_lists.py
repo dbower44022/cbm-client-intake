@@ -36,3 +36,25 @@ def test_submission_admin_lists():
     for text in ("controls.insertBefore(search, anchor);", "CBMGrid.filterChips(", "CBMGrid.matches(", "CBMGrid.highlightRow(",
                  "subGrid.saveFilters({ intake:", '"submission|submissions"', '"thread|threads"', 'anchor.classList.add("ui-summary")'):
         assert text in ops, text
+
+
+def test_event_administration_lists():
+    ev = (ROOT / "events" / "frontend" / "app.js").read_text()
+    for text in ("controls.insertBefore(search, count);", "CBMGrid.filterChips(", "CBMGrid.matches(uiEventText(e), state.search)",
+                 "eventGrid.saveFilters({ scope: state.scope })", "if (state.events.some(needsReview)) { state.scope = \"review\"; }",
+                 '"registrant|registrants"', '"Clear search"', '"Clear filters"'):
+        assert text in ev, text
+
+
+def test_filters_have_no_chips():
+    # UI-31 revision 0.34 (round B3, 12-12-26): no filter chips; each active
+    # filter's control is marked in place; one Clear filters button; the
+    # count says "filtered".
+    grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
+    assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
+    assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
+    assert "Nothing is filtered" in grid
+    for rel in ("sessions/frontend/app.js", "directory/frontend/app.js", "assignments/frontend/app.js",
+                "mentoradmin/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
+        src = (ROOT / rel).read_text()
+        assert "CBMGrid.countText(" in src and "el: " in src, rel

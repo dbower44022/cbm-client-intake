@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.453.0] — 2026-12-12
+
+**feat(ui): filters without chips** (round B3 of track B; `UI_GRIDS`;
+UI-STANDARDS.md UI-31 revision 0.34; `#114`).
+
+- No filter chips. A filtered drop-down list is marked where it is (a navy
+  border, its value in bold), and one **Clear filters** button is always
+  present beside the filters; with nothing filtered it says so in a pop-up.
+  The count line says "filtered": "19 of 26 mentors, filtered".
+- The shared grid's `filterChips` draws the button and marks the controls
+  (`el` on each item); new `countText` writes the count line.
+- Applied to Client, Partner and Funder Management's record lists, the four
+  Workspace Directories, Client Administration's engagements and Available
+  Mentors, Mentor Administration's roster and Submission Admin's queue.
+- **Event Administration's lists** (held since v0.447.0 under that number)
+  ship here, without the chip: Show first, then the search with Clear,
+  forgiving and highlighted; Show marked in place with Clear filters;
+  "12 of 40 events, filtered"; the member's Show choice remembered, Needs
+  review still taking over when there is review work (Doug, 12-12-26); the
+  Registrants tab's search, count and nothing-found line.
+- The Training center keeps working with the new shared piece; its session
+  passes `el` and moves the button beside its filters.
+
+
 ## [0.452.0] — 2026-12-12
 
 **feat(central): central services, phase 2 — signing in to the central

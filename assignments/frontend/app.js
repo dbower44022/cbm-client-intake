@@ -278,22 +278,21 @@
     clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
     clear.addEventListener("click", function () { search.value = ""; engQuery = ""; repaintEngagements(); search.focus(); });
     search.insertAdjacentElement("afterend", clear);
-    var chips = document.createElement("div"); chips.id = "uiChips"; chips.hidden = true;
-    document.querySelector(".assign__controls").insertAdjacentElement("afterend", chips);
+    // Clear filters, beside the status filter (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiChips";
+    $("statusFilter").insertAdjacentElement("afterend", chips);
     var count = document.createElement("p"); count.id = "uiCount"; count.className = "assign__count";
-    chips.insertAdjacentElement("afterend", count);
+    document.querySelector(".assign__controls").insertAdjacentElement("afterend", count);
   }
   function uiChips() {
-    var items = uiStatusesFiltered() ? selectedStatuses.map(function (st) { return { key: st, label: "Status: " + st }; }) : [];
-    CBMGrid.filterChips($("uiChips"), items, function (st) {
-      var left = selectedStatuses.filter(function (x) { return x !== st; });
-      uiSetStatuses(left.length ? left : uiAllStatuses());
-    }, function () { uiSetStatuses(uiAllStatuses()); });
+    var items = uiStatusesFiltered() ? [{ key: "status", label: "Status: " + selectedStatuses.join(", "), el: $("statusSummary") }] : [];
+    CBMGrid.filterChips($("uiChips"), items, function () { uiSetStatuses(uiAllStatuses()); },
+      function () { uiSetStatuses(uiAllStatuses()); });
   }
   function uiCount(seen) {
     var noun = "engagement|engagements";
     var all = typeof engAllTotal === "number" ? engAllTotal : engRows.length;
-    $("uiCount").textContent = seen < all ? seen + " of " + CBMGrid.plural(all, noun) : CBMGrid.plural(all, noun);
+    $("uiCount").textContent = CBMGrid.countText(seen, all, noun);
   }
 
   async function loadData() {
@@ -1757,8 +1756,8 @@
   }
   function mfActive() {
     var out = MF_KEYS.filter(function (k) { return mentorFilter[k]; })
-      .map(function (k) { return { key: k, label: MF_LABELS[k] + ": " + mentorFilter[k] }; });
-    if (mentorFilter.availOnly) out.push({ key: "availOnly", label: "Capacity: Has capacity" });
+      .map(function (k) { return { key: k, label: MF_LABELS[k] + ": " + mentorFilter[k], el: $(MF_SELECTS[k]) }; });
+    if (mentorFilter.availOnly) out.push({ key: "availOnly", label: "Capacity: Has capacity", el: $("mfCapacity") });
     return out;
   }
   function mfClearAll() { MF_KEYS.forEach(function (k) { mentorFilter[k] = ""; }); mentorFilter.availOnly = false; mfSyncControls(); mfSave(); applyMentorFilter(); }
@@ -1782,8 +1781,9 @@
     clear.className = "cbm-button cbm-button--secondary"; clear.id = "mfSearchClear"; clear.textContent = "Clear";
     clear.addEventListener("click", function () { search.value = ""; mentorFilter.q = ""; applyMentorFilter(); search.focus(); });
     controls.appendChild(clear);
-    var chips = document.createElement("div"); chips.id = "mfChips"; chips.hidden = true;
-    controls.insertAdjacentElement("afterend", chips);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "mfChips";
+    controls.insertBefore(chips, search);
     MF_KEYS.forEach(function (k) { if ($(MF_SELECTS[k])) $(MF_SELECTS[k]).addEventListener("change", mfSave); });
   }
   function mfAfterRows(pool) {
@@ -1800,7 +1800,7 @@
       seen++;
     });
     var noun = "mentor|mentors";
-    $("mentorCount").textContent = (seen < pool ? seen + " of " + CBMGrid.plural(pool, noun) : CBMGrid.plural(pool, noun)) +
+    $("mentorCount").textContent = CBMGrid.countText(seen, pool, noun) +
       (reviewMetricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
     if (seen) return;
     // UI-29: what was searched, with the ways out.

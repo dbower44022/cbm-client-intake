@@ -346,9 +346,9 @@
   function uiSave() { if (uiOn() && subGrid && subGrid.saveFilters) subGrid.saveFilters({ intake: state.intake, response: state.response, form: state.form }); }
   function uiActive() {
     var out = [];
-    if (state.intake) out.push({ key: "intake", label: "Intake: " + state.intake });
-    if (state.response) out.push({ key: "response", label: "Response: " + state.response });
-    if (state.form) out.push({ key: "form", label: "Form: " + state.form.replace(/_/g, " ") });
+    if (state.intake) out.push({ key: "intake", label: "Intake: " + state.intake, el: $("intakeFilter") });
+    if (state.response) out.push({ key: "response", label: "Response: " + state.response, el: $("responseFilter") });
+    if (state.form) out.push({ key: "form", label: "Form: " + state.form.replace(/_/g, " "), el: $("formFilter") });
     return out;
   }
   var uiReady = false;
@@ -366,10 +366,11 @@
     controls.insertBefore(clear, anchor);
     anchor.classList.add("ui-summary");
     anchor.setAttribute("aria-label", "Counts");
-    var chips = document.createElement("div"); chips.id = "uiChips"; chips.hidden = true;
-    controls.insertAdjacentElement("afterend", chips);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiChips";
+    controls.insertBefore(chips, search);
     var count = document.createElement("p"); count.id = "uiCount"; count.className = "ops__count";
-    chips.insertAdjacentElement("afterend", count);
+    controls.insertAdjacentElement("afterend", count);
     ["intakeFilter", "responseFilter", "formFilter"].forEach(function (id) { if ($(id)) $(id).addEventListener("change", uiSave); });
     search.addEventListener("input", function () { uiQuery = search.value; });
   }
@@ -513,7 +514,7 @@
     if (uiOn()) {
       CBMGrid.filterChips($("uiChips"), uiActive(), function (k) { state[k] = ""; syncFilterSelects(); uiSave(); renderTable(); }, clearFilters);
       var noun = "submission|submissions";
-      $("uiCount").textContent = rows.length ? (list.length < rows.length ? list.length + " of " + CBMGrid.plural(rows.length, noun) : CBMGrid.plural(rows.length, noun)) : "";
+      $("uiCount").textContent = CBMGrid.countText(list.length, rows.length, noun);
       if (!list.length && rows.length && (state.search || uiActive().length)) {
         // UI-29: what was searched, with the ways out.
         var e = $("emptyState"), q = (state.search || "").trim(), act = uiActive();

@@ -110,3 +110,11 @@ body.cbm-ui-grids .cbm-grid--fit tbody tr.cbm-grid__current > td:last-child { bo
 /* Column headings sit on the bottom of the heading row, so a heading that
    takes two lines never leaves a gap above the first row (Doug, 12-12-26). */
 .cbm-grid--fit thead th { vertical-align: bottom; }
+
+/* UI-31 (revision 0.34; round B3, 12-12-26): a filtered drop-down list is
+   marked where it is, with a navy border and its value in bold; the one
+   Clear filters button sits beside the filters. */
+.cbm-filter--on { border: 2px solid var(--cbm-button-close-border, #173b60) !important; font-weight: 700 !important; }
+.cbm-grid__clearbar { display: inline-flex; align-items: center; }
+.cbm-grid__clearbar[hidden] { display: none; }
+

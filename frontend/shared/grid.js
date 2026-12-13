@@ -1108,26 +1108,43 @@
     });
   }
 
-  /* The active filters as chips under a toolbar: items [{key, label}];
-   * clicking a chip removes it, Clear filters removes them all. */
+  /* The active filters (UI-31, revision 0.34; round B3, 12-12-26): no chips.
+   * Each active filter's own control is marked where it is (a navy border,
+   * its value in bold) when the item carries `el`, and one Clear filters
+   * button is always present in `host`, which a page places beside its
+   * filters. With nothing filtered, Clear filters says so in the shared
+   * pop-up (UI-8). items: [{key, label, el}]; onRemove is kept for the
+   * callers' sake and no longer used. */
   function filterChips(host, items, onRemove, onClearAll) {
     var doc = root.document;
-    host.textContent = "";
-    host.hidden = !items.length;
-    host.classList.add("cbm-grid__chips");
+    (host._cbmMarked || []).forEach(function (el) { el.classList.remove("cbm-filter--on"); });
+    host._cbmMarked = [];
     items.forEach(function (it) {
-      var b = doc.createElement("button"); b.type = "button"; b.className = "cbm-grid__chip";
-      b.textContent = it.label + " \u00d7";
-      b.setAttribute("aria-label", "Remove the filter " + it.label);
-      b.addEventListener("click", function () { onRemove(it.key); });
-      host.appendChild(b);
+      if (it.el && it.el.classList) { it.el.classList.add("cbm-filter--on"); host._cbmMarked.push(it.el); }
     });
-    if (items.length) {
-      var all = doc.createElement("button"); all.type = "button"; all.className = "cbm-grid__link";
-      all.textContent = "Clear filters";
-      all.addEventListener("click", onClearAll);
-      host.appendChild(all);
+    host.classList.remove("cbm-grid__chips");
+    host.classList.add("cbm-grid__clearbar");
+    host.hidden = false;
+    var b = host.querySelector(".cbm-grid__clearfilters");
+    if (!b) {
+      host.textContent = "";
+      b = doc.createElement("button"); b.type = "button";
+      b.className = "cbm-grid__link cbm-grid__clearfilters"; b.textContent = "Clear filters";
+      host.appendChild(b);
     }
+    b.onclick = function () {
+      if (items.length) { onClearAll(); return; }
+      var text = "Nothing is filtered: the list already shows every row.";
+      if (root.CBMDialog && root.CBMDialog.message) root.CBMDialog.message({ title: "Clear filters", text: text });
+      else b.title = text;
+    };
+  }
+
+  /* The count line (UI-31): "184 mentors", or "12 of 184 mentors, filtered"
+   * while a search or a filter hides some of the list. */
+  function countText(seen, total, noun) {
+    if (!total) return "";
+    return seen < total ? seen + " of " + plural(total, noun) + ", filtered" : plural(total, noun);
   }
 
   /* A drop-down filter that allows several choices: a button reading
@@ -1186,6 +1203,7 @@
     rowMatches: function (tr, words) { return matches(tr.textContent, words); },
     highlightRow: highlightRow,
     filterChips: filterChips,
+    countText: countText,
     multiFilter: multiFilter,
     plural: plural,
     countRows: countRows,

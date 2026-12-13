@@ -221,7 +221,9 @@
   function uiChips() {
     var host = $("uiChips");
     if (!host) return;
-    var items = uiActive().map(function (k) { return { key: k, label: uiFilterLabel(k, state.applied[k]) }; });
+    var items = uiActive().map(function (k) {
+      return { key: k, label: uiFilterLabel(k, state.applied[k]), el: document.querySelector('#filterBar select[data-key="' + k + '"]') };
+    });
     CBMGrid.filterChips(host, items, function (k) {
       delete state.applied[k]; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords();
     }, function () {
@@ -233,7 +235,7 @@
     if (words.length) Array.prototype.forEach.call($("gridBody").rows, function (tr) { CBMGrid.highlightRow(tr, words); });
     uiChips();
     var noun = uiNoun(), all = typeof state.allTotal === "number" ? state.allTotal : state.total;
-    var count = !state.total ? "" : (state.total < all ? state.total + " of " + CBMGrid.plural(all, noun) : CBMGrid.plural(state.total, noun));
+    var count = CBMGrid.countText(state.total, Math.max(all, state.total), noun);
     var pages = Math.ceil(state.total / state.pageSize);
     $("pageInfo").textContent = count + (pages > 1 ? " · showing " + from + "–" + to : "");
     if (!state.total) uiEmpty();
@@ -272,9 +274,10 @@
     var clear = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear"); clear.type = "button"; clear.id = "uiSearchClear";
     clear.addEventListener("click", function () { search.value = ""; state.q = ""; state.page = 1; loadRecords(); search.focus(); });
     search.insertAdjacentElement("afterend", clear);
-    var chips = el("div"); chips.id = "uiChips"; chips.hidden = true;
-    var bar = document.querySelector(".dir__toolbar");
-    if (bar) bar.insertAdjacentElement("afterend", chips);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = el("span"); chips.id = "uiChips";
+    var fb = $("filterBar");
+    if (fb) fb.insertAdjacentElement("afterend", chips);
   }
 
   // The Contact id a row's name click opens the View Contact page for: the row
@@ -559,6 +562,7 @@
     var bar = $("filterBar"); bar.innerHTML = "";
     (state.session.filters || []).forEach(function (f) {
       var sel = el("select", "dir__filter");
+      sel.dataset.key = f.key;
       sel.setAttribute("aria-label", f.label);
       sel.appendChild(new Option(f.allLabel || ("All: " + f.label), ""));
       if (f.type === "bool") {

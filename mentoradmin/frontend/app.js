@@ -240,12 +240,13 @@
     clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
     clear.addEventListener("click", function () { search.value = ""; filter.q = ""; renderTable(); search.focus(); });
     controls.appendChild(clear);
-    var chips = document.createElement("div"); chips.id = "uiChips"; chips.hidden = true;
-    controls.insertAdjacentElement("afterend", chips);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiChips";
+    controls.insertBefore(chips, search);
     UI_FILTERS.forEach(function (f) { if ($(f[1])) $(f[1]).addEventListener("change", uiSave); });
   }
   function uiChips() {
-    CBMGrid.filterChips($("uiChips"), uiActive().map(function (f) { return { key: f[0], label: f[2] + ": " + filter[f[0]] }; }),
+    CBMGrid.filterChips($("uiChips"), uiActive().map(function (f) { return { key: f[0], label: f[2] + ": " + filter[f[0]], el: $(f[1]) }; }),
       function (k) { filter[k] = ""; uiSyncSelects(); uiSave(); renderTable(); },
       function () { filter.status = filter.record = filter.type = ""; uiSyncSelects(); uiSave(); renderTable(); });
   }
@@ -257,7 +258,7 @@
       seen++;
     });
     var noun = "mentor|mentors";
-    $("count").textContent = (seen < pool ? seen + " of " + CBMGrid.plural(pool, noun) : CBMGrid.plural(pool, noun)) +
+    $("count").textContent = CBMGrid.countText(seen, pool, noun) +
       (metricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
     if (!seen) uiEmpty(); else { hide($("emptyState")); show($("mentorTable")); }
   }

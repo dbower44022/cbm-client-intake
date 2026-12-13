@@ -896,9 +896,9 @@
     clear.className = "cbm-button cbm-button--secondary sx__sm"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
     clear.addEventListener("click", function () { searchEl.value = ""; search = ""; renderTable(); searchEl.focus(); });
     searchEl.insertAdjacentElement("afterend", clear);
-    // The chips line under the toolbar.
-    var chips = document.createElement("div"); chips.id = "uiListChips"; chips.hidden = true;
-    bar.insertAdjacentElement("afterend", chips);
+    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
+    var chips = document.createElement("span"); chips.id = "uiListChips";
+    bar.insertBefore(chips, searchEl);
   }
   // The page keeps its own Status and Unread choices in step with the boxes.
   function uiListSync() {
@@ -927,11 +927,12 @@
   function uiListChips() {
     var host = $("uiListChips");
     if (!host) return;
-    var items = uiStatuses.map(function (v) { return { key: "status:" + v, label: "Status: " + v }; });
-    if (unreadOnly) items.push({ key: "mail", label: "Mail: Unread only" });
+    var sbtn = uiStatusBox && uiStatusBox.querySelector(".cbm-grid__multibtn");
+    var items = uiStatuses.length ? [{ key: "status", label: "Status: " + uiStatuses.join(", "), el: sbtn }] : [];
+    if (unreadOnly) items.push({ key: "mail", label: "Mail: Unread only", el: $("uiMailFilter") });
     CBMGrid.filterChips(host, items, function (key) {
       if (key === "mail") unreadOnly = false;
-      else uiStatuses = uiStatuses.filter(function (v) { return "status:" + v !== key; });
+      else uiStatuses = [];
       uiListSave(); uiListSync(); renderTable();
     }, function () {
       uiStatuses = []; unreadOnly = false; uiListSave(); uiListSync(); renderTable();
@@ -945,7 +946,7 @@
   }
   function uiListCount(seen) {
     var noun = uiNoun(), total = records.length;
-    $("count").textContent = !total ? "" : (seen < total ? seen + " of " + CBMGrid.plural(total, noun) : CBMGrid.plural(total, noun));
+    $("count").textContent = CBMGrid.countText(seen, total, noun);
   }
   function uiListSearch() {
     var words = CBMGrid.queryWords(search || "");
