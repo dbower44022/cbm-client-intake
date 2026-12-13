@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+
+## [0.461.1] — 2026-12-13
+
+**fix(mentoradmin): the Add a member pop-up is the standard pop-up, and its
+fields stay inside it** (`OPEN-ITEMS.md` #102, found by Doug at stop 2, step
+2.5, on the Association; behind `MEMBER_ADD`).
+
+- **The shared pop-up** (`CBMDialog`, UI-18) where it is switched on: *Add the
+  member* is the gold main button and **Cancel** the grey one on the right;
+  the missing-fields message and the repeat refusal sit in the pop-up's foot,
+  the refusal with **Open that profile** and **Back**. The page's own box
+  remains only where the shared pop-up is off, with Cancel moved to the right.
+- **The fields wrap inside the pop-up at any width**, each sized to what it
+  holds: they spilled out of the old box's two fixed columns.
+- **Start at reads Accepted-Provisional or Active**, with one line under it
+  saying what each sets up; the long choice names stretched their column.
+- Checked locally with the real shared pop-up: wide and 560-pixel windows,
+  the empty-form message, and the repeat refusal opening the existing profile.
+
 ## [0.461.0] — 2026-12-13
 
 **feat(central): phase 6, the central system with no CRM** (`#116`; plan
