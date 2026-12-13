@@ -20,7 +20,7 @@
       </div>
       <div class="cs__header-user">
         <span class="cbm-training-slot" data-training-slot></span>
-        <span class="cs__who">Signed in as <strong id="whoName"></strong></span>
+        <span class="cs__who">Signed in as <strong id="whoName"></strong><span id="whoMore"></span></span>
         <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
       </div>
     </header>
@@ -30,7 +30,53 @@
       <p><a class="cbm-button cbm-button--secondary" href="/">Home</a></p>
     </section>
 
+    <!-- What a member sees (phase 2): what is coming. -->
+    <section id="memberView" hidden>
+      <section class="cbm-panel cs__panel cs__member">
+        <div class="cbm-panel__head"><h2 class="cbm-panel__title">Coming to central services</h2></div>
+        <div class="cs__memberbody">
+          <p>Central services is where you will report a problem or suggest an idea from any page of your chapter's application, and follow what happens to it.</p>
+          <p>Reporting arrives in a later release. Until then, there is nothing for you to do here.</p>
+          <p id="memberRoles"></p>
+        </div>
+      </section>
+    </section>
+
     <section id="pageView" hidden>
+      <p class="cs__note" id="bootstrapNote" hidden>You are acting as an administrator because no central administrator is listed yet. Open <strong>People</strong> and grant the <strong>Administrator</strong> role to the person who will run central services. From then on, only the people list decides.</p>
+      <nav class="cs__tabs" role="tablist" aria-label="Central services">
+        <button type="button" class="cs__tab" role="tab" id="tabChapters" data-view="chapters">Chapters</button>
+        <button type="button" class="cs__tab" role="tab" id="tabPeople" data-view="people">People</button>
+      </nav>
+
+      <!-- The people list (phase 2): roles by chapter and internal user id. -->
+      <section id="peopleView" hidden>
+        <div class="cs__bar">
+          <p class="cs__count" id="peopleCount" role="status"></p>
+          <span class="cs__spacer"></span>
+          <button type="button" class="cbm-button" id="grantBtn">Grant a role</button>
+          <div class="cs__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary" id="peopleMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+            <ul class="cs__menu" id="peopleMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+        <div class="cs__gridwrap">
+          <table class="cs__grid" id="peopleGrid">
+            <thead><tr>
+              <th data-col="name">Name</th>
+              <th data-col="chapter">Chapter</th>
+              <th data-col="roles">Roles</th>
+              <th data-col="email">Email</th>
+              <th data-col="user">User name</th>
+              <th data-col="seen">Last opened central services</th>
+              <th data-col="changed">Roles last changed</th>
+            </tr></thead>
+            <tbody id="peopleBody"></tbody>
+          </table>
+        </div>
+        <p class="cs__empty" id="peopleEmpty" hidden>No one has opened central services yet. A person appears here the first time they click <strong>Central services</strong> on their chapter's home page.</p>
+      </section>
+
       <!-- The chapters (phase 1). -->
       <section id="listView" hidden>
         <div class="cs__bar">

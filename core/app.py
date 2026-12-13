@@ -1187,9 +1187,16 @@ def create_app(
         # is read per request.
         from central import api_router as central_router
         from central import chapter_router as central_chapter_router
+        from central import handoff_router as central_handoff_router
 
         app.include_router(central_router)
         app.include_router(central_chapter_router)
+        app.include_router(central_handoff_router)
+        # The chapter's side: Central services opened from this chapter's
+        # home page (phase 2). CENTRAL_REPORTING is read per request.
+        from reporting.router import router as reporting_router
+
+        app.include_router(reporting_router)
         # User Administration (prds/user-administration-plan.md). Always
         # mounted; USER_ADMIN is read per request.
         from users import api_router as users_router

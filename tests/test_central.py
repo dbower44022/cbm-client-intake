@@ -22,7 +22,8 @@ from core.enrollment import digest
 from forms import info_request
 from reporting import service as reporting
 from reporting import store as link_store_mod
-from tests.central_fakes import MemoryChapterStore, MemoryLinkStore, MemorySettingsStore
+from tests.central_fakes import (MemoryChapterStore, MemoryLinkStore, MemoryPeopleStore,
+                                 MemorySettingsStore)
 
 ROOT = Path(__file__).resolve().parent.parent
 T0 = datetime(2026, 12, 12, 17, 0, tzinfo=timezone.utc)
@@ -39,6 +40,7 @@ def run(coro):
 def _clear(monkeypatch):
     get_settings.cache_clear()
     central_store.use(None)
+    central_store.use_people(None)
     link_store_mod.use(None)
 
     async def _no_refresh(store, settings):
@@ -48,6 +50,7 @@ def _clear(monkeypatch):
     yield
     get_settings.cache_clear()
     central_store.use(None)
+    central_store.use_people(None)
     link_store_mod.use(None)
 
 
@@ -245,6 +248,7 @@ def _app(monkeypatch, user, store=None, **env):
 
     monkeypatch.setattr("core.action_log.log_action", _log)
     central_store.use(store if store is not None else MemoryChapterStore())
+    central_store.use_people(MemoryPeopleStore())
     app = create_app([info_request.SPEC])
     app.state.logged = logged
     return app
@@ -257,13 +261,19 @@ def test_switched_off_everything_answers_not_found(monkeypatch):
     assert client.post("/central/api/v1/handshake").status_code == 404
 
 
-def test_only_crm_administrators_may_use_the_screens(monkeypatch):
+def test_without_a_hand_off_only_a_crm_administrator_may_name_the_first_administrator(monkeypatch):
+    # Phase 2: a CRM administrator's own sign-in works only while no central
+    # administrator is listed (central/access.py); anyone else is sent to their
+    # chapter's application, in words.
     client = TestClient(_app(monkeypatch, _MEMBER, CENTRAL_SERVICES="true"))
     r = client.get("/central/api/session")
-    assert r.status_code == 403 and "CRM administrators only" in r.json()["detail"]
-    assert client.post("/central/api/chapters", json={"name": "X"}).status_code == 403
+    assert r.status_code == 401 and "from your chapter's application" in r.json()["detail"]
+    assert client.post("/central/api/chapters", json={"name": "X"}).status_code == 401
     client = TestClient(_app(monkeypatch, None, CENTRAL_SERVICES="true"))
     assert client.get("/central/api/chapters").status_code == 401
+    client = TestClient(_app(monkeypatch, _ADMIN, CENTRAL_SERVICES="true"))
+    me = client.get("/central/api/session").json()
+    assert me["bootstrap"] and me["isAdministrator"] and me["via"] == "own"
 
 
 def test_the_administrators_actions_are_each_recorded(monkeypatch):

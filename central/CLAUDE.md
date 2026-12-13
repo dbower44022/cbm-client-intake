@@ -5,11 +5,33 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
 
 - **Behind `CENTRAL_SERVICES`**, read per request. Off, the page's API and
   the chapter API answer 404. The page is `/central/`.
-- **Phase 1 is open to CRM administrators only**, signed in with this
-  deployment's own sign-in (`router._require_admin`); anyone else is refused
-  in words. Phase 2 replaces this with the hand-off from a chapter's
-  application (CS7), keyed by the chapter's internal user id, never the
-  user name.
+- **People sign in through their own chapter's application** (CS7, phase 2,
+  `access.py`). The chapter's application asks for a one-time ticket over the
+  chapter API (`handoff`, API 1.1) with its token; the browser brings it to
+  `GET /central/handoff`, which uses it once (60 seconds) and opens a central
+  session (`session["central_user"]`, beside the chapter's own) for two
+  hours, never renewed from here. **Only the ticket's hash is stored.** It is
+  a ticket, not a signature the browser carries, because the central system
+  holds only the hash of each token: a signature it could check with that
+  hash could be forged by anyone who read the database (decided in phase 2,
+  announced at stop 2).
+- **Every request re-reads the roles and the chapter's status**
+  (`access.identity`): a removed role, or a suspended, revoked or departed
+  chapter, is refused on the next request, and the session of a chapter that
+  is no longer active is ended.
+- **The people list** (`central_person`) is keyed by chapter and the
+  chapter's **internal user id, never the user name**. Everyone who signs in
+  is recorded as a member; a role is Administrator, Support team or
+  Committee, several at once (CS14). The chapter screens and the People page
+  need Administrator; anyone else gets the member's page. Grant and Remove
+  are logged, category *People*, with `{"roles": {"from", "to"}}`.
+- **The first administrator**: while no administrator is listed, a CRM
+  administrator of this deployment, signed in with its own sign-in, acts as
+  one (`bootstrap`), so the first can be named; once one is listed, only the
+  list decides (CS9: no chapter's administrators control central services).
+  The last administrator's role cannot be removed. A central deployment with
+  no CRM has no own sign-in, so phase 6 needs another way to name the first
+  administrator (`OPEN-ITEMS.md` #116).
 - **Only hashes are stored** (CS5): the live enrollment code, the last used
   code (so a second use is refused as *used*), the live token and the
   revoked token (so a revoked chapter is told so, with its status). The
@@ -47,7 +69,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.0`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.1`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -61,7 +83,10 @@ frozen record `tests/fixtures/central_api_v1.json`.
    answers with what it has. The chapter reads answers tolerantly: a field it
    expects and does not find means the central system is older, and the
    feature that needs it stays dark until the central system catches up. A
-   chapter keeps speaking the newest major listed in `majors`.
+   chapter keeps speaking the newest major listed in `majors`. An endpoint
+   added after 1.0 carries `since` in `contract.ENDPOINTS`, and the chapter
+   asks `contract.offers(<the central system's last apiVersion>, name)`
+   before it uses it: the *Central services* tile is the first example.
 5. **A field is retired in two releases.** First the chapter side stops
    reading it, and the field is entered in `contract.RETIRED` with that
    application version; the central system keeps sending it. Only when every
@@ -74,10 +99,16 @@ frozen record `tests/fixtures/central_api_v1.json`.
 
 ## Files
 
-- `store.py`: the `central_chapter` table; in tests,
-  `tests/central_fakes.MemoryChapterStore`.
-- `service.py`: the rules; `contract.py`: the API's contract; `router.py`:
-  the administrator's API (`/central/api`) and the chapter API
+- `store.py`: the `central_chapter` table, and `central_person` and
+  `central_handoff` (`PeopleStore`); in tests,
+  `tests/central_fakes.MemoryChapterStore` and `MemoryPeopleStore`.
+- `service.py`: the chapter rules; `access.py`: the hand-off, the session
+  and the roles; `contract.py`: the API's contract; `router.py`: the central
+  screens' API (`/central/api`), `GET /central/handoff` and the chapter API
   (`/central/api/v1`).
-- `frontend/`: the chapter grid and a chapter's page; every action in a
-  pop-up (`modal()`), buttons never disabled or hidden.
+- `frontend/`: an administrator's two tabs, Chapters (the grid and a
+  chapter's page) and People (the grid, Grant a role, Remove a role), and
+  the member's page; every action in a pop-up (`modal()`), buttons never
+  disabled or hidden.
+- Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
+  (phase 2), `tests/test_central_contract.py`, `tests/test_central_store_pg.py`.

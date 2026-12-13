@@ -1,4 +1,8 @@
-/* Central services (prds/central-services-plan.md, phase 1).
+/* Central services (prds/central-services-plan.md, phases 1 and 2).
+ *
+ * A person arrives from their own chapter's home page (the hand-off, phase 2).
+ * A central administrator sees two tabs, Chapters and People; everyone else
+ * sees the member's page, which says what is coming.
  *
  * Two views on one page. The chapters, in the shared grid: a click chooses a
  * row, a double-click or the name opens it; Add a chapter, View chapter and
@@ -7,8 +11,8 @@
  * token, Suspend, Restore, Mark as left).
  *
  * Every action opens a pop-up; a refusal is shown in the pop-up's foot, in the
- * server's words. Buttons are never disabled or hidden (UI-8). Phase 1 is open
- * to CRM administrators only; anyone else is told so in words. */
+ * server's words. Buttons are never disabled or hidden (UI-8). A refusal or an
+ * ended sign-in is shown in words, never as a blank page (UI-29). */
 (function () {
   "use strict";
 
@@ -23,6 +27,10 @@
 
   var me = null;
   var data = null;
+  var people = null;
+  var peopleGrid = null;
+  var selectedPerson = null;
+  var view = "chapters";
   var selectedId = null;
   var chapterId = null;
   var grid = null;
@@ -54,9 +62,18 @@
     return body;
   }
 
-  function showLogin() { location.href = "/?next=" + encodeURIComponent("/central/" + location.search); }
+  /* A 401 here is an ended or missing central sign-in: the way back is the
+   * chapter's own home page, so the words say so (phase 2). */
+  function showLogin(text) {
+    showMessage(text || "Your central services sign-in has ended. Open Central services again from your chapter's application.");
+  }
   function showMessage(text) {
-    $("pageView").hidden = true; $("msgText").textContent = text; $("msgView").hidden = false;
+    $("pageView").hidden = true; $("memberView").hidden = true;
+    $("msgText").textContent = text; $("msgView").hidden = false;
+  }
+  function failed(e, m) {
+    if (e.status === 401) return showLogin(e.message);
+    if (m) m.say(e.message); else message("Not done", e.message);
   }
 
   function localTime(stamp) {
@@ -113,7 +130,7 @@
     m.body.appendChild(el("p", null, text));
     m.button(label, "main", async function (ev) {
       m.say("");
-      try { await run(m, ev.currentTarget); } catch (e) { if (e.status === 401) return showLogin(); m.say(e.message); }
+      try { await run(m, ev.currentTarget); } catch (e) { failed(e, m); }
     });
     m.button("Cancel", "close", m.close);
     m.show();
@@ -185,7 +202,11 @@
     draw();
   }
   function reload() {
-    return load().catch(function (e) { if (e.status === 401) return showLogin(); message("The chapters could not load", e.message); });
+    return load().catch(function (e) {
+      if (e.status === 401) return showLogin(e.message);
+      if (e.status === 403) return showMessage(e.message);
+      message("The chapters could not load", e.message);
+    });
   }
 
   function openChapter(id, noPush) {
@@ -199,12 +220,18 @@
     draw();
   }
   window.addEventListener("popstate", function () {
-    var id = new URLSearchParams(location.search).get("chapter");
+    var q = new URLSearchParams(location.search);
+    if (q.get("view") === "people") return showView("people", true);
+    view = "chapters";
+    var id = q.get("chapter");
     if (id) openChapter(id, true); else showList(true);
   });
 
   function draw() {
-    if (!data) return;
+    if (!data || view !== "chapters") return;
+    $("tabChapters").setAttribute("aria-selected", "true");
+    $("tabPeople").setAttribute("aria-selected", "false");
+    $("peopleView").hidden = true;
     if (chapterId && !find(chapterId)) {
       chapterId = null; history.replaceState({}, "", location.pathname);
       message("Chapter not found", "This chapter does not exist or you do not have access to it.");
@@ -381,7 +408,7 @@
         m.close();
         await reload();
         openChapter(r.chapter.id);
-      } catch (e) { if (e.status === 401) return showLogin(); m.say(e.message); }
+      } catch (e) { failed(e, m); }
     });
     m.button("Cancel", "close", m.close);
     m.show();
@@ -405,7 +432,7 @@
       try {
         await api("/chapters/" + encodeURIComponent(c.id), { method: "PUT", body: changed });
         m.close(); await reload();
-      } catch (e) { if (e.status === 401) return showLogin(); m.say(e.message); }
+      } catch (e) { failed(e, m); }
     });
     var armed = false;
     var cancel = m.button("Cancel", "close", function () {
@@ -484,17 +511,174 @@
       "Mark as left", statusAction(c, "left"));
   }
 
+  // --- the tabs: Chapters and People (phase 2) -----------------------------------------
+
+  function showView(name, noPush) {
+    view = name;
+    $("tabChapters").setAttribute("aria-selected", name === "chapters" ? "true" : "false");
+    $("tabPeople").setAttribute("aria-selected", name === "people" ? "true" : "false");
+    $("peopleView").hidden = name !== "people";
+    if (name === "people") {
+      $("listView").hidden = true; $("chapterView").hidden = true;
+      if (!noPush) history.pushState({}, "", location.pathname + "?view=people");
+      document.title = "People · Central services";
+      return reloadPeople();
+    }
+    if (!noPush && new URLSearchParams(location.search).get("view")) history.pushState({}, "", location.pathname);
+    draw();
+  }
+
+  // --- the people list ----------------------------------------------------------------
+
+  function personKey(p) { return p.chapterId + "/" + p.userId; }
+  function persons() { return (people && people.people) || []; }
+  function findPerson(key) { return persons().filter(function (p) { return personKey(p) === key; })[0] || null; }
+  function chosenPerson() {
+    var p = selectedPerson && findPerson(selectedPerson);
+    if (!p) message("Choose a person", "Choose a person in the list first: click their row.");
+    return p;
+  }
+  function roleLabel(key) {
+    var r = ((people && people.roles) || []).filter(function (x) { return x.key === key; })[0];
+    return r ? r.label : key;
+  }
+
+  async function loadPeople() {
+    people = await api("/people");
+    drawPeople();
+  }
+  function reloadPeople() {
+    var loading = loadPeople();
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("peopleView"), loading);
+    return loading.catch(function (e) {
+      if (e.status === 401) return showLogin(e.message);
+      if (e.status === 403) return showMessage(e.message);
+      message("The people list could not load", e.message);
+    });
+  }
+
+  function drawPeople() {
+    var rows = persons();
+    var body = $("peopleBody"); body.innerHTML = "";
+    rows.forEach(function (p) {
+      var tr = el("tr"); tr.dataset.key = personKey(p);
+      if (personKey(p) === selectedPerson) tr.classList.add("is-selected");
+      cell(tr, el("span", "cs__name", p.name || p.userName || "Not named"), (p.name || "").toLowerCase());
+      cell(tr, p.chapterName || "Not listed");
+      var roles = el("div", "cs__roles");
+      p.roleWords.forEach(function (w) { roles.appendChild(el("div", null, w)); });
+      cell(tr, roles, p.roleWords.join(", "));
+      cell(tr, p.email);
+      cell(tr, p.userName);
+      cell(tr, ago(p.lastSeenAt), p.lastSeenAt || "");
+      cell(tr, p.rolesChangedAt ? localTime(p.rolesChangedAt) + (p.rolesChangedBy ? " by " + p.rolesChangedBy : "") : "Never",
+        p.rolesChangedAt || "");
+      tr.addEventListener("click", function () { choosePerson(personKey(p)); });
+      tr.addEventListener("dblclick", function () { choosePerson(personKey(p)); askGrant(p); });
+      body.appendChild(tr);
+    });
+    $("peopleEmpty").hidden = rows.length > 0;
+    $("peopleCount").textContent = rows.length === 1 ? "1 person" : rows.length + " people";
+    if (window.CBMGrid) {
+      if (!peopleGrid) peopleGrid = CBMGrid.enhance($("peopleGrid"), { key: "central.people" });
+      else if (peopleGrid.refresh) peopleGrid.refresh();
+    }
+  }
+  function choosePerson(key) {
+    selectedPerson = key;
+    $("peopleBody").querySelectorAll("tr").forEach(function (tr) { tr.classList.toggle("is-selected", tr.dataset.key === key); });
+  }
+
+  function roleForm(m, p, choices, intro) {
+    m.body.appendChild(el("p", null, intro));
+    var sel = el("select");
+    choices.forEach(function (key) { var o = el("option", null, roleLabel(key)); o.value = key; sel.appendChild(o); });
+    var row = el("div", "cs__frow"); m.body.appendChild(row);
+    field(row, "Role", sel, "", true);
+    return sel;
+  }
+  function askGrant(p) {
+    var all = ((people && people.roles) || []).map(function (r) { return r.key; });
+    var open = all.filter(function (k) { return p.roles.indexOf(k) < 0; });
+    var who = p.name || p.userName || "This person";
+    if (!open.length) { message("Grant a role", who + " already holds every role."); return; }
+    var m = modal("Grant a role to " + who, true);
+    var sel = roleForm(m, p, open, "Choose the central services role to give " + who + " of "
+      + (p.chapterName || "their chapter") + ". It takes effect on their next click in central services.");
+    m.button("Grant role", "main", async function () {
+      m.say("");
+      try {
+        await api("/people/" + encodeURIComponent(p.chapterId) + "/" + encodeURIComponent(p.userId) + "/grant",
+          { method: "POST", body: { role: sel.value } });
+        m.close(); await reloadPeople(); await refreshMe();
+      } catch (e) { failed(e, m); }
+    });
+    m.button("Cancel", "close", m.close);
+    m.show();
+  }
+  function askRemove(p) {
+    var who = p.name || p.userName || "This person";
+    if (!p.roles.length) { message("Remove a role", who + " holds no role to remove. They are a member."); return; }
+    var m = modal("Remove a role from " + who, true);
+    var sel = roleForm(m, p, p.roles, "Choose the role to take away from " + who + ". Their next click in central services is refused if it needs that role.");
+    m.button("Remove role", "main", async function () {
+      m.say("");
+      try {
+        await api("/people/" + encodeURIComponent(p.chapterId) + "/" + encodeURIComponent(p.userId) + "/remove",
+          { method: "POST", body: { role: sel.value } });
+        m.close(); await reloadPeople(); await refreshMe();
+      } catch (e) { failed(e, m); }
+    });
+    m.button("Cancel", "close", m.close);
+    m.show();
+  }
+
+  // --- who is signed in ---------------------------------------------------------------
+
+  function drawMe() {
+    $("whoName").textContent = me.name || me.userName;
+    $("whoMore").textContent = (me.chapterName ? ", " + me.chapterName : "") + " (" + me.roleWords.join(", ") + ")";
+    $("bootstrapNote").hidden = !me.bootstrap;
+  }
+  /* After a role change the person may have changed their own roles: the page
+   * follows what the server now says. */
+  async function refreshMe() {
+    try { me = await api("/session"); } catch (e) { return failed(e); }
+    drawMe();
+    if (!me.isAdministrator) showMember();
+  }
+
+  function showMember() {
+    $("pageView").hidden = true; $("msgView").hidden = true;
+    var extra = me.roles.filter(function (r) { return r !== "administrator"; });
+    $("memberRoles").textContent = extra.length
+      ? "Your role in central services: " + me.roleWords.join(", ") + ". The screens for it arrive in a later release." : "";
+    $("memberView").hidden = false;
+    document.title = "Central services";
+  }
+
   // --- start -------------------------------------------------------------------------
 
   async function start() {
     try {
       me = await api("/session");
     } catch (e) {
-      if (e.status === 401) return showLogin();
+      if (e.status === 401) return showLogin(e.message);
       return showMessage(e.message);
     }
-    $("whoName").textContent = me.name || me.userName;
+    drawMe();
+    $("logoutBtn").addEventListener("click", async function () {
+      try { await api("/logout", { method: "POST" }); } catch (e) {}
+      location.href = "/";
+    });
+    if (!me.isAdministrator) return showMember();
     $("pageView").hidden = false;
+    $("tabChapters").addEventListener("click", function () { showView("chapters"); });
+    $("tabPeople").addEventListener("click", function () { showView("people"); });
+    $("grantBtn").addEventListener("click", function () { var p = chosenPerson(); if (p) askGrant(p); });
+    wireMenu($("peopleMenuBtn"), $("peopleMenu"), function () {
+      return [{ label: "Remove a role", run: function () { var p = chosenPerson(); if (p) askRemove(p); } }];
+    });
     $("addBtn").addEventListener("click", openAdd);
     $("viewBtn").addEventListener("click", function () { var c = chosen(); if (c) openChapter(c.id); });
     $("backBtn").addEventListener("click", function () { showList(); });
@@ -503,18 +687,19 @@
       return [{ label: "Edit", run: function () { var c = chosen(); if (c) openEdit(c); } }].concat(chapterItems(chosen));
     });
     wireMenu($("chMenuBtn"), $("chMenu"), function () { return chapterItems(current); });
-    $("logoutBtn").addEventListener("click", async function () {
-      try { await api("/logout", { method: "POST" }); } catch (e) {}
-      location.href = "/";
-    });
     chapterId = new URLSearchParams(location.search).get("chapter");
+    var startView = new URLSearchParams(location.search).get("view") === "people" ? "people" : "chapters";
     var loading = load();
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("pageView"), loading);
     try { await loading; } catch (e) {
-      if (e.status === 401) return showLogin();
+      if (e.status === 401) return showLogin(e.message);
       return showMessage(e.message);
     }
-    setInterval(function () { if (!document.querySelector("dialog[open]")) reload(); }, REFRESH_MS);
+    showView(startView, true);
+    setInterval(function () {
+      if (document.querySelector("dialog[open]") || $("pageView").hidden) return;
+      if (view === "people") reloadPeople(); else reload();
+    }, REFRESH_MS);
   }
   start();
 })();

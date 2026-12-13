@@ -177,6 +177,10 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # chapter's link to it (token ciphertext) — real, never training data.
         "central_chapter",
         "central_link",
+        # Its people list and their roles (phase 2), and the one-time sign-in
+        # tickets: real, never training data.
+        "central_person",
+        "central_handoff",
     }
 )
 

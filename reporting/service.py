@@ -271,3 +271,76 @@ def status(settings: Any, link: Optional[dict[str, Any]]) -> dict[str, Any]:
         return say("Not enrolled.", False)
     return say("Not enrolled. Enter the enrollment code the central system's administrator "
                "gave you.", False)
+
+
+# --- phase 2: opening the central screens (CS7) ----------------------------------------------
+
+
+def can_open(settings: Any, link: Optional[dict[str, Any]]) -> bool:
+    """Whether the home page shows the *Central services* tile: the connection
+    is on, this chapter is enrolled at the address now set, and the central
+    system, as last heard, offers the sign-in hand-off (API 1.1). An older
+    central system leaves the tile dark until it catches up (central/CLAUDE.md,
+    "How the API is versioned", rule 4)."""
+    link = link or {}
+    url = _url(settings)
+    return bool(settings.central_reporting and url and link.get("token")
+                and link.get("central_url") == url
+                and contract.offers(link.get("central_api_version") or "", "handoff"))
+
+
+class NotOpened(Exception):
+    """Central services could not be opened; the words to show."""
+
+
+async def open_central(settings: Any, store: Any, user: dict[str, Any], *, transport: Any = None,
+                       now: Optional[datetime] = None) -> str:
+    """The address that signs ``user`` in to the central screens: the central
+    system's one-time ticket, asked for with this chapter's token. Raises
+    :class:`NotOpened` with words. ``user`` carries the person's internal user
+    id, which the central system keys them by, never their user name."""
+    when = now or _now()
+    if not settings.central_reporting or store is None:
+        raise NotOpened("This chapter's connection to central services is switched off. Ask "
+                        "your chapter's administrator.")
+    link = await store.get() or {}
+    url = _url(settings)
+    if not (url and link.get("token") and link.get("central_url") == url):
+        raise NotOpened("This chapter is not enrolled at the central system, so central services "
+                        "cannot be opened yet. Ask your chapter's administrator.")
+    cipher = _cipher(settings)
+    try:
+        token = cipher.decrypt(link["token"]) if cipher is not None else ""
+    except Exception:  # noqa: BLE001 — a token locked with a retired key
+        token = ""
+    if not token:
+        raise NotOpened("This chapter's link to the central system cannot be read with this "
+                        "application's encryption key. Ask your chapter's administrator to enter "
+                        "a new enrollment code.")
+    body = {"userId": str(user.get("userId") or ""), "userName": str(user.get("userName") or ""),
+            "name": str(user.get("name") or ""), "email": str(user.get("email") or "")}
+    try:
+        resp = await _post(url + contract.ENDPOINTS["handoff"]["path"], settings, token=token,
+                           body=body, transport=transport)
+    except httpx.HTTPError as exc:
+        raise NotOpened(f"The central system at {url} could not be reached "
+                        f"({exc.__class__.__name__}). Try again in a few minutes.")
+    if resp.status_code == 404:
+        raise NotOpened("The central system does not offer this sign-in yet: it runs an older "
+                        "version. Try again after its next release.")
+    if resp.status_code in (401, 403):
+        await store.save(attempt_at=when, result="refused",
+                         message="The central system refused this chapter's request: " + _detail(resp))
+        raise NotOpened("The central system refused this chapter's request: " + _detail(resp))
+    if resp.status_code != 200:
+        raise NotOpened(_detail(resp) + " Try again in a few minutes.")
+    try:
+        answer = resp.json()
+    except ValueError:
+        answer = {}
+    path = str(answer.get("url") or "") if isinstance(answer, dict) else ""
+    # Only ever send the browser to the central system's own sign-in page.
+    if not path.startswith("/central/handoff?"):
+        raise NotOpened("The central system's answer did not carry a sign-in link. Try again in "
+                        "a few minutes.")
+    return url + path

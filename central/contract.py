@@ -14,7 +14,8 @@ from __future__ import annotations
 #: The majors this central system serves, each at /central/api/v<major>/.
 MAJORS: tuple[int, ...] = (1,)
 #: The newest version served: major.minor. The minor counts additions.
-API_VERSION = "1.0"
+#: 1.1 (phase 2): the sign-in hand-off, ``handoff``.
+API_VERSION = "1.1"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -42,6 +43,16 @@ ENDPOINTS: dict[str, dict] = {
         "optional": (),
         "answers": ("apiVersion", "majors", "chapter", "chapter.name", "chapter.abbreviation",
                     "chapter.shortName", "chapter.status", "heardAt"),
+    },
+    # Added in 1.1 (phase 2, CS7): a one-time ticket that signs one of the
+    # chapter's people in to the central screens. ``userId`` is the chapter's
+    # internal user id, never the user name.
+    "handoff": {
+        "method": "POST", "path": PREFIX + "/handoff",
+        "requires": ("userId",),
+        "optional": ("userName", "name", "email"),
+        "answers": ("apiVersion", "majors", "ticket", "url", "expiresAt"),
+        "since": "1.1",
     },
 }
 
@@ -76,3 +87,16 @@ def relation(chapter_version: str) -> str:
     if major == ours_major and minor > ours_minor:
         return "ahead"
     return "same"
+
+
+def offers(central_version: str, endpoint: str) -> bool:
+    """Whether a central system answering at ``central_version`` serves
+    ``endpoint``: the chapter's side asks before using anything added after
+    1.0, and keeps the feature dark while the central system is older (rule 4).
+    An empty version is a central system not heard from yet: it offers nothing
+    new."""
+    if not str(central_version or "").strip():
+        return False
+    major, minor = parse(central_version)
+    since = parse(ENDPOINTS[endpoint].get("since", "1.0"))
+    return major in MAJORS and (major, minor) >= since

@@ -3,10 +3,12 @@
 Two routers, both behind ``CENTRAL_SERVICES`` (read per request; off, every
 route answers 404):
 
-- ``router`` (``/central/api``): the administrator's screens. Phase 1 opens
-  them to CRM administrators only, signed in with this deployment's own
-  sign-in; a signed-in person who is not one is refused in words. Phase 2
-  brings the hand-off from a chapter's application (CS7).
+- ``router`` (``/central/api``): the central screens. A person arrives by the
+  hand-off from their own chapter's application (CS7, ``central/access.py``);
+  the chapter screens and the People page are for central administrators, by
+  central role (CS14), and everyone else sees what a member may see.
+- ``handoff_router``: ``GET /central/handoff``, where the browser brings the
+  one-time ticket.
 - ``chapter_router`` (``/central/api/v1``): what chapters' applications call.
   No session: the enrollment trade proves itself with the one-time code, every
   other request with the chapter's token and the handshake headers
@@ -19,20 +21,21 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from assignments.auth import clear_session, current_user
 from core.config import get_settings
 
-from . import contract, service
-from .store import chapter_store
+from . import access, contract, service
+from .store import chapter_store, people_store
 
 router = APIRouter(prefix="/central/api", tags=["central"])
+handoff_router = APIRouter(tags=["central"])
 chapter_router = APIRouter(prefix=contract.PREFIX, tags=["central-chapters"])
 log = logging.getLogger("cbm_intake.central")
 
-ADMIN_ONLY = ("Central services is open to CRM administrators only for now. "
-              "Ask a CRM administrator if you need it.")
+ADMIN_ONLY = ("The chapter screens and the People page are for central services "
+              "administrators. Ask a central services administrator if you need them.")
 MAX_BODY_BYTES = 64 * 1024
 
 
@@ -41,14 +44,31 @@ def _on() -> None:
         raise HTTPException(status_code=404, detail="Central services is not switched on.")
 
 
-def _require_admin(request: Request) -> dict:
+def _people():
+    store = people_store(get_settings())
+    if store is None:
+        raise HTTPException(status_code=503, detail=(
+            "Central services needs the application database, which this deployment does not have."))
+    return store
+
+
+async def _identity(request: Request) -> dict:
+    """Who is asking and the roles they hold now (``central/access.py``)."""
     _on()
-    user = current_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Not authenticated.")
-    if not user.get("isAdmin"):
+    try:
+        return await access.identity(request.session.get(access.SESSION_KEY), current_user(request),
+                                     _store(), _people())
+    except service.Refused as exc:
+        if getattr(exc, "expired", False):
+            request.session.pop(access.SESSION_KEY, None)
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+
+
+async def _require_admin(request: Request) -> dict:
+    who = await _identity(request)
+    if "administrator" not in who["roles"]:
         raise HTTPException(status_code=403, detail=ADMIN_ONLY)
-    return user
+    return who
 
 
 def _store():
@@ -60,18 +80,21 @@ def _store():
 
 
 def _actor(user: dict) -> str:
-    return user.get("name") or user.get("userName") or ""
+    name = user.get("name") or user.get("userName") or ""
+    return f"{name} ({user['chapterName']})" if user.get("chapterName") else name
 
 
 async def _log(user: dict, action: str, chapter: dict, summary: str,
-               fields: dict[str, Any] | None = None) -> None:
+               fields: dict[str, Any] | None = None, category: str = "Chapters",
+               extra: dict[str, Any] | None = None) -> None:
     from core.action_log import log_action
 
     details: dict[str, Any] = {"chapterId": chapter.get("id") or "", "chapter": chapter.get("name") or ""}
+    details.update(extra or {})
     if fields:
         details["fields"] = fields
     await log_action(
-        app=service.APP, category="Chapters", action=action,
+        app=service.APP, category=category, action=action,
         # No CRM record: a chapter lives in the central system's database.
         parent_type="", parent_id="", summary=summary,
         actor_id=user.get("userId") or "", actor_name=_actor(user), details=details)
@@ -96,27 +119,33 @@ def _labels(changes: dict[str, Any]) -> str:
 
 @router.post("/logout")
 async def logout(request: Request) -> dict:
+    # Sign Out signs out everywhere at once (UI-30): the central session and,
+    # where this deployment is also the chapter, the chapter's own.
+    request.session.pop(access.SESSION_KEY, None)
     clear_session(request)
     return {"status": "ok"}
 
 
 @router.get("/session")
 async def session(request: Request) -> dict:
-    user = _require_admin(request)
-    return {"userName": user.get("userName") or "", "name": user.get("name") or "",
-            "isAdmin": True, "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION}
+    who = await _identity(request)
+    return {"userName": who["userName"], "name": who["name"], "email": who["email"],
+            "chapterName": who["chapterName"], "via": who["via"], "bootstrap": who["bootstrap"],
+            "roles": who["roles"], "roleWords": access.role_words(who["roles"]),
+            "isAdministrator": "administrator" in who["roles"], "endsAt": who["endsAt"],
+            "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION}
 
 
 @router.get("/chapters")
 async def chapters(request: Request) -> dict:
-    _require_admin(request)
+    await _require_admin(request)
     rows = await _store().list()
     return {"chapters": [service.public_chapter(r) for r in rows]}
 
 
 @router.get("/chapters/{chapter_id}")
 async def chapter(chapter_id: str, request: Request) -> dict:
-    _require_admin(request)
+    await _require_admin(request)
     row = await _store().get(chapter_id)
     if not row:
         raise HTTPException(status_code=404, detail="That chapter is not listed.")
@@ -125,7 +154,7 @@ async def chapter(chapter_id: str, request: Request) -> dict:
 
 @router.post("/chapters")
 async def add_chapter(request: Request) -> dict:
-    user = _require_admin(request)
+    user = await _require_admin(request)
     body = await _body(request)
     try:
         row = await service.add_chapter(_store(), body, _actor(user))
@@ -138,7 +167,7 @@ async def add_chapter(request: Request) -> dict:
 
 @router.put("/chapters/{chapter_id}")
 async def edit_chapter(chapter_id: str, request: Request) -> dict:
-    user = _require_admin(request)
+    user = await _require_admin(request)
     body = await _body(request)
     try:
         row, changes = await service.edit_chapter(_store(), chapter_id, body)
@@ -154,7 +183,7 @@ async def edit_chapter(chapter_id: str, request: Request) -> dict:
 
 @router.post("/chapters/{chapter_id}/code")
 async def issue_code(chapter_id: str, request: Request) -> dict:
-    user = _require_admin(request)
+    user = await _require_admin(request)
     try:
         row, code, expires = await service.issue_code(_store(), chapter_id, _actor(user))
     except LookupError as exc:
@@ -167,7 +196,7 @@ async def issue_code(chapter_id: str, request: Request) -> dict:
 
 
 async def _status_action(request: Request, chapter_id: str, action: str, label: str, run) -> dict:
-    user = _require_admin(request)
+    user = await _require_admin(request)
     try:
         row, changes = await run(_store(), chapter_id, _actor(user))
     except LookupError as exc:
@@ -201,6 +230,95 @@ async def mark_left(chapter_id: str, request: Request) -> dict:
     return await _status_action(request, chapter_id, "Mark chapter as left",
                                 "Marked as having left the network:",
                                 lambda s, i, a: service.set_status(s, i, "left", a))
+
+
+# --- the People page (CS7, CS14) -----------------------------------------------------------
+
+
+async def _people_payload() -> list[dict[str, Any]]:
+    names = {c["id"]: c["name"] for c in await _store().list()}
+    return [access.public_person(p, names) for p in await _people().list()]
+
+
+@router.get("/people")
+async def people(request: Request) -> dict:
+    await _require_admin(request)
+    return {"people": await _people_payload(), "roles": [
+        {"key": r, "label": access.ROLE_WORDS[r]} for r in access.ROLES]}
+
+
+async def _role(request: Request, chapter_id: str, user_id: str, grant: bool) -> dict:
+    user = await _require_admin(request)
+    body = await _body(request)
+    role = str(body.get("role") or "")
+    try:
+        person, changes = await access.change_role(_people(), chapter_id, user_id, role, grant,
+                                                    _actor(user))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    chapter = await _store().get(chapter_id) or {"id": chapter_id, "name": ""}
+    who = person.get("name") or person.get("user_name") or user_id
+    words = access.ROLE_WORDS[role]
+    await _log(user, "Grant role" if grant else "Remove role", chapter,
+               (f"Granted {who} the {words} role" if grant else f"Removed the {words} role from {who}"),
+               changes, category="People", extra={"userId": user_id, "person": who})
+    return {"person": access.public_person(person, {chapter_id: chapter.get("name") or ""})}
+
+
+@router.post("/people/{chapter_id}/{user_id}/grant")
+async def grant_role(chapter_id: str, user_id: str, request: Request) -> dict:
+    return await _role(request, chapter_id, user_id, True)
+
+
+@router.post("/people/{chapter_id}/{user_id}/remove")
+async def remove_role(chapter_id: str, user_id: str, request: Request) -> dict:
+    return await _role(request, chapter_id, user_id, False)
+
+
+# --- the browser's arrival with a ticket (CS7) ---------------------------------------------
+
+
+def _refusal_page(text: str, status: int) -> HTMLResponse:
+    """A refused sign-in, in words, on a page of its own (UI-29)."""
+    from html import escape
+
+    from core import branding
+
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{{{org}}}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central services · {{{{org}}}}</title>
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/central/styles.css" />
+</head>
+<body>
+  <main class="cbm-container cs">
+    <header class="cs__header"><div><h1>Central services</h1></div></header>
+    <p class="cs__pagemsg" role="alert">{escape(text)}</p>
+  </main>
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+</body>
+</html>"""
+    return HTMLResponse(branding.render_text(page), status_code=status)
+
+
+@handoff_router.get("/central/handoff")
+async def handoff(request: Request, ticket: str = ""):
+    _on()
+    try:
+        session = await access.redeem(_store(), _people(), ticket)
+    except service.Refused as exc:
+        log.info("central services: a sign-in link was refused (%s)", exc.status)
+        return _refusal_page(exc.detail, exc.status)
+    request.session[access.SESSION_KEY] = session
+    log.info("central services: %s of %s signed in", session["userId"], session["chapterName"])
+    return RedirectResponse("/central/", status_code=303)
 
 
 # --- what chapters call (central/contract.py) ----------------------------------------------
@@ -248,5 +366,19 @@ async def handshake(request: Request):
         chapter = await service.authenticate(store, request.headers.get("authorization", ""),
                                              request.headers)
         return await service.handshake(store, chapter)
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+@chapter_router.post("/handoff")
+async def chapter_handoff(request: Request):
+    """A one-time ticket that signs one of the chapter's people in (API 1.1)."""
+    _on()
+    store = _store()
+    try:
+        body = await _chapter_body(request)
+        chapter = await service.authenticate(store, request.headers.get("authorization", ""),
+                                             request.headers)
+        return await access.issue_ticket(_people(), chapter, body)
     except service.Refused as exc:
         return _refused(exc)

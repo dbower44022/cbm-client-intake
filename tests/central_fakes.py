@@ -109,3 +109,45 @@ class MemorySettingsStore:
 
     async def load(self):
         return {}
+
+
+class MemoryPeopleStore:
+    """In-memory twin of ``central.store.PeopleStore``."""
+
+    def __init__(self) -> None:
+        self.people: dict[tuple[str, str], dict[str, Any]] = {}
+        self.tickets: dict[str, dict[str, Any]] = {}
+
+    async def seen(self, chapter_id, user_id, user_name, name, email, now=None):
+        when = now or _now()
+        key = (chapter_id, user_id)
+        row = self.people.get(key)
+        if row is None:
+            row = self.people[key] = {"chapter_id": chapter_id, "user_id": user_id, "roles": [],
+                                      "first_seen_at": when, "roles_changed_at": None,
+                                      "roles_changed_by": ""}
+        row.update(user_name=user_name, name=name, email=email, last_seen_at=when)
+        return copy.deepcopy(row)
+
+    async def get(self, chapter_id, user_id):
+        row = self.people.get((chapter_id, user_id))
+        return copy.deepcopy(row) if row else None
+
+    async def list(self):
+        return [copy.deepcopy(r) for r in sorted(self.people.values(), key=lambda r: r["name"])]
+
+    async def set_roles(self, chapter_id, user_id, roles, by, now=None):
+        self.people[(chapter_id, user_id)].update(roles=list(roles), roles_changed_by=by,
+                                                  roles_changed_at=now or _now())
+
+    async def add_ticket(self, values):
+        self.tickets[values["ticket_hash"]] = {"used_at": None, **copy.deepcopy(values)}
+
+    async def take_ticket(self, ticket_hash, now=None):
+        row = self.tickets.get(ticket_hash)
+        if not row:
+            return None, False
+        if row["used_at"] is not None:
+            return copy.deepcopy(row), False
+        row["used_at"] = now or _now()
+        return copy.deepcopy(row), True

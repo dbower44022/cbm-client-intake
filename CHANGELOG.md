@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.452.0] — 2026-12-12
+
+**feat(central): central services, phase 2 — signing in to the central
+screens** (`prds/central-services-plan.md` CS7, CS9, CS14; prompt
+`prompts/central-services-phase-2-prompt-v0.1.md`; `#116`). Behind the two
+switches of phase 1, both off in production.
+
+- **The hand-off (CS7).** A *Central services* tile on a chapter's home page,
+  for every signed-in member, while `CENTRAL_REPORTING` is on, the chapter is
+  enrolled and the central system offers the hand-off. The tile opens
+  `/reporting/open`, which re-reads the person's sign-in from the chapter's
+  CRM, asks the central system for a one-time ticket with the chapter's token
+  (the new chapter API endpoint `POST /central/api/v1/handoff`) and sends the
+  browser to `/central/handoff`, which uses it once and opens a central
+  session for two hours. A forged, used or expired ticket, and a chapter
+  suspended, revoked or departed, are refused in words.
+- **The central API is 1.1**: `handoff` added; the frozen 1.0 record is
+  unchanged. A chapter whose central system is still at 1.0 shows no tile.
+- **The people list (CS7, CS14).** Everyone who signs in is listed, by chapter
+  and the chapter's internal user id, never the user name, as a member until
+  given a role. The People tab: the shared grid, *Grant a role* and, under
+  Other Actions ▾, *Remove a role*, each in a pop-up and recorded with from
+  and to. Roles: Administrator, Support team, Committee.
+- **The roles' limits.** The chapter screens and the People page are for
+  central administrators by central role, re-read on every request; everyone
+  else sees a member's page saying what is coming.
+- **The first administrator**: while no administrator is listed, a CRM
+  administrator of the central deployment, with its own sign-in, acts as one;
+  once one is listed, only the list decides. The last administrator's role
+  cannot be removed.
+- Migration `0065_central_people` (`central_person`, `central_handoff`), both
+  kept by the sandbox reset.
+
+
 ## [0.451.0] — 2026-12-12
 
 **feat(ui): markers are coloured words** (round B2 of track B; `UI_LOOK`;

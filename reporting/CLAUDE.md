@@ -25,5 +25,16 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   It is the Feature readiness card *Central services — this chapter's
   connection* (`setup/readiness.central_block`, drawn by `renderCentral` in
   `setup/frontend/app.js`).
-- Tests: `tests/test_central.py` drives this side against the central app
-  through `httpx.ASGITransport`; `tests/central_fakes.MemoryLinkStore`.
+- **The *Central services* tile** (phase 2, CS7) is every signed-in
+  member's, shown by `portal.router._central_tile` while `service.can_open`
+  holds: the connection on, enrolled at the address now set, and the central
+  system's last `apiVersion` offering `handoff` (1.1). It replaces the CRM
+  administrators' own `/central/` tile. It opens `GET /reporting/open`
+  (`router.py`), which re-reads the person's sign-in from the CRM (an ended
+  sign-in or a deleted account opens nothing), asks the central system for a
+  ticket naming the person by **internal user id** (`service.open_central`),
+  and redirects only to the central system's own `/central/handoff`. A
+  refusal is a page in words with Home.
+- Tests: `tests/test_central.py` and `tests/test_central_signin.py` drive
+  this side against the central app through `httpx.ASGITransport`;
+  `tests/central_fakes.MemoryLinkStore`.

@@ -9,7 +9,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from central import service
-from central.store import ChapterStore, central_chapter
+from central import access
+from central.store import ChapterStore, PeopleStore, central_chapter, central_handoff, central_person
 from core.enrollment import digest
 from core.store import make_async_engine
 from reporting.store import LinkStore, central_link
@@ -22,7 +23,7 @@ T0 = datetime(2026, 12, 12, 17, 0, tzinfo=timezone.utc)
 async def _fresh():
     engine = make_async_engine(_URL)
     async with engine.begin() as conn:
-        for t in (central_chapter, central_link):
+        for t in (central_chapter, central_link, central_person, central_handoff):
             await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
             await conn.run_sync(lambda c, t=t: t.create(c))
     await engine.dispose()
@@ -34,7 +35,7 @@ async def _drop():
     # make a later `alembic upgrade` there fail on "already exists".
     engine = make_async_engine(_URL)
     async with engine.begin() as conn:
-        for t in (central_chapter, central_link):
+        for t in (central_chapter, central_link, central_person, central_handoff):
             await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
     await engine.dispose()
 
@@ -72,3 +73,29 @@ async def _body(store, links):
     assert (row["central_url"], row["token"], row["message"]) == ("https://c.example", "cipher", "hello")
     with pytest.raises(ValueError):
         await links.save(nope=1)
+
+
+async def test_people_list_and_tickets_used_once():
+    store, _ = await _fresh()
+    try:
+        people = PeopleStore(_URL)
+        c = await service.add_chapter(store, {"name": "BMA"}, "Ada", now=T0)
+        chapter = await store.get(c["id"])
+        p = await people.seen(c["id"], "u1", "mark", "Mark", "m@example.org", now=T0)
+        assert p["roles"] == [] and p["first_seen_at"] == T0
+        await people.set_roles(c["id"], "u1", ["administrator", "committee"], by="Ada", now=T0)
+        p = await people.seen(c["id"], "u1", "mark", "Mark M", "m@example.org",
+                              now=T0 + timedelta(hours=1))
+        assert p["roles"] == ["administrator", "committee"] and p["name"] == "Mark M"
+        assert p["first_seen_at"] == T0 and p["last_seen_at"] == T0 + timedelta(hours=1)
+        await people.seen(c["id"], "u2", "mark", "Mark again", "", now=T0)
+        assert len(await people.list()) == 2  # keyed by internal id, never the user name
+        now = datetime.now(timezone.utc)
+        answer = await access.issue_ticket(people, chapter, {"userId": "u1"}, now=now)
+        row, took = await people.take_ticket(digest(answer["ticket"]), now=now)
+        assert took and row["user_id"] == "u1"
+        _, again = await people.take_ticket(digest(answer["ticket"]), now=now)
+        assert not again
+        assert await people.take_ticket("0" * 64) == (None, False)
+    finally:
+        await _drop()

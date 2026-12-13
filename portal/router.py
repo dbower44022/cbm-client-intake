@@ -212,8 +212,10 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # Server Administration (prds/server-admin-plan.md, SA5): the same team sees it.
     if settings.server_admin and is_member(user, settings.system_management_allowed_teams_list):
         apps.append({"title": "Server Administration", "url": "/servers/", "target": "cbm-servers"})
-    # Central services (prds/central-services-plan.md, phase 1): CRM
-    # administrators only until phase 2's hand-off. Read per request.
+    # Central services (prds/central-services-plan.md): CRM administrators'
+    # own way in, used to name the first central administrator (phase 2,
+    # central/access.py). Every member's tile, the hand-off, is added by
+    # _central_tile, which replaces this one. Read per request.
     if settings.central_services and user.get("isAdmin"):
         apps.append({"title": "Central services", "url": "/central/", "target": "cbm-central"})
     # The Ambassador Program (prds/Ambassador Program/ambassador-program-prd.md):
@@ -266,7 +268,32 @@ async def _extra_tiles(payload: dict, user: dict[str, Any], settings: Settings) 
     tile = await _campaign_calls_tile(user, settings)
     if tile:
         payload["apps"].append(tile)
+    tile = await _central_tile(settings)
+    if tile:
+        # One Central services tile: the hand-off replaces the CRM
+        # administrators' own way in where both would show.
+        payload["apps"] = [a for a in payload["apps"] if a.get("url") != "/central/"]
+        payload["apps"].append(tile)
     return payload
+
+
+async def _central_tile(settings: Settings) -> dict[str, str] | None:
+    """Central services opened from this chapter's application (prds/central-services-plan.md
+    CS7, phase 2): every signed-in member, while the connection is on, the
+    chapter is enrolled and the central system offers the hand-off."""
+    if not settings.central_reporting:
+        return None
+    try:
+        from reporting import service as reporting
+        from reporting.store import link_store
+
+        store = link_store(settings)
+        link = await store.get() if store is not None else None
+        if reporting.can_open(settings, link):
+            return {"title": "Central services", "url": "/reporting/open", "target": "cbm-central"}
+    except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
+        log.warning("central services tile: the link could not be read: %s", exc)
+    return None
 
 
 def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
