@@ -55,19 +55,19 @@ code.inline { font-family: var(--mono); font-size: .9em; background: var(--code)
 </head><body>
 <div class="wrap">
   <h1>Members through onboarding — stop 2, on the Association's system</h1>
-  <p class="meta">Runbook · version 1.2 · last updated 12-13-26 12:24 · plan prds/member-onboarding-plan.md, phase 2 · release v0.423.0</p>
+  <p class="meta">Runbook · version 1.3 · last updated 12-13-26 12:28 · plan prds/member-onboarding-plan.md, phase 2 · release v0.423.0</p>
 
   <div class="bar"><span class="progress" id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button class="reset" id="reset" type="button">Reset</button></div>
 
   <div class="box">
-    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Mentor Admin's training password (username mentor.admin@bma.test, in Proton Pass), the sign-in of the Google Workspace administrator for mentorsassociation.org, and about 30 minutes. v0.423.0 must be live on the Association; step 1.3 checks its footer.
-    <p class="why" style="margin:.5rem 0 0">Section 1 runs in an ordinary window as Admin; sections 2 to 4 in a private window as Mentor Admin; section 5 in the Google Admin console. The test person is Mia Membertest, mia.membertest@example.com (a reserved address that never receives mail). Section 2 makes a real mailbox and a real CRM sign-in for her; section 5 and my deletes afterwards remove everything.</p>
+    <strong>Before you start.</strong> You need Chrome on your desktop computer (host name doug-System-Product-Name), Admin's password (username admin) on the Association's system, Mentor Admin's training password (username mentor.admin@bma.test, in Proton Pass) and about 30 minutes. v0.423.0 must be live on the Association; step 1.3 checks its footer.
+    <p class="why" style="margin:.5rem 0 0">Section 1 runs in an ordinary window as Admin; sections 2 to 4 in a private window as Mentor Admin; section 5 as Mentor Admin, then Admin. The test person is Mia Membertest, mia.membertest@example.com (a reserved address that never receives mail). Section 2 makes a real CRM sign-in for her, but no mailbox, because the Association has no Google Workspace connection; my deletes afterwards remove everything.</p>
   </div>
 
   <div id="steps"></div>
 
   <h2>Change log</h2>
-  <div class="box"><p style="margin:0"><strong>1.2 · 12-13-26 12:24</strong> — Steps 1.12 and 1.13 tick Create the mailbox automatically for the test, and steps 5.6 to 5.8 untick it afterwards (Doug, option A, 12-13-26). Earlier steps keep their numbers.</p><p style="margin:.4rem 0 0"><strong>1.1 · 12-09-26 12:39</strong> — The steps now show: a missing semicolon after the step list stopped the page's script, so no step was drawn.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-09-26 03:55</strong> — First version, for v0.423.0 (Add a member, phase 2 of the member onboarding plan). Owner: Doug Bower.</p></div>
+  <div class="box"><p style="margin:0"><strong>1.3 · 12-13-26 12:28</strong> — No Google mailbox in this test: the Association has no Google Workspace connection (Doug, option A, 12-13-26). Steps 2.11 and 2.12 say so; section 5 loses the four Google Admin steps. Sections 1 to 4 keep their numbers.</p><p style="margin:.4rem 0 0"><strong>1.2 · 12-13-26 12:24</strong> — Steps 1.12 and 1.13 tick Create the mailbox automatically for the test, and steps 5.6 to 5.8 untick it afterwards (Doug, option A, 12-13-26). Earlier steps keep their numbers.</p><p style="margin:.4rem 0 0"><strong>1.1 · 12-09-26 12:39</strong> — The steps now show: a missing semicolon after the step list stopped the page's script, so no step was drawn.</p><p style="margin:.4rem 0 0"><strong>1.0 · 12-09-26 03:55</strong> — First version, for v0.423.0 (Add a member, phase 2 of the member onboarding plan). Owner: Doug Bower.</p></div>
 </div>
 
 <script>
@@ -147,7 +147,7 @@ var SECTIONS = [
    },
    {
     "head": "On the Email Setup page, read whether Create the mailbox automatically when it is missing is ticked. Do not change it.",
-    "expect": "Either ticked or not. Section 2 needs it ticked, because Add a member is to make a real mailbox. The next two steps tick it for this test, and section 5 unticks it afterwards (your choice A, 12-13-26).",
+    "expect": "Either ticked or not. The next two steps tick it for this test, and section 5 unticks it afterwards. Without a Google Workspace connection it changes nothing, so this test makes no mailbox either way.",
     "fail": "If you cannot find the box, stop and tell me what the Email Setup page shows."
    },
    {
@@ -248,11 +248,11 @@ var SECTIONS = [
     "head": "In the Add a member pop-up, click Add the member.",
     "expect": "The pop-up closes. Mia Membertest's profile opens. A green notice at the top of the profile reads Member added, with a new contact. Setting up their login…, and a status window opens and runs its steps (a few seconds to a minute).",
     "fail": "If a red line appears in the pop-up instead, stop and tell me its words.",
-    "warn": "It makes a real Contact, a mentor profile, a Google Workspace mailbox mia.membertest@mentorsassociation.org and a CRM sign-in on the Association's system. Section 5 removes them all."
+    "warn": "It makes a real Contact, a mentor profile and a CRM sign-in, mia.membertest@mentorsassociation.org, on the Association's system. No Google mailbox is made: the Association's Email Setup has no Google Workspace connection (your choice A, 12-13-26). My deletes after section 5 remove everything."
    },
    {
     "head": "In the status window, wait until it stops, then read every line.",
-    "expect": "Each line ends in a tick: the mailbox mia.membertest@mentorsassociation.org created, with a temporary password shown (you do not need to keep it), and a CRM login created and placed in the Mentor Team.",
+    "expect": "The last line ends in a tick and reads Created login mia.membertest@mentorsassociation.org in Mentor Team and sent a welcome email. There is no mailbox line, or only one saying the mailbox was not checked: the Association has no Google Workspace connection.",
     "fail": "If any line ends in a cross, stop and copy the window's lines into a message to me."
    },
    {
@@ -266,7 +266,7 @@ var SECTIONS = [
     "fail": "If either differs, stop and tell me what each reads."
    }
   ],
-  "report": "Checkpoint 2 — send me: the lines of the status window from step 2.12 (or \"all ticks\"), and Status and Type from step 2.14."
+  "report": "Checkpoint 2 — send me: the lines of the status window from step 2.12, and Status and Type from step 2.14."
  },
  {
   "title": "3. As Mentor Admin: adding her again is refused",
@@ -366,36 +366,9 @@ var SECTIONS = [
   "report": "Checkpoint 4 — send me: \"4.6 saved as Member\". I read her contact again; it should read Member."
  },
  {
-  "title": "5. Clean up: the Google mailbox, Email Setup, then my deletes",
-  "why": "Steps 5.1 to 5.4 in Chrome, in the Google Admin console of the Association's Google Workspace, signed in as the Workspace administrator you use for mentorsassociation.org. Steps 5.5 to 5.8 in Chrome as Mentor Admin, then as Admin. The CRM records and the sign-in are deleted by me afterwards, after your yes in chat to the list I send.",
+  "title": "5. Clean up: sign out, restore Email Setup, then my deletes",
+  "why": "Step 5.1 in the private window signed in as Mentor Admin (mentor.admin@bma.test); steps 5.2 to 5.4 in Chrome's ordinary window as Admin (username admin). No Google mailbox was made, so there is nothing to delete in Google. The CRM records and the sign-in are deleted by me afterwards, after your yes in chat to the list I send.",
   "steps": [
-   {
-    "head": "In Chrome, in an ordinary window, open a new tab with the address below.",
-    "expect": "The Google Admin console's Users list for mentorsassociation.org, or Google's sign-in page.",
-    "fail": "If Google shows another account's console, switch account (the round picture at the top right) to the Association's Workspace administrator.",
-    "entries": [
-     "https://admin.google.com/ac/users"
-    ]
-   },
-   {
-    "head": "In the Users list, in the search box at the top, type the address below and press Enter.",
-    "expect": "One row: Mia Membertest, mia.membertest@mentorsassociation.org.",
-    "fail": "If there is no row, stop and tell me: the status window may not have made it.",
-    "entries": [
-     "mia.membertest@mentorsassociation.org"
-    ]
-   },
-   {
-    "head": "Point at the row Mia Membertest, click More options (the three dots at the row's right), then Delete user.",
-    "expect": "A Delete user dialog for mia.membertest@mentorsassociation.org.",
-    "fail": "If there is no Delete user, stop and tell me what the menu offers."
-   },
-   {
-    "head": "In the Delete user dialog, leave the data-transfer choices as they are and click DELETE USER.",
-    "expect": "The row leaves the list. Google keeps a deleted user restorable for 20 days.",
-    "fail": "If an error appears, stop and tell me its words.",
-    "warn": "It deletes the test mailbox mia.membertest@mentorsassociation.org. Undo: Users → Recently deleted → Restore, within 20 days."
-   },
    {
     "head": "In the private window signed in as Mentor Admin, click Sign out at the top right of Mentor Administration, then close the private window.",
     "expect": "The private window is gone.",
@@ -421,7 +394,7 @@ var SECTIONS = [
     "warn": "It turns automatic mailbox creation back off on the Association's system, as it was before the test."
    }
   ],
-  "report": "Checkpoint 5 — send me: \"mailbox deleted, Email Setup restored\". I then send you the list of CRM records and the sign-in to delete, and delete them only after your yes."
+  "report": "Checkpoint 5 — send me: \"Email Setup restored\". I then send you the list of CRM records and the sign-in to delete, and delete them only after your yes."
  }
 ];
 
