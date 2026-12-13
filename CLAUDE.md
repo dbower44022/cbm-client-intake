@@ -1616,4 +1616,9 @@ the strength of it.
   the *Writing email templates* course rewritten to stay in the
   application, revision 1.0. Stop 3, Doug's rehearsal on the Association,
   is owed (#110 (1)).
+- **v0.449.0 (2026-12-12) is pushed; stop 1 passed on the Association
+  12-12-26**: central services phase 1, the chapter record and enrollment
+  (`CENTRAL_SERVICES`, `CENTRAL_REPORTING`, on at the Association only;
+  migration `0064_central_services`). Owed in #116, with the list of what
+  a central deployment needs to run with no CRM.
 Everything else still owed is in `OPEN-ITEMS.md`.
