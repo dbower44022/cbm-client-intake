@@ -1,8 +1,8 @@
 # Kickoff prompt — central services, phase 3: reporting from every page
 
-Last Updated: 12-12-26 23:30 · Revision 0.1 — see change log at the end.
+Last Updated: 12-12-26 23:27 · Revision 1.0 — see change log at the end.
 
-**Draft for Doug's approval.** When approved, start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
+**Approved by Doug as written, 12-12-26.** Start a fresh Claude Code session rooted in `~/Dropbox/Projects/cbm-client-intake`, tell it to read this file, and tell it to follow everything below the line.
 
 ---
 
@@ -55,4 +55,5 @@ Wait for Doug's result before closing the phase.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-12-26 23:30 | Claude (Claude Code) | Drafted from plan revision 1.2 after stop 2 passed and Doug's ruling on CS8 (option A). |
+| 1.0 | 12-12-26 23:27 | Doug | Approved as written. |
+| 0.1 | 12-12-26 23:24 | Claude (Claude Code) | Drafted from plan revision 1.2 after stop 2 passed and Doug's ruling on CS8 (option A). |
