@@ -24,9 +24,9 @@ Event Administration shows the ledger in the Registrants tab's Emails column.
 
 1. **The Business Mentors Association** — **done 12-09-26 00:48** with Doug's go ("both"), verified against the CRM's metadata:
    `scripts/apply_plan.sh bma scripts/plans/cevent-cancelled-ledger.json 93b2c0ad7f10`.
-2. **Production** at a Sunday slot, from inside the web container:
+2. **Production** — **done 12-13-26 17:02** with Doug's go ("approved"), dry run first (fingerprint `93b2c0ad7f10`), applied and verified from the web container:
    `scripts/apply_crm_plan.py scripts/plans/cevent-cancelled-ledger.json --apply --production --expect 93b2c0ad7f10`.
-3. **Boston** with its release:
+3. **Boston** — **done 12-13-26 17:03** with Doug's go, after release v0.461.0 went live there; a second dry run found nothing to do:
    `scripts/apply_plan.sh boston scripts/plans/cevent-cancelled-ledger.json 93b2c0ad7f10`.
 
 crm-test is not upgraded or extended (Doug, 12-06-26: it is to be shut down).
