@@ -258,9 +258,8 @@ not on crm-test. Its application left the release train that day
   `scripts/fix_espocrm_file_owner.sh` — the whole order and its traps are
   `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch or a minor
   version goes through Server Administration's *Apply a CRM patch* on a
-  server running agent 1.4.0 or later (Cleveland's production and the
-  Association since 12-07-26); Boston's server, until its agent is
-  reinstalled after a release, through `scripts/upgrade_espocrm10.sh`
+  server running agent 1.4.0 or later — every server does: Cleveland's
+  production and the Association since 12-07-26, Boston since 12-13-26
   (plan phase 8, `OPEN-ITEMS.md` #103 (a)). Cleveland
   production's database is pinned by digest and sits behind a DigitalOcean
   firewall.
@@ -1589,8 +1588,9 @@ the strength of it.
   Administration phase 8, *Apply a CRM patch* fixed (agent 1.4.1, rulings
   SA15 to SA17; minor versions too), proven on a throwaway copy; agent
   1.4.1 on Cleveland's production and the Association. The three live CRM
-  servers hardened 12-07-26 (#103 (e), #94 closed). Owed: Boston's agent
-  after the 12-13 train (`prompts/server-admin-boston-agent-prompt.md`).
+  servers hardened 12-07-26 (#103 (e), #94 closed). Boston's agent
+  reinstalled 12-13-26 (1.2.0 → 1.4.1); owed: the pre-upgrade snapshots
+  (`prompts/server-admin-boston-agent-prompt.md` step 4).
 - **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
   Association 12-07-26**: the Overdue reminder on the home page
   (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;
