@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-12-26 23:25 · Revision 1.2 — revision 1.0 approved by Doug as written, 12-08-26; the changes in 1.1 were each decided by Doug in his review of 12-12-26; 1.2 amends CS8 by Doug's ruling of 12-12-26.
+Last Updated: 12-12-26 23:56 · Revision 1.3 — revision 1.0 approved by Doug as written, 12-08-26; the changes in 1.1 were each decided by Doug in his review of 12-12-26; 1.2 amends CS8 by Doug's ruling of 12-12-26; 1.3 records his stop 3a ruling of 12-12-26 on CS10.
 
 ## Purpose
 
@@ -31,6 +31,8 @@ Amended 12-12-26 (Doug, option A of three): **the way in is Help, not a button o
 **CS9 — There are no central-only users; every officer of the central services is a member of a chapter (Doug, 12-12-26, replacing the 12-08-26 ruling).** A person must be a member of one chapter before they can be certified to provide central services, so every officer signs in through their own chapter's application (CS7) and the central list gives them their role. No sign-in is hosted on another chapter's application, and the central deployment needs no CRM of its own. The earlier ruling, that Association-only people sign in through Cleveland's application, is withdrawn: it left one chapter's administrators managing the officers' accounts, and Doug's aim is that no single chapter controls the central services. If central-only users ever appear, a production CRM for the central deployment is added then.
 
 **CS10 — A report captures structured answers, automatic context, the browser's recent errors and an automatic screenshot (Doug, 12-08-26, option C).** The reporter chooses *Problem* or *Idea*, gives a short title, and answers *What were you trying to do?*, *What happened?*, *What did you expect?* and *How urgent is it?* The application adds the chapter, application, page address, record id, version and release tag, the reporter, the browser, the time, and the last few failures this browser reported (the `client-error` lines). A screenshot of the page is captured automatically. Rejected: typed text and context only (A), and the same with an optional, reporter-supplied screenshot (B). Accepted consequences: a longer form, urgency chosen by the reporter, and a screenshot that will usually show client details; who may see it is CS11.
+
+Widened 12-12-26 at stop 3a (Doug, option C of three: "The more information the better"): the screenshot stays automatic, and the report also carries everything needed to recreate the reporter's situation: their teams, whether they are a CRM administrator, and whether it is a training sign-in, read from their sign-in, never from the page; the open tab, any open pop-up, the selected row, the sort, the searches, the text size, the window size and how far the page was scrolled; every value filled in on the page, passwords never; and the last twenty requests the page made, each with its address, answer code and time, never what was sent or received. Rejected: no screenshot, the data alone (A), and a screenshot only when the member adds one (B). The screenshot is drawn by the page itself (detail 1). Accepted consequence: a report carries the member's raw typing on the page as well as the picture; CS11 limits who sees both.
 
 **CS11 — A report's full details are visible only to its reporter, the support team and the committee (Doug, 12-12-26, replacing option B of 12-08-26).** The full details are the title, the answers, the automatic context (the page address and the browser's error lines included, since the address usually carries the record id and an error line can carry a field's value), the screenshot, the record id and the conversation. The support team and the committee hold administrator rights and can already see client information. Everyone else sees another person's report only as CS19 sets out, and never its raw text. The rule applies to every screen and every API answer that shows a report. Rejected: the words and context visible network-wide (B of 12-08-26), because a client's name typed by one chapter's mentor would reach ordinary members of every other chapter, who have no right to that client's data. Still to settle as detail: the reporter sees the screenshot before sending and may remove it; the form warns against typing a client's name.
 
@@ -78,20 +80,21 @@ Names, decided by Claude and open to Doug: the central side is the package `cent
 
 Each is decided by Claude and announced in its phase, unless it passes the two-part test, in which case it is brought to Doug.
 
-1. How the screenshot is taken automatically: a vendored page-drawing script (no browser prompt, not pixel-perfect) or the browser's screen-capture request (exact, but the browser asks each time). Phase 3; likely brought to Doug.
+1. How the screenshot is taken automatically: a vendored page-drawing script (no browser prompt, not pixel-perfect) or the browser's screen-capture request (exact, but the browser asks each time). Phase 3; brought to Doug at stop 3a. **Settled 12-12-26:** the page-drawing script, modern-screenshot 4.7.0 (MIT), which follows from Doug's option C (an automatic screenshot, which the browser's prompt cannot give). Embedded frames come out blank. The picture is taken when the form opens, of the page underneath, with the form left out; a JPEG scaled to fit; after 8 seconds the report goes without it.
 2. The enrollment code's lifetime, and whether one token serves every future central service (phase 1).
 3. The hand-off's lifetime (phase 2).
 4. Whether enhancements carry a priority (phase 4).
 5. Whether the reporter sees the owner's name; bulk reassignment (phase 4).
 6. Whether an urgent problem may go to an out-of-turn release, and who decides (phase 4).
-7. How many browser errors are attached, the screenshot's size limit and how long screenshots are kept (phase 3).
+7. How many browser errors are attached, the screenshot's size limit and how long screenshots are kept (phase 3). **Settled in phase 3, announced at stop 3:** the last 10 failures in the tab within a day (and, from CS10's widening, the last 20 requests); a screenshot of at most 1.5 MB, a larger one dropped with a note and the report kept; at the chapter, the screenshot is kept until the central system accepts the report, then deleted (CS20); at the central system, kept with its report. How long after closing it is kept is settled in phase 4, when reports can close.
 8. Whether support counts are shown to members (phase 5).
-9. The stuck-report alert's limit; editing a report that is waiting to send (phase 3).
+9. The stuck-report alert's limit; editing a report that is waiting to send (phase 3). **Settled in phase 3, announced at stop 3:** a report not delivered 24 hours after it was saved, or one the central system refused outright, raises the chapter's alert once. A waiting report cannot be edited: it normally leaves within a minute, and phase 5's conversation is where a reporter adds to a report. Failed tries wait 1, 2, 5, then every 10 minutes; *Check now* on System Settings sends every waiting report at once.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-12-26 23:56 | Claude (Claude Code), from Doug's ruling | CS10 widened at stop 3a (option C): automatic screenshot kept, plus access, screen state, values on the page and recent requests. Details 1, 7 and 9 settled. |
 | 1.2 | 12-12-26 23:25 | Claude (Claude Code), from Doug's ruling | CS8 amended (option A): reports start from Help's two buttons, which open the central form where the chapter is enrolled and keep emailing elsewhere; no page button. Phase 3 amended to match. |
 | 1.1 | 12-12-26 17:43 | Claude (chat), from Doug's review | CS9 replaced: no central-only users, every officer is a chapter member. CS7: roles keyed by the chapter's internal user id. CS11 and CS19 replaced: full details only to the reporter, the support team and the committee; others see a support-written summary once triaged. CS13: *Needs information* (closing clock from when the reporter first sees the question) and *As designed* added. CS14, CS18, CS20 and phases 2 to 5 amended to match. |
 | 1.0 | 12-08-26 17:41 | Doug | Approved as written. |

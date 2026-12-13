@@ -428,3 +428,44 @@ def test_the_report_form_warns_offers_removal_and_never_disables_a_button():
     assert "recentFailures" in js and ".disabled" not in js and "alert(" not in js
     busy = (ROOT / "frontend" / "shared" / "busy.js").read_text()
     assert "window.CBMBusy.recentFailures = recentFailures;" in busy
+
+
+# --- the fuller picture (Doug, 12-12-26: option C, "the more information the better") ------
+
+
+def test_the_screen_the_values_the_requests_and_the_access_travel_with_the_report(monkeypatch):
+    w = Reports(monkeypatch)
+    state = {"tab": "Sessions", "dialog": "Edit session", "selected": "Riverside Bakery", "sort": "Date descending",
+             "searches": ["river"], "textSize": "125%", "window": "1600 x 900", "scroll": "300 px down",
+             "fields": [{"label": "Notes", "value": "Line one\nLine two"}] * 70, "unknown": "dropped"}
+    requests = [{"method": "GET", "url": f"/api/{i}", "status": 200, "ms": 40, "body": "never"} for i in range(30)]
+    user = {**MARK, "teams": ["Mentor Team"], "isAdmin": True}
+    w.file(user, state=state, requests=requests)
+    w.deliver()
+    [stored] = run(w.reports.list())
+    ctx = stored["context"]
+    assert ctx["state"]["tab"] == "Sessions" and ctx["state"]["searches"] == ["river"]
+    assert len(ctx["state"]["fields"]) == reports.MAX_FIELDS and ctx["state"]["fields"][0]["value"] == "Line one\nLine two"
+    assert "unknown" not in ctx["state"]
+    assert len(ctx["requests"]) == reports.MAX_REQUESTS and "body" not in ctx["requests"][0]
+    assert ctx["access"] == {"teams": ["Mentor Team"], "isAdmin": True, "training": False}
+    shown = reports.public_report(stored, {})
+    assert shown["state"]["dialog"] == "Edit session" and shown["access"]["teams"] == ["Mentor Team"]
+
+
+def test_the_access_comes_from_the_sign_in_never_from_the_page(monkeypatch):
+    w = Reports(monkeypatch)
+    w.file(MARK, access={"isAdmin": True, "teams": ["Everything"]})
+    w.deliver()
+    assert run(w.reports.list())[0]["context"]["access"] == {"teams": [], "isAdmin": False, "training": False}
+
+
+def test_the_screenshot_is_drawn_by_the_vendored_library_without_the_form_or_passwords():
+    js = (ROOT / "frontend" / "shared" / "reportform.js").read_text()
+    assert "/shared/vendor/modern-screenshot/modern-screenshot.js" in js and "domToJpeg" in js
+    assert 'setAttribute("data-cbm-noshot"' in js and "password|hidden|file" in js
+    lib = ROOT / "frontend" / "shared" / "vendor" / "modern-screenshot"
+    assert (lib / "modern-screenshot.js").exists() and "MIT" in (lib / "LICENSE.txt").read_text()
+    assert "modern-screenshot" in (ROOT / "NOTICE").read_text()
+    busy = (ROOT / "frontend" / "shared" / "busy.js").read_text()
+    assert "window.CBMBusy.recentRequests = recentRequests;" in busy

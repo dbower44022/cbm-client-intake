@@ -5,6 +5,68 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.454.0] — 2026-12-12
+
+**feat(central): central services, phase 3 — reporting from every page**
+(`prds/central-services-plan.md` CS8, CS10, CS11, CS20, revision 1.3; prompt
+`prompts/central-services-phase-3-prompt-v0.1.md`; `#116`). Behind
+`CENTRAL_REPORTING` at the chapter and `CENTRAL_SERVICES` at the central
+system, both read per request; no new setting. Migration
+`0066_central_reports`. Central API 1.2.
+
+- **The way in (CS8).** Help's *Report a defect* and *Request an enhancement*
+  open the central report form while this chapter is enrolled at the address
+  now set and the central system, as last heard, offers reports (API 1.2,
+  `reporting.delivery.can_report`, asked through `GET /reporting/api/state`
+  each time Help opens). Otherwise they keep emailing the alert address,
+  unchanged. Where central reports are offered the two buttons show even with
+  `UI_HELP` off. *Report a defect* chooses Problem, *Request an enhancement*
+  Idea; the member may change it.
+- **The form (CS10; `frontend/shared/reportform.js`, loaded by `header.js` the
+  first time).** Title, the three questions, *How urgent is it?*, the warning
+  against typing a client's name, the screenshot with *Remove screenshot*, and
+  a folded *Sent with your report*. Labels above fields, *Required* in words,
+  checks on leaving a field and on Send, the count in the foot (UI-28);
+  typing kept in the tab and offered back. Send saves at the chapter and shows
+  *Saved ✓* on the button (UI-18).
+- **The screenshot (stop 3a, Doug 12-12-26, option C).** Automatic, drawn by
+  the page with the vendored modern-screenshot 4.7.0 (MIT,
+  `frontend/shared/vendor/modern-screenshot/`, `NOTICE`): no browser prompt;
+  embedded frames come out blank. The form is left out of the picture; JPEG,
+  at most 1.5 MB; 8 seconds, then none.
+- **Everything to recreate the situation (CS10 widened, option C).** The
+  reporter's teams, CRM administrator and training sign-in (from the sign-in,
+  never the page); the open tab, pop-up, selected row, sort, searches, text
+  size, window and scroll; every value filled in on the page, passwords never;
+  the last 20 requests the tab made (`CBMBusy.recentRequests`: address,
+  method, answer code, time) and the last 10 failures
+  (`CBMBusy.recentFailures`). The application adds the chapter, page address,
+  record id (read from the address), version, release tag, browser and time.
+- **The chapter's queue (CS20; `reporting/delivery.py`, table
+  `reporting_report`).** Saved before anything is sent, then sent at once and
+  by the worker every minute, each with its id, so a second delivery is stored
+  once. Failed tries wait 1, 2, 5, then every 10 minutes; a 400, 413 or 422 is
+  refused for good. The chapter's screenshot is deleted once accepted. A report
+  not delivered in 24 hours, or refused, raises the alert once. System
+  Settings' central card says where Help's buttons go and how many reports
+  wait; *Check now* sends them all.
+- **The central side (CS11; `central/reports.py`, tables `central_report`,
+  `central_report_screenshot`).** `POST /central/api/v1/reports` (2.4 MB body
+  limit) stores once per chapter report id; unknown fields are ignored. One
+  rule, `reports.can_see`: the support team and the committee see every
+  report, the reporter their own, everyone else 404 in the same words as a
+  missing report, on the list, a report and its screenshot (`no-store`).
+- **The central page.** A read-only **Reports** tab (shared grid, a report's
+  full details in a pop-up) for the support team, the committee and
+  administrators; an administrator with neither role is told to grant one.
+  Chapters and People stay administrators', and a click by anyone else says
+  so. The role is shown again under the shared header ("Your central services
+  role: …"). A member sees no tabs, and the member's page now points to Help.
+- Decided and announced at stop 3 (plan details 7 and 9): 10 failures, 20
+  requests, 1.5 MB, the 24-hour alert, no editing a waiting report.
+- Tests: `tests/test_central_reports.py` (29), Postgres store test added;
+  phase 1 and 2 tests updated for API 1.2.
+
 ## [0.453.0] — 2026-12-12
 
 **feat(ui): filters without chips** (round B3 of track B; `UI_GRIDS`;

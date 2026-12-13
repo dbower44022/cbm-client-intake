@@ -119,6 +119,12 @@ async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *
         raise NotSaved("Choose how urgent it is.")
     shot, note = rules.read_screenshot(body.get("screenshot"))
     page = str(body.get("page") or "")[:500]
+    try:
+        from courses.service import signin_usernames
+
+        training = (str(user.get("userName") or "")).lower() in signin_usernames(settings)
+    except Exception:  # noqa: BLE001 — a nicety
+        training = False
     link = await _link(settings)
     report_id = str(uuid.uuid4())
     payload = {
@@ -129,6 +135,13 @@ async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *
             "app": str(body.get("app") or "")[:120], "page": page, "recordId": record_id(page),
             "version": __version__, "releaseTag": getattr(settings, "release_tag", "") or "",
             "browser": browser[:300], "failures": rules.clean_failures(body.get("failures")),
+            "requests": rules.clean_failures(body.get("requests"), rules.MAX_REQUESTS),
+            "state": rules.clean_state(body.get("state")),
+            # The reporter's access, from the sign-in, never from the page:
+            # many problems show only for a non-administrator in one team.
+            "access": rules.clean_access({"teams": list(user.get("teams") or []),
+                                          "isAdmin": bool(user.get("isAdmin")),
+                                          "training": training}),
             **({"screenshotNote": note} if note else {}),
         },
         "reporter": {"userId": str(user.get("userId") or ""), "userName": str(user.get("userName") or ""),

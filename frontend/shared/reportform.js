@@ -52,14 +52,122 @@
       : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
 
-  /* The screenshot. Set by the method chosen at stop 3a; until then none is
-   * taken and the form says so. Returns a Promise of a data address
-   * (data:image/png;base64,… or JPEG) or null. */
-  function capture() { return Promise.resolve(null); }
+  /* The screenshot (stop 3a, Doug 12-12-26: automatic, option C). The page
+   * draws itself into a picture with the vendored modern-screenshot, so no
+   * browser prompt appears; embedded frames come out blank. The report form
+   * itself is left out (data-cbm-noshot). A JPEG scaled to fit the central
+   * system's 1.5 MB limit; after 8 seconds the report goes without it.
+   * Returns a Promise of a data address, or null. */
+  var SHOT_MAX = 1500000;
+  var SHOT_MS = 8000;
+  var shotLib = null;
+  function loadShotLib() {
+    if (window.modernScreenshot) return Promise.resolve();
+    if (shotLib) return shotLib;
+    shotLib = new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = "/shared/vendor/modern-screenshot/modern-screenshot.js";
+      sc.onload = function () { resolve(); };
+      sc.onerror = function () { shotLib = null; reject(new Error("load")); };
+      document.head.appendChild(sc);
+    });
+    return shotLib;
+  }
+  function bytesOf(dataUrl) { return Math.floor((dataUrl.length - dataUrl.indexOf(",") - 1) * 3 / 4); }
+  function capture() {
+    var root = document.documentElement;
+    var width = Math.max(root.scrollWidth, window.innerWidth || 0) || 1600;
+    function draw(scale, quality) {
+      return window.modernScreenshot.domToJpeg(root, {
+        scale: scale, quality: quality, backgroundColor: "#ffffff",
+        width: window.innerWidth, height: window.innerHeight,
+        style: { transform: "translateY(-" + (window.scrollY || 0) + "px)" },
+        filter: function (node) {
+          return !(node && node.nodeType === 1 && node.hasAttribute && node.hasAttribute("data-cbm-noshot"));
+        },
+      });
+    }
+    var work = loadShotLib().then(function () {
+      var scale = Math.min(1, 1600 / width);
+      return draw(scale, 0.8).then(function (url) {
+        return bytesOf(url) <= SHOT_MAX ? url : draw(scale * 0.6, 0.6).then(function (u2) {
+          return bytesOf(u2) <= SHOT_MAX ? u2 : null;
+        });
+      });
+    });
+    var late = new Promise(function (resolve) { setTimeout(function () { resolve("late"); }, SHOT_MS); });
+    return Promise.race([work, late]).then(function (r) {
+      if (r === "late") throw new Error("late");
+      return r;
+    });
+  }
+
+  /* What was on the screen (Doug, 12-12-26: "the more information the
+   * better"): the open tab, an open pop-up, the selected row, the sort, the
+   * searches, the text size, the window and every value on the page,
+   * passwords never. Read before the report form opens. */
+  var FIELD_MAX = 60;
+  function textOf(n, max) { return (n && n.textContent || "").replace(/\s+/g, " ").trim().slice(0, max || 200); }
+  function visible(n) { return !!(n.offsetParent || n.closest("dialog[open]")); }
+  function labelOf(c) {
+    var l = c.id && document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(c.id) : c.id) + '"]');
+    var lab = (l && textOf(l, 120)) || c.getAttribute("aria-label") || "";
+    if (!lab && c.getAttribute("aria-labelledby")) lab = textOf(document.getElementById(c.getAttribute("aria-labelledby")), 120);
+    if (!lab && c.closest("label")) lab = textOf(c.closest("label"), 120);
+    return lab || c.getAttribute("placeholder") || c.name || c.id || c.tagName.toLowerCase();
+  }
+  function pageState() {
+    var st = {};
+    var tabs = Array.prototype.map.call(document.querySelectorAll('[role="tab"][aria-selected="true"]'), function (t) { return textOf(t, 60); })
+      .filter(Boolean);
+    if (tabs.length) st.tab = tabs.join(" > ");
+    var dlgs = Array.prototype.map.call(document.querySelectorAll("dialog[open]"), function (d) {
+      return textOf(d.querySelector("h1, h2, h3, .cbm-dlg__title"), 200);
+    }).filter(Boolean);
+    if (dlgs.length) st.dialog = dlgs.join(" > ");
+    var sel = document.querySelector("tr.is-selected, tbody tr[aria-selected='true']");
+    if (sel) st.selected = (sel.cells && sel.cells.length
+      ? Array.prototype.map.call(sel.cells, function (c) { return textOf(c, 80); }).filter(Boolean).join(" | ")
+      : textOf(sel, 200)).slice(0, 200);
+    var sorts = Array.prototype.map.call(document.querySelectorAll("th[aria-sort]"), function (th) {
+      var a = th.getAttribute("aria-sort");
+      return a && a !== "none" ? textOf(th, 60).replace(/[▲▼]\d*/g, "").trim() + " " + a : "";
+    }).filter(Boolean);
+    if (sorts.length) st.sort = sorts.join(", ");
+    var searches = [];
+    var fieldsOut = [];
+    document.querySelectorAll("input, textarea, select, [contenteditable='true']").forEach(function (c) {
+      if (fieldsOut.length >= FIELD_MAX || !visible(c) || c.closest("[data-cbm-noshot], .cbm-hdr__help")) return;
+      var type = (c.type || "").toLowerCase();
+      if (/^(password|hidden|file|submit|button|reset|image)$/.test(type)) return;
+      if (/password|secret|token/i.test((c.name || "") + " " + (c.id || "") + " " + (c.autocomplete || ""))) return;
+      var value;
+      if (c.isContentEditable && c.tagName !== "INPUT" && c.tagName !== "TEXTAREA") value = textOf(c, 500);
+      else if (c.tagName === "SELECT") value = Array.prototype.filter.call(c.options, function (o) { return o.selected; })
+        .map(function (o) { return o.text; }).join(", ");
+      else if (type === "checkbox" || type === "radio") { if (!c.checked) return; value = "Ticked"; }
+      else value = String(c.value || "");
+      value = value.trim().slice(0, 500);
+      if (!value) return;
+      var label = labelOf(c);
+      if (type === "search" || /search/i.test(label)) searches.push(value.slice(0, 200));
+      else fieldsOut.push({ label: label.slice(0, 120), value: value });
+    });
+    if (searches.length) st.searches = searches.slice(0, 10);
+    if (fieldsOut.length) st.fields = fieldsOut;
+    var zoom = parseFloat(getComputedStyle(document.documentElement).zoom || getComputedStyle(document.body).zoom || "1");
+    if (zoom && zoom !== 1) st.textSize = Math.round(zoom * 100) + "%";
+    st.window = (window.innerWidth || 0) + " x " + (window.innerHeight || 0);
+    if (window.scrollY) st.scroll = Math.round(window.scrollY) + " px down";
+    return st;
+  }
 
   function open(opts) {
     if (!window.CBMDialog) return null;
     opts = opts || {};
+    var state = {};
+    try { state = pageState(); } catch (e) { state = {}; }
+    var requests = window.CBMBusy && window.CBMBusy.recentRequests ? window.CBMBusy.recentRequests() : [];
     var form = el("form", "cbm-rpt");
     form.noValidate = true;
     form.addEventListener("submit", function (e) { e.preventDefault(); });
@@ -147,8 +255,6 @@
       shotBox.appendChild(rm);
     }
     drawShot("Taking the screenshot…");
-    capture().then(function (data) { shot = data || null; drawShot(); },
-                   function () { shot = null; drawShot("The screenshot could not be taken. The report is sent without it."); });
 
     // What is sent with it, folded away.
     var failures = window.CBMBusy && window.CBMBusy.recentFailures ? window.CBMBusy.recentFailures() : [];
@@ -156,7 +262,13 @@
     sent.appendChild(el("summary", null, "Sent with your report"));
     var facts = el("dl", "cbm-rpt__facts");
     [["Page", location.pathname + location.search], ["Application", opts.app || document.title],
-     ["Also sent", "Your name and email, the version, the time and your browser"],
+     ["Also sent", "Your name, email, teams and access, the version, the time and your browser"],
+     ["The screen", [state.tab ? "Tab: " + state.tab : "", state.dialog ? "Pop-up: " + state.dialog : "",
+       state.selected ? "Selected row" : "", state.sort ? "Sorted by " + state.sort : "", "Window " + state.window]
+       .filter(Boolean).join("; ")],
+     ["What is filled in on the page", (state.fields || []).length
+       ? state.fields.length + ((state.fields.length === 1) ? " value, as shown on the page" : " values, as shown on the page") : "None"],
+     ["Recent requests in this tab", requests.length ? String(requests.length) : "None"],
      ["Recent problems in this tab", failures.length ? failures.length + (failures.length === 1 ? " problem" : " problems") : "None"]]
       .forEach(function (p) { facts.appendChild(el("dt", null, p[0])); facts.appendChild(el("dd", null, p[1])); });
     sent.appendChild(facts);
@@ -213,7 +325,8 @@
         var v = values();
         var body = { kind: v.kind, title: v.title.trim(), trying: v.trying.trim(), happened: v.happened.trim(),
           expected: v.expected.trim(), urgency: v.urgency, app: opts.app || document.title,
-          page: location.pathname + location.search, failures: failures, screenshot: shot || "" };
+          page: location.pathname + location.search, failures: failures, requests: requests, state: state,
+          screenshot: shot || "" };
         return window.fetch("/reporting/api/reports", { method: "POST", credentials: "same-origin",
           headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
@@ -239,6 +352,11 @@
           });
       } }],
     });
+
+    // The screenshot leaves this form out of the picture.
+    dlg.el.setAttribute("data-cbm-noshot", "");
+    capture().then(function (data) { shot = data || null; drawShot(shot ? "" : "The screenshot could not be taken. The report is sent without it."); },
+                   function () { shot = null; drawShot("The screenshot could not be taken. The report is sent without it."); });
 
     // Typing from a form closed earlier in this tab: offer it back (UI-28).
     var earlier = readDraft();

@@ -43,6 +43,11 @@ TITLE_MAX = 200
 ANSWER_MAX = 4000
 #: The browser's recent failures attached to a report (plan, detail 7).
 MAX_FAILURES = 10
+#: The tab's recent requests, failed or not (Doug, 12-12-26: "the more
+#: information the better"): path, method, answer code and time only.
+MAX_REQUESTS = 20
+#: The values on the page when the report was made, passwords never.
+MAX_FIELDS = 60
 #: The largest screenshot kept, decoded (plan, detail 7). The page scales its
 #: picture down to fit; a larger one is dropped and the report kept.
 SCREENSHOT_MAX_BYTES = 1_500_000
@@ -79,13 +84,13 @@ def _int(value: Any) -> Optional[int]:
         return None
 
 
-def clean_failures(raw: Any) -> list[dict[str, Any]]:
-    """The browser's recent failures, newest last: known fields only, each
-    cut short, at most :data:`MAX_FAILURES`."""
+def clean_failures(raw: Any, limit: int = MAX_FAILURES) -> list[dict[str, Any]]:
+    """The browser's recent failures (or requests), newest last: known fields
+    only, each cut short, at most ``limit``."""
     if not isinstance(raw, list):
         return []
     out = []
-    for f in raw[-MAX_FAILURES:]:
+    for f in raw[-limit:]:
         if not isinstance(f, dict):
             continue
         item: dict[str, Any] = {k: _line(f.get(k), n) for k, n in _FAILURE_TEXT.items() if f.get(k)}
@@ -98,12 +103,45 @@ def clean_failures(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+_STATE_TEXT = {"tab": 200, "dialog": 200, "selected": 200, "sort": 200, "textSize": 20,
+               "window": 20, "scroll": 30}
+
+
+def clean_state(raw: Any) -> dict[str, Any]:
+    """What was on the screen: the open tab and pop-up, the selected row, the
+    sort, the searches, the text size, the window, and the values on the page."""
+    raw = raw if isinstance(raw, dict) else {}
+    out: dict[str, Any] = {k: _line(raw.get(k), n) for k, n in _STATE_TEXT.items() if raw.get(k)}
+    if isinstance(raw.get("searches"), list):
+        out["searches"] = [_line(x, 200) for x in raw["searches"][:10] if _line(x, 200)]
+    fields = []
+    raw_fields = raw.get("fields") if isinstance(raw.get("fields"), list) else []
+    for f in raw_fields:
+        if isinstance(f, dict) and _line(f.get("value"), 500):
+            fields.append({"label": _line(f.get("label"), 120), "value": _text(f.get("value"), 500)})
+        if len(fields) >= MAX_FIELDS:
+            break
+    if fields:
+        out["fields"] = fields
+    return out
+
+
+def clean_access(raw: Any) -> dict[str, Any]:
+    raw = raw if isinstance(raw, dict) else {}
+    teams = raw.get("teams") if isinstance(raw.get("teams"), list) else []
+    return {"teams": [_line(t, 120) for t in teams[:40] if _line(t, 120)],
+            "isAdmin": bool(raw.get("isAdmin")), "training": bool(raw.get("training"))}
+
+
 def clean_context(raw: Any) -> dict[str, Any]:
     """The automatic context (CS10): known fields only. A field this central
     system does not know is ignored (central/CLAUDE.md, rule 4)."""
     raw = raw if isinstance(raw, dict) else {}
     out: dict[str, Any] = {k: _line(raw.get(k), n) for k, n in _CONTEXT_TEXT.items() if raw.get(k)}
     out["failures"] = clean_failures(raw.get("failures"))
+    out["requests"] = clean_failures(raw.get("requests"), MAX_REQUESTS)
+    out["state"] = clean_state(raw.get("state"))
+    out["access"] = clean_access(raw.get("access"))
     return out
 
 
@@ -219,6 +257,9 @@ def public_report(report: dict[str, Any], chapter_names: dict[str, str]) -> dict
                     "releaseTag": ctx.get("releaseTag", ""), "browser": ctx.get("browser", ""),
                     "screenshotNote": ctx.get("screenshotNote", "")},
         "failures": ctx.get("failures") or [],
+        "requests": ctx.get("requests") or [],
+        "state": ctx.get("state") or {},
+        "access": ctx.get("access") or {"teams": [], "isAdmin": False, "training": False},
         "hasScreenshot": bool(report.get("has_screenshot")),
         "filedAt": report.get("filed_at"), "receivedAt": report.get("received_at"),
     }

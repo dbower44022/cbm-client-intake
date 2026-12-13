@@ -60,6 +60,23 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   the chapter by `service.authenticate` (and by the enrollment trade) with
   the time. A suspended chapter is still recorded as heard.
 
+- **Reports (phase 3, CS10, CS11, `reports.py`).** A chapter's worker sends
+  each report to `POST /central/api/v1/reports` (API 1.2, a 2.4 MB body for
+  the screenshot), stored once per chapter and chapter report id
+  (`central_report`, screenshot apart in `central_report_screenshot`). **One
+  rule says who sees a report, `reports.can_see`**: the support team and the
+  committee see every report in full, the reporter their own, anyone else
+  gets 404 in the same words as a missing report. Every answer that shows a
+  report goes through it: the list, a report, its screenshot (`no-store`). The
+  administrator role alone sees none (stop 3 has Doug grant himself Support
+  team). The page's **Reports** tab is read-only until phase 4. The page names
+  the person's role under the shared header (`#roleLine`); never start that
+  line with "Signed in as", which the header folds away.
+- **The context a report carries** is cleaned here (`clean_context`): known
+  keys only, each cut short, the failures (10), requests (20), screen state
+  and the values on the page (60), and the reporter's access. A new context
+  key is added here or it is dropped.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -69,7 +86,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.1`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.2`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -99,16 +116,17 @@ frozen record `tests/fixtures/central_api_v1.json`.
 
 ## Files
 
-- `store.py`: the `central_chapter` table, and `central_person` and
-  `central_handoff` (`PeopleStore`); in tests,
-  `tests/central_fakes.MemoryChapterStore` and `MemoryPeopleStore`.
+- `store.py`: the `central_chapter` table, `central_person` and
+  `central_handoff` (`PeopleStore`), and `central_report` with its screenshot
+  (`ReportStore`); in tests, `tests/central_fakes.MemoryChapterStore`,
+  `MemoryPeopleStore` and `MemoryReportStore`.
 - `service.py`: the chapter rules; `access.py`: the hand-off, the session
-  and the roles; `contract.py`: the API's contract; `router.py`: the central
+  and the roles; `reports.py`: a report received, cleaned, and who sees it; `contract.py`: the API's contract; `router.py`: the central
   screens' API (`/central/api`), `GET /central/handoff` and the chapter API
   (`/central/api/v1`).
-- `frontend/`: an administrator's two tabs, Chapters (the grid and a
-  chapter's page) and People (the grid, Grant a role, Remove a role), and
-  the member's page; every action in a pop-up (`modal()`), buttons never
+- `frontend/`: three tabs, Reports (support team, committee; administrators
+  see the tab), Chapters (the grid and a chapter's page) and People (the
+  grid, Grant a role, Remove a role), and the member's page; every action in a pop-up (`modal()`), buttons never
   disabled or hidden.
 - Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
-  (phase 2), `tests/test_central_contract.py`, `tests/test_central_store_pg.py`.
+  (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_contract.py`, `tests/test_central_store_pg.py`.

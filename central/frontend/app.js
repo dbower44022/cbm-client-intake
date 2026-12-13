@@ -755,6 +755,37 @@
     vals(m.body, "Where it happened", [["Application", rep.context.app], ["Page address", rep.context.page],
       ["Record id", rep.context.recordId], ["Version", rep.context.version],
       ["Release", rep.context.releaseTag], ["Browser", rep.context.browser]]);
+    var acc = rep.access || {};
+    var st = rep.state || {};
+    vals(m.body, "Their access", [["Teams", (acc.teams || []).join(", ")],
+      ["CRM administrator", acc.isAdmin ? "Yes" : "No"], ["Training sign-in", acc.training ? "Yes" : "No"]]);
+    vals(m.body, "The screen", [["Tab", st.tab], ["Pop-up open", st.dialog], ["Selected row", st.selected],
+      ["Sorted by", st.sort], ["Searched for", (st.searches || []).join(", ")], ["Text size", st.textSize || "Standard"],
+      ["Window", st.window], ["Scrolled", st.scroll || "At the top"]]);
+    var fv = el("section", "cs__rsec");
+    fv.appendChild(el("h3", null, "What was filled in on the page"));
+    if ((st.fields || []).length) {
+      var fdl = el("dl", "cs__vals");
+      st.fields.forEach(function (f) {
+        var d = el("div");
+        d.appendChild(el("dt", null, f.label || "Unlabelled"));
+        d.appendChild(el("dd", null, f.value));
+        fdl.appendChild(d);
+      });
+      fv.appendChild(fdl);
+    } else fv.appendChild(el("p", null, "Nothing."));
+    m.body.appendChild(fv);
+    var rq = el("section", "cs__rsec");
+    rq.appendChild(el("h3", null, "The last requests the page made"));
+    if ((rep.requests || []).length) {
+      var rl = el("ul", "cs__fails");
+      rep.requests.forEach(function (q) {
+        rl.appendChild(el("li", null, [localTime(q.at), q.method, q.url, "answered " + (q.status || "nothing"),
+          q.ms != null ? "in " + q.ms + " ms" : "", q.page ? "on " + q.page : ""].filter(Boolean).join(" ")));
+      });
+      rq.appendChild(rl);
+    } else rq.appendChild(el("p", null, "None recorded."));
+    m.body.appendChild(rq);
     var fs = el("section", "cs__rsec");
     fs.appendChild(el("h3", null, "Recent problems in the reporter's browser"));
     if (rep.failures.length) {

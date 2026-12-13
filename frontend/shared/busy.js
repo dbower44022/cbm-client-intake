@@ -234,6 +234,32 @@
     } catch (_) { /* storage blocked: the report goes without it */ }
   }
 
+  // The last requests this tab made, failed or not, for the same report
+  // (Doug, 12-12-26: "the more information the better"): the address path,
+  // the method, the answer code and the time only, never what was sent or
+  // received.
+  var REQUESTS_KEY = "cbm-recent-requests";
+  var REQUESTS_MAX = 20;
+  function noteRequest(method, path, status, ms) {
+    try {
+      var list = JSON.parse(sessionStorage.getItem(REQUESTS_KEY) || "[]") || [];
+      list.push({ t: Date.now(), page: location.pathname, method: method, url: path, status: status, ms: ms });
+      sessionStorage.setItem(REQUESTS_KEY, JSON.stringify(list.slice(-REQUESTS_MAX)));
+    } catch (_) { /* storage blocked: the report goes without it */ }
+  }
+  function recentRequests() {
+    var now = Date.now();
+    try {
+      return (JSON.parse(sessionStorage.getItem(REQUESTS_KEY) || "[]") || []).filter(function (f) {
+        return f && f.t && now - f.t < RECENT_MS;
+      }).map(function (f) {
+        var out = {}; for (var k in f) if (k !== "t") out[k] = f[k];
+        out.at = new Date(f.t).toISOString();
+        return out;
+      });
+    } catch (_) { return []; }
+  }
+
   function report(r) {
     remember(r);
     if (reportsSent >= REPORT_MAX) return;
@@ -255,6 +281,7 @@
   function watch(promise, method, path, started) {
     if (!path || path === REPORT_PATH) return;
     promise.then(function (resp) {
+      noteRequest(method, path, resp ? resp.status : 0, Date.now() - started);
       if (resp && resp.status >= 500) {
         report({ kind: "http", method: method, url: path, status: resp.status,
                  ms: Date.now() - started, message: resp.statusText || "" });
@@ -263,6 +290,7 @@
       }
     }, function (err) {
       var ms = Date.now() - started;
+      noteRequest(method, path, 0, ms);
       var aborted = err && err.name === "AbortError";
       // An abort the page asked for a moment after starting is the page
       // moving on, not a failure; a long one is a timeout.
@@ -602,6 +630,9 @@
         this.addEventListener("loadend", done);
       }
       if (xhr._cbmPath && xhr._cbmPath !== REPORT_PATH) {
+        xhr.addEventListener("loadend", function () {
+          noteRequest(xhr._cbmMethod, xhr._cbmPath, xhr.status, Date.now() - started);
+        });
         xhr.addEventListener("error", function () {
           report({ kind: "network", method: xhr._cbmMethod, url: xhr._cbmPath, status: 0,
                    ms: Date.now() - started, message: "The request got no answer" });
@@ -727,4 +758,5 @@
 
   window.CBMBusy = { start: start, fetch: fetchWithTimeout, loading: loading };
   window.CBMBusy.recentFailures = recentFailures;
+  window.CBMBusy.recentRequests = recentRequests;
 })();

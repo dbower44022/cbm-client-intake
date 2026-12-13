@@ -35,6 +35,27 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   ticket naming the person by **internal user id** (`service.open_central`),
   and redirects only to the central system's own `/central/handoff`. A
   refusal is a page in words with Home.
-- Tests: `tests/test_central.py` and `tests/test_central_signin.py` drive
+- **Reports (phase 3, CS8, CS10, CS20, `delivery.py`).** Help's two buttons
+  open the central report form while `delivery.can_report` holds (connection
+  on, enrolled at the address now set, the central system last heard at API
+  1.2 or later); `header.js` asks `GET /reporting/api/state` each time Help
+  opens, and otherwise keeps the email form. The form is
+  `frontend/shared/reportform.js`. `POST /reporting/api/reports` saves the
+  report in `reporting_report` **before anything is sent**, adding what the
+  page may not supply (chapter, version, release tag, reporter and their
+  access from the sign-in, browser, time, record id read from the address),
+  then tries once at once; the worker sends the rest every minute
+  (`deliver_due`, a lease per report), waits 1, 2, 5, then 10 minutes after a
+  failure, treats 400/413/422 as refused for good, and **deletes the
+  chapter's screenshot once the central system accepts the report**.
+  `alert_stuck` raises the alert once for a report 24 hours old or refused.
+  System Settings' central card counts what waits; *Check now* sends all.
+  A waiting report cannot be edited.
+- **The screenshot** is drawn by the vendored modern-screenshot
+  (`frontend/shared/vendor/modern-screenshot/`, MIT, in `NOTICE`), with the
+  form marked `data-cbm-noshot` so it is left out. Embedded frames come out
+  blank. The page's state and values are read before the form opens;
+  passwords, and any field named like a password, secret or token, never.
+- Tests: `tests/test_central_reports.py` (phase 3); `tests/test_central.py` and `tests/test_central_signin.py` drive
   this side against the central app through `httpx.ASGITransport`;
   `tests/central_fakes.MemoryLinkStore`.
