@@ -566,14 +566,14 @@ application with **no CRM**. Created 12-13-26 on Doug's yes.
 | Parts | `web` and `delivery-worker` at basic-xxs; the PRE_DEPLOY `migrate` job |
 | Database | managed PostgreSQL 16 `bma-central-db` (db-s-1vcpu-1gb, one node), attached by `${central-db.DATABASE_URL}` |
 | Switches | `ESPO_DRY_RUN=true`, `CENTRAL_SERVICES=true`, `CENTRAL_ONLY=true`; its own `APP_ENCRYPTION_KEY` and `SESSION_SECRET`; `APP_BASE_URL` the address above |
-| Spec | `.do/app.central.yaml` in the phase 6 worktree, gitignored (it holds the two secrets in plain text) |
+| Spec | `~/.config/cbm-central/central-app.yaml` on Doug's desktop computer, outside the repository (it holds the two secrets in plain text) |
 
 What `CENTRAL_ONLY` does, and why it is honoured only with dry run on, is in
 `central/CLAUDE.md`. `/healthz` reports `environment: central`.
 
 **Its settings change only in the spec.** There is no CRM, so no one can sign
 in to its System Settings; change a value with `doctl --context bma apps update
-aee3a78c-c79f-41a0-85b8-76743931c5ca --spec .do/app.central.yaml` (each run
+aee3a78c-c79f-41a0-85b8-76743931c5ca --spec ~/.config/cbm-central/central-app.yaml` (each run
 needs Doug's yes).
 
 **Administration without a CRM** is the console command, run in DigitalOcean's
