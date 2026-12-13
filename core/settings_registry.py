@@ -711,6 +711,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The one-time code the central system's administrator issued for this chapter, "
             "such as K7QM-2XPA-9RTE. The worker sends it within a minute and clears it here "
             "once it has been used. It works once and expires."),
+    _s("central_only", GROUP_FEATURES, "Central services — the central system alone",
+       kind="bool", component="both",
+       help="This application is only the central system and has no CRM: the portal sign-in, "
+            "the public forms and every chapter application answer Not found, the home address "
+            "opens Central services, and the worker runs only the central jobs. Honoured only "
+            "with Central services on and the CRM in dry run, so a chapter with a CRM is never "
+            "shut out by it."),
     _s("server_silence_minutes", GROUP_FEATURES, "Server Administration — silence alarm",
        kind="int", component="worker", unit="minutes",
        help="How long a server may go without a report before the alert says it may be "

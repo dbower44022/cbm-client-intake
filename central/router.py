@@ -26,7 +26,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from assignments.auth import clear_session, current_user
 from core.config import get_settings
 
-from . import access, contract, reports, service, triage
+from . import access, bootstrap, contract, reports, service, triage
 from .store import chapter_store, people_store, report_store
 
 router = APIRouter(prefix="/central/api", tags=["central"])
@@ -93,6 +93,17 @@ async def _log(user: dict, action: str, chapter: dict, summary: str,
     details.update(extra or {})
     if fields:
         details["fields"] = fields
+    # The central system's own history first (phase 6, #116 item 4): it needs
+    # no CRM, and is what the History tab shows. Best-effort, like the CRM's.
+    try:
+        await _people().add_history({
+            "actor_chapter_id": user.get("chapterId") or "", "actor_user_id": user.get("userId") or "",
+            "actor_name": _actor(user)[:255], "category": category, "action": action,
+            "summary": summary, "details": details})
+    except Exception as exc:  # noqa: BLE001 — history never fails the action
+        log.warning("central history write failed (%s): %s", action, exc)
+    if get_settings().central_only_active:
+        return  # no CRM to write the action log through
     await log_action(
         app=service.APP, category=category, action=action,
         # No CRM record: a chapter lives in the central system's database.
@@ -137,7 +148,42 @@ async def session(request: Request) -> dict:
             # support team and the committee; an administrator sees the tab
             # and is told which role shows them.
             "seesReports": reports.sees_all(who),
+            # Phase 6 (stop 6a, ruling 1): the member's page offers to claim
+            # the administrator role with a code from the deployment's console.
+            "claimOffered": who["via"] == "chapter" and await bootstrap.claim_offered(_people()),
             "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION}
+
+
+@router.post("/claim")
+async def claim_administrator(request: Request) -> dict:
+    """Claim the administrator role with a one-time code from the console
+    (``central/bootstrap.py``)."""
+    who = await _identity(request)
+    body = await _body(request)
+    try:
+        person, fields = await bootstrap.claim(_people(), who, str(body.get("code") or ""))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    chapter = {"id": who["chapterId"], "name": who["chapterName"]}
+    await _log(who, "Claim administrator role", chapter,
+               f"{_actor(who)} claimed the administrator role with a code from the console",
+               fields, category=bootstrap.CATEGORY,
+               extra={"person": person.get("name") or person.get("user_name") or ""})
+    return {"roles": person["roles"], "roleWords": access.role_words(person["roles"])}
+
+
+@router.get("/history")
+async def history(request: Request) -> dict:
+    """The central system's own history (phase 6, #116 item 4), newest first:
+    every administrator action, the console's included. Administrators only."""
+    await _require_admin(request)
+    rows = await _people().list_history()
+    return {"history": [{
+        "at": r["at"].isoformat() if hasattr(r["at"], "isoformat") else r["at"],
+        "who": r.get("actor_name") or "", "category": r.get("category") or "",
+        "action": r.get("action") or "", "summary": r.get("summary") or "",
+        "fields": (r.get("details") or {}).get("fields") or {},
+    } for r in rows]}
 
 
 @router.get("/chapters")

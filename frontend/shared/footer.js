@@ -9,7 +9,7 @@
 
   // Canonical /healthz environment key -> display name. Unknown values (e.g. a
   // custom ENV_LABEL) are title-cased as-is.
-  var ENV_NAMES = { production: "Production", test: "Test", dev: "Dev" };
+  var ENV_NAMES = { production: "Production", test: "Test", dev: "Dev", central: "Central" };
   function envName(env) {
     if (!env) return "";
     return ENV_NAMES[env] || (env.charAt(0).toUpperCase() + env.slice(1));

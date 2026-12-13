@@ -29,9 +29,15 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   administrator of this deployment, signed in with its own sign-in, acts as
   one (`bootstrap`), so the first can be named; once one is listed, only the
   list decides (CS9: no chapter's administrators control central services).
-  The last administrator's role cannot be removed. A central deployment with
-  no CRM has no own sign-in, so phase 6 needs another way to name the first
-  administrator (`OPEN-ITEMS.md` #116).
+  The last administrator's role cannot be removed. **A central deployment
+  with no CRM** names its first administrator with the console command
+  `python -m central.bootstrap` (`bootstrap.py`, stop 6a ruling 1, Doug
+  12-13-26): `add-chapter` lists a chapter and prints its enrollment code,
+  `issue-code` prints a new one, `admin-code` prints a one-time administrator
+  code (72 hours, hash only, a newer one replaces an unused one). The member's
+  page offers *Claim the administrator role* while no administrator is
+  listed or a code is waiting (`bootstrap.claim_offered`); the same command
+  is the way back in when the only administrator's account is gone.
 - **Only hashes are stored** (CS5): the live enrollment code, the last used
   code (so a second use is refused as *used*), the live token and the
   revoked token (so a revoked chapter is told so, with its status). The
@@ -51,10 +57,22 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   (token kept, every request refused with 403 in words), `left` (token
   revoked). Revoke returns an active chapter to `enrolling`. Restore returns a
   suspended chapter to `active`, a chapter that left to `enrolling`.
-- **Every administrator action is recorded** with `core.action_log.log_action`,
-  app *Central services*, with `details["fields"]` as `{"from", "to"}`. A
-  central deployment with no CRM loses that row (it is written through the
-  CRM): phase 6 needs a history of its own (the boot list in the plan).
+- **Every administrator action is recorded** in the central system's own
+  history, `central_history` (phase 6, the **History** tab, administrators
+  only), with `details["fields"]` as `{"from", "to"}`, and also with
+  `core.action_log.log_action` where the deployment has a CRM. The console's
+  actions are recorded there too, as *The deployment's console*.
+- **The central system alone** (phase 6, `CENTRAL_ONLY`, honoured only with
+  `CENTRAL_SERVICES` on and the CRM in dry run: `Settings.central_only_active`).
+  One rule, `core/central_only.py`, read per request: the home address opens
+  `/central/`; the central screens, `/shared/`, `/healthz`, the browser's
+  error reports and three portal addresses are served; every other path,
+  the public forms and the portal sign-in included, answers 404 in words.
+  The portal's `/me` and preferences answer from the central session there
+  (the header names the person and never offers the CRM sign-in; a grid's
+  filters are kept under `central:` and a digest of chapter and user). The
+  worker runs only its heartbeat and the central sweep. `/healthz` and the
+  footer say *Central*.
 - **Every request a chapter sends carries the handshake** (CS4): headers
   `X-CBM-Version`, `X-CBM-Release-Tag` and `X-CBM-Central-API`, recorded on
   the chapter by `service.authenticate` (and by the enrollment trade) with
@@ -165,20 +183,22 @@ frozen record `tests/fixtures/central_api_v1.json`.
   `tests/central_fakes.MemoryChapterStore`,
   `MemoryPeopleStore` and `MemoryReportStore`.
 - `service.py`: the chapter rules; `access.py`: the hand-off, the session
-  and the roles; `reports.py`: a report received, cleaned, and who sees it;
+  and the roles; `bootstrap.py`: the console command and the claim (phase 6); `reports.py`: a report received, cleaned, and who sees it;
   `triage.py`: a report's life (phase 4); `contract.py`: the API's contract; `router.py`: the central
   screens' API (`/central/api`), `GET /central/handoff` and the chapter API
   (`/central/api/v1`).
-- `frontend/`: four tabs, Reports and Review (support team, committee;
+- `frontend/`: five tabs (History since phase 6), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a
   chapter's page) and People (the grid, Grant a role, Remove a role, Hand
   over their reports), and the member's page; every action in a pop-up
-  (`modal()`), buttons never disabled or hidden. The grid's filter memory
-  goes through the chapter's `/api/portal/preferences`, so on a central
-  deployment with no CRM it is not kept (phase 6).
+  (`modal()`), buttons never disabled or hidden. A fifth tab, History
+  (phase 6), for administrators. The grid's filter memory goes through
+  `/api/portal/preferences`, which on the central system alone keys it by
+  the central session.
 - Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
   (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_triage.py`
   (phase 4: every move by every role), `tests/test_central_members.py` (phase 5),
-  `tests/test_central_contract.py`,
+  `tests/test_central_only.py` (phase 6: the central system alone and the
+  console command), `tests/test_central_contract.py`,
   `tests/test_central_store_pg.py`.

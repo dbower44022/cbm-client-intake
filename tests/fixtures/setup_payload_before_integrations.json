@@ -1293,6 +1293,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Features",
+     "help": "This application is only the central system and has no CRM: the portal sign-in, the public forms and every chapter application answer Not found, the home address opens Central services, and the worker runs only the central jobs. Honoured only with Central services on and the CRM in dry run, so a chapter with a CRM is never shut out by it.",
+     "key": "central_only",
+     "kind": "bool",
+     "label": "Central services \u2014 the central system alone",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Features",

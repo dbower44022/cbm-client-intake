@@ -1,6 +1,6 @@
 # Central services — requirements and plan
 
-Last Updated: 12-13-26 02:25 · Revision 1.5 — revision 1.0 approved by Doug as written, 12-08-26; the changes in 1.1 were each decided by Doug in his review of 12-12-26; 1.2 amends CS8 by Doug's ruling of 12-12-26; 1.3 records his stop 3a ruling of 12-12-26 on CS10; 1.4 records his three stop 4a rulings of 12-13-26 on CS13 and CS15; 1.5 records his two stop 5a rulings of 12-13-26 on CS19.
+Last Updated: 12-13-26 12:21 · Revision 1.6 — see change log at the end.
 
 ## Purpose
 
@@ -74,6 +74,13 @@ Names, decided by Claude and open to Doug: the central side is the package `cent
 
 **Phase 6 — production and documentation.** The central deployment in the Association's DigitalOcean account, tracking `release`, with its own database (CS3, CS4); this creates paid infrastructure, so it waits for Doug's go in words. Cleveland's production, Boston and Lakeside enrolled. The user guide and the administrator's guide; the package's `CLAUDE.md`; the 09-18-26 ruling in `prds/chapter-network/DECISIONS.md` and deployment guide step 18 updated (CS12). **Stop 6:** a report filed at Cleveland's production reaches the production central system, and Doug closes the arc.
 
+**Stop 6a, 12-13-26.** Four questions were open for the central system with no CRM. One passed the two-part test and was ruled by Doug; the other three were decided by Claude, to be announced at stop 6b.
+
+1. **The first administrator (Doug, option A).** A console command in the central deployment, `python -m central.bootstrap`, lists the first chapter and prints its enrollment code, and prints a one-time administrator code. The person who will run central services opens Central services from their chapter's tile and claims the role with the code on the member's page. Rejected: naming a chapter and internal user id in the deployment's configuration (B), and making the first person to arrive the administrator (C). The code works once, for 72 hours; only its hash is stored; a newer code replaces an unused one; every use is in the central system's history.
+2. **The way back in (Claude).** The same `admin-code` command, run when the only administrator's chapter account is gone. While a code is waiting, the member's page offers the claim to whoever arrives, even with an administrator listed. Holding the console means holding the Association's DigitalOcean account, which can already read the central database, so the command adds no new holder of power.
+3. **The central system's administrator history (Claude).** A table of its own, `central_history`, written on every administrator action and every use of the console, shown to administrators on a **History** tab. Where the central system also has a CRM (the Association's test system), the CRM's action log is still written as well.
+4. **The environment label (Claude).** *Central*, in `/healthz` and the footer, on a deployment with `CENTRAL_ONLY` and `CENTRAL_SERVICES` on and the CRM in dry run. The switch is ignored anywhere else, so a chapter with a CRM can never be shut into the central role by it.
+
 **Later arcs, in Doug's order (CS6):** the fleet console on the central system, then the chapter information form, then shared resources such as mentors.
 
 ## Details to settle in the phase they belong to
@@ -94,6 +101,7 @@ Each is decided by Claude and announced in its phase, unless it passes the two-p
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-13-26 12:21 | Claude (Claude Code), from Doug's ruling | Stop 6a: the first administrator is named with a one-time code from a console command in the central deployment (Doug, option A). The way back in, the central system's own history and the *Central* label decided by Claude, to be announced at stop 6b. |
 | 1.5 | 12-13-26 02:25 | Claude (Claude Code), from Doug's rulings | Stop 5a: members see only their own support, the count is the committee's (B); a follower's Reminder only for the changes that answer "when do I get it?" (B). CS19 and detail 8 updated. |
 | 1.4 | 12-13-26 01:09 | Claude (Claude Code), from Doug's rulings | Stop 4a: no *In progress* (A); *Live at your chapter* worked out from each chapter's reported version (B); a *Critical* problem may be scheduled for an out-of-turn release by any one committee member (B). CS13, CS15 and detail 6 updated. |
 | 1.3 | 12-12-26 23:56 | Claude (Claude Code), from Doug's ruling | CS10 widened at stop 3a (option C): automatic screenshot kept, plus access, screen state, values on the page and recent requests. Details 1, 7 and 9 settled. |

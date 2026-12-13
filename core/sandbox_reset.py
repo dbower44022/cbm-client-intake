@@ -191,6 +191,9 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # Who follows and supports a report, and the chapter's dismissed
         # report Reminders (phase 5).
         "central_report_follower",
+        # Phase 6: the central system's own history and its administrator codes.
+        "central_history",
+        "central_admin_code",
         "reporting_dismissal",
     }
 )
