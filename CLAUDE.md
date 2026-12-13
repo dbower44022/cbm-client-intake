@@ -1582,15 +1582,15 @@ the strength of it.
   kernel, database pinned, port 8080 closed, fail2ban, a DigitalOcean
   firewall), then **Cleveland's production, the Association's and Boston's
   CRMs moved to EspoCRM 10.1.5**; checked by Doug. Record:
-  `prds/espocrm-10-upgrade-plan.md`, `OPEN-ITEMS.md` #103. Owed: the three
-  pre-upgrade snapshots about 12-13; the patch-action fix (its prompt).
+  `prds/espocrm-10-upgrade-plan.md`, `OPEN-ITEMS.md` #103. The three
+  pre-upgrade snapshots deleted 12-13-26; the patch-action fix done (phase 8).
 - **v0.400.0 to v0.401.1 (2026-12-06/07) are pushed and live**: Server
   Administration phase 8, *Apply a CRM patch* fixed (agent 1.4.1, rulings
   SA15 to SA17; minor versions too), proven on a throwaway copy; agent
   1.4.1 on Cleveland's production and the Association. The three live CRM
   servers hardened 12-07-26 (#103 (e), #94 closed). Boston's agent
-  reinstalled 12-13-26 (1.2.0 → 1.4.1); owed: the pre-upgrade snapshots
-  (`prompts/server-admin-boston-agent-prompt.md` step 4).
+  reinstalled 12-13-26 (1.2.0 → 1.4.1); the three pre-upgrade snapshots
+  deleted 12-13-26 (#103 (c), (d)).
 - **v0.402.0 (2026-12-07) is pushed and live; stop 3 passed on the
   Association 12-07-26**: the Overdue reminder on the home page
   (`HOME_OVERDUE_SESSIONS`, on at the Association, off in production;
