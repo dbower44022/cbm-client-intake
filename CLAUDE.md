@@ -1630,4 +1630,19 @@ the strength of it.
   (migration 0068, central API 1.4). Phase 6's prompt is approved
   (`prompts/central-services-phase-6-prompt-v0.1.md`), not started. Owed in
   #116, with the list of what a central deployment needs to run with no CRM.
+- **v0.460.2 and v0.461.0 (2026-12-13) are pushed; release v0.461.0 cut
+  12-13-26 14:07 (Doug) and live at Boston and Finger Lakes.** v0.460.2
+  fixed the worker stopping every delivery wherever `CENTRAL_SERVICES` is
+  on. v0.461.0 is central services phase 6: `CENTRAL_ONLY`, the console
+  command `python -m central.bootstrap`, the History tab. **The production
+  central system `bma-central` is live** at
+  https://central.businessmentorsassociation.org (`DEPLOYMENT.md` § *The
+  production central system*); Cleveland, Boston and Finger Lakes enrolled;
+  stop 6 passed at Finger Lakes; #116 closed. Members outside the
+  Association file reports only once `UI_HEADER` and `UI_HELP` are on at
+  their chapter (#114). Guide drafts `central-services-member-guide.md`
+  and `central-services-admin-guide.md` await Doug's review.
+- **Cancelling an event is live at Cleveland's production and Boston
+  (12-13-26)**: ledger option, `EventCancelled` template, `EVENT_CANCEL` on
+  (#110 (6) closed).
 Everything else still owed is in `OPEN-ITEMS.md`.
