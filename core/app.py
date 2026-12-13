@@ -67,6 +67,7 @@ DIRECTORY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "directory" / 
 MYEMAIL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "myemail" / "frontend"
 ACTIVITY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "activity" / "frontend"
 SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "frontend"
+CENTRAL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "central" / "frontend"
 USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
 MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
@@ -1181,6 +1182,14 @@ def create_app(
         from servers import api_router as servers_router
 
         app.include_router(servers_router)
+        # Central services (prds/central-services-plan.md): the administrator's
+        # screens and the API chapters call. Always mounted; CENTRAL_SERVICES
+        # is read per request.
+        from central import api_router as central_router
+        from central import chapter_router as central_chapter_router
+
+        app.include_router(central_router)
+        app.include_router(central_chapter_router)
         # User Administration (prds/user-administration-plan.md). Always
         # mounted; USER_ADMIN is read per request.
         from users import api_router as users_router
@@ -1561,6 +1570,12 @@ def create_app(
             "/servers",
             BrandedStaticFiles(directory=str(SERVERS_FRONTEND_DIR), html=True),
             name="servers-frontend",
+        )
+    if settings.assignments_active and CENTRAL_FRONTEND_DIR.is_dir():
+        app.mount(
+            "/central",
+            BrandedStaticFiles(directory=str(CENTRAL_FRONTEND_DIR), html=True),
+            name="central-frontend",
         )
     if settings.assignments_active and USERS_FRONTEND_DIR.is_dir():
         app.mount(

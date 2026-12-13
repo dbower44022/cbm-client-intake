@@ -13,10 +13,12 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
+
+# The code and token helpers are shared with central services (core/enrollment.py).
+from core.enrollment import digest, new_code, new_token  # noqa: F401 — re-exported as service.digest
 
 log = logging.getLogger("cbm_intake.servers")
 
@@ -26,7 +28,6 @@ INTERVAL = 60
 #: The agent program the application serves and installs.
 AGENT_PATH = Path(__file__).resolve().parent.parent / "server_agent" / "cbm_server_agent.py"
 INSTALL_PATH = Path(__file__).resolve().parent.parent / "server_agent" / "install.sh"
-_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
 
 # The thresholds § 5.4 names; phase 2 sends alerts on them, phase 1 shows them.
 DISK_AMBER = 85.0
@@ -48,17 +49,6 @@ class ReportRefused(Exception):
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def digest(secret: str) -> str:
-    return hashlib.sha256(secret.strip().encode("utf-8")).hexdigest()
-
-
-def new_code() -> str:
-    """A one-time enrollment code, typed or pasted on the server:
-    three groups of four, such as K7QM-2XPA-9RTE."""
-    raw = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(12))
-    return f"{raw[:4]}-{raw[4:8]}-{raw[8:]}"
 
 
 def agent_source() -> bytes:
@@ -147,7 +137,7 @@ async def take_report(store: Any, authorization: str, payload: dict[str, Any],
         expires = server.get("enroll_expires_at")
         if expires is None or expires <= when:
             raise ReportRefused(401, "The enrollment code has expired. Make a new one on the page.")
-        token = secrets.token_urlsafe(32)
+        token = new_token()
         await store.enroll(server["id"], digest(token), now=when)
         answer["token"] = token
         log.info("server administration: %s enrolled", server["name"])

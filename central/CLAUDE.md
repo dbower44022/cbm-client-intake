@@ -1,0 +1,83 @@
+# Central services, the central role — `central/`
+
+Plan and rulings: `prds/central-services-plan.md` (CS1 to CS20 are binding).
+The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
+
+- **Behind `CENTRAL_SERVICES`**, read per request. Off, the page's API and
+  the chapter API answer 404. The page is `/central/`.
+- **Phase 1 is open to CRM administrators only**, signed in with this
+  deployment's own sign-in (`router._require_admin`); anyone else is refused
+  in words. Phase 2 replaces this with the hand-off from a chapter's
+  application (CS7), keyed by the chapter's internal user id, never the
+  user name.
+- **Only hashes are stored** (CS5): the live enrollment code, the last used
+  code (so a second use is refused as *used*), the live token and the
+  revoked token (so a revoked chapter is told so, with its status). The
+  helpers are `core/enrollment.py`, shared with Server Administration. The
+  page payload is `service.public_chapter`, which never carries a hash; a
+  test fails if it does.
+- **An enrollment code works once, for 72 hours** (`service.CODE_HOURS`,
+  decided in phase 1 and announced at stop 1): the chapter's administrator
+  receives it by message and may enter it days later. A new code replaces
+  an unused one. A code is issued only to a chapter with no token, not
+  suspended and not left.
+- **One token per chapter serves every central service** (decided in phase
+  1 and announced at stop 1). Services are told apart by their path; the
+  token says only which chapter is asking. A service that needs a narrower
+  permission adds it on the central side, never a second token.
+- **Statuses**: `enrolling` (no live token), `active` (enrolled), `suspended`
+  (token kept, every request refused with 403 in words), `left` (token
+  revoked). Revoke returns an active chapter to `enrolling`. Restore returns a
+  suspended chapter to `active`, a chapter that left to `enrolling`.
+- **Every administrator action is recorded** with `core.action_log.log_action`,
+  app *Central services*, with `details["fields"]` as `{"from", "to"}`. A
+  central deployment with no CRM loses that row (it is written through the
+  CRM): phase 6 needs a history of its own (the boot list in the plan).
+- **Every request a chapter sends carries the handshake** (CS4): headers
+  `X-CBM-Version`, `X-CBM-Release-Tag` and `X-CBM-Central-API`, recorded on
+  the chapter by `service.authenticate` (and by the enrollment trade) with
+  the time. A suspended chapter is still recorded as heard.
+
+## How the API is versioned
+
+The rule CS2 and CS4 call for. The central deployment tracks `release`; the
+Association's test application tracks `main`, so a chapter may be ahead of
+the central system as well as behind it. `central/contract.py` encodes it and
+`tests/test_central_contract.py` holds the central system to it against the
+frozen record `tests/fixtures/central_api_v1.json`.
+
+1. **The major version is in the path**: `/central/api/v1/…`. The minor
+   version (`contract.API_VERSION`, now `1.0`) counts additions inside a
+   major. Every answer carries `apiVersion` and `majors` (the majors served).
+2. **Inside a major, only additions.** A new endpoint, a new optional request
+   field or a new answer field raises the minor. A request never needs a field
+   it did not need when the major began; an answer never loses a field it
+   promised. The test fails otherwise.
+3. **A chapter behind the central system** sends fewer fields and perhaps no
+   handshake headers at all. The central system serves it: a missing header
+   reads as API 1.0, a missing optional field takes its default.
+4. **A chapter ahead of the central system** sends fields the central system
+   does not know. The central system ignores them, never refuses them, and
+   answers with what it has. The chapter reads answers tolerantly: a field it
+   expects and does not find means the central system is older, and the
+   feature that needs it stays dark until the central system catches up. A
+   chapter keeps speaking the newest major listed in `majors`.
+5. **A field is retired in two releases.** First the chapter side stops
+   reading it, and the field is entered in `contract.RETIRED` with that
+   application version; the central system keeps sending it. Only when every
+   enrolled chapter reports that version or later (the chapter grid shows
+   each chapter's version) may a later release stop sending it.
+6. **A change that cannot be made by addition is a new major**: `/v2/`,
+   served beside `/v1/` until every enrolled chapter reports a version that
+   speaks `v2`. `tests/fixtures/central_api_v1.json` is never edited to make a
+   test pass; a new major gets a new record.
+
+## Files
+
+- `store.py`: the `central_chapter` table; in tests,
+  `tests/central_fakes.MemoryChapterStore`.
+- `service.py`: the rules; `contract.py`: the API's contract; `router.py`:
+  the administrator's API (`/central/api`) and the chapter API
+  (`/central/api/v1`).
+- `frontend/`: the chapter grid and a chapter's page; every action in a
+  pop-up (`modal()`), buttons never disabled or hidden.

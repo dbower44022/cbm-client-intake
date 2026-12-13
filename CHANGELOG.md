@@ -5,6 +5,50 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.449.0] — 2026-12-12
+
+**feat(central): central services, phase 1 — the central foundation and the
+chapter record** (`prds/central-services-plan.md` CS2 to CS6; prompt
+`prompts/central-services-phase-1-prompt-v0.1.md`). Two switches, both off.
+
+- **`CENTRAL_SERVICES`, the central role** (`central/`): a page at
+  `/central/` for CRM administrators only (phase 2 brings the hand-off,
+  CS7). The chapters in the shared grid and a chapter's page; *Add a
+  chapter*, *Edit*, *Issue an enrollment code* (shown once, with a Copy
+  button), *Revoke the token*, *Suspend*, *Restore* and *Mark as left*, each
+  in a pop-up and each recorded in the action log with `{"from", "to"}`. A
+  *Central services* tile on the home page for administrators.
+- **The chapter record** (`central_chapter`, migration
+  `0064_central_services`): name, abbreviation, short name, status
+  (enrolling, active, suspended, left), application and CRM addresses,
+  support contacts, enrollment and token state, and the version, release
+  tag, API version and time of the chapter's last request. Codes and tokens
+  are stored as SHA-256 hashes only.
+- **The chapter API** (`/central/api/v1/enroll`, `/handshake`): a code is
+  traded for a token once; an expired, used or unknown code is refused in
+  words; every request carries the handshake headers, recorded with the
+  time; a revoked token is refused with 401 naming the chapter's status, a
+  suspended chapter with 403.
+- **The versioning rule** (CS2, CS4), written in `central/CLAUDE.md` and
+  held by `tests/test_central_contract.py` against the frozen record
+  `tests/fixtures/central_api_v1.json`: the major in the path, only
+  additions inside a major, chapters behind and ahead both served, a field
+  retired in two releases.
+- **`CENTRAL_REPORTING`, the chapter side** (`reporting/`, table
+  `central_link`): with `CENTRAL_SERVICES_URL` and the secret
+  `CENTRAL_ENROLLMENT_CODE` set, the worker trades the code for a token
+  within a minute, keeps the token encrypted, clears the code and checks in
+  every five minutes. Feature readiness at System Settings shows, in words,
+  whether the chapter is enrolled and when the central system last heard
+  from it, with *Check now*.
+- **Decided and announced**: an enrollment code works for 72 hours (Server
+  Administration's 30 minutes is too short for a code sent by message); one
+  token per chapter serves every central service.
+- The enrollment helpers moved to `core/enrollment.py`, shared with Server
+  Administration. Both tables are kept by the sandbox reset; the token is
+  re-locked by `scripts/rotate_encryption_key.py`.
+
+
 ## [0.448.0] — 2026-12-12
 
 **refactor(ui): every shared colour is a token** (round B1a of track B,

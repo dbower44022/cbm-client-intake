@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central services · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="cbm-container cs">
+    <header class="cs__header">
+      <div>
+        <h1>Central services</h1>
+      </div>
+      <div class="cs__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <span class="cs__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="cs__pagemsg" id="msgText"></p>
+      <p><a class="cbm-button cbm-button--secondary" href="/">Home</a></p>
+    </section>
+
+    <section id="pageView" hidden>
+      <!-- The chapters (phase 1). -->
+      <section id="listView" hidden>
+        <div class="cs__bar">
+          <p class="cs__count" id="count" role="status"></p>
+          <span class="cs__spacer"></span>
+          <button type="button" class="cbm-button" id="addBtn">Add a chapter</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="viewBtn">View chapter</button>
+          <div class="cs__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary" id="listMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+            <ul class="cs__menu" id="listMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+        <div class="cs__gridwrap">
+          <table class="cs__grid" id="grid">
+            <thead><tr>
+              <th data-col="name">Chapter</th>
+              <th data-col="abbreviation">Abbreviation</th>
+              <th data-col="status">Status</th>
+              <th data-col="version">Version</th>
+              <th data-col="release">Release</th>
+              <th data-col="heard">Last heard from</th>
+              <th data-col="app">Application address</th>
+              <th data-col="enrollment">Enrollment</th>
+            </tr></thead>
+            <tbody id="gridBody"></tbody>
+          </table>
+        </div>
+        <p class="cs__empty" id="empty" hidden>No chapter is listed yet. Click <strong>Add a chapter</strong> to add the first one.</p>
+      </section>
+
+      <!-- One chapter. -->
+      <section id="chapterView" hidden>
+        <div class="cs__bar">
+          <button type="button" class="cbm-button cbm-button--secondary" id="backBtn">← Back to Chapters</button>
+          <h2 class="cs__title" id="chTitle"></h2>
+          <span class="cs__spacer"></span>
+          <button type="button" class="cbm-button" id="editBtn">Edit</button>
+          <div class="cs__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary" id="chMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+            <ul class="cs__menu" id="chMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+        <div id="chBody"></div>
+      </section>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

@@ -201,6 +201,7 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "do_api_token",
     "do_app_api_token",
     "do_snapshot_token",
+    "central_enrollment_code",
     "postal_webhook_secret",
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
@@ -688,6 +689,28 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "read by an agent installed on the server, with an alarm when the server "
             "goes silent and a nightly database copy. Only CRM administrators add or "
             "remove a server. Off, the page and the agent's reports answer Not found."),
+    _s("central_services", GROUP_FEATURES, "Central services", kind="bool",
+       help="This application serves as the central system for the chapter network: a page "
+            "for CRM administrators listing each chapter, its enrollment and when it was last "
+            "heard from, and the connection chapters use to send to it. Off, the page and the "
+            "connection answer Not found."),
+    _s("central_reporting", GROUP_FEATURES, "Central services — this chapter's connection",
+       kind="bool", component="both",
+       help="This chapter's application connects to the central system: the worker sends the "
+            "enrollment code below once, keeps the token it receives, and checks in every few "
+            "minutes with this application's version. Feature readiness shows whether the "
+            "chapter is enrolled and when the central system last heard from it. Off, nothing "
+            "is sent."),
+    _s("central_services_url", GROUP_FEATURES, "Central services — central system's web address",
+       component="both",
+       help="The web address of the central system's application, such as "
+            "https://apps.example.org. A token is only ever sent to the address it was "
+            "received from, so changing this needs a new enrollment code."),
+    _s("central_enrollment_code", GROUP_FEATURES, "Central services — enrollment code",
+       component="both",
+       help="The one-time code the central system's administrator issued for this chapter, "
+            "such as K7QM-2XPA-9RTE. The worker sends it within a minute and clears it here "
+            "once it has been used. It works once and expires."),
     _s("server_silence_minutes", GROUP_FEATURES, "Server Administration — silence alarm",
        kind="int", component="worker", unit="minutes",
        help="How long a server may go without a report before the alert says it may be "

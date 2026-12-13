@@ -208,6 +208,13 @@ FEATURES: tuple[Feature, ...] = (
              "sign-in: enter it on this page so both components have it.",
     ),
     Feature(
+        key="central_reporting", name="Central services — this chapter's connection",
+        flag="central_reporting", component="both", requires=("central_services_url",),
+        needs_database=True,
+        note="The worker sends the enrollment code once, keeps the token encrypted, and "
+             "checks in with the central system every five minutes. Check now does both at once.",
+    ),
+    Feature(
         key="async", name="Asynchronous delivery", flag="async_delivery",
         component="both", needs_database=True,
     ),
@@ -377,12 +384,33 @@ async def _mailing_block(settings: Settings, mailing_store: Any) -> dict[str, An
     return block
 
 
+async def central_block(settings: Settings, link: Any = None) -> dict[str, Any]:
+    """This chapter's link to the central system, in words (central services
+    phase 1): what the Feature readiness card shows. Never the token."""
+    from reporting import service as reporting
+    from reporting.store import link_store
+
+    if link is None:
+        store = link_store(settings)
+        try:
+            link = await store.get() if store is not None else None
+        except Exception as exc:  # noqa: BLE001 — best effort, never an error page
+            log.debug("readiness: central link unreadable: %s", exc)
+            link = None
+    block = reporting.status(settings, link)
+    detail = block["summary"] + (f" {block['message']}" if block.get("message") else "")
+    block["check"] = {"kind": "connection", "label": "central system", "ok": block["ok"],
+                      "detail": detail}
+    return block
+
+
 async def readiness_payload(
     settings: Settings, store: Any = None, mailing_store: Any = None
 ) -> dict[str, Any]:
     """One row per feature: flag, requirements, CRM prerequisites, component."""
     crm = await _crm_snapshot(settings)
     mailing = await _mailing_block(settings, mailing_store)
+    central = await central_block(settings)
 
     heartbeat_age: Optional[float] = None
     if store is not None:
@@ -418,6 +446,8 @@ async def readiness_payload(
         if feature.flag in mismatched:
             checks.append({"kind": "worker", "label": "the worker",
                            "ok": False, "detail": worker_switches.words(mismatched[feature.flag])})
+        if feature.key == "central_reporting" and on:
+            checks.append(central["check"])
         if feature.key == "mailing":
             checks.append(mailing["check"])
             if settings.campaign_list_sync and mailing.get("fieldCheck"):
@@ -459,6 +489,7 @@ async def readiness_payload(
         "workerStale": worker_stale,
         "workerThresholdSeconds": settings.worker_heartbeat_alert_seconds,
         "mailing": mailing,
+        "central": central,
         "workerSwitchMismatches": [worker_switches.words(r) for r in mismatched.values()],
     }
     if settings.integrations_tab:

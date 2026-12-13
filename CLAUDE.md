@@ -16,7 +16,8 @@ size or it costs every future session. The rule that keeps it small:
   and rulings that govern future work, the traps, the conventions.
 - **Detail about one application belongs in that application's folder**, in
   its own `CLAUDE.md` (`assignments/`, `mentoradmin/`, `sessions/`, `setup/`,
-  `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/`, `mysettings/`
+  `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/`, `mysettings/`,
+  `central/`, `reporting/`
   so far). Claude Code
   loads it only when a session works in that folder, so a rule another package
   depends on stays here, with a pointer. This file was moved under that rule on
@@ -622,6 +623,11 @@ it (`prds/server-admin-plan.md`), dark behind `SERVER_ADMIN`. System
 Management Team sees; only CRM administrators change anything. **Detail:
 `servers/CLAUDE.md`.** The agent only ever connects outward and runs only
 named actions, never a command.
+
+### Central services — `/central` and `reporting/`
+
+The central role (`CENTRAL_SERVICES`, `prds/central-services-plan.md`): **detail `central/CLAUDE.md`**, with the API versioning rule.
+The chapter's link to it (`CENTRAL_REPORTING`): **detail `reporting/CLAUDE.md`**.
 
 ### User Administration — `/users`
 

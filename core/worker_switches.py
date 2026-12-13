@@ -29,6 +29,7 @@ SWITCHES: tuple[tuple[str, str], ...] = (
     ("news_digest", "Chapter News weekly digest"),
     ("espo_dry_run", "CRM dry run"),
     ("cancel_links", "Cancel links can be signed"),  # events/tokens.py, 12-07-26
+    ("central_reporting", "Central services connection"),
 )
 LABELS = dict(SWITCHES)
 

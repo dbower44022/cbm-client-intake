@@ -344,6 +344,7 @@ async def main() -> None:
     # Server Administration (prds/server-admin-plan.md): the silence alarm
     # each minute (SA2) and the hourly roll-up of readings (SA6).
     next_server_silence = datetime.now(timezone.utc)
+    next_central = datetime.now(timezone.utc)
     next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
     next_server_cloud = datetime.now(timezone.utc) + timedelta(seconds=60)
     # The survey engine's retry pass, one cadence per survey purpose.
@@ -1068,6 +1069,19 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("server administration check failed: %s", exc)
             next_server_silence = datetime.now(timezone.utc) + timedelta(seconds=60)
+
+        # Central services, the chapter's side (prds/central-services-plan.md
+        # CS5): send a waiting enrollment code, then check in every few
+        # minutes (reporting/service.py decides when). Read per pass.
+        if settings.central_reporting and now >= next_central:
+            try:
+                from reporting import service as _reporting
+                from reporting.store import link_store as _link_store
+
+                await _reporting.run_once(settings, _link_store(settings), settings_store)
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("central services connection failed: %s", exc)
+            next_central = datetime.now(timezone.utc) + timedelta(seconds=60)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)

@@ -1,0 +1,111 @@
+"""In-memory twins of ``central.store.ChapterStore`` and
+``reporting.store.LinkStore`` for tests."""
+
+from __future__ import annotations
+
+import copy
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+_HASHES = ("token_hash", "enroll_code_hash", "used_code_hash", "revoked_token_hash")
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _blank() -> dict[str, Any]:
+    return {"abbreviation": "", "short_name": "", "status": "enrolling", "app_url": "", "crm_url": "",
+            "support_contacts": [], "updated_at": None, "enroll_code_hash": None,
+            "enroll_expires_at": None, "enroll_issued_at": None, "enroll_issued_by": "",
+            "used_code_hash": None, "token_hash": None, "enrolled_at": None,
+            "revoked_token_hash": None, "revoked_at": None, "revoked_by": "", "last_version": "",
+            "last_release_tag": "", "last_api_version": "", "last_heard_at": None}
+
+
+class MemoryChapterStore:
+    def __init__(self) -> None:
+        self.rows: dict[str, dict[str, Any]] = {}
+
+    async def create(self, values, created_by="", now=None):
+        cid = str(uuid.uuid4())
+        self.rows[cid] = {**_blank(), "id": cid, "created_at": now or _now(),
+                          "created_by": created_by, **copy.deepcopy(values)}
+        return copy.deepcopy(self.rows[cid])
+
+    async def get(self, chapter_id):
+        r = self.rows.get(chapter_id)
+        return copy.deepcopy(r) if r else None
+
+    async def list(self):
+        return [copy.deepcopy(r) for r in sorted(self.rows.values(), key=lambda r: r["name"])]
+
+    async def find(self, column, value):
+        assert column in _HASHES
+        for r in self.rows.values():
+            if value and r[column] == value:
+                return copy.deepcopy(r)
+        return None
+
+    async def update(self, chapter_id, values):
+        self.rows[chapter_id].update(copy.deepcopy(values))
+
+    async def enroll(self, chapter_id, code_hash, token_hash, now=None):
+        r = self.rows[chapter_id]
+        if r["enroll_code_hash"] != code_hash:
+            return False
+        r.update(token_hash=token_hash, enrolled_at=now or _now(), status="active",
+                 used_code_hash=code_hash, enroll_code_hash=None, enroll_expires_at=None,
+                 revoked_token_hash=None, updated_at=now or _now())
+        return True
+
+    async def heard(self, chapter_id, version, release_tag, api_version, now=None):
+        self.rows[chapter_id].update(last_version=version[:32], last_release_tag=release_tag[:64],
+                                     last_api_version=api_version[:16], last_heard_at=now or _now())
+
+    async def name_taken(self, name, abbreviation, but=""):
+        for r in self.rows.values():
+            if r["id"] == but:
+                continue
+            if r["name"].lower() == name.lower():
+                return "name"
+            if abbreviation and r["abbreviation"].lower() == abbreviation.lower():
+                return "abbreviation"
+        return None
+
+
+class MemoryLinkStore:
+    def __init__(self) -> None:
+        self.row: Optional[dict[str, Any]] = None
+
+    async def get(self):
+        return copy.deepcopy(self.row) if self.row else None
+
+    async def save(self, **values):
+        from reporting.store import COLUMNS
+
+        assert set(values) <= set(COLUMNS), set(values) - set(COLUMNS)
+        if self.row is None:
+            self.row = {c: None for c in COLUMNS}
+            self.row.update(central_url="", token="", chapter_name="", chapter_status="",
+                            central_api_version="", result="", message="")
+        self.row.update(copy.deepcopy(values))
+
+
+class MemorySettingsStore:
+    """Enough of core.settings_store.SettingsStore for the code to be cleared."""
+
+    def __init__(self, values: Optional[dict[str, str]] = None) -> None:
+        self.values = dict(values or {})
+        self.cleared: list[tuple[str, str]] = []
+
+    async def clear(self, key, *, actor="", reason=""):
+        if key not in self.values:
+            return False
+        del self.values[key]
+        self.cleared.append((key, actor))
+        return True
+
+    async def load(self):
+        return {}

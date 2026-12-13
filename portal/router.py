@@ -113,6 +113,7 @@ ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
     "analytics": ("analytics_view_allowed_teams_list",),
     "activity": ("system_management_allowed_teams_list",),
     "servers": ("system_management_allowed_teams_list",),
+    "central": (),
     "ambassador": ("ambassador_allowed_teams_list", "ambassador_review_teams_list"),
     "news": ("news_publish_allowed_teams_list",),
     "setup": (),
@@ -138,6 +139,7 @@ ROUTE_TITLES: dict[str, str] = {
     "analytics": "Analytics",
     "activity": "Activity",
     "servers": "Server Administration",
+    "central": "Central services",
     "ambassador": "Ambassador Activity",
     "news": "Chapter News",
     "setup": "System Settings",
@@ -210,6 +212,10 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # Server Administration (prds/server-admin-plan.md, SA5): the same team sees it.
     if settings.server_admin and is_member(user, settings.system_management_allowed_teams_list):
         apps.append({"title": "Server Administration", "url": "/servers/", "target": "cbm-servers"})
+    # Central services (prds/central-services-plan.md, phase 1): CRM
+    # administrators only until phase 2's hand-off. Read per request.
+    if settings.central_services and user.get("isAdmin"):
+        apps.append({"title": "Central services", "url": "/central/", "target": "cbm-central"})
     # The Ambassador Program (prds/Ambassador Program/ambassador-program-prd.md):
     # members log activities; the program team reviews. Read per request.
     if settings.ambassador_program and is_member(user, settings.ambassador_allowed_teams_list):

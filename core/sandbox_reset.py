@@ -173,6 +173,10 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "server_reading_hourly",
         "server_action",
         "server_cloud",
+        # Central services: the chapters the central system serves and this
+        # chapter's link to it (token ciphertext) — real, never training data.
+        "central_chapter",
+        "central_link",
     }
 )
 

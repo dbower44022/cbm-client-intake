@@ -574,6 +574,29 @@ async def get_readiness(request: Request) -> dict:
     )
 
 
+@router.post("/central/check")
+async def central_check(request: Request) -> dict:
+    """Feature readiness' Check now on the central services card: send a
+    waiting enrollment code and check in at once (reporting/service.py)."""
+    user = _require_admin(request)
+    from reporting import service as reporting
+    from reporting.store import link_store
+
+    s = get_settings()
+    if not s.central_reporting:
+        raise HTTPException(status_code=409, detail=(
+            "This chapter's connection to central services is switched off. Switch it on "
+            "on the Settings tab first."))
+    store = link_store(s)
+    if store is None:
+        raise HTTPException(status_code=503, detail=(
+            "This application has no database, so it cannot keep a token."))
+    state = await reporting.run_once(s, store, _store(request), force=True)
+    await _log(user, "Central Services Check", state.get("summary") or "",
+               {"result": state.get("result") or "", "enrolled": bool(state.get("enrolled"))})
+    return await readiness_mod.central_block(s, await store.get())
+
+
 class FixIn(BaseModel):
     action: str
 

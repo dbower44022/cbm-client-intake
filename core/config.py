@@ -518,6 +518,16 @@ class Settings(BaseSettings):
     member_settings: bool = False
     # Minutes without a report before a server's silence alarm (SA2).
     server_silence_minutes: int = 5
+    # Central services (prds/central-services-plan.md). CENTRAL_SERVICES turns
+    # on the central role: the central/ package's screens at /central/ and the
+    # API chapters call. CENTRAL_REPORTING turns on the chapter side (the
+    # reporting/ package): the worker trades CENTRAL_ENROLLMENT_CODE for a
+    # token at CENTRAL_SERVICES_URL and keeps in touch. All off or empty by
+    # default; read per request and per worker pass.
+    central_services: bool = False
+    central_reporting: bool = False
+    central_services_url: str = ""
+    central_enrollment_code: str = ""
     # The DigitalOcean API tokens (SA9): the server's hosting account, and the
     # application's only when it is a different account. Read-only scopes.
     do_api_token: str = ""
