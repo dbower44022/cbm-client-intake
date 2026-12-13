@@ -714,3 +714,15 @@ body.cbm-ui-look #reassignBtn:hover,
 body.cbm-ui-look #reviewMentorsBtn:hover {
   background: var(--cbm-button-other-hover);
 }
+
+/* The designed View screen in the mentor pop-up (UI-25, UI_PILOT) takes the
+   whole width; the CRM-layout panels' columns are for the old body only. */
+.mentor-detail-panels:has(> .cbm-view) { column-width: auto; columns: 1; }
+
+/* Available Mentors (Review Mentors) as a flex column, like the engagement
+   pop-up: the title, the filters, the search and the count stay put and only
+   the table scrolls, so its pinned heading row sits at the top of the
+   scrolling area with nothing showing above it (Doug, 12-13-26). */
+#mentorModal .modal__dialog { display: flex; flex-direction: column; overflow: hidden; }
+#mentorModal .modal__dialog > * { flex: 0 0 auto; }
+#mentorModal .modal__dialog > .mentor-tablewrap { flex: 1 1 auto; min-height: 0; overflow: auto; }

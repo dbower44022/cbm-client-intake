@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.463.0] — 2026-12-13
+
+**feat(ui): Client Administration's mentor pop-up shows the designed View
+screen** (`#114`, UI-25; behind `UI_PILOT`). A mentor's name in Available
+Mentors or the Mentor match tab opens the same View screen as Mentor
+Administration's (`GET /assignments/api/mentors/{id}/view`, built by
+`mentoradmin/views.load_view`, read as the signed-in member), in place of
+the CRM's own detail layout. View-only by ruling, with **Open in Mentor
+Administration**; *Assign this mentor* and *Close* stay in the foot. The
+client count is the roster row's, so the pop-up and the list agree; the
+completeness check stays in Mentor Administration. The photo and the
+résumé come through `/assignments/api/mentors/{id}/photo` and `…/resume`.
+The pop-up's body drops its column layout for the View screen.
+
+**fix(ui): Available Mentors keeps its filters on screen.** The Review
+Mentors / Available Mentors pop-up is a flex column like the engagement
+pop-up: the title, the filters, the search and the count stay put and only
+the table scrolls, so its pinned heading row no longer lets rows show above
+it (Doug, 12-13-26).
+
+Also recorded: UI-25's Built and Test lines (`UI-STANDARDS.md` 0.37),
+`mentoradmin/CLAUDE.md` 1.8 (the arrangement), `assignments/CLAUDE.md` 1.6,
+open item #114, the page audit 0.36 and the resume prompt 0.3. Tests:
+`tests/test_mentor_view.py`.
+
 
 ## [0.462.1] — 2026-12-13
 

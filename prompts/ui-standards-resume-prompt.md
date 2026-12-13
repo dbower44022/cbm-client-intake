@@ -1,6 +1,6 @@
 # Resume: the UI standards build (#114)
 
-Last Updated: 12-13-26 11:20 · Revision 0.2 — change log at the end.
+Last Updated: 12-13-26 15:10 · Revision 0.3 — change log at the end.
 
 **Operating mode: DETAIL** (the repository's default).
 
@@ -20,7 +20,7 @@ Built and live, 12-10-26 to 12-13-26: the page audit and Doug's rulings; Client,
 ## Next, in the order recommended
 
 1. Doug's look at stop 3 on the Association: Marketing Management's Leads, Lists, Campaigns, Calls, Imports, Links and Responses (the Calls, Lists and import tool switches are off on the local copy).
-2. Designed View screens (UI-25) for Mentor profiles, Partner and Funder profiles, events and submissions: each starts with a field-by-field draft for Doug's approval, then `directory/views.py`-style declarations and the field check.
+2. Designed View screens (UI-25): the mentor profile is built (v0.462.0, v0.463.0; `mentoradmin/views.py`, its arrangement in `mentoradmin/CLAUDE.md`), stop 2 owed — Doug's look at Client Administration's mentor pop-up. Next: Partner and Funder profiles, then events and submissions, each starting with a field-by-field draft for Doug's approval; reuse `mentoradmin/views.py`'s pattern (header columns, `compact`) where Doug's mentor review applies.
 3. Doug's question: should the shared navy follow a chapter's colour file, as gold does?
 4. Check the client's own survey page under UI-15, and My Email and Server Administration on the Association.
 
@@ -28,5 +28,6 @@ Built and live, 12-10-26 to 12-13-26: the page audit and Doug's rulings; Client,
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-13-26 15:10 | Claude (Claude Code) | The mentor profile's View screen built; next is stop 2, then Partner and Funder profiles. |
 | 0.2 | 12-13-26 11:20 | Claude (Claude Code) | UI-31 finished on Analytics, My Email and Marketing Management; next step 1 is Doug's stop 3 look. |
 | 0.1 | 12-13-26 00:10 | Claude (Claude Code) | First version, at the close of the session that built phase 6 and track B. |

@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 11-20-26 02:20 · Revision 1.7
+Last Updated: 12-13-26 15:05 · Revision 1.8
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -119,12 +119,48 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   (action-logged, old and new values); a mentoring or evaluation survey sent
   by hand from the shared mailbox. A follow-up alert links
   `?mentor=<id>&tab=feedback&response=<id>`. Detail in `feedback/CLAUDE.md`.
+- **The designed View screen** (UI-25, `UI_PILOT`, v0.462.0; approved by
+  Doug 12-13-26, its header redrawn at his review the same day). Declared in
+  `mentoradmin/views.py` (`MENTOR_VIEW`, covered by
+  `scripts/check_view_fields.py`) and built by `views.load_view` /
+  `build_view`, which Client Administration's mentor pop-up shares. The
+  record opens on **Details**: the photo, the name, Status as the coloured
+  word, Type, "5 of 5 clients" and Accepting new clients; anything needing
+  attention under the name (incomplete record, dues unpaid or overdue, a
+  current pause); then three columns with almost no labels — chapter and
+  personal email, phone, LinkedIn profile; home address, birthday, spouse
+  (the last two read from the linked Contact); personal interests (the
+  profile's `description`). Groups, in reading order, drawn denser than the
+  Contact and Company screens (`compact`):
+  - **Mentoring now:** Status, Type, Accepting new clients, Clients (count
+    and bar, the application's own count) — *Always shown*; the pause as one
+    line, Last client assigned, Sessions as one line, Business stages they
+    prefer, Meeting provider, Zoom personal room, Status notes — *Shown when
+    filled*.
+  - **Expertise:** Areas of expertise and Industry experience *Always*; the
+    rest *Shown when filled*.
+  - **Joining and compliance:** Joined, Agreements (one line), Training,
+    Dues (one line), Record check, Public profile *Always*; Background check,
+    Employment status, How they heard about us, Onboarding notes *Shown when
+    filled*; Felony conviction only when yes.
+  - **Application outcome**, **Departure** (one line), **About them** (full
+    width), **Files** (the résumé) — *Shown when filled*.
+  - **Record:** the Contact, the Login, then the bookkeeping, muted.
+  Left out on purpose, with the reason in `views.py`: the name and photo
+  (the header), the Contact mirror fields, the CRM's computed capacity, teams,
+  assigned users and the engagements link. **Edit** opens a pop-up of the
+  form's own fields in the same order (Name; Contact and personal; Mentoring
+  now; Expertise; Joining and compliance; Departure; About them; Permission
+  teams), saved by the same Save — the fields stay inside `#editForm`, which
+  Save reads. Birthday and spouse are not in it: they are edited on the
+  Contact or in My Mentor Profile.
 - Functional reference for staff: `mentor-administration.md`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-13-26 15:05 | Claude (Claude Code) | The designed View screen (v0.462.0, UI-25). |
 | 1.7 | 11-20-26 02:20 | Claude (Claude Code) | The Feedback tab (feedback surveys, phases 8 and 9). |
 | 1.6 | 11-06-26 02:16 | Claude (Claude Code) | The History tab (v0.311.0). |
 | 1.5 | 11-05-26 22:49 | Claude (Claude Code) | The login fault list (v0.308.0). |

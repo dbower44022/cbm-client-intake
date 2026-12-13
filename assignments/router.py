@@ -374,6 +374,50 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
         raise _crm_failure(request, exc, "Could not load the mentor's details")
 
 
+@router.get("/mentors/{mentor_id}/view")
+async def mentor_view(mentor_id: str, request: Request) -> dict:
+    """The mentor pop-up's designed View screen (UI-25, UI_PILOT): the same
+    screen as Mentor Administration's (``mentoradmin/views.py``), read as the
+    signed-in user, view-only by ruling. The client count is the roster's,
+    filled in by the page from the row it opened; the completeness check
+    stays in Mentor Administration."""
+    from mentoradmin import service as mentor_service, views as mentor_views
+    user = _require_user(request)
+    if not get_settings().ui_pilot:
+        raise HTTPException(status_code=404, detail="Not found.")
+    client = client_for(get_settings(), user)
+    try:
+        rec = await mentor_service.get_mentor(client, mentor_id, metrics=None)
+        return await mentor_views.load_view(client, mentor_id, rec, base="/assignments/api")
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not load the mentor's details")
+
+
+async def _mentor_file(request: Request, mentor_id: str, field: str, what: str) -> Response:
+    user = _require_user(request)
+    client = client_for(get_settings(), user)
+    try:
+        rec = await client.get("CMentorProfile", mentor_id, select=f"{field}Id,{field}Name")
+        if not rec.get(f"{field}Id"):
+            raise HTTPException(status_code=404, detail=f"No {what} on file.")
+        data, content_type = await client.download_attachment(rec[f"{field}Id"])
+    except EspoError as exc:
+        raise _crm_failure(request, exc, f"Could not load the {what}")
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/mentors/{mentor_id}/photo")
+async def mentor_photo(mentor_id: str, request: Request) -> Response:
+    """The mentor's photo for the pop-up, through the application."""
+    return await _mentor_file(request, mentor_id, "profilePhoto", "photo")
+
+
+@router.get("/mentors/{mentor_id}/resume")
+async def mentor_resume(mentor_id: str, request: Request) -> Response:
+    """The mentor's résumé for the pop-up, through the application."""
+    return await _mentor_file(request, mentor_id, "resumeUpload", "résumé")
+
+
 @router.get("/engagements/{engagement_id}")
 async def engagement_detail(engagement_id: str, request: Request) -> dict:
     user = _require_user(request)

@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-13-26 11:20 · Revision 0.36 — see the change log at the end.
+Last Updated: 12-13-26 15:10 · Revision 0.37 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -445,7 +445,9 @@ Build: each record type's View screen is designed on purpose, never generated fr
 - Its fields are grouped in the same order as the View screen, so a member finds a field where they last saw it.
 - Its fields use the shared controls (UI-11 to UI-13).
 
-Test: the field check above, once the first designed View screen exists.
+Built: the Company and Contact records in the Workspace Directories (v0.430.0 to v0.440.1, `directory/views.py`); the mentor profile, 12-13-26, in Mentor Administration's record and Client Administration's mentor pop-up (v0.462.0, v0.463.0, `mentoradmin/views.py`), whose header holds the contact and personal details in three columns with almost no labels and whose groups are drawn denser (Doug's review, 12-13-26). Partner and Funder profiles, events and submissions are owed (`OPEN-ITEMS.md` #114).
+
+Test: `scripts/check_view_fields.py` (every field placed or left out, read from the CRM), `tests/test_mentor_view.py`.
 
 ### UI-26 · Course steps are compact and easy to follow
 
@@ -744,6 +746,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.37 | 12-13-26 15:10 | Claude (Claude Code) | UI-25's Built and Test lines: the mentor profile's View screen (v0.462.0, v0.463.0). No rule changed. |
 | 0.36 | 12-13-26 11:20 | Claude (Claude Code) | UI-31: a value no list could hold stays a typed box, marked in place; a number or a date becomes steps or ranges (Doug, 12-13-26, option A on the Leads list). Build and Test lines: Analytics' Manage view, My Email and Marketing Management built (v0.456.0 to v0.459.0). |
 | 0.35 | 12-13-26 00:03 | Claude (Claude Code) | Build and Test lines for UI-6, UI-10, UI-15, UI-18, UI-20 and UI-31: track B built (v0.448.0 to v0.453.0) and its guard tests named. No rule changed. |
 | 0.34 | 12-12-26 15:52 | Claude (Claude Code) | UI-37, from Doug's stop A1 findings (12-12-26): the grid's own tooltip, 16-pixel text; a grid always fills its box; a grid is a white panel, with an unbroken frame on the selected row and row menus above every row. |

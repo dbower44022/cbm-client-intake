@@ -609,31 +609,9 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
 
 
 async def _mentor_view(client: Any, mentor_id: str, rec: dict) -> dict:
-    """The designed View screen (UI-25, UI_PILOT; ``mentoradmin/views.py``):
-    the fields the form does not read are read here, where this CRM has
-    them. Best-effort: a failed extra read still draws the screen."""
+    """The designed View screen (UI-25, UI_PILOT; ``mentoradmin/views.py``)."""
     from . import views as mentor_views
-    fdefs = await client.metadata(f"entityDefs.{service.MENTOR_PROFILE}.fields") or {}
-    extras = mentor_views.extra_select(fdefs)
-    if extras:
-        try:
-            more = await client.get(service.MENTOR_PROFILE, mentor_id, select=",".join(extras))
-            for k in extras:
-                rec.setdefault(k, more.get(k))
-        except EspoError as exc:
-            log.warning("mentor %s: View screen extras unavailable: %s", mentor_id, exc)
-    # Birthday and spouse, from the linked Contact where its CRM has them.
-    if rec.get("contactRecordId"):
-        cdefs = await client.metadata("entityDefs.Contact.fields") or {}
-        wanted = [n for n in mentor_views.CONTACT_EXTRAS if n in cdefs]
-        if wanted:
-            try:
-                c = await client.get("Contact", rec["contactRecordId"], select=",".join(wanted))
-                for k in wanted:
-                    rec[k] = c.get(k)
-            except EspoError as exc:
-                log.warning("mentor %s: birthday and spouse unavailable: %s", mentor_id, exc)
-    return mentor_views.build_view(rec, fdefs, mentor_id)
+    return await mentor_views.load_view(client, mentor_id, rec)
 
 
 @router.get("/mentors/{mentor_id}/photo")

@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 11-21-26 01:01 · Revision 1.5
+Last Updated: 12-13-26 15:05 · Revision 1.6
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -39,6 +39,12 @@ full-height grid with a status multi-select, and assigns each to a mentor.
   Assign/Reassign button completes the assignment when the roster was opened
   from an engagement's Assign/Reassign card ("Browse the full mentor list…");
   unscoped it explains itself on click. View-only by ruling — editing stays in
+  Mentor Administration. **With `UI_PILOT` on** (v0.463.0) the body is the
+  mentor's designed View screen instead (`GET /mentors/{id}/view`, the same
+  `mentoradmin/views.load_view` as Mentor Administration, read as the user;
+  photo and résumé through `/assignments/api/mentors/{id}/photo|resume`),
+  with *Open in Mentor Administration*; the client count is the roster row's,
+  so the pop-up and the list agree, and the completeness check stays in
   Mentor Administration.
 - **Last Contact Date** (v0.318.0) is a display-only grid column reading
   `CEngagement.lastContactDate`. Client Administration never writes it; Client
@@ -132,6 +138,7 @@ full-height grid with a status multi-select, and assigns each to a mentor.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-13-26 15:05 | Claude (Claude Code) | The mentor pop-up shows the designed View screen with `UI_PILOT` on (v0.463.0, UI-25). |
 | 1.5 | 11-21-26 01:01 | Claude (Claude Code) | The Mentor match tab: Assign this mentor from a suggested mentor's popup (Doug, 11-20-26). |
 | 1.4 | 11-19-26 23:36 | Claude (Claude Code) | The Mentor match tab (v0.350.0). |
 | 1.3 | 11-16-26 13:30 | Claude (Claude Code) | The Business profile tab; Assign moves evaluation records (v0.339.0). |

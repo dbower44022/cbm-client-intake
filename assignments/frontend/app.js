@@ -2003,11 +2003,49 @@
       mentorReviewCtx && mentorReviewCtx.mode === "reassign"
         ? "Reassign to this mentor" : "Assign this mentor";
     show($("mentorDetailModal"));
+    if (mentorViewOn()) { await openMentorView(m); return; }
     try {
       var d = await api("/mentors/" + encodeURIComponent(m.id) + "/detail");
       if (mentorDetailCurrent !== m) return;   // another row opened meanwhile
       if (!window.CBMDirRender) throw new Error("The detail renderer did not load \u2014 hard-refresh the page.");
       CBMDirRender.panelsInto($("mentorDetailPanels"), d.panels, { showEmpty: true });
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return; }
+      var err = $("mentorDetailError");
+      err.textContent = e.message;
+      show(err);
+    }
+  }
+
+  // The designed View screen (UI-25, UI_PILOT): the same screen as Mentor
+  // Administration's, view-only (editing stays there by ruling), with a
+  // button that opens the mentor there. The client count is the roster row's,
+  // so the pop-up and the list agree. The pop-up's own header facts give way
+  // to the View screen's header.
+  function mentorViewOn() { return document.body.classList.contains("cbm-ui-pilot") && !!window.CBMView; }
+  async function openMentorView(m) {
+    $("mentorDetailTitle").textContent = "Mentor";
+    hide($("mentorDetailStatus")); $("mentorDetailStats").innerHTML = "";
+    try {
+      var v = await api("/mentors/" + encodeURIComponent(m.id) + "/view");
+      if (mentorDetailCurrent !== m) return;   // another row opened meanwhile
+      var counted = m.activeClients != null;
+      if (counted) {
+        var cap = m.maxCapacity, noun = cap === 1 ? "client" : "clients";
+        var line = cap == null || cap === -1 ? m.activeClients + " " + (m.activeClients === 1 ? "client" : "clients")
+          : m.activeClients + " of " + cap + " " + noun;
+        (v.facts || []).forEach(function (f) { if (f.name === "clients") f.value = line; });
+        if (!(v.facts || []).some(function (f) { return f.name === "clients"; })) v.facts.splice(1, 0, { name: "clients", value: line });
+        (v.groups || []).forEach(function (g) { g.items.forEach(function (it) {
+          if (it.name === "maximumClientCapacity") it.value = { n: m.activeClients, of: cap, noun: "client|clients" };
+        }); });
+      }
+      var open = document.createElement("a");
+      open.className = "cbm-button cbm-button--secondary";
+      open.href = "/mentoradmin/?mentor=" + encodeURIComponent(m.id);
+      open.target = "cbm-mentoradmin"; open.rel = "noopener";
+      open.textContent = "Open in Mentor Administration";
+      CBMView.render($("mentorDetailPanels"), v, { extraActions: open });
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       var err = $("mentorDetailError");

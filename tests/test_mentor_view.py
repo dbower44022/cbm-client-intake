@@ -148,3 +148,25 @@ def test_the_page_uses_the_view_screen():
     router = (ROOT / "mentoradmin" / "router.py").read_text()
     assert 'rec["view"] = await _mentor_view(client, mentor_id, rec)' in router
     assert '@router.get("/mentors/{mentor_id}/photo")' in router and '@router.get("/mentors/{mentor_id}/resume")' in router
+
+
+def test_client_administration_pop_up_uses_the_same_screen():
+    router = (ROOT / "assignments" / "router.py").read_text()
+    assert '@router.get("/mentors/{mentor_id}/view")' in router
+    assert 'mentor_views.load_view(client, mentor_id, rec, base="/assignments/api")' in router
+    assert '@router.get("/mentors/{mentor_id}/photo")' in router and '@router.get("/mentors/{mentor_id}/resume")' in router
+    app = (ROOT / "assignments" / "frontend" / "app.js").read_text()
+    for text in ("if (mentorViewOn()) { await openMentorView(m); return; }", "Open in Mentor Administration",
+                 "CBMView.render($(\"mentorDetailPanels\"), v, { extraActions: open });"):
+        assert text in app, text
+    css = (ROOT / "assignments" / "frontend" / "styles.css").read_text()
+    assert ".mentor-detail-panels:has(> .cbm-view)" in css
+    # Available Mentors: only the table scrolls (Doug, 12-13-26).
+    assert "#mentorModal .modal__dialog > .mentor-tablewrap { flex: 1 1 auto; min-height: 0; overflow: auto; }" in css
+
+
+def test_the_photo_and_resume_follow_the_calling_application():
+    p = views.build_view(_rec(profilePhotoId="a1", resumeUploadId="f1", resumeUploadName="cv.pdf"),
+                         {**FDEFS, "resumeUpload": {"type": "file"}}, "m1", base="/assignments/api")
+    assert p["photo"] == "/assignments/api/mentors/m1/photo"
+    assert _items(p)["resumeUpload"]["href"] == "/assignments/api/mentors/m1/resume"

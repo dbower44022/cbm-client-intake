@@ -346,7 +346,40 @@ def _clients_fact(rec: dict[str, Any]) -> Optional[str]:
     return f"{active} of {cap} clients"
 
 
-def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str) -> dict[str, Any]:
+async def load_view(client: Any, mentor_id: str, rec: dict[str, Any], *,
+                    base: str = "/mentoradmin/api") -> dict[str, Any]:
+    """Read what the View screen needs beyond ``rec`` (``service.get_mentor``'s
+    record) where this CRM has it, then build the payload. Shared by Mentor
+    Administration and Client Administration's mentor pop-up; ``base`` is the
+    calling application's API, which serves the photo and the résumé.
+    Best-effort: a failed extra read still draws the screen."""
+    import logging
+    from core.espo import EspoError
+    log = logging.getLogger(__name__)
+    fdefs = await client.metadata("entityDefs.CMentorProfile.fields") or {}
+    extras = extra_select(fdefs)
+    if extras:
+        try:
+            more = await client.get("CMentorProfile", mentor_id, select=",".join(extras))
+            for k in extras:
+                rec.setdefault(k, more.get(k))
+        except EspoError as exc:
+            log.warning("mentor %s: View screen extras unavailable: %s", mentor_id, exc)
+    if rec.get("contactRecordId"):
+        cdefs = await client.metadata("entityDefs.Contact.fields") or {}
+        wanted = [n for n in CONTACT_EXTRAS if n in cdefs]
+        if wanted:
+            try:
+                c = await client.get("Contact", rec["contactRecordId"], select=",".join(wanted))
+                for k in wanted:
+                    rec[k] = c.get(k)
+            except EspoError as exc:
+                log.warning("mentor %s: birthday and spouse unavailable: %s", mentor_id, exc)
+    return build_view(rec, fdefs, mentor_id, base=base)
+
+
+def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str, *,
+               base: str = "/mentoradmin/api") -> dict[str, Any]:
     """The View screen's payload for ``frontend/shared/viewscreen.js``."""
     known = set(fdefs) | set(CONTACT_FIELDS) | {"address", "createdAt", "modifiedAt", "createdBy",
                                                 "modifiedBy", "assignedUser", "contactRecord"}
@@ -369,7 +402,7 @@ def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str) -> di
             if f.kind == "link" and v and f.href:
                 item["href"] = f.href.replace("{id}", str(v["id"]))
             if f.kind == "file" and v:
-                item["href"] = f"/mentoradmin/api/mentors/{mentor_id}/resume"
+                item["href"] = f"{base}/mentors/{mentor_id}/resume"
             items.append(item)
         if g.title == HEADER_GROUP:
             for it in items:
@@ -390,7 +423,7 @@ def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str) -> di
         "id": mentor_id,
         "entity": "CMentorProfile",
         "name": rec.get("name") or "",
-        "photo": f"/mentoradmin/api/mentors/{mentor_id}/photo" if rec.get("profilePhotoId") else None,
+        "photo": f"{base}/mentors/{mentor_id}/photo" if rec.get("profilePhotoId") else None,
         "status": {"name": "mentorStatus", "label": "Status", "value": rec["mentorStatus"]} if rec.get("mentorStatus") else None,
         "facts": facts,
         "alerts": _alerts(rec),
