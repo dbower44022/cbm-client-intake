@@ -1625,6 +1625,7 @@ the strength of it.
   committee's review (`CENTRAL_SERVICES`, `CENTRAL_REPORTING`, on at the
   Association only; migrations 0064 to 0067; central API 1.3).
   **Phase 5 (v0.460.0 and v0.460.1, 12-13-26) is built; stop 5 passed on the Association 12-13-26**: My reports, following and support, the report Reminders
-  (migration 0068, central API 1.4). Phase 6 is owed: #116, with the
-  list of what a central deployment needs to run with no CRM.
+  (migration 0068, central API 1.4). Phase 6's prompt is approved
+  (`prompts/central-services-phase-6-prompt-v0.1.md`), not started. Owed in
+  #116, with the list of what a central deployment needs to run with no CRM.
 Everything else still owed is in `OPEN-ITEMS.md`.
