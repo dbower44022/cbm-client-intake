@@ -274,6 +274,9 @@ async def _extra_tiles(payload: dict, user: dict[str, Any], settings: Settings) 
         # administrators' own way in where both would show.
         payload["apps"] = [a for a in payload["apps"] if a.get("url") != "/central/"]
         payload["apps"].append(tile)
+    mine = await _my_reports_tile(settings)
+    if mine:
+        payload["apps"].append(mine)
     return payload
 
 
@@ -293,6 +296,25 @@ async def _central_tile(settings: Settings) -> dict[str, str] | None:
             return {"title": "Central services", "url": "/reporting/open", "target": "cbm-central"}
     except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
         log.warning("central services tile: the link could not be read: %s", exc)
+    return None
+
+
+async def _my_reports_tile(settings: Settings) -> dict[str, str] | None:
+    """*My reports* (central services, phase 5, CS18): every signed-in
+    member's, while the connection is on and the central system offers a
+    person's own reports (API 1.3)."""
+    if not settings.central_reporting:
+        return None
+    try:
+        from reporting import members
+        from reporting.store import link_store
+
+        store = link_store(settings)
+        link = await store.get() if store is not None else None
+        if members.connected(settings, link):
+            return {"title": "My reports", "url": "/reporting/reports/", "target": "cbm-reporting"}
+    except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
+        log.warning("my reports tile: the link could not be read: %s", exc)
     return None
 
 
@@ -997,8 +1019,23 @@ async def home_needs(request: Request) -> dict:
         if settings.home_overdue_sessions:
             items.extend(await _needs_overdue(request, settings, user, now, failed))
 
-    _, unread, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
-                                              overdue())
+    async def reports() -> None:
+        # Central services (phase 5): the member's report Reminders. Off with
+        # the connection; quiet where the chapter is not connected.
+        if not settings.central_reporting:
+            return
+        try:
+            from reporting import members
+            from reporting.store import dismissal_store, link_store
+
+            rows = await members.reminders(settings, link_store(settings), dismissal_store(settings), user,
+                                           now=now)
+            items.extend(needs.report_items(rows))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("reports", exc)
+
+    _, unread, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
+                                                 overdue(), reports())
     return {"items": needs.ordered(items), "unreadTotal": unread,
             "unavailable": sorted(unavailable)}
 

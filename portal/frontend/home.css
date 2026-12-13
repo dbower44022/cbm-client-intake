@@ -259,6 +259,8 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 /* A kind's rows past the third, and its Show more button (option C). The
    row's display:flex would beat the bare [hidden] attribute. */
 .home2__need[hidden] { display: none; }
+/* A report Reminder's Dismiss, rightmost on its row (UI-19). */
+.home2__need .home2__dismiss { margin-left: auto; flex: none; }
 .home2__more { padding: 8px 16px; }
 .home2__partial { border-top: 1px solid var(--cbm-panel-border); font-size: 13px; }
 

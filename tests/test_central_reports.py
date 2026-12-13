@@ -310,7 +310,7 @@ def test_a_chapter_whose_central_system_is_at_1_1_keeps_emailing(monkeypatch):
     _chapter_env(monkeypatch)
     monkeypatch.setattr("reporting.router.current_user", lambda request, key=None: MARK)
     client = TestClient(w.app, base_url=BASE)
-    assert client.get("/reporting/api/state").json() == {"reports": False}
+    assert client.get("/reporting/api/state").json()["reports"] is False
     r = client.post("/reporting/api/reports", json={"kind": "problem"})
     assert r.status_code == 409 and "by email" in r.json()["detail"]
     # Help keeps the email form for that case (build choice 44).
@@ -375,7 +375,7 @@ def test_the_form_endpoint_saves_then_sends_at_once(monkeypatch):
 
     monkeypatch.setattr("reporting.router._send_now", _now)
     client = TestClient(w.app, base_url=BASE, headers={"User-Agent": "Edge"})
-    assert client.get("/reporting/api/state").json() == {"reports": True}
+    assert client.get("/reporting/api/state").json()["reports"] is True
     r = client.post("/reporting/api/reports", json={
         "kind": "idea", "title": "Export to a spreadsheet", "trying": "Share the list.",
         "urgency": "can_wait", "page": "/directory/", "app": "Workspace Directories",

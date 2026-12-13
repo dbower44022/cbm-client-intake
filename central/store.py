@@ -18,6 +18,8 @@ token's (so a revoked chapter is told so, with its status, not "not known").
 - ``central_report`` and ``central_report_screenshot`` (phase 3), with the
   triage columns of phase 4, and ``central_report_event`` (phase 4): each
   report's history, conversation and internal notes.
+- ``central_report_follower`` (phase 5, CS19): who follows a triaged report
+  and who supports it, by chapter and internal user id.
 
 Real configuration, never training data: the sandbox reset keeps it
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
@@ -400,6 +402,22 @@ central_report_event = Table(
     Index("ix_central_report_event_report", "report_id", "at"),
 )
 
+#: Who follows a report, and who supports it (phase 5, CS19): one row per
+#: person per report, keyed like the people list by chapter and the chapter's
+#: internal user id. Support implies following; the count is the committee's
+#: (stop 5a, decision 1: members see only their own support).
+central_report_follower = Table(
+    "central_report_follower",
+    metadata,
+    Column("report_id", String(36), primary_key=True),
+    Column("chapter_id", String(36), primary_key=True),
+    Column("user_id", String(64), primary_key=True),
+    Column("supports", Boolean, nullable=False, server_default=false()),
+    Column("followed_at", DateTime(timezone=True), nullable=False),
+    Column("supported_at", DateTime(timezone=True)),
+    Index("ix_central_report_follower_person", "chapter_id", "user_id"),
+)
+
 _REPORT_COLUMNS = tuple(c.name for c in central_report.columns)
 _EVENT_COLUMNS = tuple(c.name for c in central_report_event.columns)
 
@@ -518,6 +536,50 @@ class ReportStore:
             ctx["screenshotNote"] = note
             await conn.execute(update(central_report).where(central_report.c.id == report_id).values(
                 has_screenshot=False, context=json.dumps(ctx)))
+
+    # --- phase 5: following and support (CS19) ---------------------------------------------
+
+    async def follower(self, report_id: str, chapter_id: str, user_id: str) -> Optional[dict[str, Any]]:
+        t = central_report_follower
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(t).where(t.c.report_id == report_id, t.c.chapter_id == chapter_id,
+                                                    t.c.user_id == user_id))).mappings().first()
+        return dict(r) if r else None
+
+    async def set_follower(self, report_id: str, chapter_id: str, user_id: str,
+                           values: Optional[dict[str, Any]]) -> None:
+        """Store one person's following of a report, or remove it (None)."""
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        t = central_report_follower
+        async with self._engine.begin() as conn:
+            if values is None:
+                await conn.execute(t.delete().where(t.c.report_id == report_id, t.c.chapter_id == chapter_id,
+                                                    t.c.user_id == user_id))
+                return
+            row = {"report_id": report_id, "chapter_id": chapter_id, "user_id": user_id, **values}
+            await conn.execute(pg_insert(t).values(**row).on_conflict_do_update(
+                index_elements=["report_id", "chapter_id", "user_id"], set_=values))
+
+    async def followed_by(self, chapter_id: str, user_id: str) -> list[dict[str, Any]]:
+        """The reports one person follows: their follower rows."""
+        t = central_report_follower
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(t).where(t.c.chapter_id == chapter_id,
+                                                       t.c.user_id == user_id))).mappings().all()
+        return [dict(r) for r in rows]
+
+    async def follow_counts(self) -> dict[str, dict[str, int]]:
+        """Each followed report's follower and supporter counts."""
+        from sqlalchemy import func
+
+        t = central_report_follower
+        q = select(t.c.report_id, func.count().label("followers"),
+                   func.count().filter(t.c.supports.is_(True)).label("supporters")).group_by(t.c.report_id)
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(q)).mappings().all()
+        return {r["report_id"]: {"followers": int(r["followers"]), "supporters": int(r["supporters"])}
+                for r in rows}
 
 
 _reports: dict[str, ReportStore] = {}

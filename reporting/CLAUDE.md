@@ -56,6 +56,28 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   form marked `data-cbm-noshot` so it is left out. Embedded frames come out
   blank. The page's state and values are read before the form opens;
   passwords, and any field named like a password, secret or token, never.
-- Tests: `tests/test_central_reports.py` (phase 3); `tests/test_central.py` and `tests/test_central_signin.py` drive
+- **My reports (phase 5, CS18 to CS20, `members.py`).** The page
+  `/reporting/reports/` (served by `core/app.py`, 404 while the switch is
+  off; `frontend/`), a home page tile (`portal.router._my_reports_tile`) and
+  a button in Help (`/reporting/api/state`'s `myReports`), all while
+  `members.connected` holds (the central system last heard at API 1.3 or
+  later). `members.features` says what the central system offers; following
+  needs 1.4 and stays dark below it. **This side decides no visibility**:
+  it asks (`service.ask_central`) and words the answer; a 404 from the
+  central system stays a 404 in the same words. Reports saved here and not
+  yet accepted show first, as *Waiting to send* (`QueueStore.waiting_for`),
+  whether or not the central system answers.
+- **The report Reminders** are `members.reminders`, called by
+  `portal.router.home_needs` (kinds `reportq` and `report` in
+  `portal/needs.py`): a question waiting on the member, a new message from
+  the support team, and a report's `milestone` (their own, or one they
+  follow, reached after they began to follow). Each carries a `dismiss` key;
+  `POST /reporting/api/reminders/dismiss` stores it in `reporting_dismissal`
+  for the member, and a newer change has a new key (UI-19).
+- **The report form's suggestions** (`frontend/shared/reportform.js`) read
+  `/reporting/api/network` once per form and match the title's words against
+  each open summary in the browser; *This is my problem too* posts
+  `/reporting/api/reports/{id}/follow` with support.
+- Tests: `tests/test_central_members.py` (phase 5); `tests/test_central_reports.py` (phase 3); `tests/test_central.py` and `tests/test_central_signin.py` drive
   this side against the central app through `httpx.ASGITransport`;
   `tests/central_fakes.MemoryLinkStore`.

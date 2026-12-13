@@ -160,6 +160,7 @@ class MemoryReportStore:
         self.rows: dict[str, dict[str, Any]] = {}
         self.shots: dict[str, tuple[str, bytes]] = {}
         self.events_by: dict[str, list[dict[str, Any]]] = {}
+        self.followers: dict[tuple[str, str, str], dict[str, Any]] = {}
 
     async def add(self, values, screenshot=None):
         for r in self.rows.values():
@@ -203,6 +204,30 @@ class MemoryReportStore:
             r["has_screenshot"] = False
             r.setdefault("context", {})["screenshotNote"] = note
 
+    async def follower(self, report_id, chapter_id, user_id):
+        f = self.followers.get((report_id, chapter_id, user_id))
+        return copy.deepcopy(f) if f else None
+
+    async def set_follower(self, report_id, chapter_id, user_id, values):
+        key = (report_id, chapter_id, user_id)
+        if values is None:
+            self.followers.pop(key, None)
+            return
+        row = self.followers.setdefault(key, {"report_id": report_id, "chapter_id": chapter_id,
+                                              "user_id": user_id, "supports": False, "supported_at": None})
+        row.update(copy.deepcopy(values))
+
+    async def followed_by(self, chapter_id, user_id):
+        return [copy.deepcopy(f) for (_, c, u), f in self.followers.items() if (c, u) == (chapter_id, user_id)]
+
+    async def follow_counts(self):
+        out: dict[str, dict[str, int]] = {}
+        for (rid, _, _), f in self.followers.items():
+            n = out.setdefault(rid, {"followers": 0, "supporters": 0})
+            n["followers"] += 1
+            n["supporters"] += 1 if f.get("supports") else 0
+        return out
+
 
 class MemoryQueue:
     """In-memory twin of ``reporting.store.QueueStore``."""
@@ -232,6 +257,10 @@ class MemoryQueue:
     async def update(self, report_id, **values):
         self.rows[report_id].update(copy.deepcopy(values))
 
+    async def waiting_for(self, user_id):
+        return [copy.deepcopy(r) for r in sorted(self.rows.values(), key=lambda r: r["created_at"])
+                if r["user_id"] == user_id and r["status"] in ("waiting", "refused")]
+
     async def stuck(self, before):
         return [copy.deepcopy(r) for r in sorted(self.rows.values(), key=lambda r: r["created_at"])
                 if r["status"] in ("waiting", "refused") and r["created_at"] < before
@@ -239,3 +268,19 @@ class MemoryQueue:
 
     async def waiting(self):
         return sum(1 for r in self.rows.values() if r["status"] == "waiting")
+
+
+class MemoryDismissals:
+    """In-memory twin of ``reporting.store.DismissalStore``."""
+
+    def __init__(self) -> None:
+        self.rows: dict[tuple[str, str], Any] = {}
+        self.fail = False
+
+    async def keys(self, user_id):
+        return {k for (u, k) in self.rows if u == user_id}
+
+    async def add(self, user_id, key, at):
+        if self.fail:
+            raise RuntimeError("the database is down")
+        self.rows.setdefault((user_id, key[:200]), at)

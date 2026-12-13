@@ -611,6 +611,41 @@
   // acted on here: an item leaves when its application resolves it.
   var NEEDS_URL = "/api/portal/home/needs";
 
+  var DISMISS_URL = "/reporting/api/reminders/dismiss";
+  var dismissChannel = window.BroadcastChannel ? new BroadcastChannel("cbm-reminders") : null;
+  function dropNeed(key) {
+    document.querySelectorAll(".home2__need").forEach(function (li) {
+      if (li.dataset.dismiss !== key) return;
+      li.parentNode.removeChild(li);
+      if (typeof state.greet.needs === "number" && state.greet.needs > 0) {
+        state.greet.needs -= 1;
+        greetText();
+        var rc = document.querySelector(".home2__needscount");
+        if (rc) { rc.textContent = state.greet.needs ? String(state.greet.needs) : ""; rc.hidden = !state.greet.needs; }
+      }
+    });
+  }
+  if (dismissChannel) dismissChannel.onmessage = function (ev) { if (ev.data && ev.data.key) dropNeed(ev.data.key); };
+  function dismissNeed(li, key) {
+    li.hidden = true;
+    fetch(DISMISS_URL, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: key }),
+    }).then(function (r) {
+      if (r.ok) { dropNeed(key); if (dismissChannel) dismissChannel.postMessage({ key: key }); return; }
+      return r.json().catch(function () { return null; }).then(function (d) {
+        throw new Error((d && d.detail) || ("the server answered " + r.status));
+      });
+    }).catch(function (e) {
+      li.hidden = false;
+      var text = "The reminder was not dismissed: " + (e && e.message ? e.message : "the server did not answer")
+        + ". It stays on the list. Try again in a minute.";
+      if (window.CBMDialog && CBMDialog.message) CBMDialog.message({ title: "Not dismissed", text: text });
+      else message(text);
+    });
+  }
+
   function needRow(it) {
     var li = el("li", "cbm-row home2__need" + (it.urgent ? " cbm-row--urgent" : ""));
     // A click or double click anywhere on the row opens the item, as the
@@ -637,6 +672,19 @@
     what.appendChild(a);
     what.appendChild(el("div", "home2__sub", it.reason));
     li.appendChild(what);
+    // A report Reminder (central services, phase 5) is dismissible (UI-19):
+    // at once, with no pop-up, here and in every other open tab, and stored
+    // on the server so it stays away on every computer until a newer change.
+    if (it.dismiss) {
+      li.dataset.dismiss = it.dismiss;
+      var dis = el("button", "cbm-action--second home2__dismiss", "Dismiss");
+      dis.type = "button";
+      dis.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        dismissNeed(li, it.dismiss);
+      });
+      li.appendChild(dis);
+    }
     return li;
   }
 
@@ -649,6 +697,8 @@
     email: "emails waiting for a reply",
     summary: "meeting summaries to review",
     "new": "newly assigned clients",
+    reportq: "questions about your reports",
+    report: "report updates",
   };
 
   // The row under a kind's third row: a real button, never a link, that

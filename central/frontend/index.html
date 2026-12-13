@@ -40,7 +40,7 @@
         <div class="cbm-panel__head"><h2 class="cbm-panel__title">Coming to central services</h2></div>
         <div class="cs__memberbody">
           <p>To report a problem or suggest an idea, open <strong>Help</strong> on any page of your chapter's application, or press F1, and click <strong>Report a defect</strong> or <strong>Request an enhancement</strong>.</p>
-          <p>Following your reports here arrives in a later release.</p>
+          <p>To follow your reports, answer the support team and see the network's reports, open <strong>My reports</strong> from your chapter's home page, or from Help.</p>
           <p id="memberRoles"></p>
         </div>
       </section>
@@ -61,6 +61,7 @@
       <section id="reportsView" hidden>
         <p class="cs__note" id="reportsNoRole" hidden>Reports are shown to the support team and the committee. To see them, grant yourself one of those roles on the <strong>People</strong> tab.</p>
         <div id="reportsBody">
+          <section class="cbm-panel cs__panel" id="reportsAlerts" hidden></section>
           <div class="cs__bar cs__filters" id="reportsFilters">
             <select id="fKind" aria-label="Kind"></select>
             <select id="fStatus" aria-label="Status"></select>
@@ -80,6 +81,7 @@
                 <th data-col="title" data-kind="name">Title</th>
                 <th data-col="kind" data-kind="name">Kind</th>
                 <th data-col="status" data-kind="name">Status</th>
+                <th data-col="support" data-kind="code">Support</th>
                 <th data-col="priority" data-kind="code">Priority</th>
                 <th data-col="chapter" data-kind="name">Chapter</th>
                 <th data-col="owner" data-kind="name">Owner</th>

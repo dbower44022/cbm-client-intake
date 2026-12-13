@@ -345,13 +345,14 @@ def _today():
     return datetime.now(timezone.utc).date()
 
 
-def _staff_report(row: dict, chapters: dict[str, dict], who: dict | None = None) -> dict:
+def _staff_report(row: dict, chapters: dict[str, dict], who: dict | None = None,
+                  counts: dict | None = None) -> dict:
     """A report in full, for a person ``reports.can_see`` allows: with its
     triage fields for the support team and the committee; for its reporter,
     what ``triage.reporter_view`` shows them, never the owner (detail 5)."""
     out = reports.public_report(row, {k: c["name"] for k, c in chapters.items()})
     if who is None or reports.sees_all(who):
-        out.update(triage.triage_view(row, _today(), chapters))
+        out.update(triage.triage_view(row, _today(), chapters, counts))
     else:
         mine = triage.reporter_view(row, chapters.get(row["chapter_id"]), [])
         out.update({k: mine[k] for k in ("summary", "targetDate", "outOfTurn", "targetWords",
@@ -372,8 +373,17 @@ async def report_list(request: Request) -> dict:
                                      user_id=who.get("userId") or "") if who.get("chapterId") else []
     chapters = await _chapter_rows()
     me = triage.person_key(who.get("chapterId") or "", who.get("userId") or "")
-    return {"reports": [_staff_report(r, chapters, who) for r in rows if reports.can_see(who, r)],
-            "seesAll": reports.sees_all(who), "me": me}
+    counts = await _reports().follow_counts() if reports.sees_all(who) else {}
+    alerts: list = []
+    if reports.sees_all(who):
+        # The owner's alerts (CS17): comments and missed targets on the open
+        # reports this person owns.
+        owned = [r for r in rows if (r.get("owner_chapter_id"), r.get("owner_user_id"))
+                 == (who.get("chapterId"), who.get("userId"))]
+        events_by = {r["id"]: await _reports().events(r["id"]) for r in owned}
+        alerts = triage.owner_alerts(owned, events_by, who, _today())
+    return {"reports": [_staff_report(r, chapters, who, counts) for r in rows if reports.can_see(who, r)],
+            "seesAll": reports.sees_all(who), "me": me, "alerts": alerts}
 
 
 async def _visible(request: Request, report_id: str) -> tuple[dict, dict]:
@@ -394,7 +404,8 @@ def _event_view(e: dict) -> dict:
 async def report_detail(report_id: str, request: Request) -> dict:
     who, row = await _visible(request, report_id)
     chapters = await _chapter_rows()
-    out = {"report": _staff_report(row, chapters, who)}
+    counts = await _reports().follow_counts() if reports.sees_all(who) else {}
+    out = {"report": _staff_report(row, chapters, who, counts)}
     if reports.sees_all(who):
         # The page's working parts, for the support team and the committee.
         events = await _reports().events(row["id"])
@@ -454,7 +465,8 @@ async def _staff_visible(request: Request, report_id: str) -> tuple[dict, dict]:
 
 async def _answer(report_id: str, who: dict) -> dict:
     row = await _reports().get(report_id)
-    return {"report": _staff_report(row, await _chapter_rows()), "moves": triage.moves_for(row, who)}
+    return {"report": _staff_report(row, await _chapter_rows(), counts=await _reports().follow_counts()),
+            "moves": triage.moves_for(row, who)}
 
 
 @router.post("/reports/{report_id}/status")
@@ -498,7 +510,8 @@ async def review(request: Request) -> dict:
     chapters = await _chapter_rows()
     rows = [r for r in await _reports().list() if reports.can_see(who, r)]
     buckets = triage.review(rows, _today())
-    return {k: [_staff_report(r, chapters) for r in v] for k, v in buckets.items()}
+    counts = await _reports().follow_counts()
+    return {k: [_staff_report(r, chapters, counts=counts) for r in v] for k, v in buckets.items()}
 
 
 # --- the browser's arrival with a ticket (CS7) ---------------------------------------------
@@ -655,7 +668,7 @@ async def chapter_my_reports(request: Request):
         out = []
         for r in rows:
             if reports.can_see(who, r):
-                out.append(triage.reporter_view(r, chapter, await _reports().events(r["id"])))
+                out.append(await _reporter_view(r, chapter))
         return _versioned(reports=out)
     except service.Refused as exc:
         return _refused(exc)
@@ -666,9 +679,18 @@ async def chapter_summaries(request: Request):
     """Every triaged report across the network, as its summary only (CS19)."""
     _on()
     try:
-        chapter, _, _ = await _chapter_person(request)
+        chapter, _, who = await _chapter_person(request)
         rows = [r for r in await _reports().list() if triage.summarised(r)]
-        return _versioned(reports=[triage.summary_view(r, chapter) for r in rows])
+        mine = {f["report_id"]: f for f in await _reports().followed_by(chapter["id"], who["userId"])}
+        out = []
+        for r in rows:
+            view = triage.summary_view(r, chapter)
+            # Since 1.4: the person's own following, never a count (stop 5a).
+            own = r.get("chapter_id") == chapter["id"] and r.get("reporter_user_id") == who["userId"]
+            view.update(triage.follow_fields(mine.get(r["id"])))
+            view["yours"] = own
+            out.append(view)
+        return _versioned(reports=out)
     except service.Refused as exc:
         return _refused(exc)
 
@@ -691,7 +713,7 @@ async def chapter_reply(report_id: str, request: Request):
         row = await _own(report_id, who)
         await triage.reporter_reply(_reports(), row, who, body.get("text"))
         row = await _reports().get(report_id)
-        return _versioned(report=triage.reporter_view(row, chapter, await _reports().events(report_id)))
+        return _versioned(report=await _reporter_view(row, chapter))
     except service.Refused as exc:
         return _refused(exc)
 
@@ -706,6 +728,61 @@ async def chapter_seen(report_id: str, request: Request):
         row = await _own(report_id, who)
         await triage.reporter_saw(_reports(), row)
         row = await _reports().get(report_id)
-        return _versioned(report=triage.reporter_view(row, chapter, await _reports().events(report_id)))
+        return _versioned(report=await _reporter_view(row, chapter))
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+async def _original(row: dict) -> dict | None:
+    return await _reports().get(row["duplicate_of"]) if row.get("duplicate_of") else None
+
+
+async def _reporter_view(row: dict, chapter: dict) -> dict:
+    return triage.reporter_view(row, chapter, await _reports().events(row["id"]), await _original(row))
+
+
+async def _followed_view(row: dict, chapter: dict, follower: dict | None) -> dict:
+    """A report the person follows: its summary only (CS19), their own
+    following, and its last change worth a Reminder (stop 5a, decision 2)."""
+    view = triage.summary_view(row, chapter)
+    view.update(triage.follow_fields(follower))
+    view["milestone"] = triage.milestone(row, chapter, await _reports().events(row["id"]),
+                                         await _original(row))
+    return view
+
+
+@chapter_router.post("/reports/{report_id}/follow")
+async def chapter_follow(report_id: str, request: Request):
+    """Follow a triaged report, support it, or stop (API 1.4, CS19). Only a
+    report the summary rule shows may be started; another's New report
+    answers 404 in the same words as none."""
+    _on()
+    try:
+        chapter, body, who = await _chapter_person(request)
+        row = await _reports().get(report_id)
+        if not row:
+            raise service.Refused(404, reports.NOT_FOUND)
+        supporting = bool(body.get("supporting"))
+        following = bool(body.get("following", True)) or supporting
+        await triage.follow(_reports(), row, who, following=following, supporting=supporting)
+        follower = await _reports().follower(report_id, chapter["id"], who["userId"])
+        return _versioned(report=await _followed_view(row, chapter, follower))
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+@chapter_router.post("/reports/following")
+async def chapter_following(request: Request):
+    """The reports a person follows, each as its summary with its last
+    change worth a Reminder (API 1.4)."""
+    _on()
+    try:
+        chapter, _, who = await _chapter_person(request)
+        out = []
+        for f in await _reports().followed_by(chapter["id"], who["userId"]):
+            row = await _reports().get(f["report_id"])
+            if row and (row.get("summary") or "").strip():
+                out.append(await _followed_view(row, chapter, f))
+        return _versioned(reports=out)
     except service.Refused as exc:
         return _refused(exc)

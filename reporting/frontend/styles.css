@@ -1,0 +1,55 @@
+/* My reports (central services, phase 5). The look follows the central
+   screens (central/frontend/styles.css) and the shared panel standard (UI-6). */
+.rr__header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.rr__header-user { display: flex; align-items: center; gap: .6rem; }
+.rr__pagemsg { font-size: 1.05rem; }
+.rr__tabs { display: flex; gap: .2rem; border-bottom: 1px solid #E3E8EF; margin-top: .6rem; }
+.rr__tab { font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; padding: .5rem .9rem; color: var(--cbm-slate-700, #4B5563); cursor: pointer; }
+.rr__tab[aria-selected="true"] { color: var(--cbm-navy, #173B60); border-bottom-color: var(--cbm-navy, #173B60); }
+.rr__unavailable { margin: .8rem 0 0; padding: .5rem .8rem; background: #FFF4E0; border-radius: 6px; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
+.rr__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0 .6rem; }
+.rr__bar select.is-filtered { border: 2px solid var(--cbm-navy, #173B60); font-weight: 700; }
+.rr__bar input[type="search"] { min-width: 16rem; }
+.rr__spacer { flex: 1 1 auto; }
+.rr__gridwrap { overflow-x: auto; background: #fff; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
+.rr__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.rr__grid th, .rr__grid td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #E3E8EF; vertical-align: top; }
+.rr__grid tbody tr { cursor: pointer; }
+.rr__grid tbody tr:hover { background: #F1F6FC; }
+.rr__grid tbody tr.is-selected, .rr__grid tbody tr.is-selected > td { background-color: #DCE8F5; }
+.rr__grid tbody tr.is-selected { box-shadow: inset 4px 0 0 var(--cbm-navy, #173B60); }
+.rr__name { font-weight: 600; color: var(--cbm-navy, #173B60); text-decoration: none; }
+.rr__name:hover { text-decoration: underline; }
+.rr__empty { color: var(--cbm-slate-700, #4B5563); }
+.rr__empty .cbm-button { margin-right: .5rem; }
+/* A status is a coloured word, never a box (UI-6, UI-20). */
+.rr__status { font-weight: 600; white-space: nowrap; }
+.rr__status--green { color: var(--cbm-c-green-750-1d6b34, #1d6b34); }
+.rr__status--amber { color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
+.rr__status--red { color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
+.rr__status--navy { color: var(--cbm-c-blue-750-173b60, #173b60); }
+.rr__status--grey { color: var(--cbm-slate-700, #4B5563); }
+/* One report: its View screen (UI-25). */
+.rr__head { display: flex; align-items: center; gap: .8rem; }
+.rr__body { padding: 1rem 1.2rem; }
+.rr__facts { margin: 0 0 .8rem; color: var(--cbm-slate-700, #4B5563); }
+.rr__waiting, .rr__state { margin: 0 0 .8rem; padding: .5rem .8rem; background: #EEF3F9; border-radius: 6px; }
+/* Answers stand out from questions (UI-15). */
+.rr__answers { margin: 0 0 1.2rem; }
+.rr__answers dt { font-size: 13px; color: var(--cbm-slate-700, #4B5563); margin-top: .8rem; }
+.rr__answers dd { margin: .2rem 0 0; padding: .5rem .7rem; background: #F4F7FB; border-radius: 6px; font-size: 15px; color: #1F2937; white-space: pre-wrap; }
+.rr__none { color: #9CA3AF; font-style: italic; }
+.rr__label { display: block; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--cbm-slate-700, #4B5563); margin: 0 0 .4rem; }
+.rr__talk { list-style: none; margin: 0; padding: 0; }
+.rr__msg { padding: .6rem .8rem; border: 1px solid #E3E8EF; border-radius: 8px; margin-bottom: .6rem; max-width: 75ch; }
+.rr__msg--you { margin-left: auto; background: #F4F7FB; }
+.rr__msgwho { font-size: 13px; color: var(--cbm-slate-700, #4B5563); margin-bottom: .2rem; }
+.rr__msgtext { white-space: pre-wrap; }
+.rr__textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.rr__summarytext { font-size: 1.1rem; font-weight: 600; }
+/* The page's own pop-up, used only where the shared one is not loaded. */
+.rr__dlg { width: calc(90 * var(--cbm-vw, 1vw)); max-width: none; border: 1px solid #d7dce2; border-radius: 8px; padding: 0; }
+.rr__dlgtitle { margin: 0; padding: 1rem 1.2rem; border-bottom: 1px solid #E3E8EF; font-size: 1.2rem; }
+.rr__dlgbody { padding: 1rem 1.2rem; }
+.rr__dlgsay { margin: 0 1.2rem; color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
+.rr__dlgfoot { display: flex; justify-content: flex-end; gap: .6rem; padding: .8rem 1.2rem; border-top: 1px solid #E3E8EF; }

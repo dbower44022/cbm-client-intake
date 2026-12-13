@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My reports · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/reporting/reports/styles.css" />
+</head>
+<body class="cbm-page">
+  <!-- My reports (prds/central-services-plan.md CS18 to CS20, phase 5): the
+       member's own reports in full, and every triaged report across the
+       network by its summary. Drawn by app.js. -->
+  <main class="cbm-container rr">
+    <header class="rr__header">
+      <div><h1>My reports</h1></div>
+      <div class="rr__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <a class="cbm-button cbm-button--secondary" href="/">Home</a>
+      </div>
+    </header>
+
+    <section id="msgView" hidden>
+      <p class="rr__pagemsg" id="msgText" role="alert"></p>
+      <p>
+        <button type="button" class="cbm-button cbm-button--secondary" id="retryBtn">Try again</button>
+        <a class="cbm-button cbm-button--secondary" href="/">Home</a>
+      </p>
+    </section>
+
+    <section id="listView" hidden>
+      <nav class="rr__tabs" role="tablist" aria-label="Reports">
+        <button type="button" class="rr__tab" role="tab" id="tabMine" data-view="mine">My reports</button>
+        <button type="button" class="rr__tab" role="tab" id="tabNetwork" data-view="network">Across the network</button>
+      </nav>
+      <p class="rr__unavailable" id="unavailable" role="status" hidden></p>
+
+      <!-- My reports: every report the member filed, those waiting to send first. -->
+      <section id="mineView" hidden>
+        <div class="rr__bar">
+          <select id="mKind" aria-label="Kind"></select>
+          <select id="mStatus" aria-label="Status"></select>
+          <span id="mineClear"></span>
+          <input type="search" id="mineSearch" placeholder="Search every column" aria-label="Search your reports" />
+          <button type="button" class="cbm-button cbm-button--secondary" id="mineSearchClear">Clear</button>
+          <span class="rr__spacer"></span>
+          <button type="button" class="cbm-button" id="viewMineBtn">View report</button>
+        </div>
+        <div class="rr__gridwrap">
+          <table class="rr__grid" id="mineGrid" data-noun="report|reports">
+            <thead><tr>
+              <th data-col="title" data-kind="name">Title</th>
+              <th data-col="kind" data-kind="name">Kind</th>
+              <th data-col="status" data-kind="name">Status</th>
+              <th data-col="target" data-kind="name">Release</th>
+              <th data-col="filed" data-kind="date">Sent</th>
+              <th data-col="reference" data-kind="code">Reference</th>
+              <th data-col="summary" data-kind="long">Summary</th>
+            </tr></thead>
+            <tbody id="mineRows"></tbody>
+          </table>
+        </div>
+        <div class="rr__empty" id="mineEmpty" hidden></div>
+      </section>
+
+      <!-- Across the network: triaged reports, by their summaries only (CS19). -->
+      <section id="networkView" hidden>
+        <div class="rr__bar">
+          <select id="nKind" aria-label="Kind"></select>
+          <select id="nStatus" aria-label="Status"></select>
+          <select id="nFollow" aria-label="Following"></select>
+          <span id="networkClear"></span>
+          <input type="search" id="networkSearch" placeholder="Search every column" aria-label="Search the network's reports" />
+          <button type="button" class="cbm-button cbm-button--secondary" id="networkSearchClear">Clear</button>
+          <span class="rr__spacer"></span>
+          <button type="button" class="cbm-button" id="viewNetworkBtn">View report</button>
+        </div>
+        <div class="rr__gridwrap">
+          <table class="rr__grid" id="networkGrid" data-noun="report|reports">
+            <thead><tr>
+              <th data-col="summary" data-kind="name">Summary</th>
+              <th data-col="kind" data-kind="name">Kind</th>
+              <th data-col="status" data-kind="name">Status</th>
+              <th data-col="target" data-kind="name">Release</th>
+              <th data-col="yours" data-kind="name">You</th>
+              <th data-col="reference" data-kind="code">Reference</th>
+            </tr></thead>
+            <tbody id="networkRows"></tbody>
+          </table>
+        </div>
+        <div class="rr__empty" id="networkEmpty" hidden></div>
+      </section>
+    </section>
+
+    <!-- One of the member's own reports (UI-25): what they wrote, where it
+         stands, and the conversation with the support team (CS18). -->
+    <section id="reportView" hidden>
+      <p><button type="button" class="cbm-button cbm-button--secondary" id="backBtn">← Back to My reports</button></p>
+      <section class="cbm-panel rr__panel">
+        <div class="cbm-panel__head rr__head">
+          <h2 class="cbm-panel__title" id="rTitle"></h2>
+          <span class="rr__spacer"></span>
+          <button type="button" class="cbm-button" id="replyBtn">Reply</button>
+        </div>
+        <div class="rr__body">
+          <p class="rr__facts" id="rFacts"></p>
+          <p class="rr__waiting" id="rWaiting" hidden></p>
+          <dl class="rr__answers" id="rAnswers"></dl>
+          <h3 class="rr__label">Conversation with the support team</h3>
+          <ol class="rr__talk" id="rTalk"></ol>
+        </div>
+      </section>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first, before any other script can start a request (UI-1). -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/reporting/reports/app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

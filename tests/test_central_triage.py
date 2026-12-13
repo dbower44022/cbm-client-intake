@@ -398,7 +398,7 @@ def test_the_chapter_api_carries_own_reports_in_full_and_others_only_as_summarie
     sam = w.browser(SAM)
     prob, idea = ids["Mark's problem"], ids["Doug's idea"]
     run(reporting.run_once(w.settings(), w.link, None, force=True, transport=w.transport))  # hears 1.3
-    assert w.link.row["central_api_version"] == "1.3"
+    assert w.link.row["central_api_version"] == contract.API_VERSION
     sam.post(f"/central/api/reports/{prob}/status", json={"to": "confirmed", "from": "new",
              "summary": "Saving a session can lose its notes", "priority": "high"})
     sam.post(f"/central/api/reports/{prob}/note", json={"text": "internal: the 502"})
@@ -451,7 +451,7 @@ def test_a_chapter_behind_the_central_system_still_delivers_and_asks_for_nothing
 
 
 def test_the_phase_4_endpoints_are_additions_in_api_1_3():
-    assert contract.API_VERSION == "1.3"
+    assert contract.parse(contract.API_VERSION) >= (1, 3)
     for name in ("reports_mine", "report_summaries", "report_reply", "report_seen"):
         assert contract.ENDPOINTS[name]["since"] == "1.3"
         assert contract.offers("1.3", name) and not contract.offers("1.2", name)

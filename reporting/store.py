@@ -179,6 +179,73 @@ class QueueStore:
             return int((await conn.execute(select(func.count()).select_from(reporting_report).where(
                 reporting_report.c.status == "waiting"))).scalar() or 0)
 
+    async def waiting_for(self, user_id: str) -> list[dict[str, Any]]:
+        """One member's reports not yet accepted by the central system
+        (waiting or refused), oldest first: *My reports* shows them as
+        "waiting to send" (CS20)."""
+        t = reporting_report
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(t.c.id, t.c.created_at, t.c.payload, t.c.status, t.c.attempts,
+                                              t.c.last_error).where(
+                t.c.user_id == user_id, t.c.status.in_(("waiting", "refused"))).order_by(
+                t.c.created_at))).mappings().all()
+        return [dict(r) for r in rows]
+
+
+# --- phase 5: the member's dismissed report Reminders (UI-19) -------------------------------
+
+#: One row per member per dismissed Reminder. ``key`` names the change that
+#: raised it (a message id, a question, or a report's milestone), so a newer
+#: change raises the Reminder again (UI-19: "It comes back only for a new
+#: reason").
+reporting_dismissal = Table(
+    "reporting_dismissal",
+    metadata,
+    Column("user_id", String(64), primary_key=True),
+    Column("key", String(200), primary_key=True),
+    Column("at", DateTime(timezone=True), nullable=False),
+)
+
+
+class DismissalStore:
+    """Postgres store of the Reminders each member has dismissed."""
+
+    def __init__(self, database_url: str) -> None:
+        self._engine = shared_engine(database_url)
+
+    async def keys(self, user_id: str) -> set[str]:
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(reporting_dismissal.c.key).where(
+                reporting_dismissal.c.user_id == user_id))).all()
+        return {r[0] for r in rows}
+
+    async def add(self, user_id: str, key: str, at: datetime) -> None:
+        stmt = pg_insert(reporting_dismissal).values(user_id=user_id, key=key[:200], at=at)
+        async with self._engine.begin() as conn:
+            await conn.execute(stmt.on_conflict_do_nothing(index_elements=["user_id", "key"]))
+
+
+_dismissals: dict[str, DismissalStore] = {}
+_dismissal_override: Optional[Any] = None
+
+
+def dismissal_store(settings: Settings):
+    """One store per process when a database is configured, else None."""
+    if _dismissal_override is not None:
+        return _dismissal_override
+    if not settings.store_enabled:
+        return None
+    store = _dismissals.get(settings.database_url)
+    if store is None:
+        store = _dismissals[settings.database_url] = DismissalStore(settings.database_url)
+    return store
+
+
+def use_dismissals(store: Optional[Any]) -> None:
+    """Tests: serve ``store`` in place of the Postgres one (None restores)."""
+    global _dismissal_override
+    _dismissal_override = store
+
 
 _queues: dict[str, QueueStore] = {}
 _queue_override: Optional[Any] = None

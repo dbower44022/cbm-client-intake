@@ -292,6 +292,14 @@
         if (!st || !st.reports) return;
         central = true;
         if (notYet.parentNode) notYet.parentNode.replaceChild(row2, notYet);
+        // My reports (central services, phase 5): the member's own reports
+        // and the network's, in their own tab.
+        if (st.myReports && !row2.querySelector(".cbm-hdr__myreports")) {
+          var mr = linkButton("My reports", "/reporting/reports/");
+          mr.classList.add("cbm-hdr__myreports");
+          mr.target = "cbm-reporting";
+          row2.appendChild(mr);
+        }
       })
       .catch(function () { /* the buttons keep emailing */ });
 

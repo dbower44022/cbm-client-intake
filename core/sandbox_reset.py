@@ -188,6 +188,10 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "reporting_report",
         # Each report's history, conversation and notes (phase 4).
         "central_report_event",
+        # Who follows and supports a report, and the chapter's dismissed
+        # report Reminders (phase 5).
+        "central_report_follower",
+        "reporting_dismissal",
     }
 )
 

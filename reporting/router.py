@@ -97,7 +97,18 @@ async def report_state(request: Request) -> dict:
     """Whether Help's two buttons open the central report form."""
     if not current_user(request):
         raise HTTPException(status_code=401, detail="Not authenticated.")
-    return {"reports": await _can_report(get_settings())}
+    settings = get_settings()
+    ok = await _can_report(settings)
+    mine = False
+    if ok:
+        from . import members
+
+        try:
+            store = link_store(settings)
+            mine = members.connected(settings, await store.get() if store is not None else None)
+        except Exception:  # noqa: BLE001 — Help still opens
+            mine = False
+    return {"reports": ok, "myReports": mine}
 
 
 async def _send_now(report_id: str) -> None:
@@ -142,3 +153,114 @@ async def file_report(request: Request, background: BackgroundTasks) -> dict:
         raise HTTPException(status_code=422, detail=str(exc))
     background.add_task(_send_now, saved["id"])
     return {"status": "saved", **saved}
+
+
+# --- phase 5: My reports and the network's reports (CS18 to CS20) -----------------------------
+
+
+def _member(request: Request) -> dict:
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    if not get_settings().central_reporting:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return user
+
+
+def _unavailable(exc: service.Unavailable) -> HTTPException:
+    """The central system's words, kept: a 404 from its visibility rule stays
+    a 404 in the same words as a missing report (CS11)."""
+    status = getattr(exc, "status", 0)
+    if status in (400, 404, 409, 413, 422):
+        return HTTPException(status_code=status, detail=str(exc))
+    return HTTPException(status_code=503, detail=str(exc))
+
+
+@router.get("/reporting/api/mine")
+async def my_reports(request: Request) -> dict:
+    """The member's own reports, those waiting to send first (CS20)."""
+    from . import members
+
+    user = _member(request)
+    settings = get_settings()
+    return await members.my_reports(settings, link_store(settings), queue_store(settings), user)
+
+
+@router.get("/reporting/api/network")
+async def network_reports(request: Request) -> dict:
+    """Every triaged report across the network, by its summary (CS19)."""
+    from . import members
+
+    user = _member(request)
+    settings = get_settings()
+    return await members.network(settings, link_store(settings), user)
+
+
+async def _act(request: Request, endpoint: str, report_id: str, body: dict | None = None) -> dict:
+    from . import members
+
+    user = _member(request)
+    settings = get_settings()
+    try:
+        report = await members.act(settings, link_store(settings), user, endpoint, report_id, body)
+    except service.Unavailable as exc:
+        raise _unavailable(exc)
+    return {"report": report}
+
+
+async def _json(request: Request) -> dict:
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="The request could not be read. Try again.")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="The request could not be read. Try again.")
+    return body
+
+
+@router.post("/reporting/api/reports/{report_id}/seen")
+async def report_seen(report_id: str, request: Request) -> dict:
+    """The member opened their report: a question's 30-day clock starts the
+    first time they see it (CS13)."""
+    return await _act(request, "report_seen", report_id)
+
+
+@router.post("/reporting/api/reports/{report_id}/reply")
+async def report_reply(report_id: str, request: Request) -> dict:
+    """The member answers in the conversation (CS18)."""
+    body = await _json(request)
+    text = str(body.get("text") or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Write your reply first.")
+    return await _act(request, "report_reply", report_id, {"text": text[:4000]})
+
+
+@router.post("/reporting/api/reports/{report_id}/follow")
+async def report_follow(report_id: str, request: Request) -> dict:
+    """Follow, support (*This is my problem too*), withdraw support, or stop
+    following (CS19)."""
+    body = await _json(request)
+    return await _act(request, "report_follow", report_id,
+                      {"following": bool(body.get("following")), "supporting": bool(body.get("supporting"))})
+
+
+@router.post("/reporting/api/reminders/dismiss")
+async def dismiss_reminder(request: Request) -> dict:
+    """Dismiss one report Reminder for this member, on every computer, until
+    a newer change raises it (UI-19)."""
+    from datetime import datetime, timezone
+
+    from .store import dismissal_store
+
+    user = _member(request)
+    body = await _json(request)
+    key = str(body.get("key") or "").strip()
+    if not key or ":" not in key:
+        raise HTTPException(status_code=400, detail="This reminder cannot be dismissed. Reload the page.")
+    store = dismissal_store(get_settings())
+    if store is None:
+        raise HTTPException(status_code=503, detail=(
+            "Reminders cannot be dismissed on this application: it has no database. Tell a staff "
+            "administrator."))
+    await store.add(str(user.get("userId") or ""), key, datetime.now(timezone.utc))
+    return {"dismissed": key}

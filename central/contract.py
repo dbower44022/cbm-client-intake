@@ -18,7 +18,10 @@ MAJORS: tuple[int, ...] = (1,)
 #: 1.2 (phase 3): a report, ``report``.
 #: 1.3 (phase 4): what phase 5's *My reports* reads and writes: a person's own
 #: reports, the triaged summaries, a reply, and "the reporter has seen it".
-API_VERSION = "1.3"
+#: 1.4 (phase 5): following and support (``report_follow``, ``reports_following``);
+#: ``following`` and ``supporting`` on each summary, ``milestone`` and
+#: ``updatedAt`` on each of a person's own reports.
+API_VERSION = "1.4"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -103,6 +106,23 @@ ENDPOINTS: dict[str, dict] = {
         "optional": (),
         "answers": ("apiVersion", "majors", "report"),
         "since": "1.3",
+    },
+    # Added in 1.4 (phase 5, CS19): follow a triaged report, support it, or
+    # stop; and the reports a person follows. A member is told only of their
+    # own following, never a count (stop 5a, decision 1).
+    "report_follow": {
+        "method": "POST", "path": PREFIX + "/reports/{report_id}/follow",
+        "requires": ("userId",),
+        "optional": ("following", "supporting"),
+        "answers": ("apiVersion", "majors", "report"),
+        "since": "1.4",
+    },
+    "reports_following": {
+        "method": "POST", "path": PREFIX + "/reports/following",
+        "requires": ("userId",),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "reports"),
+        "since": "1.4",
     },
 }
 

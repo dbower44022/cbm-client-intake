@@ -629,6 +629,7 @@ named actions, never a command.
 The central role (`CENTRAL_SERVICES`, `prds/central-services-plan.md`): **detail `central/CLAUDE.md`**, with the API versioning rule.
 The chapter's link to it (`CENTRAL_REPORTING`): **detail `reporting/CLAUDE.md`**.
 **Help's *Report a defect* and *Request an enhancement* (`frontend/shared/header.js`) open the central report form where `reporting.delivery.can_report` holds, and email the alert address elsewhere** (CS8, v0.454.0): a change to Help keeps both paths.
+**The home page's report Reminders are the one dismissible kind** (`portal/needs.py`, kinds `reportq` and `report`, phase 5): their rules are `reporting.members.reminders`, never re-decided in the portal.
 
 ### User Administration — `/users`
 
@@ -1622,8 +1623,8 @@ the strength of it.
   Association by 12-13-26**: the chapter record and enrollment, signing
   in from the chapter's tile, reports from Help, and triage with the
   committee's review (`CENTRAL_SERVICES`, `CENTRAL_REPORTING`, on at the
-  Association only; migrations 0064 to 0067; central API 1.3). Phase 5's
-  prompt is approved (`prompts/central-services-phase-5-prompt-v0.1.md`).
-  Owed in #116, with the list of what a central deployment needs to run
-  with no CRM.
+  Association only; migrations 0064 to 0067; central API 1.3).
+  **Phase 5 (v0.460.0, 12-13-26) is pushed (12-13-26)**: My reports, following and support, the report Reminders
+  (migration 0068, central API 1.4). Stop 5 is owed. Owed in #116, with the
+  list of what a central deployment needs to run with no CRM.
 Everything else still owed is in `OPEN-ITEMS.md`.

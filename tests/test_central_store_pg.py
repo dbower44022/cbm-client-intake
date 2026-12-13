@@ -189,3 +189,34 @@ async def test_a_report_changes_only_from_the_status_seen_and_keeps_its_events()
             for t in tables:
                 await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
         await engine.dispose()
+
+
+async def test_followers_and_dismissals_phase_5():
+    """central_report_follower and reporting_dismissal (phase 5): the upsert,
+    the counts, one person's rows, and a dismissal stored once."""
+    from central.store import ReportStore, central_report_follower
+    from reporting.store import DismissalStore, reporting_dismissal
+
+    engine = make_async_engine(_URL)
+    async with engine.begin() as conn:
+        for t in (central_report_follower, reporting_dismissal):
+            await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
+            await conn.run_sync(lambda c, t=t: t.create(c))
+    try:
+        store, gone = ReportStore(_URL), DismissalStore(_URL)
+        await store.set_follower("r1", "c1", "u1", {"followed_at": T0, "supports": False, "supported_at": None})
+        await store.set_follower("r1", "c1", "u1", {"followed_at": T0, "supports": True, "supported_at": T0})
+        await store.set_follower("r1", "c2", "u2", {"followed_at": T0, "supports": False, "supported_at": None})
+        assert await store.follow_counts() == {"r1": {"followers": 2, "supporters": 1}}
+        assert [f["report_id"] for f in await store.followed_by("c1", "u1")] == ["r1"]
+        assert (await store.follower("r1", "c1", "u1"))["supports"] is True
+        await store.set_follower("r1", "c1", "u1", None)
+        assert await store.follower("r1", "c1", "u1") is None
+        await gone.add("u1", "m:r1:e1", T0)
+        await gone.add("u1", "m:r1:e1", T0)
+        assert await gone.keys("u1") == {"m:r1:e1"} and await gone.keys("u2") == set()
+    finally:
+        async with engine.begin() as conn:
+            for t in (central_report_follower, reporting_dismissal):
+                await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
+        await engine.dispose()

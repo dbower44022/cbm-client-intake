@@ -224,6 +224,94 @@
       warn: true,
       check: function () { return title.value.trim() ? "" : "Give the report a short title."; } });
 
+    // Similar reports (central services, phase 5, CS19): as the member types
+    // a title, triaged reports across the network whose summaries share its
+    // words appear, each with This is my problem too, which makes the member
+    // a follower and adds their support instead of filing a new report.
+    // Shown only once the central system offers following (API 1.4).
+    var similar = el("div", "cbm-rpt__similar");
+    similar.setAttribute("aria-live", "polite");
+    similar.hidden = true;
+    grid.appendChild(similar);
+    var summaries = null, simTimer = null, supported = {};
+    function loadSummaries() {
+      if (summaries) return summaries;
+      summaries = window.fetch("/reporting/api/network", { credentials: "same-origin", headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return d && d.features && d.features.follow ? (d.reports || []) : []; })
+        .catch(function () { return []; });
+      return summaries;
+    }
+    var STOP = " the and for with that this from into when what then than have has was were are not but you your our its can cannot does did doesnt dont page button ";
+    function tokens(text) {
+      return (text || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
+        .filter(function (w) { return w.length >= 3 && STOP.indexOf(" " + w + " ") < 0; });
+    }
+    function score(words, summary) {
+      var have = tokens(summary);
+      return words.filter(function (w) {
+        var stem = w.slice(0, Math.max(4, Math.min(w.length, 6)));
+        return have.some(function (h) { return h.indexOf(stem) === 0 || w.indexOf(h.slice(0, 6)) === 0 && h.length >= 4; });
+      }).length;
+    }
+    var CLOSED = ["fixed", "built", "cant_reproduce", "as_designed", "duplicate", "declined"];
+    function drawSimilar() {
+      var words = tokens(title.value);
+      if (!words.length) { similar.hidden = true; return; }
+      loadSummaries().then(function (list) {
+        var need = Math.min(2, words.length);
+        var hits = list.filter(function (r) { return !r.yours && CLOSED.indexOf(r.status) < 0; })
+          .map(function (r) { return { r: r, n: score(words, r.summary) }; })
+          .filter(function (x) { return x.n >= need; })
+          .sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
+        similar.textContent = "";
+        similar.hidden = !hits.length;
+        if (!hits.length) return;
+        similar.appendChild(el("p", "cbm-rpt__label", "Already reported? These look similar"));
+        hits.forEach(function (x) {
+          var r = x.r;
+          var row = el("div", "cbm-rpt__simrow");
+          var what = el("div", "cbm-rpt__simwhat");
+          what.appendChild(el("div", "cbm-rpt__simsum", r.summary));
+          what.appendChild(el("div", "cbm-rpt__help", [r.kindWords, r.statusWords, r.targetWords].filter(Boolean).join(" · ")));
+          row.appendChild(what);
+          if (r.supporting || supported[r.id]) {
+            row.appendChild(el("span", "cbm-rpt__simdone", "You support this"));
+          } else {
+            var b = el("button", "cbm-dlg__btn cbm-dlg__btn--second", "This is my problem too");
+            b.type = "button";
+            b.addEventListener("click", function () { supportIt(r, b); });
+            row.appendChild(b);
+          }
+          similar.appendChild(row);
+        });
+      });
+    }
+    function supportIt(r, b) {
+      window.fetch("/reporting/api/reports/" + encodeURIComponent(r.id) + "/follow", { method: "POST",
+        credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ following: true, supporting: true }) })
+        .then(function (resp) { return resp.json().catch(function () { return {}; }).then(function (j) { return { ok: resp.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            dlg.say((res.j && typeof res.j.detail === "string" && res.j.detail)
+              || "Your support was not added. Try again in a minute.");
+            return;
+          }
+          supported[r.id] = true;
+          done = true;
+          writeDraft(null);
+          window.CBMDialog.done(b, "Added");
+          setTimeout(drawSimilar, 2000);
+          dlg.say("You now follow " + r.reference + " and support it. There is no need to send this report. "
+            + "Close the form, or send it if your problem is a different one. Follow it under My reports.");
+        }, function () { dlg.say("Your support was not added: the connection failed. Try again in a minute."); });
+    }
+    title.addEventListener("input", function () {
+      clearTimeout(simTimer);
+      simTimer = setTimeout(drawSimilar, 350);
+    });
+
     QUESTIONS.forEach(function (q) {
       var t = el("textarea", "cbm-rpt__input"); t.rows = 4; t.maxLength = 4000;
       field(q[0], q[1], t, { wide: true, check: function () {

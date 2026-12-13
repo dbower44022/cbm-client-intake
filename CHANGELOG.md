@@ -5,6 +5,46 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.460.0] — 2026-12-13
+
+**feat(central): phase 5, the member's side** (`#116`; plan
+`prds/central-services-plan.md` revision 1.5; behind `CENTRAL_REPORTING` at
+the chapter and `CENTRAL_SERVICES` at the central system; migration
+`0068_central_followers`; central API 1.4).
+
+- **My reports** (`/reporting/reports/`), a home page tile and a button in
+  Help: the member's own reports in full, those saved here and not yet sent
+  shown as *Waiting to send* (CS20); a report's page with what they wrote,
+  where it stands (target release, the version it shipped in, live at their
+  chapter) and the conversation, where they answer the support team (CS18).
+  Opening a report starts a question's 30-day clock (CS13).
+- **Across the network**: every triaged report by its summary only, with
+  search and filters by kind, status and following (CS19). A report opens in
+  a pop-up with *This is my problem too*, *Follow*, *Withdraw my support* and
+  *Stop following*. A member sees only their own support, never a count
+  (stop 5a, decision 1).
+- **The report form suggests similar reports** as a title is typed, with
+  *This is my problem too*, which follows and supports the report instead of
+  filing a new one.
+- **Reminders** on the home page: a question waiting on the member (amber,
+  *Question*), a new message on their report, and, on their own or a
+  followed report, only the changes that answer "when do I get it?"
+  (stop 5a, decision 2), each with **Dismiss** (UI-19), stored for the member
+  and raised again by the next such change.
+- **The central screens** show each report's support count (the reporter
+  counts as one) and followers, a *Support* column, and the owner's alerts:
+  a comment not yet answered and a missed target (CS17).
+- Central API 1.4: `report_follow`, `reports_following`; `following` and
+  `supporting` on each summary; `milestone` and `updatedAt` on each own
+  report. A chapter whose central system is at 1.3 shows own reports and
+  summaries and keeps following dark. The central system unreachable: the
+  page says "Central services are unavailable" in words and still lists
+  the reports waiting to send.
+
+Tests: `tests/test_central_members.py`; the Postgres test of the two new
+tables in `tests/test_central_store_pg.py` (runs with `TEST_DATABASE_URL`).
+
+
 ## [0.459.0] — 2026-12-13
 
 **feat(ui): Marketing Management's lists follow UI-31, part two** (`#114`;

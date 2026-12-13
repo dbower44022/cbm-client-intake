@@ -90,6 +90,27 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   (every member, the summary only: `triage.summary_view`). The chapter API
   1.3 endpoints go through them; a test reads every answer for the
   reporter's words.
+- **Following and support (phase 5, CS19, stop 5a).** `central_report_follower`,
+  one row per person per report (chapter and internal user id). The rules are
+  `triage.follow`: only a report `triage.summarised` shows may be started
+  (another's New report answers 404 in `NOT_FOUND`'s words); support implies
+  following; a member cannot follow their own report (they follow it already
+  and count as one supporter) or start following a closed one, and may always
+  leave. **A member is told only of their own following**
+  (`triage.follow_fields`), never a count: the count is the committee's
+  (`triage_view`'s `supportCount`, the reporter included, and
+  `followerCount`). API 1.4: `report_follow`, `reports_following`.
+- **A report's milestone** (`triage.milestone`, stop 5a, decision 2) is the
+  last change worth a member's Reminder: scheduled or planned, the target
+  moved, Fixed or Built (with *live at your chapter*, so the key changes when
+  the chapter updates), closed without a fix (a duplicate names its original,
+  by summary only when that is summarised). Confirmed, Under review,
+  Approved and Needs information raise none. `key` changes with each such
+  change; the chapter keys its dismissals on it.
+- **The owner's alerts** (`triage.owner_alerts`, CS17): on the Reports tab,
+  each open report the person owns with a comment after their own last word
+  (a reporter's message, or someone else's note) or a missed target. They
+  clear themselves; no dismissal.
 - **The sweep** (`triage.sweep`, the worker every ten minutes where
   `CENTRAL_SERVICES` is on): closes a report 30 days after its reporter
   first saw the question (`reports/{id}/seen` starts the clock), and deletes
@@ -108,7 +129,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.3`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.4`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -158,5 +179,6 @@ frozen record `tests/fixtures/central_api_v1.json`.
   deployment with no CRM it is not kept (phase 6).
 - Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
   (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_triage.py`
-  (phase 4: every move by every role), `tests/test_central_contract.py`,
+  (phase 4: every move by every role), `tests/test_central_members.py` (phase 5),
+  `tests/test_central_contract.py`,
   `tests/test_central_store_pg.py`.

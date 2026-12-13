@@ -144,7 +144,36 @@
     return box;
   }
 
+  /* The owner's alerts (CS17, phase 5): comments not yet answered and missed
+     targets, on the open reports this person owns. Each clears itself when
+     the owner writes or the report moves on. */
+  function drawAlerts() {
+    var box = $("reportsAlerts");
+    if (!box) return;
+    var list = (data && data.alerts) || [];
+    box.innerHTML = "";
+    box.hidden = !list.length;
+    if (!list.length) return;
+    var head = el("div", "cbm-panel__head");
+    head.appendChild(el("h2", "cbm-panel__title", "For you as owner"));
+    box.appendChild(head);
+    var ul = el("ul", "cbm-rows cs__alerts");
+    list.forEach(function (a) {
+      var li = el("li", "cbm-row");
+      li.appendChild(el("span", "cs__status cs__status--" + (a.kind === "missed" ? "red" : "amber"),
+        a.kind === "missed" ? "Missed" : "Comment"));
+      var b = el("button", "cbm-button cbm-button--secondary", a.reference + ": " + a.title);
+      b.type = "button";
+      b.addEventListener("click", function () { open(a.id, "reports"); });
+      li.appendChild(b);
+      li.appendChild(el("span", null, a.words));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
   function drawGrid() {
+    drawAlerts();
     fillFilters();
     var list = rows(), body = $("reportsRows");
     body.innerHTML = "";
@@ -159,6 +188,7 @@
       CS.cell(tr, a, r.title.toLowerCase());
       CS.cell(tr, r.kindWords, r.kind);
       CS.cell(tr, statusWord(r.status, r.statusWords), r.statusWords);
+      CS.cell(tr, r.supportCount != null ? String(r.supportCount) : "", r.supportCount || 0);
       CS.cell(tr, r.kind === "problem" ? (r.priorityWords || "Not set") : "", ["critical", "high", "normal", "low"].indexOf(r.priority));
       CS.cell(tr, r.chapterName || "Not listed");
       CS.cell(tr, r.ownerName || "No owner");
@@ -278,7 +308,10 @@
     t.appendChild(document.createTextNode(r.kindWords + ": " + r.title + " "));
     t.appendChild(statusWord(r.status, r.statusWords));
     var facts = [r.reference, r.chapterName || "", r.kind === "problem" ? "Priority: " + (r.priorityWords || "not set") : "",
-      "Owner: " + (r.ownerName || "none"), r.targetWords ? "Target: " + r.targetWords : ""].filter(Boolean);
+      "Owner: " + (r.ownerName || "none"), r.targetWords ? "Target: " + r.targetWords : "",
+      // CS19: the committee sees the support count (members never do, stop 5a).
+      r.supportCount != null ? "Support: " + r.supportCount + (r.supportCount === 1 ? " member" : " members")
+        + " (" + (r.followerCount || 0) + " following)" : ""].filter(Boolean);
     $("rpFacts").textContent = facts.join(" · ");
     if (r.missedTarget) { $("rpFacts").appendChild(document.createTextNode(" ")); $("rpFacts").appendChild(el("span", "cs__status cs__status--red", "Missed its target")); }
     var tabs = $("rpTabs"); tabs.innerHTML = "";

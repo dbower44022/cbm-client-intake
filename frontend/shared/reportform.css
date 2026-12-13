@@ -25,3 +25,11 @@ textarea.cbm-rpt__input { resize: vertical; }
 .cbm-rpt__facts dt { font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); }
 .cbm-rpt__facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .cbm-rpt__fails { margin: 0; padding-left: 18px; font-size: 13px; }
+
+/* Similar reports (central services, phase 5, CS19). */
+.cbm-rpt__similar { grid-column: 1 / -1; padding: 10px 12px; background: var(--cbm-c-blue-50-eef3f9, #EEF3F9); border-radius: 6px; }
+.cbm-rpt__simrow { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--cbm-c-blue-100-e3e8ef, #E3E8EF); }
+.cbm-rpt__simrow:first-of-type { border-top: 0; }
+.cbm-rpt__simwhat { flex: 1 1 auto; min-width: 0; }
+.cbm-rpt__simsum { font-weight: 600; }
+.cbm-rpt__simdone { font-weight: 600; color: var(--cbm-marker-green, #1d6b34); white-space: nowrap; }

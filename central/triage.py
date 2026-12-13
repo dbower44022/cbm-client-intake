@@ -604,11 +604,17 @@ async def sweep(store: Any, now: Optional[datetime] = None) -> dict[str, int]:
 # --- what each person sees ---------------------------------------------------------------------
 
 
-def triage_view(r: dict[str, Any], today: date, chapters: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """The triage fields, for the support team and the committee."""
+def triage_view(r: dict[str, Any], today: date, chapters: dict[str, dict[str, Any]],
+                counts: Optional[dict[str, dict[str, int]]] = None) -> dict[str, Any]:
+    """The triage fields, for the support team and the committee. ``counts``:
+    :meth:`follow_counts`, so the committee sees each report's support (CS19);
+    the reporter counts as one supporter."""
     status = r.get("status") or "new"
     d = r.get("target_date")
+    n = (counts or {}).get(r["id"], {})
     return {
+        "followerCount": int(n.get("followers", 0)),
+        "supportCount": int(n.get("supporters", 0)) + 1,
         "summary": r.get("summary") or "", "priority": r.get("priority") or "",
         "priorityWords": PRIORITY_WORDS.get(r.get("priority") or "", ""),
         "owner": person_key(r.get("owner_chapter_id") or "", r.get("owner_user_id") or ""),
@@ -655,10 +661,13 @@ def summary_view(r: dict[str, Any], chapter: Optional[dict[str, Any]]) -> dict[s
 
 
 def reporter_view(r: dict[str, Any], chapter: Optional[dict[str, Any]],
-                  events: list[dict[str, Any]]) -> dict[str, Any]:
+                  events: list[dict[str, Any]], original: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """A reporter's own report in full, with the conversation (CS18, CS19):
-    never the internal notes and never the owner's name (detail 5)."""
+    never the internal notes and never the owner's name (detail 5). Since API
+    1.4 it carries ``milestone`` (stop 5a, decision 2) and ``updatedAt``."""
     out = _member_common(r, chapter)
+    out["milestone"] = milestone(r, chapter, events, original)
+    out["updatedAt"] = r.get("updated_at")
     out.update({
         "title": r["title"], "trying": r.get("trying") or "", "happened": r.get("happened") or "",
         "expected": r.get("expected") or "", "urgency": r.get("urgency") or "",
@@ -670,6 +679,127 @@ def reporter_view(r: dict[str, Any], chapter: Optional[dict[str, Any]],
                           "question": bool((e.get("details") or {}).get("question"))}
                          for e in events if e["kind"] == "message"],
     })
+    return out
+
+
+# --- following and support (phase 5, CS19; stop 5a's rulings) ---------------------------------
+#
+# Decision 1 (Doug, 12-13-26, option B): a member sees only their own support,
+# "You support this"; the count is the committee's. Decision 2 (option B): a
+# follower's Reminder comes only for the changes that answer "when do I get
+# it?": scheduled or planned, the target moved, Fixed or Built, live at their
+# chapter, and closed without a fix. The same rule serves a reporter's own
+# report, beside its new messages and questions.
+
+
+async def follow(store: Any, report: dict[str, Any], who: dict[str, Any], *, following: bool,
+                 supporting: bool, now: Optional[datetime] = None) -> dict[str, Any]:
+    """Follow, support, withdraw support or stop following. Support implies
+    following; stopping following withdraws support. A member may start to
+    follow only a report :func:`summarised` allows; one they already follow
+    they may always leave. Their own report they follow already (CS18).
+    Returns the member's follower row, or {} when they no longer follow."""
+    when = now or _now()
+    chapter_id, user_id = who.get("chapterId") or "", who.get("userId") or ""
+    if report.get("chapter_id") == chapter_id and report.get("reporter_user_id") == user_id:
+        raise Refused(400, "This is your own report. You follow it already, and it counts your "
+                           "support. Read it under My reports.")
+    was = await store.follower(report["id"], chapter_id, user_id)
+    if not was and not summarised(report):
+        from .reports import NOT_FOUND
+
+        raise Refused(404, NOT_FOUND)
+    if not (following or supporting):
+        await store.set_follower(report["id"], chapter_id, user_id, None)
+        return {}
+    if not was and (report.get("status") or "new") in CLOSED:
+        raise Refused(400, f"This report is closed ({status_words(report.get('status') or '')}), so "
+                           "there is nothing more to follow. File a new report if the problem is back.")
+    values = {"followed_at": (was or {}).get("followed_at") or when, "supports": bool(supporting),
+              "supported_at": ((was or {}).get("supported_at") or when) if supporting else None}
+    await store.set_follower(report["id"], chapter_id, user_id, values)
+    return {"report_id": report["id"], **values}
+
+
+def follow_fields(row: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """What a member is told of their own following: never a count."""
+    row = row or {}
+    return {"following": bool(row), "supporting": bool(row.get("supports")),
+            "followedAt": row.get("followed_at")}
+
+
+def _day(d: Any) -> str:
+    return d.isoformat() if isinstance(d, date) else (d or "")
+
+
+def milestone(r: dict[str, Any], chapter: Optional[dict[str, Any]], events: list[dict[str, Any]],
+              original: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    """The report's last change worth a Reminder (stop 5a, decision 2), as
+    ``{"key", "words", "at"}``, or None. ``key`` changes with each such
+    change, so a dismissed Reminder returns only for a new one (UI-19).
+    ``original``: the report a duplicate repeats, named by its summary only
+    when :func:`summarised` allows."""
+    status = r.get("status") or "new"
+    if status in TARGETED:
+        at, moved = None, False
+        for e in events:
+            fields = (e.get("details") or {}).get("fields") or {}
+            if e.get("kind") == "status" and (e.get("details") or {}).get("to") == status:
+                at, moved = e["at"], False
+            elif e.get("kind") == "field" and "target_date" in fields:
+                at, moved = e["at"], True
+        verb = ("Moved to " if moved else "Scheduled for " if status == "scheduled" else "Planned for ")
+        target = target_words(r)
+        words = verb + (target[0].lower() + target[1:] if target else "a release")
+        return {"key": f"{status}:{_day(r.get('target_date'))}:{int(bool(r.get('target_out_of_turn')))}",
+                "words": words, "at": at or r.get("updated_at")}
+    if status in SHIPPED:
+        live = live_at(r, chapter)
+        version = r.get("shipped_version") or ""
+        words = f"{status_words(status)} in {version}. {LIVE_WORDS.get(live, '')}".strip()
+        return {"key": f"{status}:{version}:{live}", "words": words, "at": r.get("closed_at")}
+    if status in CLOSED:
+        if status == "duplicate":
+            words = "Closed as a duplicate"
+            if original:
+                words += f" of {original.get('reference')}"
+                if summarised(original):
+                    words += f": {original.get('summary')}"
+        else:
+            words = f"Closed: {status_words(status)}"
+        return {"key": f"{status}:{_day(r.get('closed_at'))[:19]}", "words": words, "at": r.get("closed_at")}
+    return None
+
+
+def owner_alerts(rows: list[dict[str, Any]], events_by: dict[str, list[dict[str, Any]]],
+                 who: dict[str, Any], today: date) -> list[dict[str, Any]]:
+    """The owner's alerts on the central screens (CS17, announced in phase 4):
+    on each open report ``who`` owns, a comment they have not answered (a
+    reporter's message, or a note by someone else, after the owner's own last
+    word) and a missed target. Each clears itself when the owner writes or the
+    report moves on, so none needs a dismissal."""
+    me = (who.get("chapterId") or "", who.get("userId") or "")
+    out = []
+    for r in rows:
+        if (r.get("owner_chapter_id"), r.get("owner_user_id")) != me or (r.get("status") or "new") in CLOSED:
+            continue
+        last_mine, comment = None, None
+        for e in events_by.get(r["id"], []):
+            mine = (e.get("actor_chapter_id"), e.get("actor_user_id")) == me and e.get("side") == "staff"
+            if mine:
+                last_mine, comment = e["at"], None
+            elif e.get("kind") == "message" and e.get("side") == "reporter":
+                comment = e
+            elif e.get("kind") == "note" and e.get("side") == "staff":
+                comment = e
+        if comment is not None and (last_mine is None or comment["at"] > last_mine):
+            what = "The reporter wrote" if comment.get("side") == "reporter" else \
+                f"{comment.get('actor_name') or 'Someone'} added a note"
+            out.append({"id": r["id"], "reference": r["reference"], "title": r["title"], "kind": "comment",
+                        "words": what, "at": comment["at"]})
+        if missed_target(r, today):
+            out.append({"id": r["id"], "reference": r["reference"], "title": r["title"], "kind": "missed",
+                        "words": f"Missed its target: {target_words(r)}", "at": r.get("target_date")})
     return out
 
 

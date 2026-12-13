@@ -70,6 +70,7 @@ SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "fro
 CENTRAL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "central" / "frontend"
 USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
 MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
+REPORTING_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "reporting" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1610,6 +1611,26 @@ def create_app(
             "/mysettings",
             BrandedStaticFiles(directory=str(MYSETTINGS_FRONTEND_DIR), html=True),
             name="mysettings-frontend",
+        )
+    if settings.assignments_active and REPORTING_FRONTEND_DIR.is_dir():
+        # My reports (central services, phase 5): the page answers 404 while
+        # CENTRAL_REPORTING is off (read per request); its assets are served
+        # either way. The routes come before the mount, as for My settings.
+        @app.get("/reporting/reports", include_in_schema=False)
+        @app.get("/reporting/reports/", include_in_schema=False)
+        @app.get("/reporting/reports/index.html", include_in_schema=False)
+        async def reporting_shell() -> HTMLResponse:
+            live = get_settings()
+            if not live.central_reporting:
+                raise HTTPException(status_code=404, detail="Not found.")
+            html = render_branding(
+                (REPORTING_FRONTEND_DIR / "index.html").read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+        app.mount(
+            "/reporting/reports",
+            BrandedStaticFiles(directory=str(REPORTING_FRONTEND_DIR), html=True),
+            name="reporting-frontend",
         )
     if settings.assignments_active and NEWS_FRONTEND_DIR.is_dir():
         app.mount(
