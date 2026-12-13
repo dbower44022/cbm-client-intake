@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.459.0] — 2026-12-13
+
+**feat(ui): Marketing Management's lists follow UI-31, part two** (`#114`;
+behind `UI_GRIDS`). Leads, the list of lists and a list's members page.
+
+- **Leads** (Doug, 12-13-26, option A). The CRM still searches and counts a
+  page at a time. The typed filters become drop-down lists where a list can
+  exist: **Batch** lists the imported batches, **Fit at least** is Any, 50 to
+  90 or more, and **Arrived from / to** becomes one **Arrived** list (Any
+  time, Last 7, 30 or 90 days, This year). **ZIP or city** stays typed. The
+  new lists keep the ids the query reads, so the address, Export and the
+  counts are unchanged; an address's own date or fit shows as a choice of
+  its own. The search moves after the filters with its own **Clear**, its
+  words highlighted on the page shown; set filters are marked in place
+  beside one **Clear filters**; the count reads "14 of 18 leads, filtered ·
+  showing 1–50"; the filters come back on the next visit unless the
+  address carries its own; nothing found names the search and the filters
+  (UI-29). The counts across the top become a grey summary, as Submission
+  Admin's.
+- **The list of lists.** The Type, In Constant Contact and Retired buttons
+  become three drop-down lists (Type, Constant Contact, Show) before the
+  search; marked when set, one Clear filters; the search covers every
+  column shown, highlighted, with its own Clear; "1 of 3 lists, filtered";
+  remembered (`lists.index`).
+- **A list's members page.** The Reachable by buttons become a drop-down
+  list beside Brought in by, before the search; the server's name search
+  gains Clear and highlighting; "2 of 3 members, filtered"; Reachable by is
+  remembered (`lists.members`; Brought in by belongs to one list, so it is
+  not).
+
+Checked on the local copy: Leads against the Association's CRM; the two
+Lists screens with stand-in lists (their switches are off locally). Switch
+off, every list behaves as before. Guard test
+`tests/test_ui_admin_lists.py::test_marketing_lists_part_two`.
+
+
 ## [0.458.0] — 2026-12-13
 
 **feat(ui): Marketing Management's lists follow UI-31, part one** (`#114`;

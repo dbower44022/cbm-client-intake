@@ -87,7 +87,7 @@ def test_marketing_lists_part_one():
     piece = (ROOT / "campaigns" / "frontend" / "uilist.js").read_text()
     for text in ("CBMGrid.filterChips(host, act,", "CBMGrid.countText(seen, total, cfg.noun)", "CBMGrid.highlightRow(tr, words)",
                  "g.saveFilters(f)", 'tr.hasAttribute("data-cm-follow")', '"Clear search"', "setTimeout(cfg.onChange, 200)",
-                 "closest(\"button, select, textarea\")", "window.CMList = { on: on, setup: setup, simple: simple };"):
+                 "closest(\"button, select, textarea\")", "window.CMList = { on: on, setup: setup, simple: simple, labelOf: labelOf, button: button };"):
         assert text in piece, text
     page = (ROOT / "campaigns" / "frontend" / "index.html").read_text()
     assert page.index('src="uilist.js"') < page.index('src="app.js"')
@@ -101,3 +101,23 @@ def test_marketing_lists_part_one():
         assert text in calls, text
     imports = (ROOT / "campaigns" / "frontend" / "imports.js").read_text()
     assert "historyUi.draw(body, state.batches.length)" in imports
+
+
+def test_marketing_lists_part_two():
+    """UI-31 on Marketing Management: Leads, the list of lists and a list's members."""
+    app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
+    for text in ('leadsSelect("pf_batch"', 'leadsSelect("pf_fit"', 'leadsSelect("pf_arrived", ARRIVED)',
+                 '["7", "Last 7 days"]', '["year", "This year"]', "CBMGrid.filterChips(leadsHost, act,",
+                 'CBMGrid.countText(g.total, all, "lead|leads")', "if (leadsHashFilters) return;",
+                 "onFilters: px === \"pf\" && leadsUi ? leadsUiRestore : undefined", "leadsUiPrepare();\n  wireGrid(\"pf\");"):
+        assert text in app, text
+    lists = (ROOT / "campaigns" / "frontend" / "listview.js").read_text()
+    for text in ('lvSelect("lv_type", "Type"', 'lvSelect("lv_show", "Show"', "CBMGrid.rowMatches(tr, words)",
+                 'CBMGrid.countText(seen, whole, "list|lists")', "onFilters: lvUi ? lvRestore : undefined"):
+        assert text in lists, text
+    members = (ROOT / "campaigns" / "frontend" / "list-members.js").read_text()
+    for text in ('sel.id = "lm_channel"', '$("lm_channels").hidden = true;', 'grid.saveFilters({ channel: st.channel || "" })',
+                 'CBMGrid.countText(res.total, all, "member|members")', "onFilters: lmUi ? lmRestore : undefined"):
+        assert text in members, text
+    page = (ROOT / "campaigns" / "frontend" / "list-members.html").read_text()
+    assert page.index('src="uilist.js"') < page.index('src="list-members.js"')

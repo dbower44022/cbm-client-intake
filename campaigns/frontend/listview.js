@@ -74,6 +74,7 @@
     if (st.retired && l.status !== "retired") return false;
     if (st.kind && l.kind !== st.kind) return false;
     if (st.cc && !l.ccSync) return false;
+    if (lvUi) return true;   // UI_GRIDS: the search runs over the drawn rows
     if (!st.q) return true;
     var hay = (l.name + " " + (l.notes || "")).toLowerCase();
     return st.q.toLowerCase().split(/\s+/).every(function (w) { return !w || hay.indexOf(w) >= 0; });
@@ -140,6 +141,7 @@
       tr.addEventListener("dblclick", function () { openEdit(l.id); });
       tb.appendChild(tr);
     });
+    if (lvUi) { lvUiAfter(tb); return; }
     var total = st.lists.filter(function (l) { return st.retired ? l.status === "retired" : l.status !== "retired"; }).length;
     text($("lv_matches"), rows.length === total ? plural(total, "list") : rows.length + " of " + total);
     var empty = $("lv_empty");
@@ -1187,11 +1189,94 @@
 
   async function onLeave() { return leaveEdit(); }
 
+  // --- UI-31 (UI_GRIDS) on the list of lists ------------------------------------------------
+  // The Type, In Constant Contact and Retired buttons become drop-down lists
+  // before the search (Doug, 12-13-26, option A of round 3), marked when
+  // set, with one Clear filters; the search covers every column shown,
+  // highlighted, after a short pause, with its own Clear; "3 of 12 lists,
+  // filtered"; the filters remembered (lists.index), the search empty on
+  // arrival; nothing found offers the ways out (UI-29).
+  var lvUi = !!(window.CMList && CMList.on()), lvHost = null, lvRestored = false;
+  function lvSelect(id, label, pairs) {
+    var lab = el("label", "lv__uifilter"); lab.appendChild(document.createTextNode(label + " "));
+    var sel = el("select"); sel.id = id;
+    pairs.forEach(function (pr) { var o = el("option", null, pr[1]); o.value = pr[0]; sel.appendChild(o); });
+    lab.appendChild(sel); return lab;
+  }
+  function lvUiSetup() {
+    if (!lvUi) return;
+    var bar = document.querySelector("#lv_index .lv__bar"), search = bar.querySelector(".lv__search");
+    var box = el("span", "lv__uifilters");
+    box.appendChild(lvSelect("lv_type", "Type", [["", "All"], ["dynamic", "Dynamic"], ["static", "Static"]]));
+    box.appendChild(lvSelect("lv_cc", "Constant Contact", [["", "Any"], ["yes", "In Constant Contact"]]));
+    box.appendChild(lvSelect("lv_show", "Show", [["", "Active lists"], ["retired", "Retired lists"]]));
+    bar.insertBefore(box, search);
+    Array.prototype.forEach.call(bar.querySelectorAll(".lv__chips"), function (c) { c.hidden = true; });
+    $("lv_q").placeholder = "Search every column"; $("lv_q").value = ""; st.q = "";
+    var clear = CMList.button("Clear", lvClearSearch);
+    search.insertAdjacentElement("afterend", clear);
+    lvHost = el("span"); clear.insertAdjacentElement("afterend", lvHost);
+    $("lv_type").addEventListener("change", function () { st.kind = this.value; lvSave(); renderIndex(); });
+    $("lv_cc").addEventListener("change", function () { st.cc = this.value === "yes"; lvSave(); renderIndex(); });
+    $("lv_show").addEventListener("change", function () { st.retired = this.value === "retired"; lvSave(); renderIndex(); });
+  }
+  function lvSync() { $("lv_type").value = st.kind || ""; $("lv_cc").value = st.cc ? "yes" : ""; $("lv_show").value = st.retired ? "retired" : ""; }
+  function lvSave() { if (st.grid && st.grid.saveFilters) st.grid.saveFilters({ kind: st.kind || "", cc: st.cc ? "yes" : "", show: st.retired ? "retired" : "" }); }
+  function lvRestore(f) {
+    if (lvRestored || !f || typeof f !== "object") return;
+    lvRestored = true;
+    if (["", "dynamic", "static"].indexOf(f.kind) >= 0) st.kind = f.kind;
+    st.cc = f.cc === "yes"; st.retired = f.show === "retired";
+    if (st.loaded) renderIndex();
+  }
+  function lvClearSearch() { $("lv_q").value = ""; st.q = ""; renderIndex(); $("lv_q").focus(); }
+  function lvClearFilters() { st.kind = ""; st.cc = false; st.retired = false; lvSave(); renderIndex(); }
+  function lvActive() {
+    var out = [];
+    ["lv_type", "lv_cc", "lv_show"].forEach(function (id) {
+      var e = $(id); if (!e.value || e.closest("label").hidden) return;
+      out.push({ key: id, label: CMList.labelOf(e), el: e });
+    });
+    return out;
+  }
+  function lvUiAfter(tb) {
+    lvSync();
+    $("lv_cc").closest("label").hidden = !copyOn();
+    var words = CBMGrid.queryWords(st.q || ""), seen = 0;
+    Array.prototype.slice.call(tb.rows).forEach(function (tr) {
+      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
+      if (words.length) CBMGrid.highlightRow(tr, words);
+      seen++;
+    });
+    if (st.sel && !tb.querySelector('tr[data-id="' + st.sel + '"]')) st.sel = null;
+    var act = lvActive();
+    CBMGrid.filterChips(lvHost, act, function () {}, lvClearFilters);
+    // Retired lists are out of sight until Show asks for them, so with Show
+    // left alone the whole list is the active lists.
+    var whole = st.retired ? st.lists.length : st.lists.filter(function (l) { return l.status !== "retired"; }).length;
+    text($("lv_matches"), CBMGrid.countText(seen, whole, "list|lists"));
+    var empty = $("lv_empty"); empty.textContent = "";
+    if (seen) { hide(empty); return; }
+    if (!st.lists.length) { text(empty, "No lists yet — start with + New list."); show(empty); return; }
+    var q = (st.q || "").trim();
+    if (!q && !act.length) { text(empty, "Every list is retired. Choose Show: Retired lists to see them."); show(empty); return; }
+    empty.appendChild(document.createTextNode("No lists match" + (q ? " \u201c" + q + "\u201d" : "") +
+      (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". "));
+    if (q) empty.appendChild(CMList.button("Clear search", lvClearSearch));
+    if (act.length) empty.appendChild(CMList.button("Clear filters", lvClearFilters));
+    show(empty);
+  }
+
   window.CBMListView = { onShow: onShow, onLeave: onLeave };
 
   // --- wiring -------------------------------------------------------------------------
 
-  $("lv_q").addEventListener("input", function () { st.q = $("lv_q").value.trim(); renderIndex(); });
+  var lvTimer = null;
+  $("lv_q").addEventListener("input", function () {
+    if (!lvUi) { st.q = $("lv_q").value.trim(); renderIndex(); return; }
+    clearTimeout(lvTimer);
+    lvTimer = setTimeout(function () { st.q = $("lv_q").value.trim(); renderIndex(); }, 200);
+  });
   $("lv_q").addEventListener("keydown", function (e) {
     if (e.key === "ArrowDown") { e.preventDefault(); move(st.sel ? 0 : 1); }
     else if (e.key === "Enter" && st.sel) { e.preventDefault(); openEdit(st.sel); }
@@ -1214,6 +1299,7 @@
   }
   toggleChip("lv_ccChip", "cc");
   toggleChip("lv_retiredChip", "retired");
+  lvUiSetup();
   $("lv_previewSwitch").addEventListener("click", function () { setPreview(!st.preview); });
   $("lv_newBtn").addEventListener("click", newList);
   // The shared grid (frontend/shared/grid.js): resizable columns, the
@@ -1222,7 +1308,8 @@
   if (window.CBMGrid) {
     st.grid = CBMGrid.enhance($("lv_grid"), {
       key: "lists.index", sort: [{ col: "name", dir: "asc" }],
-      onSort: function (keys) { st.sortKeys = keys; renderIndex(); }
+      onSort: function (keys) { st.sortKeys = keys; renderIndex(); },
+      onFilters: lvUi ? lvRestore : undefined
     });
     st.sortKeys = st.grid.keys();
     st.memGrid = CBMGrid.enhance($("lv_eMemGrid"), {

@@ -54,6 +54,21 @@
     tr.normalize();
   }
 
+  // "Lead Source: Partner file" — a filter's label and its shown value.
+  function labelOf(sel) {
+    var lab = sel.closest("label"), words = "";
+    if (lab) {
+      Array.prototype.forEach.call(lab.childNodes, function (n) {
+        if (n === sel) return;
+        if (n.nodeType === 3) words += n.nodeValue;
+        else if (n.nodeType === 1 && ["SELECT", "INPUT", "DATALIST"].indexOf(n.tagName) < 0) words += n.textContent;
+      });
+    }
+    words = words.trim() || sel.getAttribute("aria-label") || sel.id;
+    var shown = sel.tagName === "SELECT" ? (sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value) : sel.value;
+    return words + ": " + shown;
+  }
+
   function setup(cfg) {
     if (!on()) return null;
     var selects = (cfg.selects || []).filter(Boolean);
@@ -86,19 +101,8 @@
     }
     selects.forEach(function (s) { s.addEventListener("change", save); });
 
-    function label(sel) {
-      var lab = sel.closest("label"), words = "";
-      if (lab) {
-        Array.prototype.forEach.call(lab.childNodes, function (n) {
-          if (n !== sel && n.nodeType !== 1) words += n.nodeValue;
-          else if (n !== sel && n.tagName !== "SELECT") words += n.textContent;
-        });
-      }
-      words = words.trim() || sel.getAttribute("aria-label") || sel.id;
-      return words + ": " + (sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value);
-    }
     function active() {
-      return selects.filter(function (s) { return !!s.value; }).map(function (s) { return { key: s.id, label: label(s), el: s }; });
+      return selects.filter(function (s) { return !!s.value; }).map(function (s) { return { key: s.id, label: labelOf(s), el: s }; });
     }
     function clearFilters() {
       selects.forEach(function (s) { s.value = ""; });
@@ -176,5 +180,5 @@
     return table._cmList;
   }
 
-  window.CMList = { on: on, setup: setup, simple: simple };
+  window.CMList = { on: on, setup: setup, simple: simple, labelOf: labelOf, button: button };
 })();

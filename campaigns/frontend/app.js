@@ -1525,7 +1525,7 @@
     if (!g.grid) {
       g.grid = CBMGrid.enhance($(g.table), { key: "marketing." + g.section, labels: { createdAt: "Arrived" }, onSort: function (keys) {
         g.sort = CBMGrid.sortParam(keys) || (g.review ? "createdAt:asc" : "createdAt:desc"); g.dir = ""; g.offset = 0; loadGrid(px);
-      } });
+      }, onFilters: px === "pf" && leadsUi ? leadsUiRestore : undefined });
     } else g.grid.refresh();
     g.grid.setSort(sortKeys(g.sort, g.dir), true);
     return ths;
@@ -1540,7 +1540,16 @@
   }
   function readHash(px, params) {
     var g = grids[px];
-    GRID_FILTERS.forEach(function (f) { var e = $(px + "_" + f); if (e && params[GRID_PARAM[f]] != null) e.value = params[GRID_PARAM[f]]; });
+    GRID_FILTERS.forEach(function (f) {
+      var e = $(px + "_" + f), v = params[GRID_PARAM[f]];
+      if (!e || v == null) return;
+      // A drop-down list (UI_GRIDS) takes a value it does not list yet as
+      // a choice of its own, so an address's filter is never dropped.
+      if (leadsUi && px === "pf" && e.tagName === "SELECT" && v && !Array.prototype.some.call(e.options, function (o) { return o.value === v; })) {
+        var o = el("option", null, v); o.value = v; e.appendChild(o);
+      }
+      e.value = v;
+    });
     if (g.review) g.mode = REVIEW_MODES.indexOf(params.mode) >= 0 ? params.mode : "judge";
     if (params.sort) { g.sort = params.sort; g.dir = params.dir || ""; }
     g.offset = Math.max(0, parseInt(params.offset || "0", 10) || 0);
@@ -1579,6 +1588,7 @@
       if (g.offset && !g.rows.length && g.total) { g.offset = Math.max(0, Math.floor((g.total - 1) / g.limit) * g.limit); return loadGrid(px); }
       (g.review ? renderReview : renderProspects)();
       renderPager(px); renderBulk(px);
+      if (px === "pf" && leadsUi) leadsUiAfter();
     } catch (e) {
       // A contacts-mode address on a CRM without the ladder: say so, then
       // show the judge queue rather than an empty tab.
@@ -1700,6 +1710,156 @@
   // The names the rest of the page already calls.
   function loadProspects() { return loadGrid("pf"); }
   function loadReview() { return loadGrid("rf"); }
+
+  // --- UI-31 (UI_GRIDS) on the Leads list -----------------------------------------------------
+  // The CRM still searches and counts a page at a time; the page's filters
+  // become drop-down lists where a list can exist (Doug, 12-13-26, option
+  // A): Batch is the imported batches, Fit at least is a few steps, Arrived
+  // is a few ranges; ZIP or city stays typed. They keep the ids the query
+  // reads, so the address, Export and the counts are unchanged. Set filters
+  // are marked in place beside one Clear filters; the search moves after
+  // the filters with its own Clear and its words are highlighted on the
+  // page shown; the count names the whole list; the member's filters come
+  // back on the next visit unless the address carries its own; nothing
+  // found offers the ways out (UI-29).
+  var leadsUi = false, leadsHost = null, leadsAllTotal = null, leadsRestored = false, leadsHashFilters = false;
+  var ARRIVED = [["", "Any time"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["year", "This year"]];
+  var FIT_STEPS = ["50", "60", "70", "80", "90"];
+  var LEADS_SAVED = ["assigned", "source", "batch", "place", "status", "exit", "camp", "gate", "fit", "level", "replied"];
+  function leadsDay(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function arrivedFrom(key) {
+    var d = new Date();
+    if (key === "year") return d.getFullYear() + "-01-01";
+    if (!key) return "";
+    d.setDate(d.getDate() - parseInt(key, 10)); return leadsDay(d);
+  }
+  function leadsSelect(id, pairs) {
+    var sel = el("select"); sel.id = id;
+    pairs.forEach(function (pr) { var o = el("option", null, pr[1]); o.value = pr[0]; sel.appendChild(o); });
+    return sel;
+  }
+  function leadsUiPrepare() {
+    if (!window.CMList || !CMList.on() || !$("pf_filters")) return;
+    leadsUi = true;
+    var hp = hashParams().params;
+    leadsHashFilters = LEADS_SAVED.concat(["from", "to"]).some(function (f) { return hp[GRID_PARAM[f]]; });
+    // Batch: the imported batches.
+    var bIn = $("pf_batch"), bSel = leadsSelect("pf_batch", [["", "Any"]]);
+    bIn.id = "pf_batchTyped"; bIn.replaceWith(bSel);
+    api("/prospects/imports").then(function (res) {
+      var keep = bSel.value;
+      (res.batches || []).forEach(function (b) { if (b.name === keep) return; var o = el("option", null, b.name); o.value = b.name; bSel.appendChild(o); });
+    }).catch(function () {});
+    // Fit at least: a few steps.
+    var fIn = $("pf_fit"), fSel = leadsSelect("pf_fit", [["", "Any"]].concat(FIT_STEPS.map(function (v) { return [v, v + " or more"]; })));
+    fIn.id = "pf_fitTyped"; fIn.replaceWith(fSel);
+    // Arrived: a few ranges, written into the two dates the query reads.
+    var from = $("pf_from"), to = $("pf_to"), aSel = leadsSelect("pf_arrived", ARRIVED);
+    var fromLab = from.closest("label"), toLab = to.closest("label");
+    from.type = "hidden"; to.type = "hidden";
+    fromLab.firstChild.nodeValue = "Arrived ";
+    fromLab.insertBefore(aSel, from);
+    toLab.classList.remove("cm__morefilter"); toLab.hidden = true;
+    fromLab.appendChild(to);   // the hidden date stays in the filters, out of sight
+    aSel.addEventListener("change", function () {
+      from.value = arrivedFrom(aSel.value); to.value = "";
+      from.dispatchEvent(new Event("change"));
+    });
+    // The search after the filters, with its own Clear; one Clear filters.
+    var bar = $("pf_filters"), q = $("pf_q"), old = $("pf_clear");
+    bar.insertBefore(q, old);
+    var clear = CMList.button("Clear", function () { q.value = ""; grids.pf.offset = 0; loadGrid("pf"); q.focus(); });
+    clear.classList.add("cm__uiclear");
+    bar.insertBefore(clear, old);
+    leadsHost = el("span"); bar.insertBefore(leadsHost, old);
+    old.hidden = true;
+    LEADS_SAVED.concat(["arrived"]).forEach(function (f) { var e = $("pf_" + f); if (e) e.addEventListener("change", leadsSave); });
+    $("prospectRefreshBtn").addEventListener("click", function () { leadsAllTotal = null; });
+  }
+  function leadsArrivedKey() {
+    var from = $("pf_from").value;
+    if (!from || $("pf_to").value) return from ? "custom" : "";
+    var hit = ARRIVED.filter(function (a) { return a[0] && arrivedFrom(a[0]) === from; })[0];
+    return hit ? hit[0] : "custom";
+  }
+  function leadsSave() {
+    var g = grids.pf;
+    if (!g.grid || !g.grid.saveFilters) return;
+    var f = {};
+    LEADS_SAVED.forEach(function (k) { var e = $("pf_" + k); f[k] = e ? e.value : ""; });
+    f.arrived = $("pf_arrived").value;
+    g.grid.saveFilters(f);
+  }
+  function leadsUiRestore(f) {
+    if (leadsRestored || !f || typeof f !== "object") return;
+    leadsRestored = true;
+    if (leadsHashFilters) return;   // the address's own filters win for this visit
+    LEADS_SAVED.forEach(function (k) {
+      var e = $("pf_" + k); if (!e || typeof f[k] !== "string") return;
+      if (e.tagName === "SELECT" && f[k] && !Array.prototype.some.call(e.options, function (o) { return o.value === f[k]; })) {
+        var o = el("option", null, f[k]); o.value = f[k]; e.appendChild(o);
+      }
+      e.value = f[k];
+    });
+    if (typeof f.arrived === "string" && ARRIVED.some(function (a) { return a[0] === f.arrived; })) {
+      $("pf_arrived").value = f.arrived; $("pf_from").value = arrivedFrom(f.arrived); $("pf_to").value = "";
+    }
+    grids.pf.offset = 0; loadGrid("pf");
+  }
+  function leadsActive() {
+    var out = [];
+    ["assigned", "source", "batch", "place", "status", "exit", "arrived", "camp", "gate", "fit"].forEach(function (k) {
+      var e = $("pf_" + k); if (!e || !e.value.trim()) return;
+      var lab = e.closest("label"); if (lab && lab.hidden) return;
+      out.push({ key: k, label: CMList.labelOf(e), el: e });
+    });
+    if ($("pf_level").value) out.push({ key: "level", label: "Level: " + $("pf_level").value });
+    if ($("pf_replied").value) out.push({ key: "replied", label: "Replied, not yet converted" });
+    return out;
+  }
+  function leadsClearFilters() {
+    GRID_FILTERS.forEach(function (f) { if (f === "q") return; var e = $("pf_" + f); if (e) e.value = ""; });
+    $("pf_arrived").value = "";
+    leadsSave(); grids.pf.offset = 0; clearSelection("pf"); loadGrid("pf");
+  }
+  function leadsUiAfter() {
+    var g = grids.pf, q = ($("pf_q").value || "").trim();
+    // An Arrived range the list cannot show (a custom date from an address)
+    // is named as it is.
+    var ak = leadsArrivedKey(), aSel = $("pf_arrived");
+    if (ak === "custom") {
+      var cust = aSel.querySelector("option[data-custom]");
+      if (!cust) { cust = el("option"); cust.setAttribute("data-custom", ""); aSel.appendChild(cust); }
+      cust.value = "custom"; cust.textContent = "From " + ($("pf_from").value || "…") + ($("pf_to").value ? " to " + $("pf_to").value : "");
+      aSel.value = "custom";
+    } else aSel.value = ak;
+    var act = leadsActive();
+    CBMGrid.filterChips(leadsHost, act, function () {}, leadsClearFilters);
+    var words = CBMGrid.queryWords(q);
+    if (words.length) Array.prototype.forEach.call($("prospectRows").rows, function (tr) { CBMGrid.highlightRow(tr, words); });
+    var filtered = !!q || act.length > 0;
+    function paint() {
+      var from = g.total ? g.offset + 1 : 0, to = Math.min(g.offset + g.rows.length, g.total);
+      var all = filtered ? leadsAllTotal : g.total;
+      var head = all != null ? CBMGrid.countText(g.total, all, "lead|leads") : g.total.toLocaleString() + " leads, filtered";
+      if (g.total > g.rows.length) head += " · showing " + from.toLocaleString() + "–" + to.toLocaleString();
+      text($("pf_count"), g.total || !filtered ? head : (all != null ? CBMGrid.countText(0, all, "lead|leads") : "0 leads, filtered"));
+    }
+    if (!filtered) leadsAllTotal = g.total;
+    paint();
+    if (filtered && leadsAllTotal == null) {
+      api("/prospects?limit=1&offset=0&sort=createdAt:desc").then(function (res) { leadsAllTotal = res.total || 0; paint(); }).catch(function () {});
+    }
+    var empty = $("prospectsEmpty");
+    if (!g.total && filtered) {
+      // UI-29: what was searched, with the ways out.
+      empty.textContent = "No leads match" + (q ? " \u201c" + q + "\u201d" : "") +
+        (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ";
+      if (q) empty.appendChild(CMList.button("Clear search", function () { $("pf_q").value = ""; g.offset = 0; loadGrid("pf"); }));
+      if (act.length) empty.appendChild(CMList.button("Clear filters", leadsClearFilters));
+      empty.hidden = false;
+    } else if (!g.total) empty.textContent = "No leads match.";
+  }
 
   function renderPager(px) {
     var g = grids[px];
@@ -2166,6 +2326,7 @@
         .catch(function () {});
     }
   }
+  leadsUiPrepare();
   wireGrid("pf"); wireGrid("rf");
   if ($("pf_bulkassign")) $("pf_bulkassign").addEventListener("click", function () { openAssign("pf"); });
   if ($("pf_more")) $("pf_more").addEventListener("click", function () { grids.pf.moreOpen = !grids.pf.moreOpen; applyLadderLayout(); });
