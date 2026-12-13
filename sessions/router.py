@@ -33,6 +33,7 @@ from docs import grants as doc_grants
 from docs import service as docs_service
 
 from . import details as details_svc
+from . import manager_access
 from . import service
 from .config import CONTRIBUTION_FIELDS, DomainConfig
 
@@ -601,6 +602,28 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             }
         return result
 
+    # Managers reach their own partners and funders (#111, MANAGER_OWN_ACCESS):
+    # every place that changes who manages a record brings the managers'
+    # stamps and team membership into line, best-effort, and says so in the
+    # response. A domain the engine does not serve (Client Management) skips.
+    _access_domain = manager_access.domain_for(cfg.parent_entity) is not None
+    _manager_attr = service.manager_fk(cfg)
+
+    async def _manager_access(record_id: str, user: dict, previous=()) -> Optional[dict]:
+        if not _access_domain:
+            return None
+        return manager_access.public(await manager_access.sync_record(
+            cfg, record_id, previous_profile_ids=[p for p in previous if p],
+            actor_id=user["userId"], actor_name=user["name"], app=cfg.title))
+
+    def _attach_access(result: dict, access: Optional[dict]) -> dict:
+        if access is not None:
+            result["managerAccess"] = access
+            said = manager_access.warning(access)
+            if said and not result.get("warning"):
+                result["warning"] = said
+        return result
+
     # The Details tab only ever edits this domain's configured entities plus
     # the related-contact rows. Without this allowlist the PUT below is a
     # generic write proxy bounded only by the caller's CRM ACL — e.g. a Mentor
@@ -622,6 +645,17 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         recorded = cfg.history_tab
         attrs = history.link_attrs(body.changes) if recorded else []
         before = await history.snapshot(client, entity, record_id, attrs) if recorded else {}
+        # A new manager picked on the Details tab (#111): who managed it before.
+        manager_change = (_access_domain and entity == cfg.parent_entity
+                          and bool(_manager_attr) and _manager_attr in body.changes)
+        previous_manager = None
+        if manager_change:
+            try:
+                previous_manager = (await client.get(
+                    entity, record_id, select=_manager_attr)).get(_manager_attr)
+            except EspoError as exc:
+                log.warning("details: the previous manager of %s/%s unreadable: %s",
+                            entity, record_id, exc)
         try:
             result = await details_svc.save_details(client, entity, record_id, body.changes)
         except EspoError as exc:
@@ -650,6 +684,11 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                     actor_id=user["userId"], actor_name=user["name"],
                     details={"fields": moved},
                 )
+        if manager_change and _manager_attr in saved:
+            _attach_access(result, await _manager_access(record_id, user, [previous_manager]))
+            # The Drive grants follow the manager too, as on the CBM contacts
+            # card's actions (DOC-09, best-effort; nightly backstop).
+            await doc_grants.sync_record_grants_safe(get_settings(), cfg.parent_entity, record_id)
         return result
 
     @router.get("/records/{parent_id}/history")
@@ -947,7 +986,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 summary=f"{cfg.parent_label} {result['name']} created.",
                 actor_id=user["userId"], actor_name=user["name"], details=result,
             )
-            return result
+            return _attach_access(result, await _manager_access(result["id"], user))
 
     @router.get("/peek/{entity}/{record_id}")
     async def peek(entity: str, record_id: str, request: Request) -> dict:
@@ -2312,7 +2351,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             await doc_grants.sync_record_grants_safe(
                 get_settings(), cfg.parent_entity, parent_id
             )
-            return result
+            return _attach_access(result, await _manager_access(parent_id, user))
 
         @router.delete("/records/{parent_id}/comentors/{mentor_profile_id}")
         async def remove_comentor(
@@ -2344,7 +2383,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             await doc_grants.sync_record_grants_safe(
                 get_settings(), cfg.parent_entity, parent_id
             )
-            return result
+            return _attach_access(
+                result, await _manager_access(parent_id, user, [mentor_profile_id]))
 
     if cfg.supports_comentor and cfg.parent_manager_link and cfg.parent_entity != "CEngagement":
         # "Make primary" on a CBM contact (v0.253.0) — partner + funder only:
@@ -2382,6 +2422,9 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 await doc_grants.sync_record_grants_safe(
                     get_settings(), cfg.parent_entity, parent_id
                 )
+                # Both stay managers (the former one as additional), so this
+                # grants only; it repairs any stamp the two were missing.
+                _attach_access(result, await _manager_access(parent_id, user))
             return result
 
     # --- Communications tab (Gmail conversation integration) -----------------

@@ -78,6 +78,7 @@ EXEMPT = {
     "sessions/config.py": "field layout",
     "sessions/__init__.py": "exports",
     "sessions/router.py": "routes; the counts are in sessions/service.py",
+    "sessions/manager_access.py": "gives a partner's managers every session on it, an ambassador contact included (PM1); counts none",
     "sessions/transcripts.py": "needs a video meeting link, which an ambassador contact never has",
     "setup/readiness.py": "checks the record type exists",
     "worker.py": "schedules jobs",

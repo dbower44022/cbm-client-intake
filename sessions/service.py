@@ -42,6 +42,7 @@ from core.crm_upsert import (
 from core.espo import EspoError, is_forbidden, is_not_found
 from core.phone import e164_or_none, format_us
 from core.stream import post_stream_note
+from . import manager_access
 
 from .config import (
     CONTACT,
@@ -1902,6 +1903,13 @@ async def create_session(
         )
     await _sanitize_enum_payload(client, payload)
     created = await client.create(SESSION, payload)
+    # A new partner or funder session carries every manager of its parent
+    # (#111, MANAGER_OWN_ACCESS; best-effort, under the org-wide key — the
+    # create itself stays as the user, with the creator, as before).
+    access = None
+    if manager_access.domain_for(cfg.parent_entity) is not None and created.get("id"):
+        access = manager_access.public(
+            await manager_access.stamp_new_session(cfg, parent_id, created["id"]))
     # The session EXISTS from here on — a failure on any follow-up write must
     # surface as success-with-warning naming the session, never as "Could not
     # create session" (which invites a retry that duplicates it). P2,
@@ -1950,6 +1958,8 @@ async def create_session(
         ).strip()
     if attendee_warning:
         session["warning"] = attendee_warning
+    if access is not None:
+        session["managerAccess"] = access
     engagement = None
     if not is_ambassador(payload):  # an ambassador contact is not mentoring
         engagement = await _activate_engagement_on_completed(

@@ -4016,6 +4016,48 @@
      "scopable": true,
      "secret": false,
      "unit": ""
+    },
+    {
+     "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Team gates",
+     "help": "A partner's or funder's manager and additional managers are given its record, company, contacts and sessions, and put in the manager team below. A person who stops managing it loses them at once, except a company or contact they still reach another way. Checked again every night. Off: nothing is given or taken.",
+     "key": "manager_own_access",
+     "kind": "bool",
+     "label": "Managers reach their own partners and funders",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Team gates",
+     "help": "The team the application puts partner managers in. Copy the name exactly.",
+     "key": "partner_manager_team_name",
+     "kind": "text",
+     "label": "Partner manager team",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Team gates",
+     "help": "The team the application puts funder managers in. Copy the name exactly.",
+     "key": "sponsor_manager_team_name",
+     "kind": "text",
+     "label": "Funder manager team",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
     }
    ]
   },

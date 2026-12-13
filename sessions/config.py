@@ -401,6 +401,13 @@ class DomainConfig:
     # "type a new one in" step to add here.
     create_spec: Optional[CreateSpec] = None
 
+    # --- Managers reach their own records (#111, MANAGER_OWN_ACCESS). The
+    # record's company link (its FK attribute) and the Settings attribute
+    # naming the domain's manager team; None on the mentor domain, whose
+    # stamps are Client Administration's (sessions/manager_access.py).
+    company_fk: Optional[str] = None
+    manager_team_attr: Optional[str] = None
+
     @property
     def session_parent_fk(self) -> str:
         return f"{self.session_parent_link}Id"
@@ -810,6 +817,8 @@ PARTNER = DomainConfig(
     parent_sessions_link="sessions",
     parent_contacts_link="contacts",
     primary_contact_id_attr="primaryPartnercontactId",
+    company_fk="partnerCompanyId",
+    manager_team_attr="partner_manager_team_name",
     default_session_type="Partner Session",
     # The partner grid lists ALL partners the user's ACL can read (not just the
     # ones they manage) — visibility is team-governed CRM-side.
@@ -958,6 +967,8 @@ SPONSOR = DomainConfig(
     parent_sessions_link="sponsorSessions",
     parent_contacts_link="sponsorContacts",
     primary_contact_id_attr="sponsorContactId",
+    company_fk="sponsorCompanyId",
+    manager_team_attr="sponsor_manager_team_name",
     default_session_type="Sponsor Session",
     # The sponsor grid lists ALL sponsors the user's ACL can read (not just the
     # ones they manage) — every sponsor-team member works the shared list

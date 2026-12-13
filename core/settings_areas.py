@@ -171,6 +171,9 @@ AREAS: tuple[Area, ...] = (
            "workspace_allowed_teams events_allowed_teams campaigns_allowed_teams "
            "analytics_view_allowed_teams analytics_admin_allowed_teams"),
         _h("Team stamps", "mentor_team_name partner_team_name sponsor_team_name"),
+        _h("Managers reach their own partners and funders",
+           "manager_own_access partner_manager_team_name sponsor_manager_team_name",
+           lead="manager_own_access"),
     )),
     Area(AREA_CONNECTED, (
         _h("Connected services", "integrations_tab", lead="integrations_tab"),

@@ -563,5 +563,16 @@ async def run_stamp_reconciliation(
     except Exception as exc:  # noqa: BLE001 — never takes the user phases down with it
         summary["errors"] += 1
         log.warning("team reconciliation failed: %s", exc)
+    # Phase D — partner and funder managers reach their own records (#111,
+    # MANAGER_OWN_ACCESS, off by default): every record's managers stamped
+    # and in the manager team, and anyone managing none out of it. Its own
+    # line names what it changed.
+    try:
+        from sessions import manager_access  # lazy — only when the pass runs
+
+        await manager_access.run_reconciliation(settings, client, summary)
+    except Exception as exc:  # noqa: BLE001
+        summary["errors"] += 1
+        log.warning("manager access reconciliation failed: %s", exc)
     log.info("assignment stamp reconciliation done: %s", summary)
     return summary

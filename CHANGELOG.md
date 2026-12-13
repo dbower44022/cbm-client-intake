@@ -5,6 +5,46 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.468.0] — 2026-12-13
+
+**feat(sessions): partner and funder managers reach their own records — the
+access engine** (`#111`, plan `prds/partner-manager-access-plan.md` phase 2,
+rulings PM1 to PM4; behind `MANAGER_OWN_ACCESS`, off by default). One
+function, `sessions/manager_access.sync_record`, brings a partner's or
+funder's access into line with its current managers (the manager link and
+the additional managers): every manager's login is merged into
+`assignedUsers` on the record, its company, its contacts and its sessions,
+and joins the domain's manager team (`PARTNER_MANAGER_TEAM_NAME`,
+`SPONSOR_MANAGER_TEAM_NAME`, the teams of
+`partner-manager-own-access-crm-handoff.md`). A manager the caller says was
+removed loses those stamps at once, their own sessions included (PM2),
+except a company or contact they still reach through another partner or
+funder they manage, an engagement they mentor, or their own mentor Contact;
+managing none of the domain any longer, they leave its manager team. Stamps
+are written under the org-wide key, team membership as the provisioning
+administrator. Never fails a save: what it did, and any failure, ride the
+response as `managerAccess` (and a `warning` when something failed).
+
+Called from adding and removing an additional manager, *Make primary*, the
+Details tab's manager picker and the quick-add. A new partner or funder
+session carries every manager of its parent. **The Details tab's manager
+change now syncs the Drive grants too**, as the CBM contacts card's actions
+already did; before, only the nightly Drive reconciliation caught it.
+
+The nightly stamp reconciliation gains phase D: every partner and funder
+through the same function (grants and team joins), then everyone in a
+manager team who manages nothing out of it, with its own log line naming
+what changed. **The nightly pass never removes a stamp**: it cannot tell a
+manager's stamp from a creator's or an Ambassador report's, so only the
+action that ended the management takes one off.
+
+History: one `Manager Access Changed` row on the record per change
+(`details["fields"]["managerAccess"]` as `{"from", "to"}`), one
+`Teams Changed` row on the person's mentor profile per team change.
+Settings: the switch and the two team names, each in System Settings
+(Team gates) and the settings fixture. Tests:
+`tests/test_manager_access.py` (21).
+
 ## [0.467.0] — 2026-12-13
 
 **feat(courses): a course the member may not take says why** (open item

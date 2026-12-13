@@ -594,6 +594,16 @@ class Settings(BaseSettings):
     # (all funders are visible to every sponsor-team member — /sponsorsessions
     # lists ALL sponsors the user's ACL can read). Empty string disables.
     sponsor_team_name: str = "Sponsor Management Team"
+    # MANAGER_OWN_ACCESS (#111, plan prds/partner-manager-access-plan.md,
+    # phase 2): a partner's or funder's Partner Manager and additional managers
+    # are stamped on the record, its company, contacts and sessions, and put in
+    # the domain's manager team; a person who stops managing it loses the
+    # stamps (ruling PM2) and, managing none, the team (sessions/manager_access.py).
+    # Off by default; read per request. The two team names are the teams
+    # partner-manager-own-access-crm-handoff.md builds.
+    manager_own_access: bool = False
+    partner_manager_team_name: str = "Partner Manager Team"
+    sponsor_manager_team_name: str = "Sponsor Manager Team"
     # Auto-provision a login User when a mentor is Approved. Off by default.
     # User creation is admin-only in EspoCRM (API keys can't do it), so this runs
     # as a dedicated admin service account via the App/user token flow — NEVER

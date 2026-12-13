@@ -1299,6 +1299,19 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("partner_team_name", GROUP_GATES, "Partner team stamp",
        help="Stamped on new CPartnerProfiles. Empty disables the stamp."),
     _s("sponsor_team_name", GROUP_GATES, "Funder team stamp"),
+    _s("manager_own_access", GROUP_GATES, "Managers reach their own partners and funders",
+       kind="bool", component="both",
+       help="A partner's or funder's manager and additional managers are given its "
+            "record, company, contacts and sessions, and put in the manager team "
+            "below. A person who stops managing it loses them at once, except a "
+            "company or contact they still reach another way. Checked again every "
+            "night. Off: nothing is given or taken."),
+    _s("partner_manager_team_name", GROUP_GATES, "Partner manager team",
+       component="both",
+       help="The team the application puts partner managers in. Copy the name exactly."),
+    _s("sponsor_manager_team_name", GROUP_GATES, "Funder manager team",
+       component="both",
+       help="The team the application puts funder managers in. Copy the name exactly."),
 
     # --- Presentation ------------------------------------------------------
     _s("organization_name", GROUP_WEBSITE, "Organisation name", component="both",
