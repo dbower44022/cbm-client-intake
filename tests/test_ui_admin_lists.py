@@ -70,3 +70,13 @@ def test_analytics_manage_lists():
                  'fitGrid(table, "analytics.pages", uiRestorer(UI_LISTS.pages))',
                  "bar.insertBefore(search, old);", "onSearchInput(applyMetricFilter)", '"Clear search"'):
         assert text in src, text
+
+
+def test_my_email_inbox():
+    """UI-31 on My Email's inbox: the Show list in place of the buttons."""
+    src = (ROOT / "myemail" / "frontend" / "app.js").read_text()
+    for text in ('sel.id = "showFilter"', "buttons.hidden = true;", "grid.saveFilters({ show: filter })",
+                 "CBMGrid.rowMatches(tr, words)", "CBMGrid.highlightRow(tr, words)",
+                 'CBMGrid.countText(seen, rows.length, "conversation|conversations")',
+                 'el: $("showFilter")', "CBMGrid.filterChips(", '"Clear search"', "setTimeout(function () { search = box.value"):
+        assert text in src, text

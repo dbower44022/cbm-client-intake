@@ -99,7 +99,14 @@
     location.href = "/";
   });
   $("refreshBtn").addEventListener("click", loadInbox);
-  $("search").addEventListener("input", function () { search = this.value; renderRows(); });
+  var searchTimer = null;
+  $("search").addEventListener("input", function () {
+    var box = this;
+    // UI-31: the search narrows after a pause of a fraction of a second.
+    if (!uiOn()) { search = box.value; renderRows(); return; }
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { search = box.value; renderRows(); }, 200);
+  });
   Array.prototype.forEach.call(document.querySelectorAll(".me__filter"), function (b) {
     b.addEventListener("click", function () {
       filter = b.dataset.filter;
@@ -191,23 +198,94 @@
   function fitGrid() {
     if (grid || !window.CBMGrid) return;
     grid = CBMGrid.enhance($("inboxTable"), { key: "myemail.inbox",
-      onSort: function () { renderRows(); } });
+      onSort: function () { renderRows(); },
+      // UI-31: the member's Show choice comes back on the next visit.
+      onFilters: uiOn() ? function (f) {
+        if (!f || ["all", "unread", "awaiting"].indexOf(f.show) < 0) return;
+        filter = f.show; renderRows();
+      } : undefined });
+  }
+
+  // --- UI-31 (UI_GRIDS) -------------------------------------------------------
+  // The All / Unread / Awaiting buttons become one drop-down list, Show, with
+  // their counts in its choices; the search covers every column shown, with
+  // its own Clear, and highlights; Clear filters; a named count; the Show
+  // choice remembered, the search empty on arrival; UI-29's nothing-found
+  // line. Off, the inbox is as before.
+  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
+  var uiReady = false;
+  var SHOW_LABELS = { all: "All conversations", unread: "Unread", awaiting: "Awaiting your reply" };
+  function uiSetup() {
+    if (uiReady || !uiOn()) return;
+    uiReady = true;
+    var controls = document.querySelector(".me__controls"), buttons = document.querySelector(".me__filters");
+    var lab = document.createElement("label"); lab.className = "me__show";
+    var span = document.createElement("span"); span.textContent = "Show";
+    var sel = document.createElement("select"); sel.id = "showFilter"; sel.setAttribute("aria-label", "Show");
+    ["all", "unread", "awaiting"].forEach(function (k) {
+      var o = document.createElement("option"); o.value = k; o.textContent = SHOW_LABELS[k]; sel.appendChild(o);
+    });
+    sel.addEventListener("change", function () { filter = sel.value; uiSave(); renderRows(); });
+    lab.appendChild(span); lab.appendChild(sel);
+    controls.insertBefore(lab, buttons);
+    buttons.hidden = true;   // replaced by the Show list
+    var box = $("search");
+    box.type = "search"; box.value = ""; search = "";
+    box.placeholder = "Search every column"; box.setAttribute("aria-label", "Search your email");
+    var clear = document.createElement("button"); clear.type = "button"; clear.id = "searchClear";
+    clear.className = "cbm-button cbm-button--secondary me__sm"; clear.textContent = "Clear";
+    clear.addEventListener("click", uiClearSearch);
+    box.insertAdjacentElement("afterend", clear);
+    var host = document.createElement("span"); host.id = "uiClearFilters";
+    clear.insertAdjacentElement("afterend", host);
+    var count = document.createElement("p"); count.id = "uiCount"; count.className = "me__uicount";
+    controls.insertAdjacentElement("afterend", count);
+  }
+  function uiSave() { if (grid && grid.saveFilters) grid.saveFilters({ show: filter }); }
+  function uiActive() {
+    return filter === "all" ? [] : [{ key: "show", label: "Show: " + SHOW_LABELS[filter], el: $("showFilter") }];
+  }
+  function uiClearFilters() { filter = "all"; uiSave(); renderRows(); }
+  function uiClearSearch() { $("search").value = ""; search = ""; renderRows(); $("search").focus(); }
+  function uiPaint(unread, awaiting) {
+    var sel = $("showFilter");
+    sel.options[1].textContent = "Unread" + (unread ? " (" + unread + ")" : "");
+    sel.options[2].textContent = "Awaiting your reply" + (awaiting ? " (" + awaiting + ")" : "");
+    sel.value = filter;
+    CBMGrid.filterChips($("uiClearFilters"), uiActive(), function () {}, uiClearFilters);
+  }
+  // UI-29: what was searched, with the ways out.
+  function uiNothingFound() {
+    var e = $("emptyState"), q = (search || "").trim(), act = uiActive();
+    e.textContent = "No conversations match" + (q ? " \u201c" + q + "\u201d" : "") +
+      (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ";
+    function btn(text, run) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "cbm-button cbm-button--secondary me__sm"; b.textContent = text;
+      b.addEventListener("click", run); e.appendChild(b);
+    }
+    if (q) btn("Clear search", uiClearSearch);
+    if (act.length) btn("Clear filters", uiClearFilters);
   }
 
   function renderRows() {
     fitGrid();
+    var ui = uiOn();
+    if (ui) uiSetup();
     var unread = rows.filter(function (r) { return r.unread; }).length;
     var awaiting = rows.filter(function (r) { return r.awaitingReply; }).length;
     var uc = $("unreadCount"), ac = $("awaitingCount");
     uc.textContent = unread; uc.hidden = !unread;
     ac.textContent = awaiting; ac.hidden = !awaiting;
+    if (ui) uiPaint(unread, awaiting);
 
     var visible = rows.filter(function (r) {
       if (filter === "unread" && !r.unread) return false;
       if (filter === "awaiting" && !r.awaitingReply) return false;
-      return matchesSearch(r, search);
+      return ui || matchesSearch(r, search);
     });
     var body = $("inboxBody"); body.innerHTML = "";
+    if (ui) return uiDraw(visible, body);
     if (!visible.length) {
       $("emptyState").textContent = rows.length
         ? "No conversations match this view."
@@ -217,62 +295,85 @@
     }
     hide($("emptyState")); show($("inboxTable"));
     if (grid && grid.keys().length) visible = CBMGrid.sortBy(visible, grid.keys(), inboxSortVal);
+    visible.forEach(function (r) { body.appendChild(buildRow(r)); });
+  }
+
+  // UI_GRIDS: every row drawn, then the search over each row's shown text.
+  function uiDraw(visible, body) {
+    if (grid && grid.keys().length) visible = CBMGrid.sortBy(visible, grid.keys(), inboxSortVal);
+    var words = CBMGrid.queryWords(search || ""), seen = 0;
     visible.forEach(function (r) {
-      var tr = document.createElement("tr");
-      tr.className = "me__row" + (r.unread ? " is-unread" : "");
-      tr.tabIndex = 0; tr.setAttribute("role", "button");
-
-      var c0 = document.createElement("td");
-      if (r.unread) {
-        var dot = document.createElement("span"); dot.className = "me__dot"; dot.title = "Unread";
-        c0.appendChild(dot);
-      }
-      if (r.bounced) {
-        var bchip = document.createElement("span"); bchip.className = "me__chip me__chip--bounced";
-        bchip.textContent = "✕ delivery failed";
-        bchip.title = "The newest message is a bounce — the last email did NOT reach the recipient.";
-        c0.appendChild(bchip);
-      } else if (r.awaitingReply) {
-        var chip = document.createElement("span"); chip.className = "me__chip me__chip--awaiting";
-        chip.textContent = "Awaiting reply";
-        c0.appendChild(chip);
-      }
-
-      var c1 = document.createElement("td");
-      // The record's name is a label, not a link: a click anywhere on the
-      // row opens the email (Doug, 11-20-26). The record opens from the
-      // email's window, with its "reply there" button.
-      (r.records || []).forEach(function (rec) {
-        var tag = document.createElement("span");
-        tag.className = "me__rec";
-        tag.textContent = rec.name || rec.id;
-        c1.appendChild(tag);
-      });
-
-      var c2 = document.createElement("td"); c2.className = "me__party";
-      c2.textContent = r.participants || "—";
-
-      var c3 = document.createElement("td");
-      var subj = document.createElement("span"); subj.className = "me__subject";
-      subj.textContent = (r.subject || "(no subject)") +
-        (r.messageCount ? " (" + r.messageCount + ")" : "");
-      c3.appendChild(subj);
-      if (r.summary) {
-        var sn = document.createElement("span"); sn.className = "me__snippet";
-        sn.textContent = r.summary;
-        c3.appendChild(sn);
-      }
-
-      var c4 = document.createElement("td"); c4.className = "me__date";
-      c4.textContent = fmtWhen(r.lastMessageAt);
-
-      tr.appendChild(c0); tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3); tr.appendChild(c4);
-      tr.addEventListener("click", function () { openThread(r); });
-      tr.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openThread(r); }
-      });
-      body.appendChild(tr);
+      var tr = buildRow(r);
+      if (words.length && !CBMGrid.rowMatches(tr, words)) return;
+      if (words.length) CBMGrid.highlightRow(tr, words);
+      body.appendChild(tr); seen++;
     });
+    $("uiCount").textContent = CBMGrid.countText(seen, rows.length, "conversation|conversations");
+    if (!seen) {
+      if (rows.length) uiNothingFound();
+      else $("emptyState").textContent = "No conversations found on your records yet.";
+      show($("emptyState")); hide($("inboxTable"));
+      return;
+    }
+    hide($("emptyState")); show($("inboxTable"));
+    if (grid) grid.refresh();
+  }
+
+  function buildRow(r) {
+    var tr = document.createElement("tr");
+    tr.className = "me__row" + (r.unread ? " is-unread" : "");
+    tr.tabIndex = 0; tr.setAttribute("role", "button");
+
+    var c0 = document.createElement("td");
+    if (r.unread) {
+      var dot = document.createElement("span"); dot.className = "me__dot"; dot.title = "Unread";
+      c0.appendChild(dot);
+    }
+    if (r.bounced) {
+      var bchip = document.createElement("span"); bchip.className = "me__chip me__chip--bounced";
+      bchip.textContent = "✕ delivery failed";
+      bchip.title = "The newest message is a bounce — the last email did NOT reach the recipient.";
+      c0.appendChild(bchip);
+    } else if (r.awaitingReply) {
+      var chip = document.createElement("span"); chip.className = "me__chip me__chip--awaiting";
+      chip.textContent = "Awaiting reply";
+      c0.appendChild(chip);
+    }
+
+    var c1 = document.createElement("td");
+    // The record's name is a label, not a link: a click anywhere on the
+    // row opens the email (Doug, 11-20-26). The record opens from the
+    // email's window, with its "reply there" button.
+    (r.records || []).forEach(function (rec) {
+      var tag = document.createElement("span");
+      tag.className = "me__rec";
+      tag.textContent = rec.name || rec.id;
+      c1.appendChild(tag);
+    });
+
+    var c2 = document.createElement("td"); c2.className = "me__party";
+    c2.textContent = r.participants || "—";
+
+    var c3 = document.createElement("td");
+    var subj = document.createElement("span"); subj.className = "me__subject";
+    subj.textContent = (r.subject || "(no subject)") +
+      (r.messageCount ? " (" + r.messageCount + ")" : "");
+    c3.appendChild(subj);
+    if (r.summary) {
+      var sn = document.createElement("span"); sn.className = "me__snippet";
+      sn.textContent = r.summary;
+      c3.appendChild(sn);
+    }
+
+    var c4 = document.createElement("td"); c4.className = "me__date";
+    c4.textContent = fmtWhen(r.lastMessageAt);
+
+    tr.appendChild(c0); tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3); tr.appendChild(c4);
+    tr.addEventListener("click", function () { openThread(r); });
+    tr.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openThread(r); }
+    });
+    return tr;
   }
 
   async function openThread(row) {

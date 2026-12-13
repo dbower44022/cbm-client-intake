@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.457.0] — 2026-12-13
+
+**feat(ui): My Email's inbox follows UI-31** (`#114`; behind `UI_GRIDS`).
+
+- The *All / Unread / Awaiting your reply* buttons become one drop-down
+  list, **Show**, with the counts in its choices ("Unread (2)"); marked in
+  place when set, with **Clear filters** beside it.
+- The search covers every column shown (the chips, record, people,
+  subject and snippet, date), forgiving and highlighted, after a short
+  pause, with its own **Clear**; it starts empty on every visit.
+- A named count: "1 of 3 conversations, filtered".
+- The member's Show choice comes back on the next visit
+  (`myemail.inbox`).
+- Nothing found names the search and the filter, with *Clear search* and
+  *Clear filters* (UI-29).
+
+Checked on the local copy with stand-in conversations (the email
+integration is off there). Switch off, the inbox is as before. Guard test
+`tests/test_ui_admin_lists.py::test_my_email_inbox`.
+
+
 ## [0.456.0] — 2026-12-13
 
 **feat(ui): Analytics' Manage view follows UI-31** (`#114`; behind
