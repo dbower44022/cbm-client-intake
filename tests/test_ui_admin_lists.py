@@ -58,3 +58,15 @@ def test_filters_have_no_chips():
                 "mentoradmin/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
         src = (ROOT / rel).read_text()
         assert "CBMGrid.countText(" in src and "el: " in src, rel
+
+
+def test_analytics_manage_lists():
+    """UI-31 on Analytics' Manage view: the metric library and the pages list."""
+    src = (ROOT / "analytics" / "frontend" / "app.js").read_text()
+    for text in ("CBMGrid.matches(uiRowText(tr), f.search)", "CBMGrid.filterChips(cfg.host, act,",
+                 "CBMGrid.countText(shown.length, rows.length, cfg.noun)", "CBMGrid.highlightRow(tr, words)",
+                 'noun: "metric|metrics"', 'noun: "page|pages"', "g.saveFilters(f)",
+                 'fitGrid(table, "analytics.metrics", uiRestorer(UI_LISTS.metrics))',
+                 'fitGrid(table, "analytics.pages", uiRestorer(UI_LISTS.pages))',
+                 "bar.insertBefore(search, old);", "onSearchInput(applyMetricFilter)", '"Clear search"'):
+        assert text in src, text

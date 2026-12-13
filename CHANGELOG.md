@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.456.0] — 2026-12-13
+
+**feat(ui): Analytics' Manage view follows UI-31** (`#114`; behind
+`UI_GRIDS`, read per page). The metric library and the pages list:
+
+- Filters first, then the search with its own **Clear**, then **Clear
+  filters** (the old single *Clear* did both jobs and is gone with the
+  switch on).
+- The search covers every column shown but the buttons, forgiving
+  (any part of a word, capitals and accents ignored, every word somewhere),
+  narrows after a fifth of a second, and highlights what it matched.
+- A set filter is marked where it is (navy border, bold value); no chips.
+- The count is named and says when rows are hidden: "15 of 68 metrics,
+  filtered".
+- The member's filters come back on the next visit, on any computer
+  (`analytics.metrics`, `analytics.pages`); the search starts empty.
+- Nothing found says what was searched and with which filters, with *Clear
+  search* and *Clear filters* (UI-29).
+
+Switch off, both lists behave exactly as before. Guard test
+`tests/test_ui_admin_lists.py::test_analytics_manage_lists`.
+
+
 ## [0.455.0] — 2026-12-13
 
 **feat(central): central services, phase 4 — the support team's and the

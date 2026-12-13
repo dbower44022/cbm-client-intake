@@ -79,8 +79,8 @@
   // lists: resizable columns, shading and a sort in place (every row is
   // here; a row's buttons move with it). The actions column has no heading,
   // so it never sorts. The lists open in their own order until someone sorts.
-  function fitGrid(table, key) {
-    return window.CBMGrid ? window.CBMGrid.enhance(table, { key: key }) : null;
+  function fitGrid(table, key, onFilters) {
+    return window.CBMGrid ? window.CBMGrid.enhance(table, { key: key, onFilters: onFilters }) : null;
   }
   function busyOver(el, promise) {
     return window.CBMBusy && window.CBMBusy.loading ? window.CBMBusy.loading(el, promise) : promise;
@@ -351,7 +351,7 @@
     table.appendChild(tb); host.appendChild(table);
     state.metricRows = rows;
     state.metricTable = table;
-    state.metricGrid = fitGrid(table, "analytics.metrics");
+    state.metricGrid = fitGrid(table, "analytics.metrics", uiRestorer(UI_LISTS.metrics));
     fillMetricFilter(rows, typeLabel);
     applyMetricFilter();
     // Restore deleted built-ins.
@@ -417,11 +417,12 @@
   function applyMetricFilter() {
     var rows = state.metricRows || [], table = state.metricTable;
     if (!table) return;
-    var f = readMetricFilter();
+    var f = readMetricFilter(), ui = uiOn();
+    if (ui) uiSetupList(UI_LISTS.metrics);
     var words = f.search ? f.search.split(/\s+/) : [];
     var shown = rows.filter(function (tr) {
       var d = tr._mf;
-      if (words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
+      if (ui ? !CBMGrid.matches(uiRowText(tr), f.search) : words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
       if (f.mfEntity && d.entity !== f.mfEntity) return false;
       if (f.mfApplies && d.applies.indexOf(f.mfApplies) < 0) return false;
       if (f.mfSource && d.source !== f.mfSource) return false;
@@ -435,6 +436,7 @@
     while (tb.firstChild) tb.removeChild(tb.firstChild);
     shown.forEach(function (tr) { tb.appendChild(tr); });
     if (state.metricGrid) state.metricGrid.refresh();
+    if (ui) { uiAfterFilter(UI_LISTS.metrics, shown, rows, f.search); return; }
     MF_SELECTS.forEach(function (id) { $(id).classList.toggle("is-set", !!f[id]); });
     var filtered = !!f.search || MF_SELECTS.some(function (id) { return !!f[id]; });
     var empty = $("metricEmpty");
@@ -1036,7 +1038,7 @@
     });
     table.appendChild(tb); host.appendChild(table);
     state.pageRows = rows; state.pageTable = table;
-    state.pageGrid = fitGrid(table, "analytics.pages");
+    state.pageGrid = fitGrid(table, "analytics.pages", uiRestorer(UI_LISTS.pages));
     fillPageFilter(rows, whereText);
     applyPageFilter();
     host.appendChild(h("p", { class: "an__hint" }, "Tip: Edit a built-in page (e.g. System Analytics) to add, remove, or reorder its panels — including your own metrics."));
@@ -1063,13 +1065,14 @@
   function applyPageFilter() {
     var rows = state.pageRows || [], table = state.pageTable;
     if (!table) return;
-    var f = { search: ($("pfSearch").value || "").trim().toLowerCase() };
+    var f = { search: ($("pfSearch").value || "").trim().toLowerCase() }, ui = uiOn();
+    if (ui) uiSetupList(UI_LISTS.pages);
     PF_SELECTS.forEach(function (id) { f[id] = $(id).value; });
     state.pageFilter = f;
     var words = f.search ? f.search.split(/\s+/) : [];
     var shown = rows.filter(function (tr) {
       var d = tr._pf;
-      if (words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
+      if (ui ? !CBMGrid.matches(uiRowText(tr), f.search) : words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
       if (f.pfScope && d.scope !== f.pfScope) return false;
       if (f.pfSource && d.source !== f.pfSource) return false;
       return true;
@@ -1078,6 +1081,7 @@
     while (tb.firstChild) tb.removeChild(tb.firstChild);
     shown.forEach(function (tr) { tb.appendChild(tr); });
     if (state.pageGrid) state.pageGrid.refresh();
+    if (ui) { uiAfterFilter(UI_LISTS.pages, shown, rows, f.search); return; }
     PF_SELECTS.forEach(function (id) { $(id).classList.toggle("is-set", !!f[id]); });
     var filtered = !!f.search || PF_SELECTS.some(function (id) { return !!f[id]; });
     var empty = $("pageEmpty");
@@ -1092,6 +1096,106 @@
     PF_SELECTS.forEach(function (id) { $(id).value = ""; });
     applyPageFilter();
     $("pfSearch").focus();
+  }
+  // --- UI-31 (UI_GRIDS) on the two library lists ------------------------------
+  // Filters first, then the search with its Clear (UI-5); a forgiving search
+  // over every column shown, highlighted; each set filter marked where it is,
+  // with one Clear filters button; a named count ("3 of 40 metrics,
+  // filtered"); the member's filters remembered on any computer, the search
+  // empty on arrival; UI-29's nothing-found line. Off, both lists behave as
+  // before.
+  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
+  var UI_LISTS = {
+    metrics: { bar: "metricFilter", search: "mfSearch", oldClear: "mfClear", count: "mfCount", empty: "metricEmpty",
+      selects: MF_SELECTS, noun: "metric|metrics", grid: function () { return state.metricGrid; },
+      table: function () { return state.metricTable; }, apply: function () { applyMetricFilter(); } },
+    pages: { bar: "pageFilter", search: "pfSearch", oldClear: "pfClear", count: "pfCount", empty: "pageEmpty",
+      selects: PF_SELECTS, noun: "page|pages", grid: function () { return state.pageGrid; },
+      table: function () { return state.pageTable; }, apply: function () { applyPageFilter(); } },
+  };
+  // A row's text for the search: every column shown but its buttons.
+  function uiRowText(tr) {
+    return Array.prototype.filter.call(tr.cells, function (td) { return !td.classList.contains("an__row-actions"); })
+      .map(function (td) { return td.textContent; }).join(" ");
+  }
+  function uiFilterLabel(id) {
+    var sel = $(id), lab = sel.closest("label"), span = lab && lab.querySelector("span");
+    return (span ? span.textContent : id) + ": " + (sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value);
+  }
+  function uiActive(cfg) {
+    return cfg.selects.filter(function (id) { return !!$(id).value; })
+      .map(function (id) { return { key: id, label: uiFilterLabel(id), el: $(id) }; });
+  }
+  function uiSave(cfg) {
+    var g = cfg.grid(); if (!g || !g.saveFilters) return;
+    var f = {}; cfg.selects.forEach(function (id) { f[id] = $(id).value; });
+    g.saveFilters(f);
+  }
+  function uiClearFilters(cfg) {
+    cfg.selects.forEach(function (id) { $(id).value = ""; });
+    uiSave(cfg); cfg.apply();
+  }
+  function uiClearSearch(cfg) { $(cfg.search).value = ""; cfg.apply(); $(cfg.search).focus(); }
+  // The member's remembered filters, once a visit (the list reloads after
+  // every save and delete; by then the member's own choices are in force).
+  function uiRestorer(cfg) {
+    if (!uiOn()) return undefined;
+    return function (f) {
+      if (cfg.restored || !f || typeof f !== "object") return;
+      cfg.restored = true;
+      cfg.selects.forEach(function (id) {
+        if (typeof f[id] !== "string") return;
+        var sel = $(id);
+        if (f[id] && !Array.prototype.some.call(sel.options, function (o) { return o.value === f[id]; })) sel.appendChild(opt(f[id], f[id], false));
+        sel.value = f[id];
+      });
+      cfg.apply();
+    };
+  }
+  function uiSetupList(cfg) {
+    if (cfg.ready) return;
+    cfg.ready = true;
+    var bar = $(cfg.bar), search = $(cfg.search), old = $(cfg.oldClear);
+    search.placeholder = "Search every column";
+    search.value = "";
+    var clear = h("button", { type: "button", class: "cbm-button cbm-button--secondary", id: cfg.search + "Clear",
+      onClick: function () { uiClearSearch(cfg); } }, "Clear");
+    cfg.host = h("span", { id: cfg.bar + "Clear" });
+    // Filters first, then the search and its Clear, then Clear filters.
+    bar.insertBefore(search, old);
+    bar.insertBefore(clear, old);
+    bar.insertBefore(cfg.host, old);
+    old.remove();   // its two jobs are now the search's Clear and Clear filters
+    cfg.selects.forEach(function (id) { $(id).addEventListener("change", function () { uiSave(cfg); }); });
+  }
+  function uiUnmark(tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll("mark.cbm-grid__hit"), function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
+    tr.normalize();
+  }
+  function uiAfterFilter(cfg, shown, rows, q) {
+    var words = CBMGrid.queryWords(q || "");
+    rows.forEach(uiUnmark);
+    if (words.length) shown.forEach(function (tr) { CBMGrid.highlightRow(tr, words); });
+    var act = uiActive(cfg);
+    CBMGrid.filterChips(cfg.host, act, function () {}, function () { uiClearFilters(cfg); });
+    $(cfg.count).textContent = CBMGrid.countText(shown.length, rows.length, cfg.noun);
+    var empty = $(cfg.empty), table = cfg.table();
+    if (empty) empty.remove();
+    if (!shown.length && rows.length) {
+      // UI-29: what was searched, with the ways out.
+      var text = (q || "").trim();
+      empty = h("p", { class: "an__empty", id: cfg.empty },
+        "No " + cfg.noun.split("|")[1] + " match" + (text ? " “" + text + "”" : "") +
+        (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ");
+      if (text) empty.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary", onClick: function () { uiClearSearch(cfg); } }, "Clear search"));
+      if (act.length) empty.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary", onClick: function () { uiClearFilters(cfg); } }, "Clear filters"));
+      table.parentNode.insertBefore(empty, table.nextSibling);
+    }
+  }
+  // The search narrows after a pause of a fraction of a second (UI-31).
+  function onSearchInput(fn) {
+    var t = null;
+    return function () { clearTimeout(t); if (!uiOn()) { fn(); return; } t = setTimeout(fn, 200); };
   }
   function resetPage(p) {
     confirmAction("Reset “" + p.title + "” to its default", "Your changes to this built-in page are discarded and the shipped version comes back.",
@@ -1362,10 +1466,10 @@
     $("backToView").onclick = showViewer;
     document.querySelectorAll(".an__mtab").forEach(function (b) { b.onclick = function () { switchMTab(b.dataset.mtab); }; });
     $("newMetricBtn").onclick = function () { openMetricEditor(null); };
-    $("mfSearch").addEventListener("input", applyMetricFilter);
+    $("mfSearch").addEventListener("input", onSearchInput(applyMetricFilter));
     MF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyMetricFilter); });
     $("mfClear").onclick = clearMetricFilter;
-    $("pfSearch").addEventListener("input", applyPageFilter);
+    $("pfSearch").addEventListener("input", onSearchInput(applyPageFilter));
     PF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyPageFilter); });
     $("pfClear").onclick = clearPageFilter;
     $("newPageBtn").onclick = function () { openPageEditor(null); };
