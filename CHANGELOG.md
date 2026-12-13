@@ -6,7 +6,7 @@ deploy marker on App Platform.
 
 
 
-## [0.461.1] — 2026-12-13
+## [0.462.1] — 2026-12-13
 
 **fix(mentoradmin): the Add a member pop-up is the standard pop-up, and its
 fields stay inside it** (`OPEN-ITEMS.md` #102, found by Doug at stop 2, step
@@ -23,6 +23,47 @@ fields stay inside it** (`OPEN-ITEMS.md` #102, found by Doug at stop 2, step
   saying what each sets up; the long choice names stretched their column.
 - Checked locally with the real shared pop-up: wide and 560-pixel windows,
   the empty-form message, and the repeat refusal opening the existing profile.
+
+
+## [0.462.0] — 2026-12-13
+
+**feat(ui): the mentor profile's designed View screen** (`#114`, UI-25;
+behind `UI_PILOT`, read per page). The arrangement Doug approved 12-13-26,
+declared in the new `mentoradmin/views.py` and covered by
+`scripts/check_view_fields.py` (every mentor profile field on the
+Association's CRM is placed or left out on purpose).
+
+- **Mentor Administration's record opens on Details,** drawn by the shared
+  `CBMView`: the photo, the name, Status as a coloured word, and Type, "5 of
+  5 clients" and Accepting new clients as the key facts; anything needing
+  attention under the name (incomplete record, dues unpaid or overdue, a
+  current pause); under them, three columns with almost no labels (Doug,
+  12-13-26): chapter and personal email, phone and the LinkedIn profile;
+  the home address, birthday and spouse (from the linked Contact); and
+  personal interests. Then Mentoring now (with the meeting provider and
+  Zoom room), Expertise, Joining and compliance, Application outcome,
+  Departure, About them, Files and the muted Record, drawn denser than the
+  Contact and Company screens (`compact`). Combined lines: the pause, the sessions, agreements,
+  training, dues, the record check, background check, joined and departure.
+  The Analytics, History, Feedback, Ambassador and Documents tabs follow,
+  unchanged.
+- **Edit opens a pop-up** holding the form's own fields in the View
+  screen's groups and order, with Permission teams last, saved by the same
+  Save (only changed fields, the completeness question, provisioning, the
+  action log). Cancel asks before discarding a change. A save's error shows
+  inside the pop-up.
+- **The server:** `GET /mentoradmin/api/mentors/{id}` adds `view` while the
+  switch is on, reading the extra fields only where the CRM has them;
+  `GET …/photo` and `GET …/resume` bring the photo and the résumé through
+  the application.
+- **The shared renderer** (`frontend/shared/viewscreen.js`, `.css`) gains
+  the header photo, the attention lines, combined values with their dates
+  in the member's own date format, a count against its limit with a bar,
+  and a file link.
+
+Switch off, Mentor Administration is the tabbed form, unchanged. Tests:
+`tests/test_mentor_view.py`.
+
 
 ## [0.461.0] — 2026-12-13
 

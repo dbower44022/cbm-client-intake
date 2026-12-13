@@ -1,0 +1,402 @@
+"""The mentor profile's designed View screen (UI-STANDARDS.md UI-25; behind
+UI_PILOT). Approved by Doug 12-13-26.
+
+Declared with the Workspace Directories' pieces (``directory.views``) so the
+field check (``scripts/check_view_fields.py``) covers it, but built here: a
+mentor's screen reads two records (the mentor profile and its linked
+Contact), counts clients the way the roster does, and combines several
+fields into one line (the pause, the sessions, dues, training, joining and
+departure). ``build_view`` turns the record ``service.get_mentor`` returns,
+with its completeness check, into the payload ``frontend/shared/viewscreen.js``
+draws. Dates travel as ``{"date": …}`` parts, so the page formats them with
+the shared formats (UI-32); nothing here formats a date.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+from typing import Any, Optional
+
+from directory.views import (ALWAYS, BOOKKEEPING, FILLED, ViewArrangement, ViewField,
+                             ViewGroup)
+
+# Fields that live on the linked Contact (read by service.get_mentor, and
+# the two personal ones by the View screen where the CRM has them).
+CONTACT_FIELDS = ("emailAddress", "phoneNumber", "addressStreet", "addressCity", "addressState",
+                  "addressPostalCode", "cLinkedInProfile", "cEmploymentStatus", "cBirthday", "cSpouseName")
+CONTACT_EXTRAS = ("cBirthday", "cSpouseName")
+
+# The group drawn in the header rather than as a section, as three columns:
+# each field's column and the few words that say what a bare value is.
+HEADER_GROUP = "How to reach them"
+HEADER_LAYOUT = {
+    "cbmEmail": (1, "Chapter"), "emailAddress": (1, "Personal"), "phoneNumber": (1, None),
+    "cLinkedInProfile": (1, None), "address": (2, None), "cBirthday": (2, "Birthday"),
+    "cSpouseName": (2, "Spouse"), "description": (3, None),
+}
+
+MENTOR_VIEW = ViewArrangement(
+    entity="CMentorProfile",
+    status_field="mentorStatus",
+    facts=("mentorType", "maximumClientCapacity", "acceptingNewClients"),
+    groups=(
+        # Drawn in the header as three columns with almost no labels (Doug,
+        # 12-13-26: everything about the mentor at a glance): how to reach
+        # them; home address, birthday and spouse; personal interests.
+        ViewGroup(HEADER_GROUP, (
+            ViewField("cbmEmail", "Chapter email", ALWAYS, "email"),
+            ViewField("emailAddress", "Personal email", ALWAYS, "email"),
+            ViewField("phoneNumber", "Phone", ALWAYS, "phone"),
+            ViewField("cLinkedInProfile", "LinkedIn profile", FILLED, "url"),
+            ViewField("address", "Home address", FILLED, "address"),
+            ViewField("cBirthday", "Birthday", FILLED, "birthday"),
+            ViewField("cSpouseName", "Spouse", FILLED),
+            ViewField("description", "Personal interests", FILLED, "longtext"),
+        )),
+        ViewGroup("Mentoring now", (
+            ViewField("mentorStatus", "Status", ALWAYS, "enum"),
+            ViewField("mentorType", "Type", ALWAYS, "enum"),
+            ViewField("acceptingNewClients", "Accepting new clients", ALWAYS, "bool"),
+            ViewField("maximumClientCapacity", "Clients", ALWAYS, "count"),
+            ViewField("mentorPauseStartDate", "Pause", FILLED, "parts",
+                      parts=(("mentorPauseStartDate", "start"), ("mentorPauseEndDate", "end"))),
+            ViewField("lastClientAssignedDate", "Last client assigned", FILLED, "parts"),
+            ViewField("totalLifetimeSessions", "Sessions", FILLED, "parts",
+                      parts=(("totalLifetimeSessions", "lifetime"), ("totalSessionsLast30Days", "last 30 days"),
+                             ("totalMentoringHours", "hours"))),
+            ViewField("mentorBusinessStagePref", "Business stages they prefer", FILLED, "multi"),
+            ViewField("preferredMeetingProvider", "Meeting provider", FILLED, "enum"),
+            ViewField("zoomPersonalLink", "Zoom personal room", FILLED, "url"),
+            ViewField("mentorStatusNotes", "Status notes", FILLED, "longtext"),
+        )),
+        ViewGroup("Expertise", (
+            ViewField("areaOfExpertise", "Areas of expertise", ALWAYS, "multi"),
+            ViewField("industryExperience", "Industry experience", ALWAYS, "multi"),
+            ViewField("mentoringFocusAreas", "Mentoring focus areas", FILLED, "multi"),
+            ViewField("industrySector", "Industry sector", FILLED, "enum"),
+            ViewField("yearsOfExperience", "Years of experience", FILLED),
+            ViewField("fluentLanguages", "Fluent languages", FILLED, "multi"),
+            ViewField("mentorTitle", "Title", FILLED),
+            ViewField("boardPosition", "Board position", FILLED),
+        )),
+        ViewGroup("Joining and compliance", (
+            ViewField("mentorStartDate", "Joined", ALWAYS, "parts"),
+            ViewField("ethicsAgreementAccepted", "Agreements", ALWAYS, "parts",
+                      parts=(("ethicsAgreementAccepted", "Ethics agreement"),
+                             ("ethicsAgreementAcceptanceDateTime", "accepted on"),
+                             ("termsAccepted", "Terms"), ("mentorCodeAccepted", "Mentor code"))),
+            ViewField("trainingCompleted", "Training", ALWAYS, "parts",
+                      parts=(("trainingCompleted", "completed"), ("trainingCompletionDate", "on"))),
+            ViewField("duesStatus", "Dues", ALWAYS, "parts",
+                      parts=(("duesStatus", "status"), ("duesPaymentDate", "paid"), ("duesRenewalDate", "renews"))),
+            ViewField("recordStatus", "Record check", ALWAYS, "parts"),
+            ViewField("publicProfile", "Public profile", ALWAYS, "bool"),
+            ViewField("backgroundCheckCompleted", "Background check", FILLED, "parts",
+                      parts=(("backgroundCheckCompleted", "done"), ("backgroundCheckDate", "on"))),
+            ViewField("cEmploymentStatus", "Employment status", FILLED, "enum"),
+            ViewField("howDidYouHearAboutCBM", "How they heard about us", FILLED, "enum"),
+            ViewField("felonyConfiction", "Felony conviction", FILLED, "flag"),
+            ViewField("onboardingNotes", "Onboarding notes", FILLED, "longtext"),
+        )),
+        ViewGroup("Application outcome", (
+            ViewField("declinedReason", "Declined reason", FILLED, "multi"),
+            ViewField("rejectionReason", "Rejection reason", FILLED, "enum"),
+        )),
+        ViewGroup("Departure", (
+            ViewField("departureDate", "Departed", FILLED, "parts",
+                      parts=(("departureDate", "on"), ("departureReason", "because"))),
+        )),
+        ViewGroup("About them", (
+            ViewField("aboutMentor", "About the mentor", FILLED, "longtext"),
+            ViewField("mentorProfessionalBio", "Professional bio", FILLED, "longtext"),
+            ViewField("mentorSummary", "Summary", FILLED, "longtext"),
+            ViewField("mentoringSkills", "Mentoring skills", FILLED, "longtext"),
+            ViewField("mentoringWhyInterested", "Why interested in mentoring", FILLED, "longtext"),
+        ), long=True),
+        ViewGroup("Files", (
+            ViewField("resumeUpload", "Résumé", FILLED, "file"),
+        )),
+        ViewGroup("Record", (
+            ViewField("contactRecord", "Contact", FILLED, "link", href="/directory/contacts/record/{id}"),
+            ViewField("assignedUser", "Login", FILLED, "user"),
+        ) + BOOKKEEPING.fields),
+    ),
+    left_out=(
+        ("name", "the header's title"),
+        ("profilePhoto", "the header's photo"),
+        ("personalEmail", "a mirror of the Contact's email, shown from the Contact"),
+        ("contactPhone", "a mirror of the Contact's phone, shown from the Contact"),
+        ("contactStreet", "a mirror of the Contact's address, shown from the Contact"),
+        ("contactCity", "a mirror of the Contact's address, shown from the Contact"),
+        ("postalCode", "a mirror of the Contact's address, shown from the Contact"),
+        ("lastName", "a mirror of the Contact's name"),
+        ("availableCapacity", "computed by the CRM; the application counts clients itself"),
+        ("currentActiveClients", "computed by the CRM; the application counts clients itself"),
+        ("teams", "access, not information for the reader"),
+        ("assignedUsers", "access, not information for the reader"),
+        ("engagements1", "the clients, summed up in Clients"),
+    ),
+)
+
+# Fields the View screen reads beyond Mentor Administration's form, selected
+# only where the CRM has them (feature-detected).
+VIEW_EXTRAS = (
+    "mentorTitle", "mentoringFocusAreas", "industrySector", "mentorBusinessStagePref",
+    "mentoringSkills", "mentorSummary", "onboardingNotes", "declinedReason", "rejectionReason",
+    "preferredMeetingProvider", "zoomPersonalLink", "lastClientAssignedDate", "mentorCodeAccepted",
+    "ethicsAgreementAcceptanceDateTime", "resumeUploadId", "resumeUploadName", "profilePhotoId",
+    "createdByName", "modifiedByName",
+)
+
+
+def extra_select(fdefs: dict[str, Any]) -> list[str]:
+    """The extras this CRM has: a link or file field adds its Id and Name."""
+    out = []
+    for a in VIEW_EXTRAS:
+        base = a[:-2] if a.endswith("Id") else a[:-4] if a.endswith("Name") else a
+        if a in fdefs or base in fdefs or base in ("createdBy", "modifiedBy"):
+            out.append(a)
+    return out
+
+
+def _empty(v: Any) -> bool:
+    return v is None or v == "" or v == []
+
+
+def _day(v: Any) -> Optional[str]:
+    s = str(v or "")[:10]
+    return s if len(s) == 10 else None
+
+
+def _html_text(html: Any) -> str:
+    from directory.viewservice import _html_text as h
+    return h(html)
+
+
+def _address(rec: dict[str, Any]) -> Optional[list[str]]:
+    street = (rec.get("addressStreet") or "").strip()
+    city = (rec.get("addressCity") or "").strip()
+    tail = " ".join(x for x in ((rec.get("addressState") or "").strip(), (rec.get("addressPostalCode") or "").strip()) if x)
+    lines = [l for l in street.split("\n") if l.strip()] if street else []
+    city_line = ", ".join(x for x in (city, tail) if x)
+    if city_line:
+        lines.append(city_line)
+    return lines or None
+
+
+def _today() -> _dt.date:
+    return _dt.date.today()
+
+
+def _combined(name: str, rec: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """A combined field's value: {"parts": [...], "tone": …}, or None when empty.
+
+    A part is a string, {"date": "YYYY-MM-DD"} or {"since": "YYYY-MM-DD"}
+    (the date and how long ago, in years and months)."""
+    g = rec.get
+    if name == "mentorPauseStartDate":
+        start, end = _day(g("mentorPauseStartDate")), _day(g("mentorPauseEndDate"))
+        if not start and not end:
+            return None
+        parts: list[Any] = ["Paused "]
+        if start:
+            parts.append({"date": start})
+        parts += [" – ", {"date": end}] if end else [" onwards"]
+        return {"parts": parts}
+    if name == "lastClientAssignedDate":
+        d = _day(g("lastClientAssignedDate"))
+        return {"parts": [{"since": d}]} if d else None
+    if name == "totalLifetimeSessions":
+        life, last30, hours = g("totalLifetimeSessions"), g("totalSessionsLast30Days"), g("totalMentoringHours")
+        if not life and not last30 and not hours:
+            return None
+        bits = [f"{int(life or 0)} session" + ("" if int(life or 0) == 1 else "s")]
+        if last30:
+            bits.append(f"{int(last30)} in the last 30 days")
+        if hours:
+            h = float(hours)
+            bits.append((f"{h:g}") + (" hour" if h == 1 else " hours"))
+        return {"parts": [", ".join(bits)]}
+    if name == "mentorStartDate":
+        d = _day(g("mentorStartDate"))
+        return {"parts": [{"since": d}]} if d else None
+    if name == "ethicsAgreementAccepted":
+        pending = [label for attr, label in (("ethicsAgreementAccepted", "Ethics agreement"),
+                                             ("termsAccepted", "Terms"),
+                                             ("mentorCodeAccepted", "Mentor code"))
+                   if attr in rec and g(attr) is not True]
+        if not pending:
+            parts = ["All accepted"]
+            when = _day(g("ethicsAgreementAcceptanceDateTime"))
+            if when:
+                parts += [" (ethics agreement ", {"date": when}, ")"]
+            return {"parts": parts}
+        return {"parts": [", ".join(pending) + " pending"], "tone": "amber"}
+    if name == "trainingCompleted":
+        if g("trainingCompleted"):
+            when = _day(g("trainingCompletionDate"))
+            return {"parts": ["Completed ✓"] + ([" ", {"date": when}] if when else [])}
+        return {"parts": ["Not completed"], "tone": "amber"}
+    if name == "duesStatus":
+        status = g("duesStatus")
+        paid, renew = _day(g("duesPaymentDate")), _day(g("duesRenewalDate"))
+        if not status and not paid and not renew:
+            return None
+        parts = [str(status or "Status not set")]
+        if paid:
+            # "Paid Jul 15, 2026", never "Paid, paid Jul 15, 2026".
+            parts += [" ", {"date": paid}] if status == "Paid" else [", paid ", {"date": paid}]
+        if renew:
+            parts += [", renews ", {"date": renew}]
+        late = bool(renew and renew < _today().isoformat())
+        if late:
+            parts.append(" (renewal overdue)")
+        return {"parts": parts, "tone": "amber" if status == "Unpaid" or late else None}
+    if name == "recordStatus":
+        c = g("completeness") or {}
+        issues = c.get("issues") or []
+        if c.get("status") == "Complete" or (not issues and g("recordStatus") == "Complete"):
+            return {"parts": ["Complete"]}
+        if issues:
+            return {"parts": ["Incomplete: " + "; ".join(issues)], "tone": "amber"}
+        return {"parts": [str(g("recordStatus"))]} if g("recordStatus") else None
+    if name == "backgroundCheckCompleted":
+        if not g("backgroundCheckCompleted") and not g("backgroundCheckDate"):
+            return None
+        when = _day(g("backgroundCheckDate"))
+        return {"parts": ["Done"] + ([" ", {"date": when}] if when else [])}
+    if name == "departureDate":
+        d, why = _day(g("departureDate")), g("departureReason")
+        if not d and not why:
+            return None
+        parts: list[Any] = []
+        if d:
+            parts += [{"date": d}]
+        if why:
+            parts.append((", " if d else "") + str(why))
+        return {"parts": parts}
+    return None
+
+
+def _alerts(rec: dict[str, Any]) -> list[dict[str, Any]]:
+    """Anything needing attention, shown under the name (UI-6 colours)."""
+    out: list[dict[str, Any]] = []
+    c = rec.get("completeness") or {}
+    if c.get("status") == "Incomplete" and c.get("issues"):
+        out.append({"parts": ["Incomplete: " + "; ".join(c["issues"])], "tone": "amber"})
+    if rec.get("duesStatus") == "Unpaid":
+        out.append({"parts": ["Dues unpaid"], "tone": "amber"})
+    renew = _day(rec.get("duesRenewalDate"))
+    if renew and renew < _today().isoformat() and rec.get("duesStatus") != "Waived":
+        out.append({"parts": ["Dues renewal overdue since ", {"date": renew}], "tone": "red"})
+    start, end = _day(rec.get("mentorPauseStartDate")), _day(rec.get("mentorPauseEndDate"))
+    today = _today().isoformat()
+    if start and start <= today and (not end or end >= today):
+        out.append({"parts": ["Paused" + (" until " if end else "")] + ([{"date": end}] if end else []), "tone": "amber"})
+    return out
+
+
+def _value(f: ViewField, rec: dict[str, Any], fdefs: dict[str, Any]) -> Any:
+    n, kind = f.name, f.kind
+    if kind == "parts":
+        return _combined(n, rec)
+    if kind == "address":
+        return _address(rec)
+    if kind == "count":
+        cc = rec.get("clientCounts") or {}
+        active, cap = cc.get("activeClients"), cc.get("maxCapacity", rec.get("maximumClientCapacity"))
+        if active is None and cap is None:
+            return None
+        return {"n": active, "of": cap, "noun": "client|clients"}
+    if kind == "user":
+        names = rec.get("assignedUsersNames")
+        if n == "assignedUser" and isinstance(names, dict) and names:
+            return ", ".join(str(v) for v in names.values())
+        return rec.get(n + "Name") or None
+    if kind == "link":
+        rid = rec.get(n + "Id")
+        return {"id": rid, "name": rec.get(n + "Name") or "(no name)"} if rid else None
+    if kind == "file":
+        fid = rec.get(n + "Id")
+        return {"id": fid, "name": rec.get(n + "Name") or "Download"} if fid else None
+    if kind == "flag":
+        return "Yes" if rec.get(n) else None
+    if kind == "birthday":
+        from directory.viewservice import MONTHS
+        v = str(rec.get(n) or "")
+        try:
+            return f"{MONTHS[int(v[5:7]) - 1]} {int(v[8:10])}"
+        except (ValueError, IndexError):
+            return None
+    if kind == "longtext" and (fdefs.get(n) or {}).get("type") == "wysiwyg":
+        return _html_text(rec.get(n)) or None
+    if kind == "bool":
+        return bool(rec.get(n)) if n in rec else None
+    v = rec.get(n)
+    return None if _empty(v) else v
+
+
+def _clients_fact(rec: dict[str, Any]) -> Optional[str]:
+    cc = rec.get("clientCounts") or {}
+    active, cap = cc.get("activeClients"), cc.get("maxCapacity", rec.get("maximumClientCapacity"))
+    if active is None:
+        return None
+    if cap in (None, -1):
+        return f"{active} client" + ("" if active == 1 else "s")
+    return f"{active} of {cap} clients"
+
+
+def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str) -> dict[str, Any]:
+    """The View screen's payload for ``frontend/shared/viewscreen.js``."""
+    known = set(fdefs) | set(CONTACT_FIELDS) | {"address", "createdAt", "modifiedAt", "createdBy",
+                                                "modifiedBy", "assignedUser", "contactRecord"}
+    groups: list[dict[str, Any]] = []
+    header: list[dict[str, Any]] = []
+    for g in MENTOR_VIEW.groups:
+        items = []
+        for f in g.fields:
+            if f.name not in known:
+                continue   # a field this CRM does not have
+            v = _value(f, rec, fdefs)
+            if v is None and f.mark != ALWAYS:
+                continue
+            item: dict[str, Any] = {"name": f.name, "label": f.label, "kind": f.kind, "value": v,
+                                    "always": f.mark == ALWAYS, "attention": None}
+            if f.kind == "parts" and v is not None and v.get("tone"):
+                item["tone"] = v["tone"]
+            if f.name == "cbmEmail" and v is None and rec.get("mentorStatus") == "Active":
+                item["attention"] = "Missing: chapter email"
+            if f.kind == "link" and v and f.href:
+                item["href"] = f.href.replace("{id}", str(v["id"]))
+            if f.kind == "file" and v:
+                item["href"] = f"/mentoradmin/api/mentors/{mentor_id}/resume"
+            items.append(item)
+        if g.title == HEADER_GROUP:
+            for it in items:
+                it["col"], it["tag"] = HEADER_LAYOUT.get(it["name"], (1, None))
+            header = items
+        elif items:
+            groups.append({"title": g.title, "long": g.long, "muted": g.title == "Record", "items": items})
+    facts = []
+    if rec.get("mentorType"):
+        facts.append({"name": "mentorType", "label": "Type", "value": rec["mentorType"]})
+    cf = _clients_fact(rec)
+    if cf:
+        facts.append({"name": "clients", "label": "Clients", "value": cf})
+    if "acceptingNewClients" in rec:
+        facts.append({"name": "acceptingNewClients", "label": "Accepting new clients",
+                      "value": "Accepting new clients" if rec.get("acceptingNewClients") else "Not accepting new clients"})
+    return {
+        "id": mentor_id,
+        "entity": "CMentorProfile",
+        "name": rec.get("name") or "",
+        "photo": f"/mentoradmin/api/mentors/{mentor_id}/photo" if rec.get("profilePhotoId") else None,
+        "status": {"name": "mentorStatus", "label": "Status", "value": rec["mentorStatus"]} if rec.get("mentorStatus") else None,
+        "facts": facts,
+        "alerts": _alerts(rec),
+        "header": header,
+        "groups": groups,
+        "compact": True,
+        "headerTitles": {"3": "Personal interests"},
+        "editable": True,
+    }

@@ -284,3 +284,20 @@
 /* The Ambassador tab (Ambassador Program PRD § 5.3). */
 .ma-amb__table { width: 100%; border-collapse: collapse; }
 .ma-amb__table th, .ma-amb__table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--cbm-border); vertical-align: top; }
+
+/* The Edit pop-up of the designed View screen (UI-25, UI_PILOT): the form's
+   fields in the View screen's groups. Below the page's own modals (1000),
+   so the completeness check and provisioning still show over it. */
+.ma__editpop { position: fixed; inset: 0; z-index: 900; background: rgba(15, 23, 42, .45);
+  display: flex; align-items: flex-start; justify-content: center; padding: calc(3 * var(--cbm-vh, 1vh)) 1rem; overflow: auto; }
+.ma__editpop[hidden] { display: none; }
+.ma__editcard { background: var(--cbm-surface, #fff); border-radius: 10px; width: min(960px, 100%);
+  max-height: calc(94 * var(--cbm-vh, 1vh)); display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
+.ma__edittitle { margin: 0; padding: 16px 20px 8px; font-size: 20px; }
+.ma__editbody { overflow: auto; padding: 0 20px 12px; }
+.ma__editsec { border-top: 1px solid var(--cbm-border, #e3e8ef); padding: 10px 0 4px; }
+.ma__editsec:first-child { border-top: 0; }
+.ma__editsec > h3 { margin: 4px 0 8px; font-size: 16px; color: var(--cbm-navy, #173b60); }
+.ma__editfoot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 20px;
+  border-top: 1px solid var(--cbm-border, #e3e8ef); }
+.ma__editmsg { margin: 0 auto 0 0; color: var(--cbm-marker-red, #9b1c1c); font-weight: 700; font-size: 14px; }
