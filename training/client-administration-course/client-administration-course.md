@@ -1,6 +1,6 @@
 # Client Administration — assigning mentors to new clients
 
-Last Updated: 12-13-26 12:30 · Revision 0.1 — see change log at the end.
+Last Updated: 12-13-26 15:58 · Revision 0.2 — see change log at the end.
 
 This course teaches the daily work of the Client Administration Team. You send in a request for a mentor as a made-up client, find it in the queue, read and update it, choose a mentor, assign and reassign, and keep internal notes. It runs on the training system and takes about 40 minutes.
 
@@ -157,7 +157,7 @@ Client Administration lists every request and its status. New requests wait at t
 ### 2.2 Sign in as Kitty Cat
 
 - **Where:** the private window, the sign-in box.
-- **Action:** type the username and password of the Client Administration training sign-in, shown in *Before you start*, then press **Sign in**.
+- **Action:** type Kitty Cat's username and password: {{signin:Client Administration}}. Press **Sign in**.
 - **You should see:** the page *Client Administration*, with a grid of requests and the buttons **Reassign Mentor**, **Review Mentors** and **Refresh** at the right of the toolbar.
 - **If not:** stop and tell the trainer the message shown.
 - **What it does:** signs you in as a member of the Client Administration Team.
@@ -448,4 +448,5 @@ Reassigned to a mentor with more time this month. XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-13-26 15:58 | Claude (Claude Code) | Step 2.2 shows the Client Administration sign-in's username and password in the step itself (Doug, stop 3). Minor: the course is a draft. |
 | 0.1 | 12-13-26 12:30 | Claude (Claude Code) | First draft, for Doug's review: the daily work of Client Administration plus Review Mentors (Doug's choice A, 12-13-26), each trainee sending in their own client first. |
