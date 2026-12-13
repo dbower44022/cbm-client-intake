@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.463.1] — 2026-12-13
+
+**fix(courses): the Training center's filters marked in place, and the
+course page's buttons at the one size** (UI-31 and UI-20 of
+`UI-STANDARDS.md`; track B of `prds/ui-grid-fit-and-buttons-plan.md`; #113,
+#114). Checked by Doug on a local copy.
+
+- **The Training center:** a drop-down list that is filtering has a navy
+  border and its value in bold (round B3's shared marking), and **Clear
+  filters** is a button beside the filters, always there. The count line
+  says "filtered" when rows are hidden.
+- **The course page:** every button is 36 pixels with 14-pixel text (the
+  shared button settings). **Done — next step** and **Save — next step** take
+  the shared gold main action (Doug, 12-12-26, option A: on the course page
+  Done is the one main action); **Complete course** is pale navy; **I need
+  help** and **Copy** take the one size. The test exemption that let the
+  course page paint its own gold is removed.
+
 ## [0.463.0] — 2026-12-13
 
 **feat(ui): Client Administration's mentor pop-up shows the designed View

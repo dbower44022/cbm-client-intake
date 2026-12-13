@@ -214,8 +214,7 @@ main.tcc.cbm-container { max-width: none; }
 .tcg__baracts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .tcc__shown { margin: 0 0 0.6rem; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
 .tcc__shown[hidden] { display: none; }
-#chips { margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-#chips[hidden] { display: none; }
+.tcg__clear { display: flex; align-items: flex-end; }
 /* The grid's own box scrolls sideways (UI-37, frontend/shared/grid.css); the
    page's box around it does not, and the preview pane stays beside it, never
    wrapping below. */
@@ -340,9 +339,9 @@ body.cbm-ui-courses .course .entry { display: grid; grid-template-columns: 118px
 body.cbm-ui-courses .course .entry .lab { font-size: 13px; font-weight: 700; color: var(--cbm-navy, #173B60); }
 body.cbm-ui-courses .course .copy { display: inline-flex; max-width: 100%; justify-self: start; }
 body.cbm-ui-courses .course .copy code { flex: none; max-width: 100%; }
-body.cbm-ui-courses .course .copybtn { min-height: 32px; font-size: 13px; background: #D6E1EE; border: 0; color: #173B60; }
+body.cbm-ui-courses .course .copybtn { min-height: var(--cbm-button-height, 36px); font-size: var(--cbm-button-font, 14px); background: var(--cbm-button-other-bg, #d6e1ee); border: 0; color: var(--cbm-button-other-text, #173b60); }
 body.cbm-ui-courses .course .step-head { padding-right: 14px; }
-body.cbm-ui-courses .tc-helpbtn { position: static; margin-left: auto; min-height: 32px; font-size: 13px; padding: 0 10px; }
+body.cbm-ui-courses .tc-helpbtn { position: static; margin-left: auto; min-height: var(--cbm-button-height, 36px); font-size: var(--cbm-button-font, 14px); padding: 0 14px; }
 body.cbm-ui-courses .course .step-head { align-items: center; }
 
 /* The section list down the left on a wide screen, and Before you start folded. */
@@ -390,12 +389,13 @@ body.cbm-ui-courses .course .copy code {
   background: #F3F4F6; color: #111827; border: 1px solid #E5E7EB; border-radius: 6px; padding: 6px 10px;
 }
 body.cbm-ui-courses .course .copybtn {
-  flex: none; align-self: center; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px;
-  background: #D6E1EE; color: #173B60; font-size: 13px; font-weight: 600;
+  flex: none; align-self: center; min-height: var(--cbm-button-height, 36px); padding: 0 14px; border: 0;
+  border-radius: var(--cbm-button-radius, 6px); background: var(--cbm-button-other-bg, #d6e1ee);
+  color: var(--cbm-button-other-text, #173b60); font-size: var(--cbm-button-font, 14px); font-weight: 600;
 }
 body.cbm-ui-courses .course .step { position: relative; }
 body.cbm-ui-courses .tc-helpbtn {
-  position: absolute; top: 10px; right: 14px; margin: 0; min-height: 32px; padding: 0 10px; font-size: 13px;
+  position: absolute; top: 10px; right: 14px; margin: 0; min-height: var(--cbm-button-height, 36px); padding: 0 14px; font-size: var(--cbm-button-font, 14px);
 }
 body.cbm-ui-courses .tc__rail { background: #FFFFFF; }
 body.cbm-ui-courses .course .checkpoint { background: #FFFFFF; }
@@ -450,12 +450,13 @@ body.cbm-ui-courses .course .step.done.tc-peek .step-body { display: grid; }
 
 /* Done at the foot, with I need help beside it. */
 body.cbm-ui-courses .course .tc-foot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding-top: 8px; }
+/* Done takes the shared gold main action (.cbm-action); here only its size,
+   the one button size of UI-20 (Doug, 12-12-26). */
 body.cbm-ui-courses .tc-donebtn {
-  min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; cursor: pointer;
-  background: #8F6420; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600;
+  min-height: var(--cbm-button-height, 36px); padding: 0 14px; border: 0; border-radius: var(--cbm-button-radius, 6px); cursor: pointer;
+  font: inherit; font-size: var(--cbm-button-font, 14px); font-weight: 600;
 }
-body.cbm-ui-courses .tc-donebtn:hover { background: #7A5518; }
-body.cbm-ui-courses .course .tc-foot .tc-helpbtn { position: static; min-height: 40px; font-size: 14px; }
+body.cbm-ui-courses .course .tc-foot .tc-helpbtn { position: static; min-height: var(--cbm-button-height, 36px); font-size: var(--cbm-button-font, 14px); }
 body.cbm-ui-courses .course .step-head { padding-right: 14px; }
 
 /* The opening text in columns of a comfortable reading width. */

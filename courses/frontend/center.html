@@ -68,6 +68,8 @@
           <span class="cbm-label">Team</span>
           <select id="fTeam"><option value="">All</option></select>
         </label>
+        <!-- Clear filters, beside the filters it clears (UI-31, round B3). -->
+        <span id="chips" class="tcg__clear"></span>
         <label class="tcc__field tcc__field--grow">
           <span class="cbm-label">Search</span>
           <span class="tcg__search">
@@ -82,7 +84,6 @@
           <a class="cbm-action--second" id="reportLink" href="/courses/report" hidden>Training report</a>
         </span>
       </div>
-      <div id="chips" hidden></div>
       <p class="tcc__shown" id="shownText" aria-live="polite"></p>
 
       <div class="tr__split tcg__split" id="split">

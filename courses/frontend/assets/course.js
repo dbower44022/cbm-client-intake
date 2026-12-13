@@ -162,7 +162,8 @@
     foot.className = "tc-foot";
     var done = document.createElement("button");
     done.type = "button";
-    done.className = "tc-donebtn";
+    // The course page's one main action, the shared gold (UI-20; Doug, 12-12-26, option A).
+    done.className = "cbm-action tc-donebtn";
     done.textContent = "Done \u2014 next step";
     done.addEventListener("click", function () {
       var box = card.querySelector(".step-tick");
@@ -181,7 +182,7 @@
     area.rows = 1;
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "tc-donebtn tc-cpsave";
+    b.className = "cbm-action tc-donebtn tc-cpsave";
     b.textContent = "Save \u2014 next step";
     b.addEventListener("click", function () {
       if (!area.value.trim()) { area.focus(); return; }

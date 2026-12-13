@@ -149,11 +149,10 @@ def test_gold_is_only_the_shared_main_action():
     # UI-20 (round B1b, 12-12-26): gold, the main action, comes only from the
     # shared button style. A page's own stylesheet never paints a button gold.
     # Allowed, each with its reason: the birthday greeting (a celebration,
-    # outside UI-18 and UI-20 by ruling), the course page's Done (courses/ is
-    # the Training center session's; owed to it), the mentor page's divider (a
+    # outside UI-18 and UI-20 by ruling), the mentor page's divider (a
     # drag handle, not a button), and the panel styles' own
     # main action (.cbm-action), which the shared style governs.
-    allowed = {"portal/frontend/styles.css:.bday__go", "courses/frontend/assets/styles.css:body.cbm-ui-courses .tc-donebtn",
+    allowed = {"portal/frontend/styles.css:.bday__go",
                "directory/frontend/mentor.css:.mp2__split:hover,\n.mp2__split:focus-visible,\nbody.mp2--resizing .mp2__split"}
     bad = []
     for p in ROOT.rglob("*.css"):

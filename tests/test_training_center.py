@@ -203,7 +203,8 @@ def test_the_reminder_column_reads_due_due_again_off_or_blank(tmp_path):
 
 def test_a_draft_is_never_due(tmp_path):
     _course(tmp_path, cid="draft", apps="mentorsessions", rev="0.3", log="")
-    with __import__("unittest").mock.patch.object(service, "courses", lambda _s: discover(tmp_path)):
+    from unittest import mock
+    with mock.patch.object(service, "courses", lambda _s: discover(tmp_path)):
         row = service.center({"teams": ["Mentor Team"]}, Settings(_env_file=None), {}, [], [],
                              date(2026, 12, 7))[0]
     assert row["reminder"]["key"] == "" and row["draft"] is True

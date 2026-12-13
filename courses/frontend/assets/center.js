@@ -376,7 +376,8 @@
   function activeFilters() {
     return FILTERS.filter(function (f) { return $(f.id).value; }).map(function (f) {
       var s = $(f.id);
-      return { key: f.id, label: f.label + ": " + s.options[s.selectedIndex].textContent };
+      // el: the drop-down itself, marked in place while it filters (UI-31).
+      return { key: f.id, label: f.label + ": " + s.options[s.selectedIndex].textContent, el: s };
     });
   }
 
@@ -497,7 +498,8 @@
     var total = data.courses.length;
     // The shared grid's footer counts the rows while UI_GRIDS is on.
     $("shownText").textContent = uiGrids() ? "" :
-      (keep.length < total ? keep.length + " of " + total + " courses" : total + (total === 1 ? " course" : " courses"));
+      (CBMGrid.countText ? CBMGrid.countText(keep.length, total, "course|courses")
+        : (keep.length < total ? keep.length + " of " + total + " courses" : total + (total === 1 ? " course" : " courses")));
     $("shownText").hidden = uiGrids();
 
     var chips = activeFilters();
