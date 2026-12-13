@@ -301,6 +301,7 @@
       .then(function (st) {
         if (!st || !st.reports) return;
         central = true;
+        reportDetail = !!st.detail;
         if (notYet.parentNode) notYet.parentNode.replaceChild(row2, notYet);
         // My reports (central services, phase 5): the member's own reports
         // and the network's, in their own tab.
@@ -436,6 +437,8 @@
   // The central report form (CS10) lives in its own script, loaded the first
   // time it is wanted, as the sign-in pop-up is.
   var reportLoading = null;
+  // The chapter's REPORT_DETAIL switch, read with /reporting/api/state (#121).
+  var reportDetail = false;
   function loadReportForm() {
     if (window.CBMReport) return Promise.resolve();
     if (reportLoading) return reportLoading;
@@ -453,7 +456,7 @@
   }
   function centralReport(kind, back) {
     loadReportForm().then(function () {
-      window.CBMReport.open({ kind: kind, app: appNameNow(), onClose: back });
+      window.CBMReport.open({ kind: kind, app: appNameNow(), detail: reportDetail, onClose: back });
     }, function () {
       window.CBMDialog.message({ title: "Report a problem or idea",
         text: "The report form could not load. Check your connection, then open Help again." })

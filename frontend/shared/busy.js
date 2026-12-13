@@ -240,10 +240,16 @@
   // received.
   var REQUESTS_KEY = "cbm-recent-requests";
   var REQUESTS_MAX = 20;
-  function noteRequest(method, path, status, ms) {
+  // Since #121 (CS10 widened 12-13-26, option B) each entry also carries the
+  // request's id, which the server writes into its timing line, and for an
+  // answer of 400 or above the server's own message.
+  function noteRequest(method, path, status, ms, id, message) {
     try {
       var list = JSON.parse(sessionStorage.getItem(REQUESTS_KEY) || "[]") || [];
-      list.push({ t: Date.now(), page: location.pathname, method: method, url: path, status: status, ms: ms });
+      var entry = { t: Date.now(), page: location.pathname, method: method, url: path, status: status, ms: ms };
+      if (id) entry.id = id;
+      if (message) entry.message = String(message).slice(0, 300);
+      list.push(entry);
       sessionStorage.setItem(REQUESTS_KEY, JSON.stringify(list.slice(-REQUESTS_MAX)));
     } catch (_) { /* storage blocked: the report goes without it */ }
   }
@@ -259,6 +265,194 @@
       });
     } catch (_) { return []; }
   }
+
+  // --- more for a defect report (#121; prds/central-services-plan.md CS10,
+  // widened 12-13-26, Doug's option B) ------------------------------------
+  // Kept here because every page loads this file first; sent only when the
+  // member sends a report and the chapter's REPORT_DETAIL switch is on.
+  //
+  // - A request id on every request to this application
+  //   (X-CBM-Request-Id), written into the server's timing line, so support
+  //   finds the server's side of each request in the log.
+  // - What the last 10 requests sent and got back, IN MEMORY ONLY (never in
+  //   browser storage, so client data goes when the page does), each side
+  //   cut to 8,000 characters, with a password, token, secret or key value
+  //   masked.
+  // - The last 30 things the member did (clicks, pages opened, the
+  //   connection lost and back), the last 20 console errors and warnings,
+  //   and the field that last had the cursor: in this tab's storage, for a day.
+  var BODY_MAX = 8000;
+  var BODIES_MAX = 10;
+  var bodies = [];
+  var ACTIONS_KEY = "cbm-recent-actions";
+  var ACTIONS_MAX = 30;
+  var CONSOLE_KEY = "cbm-recent-console";
+  var CONSOLE_MAX = 20;
+  var FIELD_KEY = "cbm-last-field";
+  var SECRET_KEY = /pass(word|wd)?|token|secret|api_?key|apikey|authorization|cookie|signature|^key$/i;
+  var SKIP_BODIES = /^\/reporting\/api\/reports$|^\/api\/client-errors$/;
+
+  function newId() {
+    var s = "";
+    try {
+      var a = new Uint8Array(6);
+      window.crypto.getRandomValues(a);
+      for (var i = 0; i < a.length; i++) s += ("0" + a[i].toString(16)).slice(-2);
+    } catch (_) { s = Math.random().toString(16).slice(2, 14); }
+    return s;
+  }
+  function mask(value) {
+    if (Array.isArray(value)) return value.map(mask);
+    if (value && typeof value === "object") {
+      var out = {};
+      for (var k in value) out[k] = SECRET_KEY.test(k) && value[k] != null && value[k] !== "" ? "(hidden)" : mask(value[k]);
+      return out;
+    }
+    return value;
+  }
+  // A body as text a reader can use: JSON with its secrets masked, other
+  // text as it is, a file or form upload named, never its bytes.
+  function bodyText(raw, contentType) {
+    if (raw == null || raw === "") return "";
+    if (typeof raw !== "string") {
+      if (window.FormData && raw instanceof window.FormData) {
+        var names = [];
+        try { raw.forEach(function (v, k) { names.push(SECRET_KEY.test(k) ? k + "=(hidden)" : k + (typeof v === "string" ? "=" + v.slice(0, 200) : "=(a file)")); }); } catch (_) {}
+        return ("(form data) " + names.join("; ")).slice(0, BODY_MAX);
+      }
+      if (window.URLSearchParams && raw instanceof window.URLSearchParams) raw = raw.toString();
+      else return "(" + (raw && raw.constructor && raw.constructor.name || "binary") + " body, not kept)";
+    }
+    if (contentType && !/json|text|javascript|xml|x-www-form-urlencoded/i.test(contentType)) {
+      return "(" + contentType.split(";")[0] + " answer, not kept)";
+    }
+    var t = String(raw);
+    var trimmed = t.replace(/^\s+/, "");
+    if (trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[") {
+      try { t = JSON.stringify(mask(JSON.parse(trimmed))); } catch (_) { /* not JSON after all */ }
+    }
+    return t.length > BODY_MAX ? t.slice(0, BODY_MAX) + " … (cut at " + BODY_MAX + " characters of " + t.length + ")" : t;
+  }
+  function keepBody(entry) {
+    if (!entry.url || SKIP_BODIES.test(entry.url)) return;
+    bodies.push(entry);
+    if (bodies.length > BODIES_MAX) bodies.shift();
+  }
+  function recentBodies() {
+    return bodies.map(function (b) {
+      var out = {}; for (var k in b) if (k !== "t") out[k] = b[k];
+      out.at = new Date(b.t).toISOString();
+      return out;
+    });
+  }
+  // The server's own words for a refusal: FastAPI's "detail", else a
+  // "message" or "error", else the start of the text.
+  function messageOf(text) {
+    if (!text) return "";
+    try {
+      var j = JSON.parse(text);
+      var d = j && (j.detail != null ? j.detail : j.message != null ? j.message : j.error);
+      if (d != null) return typeof d === "string" ? d : JSON.stringify(d);
+    } catch (_) { /* not JSON */ }
+    return String(text).replace(/\s+/g, " ").slice(0, 300);
+  }
+
+  function readList(key) {
+    var now = Date.now();
+    try {
+      return (JSON.parse(sessionStorage.getItem(key) || "[]") || []).filter(function (f) {
+        return f && f.t && now - f.t < RECENT_MS;
+      });
+    } catch (_) { return []; }
+  }
+  function pushList(key, item, max) {
+    try {
+      var list = readList(key);
+      item.t = Date.now();
+      list.push(item);
+      sessionStorage.setItem(key, JSON.stringify(list.slice(-max)));
+    } catch (_) { /* storage blocked: the report goes without it */ }
+  }
+  function stamped(list) {
+    return list.map(function (f) {
+      var out = {}; for (var k in f) if (k !== "t") out[k] = f[k];
+      out.at = new Date(f.t).toISOString();
+      return out;
+    });
+  }
+  function words(n, max) {
+    return (n && n.textContent || "").replace(/\s+/g, " ").trim().slice(0, max || 80);
+  }
+  function nameOf(n) {
+    if (!n || !n.getAttribute) return "";
+    var lab = n.getAttribute("aria-label") || "";
+    if (!lab && n.id && document.querySelector) {
+      try {
+        var l = document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(n.id) : n.id) + '"]');
+        if (l) lab = words(l, 80);
+      } catch (_) {}
+    }
+    if (!lab && n.closest && n.closest("label")) lab = words(n.closest("label"), 80);
+    if (!lab && (/^(BUTTON|A|SUMMARY)$/.test(n.tagName) || n.getAttribute("role"))) lab = words(n, 80);
+    return lab || n.getAttribute("title") || n.getAttribute("placeholder") || n.name || n.id || n.tagName.toLowerCase();
+  }
+  function noteAction(what, detail) {
+    var item = { what: what, page: location.pathname };
+    if (detail) item.detail = String(detail).slice(0, 120);
+    pushList(ACTIONS_KEY, item, ACTIONS_MAX);
+  }
+  var PAGE_OPENED = (window.performance && performance.timeOrigin) || Date.now();
+  noteAction("Opened the page", document.title);
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest
+      && e.target.closest("button, a, summary, [role='tab'], [role='menuitem'], [role='button'], input[type='checkbox'], input[type='radio'], tr");
+    if (!t || t.closest("[data-cbm-noshot]")) return;
+    var kind = t.tagName === "TR" ? "Clicked a row" : t.getAttribute("role") === "tab" ? "Opened the tab"
+      : t.getAttribute("role") === "menuitem" ? "Chose from a menu" : t.tagName === "A" ? "Clicked the link"
+      : t.type === "checkbox" ? (t.checked ? "Ticked" : "Cleared") : t.type === "radio" ? "Chose" : "Clicked";
+    var label = t.tagName === "TR" && t.cells
+      ? Array.prototype.slice.call(t.cells, 0, 3).map(function (c) { return words(c, 40); }).filter(Boolean).join(" | ")
+      : nameOf(t);
+    noteAction(kind, label);
+  }, true);
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== "SELECT" || (t.closest && t.closest("[data-cbm-noshot]"))) return;
+    var chosen = t.options && t.selectedIndex >= 0 ? t.options[t.selectedIndex].text : "";
+    noteAction("Chose from a list", nameOf(t) + ": " + chosen);
+  }, true);
+  document.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !t.isContentEditable) return;
+    if (t.closest && t.closest("[data-cbm-noshot], .cbm-hdr")) return;
+    try { sessionStorage.setItem(FIELD_KEY, JSON.stringify({ t: Date.now(), page: location.pathname, field: nameOf(t).slice(0, 120) })); } catch (_) {}
+  }, true);
+  window.addEventListener("offline", function () { noteAction("The connection was lost"); });
+  window.addEventListener("online", function () { noteAction("The connection came back"); });
+  ["error", "warn"].forEach(function (level) {
+    var orig = window.console && window.console[level];
+    if (!orig) return;
+    window.console[level] = function () {
+      try {
+        var text = Array.prototype.map.call(arguments, function (a) {
+          if (a instanceof Error) return a.message;
+          if (typeof a === "object") { try { return JSON.stringify(mask(a)); } catch (_) { return String(a); } }
+          return String(a);
+        }).join(" ");
+        pushList(CONSOLE_KEY, { level: level, message: text.slice(0, 300), page: location.pathname }, CONSOLE_MAX);
+      } catch (_) {}
+      return orig.apply(this, arguments);
+    };
+  });
+  function recentActions() { return stamped(readList(ACTIONS_KEY)); }
+  function recentConsole() { return stamped(readList(CONSOLE_KEY)); }
+  function lastField() {
+    try {
+      var f = JSON.parse(sessionStorage.getItem(FIELD_KEY) || "null");
+      return f && f.page === location.pathname && Date.now() - f.t < RECENT_MS ? f.field : "";
+    } catch (_) { return ""; }
+  }
+  function pageAgeMs() { return Date.now() - PAGE_OPENED; }
 
   function report(r) {
     remember(r);
@@ -278,10 +472,31 @@
     send(q);
   }
 
-  function watch(promise, method, path, started) {
+  function watch(promise, method, path, started, id, sent) {
     if (!path || path === REPORT_PATH) return;
     promise.then(function (resp) {
-      noteRequest(method, path, resp ? resp.status : 0, Date.now() - started);
+      var ms = Date.now() - started;
+      var status = resp ? resp.status : 0;
+      var type = resp && resp.headers ? resp.headers.get("content-type") || "" : "";
+      // A stream (text/event-stream) is never copied: the copy would hold
+      // the whole stream in memory until it ends.
+      var readable = resp && resp.clone && /json|text/i.test(type) && !/event-stream/i.test(type);
+      // The answer is read from a copy, registered before the caller's own
+      // handlers, so the page's own read is untouched.
+      if (readable && (status >= 400 || !SKIP_BODIES.test(path))) {
+        var copy = resp.clone();
+        copy.text().then(function (text) {
+          noteRequest(method, path, status, ms, id, status >= 400 ? messageOf(text) : "");
+          keepBody({ t: Date.now(), id: id, method: method, url: path, status: status, ms: ms,
+                     sent: sent, received: bodyText(text, type) });
+        }, function () {
+          noteRequest(method, path, status, ms, id, "");
+        });
+      } else {
+        noteRequest(method, path, status, ms, id, "");
+        keepBody({ t: Date.now(), id: id, method: method, url: path, status: status, ms: ms, sent: sent,
+                   received: type ? "(" + type.split(";")[0] + " answer, not kept)" : "" });
+      }
       if (resp && resp.status >= 500) {
         report({ kind: "http", method: method, url: path, status: resp.status,
                  ms: Date.now() - started, message: resp.statusText || "" });
@@ -290,7 +505,9 @@
       }
     }, function (err) {
       var ms = Date.now() - started;
-      noteRequest(method, path, 0, ms);
+      noteRequest(method, path, 0, ms, id, "");
+      keepBody({ t: Date.now(), id: id, method: method, url: path, status: 0, ms: ms, sent: sent,
+                 received: "(no answer: " + ((err && (err.message || err.name)) || "the request failed") + ")" });
       var aborted = err && err.name === "AbortError";
       // An abort the page asked for a moment after starting is the page
       // moving on, not a failure; a long one is a timeout.
@@ -560,10 +777,16 @@
       var started = Date.now();
       var method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
       var path = pathOf(input && input.url ? input.url : input);
-      if (sgSends(path)) {
+      var reqId = path && path !== REPORT_PATH ? newId() : "";
+      var sentText = "";
+      if (reqId && !SKIP_BODIES.test(path)) {
+        try { sentText = bodyText(init && init.body, ""); } catch (_) { sentText = ""; }
+      }
+      if (reqId || sgSends(path)) {
         try {
           var hs = new Headers((init && init.headers) || (input && input.headers) || undefined);
-          hs.set("X-CBM-As-User", sgMe.id);
+          if (sgSends(path)) hs.set("X-CBM-As-User", sgMe.id);
+          if (reqId) hs.set("X-CBM-Request-Id", reqId);
           var copy = {};
           if (init) for (var k in init) copy[k] = init[k];
           copy.headers = hs;
@@ -585,7 +808,7 @@
       } else if (done) {
         done();
       }
-      if (out && out.then) watch(out, method, path, started);
+      if (out && out.then) watch(out, method, path, started, reqId, sentText);
       if (path && out && out.then) {
         // Registered before the caller's own handlers, so the clone is taken
         // before anyone reads the body.
@@ -616,6 +839,12 @@
       if (sgSends(xhr._cbmPath)) {
         try { xhr.setRequestHeader("X-CBM-As-User", sgMe.id); } catch (_) {}
       }
+      var xid = xhr._cbmPath && xhr._cbmPath !== REPORT_PATH ? newId() : "";
+      var xsent = "";
+      if (xid) {
+        try { xhr.setRequestHeader("X-CBM-Request-Id", xid); } catch (_) {}
+        if (!SKIP_BODIES.test(xhr._cbmPath)) { try { xsent = bodyText(arguments[0], ""); } catch (_) {} }
+      }
       if (xhr._cbmPath) {
         xhr.addEventListener("load", function () {
           sgNote(function (n) { return xhr.getResponseHeader(n); });
@@ -631,7 +860,15 @@
       }
       if (xhr._cbmPath && xhr._cbmPath !== REPORT_PATH) {
         xhr.addEventListener("loadend", function () {
-          noteRequest(xhr._cbmMethod, xhr._cbmPath, xhr.status, Date.now() - started);
+          var text = "", type = "";
+          try {
+            type = xhr.getResponseHeader("content-type") || "";
+            if ((!xhr.responseType || xhr.responseType === "text") && /json|text/i.test(type)) text = xhr.responseText || "";
+          } catch (_) {}
+          var ms = Date.now() - started;
+          noteRequest(xhr._cbmMethod, xhr._cbmPath, xhr.status, ms, xid, xhr.status >= 400 ? messageOf(text) : "");
+          keepBody({ t: Date.now(), id: xid, method: xhr._cbmMethod, url: xhr._cbmPath, status: xhr.status, ms: ms,
+                     sent: xsent, received: text ? bodyText(text, type) : (type ? "(" + type.split(";")[0] + " answer, not kept)" : "") });
         });
         xhr.addEventListener("error", function () {
           report({ kind: "network", method: xhr._cbmMethod, url: xhr._cbmPath, status: 0,
@@ -759,4 +996,9 @@
   window.CBMBusy = { start: start, fetch: fetchWithTimeout, loading: loading };
   window.CBMBusy.recentFailures = recentFailures;
   window.CBMBusy.recentRequests = recentRequests;
+  window.CBMBusy.recentBodies = recentBodies;
+  window.CBMBusy.recentActions = recentActions;
+  window.CBMBusy.recentConsole = recentConsole;
+  window.CBMBusy.lastField = lastField;
+  window.CBMBusy.pageAgeMs = pageAgeMs;
 })();

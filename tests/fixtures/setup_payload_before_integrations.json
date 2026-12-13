@@ -1307,6 +1307,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "A report made from Help also carries what the member did in the tab, the form that was open and the messages on it, the browser's console messages, and what the last 10 requests sent and got back, with passwords and keys hidden. The member may leave out what was sent and received. Off, a report carries what it always has.",
+     "key": "report_detail",
+     "kind": "bool",
+     "label": "Central services \u2014 more detail in a report",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Features",

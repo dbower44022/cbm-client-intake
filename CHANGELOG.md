@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.466.0] — 2026-12-13
+
+**feat(reporting): more in a defect report — what the page sent and
+received, what the member did, the form and the console** (#121;
+`prds/central-services-plan.md` CS10, widened 12-13-26, Doug's option B).
+Behind the new switch `REPORT_DETAIL`, off by default.
+
+- `frontend/shared/busy.js` gives every request to the application an id
+  (`X-CBM-Request-Id`) and keeps, for the report form only, what the last 10
+  requests sent and received (8,000 characters a side, JSON values named like
+  a password, token, secret or key hidden, in memory only, never in browser
+  storage; streams and files are never copied). Each entry of the request list
+  gains its id and, for an answer of 400 or above, the server's message. It
+  also keeps the last 30 things the member did in the tab (clicks by label,
+  pages opened, the connection lost and back), the last 20 console errors and
+  warnings, and the field that last had the cursor.
+- `frontend/shared/reportform.js` adds the form that was open (its name, the
+  fields changed and not saved, the field last used, the messages showing) and
+  the page's age, lists them under *Sent with your report*, and offers *Leave
+  out what the page sent and received*. Help passes the switch from
+  `GET /reporting/api/state` (`detail`).
+- `core/app.py` ends the timing line with `id=` and the browser's request id,
+  so each request in a report finds its server side in the log.
+- `reporting/delivery.py` keeps the new pieces only with the switch on; a
+  report that would pass the central system's 2.4 MB drops the bodies first,
+  with a note. `central/reports.py` cleans each piece and masks secrets again,
+  even in text cut short; the central report page shows *The form*, *What the
+  reporter did*, *Console messages* and *What the page sent and received*, one
+  fold per request. Central API unchanged (1.4): an older central system
+  ignores the new fields.
+- `tests/test_client_errors.py`'s guard now holds the error reports alone to
+  "never a body"; the defect report's bodies are the ruling's exception.
+- Numbered 0.466.0: 0.464.0 is held by two other sessions' branches.
+
 ## [0.463.1] — 2026-12-13
 
 **fix(courses): the Training center's filters marked in place, and the

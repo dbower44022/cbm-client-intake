@@ -718,6 +718,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opens Central services, and the worker runs only the central jobs. Honoured only "
             "with Central services on and the CRM in dry run, so a chapter with a CRM is never "
             "shut out by it."),
+    _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
+       kind="bool",
+       help="A report made from Help also carries what the member did in the tab, the form that "
+            "was open and the messages on it, the browser's console messages, and what the last "
+            "10 requests sent and got back, with passwords and keys hidden. The member may leave "
+            "out what was sent and received. Off, a report carries what it always has."),
     _s("server_silence_minutes", GROUP_FEATURES, "Server Administration — silence alarm",
        kind="int", component="worker", unit="minutes",
        help="How long a server may go without a report before the alert says it may be "

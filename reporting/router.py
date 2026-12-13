@@ -108,7 +108,8 @@ async def report_state(request: Request) -> dict:
             mine = members.connected(settings, await store.get() if store is not None else None)
         except Exception:  # noqa: BLE001 — Help still opens
             mine = False
-    return {"reports": ok, "myReports": mine}
+    # More detail in a report (#121): Help passes it to the report form.
+    return {"reports": ok, "myReports": mine, "detail": bool(ok and settings.report_detail)}
 
 
 async def _send_now(report_id: str) -> None:

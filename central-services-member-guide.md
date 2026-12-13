@@ -1,6 +1,6 @@
 # Central services: reporting problems and ideas
 
-Last Updated: 12-13-26 16:19 · Revision 0.1 — draft for Doug's review; see change log at the end.
+Last Updated: 12-13-26 18:00 · Revision 0.2 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -51,7 +51,16 @@ The form also sends what the support team needs to see the problem as you saw it
 - the recent requests the page made;
 - the recent problems in this browser tab, such as a save that failed.
 
-Passwords are never sent. A field named like a password, a secret or a token is left out as well.
+Where your chapter has switched on more detail, the list also includes:
+
+- the form that was open, the fields you changed and had not saved, and any message showing on the page;
+- what you did in this tab, such as the buttons you clicked and the pages you opened;
+- the browser's own error messages;
+- what the page sent and received in its last 10 requests.
+
+What the page sent and received can hold client details, more than the page shows. Only you, the support team and the committee can see it. If you do not want it sent, click **Leave out what the page sent and received**. The report then goes without it, and the button changes so you can include it again.
+
+Passwords are never sent. A field named like a password, a secret or a token is left out as well, and so is any such value in what the page sent and received.
 
 ### Check whether it is already reported
 
@@ -183,4 +192,5 @@ If central services cannot be reached, My reports says so in plain words. Your r
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-13-26 18:00 | Claude (Claude Code) | More detail in a report (#121): the form, what the member did, the browser's errors and what the page sent and received, with its Leave out button. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

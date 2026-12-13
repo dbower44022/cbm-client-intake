@@ -162,12 +162,66 @@
     return st;
   }
 
+  /* Which form, exactly (#121, CS10 widened 12-13-26): the form or pop-up
+   * open, the fields changed since the page drew them (by label only; their
+   * values are already in pageState), the field that last had the cursor,
+   * and every message showing on the page: an error under a field, a notice
+   * line, a message in a pop-up's foot. Read before the report form opens. */
+  function pageForm() {
+    var out = {};
+    var dlg = Array.prototype.filter.call(document.querySelectorAll("dialog[open]"), function (d) {
+      return !d.hasAttribute("data-cbm-noshot");
+    }).pop();
+    var scope = dlg || document;
+    var f = scope.querySelector("form[aria-label], form[name], form[id], form");
+    var name = dlg ? textOf(dlg.querySelector("h1, h2, h3, .cbm-dlg__title"), 200) : "";
+    if (!name && f) name = f.getAttribute("aria-label") || f.getAttribute("name") || f.id || "";
+    if (!name && f) { var h = f.querySelector("h1, h2, h3, legend"); if (h) name = textOf(h, 200); }
+    if (name) out.name = name;
+    var changed = [];
+    scope.querySelectorAll("input, textarea, select").forEach(function (c) {
+      if (changed.length >= 30 || !visible(c) || c.closest("[data-cbm-noshot], .cbm-hdr")) return;
+      var type = (c.type || "").toLowerCase();
+      if (/^(hidden|submit|button|reset|image|search)$/.test(type)) return;
+      var moved = false;
+      if (type === "checkbox" || type === "radio") moved = c.checked !== c.defaultChecked;
+      else if (c.tagName === "SELECT") moved = Array.prototype.some.call(c.options, function (o) { return o.selected !== o.defaultSelected; });
+      else if (type !== "file") moved = String(c.value || "") !== String(c.defaultValue || "");
+      if (moved) changed.push(labelOf(c).slice(0, 120));
+    });
+    if (changed.length) out.changed = changed;
+    var last = window.CBMBusy && window.CBMBusy.lastField ? window.CBMBusy.lastField() : "";
+    if (last) out.field = last;
+    var msgs = [];
+    document.querySelectorAll("[role='alert'], [role='status'], [aria-live], [data-cbm-inline], .cbm-dlg__msg, .error, .notice, .cbm-notice")
+      .forEach(function (m) {
+        if (msgs.length >= 10 || !visible(m) || m.hidden || m.closest("[data-cbm-noshot]")) return;
+        var t = textOf(m, 300);
+        if (t && msgs.indexOf(t) < 0) msgs.push(t);
+      });
+    if (msgs.length) out.messages = msgs;
+    return out;
+  }
+
   function open(opts) {
     if (!window.CBMDialog) return null;
     opts = opts || {};
     var state = {};
     try { state = pageState(); } catch (e) { state = {}; }
     var requests = window.CBMBusy && window.CBMBusy.recentRequests ? window.CBMBusy.recentRequests() : [];
+    // More for support, sent only where the chapter's REPORT_DETAIL switch is
+    // on (Help passes it as opts.detail).
+    var B = window.CBMBusy || {};
+    var detail = !!opts.detail;
+    var formInfo = {}, actions = [], consoleLines = [], bodies = [], pageAge = null;
+    if (detail) {
+      try { formInfo = pageForm(); } catch (e) { formInfo = {}; }
+      actions = B.recentActions ? B.recentActions() : [];
+      consoleLines = B.recentConsole ? B.recentConsole() : [];
+      bodies = B.recentBodies ? B.recentBodies() : [];
+      pageAge = B.pageAgeMs ? B.pageAgeMs() : null;
+    }
+    var bodiesOut = false;
     var form = el("form", "cbm-rpt");
     form.noValidate = true;
     form.addEventListener("submit", function (e) { e.preventDefault(); });
@@ -363,8 +417,34 @@
        ? state.fields.length + ((state.fields.length === 1) ? " value, as shown on the page" : " values, as shown on the page") : "None"],
      ["Recent requests in this tab", requests.length ? String(requests.length) : "None"],
      ["Recent problems in this tab", failures.length ? failures.length + (failures.length === 1 ? " problem" : " problems") : "None"]]
+      .concat(detail ? [
+        ["The form", [formInfo.name || "", (formInfo.changed || []).length ? formInfo.changed.length + " changed " + ((formInfo.changed.length === 1) ? "field" : "fields") : "",
+          (formInfo.messages || []).length ? formInfo.messages.length + " " + (formInfo.messages.length === 1 ? "message" : "messages") + " showing" : ""]
+          .filter(Boolean).join("; ") || "No form open"],
+        ["What you did in this tab", actions.length ? actions.length + (actions.length === 1 ? " step" : " steps") : "None"],
+        ["Console messages", consoleLines.length ? String(consoleLines.length) : "None"]] : [])
       .forEach(function (p) { facts.appendChild(el("dt", null, p[0])); facts.appendChild(el("dd", null, p[1])); });
     sent.appendChild(facts);
+    // What the page sent and got back: the riskiest part, so the member may
+    // leave it out, as with the screenshot.
+    if (detail && bodies.length) {
+      var bodyRow = el("div", "cbm-rpt__bodies");
+      var bodyText = el("p", "cbm-rpt__help", "");
+      bodyRow.appendChild(bodyText);
+      var leave = el("button", "cbm-dlg__btn cbm-dlg__btn--second", "Leave out what the page sent and received");
+      leave.type = "button";
+      function drawBodies() {
+        bodyText.textContent = bodiesOut
+          ? "You left out what the page sent and received. The report is sent without it."
+          : "What the page sent and received in its last " + bodies.length + (bodies.length === 1 ? " request" : " requests")
+            + " is sent too. It may hold client details. Only you, the support team and the committee can see it.";
+        leave.textContent = bodiesOut ? "Include what the page sent and received" : "Leave out what the page sent and received";
+      }
+      leave.addEventListener("click", function () { bodiesOut = !bodiesOut; drawBodies(); });
+      bodyRow.appendChild(leave);
+      drawBodies();
+      sent.appendChild(bodyRow);
+    }
     if (failures.length) {
       var ul = el("ul", "cbm-rpt__fails");
       failures.forEach(function (f) {
@@ -420,6 +500,15 @@
           expected: v.expected.trim(), urgency: v.urgency, app: opts.app || document.title,
           page: location.pathname + location.search, failures: failures, requests: requests, state: state,
           screenshot: shot || "" };
+        if (detail) {
+          body.form = formInfo; body.actions = actions; body.console = consoleLines;
+          if (pageAge != null) body.pageAgeMs = pageAge;
+          if (!bodiesOut) body.bodies = bodies;
+          // The central system reads at most 2.4 MB: what was sent and
+          // received goes first, then the screenshot, never the words.
+          if (JSON.stringify(body).length > 2300000 && body.bodies) { delete body.bodies; body.bodiesNote = "too large"; }
+          if (JSON.stringify(body).length > 2300000 && body.screenshot) body.screenshot = "";
+        }
         return window.fetch("/reporting/api/reports", { method: "POST", credentials: "same-origin",
           headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })

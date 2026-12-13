@@ -93,6 +93,10 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   team), and changes none. The page names
   the person's role under the shared header (`#roleLine`); never start that
   line with "Signed in as", which the header folds away.
+  Since #121 a report may carry `actions`, `console`, `form`, `pageAgeMs` and
+  `bodies` in its context; `clean_bodies` masks secret values a second time
+  (`mask_secrets`), even in text cut short. They are full details under
+  CS11, never part of a summary.
 - **Triage (phase 4, CS13 to CS19, `triage.py`).** Every rule of a
   report's life is in `triage.py`; the router decides nothing. `MOVES` lists
   each status's moves and the role that makes each (support or committee;

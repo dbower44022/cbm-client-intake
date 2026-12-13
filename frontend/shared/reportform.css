@@ -33,3 +33,6 @@ textarea.cbm-rpt__input { resize: vertical; }
 .cbm-rpt__simwhat { flex: 1 1 auto; min-width: 0; }
 .cbm-rpt__simsum { font-weight: 600; }
 .cbm-rpt__simdone { font-weight: 600; color: var(--cbm-marker-green, #1d6b34); white-space: nowrap; }
+/* What the page sent and received, with its Leave out button (#121). */
+.cbm-rpt__bodies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.cbm-rpt__bodies .cbm-rpt__help { flex: 1 1 320px; }

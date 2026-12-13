@@ -960,6 +960,11 @@ def create_app(
             return await call_next(request)
         from .espo import begin_crm_accounting
 
+        # The browser's id for this request (busy.js, #121): written at the
+        # end of the line, so a defect report's request list finds its
+        # server side here. Letters and digits only, at most 16.
+        rid = re.sub(r"[^A-Za-z0-9]", "", request.headers.get("x-cbm-request-id", ""))[:16]
+        tail = f" id={rid}" if rid else ""
         ledger = begin_crm_accounting()
         started = time.perf_counter()
         try:
@@ -969,8 +974,8 @@ def create_app(
             # traceback (v0.260.0 — before, the line was simply skipped).
             total_ms = (time.perf_counter() - started) * 1000
             log.exception(
-                "timing %s %s 500 %.0fms crm=%d/%.0fms CRASHED",
-                request.method, path, total_ms, len(ledger), sum(ledger) * 1000,
+                "timing %s %s 500 %.0fms crm=%d/%.0fms CRASHED%s",
+                request.method, path, total_ms, len(ledger), sum(ledger) * 1000, tail,
             )
             raise
         total_ms = (time.perf_counter() - started) * 1000
@@ -982,15 +987,15 @@ def create_app(
         # so a failure stands out from the INFO lines around it (v0.260.0).
         if response.status_code >= 500:
             log.warning(
-                "timing %s %s %s %.0fms crm=%d/%.0fms",
+                "timing %s %s %s %.0fms crm=%d/%.0fms%s",
                 request.method, path, response.status_code,
-                total_ms, len(ledger), crm_ms,
+                total_ms, len(ledger), crm_ms, tail,
             )
         elif total_ms >= get_settings().request_timing_log_ms and path != client_errors.PATH:
             log.info(
-                "timing %s %s %s %.0fms crm=%d/%.0fms",
+                "timing %s %s %s %.0fms crm=%d/%.0fms%s",
                 request.method, path, response.status_code,
-                total_ms, len(ledger), crm_ms,
+                total_ms, len(ledger), crm_ms, tail,
             )
         return response
 

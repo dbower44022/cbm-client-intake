@@ -433,7 +433,15 @@
     var wrap = el("div", "cs__details"); box.appendChild(wrap);
     vals(wrap, "Where it happened", [["Application", rep.context.app], ["Page address", rep.context.page],
       ["Record id", rep.context.recordId], ["Version", rep.context.version],
-      ["Release", rep.context.releaseTag], ["Browser", rep.context.browser], ["Reference", rep.reference]]);
+      ["Release", rep.context.releaseTag], ["Browser", rep.context.browser], ["Reference", rep.reference]]
+      .concat(rep.pageAgeMs != null ? [["Page open for", ageWords(rep.pageAgeMs)]] : []));
+    // Which form (#121): sent only where the chapter's REPORT_DETAIL switch is on.
+    var fm = rep.form || {};
+    if (fm.name || (fm.changed || []).length || fm.field || (fm.messages || []).length) {
+      vals(wrap, "The form", [["Form or pop-up", fm.name], ["Field last used", fm.field]]);
+      listSection(wrap, "Fields changed and not yet saved", fm.changed || [], "None.", function (x) { return x; });
+      listSection(wrap, "Messages showing on the page", fm.messages || [], "None.", function (x) { return x; });
+    }
     var acc = rep.access || {}, st = rep.state || {};
     vals(wrap, "Their access", [["Teams", (acc.teams || []).join(", ")],
       ["CRM administrator", acc.isAdmin ? "Yes" : "No"], ["Training sign-in", acc.training ? "Yes" : "No"]]);
@@ -456,7 +464,8 @@
       var rl = el("ul", "cs__fails");
       rep.requests.forEach(function (q) {
         rl.appendChild(el("li", null, [when(q.at), q.method, q.url, "answered " + (q.status || "nothing"),
-          q.ms != null ? "in " + q.ms + " ms" : "", q.page ? "on " + q.page : ""].filter(Boolean).join(" ")));
+          q.ms != null ? "in " + q.ms + " ms" : "", q.page ? "on " + q.page : "",
+          q.message ? "saying \u201c" + q.message + "\u201d" : "", q.id ? "(log id " + q.id + ")" : ""].filter(Boolean).join(" ")));
       });
       rq.appendChild(rl);
     } else rq.appendChild(el("p", null, "None recorded."));
@@ -472,6 +481,53 @@
       fs.appendChild(ul);
     } else fs.appendChild(el("p", null, "None."));
     wrap.appendChild(fs);
+    if ((rep.actions || []).length || (rep.console || []).length || (rep.bodies || []).length || rep.bodiesNote) drawMore(wrap, rep);
+  }
+  /* What the member did, the console, and what the page sent and received
+   * (#121). The log id is the id= at the end of the server's timing line. */
+  function drawMore(wrap, rep) {
+    listSection(wrap, "What the reporter did, oldest first", rep.actions || [], "None recorded.", function (a) {
+      return [when(a.at), a.what, a.detail ? "\u201c" + a.detail + "\u201d" : "", a.page ? "on " + a.page : ""].filter(Boolean).join(" ");
+    });
+    listSection(wrap, "Console messages", rep.console || [], "None.", function (c) {
+      return [when(c.at), c.level === "warn" ? "Warning:" : "Error:", c.message, c.page ? "on " + c.page : ""].filter(Boolean).join(" ");
+    });
+    var sec = el("section", "cs__rsec");
+    sec.appendChild(el("h3", null, "What the page sent and received"));
+    if (rep.bodiesNote) sec.appendChild(el("p", null, rep.bodiesNote));
+    if ((rep.bodies || []).length) {
+      rep.bodies.forEach(function (b) {
+        var d = el("details", "cs__body");
+        d.appendChild(el("summary", null, [when(b.at), b.method, b.url, "answered " + (b.status || "nothing"),
+          b.ms != null ? "in " + b.ms + " ms" : "", b.id ? "(log id " + b.id + ")" : ""].filter(Boolean).join(" ")));
+        [["Sent", b.sent], ["Received", b.received]].forEach(function (p) {
+          d.appendChild(el("p", "cs__bodylabel", p[0]));
+          d.appendChild(el("pre", "cs__bodytext" + (p[1] ? "" : " cs__notset"), p[1] ? pretty(p[1]) : "Nothing."));
+        });
+        sec.appendChild(d);
+      });
+    } else if (!rep.bodiesNote) sec.appendChild(el("p", null, "None recorded."));
+    wrap.appendChild(sec);
+  }
+  function listSection(wrap, title, list, empty, line) {
+    var sec = el("section", "cs__rsec");
+    sec.appendChild(el("h3", null, title));
+    if (list.length) {
+      var ul = el("ul", "cs__fails");
+      list.forEach(function (x) { ul.appendChild(el("li", null, line(x))); });
+      sec.appendChild(ul);
+    } else sec.appendChild(el("p", null, empty));
+    wrap.appendChild(sec);
+  }
+  function pretty(text) {
+    try { return JSON.stringify(JSON.parse(text), null, 2); } catch (_) { return text; }
+  }
+  function ageWords(ms) {
+    var min = Math.round(ms / 60000);
+    if (min < 1) return "Under a minute";
+    if (min < 60) return min + (min === 1 ? " minute" : " minutes");
+    var h = Math.floor(min / 60), m = min % 60;
+    return h + (h === 1 ? " hour" : " hours") + (m ? " " + m + " min" : "");
   }
 
   function entries(box, kind, empty, buttonLabel, onButton) {

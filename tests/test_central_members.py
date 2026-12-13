@@ -351,7 +351,7 @@ def test_my_reports_routes_and_dismissing_a_reminder(monkeypatch):
         assert mark.post("/reporting/api/reminders/dismiss", json={"key": f"m:{prob}:e1"}).status_code == 200
         assert run(w.dismissals.keys("u-mark")) == {f"m:{prob}:e1"}
         state = mark.get("/reporting/api/state").json()
-        assert state == {"reports": True, "myReports": True}
+        assert state == {"reports": True, "myReports": True, "detail": False}
         page = mark.get("/reporting/reports/")
         assert page.status_code == 200 and "My reports" in page.text and "/shared/busy.js" in page.text
         monkeypatch.setenv("CENTRAL_REPORTING", "false")

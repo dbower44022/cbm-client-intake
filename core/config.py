@@ -533,6 +533,10 @@ class Settings(BaseSettings):
     # CENTRAL_SERVICES on and the CRM in dry run (``central_only_active``), so
     # a chapter with a CRM can never be shut into it by a mistaken switch.
     central_only: bool = False
+    # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
+    # the trail of what the member did, which form, the console, and what the
+    # last 10 requests sent and got back. Off by default; read per request.
+    report_detail: bool = False
     # The DigitalOcean API tokens (SA9): the server's hosting account, and the
     # application's only when it is a different account. Read-only scopes.
     do_api_token: str = ""

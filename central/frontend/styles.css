@@ -142,3 +142,9 @@
   .cs__ta, .cs__filters input[type=search] { min-width: 0; width: 100%; }
   .cs__dlg, .cs__dlg--compact { width: 100%; min-width: 0; max-height: calc(100 * var(--cbm-vh, 1vh)); }
 }
+/* What the page sent and received (#121): one fold per request. */
+.cs__body { border: 1px solid var(--cbm-slate-200, #E5E7EB); border-radius: 6px; padding: .4rem .6rem; }
+.cs__body summary { cursor: pointer; font-size: .9rem; overflow-wrap: anywhere; }
+.cs__bodylabel { margin: .5rem 0 .2rem; font-size: .8rem; color: var(--cbm-slate-700, #4B5563); }
+.cs__bodytext { margin: 0; max-height: calc(40 * var(--cbm-vh, 1vh)); overflow: auto; padding: .5rem; font-size: .85rem;
+  white-space: pre-wrap; overflow-wrap: anywhere; background: var(--cbm-slate-50, #F9FAFB); border-radius: 4px; }

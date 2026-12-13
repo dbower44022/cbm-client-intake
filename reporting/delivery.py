@@ -143,10 +143,23 @@ async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *
                                           "isAdmin": bool(user.get("isAdmin")),
                                           "training": training}),
             **({"screenshotNote": note} if note else {}),
+            # More for support (#121; CS10 widened 12-13-26, option B), only
+            # where the chapter's REPORT_DETAIL switch is on.
+            **(_detail(body) if getattr(settings, "report_detail", False) else {}),
         },
         "reporter": {"userId": str(user.get("userId") or ""), "userName": str(user.get("userName") or ""),
                      "name": str(user.get("name") or ""), "email": str(user.get("email") or "")},
     }
+    # The central system reads at most MAX_REPORT_BODY_BYTES: what the page
+    # sent and received is dropped first, with a note, never the words.
+    if payload["context"].get("bodies"):
+        from central.reports import MAX_REPORT_BODY_BYTES
+
+        size = len(json.dumps(payload)) + (len(shot[1]) * 4 // 3 + 64 if shot else 0)
+        if size > MAX_REPORT_BODY_BYTES - 50_000:
+            payload["context"]["bodies"] = []
+            payload["context"]["bodiesNote"] = ("What the page sent and received was left out: "
+                                                "with the screenshot it was too large to send.")
     if not payload["reporter"]["userId"]:
         raise NotSaved("Your sign-in carries no user id, so the report cannot name you. Sign in again.")
     await queue.add({
@@ -159,6 +172,26 @@ async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *
              payload["reporter"]["userName"], kind)
     return {"id": report_id, "reference": report_id[:8].upper(), "screenshotKept": bool(shot),
             "screenshotNote": note}
+
+
+def _detail(body: dict) -> dict[str, Any]:
+    """The pieces REPORT_DETAIL adds, cleaned by the central system's own
+    rules so the chapter keeps nothing the central system would refuse."""
+    out: dict[str, Any] = {
+        "actions": rules.clean_actions(body.get("actions")),
+        "console": rules.clean_console(body.get("console")),
+        "bodies": rules.clean_bodies(body.get("bodies")),
+        "form": rules.clean_form(body.get("form")),
+    }
+    age = rules._int(body.get("pageAgeMs"))
+    if age is not None and age >= 0:
+        out["pageAgeMs"] = age
+    if body.get("bodiesNote"):
+        out["bodiesNote"] = ("What the page sent and received was left out: with the screenshot it "
+                             "was too large to send.")
+    elif "bodies" not in body:
+        out["bodiesNote"] = "The reporter left out what the page sent and received."
+    return out
 
 
 async def _link(settings: Any) -> Optional[dict[str, Any]]:

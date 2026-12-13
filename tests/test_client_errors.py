@@ -157,5 +157,11 @@ def test_busy_js_reports_failures_and_never_itself():
     assert "keepalive: true" in js            # survives the page closing
     assert "sessionStorage" in js             # a report a broken connection could not send waits
     assert "REPORT_MAX = 20" in js
-    # never a request body
-    assert "init.body" not in js and "body: body" in js
+    # never a request body in a client-error line. Since #121 (CS10 widened
+    # 12-13-26, option B) the page keeps the last bodies in memory for a
+    # defect report only; the error reporting itself still sends none.
+    errors = js[js.index('var REPORT_PATH = "/api/client-errors";'):js.index("// --- more for a defect report")]
+    assert "init.body" not in errors and "body: body" in errors
+    assert '["kind", "method", "url", "status", "ms", "message"]' in errors
+    reported = js[js.index("  function report(r) {"):js.index("  // Reports a broken connection")]
+    assert "sent" not in reported and "received" not in reported

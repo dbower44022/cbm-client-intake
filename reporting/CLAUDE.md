@@ -48,6 +48,14 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   (`deliver_due`, a lease per report), waits 1, 2, 5, then 10 minutes after a
   failure, treats 400/413/422 as refused for good, and **deletes the
   chapter's screenshot once the central system accepts the report**.
+- **More detail (`REPORT_DETAIL`, #121, CS10 widened 12-13-26).** With the
+  switch on, the report also carries what the member did, the form, the
+  console, the page's age and what the last 10 requests sent and received
+  (`busy.js` keeps them; the bodies in the page's memory only). `delivery`
+  keeps them only with the switch on, cleaned by the central system's own
+  `clean_*` rules, and drops the bodies first when a report would pass 2.4 MB.
+  `tests/test_client_errors.py` still holds the `client-error` lines to "never
+  a body"; never send a body anywhere else.
   `alert_stuck` raises the alert once for a report 24 hours old or refused.
   System Settings' central card counts what waits; *Check now* sends all.
   A waiting report cannot be edited.

@@ -59,7 +59,21 @@ _DATA_URL = re.compile(r"^data:(image/(?:png|jpeg));base64,([A-Za-z0-9+/=\s]+)$"
 _MAGIC = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
 _CONTEXT_TEXT = {"app": 120, "page": 500, "recordId": 64, "version": 32, "releaseTag": 64,
                  "browser": 300, "chapterName": 120, "screenshotNote": 200}
-_FAILURE_TEXT = {"kind": 20, "method": 7, "page": 300, "url": 300, "message": 300, "at": 40}
+_FAILURE_TEXT = {"kind": 20, "method": 7, "page": 300, "url": 300, "message": 300, "at": 40,
+                 "id": 16}
+
+#: More in a report (OPEN-ITEMS #121; CS10 widened 12-13-26, Doug's option B):
+#: what the member did, the console, which form, and what the last requests
+#: sent and got back. Sent only where the chapter's REPORT_DETAIL switch is on.
+MAX_ACTIONS = 30
+MAX_CONSOLE = 20
+MAX_BODIES = 10
+#: Each side of a request as the page kept it (8,000 characters), with room
+#: for the page's own note that it cut the text.
+BODY_TEXT_MAX = 8200
+_SECRET_VALUE = re.compile(
+    r'("[^"]*(?:pass(?:word|wd)?|token|secret|api_?key|apikey|authorization|cookie|signature)[^"]*"\s*:\s*)'
+    r'"(?:[^"\\]|\\.)*(?:"|$)', re.IGNORECASE)
 
 
 def _now() -> datetime:
@@ -103,6 +117,72 @@ def clean_failures(raw: Any, limit: int = MAX_FAILURES) -> list[dict[str, Any]]:
     return out
 
 
+def mask_secrets(text: str) -> str:
+    """A second guard behind the page's own: any JSON value whose key names a
+    password, token, secret or key is replaced, even in text cut short."""
+    return _SECRET_VALUE.sub(lambda m: m.group(1) + '"(hidden)"', text)
+
+
+def clean_actions(raw: Any) -> list[dict[str, Any]]:
+    """What the member did in the tab, oldest first."""
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for a in raw[-MAX_ACTIONS:]:
+        if isinstance(a, dict) and _line(a.get("what"), 60):
+            out.append({k: _line(a.get(k), n) for k, n in
+                        (("what", 60), ("detail", 120), ("page", 300), ("at", 40)) if a.get(k)})
+    return out
+
+
+def clean_console(raw: Any) -> list[dict[str, Any]]:
+    """The browser's console errors and warnings, oldest first."""
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for c in raw[-MAX_CONSOLE:]:
+        if isinstance(c, dict) and _line(c.get("message"), 300):
+            level = _line(c.get("level"), 8).lower()
+            out.append({"level": level if level in ("error", "warn") else "error",
+                        **{k: _line(c.get(k), n) for k, n in (("message", 300), ("page", 300), ("at", 40))
+                           if c.get(k)}})
+    return out
+
+
+def clean_bodies(raw: Any) -> list[dict[str, Any]]:
+    """What the last requests sent and got back, secrets masked again."""
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for b in raw[-MAX_BODIES:]:
+        if not isinstance(b, dict) or not _line(b.get("url"), 300):
+            continue
+        item: dict[str, Any] = {k: _line(b.get(k), n) for k, n in
+                                (("id", 16), ("method", 7), ("url", 300), ("at", 40)) if b.get(k)}
+        for k in ("status", "ms"):
+            n = _int(b.get(k))
+            if n is not None:
+                item[k] = n
+        for k in ("sent", "received"):
+            if b.get(k):
+                item[k] = mask_secrets(_text(b.get(k), BODY_TEXT_MAX))
+        out.append(item)
+    return out
+
+
+def clean_form(raw: Any) -> dict[str, Any]:
+    """Which form: its name, the fields changed, the field last used and the
+    messages showing on the page."""
+    raw = raw if isinstance(raw, dict) else {}
+    out: dict[str, Any] = {k: _line(raw.get(k), n) for k, n in (("name", 200), ("field", 120)) if raw.get(k)}
+    for k, most, n in (("changed", 30, 120), ("messages", 10, 300)):
+        if isinstance(raw.get(k), list):
+            got = [_line(x, n) for x in raw[k][:most] if _line(x, n)]
+            if got:
+                out[k] = got
+    return out
+
+
 _STATE_TEXT = {"tab": 200, "dialog": 200, "selected": 200, "sort": 200, "textSize": 20,
                "window": 20, "scroll": 30}
 
@@ -142,6 +222,15 @@ def clean_context(raw: Any) -> dict[str, Any]:
     out["requests"] = clean_failures(raw.get("requests"), MAX_REQUESTS)
     out["state"] = clean_state(raw.get("state"))
     out["access"] = clean_access(raw.get("access"))
+    out["actions"] = clean_actions(raw.get("actions"))
+    out["console"] = clean_console(raw.get("console"))
+    out["bodies"] = clean_bodies(raw.get("bodies"))
+    out["form"] = clean_form(raw.get("form"))
+    age = _int(raw.get("pageAgeMs"))
+    if age is not None and age >= 0:
+        out["pageAgeMs"] = age
+    if raw.get("bodiesNote"):
+        out["bodiesNote"] = _line(raw.get("bodiesNote"), 200)
     return out
 
 
@@ -260,6 +349,12 @@ def public_report(report: dict[str, Any], chapter_names: dict[str, str]) -> dict
         "requests": ctx.get("requests") or [],
         "state": ctx.get("state") or {},
         "access": ctx.get("access") or {"teams": [], "isAdmin": False, "training": False},
+        "actions": ctx.get("actions") or [],
+        "console": ctx.get("console") or [],
+        "bodies": ctx.get("bodies") or [],
+        "form": ctx.get("form") or {},
+        "pageAgeMs": ctx.get("pageAgeMs"),
+        "bodiesNote": ctx.get("bodiesNote", ""),
         "hasScreenshot": bool(report.get("has_screenshot")),
         "filedAt": report.get("filed_at"), "receivedAt": report.get("received_at"),
     }
