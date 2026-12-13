@@ -551,6 +551,57 @@ three components at a `staging` branch and merge `staging` → `main` to release
 Deliberately not done — the flag pattern covers it without a second branch to
 keep in sync.)*
 
+## The production central system (central services, v0.461.0)
+
+The chapter network's central system — the report queue, triage and the
+chapter list of `prds/central-services-plan.md` — runs as its own App Platform
+application with **no CRM**. Created 12-13-26 on Doug's yes.
+
+| | |
+|---|---|
+| Account | the Business Mentors Association's DigitalOcean account (doctl context `bma`) |
+| Application | `bma-central`, id `aee3a78c-c79f-41a0-85b8-76743931c5ca`, region nyc |
+| Address | https://central.businessmentorsassociation.org (Cloudflare CNAME, DNS only, to `bma-central-jq2vz.ondigitalocean.app`) |
+| Tracks | the `release` branch, `deploy_on_push: true` (CS4): it moves with the chapters' weekly release, never with `main` |
+| Parts | `web` and `delivery-worker` at basic-xxs; the PRE_DEPLOY `migrate` job |
+| Database | managed PostgreSQL 16 `bma-central-db` (db-s-1vcpu-1gb, one node), attached by `${central-db.DATABASE_URL}` |
+| Switches | `ESPO_DRY_RUN=true`, `CENTRAL_SERVICES=true`, `CENTRAL_ONLY=true`; its own `APP_ENCRYPTION_KEY` and `SESSION_SECRET`; `APP_BASE_URL` the address above |
+| Spec | `.do/app.central.yaml` in the phase 6 worktree, gitignored (it holds the two secrets in plain text) |
+
+What `CENTRAL_ONLY` does, and why it is honoured only with dry run on, is in
+`central/CLAUDE.md`. `/healthz` reports `environment: central`.
+
+**Its settings change only in the spec.** There is no CRM, so no one can sign
+in to its System Settings; change a value with `doctl --context bma apps update
+aee3a78c-c79f-41a0-85b8-76743931c5ca --spec .do/app.central.yaml` (each run
+needs Doug's yes).
+
+**Administration without a CRM** is the console command, run in DigitalOcean's
+web console (Apps, `bma-central`, Console, component `web`, then `cd /app`):
+
+```
+.venv/bin/python -m central.bootstrap add-chapter --name "…" --abbreviation XYZ --app-url https://…
+.venv/bin/python -m central.bootstrap issue-code --abbreviation XYZ
+.venv/bin/python -m central.bootstrap admin-code
+```
+
+`admin-code` is also the way back in when the only administrator's chapter
+account is gone: the member's page offers *Claim the administrator role* while
+a code is waiting. The first administrator is Cleveland's `admin@cbmentors.org`
+(claimed 12-13-26), holding Administrator, Support team and Committee.
+
+**Enrolled 12-13-26:** Cleveland Business Mentors (CBM, production, tracks
+`main`), Boston Business Mentors (BBM) and Finger Lakes Business Mentors (FLBM,
+the Lakeside rehearsal). A chapter enrolls by entering the code at its System
+Settings with the address above and switching *Central services — this
+chapter's connection* on. The Association's own test application keeps
+enrolling against the Association's test central system
+(apps.businessmentorsassociation.org), never the production one.
+
+**A chapter needs a valid `APP_ENCRYPTION_KEY`** on web and worker before it can
+store the enrollment code or the token (Finger Lakes had an invalid one; fixed
+12-13-26).
+
 ## Reliability operations (added with the 2026-07-18 hardening, v0.94.0)
 
 ### Database backups — ✅ PROD DONE 2026-07-23 (P1-7 / decision D4)

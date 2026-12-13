@@ -1,7 +1,7 @@
 stage: 18
 name: Hand over and start normal support
-version: "0.5"
-updated: "11-07-26 15:21"
+version: "0.6"
+updated: "12-13-26 16:30"
 why: >-
   This stage moves the chapter from being set up to being supported, and proves the
   chapter can reach everything it owns without help. The chapter holds its own
@@ -15,7 +15,7 @@ time: >-
 before_you_start:
   - The final checks passed (stage 17)
   - The chapter's first point of contact named (step 16.5)
-  - Access to the ClickUp system for the chapter's people (work list item 8)
+  - "The chapter enrolled in central services, its row Active on the central system's Chapters tab (central services plan, phase 6)"
 unlocks: >-
   Normal support. The chapter is live.
 steps:
@@ -28,35 +28,39 @@ steps:
     produces: []
     mode: guided
     actions:
-      - do: "Invite the chapter's first point of contact to the ClickUp system the support team uses for requests, at their chapter email address. The address of that ClickUp space, and how a chapter's people are given access to it, are not settled yet (work list item 8). The Association supplies both."
-        see: The first point of contact signed in to ClickUp and able to see the chapter's requests.
-      - do: "Show them the three kinds of request, and how to raise each one in ClickUp:"
+      - do: "If the chapter is not yet enrolled in central services: at https://central.businessmentorsassociation.org, a central services administrator adds the chapter on the Chapters tab and issues an enrollment code. The chapter's administrator enters it at System Settings, with the central system's address https://central.businessmentorsassociation.org, and switches Central services — this chapter's connection on."
+        see: "At System Settings, Feature readiness, Central services — this chapter's connection, Check now reads Enrolled as CHAPTER-NAME."
+      - do: "With the chapter's first point of contact, open Help on any page of the chapter's application (or press F1) and show the Tell us section: Report a defect, Request an enhancement and My reports."
+        see: The three buttons in Help.
+      - do: "Show them the three kinds of request, and where each goes:"
         items:
-          - "Support request: an everyday task needing an administrator, such as adding a person, changing someone's team or resetting a password. Handled by the support team as it arrives."
-          - "Defect report: something that worked and has stopped, or does the wrong thing. Include the page address, what was expected, what happened, and the version number from the page footer."
-          - "New feature request: anything that would change the software. Reviewed by the central technical committee every two weeks."
-      - do: Have them raise one test support request, titled "Test request from CHAPTER-NAME — please close", and watch it to its answer.
-        see: The request acknowledged and closed by the support team.
+          - "Support request: an everyday task needing an administrator, such as adding a person, changing someone's team or resetting a password. Raised with Report a defect, saying what is needed. Handled by the support team as it arrives."
+          - "Defect report: something that worked and has stopped, or does the wrong thing. Raised with Report a defect on the page where it happened. The page, the version and a picture of the screen are attached automatically."
+          - "New feature request: anything that would change the software. Raised with Request an enhancement. Reviewed by the central technical committee every two weeks."
+      - do: Have them raise one test request with Report a defect, titled "Test request from CHAPTER-NAME — please close", and watch it in My reports to its answer.
+        see: The request answered and closed by the support team, shown in My reports.
       - do: "Send the chapter's first point of contact an email, and keep a copy, saying:"
         items:
-          - "Every request goes into ClickUp."
+          - "Every request is raised from Help in the chapter's application: Report a defect or Request an enhancement."
+          - "Answers and questions from the support team appear in My reports and in the home page's reminders, not by email."
           - "No request is treated as urgent."
           - "Everyday requests are handled as they arrive."
           - "No response time is committed."
           - "Before raising a request, a forgotten password can be reset from \"Forgot your password?\" on the sign-in page."
     done_when:
+      - "The chapter is enrolled in central services."
       - "The chapter has in writing how to raise a request."
       - "The chapter has in writing that no request is treated as urgent."
       - "The chapter has in writing that everyday requests are handled as they arrive."
       - "The chapter has in writing that no response time is committed (ruled 09-18-26)."
     check:
-      how: The first point of contact's test request was acknowledged and closed, and the email is sent.
-      probe: The app confirms the chapter's contact has access to ClickUp.
+      how: The first point of contact's test request was answered and closed, and the email is sent.
+      probe: The central system shows the chapter Active, and its test report closed.
     goes_wrong: >-
       Everyday requests held for the committee. A new volunteer who waits weeks for
       an account is how a chapter starts asking for an administrator account of its
       own.
-    later: unchanged — the ClickUp system is the method.
+    later: unchanged — central services is the method (CS12, in force 12-13-26).
     status: not-yet-tried
     source: 11-Methods-Handover.md#18.1
 
@@ -70,11 +74,11 @@ steps:
     mode: offline
     actions:
       - do: "Say the rule in these words: \"Every chapter runs the same software. A change you ask for is made for every chapter, or it is not made. There is no third answer.\""
-      - do: Show them how to raise a new feature request in ClickUp, as in step 18.1.
+      - do: "Show them how to raise a new feature request with Help, Request an enhancement, as in step 18.1, and how to support one already raised: in My reports, This is my problem too, or Follow and Support on another chapter's request."
       - do: "Explain what happens to it:"
         items:
-          - "The central technical committee reviews and schedules features and defects every two weeks."
-          - "An accepted request goes into a weekly release (step 18.3)."
+          - "The central technical committee reviews and schedules features and defects every two weeks, from the central system's Review tab."
+          - "An accepted request is planned for a weekly release (step 18.3), and My reports shows that release and when it reaches the chapter."
     done_when:
       - "The chapter knows where to send a request that would change the software for everyone."
       - "The chapter knows who decides."
@@ -103,7 +107,7 @@ steps:
       - do: "Explain what to do if something looks wrong afterwards:"
         items:
           - "Refresh the page fully: Ctrl and Shift and R on Windows, or Cmd and Shift and R on a Mac. A browser can keep an old copy of a page."
-          - "If it is still wrong, raise a defect report in ClickUp (step 18.1) with the version number from the page footer."
+          - "If it is still wrong, raise a defect report from Help, Report a defect (step 18.1). The version is attached automatically."
       - do: Open any application page with the first point of contact and point to the footer.
         see: "The version number in the footer, for example v0.231.1, followed by (Production)."
       - do: "Show where the release itself is reported: open APP-ADDRESS/healthz."
@@ -253,7 +257,7 @@ steps:
         see: The meeting in both organizations' calendars.
       - do: "Put this agenda in the invitation:"
         items:
-          - "The requests raised in ClickUp, and how they went."
+          - "The requests raised through central services, and how they went."
           - "Any feature requests, and their answers."
           - "Whether a restore test has run since go-live."
           - "Whether the account list from step 18.4 is still right."
@@ -268,6 +272,10 @@ steps:
     source: 11-Methods-Handover.md#18.7
 
 changes:
+  - version: "0.6"
+    date: "12-13-26 16:30"
+    change: >-
+      Requests go through central services, not ClickUp (central services ruling CS12, in force 12-13-26 when the production central system went live): step 18.1 enrolls the chapter and shows Help's Report a defect, Request an enhancement and My reports; steps 18.2, 18.3 and 18.7 follow. The open question of the ClickUp space and its access (work list item 8) is closed by it.
   - version: "0.5"
     date: "11-07-26 15:21"
     change: >-

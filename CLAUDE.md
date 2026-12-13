@@ -177,7 +177,9 @@ not on crm-test. Its application left the release train that day
 | **prod** | https://apps.clevelandbusinessmentors.org/ (custom domain, primary) | production | `aa1ddf69-f359-4b53-91ba-035cbed7bd53` |
 | **crm-test** (no longer the test system) | https://cbm-client-intake-svxs3.ondigitalocean.app/ | crm-test | `509b4370-b9ca-42c7-b251-04d6820fe88e` |
 | **dev** (`lobster-app`) | https://lobster-app-w6h5m.ondigitalocean.app/ | none — dry-run | `b3b28113-6113-4ba7-ae99-efd5ea633fcd` |
+| **central** (`bma-central`, doctl context `bma`; tracks `release`, not `main`) | https://central.businessmentorsassociation.org/ | none — `CENTRAL_ONLY` | `aee3a78c-c79f-41a0-85b8-76743931c5ca` |
 
+- **The production central system** (central services, CS1 to CS5) is the network's report queue, with no CRM; how it runs and is administered without one is `DEPLOYMENT.md` § *The production central system*.
 - **The Association's `/healthz` says `environment: production`** (its CRM
   address does not contain `crm-test`), so its footer reads *(Production)*.
   That is the derivation, not a mistake; `OPEN-ITEMS.md` #85.

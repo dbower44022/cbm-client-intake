@@ -2,10 +2,10 @@
 
 **Document:** Things the central support organization has to build, decide or write
 before the New Chapter Deployment Guide can actually be followed
-**Version:** 0.15
+**Version:** 0.16
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 09-23-26 20:40
+**Last Updated:** 12-13-26 16:35
 
 ---
 
@@ -64,8 +64,10 @@ Each line was checked against the code and the step files on 09-23-26.
    passwords are not changed after each chapter. Stage 16 is rewritten to match.
 7. **Item 12 — loading existing records.** Needed only if Boston has records to
    bring in (step 15.4).
-8. **Item 8 — ClickUp access for chapter people.** Needed before Boston's
-   handover (step 18.1).
+8. ~~**Item 8 — ClickUp access for chapter people.**~~ **Closed 12-13-26:**
+   requests go through central services, not ClickUp (central services
+   ruling CS12). Step 18.1 now enrolls the chapter and shows Help's report
+   buttons.
 9. **Item 19 — CRM field labels say "CBM".** Boston's staff will see Cleveland's
    initials. On 09-23-26 Doug ruled that Boston launches with "CBM" in the
    application's own text, to be swept in a later release (`TASKS.md` G1 item
@@ -307,6 +309,11 @@ ClickUp system to raise and follow their requests.
 **What it blocks.** Nothing in the writing: steps 18.1 and 18.2 are fully answered.
 The ClickUp access has to exist before the first chapter's handover.
 
+**Closed 12-13-26.** Requests go through central services instead of ClickUp
+(`prds/central-services-plan.md` CS12, in force when the production central
+system went live on 12-13-26). A chapter's people raise and follow their
+requests from Help in their own application; nobody needs ClickUp access.
+
 **Size.** Decisions first, then a small amount of setup. This is the item the rule
 that every chapter runs the same software depends on: a slow route is how chapters
 end up asking for administrator accounts of their own.
@@ -488,6 +495,7 @@ own records (finding F7 of the August build).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.16 | 12-13-26 16:35 | Item 8 closed: requests go through central services, not ClickUp (central services CS12, in force 12-13-26). |
 | 0.15 | 09-23-26 20:40 | Step references follow stage 9's renumbering from twenty steps to nine: 9.3 → 9.4, 9.7 → 9.5, 9.20 → 9.9, and 9.16 is now listed in stage 9 as not possible yet. |
 | 0.14 | 09-23-26 13:33 | Item 6 changed: chapters use the existing generic training users, reversing the 09-18-26 ruling for separate chapter accounts (Doug, 09-23-26). The passwords stay unchanged after each chapter, and stage 16 is rewritten to match. Nothing is built. |
 | 0.13 | 09-23-26 13:23 | Item 2 ruled: Boston runs the current EspoCRM release, and Cleveland moves up to it later (Doug, 09-23-26). Nothing now needs an answer before Boston's build. |

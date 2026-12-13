@@ -1,7 +1,7 @@
 # Stage 18 — Hand over and start normal support
 
-**Version:** 0.5  
-**Last Updated:** 11-07-26 15:21  
+**Version:** 0.6  
+**Last Updated:** 12-13-26 16:30  
 **Generated from** `steps/stage-18.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -18,7 +18,7 @@ This stage moves the chapter from being set up to being supported, and proves th
 
 - The final checks passed (stage 17)
 - The chapter's first point of contact named (step 16.5)
-- Access to the ClickUp system for the chapter's people (work list item 8)
+- The chapter enrolled in central services, its row Active on the central system's Chapters tab (central services plan, phase 6)
 
 **Steps in this stage:**
 
@@ -47,16 +47,19 @@ This stage moves the chapter from being set up to being supported, and proves th
 
 **Do this:**
 
-1. Invite the chapter's first point of contact to the ClickUp system the support team uses for requests, at their chapter email address. The address of that ClickUp space, and how a chapter's people are given access to it, are not settled yet (work list item 8). The Association supplies both.
-   *You should see:* The first point of contact signed in to ClickUp and able to see the chapter's requests.
-2. Show them the three kinds of request, and how to raise each one in ClickUp:
-   - Support request: an everyday task needing an administrator, such as adding a person, changing someone's team or resetting a password. Handled by the support team as it arrives.
-   - Defect report: something that worked and has stopped, or does the wrong thing. Include the page address, what was expected, what happened, and the version number from the page footer.
-   - New feature request: anything that would change the software. Reviewed by the central technical committee every two weeks.
-3. Have them raise one test support request, titled "Test request from CHAPTER-NAME — please close", and watch it to its answer.
-   *You should see:* The request acknowledged and closed by the support team.
-4. Send the chapter's first point of contact an email, and keep a copy, saying:
-   - Every request goes into ClickUp.
+1. If the chapter is not yet enrolled in central services: at https://central.businessmentorsassociation.org, a central services administrator adds the chapter on the Chapters tab and issues an enrollment code. The chapter's administrator enters it at System Settings, with the central system's address https://central.businessmentorsassociation.org, and switches Central services — this chapter's connection on.
+   *You should see:* At System Settings, Feature readiness, Central services — this chapter's connection, Check now reads Enrolled as CHAPTER-NAME.
+2. With the chapter's first point of contact, open Help on any page of the chapter's application (or press F1) and show the Tell us section: Report a defect, Request an enhancement and My reports.
+   *You should see:* The three buttons in Help.
+3. Show them the three kinds of request, and where each goes:
+   - Support request: an everyday task needing an administrator, such as adding a person, changing someone's team or resetting a password. Raised with Report a defect, saying what is needed. Handled by the support team as it arrives.
+   - Defect report: something that worked and has stopped, or does the wrong thing. Raised with Report a defect on the page where it happened. The page, the version and a picture of the screen are attached automatically.
+   - New feature request: anything that would change the software. Raised with Request an enhancement. Reviewed by the central technical committee every two weeks.
+4. Have them raise one test request with Report a defect, titled "Test request from CHAPTER-NAME — please close", and watch it in My reports to its answer.
+   *You should see:* The request answered and closed by the support team, shown in My reports.
+5. Send the chapter's first point of contact an email, and keep a copy, saying:
+   - Every request is raised from Help in the chapter's application: Report a defect or Request an enhancement.
+   - Answers and questions from the support team appear in My reports and in the home page's reminders, not by email.
    - No request is treated as urgent.
    - Everyday requests are handled as they arrive.
    - No response time is committed.
@@ -64,12 +67,13 @@ This stage moves the chapter from being set up to being supported, and proves th
 
 **Done when all of these are true:**
 
+- The chapter is enrolled in central services.
 - The chapter has in writing how to raise a request.
 - The chapter has in writing that no request is treated as urgent.
 - The chapter has in writing that everyday requests are handled as they arrive.
 - The chapter has in writing that no response time is committed (ruled 09-18-26).
 
-**How to check:** The first point of contact's test request was acknowledged and closed, and the email is sent.
+**How to check:** The first point of contact's test request was answered and closed, and the email is sent.
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
@@ -92,10 +96,10 @@ This stage moves the chapter from being set up to being supported, and proves th
 **Do this:**
 
 1. Say the rule in these words: "Every chapter runs the same software. A change you ask for is made for every chapter, or it is not made. There is no third answer."
-2. Show them how to raise a new feature request in ClickUp, as in step 18.1.
+2. Show them how to raise a new feature request with Help, Request an enhancement, as in step 18.1, and how to support one already raised: in My reports, This is my problem too, or Follow and Support on another chapter's request.
 3. Explain what happens to it:
-   - The central technical committee reviews and schedules features and defects every two weeks.
-   - An accepted request goes into a weekly release (step 18.3).
+   - The central technical committee reviews and schedules features and defects every two weeks, from the central system's Review tab.
+   - An accepted request is planned for a weekly release (step 18.3), and My reports shows that release and when it reaches the chapter.
 
 **Done when all of these are true:**
 
@@ -131,7 +135,7 @@ This stage moves the chapter from being set up to being supported, and proves th
 2. Explain that a chapter may decline a release, or schedule the upgrade for a time of its own, so chapters may run different releases at the same time (ruled 09-24-26).
 3. Explain what to do if something looks wrong afterwards:
    - Refresh the page fully: Ctrl and Shift and R on Windows, or Cmd and Shift and R on a Mac. A browser can keep an old copy of a page.
-   - If it is still wrong, raise a defect report in ClickUp (step 18.1) with the version number from the page footer.
+   - If it is still wrong, raise a defect report from Help, Report a defect (step 18.1). The version is attached automatically.
 4. Open any application page with the first point of contact and point to the footer.
    *You should see:* The version number in the footer, for example v0.231.1, followed by (Production).
 5. Show where the release itself is reported: open APP-ADDRESS/healthz.
@@ -302,7 +306,7 @@ This stage moves the chapter from being set up to being supported, and proves th
 
    *You should see:* The meeting in both organizations' calendars.
 2. Put this agenda in the invitation:
-   - The requests raised in ClickUp, and how they went.
+   - The requests raised through central services, and how they went.
    - Any feature requests, and their answers.
    - Whether a restore test has run since go-live.
    - Whether the account list from step 18.4 is still right.
@@ -319,6 +323,7 @@ This stage moves the chapter from being set up to being supported, and proves th
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 12-13-26 16:30 | Requests go through central services, not ClickUp (central services ruling CS12, in force 12-13-26 when the production central system went live): step 18.1 enrolls the chapter and shows Help's Report a defect, Request an enhancement and My reports; steps 18.2, 18.3 and 18.7 follow. The open question of the ClickUp space and its access (work list item 8) is closed by it. |
 | 0.5 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". The stage summary no longer says the Association holds the only administrator accounts (Association ruling 1). |
 | 0.4 | 09-24-26 00:39 | Step 18.3 follows the ruling that the chapter decides when it takes a release (Doug, 09-24-26, CRMBuilder decision DEC-1156): a chapter may decline a release or schedule the upgrade for a time of its own, so chapters may run different releases at the same time. The step no longer tells the chapter that every chapter moves together or that updates arrive automatically. |
 | 0.3 | 09-23-26 13:54 | Manual DNS added (Doug, 09-23-26): the handover account list names the chapter's own DNS provider when it kept one. |
