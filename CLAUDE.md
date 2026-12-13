@@ -1624,7 +1624,7 @@ the strength of it.
   in from the chapter's tile, reports from Help, and triage with the
   committee's review (`CENTRAL_SERVICES`, `CENTRAL_REPORTING`, on at the
   Association only; migrations 0064 to 0067; central API 1.3).
-  **Phase 5 (v0.460.0, 12-13-26) is pushed (12-13-26)**: My reports, following and support, the report Reminders
-  (migration 0068, central API 1.4). Stop 5 is owed. Owed in #116, with the
+  **Phase 5 (v0.460.0 and v0.460.1, 12-13-26) is built; stop 5 passed on the Association 12-13-26**: My reports, following and support, the report Reminders
+  (migration 0068, central API 1.4). Phase 6 is owed: #116, with the
   list of what a central deployment needs to run with no CRM.
 Everything else still owed is in `OPEN-ITEMS.md`.
