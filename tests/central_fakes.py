@@ -159,6 +159,7 @@ class MemoryReportStore:
     def __init__(self) -> None:
         self.rows: dict[str, dict[str, Any]] = {}
         self.shots: dict[str, tuple[str, bytes]] = {}
+        self.events_by: dict[str, list[dict[str, Any]]] = {}
 
     async def add(self, values, screenshot=None):
         for r in self.rows.values():
@@ -183,6 +184,24 @@ class MemoryReportStore:
 
     async def screenshot(self, report_id):
         return self.shots.get(report_id)
+
+    async def update(self, report_id, values, events, expect_status=None):
+        r = self.rows.get(report_id)
+        if r is None or (expect_status is not None and r.get("status", "new") != expect_status):
+            return False
+        r.update(copy.deepcopy(values))
+        self.events_by.setdefault(report_id, []).extend(copy.deepcopy(events))
+        return True
+
+    async def events(self, report_id):
+        return sorted(copy.deepcopy(self.events_by.get(report_id, [])), key=lambda e: e["at"])
+
+    async def drop_screenshot(self, report_id, note):
+        self.shots.pop(report_id, None)
+        r = self.rows.get(report_id)
+        if r is not None:
+            r["has_screenshot"] = False
+            r.setdefault("context", {})["screenshotNote"] = note
 
 
 class MemoryQueue:

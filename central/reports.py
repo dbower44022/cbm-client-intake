@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from . import contract
+from .triage import STATUS_WORDS
 from .service import Refused
 
 KINDS = ("problem", "idea")
@@ -35,7 +36,6 @@ KIND_WORDS = {"problem": "Problem", "idea": "Idea"}
 #: The reporter's answer to "How urgent is it?" (CS10). The support team sets
 #: the real priority at triage (CS16, phase 4).
 URGENCY_WORDS = {"stops": "It stops my work", "slows": "It slows me down", "can_wait": "It can wait"}
-STATUS_WORDS = {"new": "New"}
 #: The roles that see every report in full (CS11).
 STAFF_ROLES = ("support", "committee")
 

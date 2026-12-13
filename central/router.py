@@ -26,7 +26,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from assignments.auth import clear_session, current_user
 from core.config import get_settings
 
-from . import access, contract, reports, service
+from . import access, contract, reports, service, triage
 from .store import chapter_store, people_store, report_store
 
 router = APIRouter(prefix="/central/api", tags=["central"])
@@ -268,7 +268,46 @@ async def _role(request: Request, chapter_id: str, user_id: str, grant: bool) ->
     await _log(user, "Grant role" if grant else "Remove role", chapter,
                (f"Granted {who} the {words} role" if grant else f"Removed the {words} role from {who}"),
                changes, category="People", extra={"userId": user_id, "person": who})
-    return {"person": access.public_person(person, {chapter_id: chapter.get("name") or ""})}
+    released = 0
+    if not grant and not set(person["roles"]) & {"support", "committee"}:
+        # CS17: a person who leaves both roles leaves their open reports with
+        # no owner, back in the support team's queue.
+        released = await triage.hand_over(_reports(), chapter_id, user_id, None, user,
+                                          f"{who} no longer holds a support or committee role")
+    return {"person": access.public_person(person, {chapter_id: chapter.get("name") or ""}),
+            "reportsReleased": released}
+
+
+@router.post("/people/{chapter_id}/{user_id}/handover")
+async def hand_over(chapter_id: str, user_id: str, request: Request) -> dict:
+    """An administrator moves every open report one person owns to another
+    (plan, detail 5). The answer is a count: an administrator holds no right
+    to reports' contents by that role alone (CS11)."""
+    user = await _require_admin(request)
+    body = await _body(request)
+    people = _people()
+    person = await people.get(chapter_id, user_id)
+    if not person:
+        raise HTTPException(status_code=404, detail="This person is not on the people list.")
+    to_chapter, _, to_user = str(body.get("to") or "").partition("/")
+    target = await people.get(to_chapter, to_user) if to_user else None
+    if not target:
+        raise HTTPException(status_code=400, detail="Choose the person who takes the reports over.")
+    if (to_chapter, to_user) == (chapter_id, user_id):
+        raise HTTPException(status_code=400, detail="Choose someone else: these are already their reports.")
+    if not set(target["roles"]) & {"support", "committee"}:
+        raise HTTPException(status_code=400, detail=(
+            f"{target.get('name') or 'That person'} is not on the support team or the committee, "
+            "so they cannot own reports. Grant them a role first."))
+    name = person.get("name") or person.get("user_name") or user_id
+    to_name = target.get("name") or target.get("user_name") or to_user
+    moved = await triage.hand_over(_reports(), chapter_id, user_id, target, user,
+                                   f"Handed over from {name} to {to_name}")
+    chapter = await _store().get(chapter_id) or {"id": chapter_id, "name": ""}
+    await _log(user, "Hand over reports", chapter, f"Handed {moved} open reports from {name} to {to_name}",
+               {"owner": {"from": name, "to": to_name}}, category="People",
+               extra={"userId": user_id, "person": name, "count": moved})
+    return {"moved": moved}
 
 
 @router.post("/people/{chapter_id}/{user_id}/grant")
@@ -281,7 +320,7 @@ async def remove_role(chapter_id: str, user_id: str, request: Request) -> dict:
     return await _role(request, chapter_id, user_id, False)
 
 
-# --- the Reports tab (phase 3, CS11) --------------------------------------------------------
+# --- the Reports tab (phase 3, CS11) and triage (phase 4, CS13 to CS19) -----------------------
 
 
 def _reports():
@@ -292,8 +331,32 @@ def _reports():
     return store
 
 
+async def _chapter_rows() -> dict[str, dict]:
+    return {c["id"]: c for c in await _store().list()}
+
+
 async def _chapter_names() -> dict[str, str]:
-    return {c["id"]: c["name"] for c in await _store().list()}
+    return {k: c["name"] for k, c in (await _chapter_rows()).items()}
+
+
+def _today():
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc).date()
+
+
+def _staff_report(row: dict, chapters: dict[str, dict], who: dict | None = None) -> dict:
+    """A report in full, for a person ``reports.can_see`` allows: with its
+    triage fields for the support team and the committee; for its reporter,
+    what ``triage.reporter_view`` shows them, never the owner (detail 5)."""
+    out = reports.public_report(row, {k: c["name"] for k, c in chapters.items()})
+    if who is None or reports.sees_all(who):
+        out.update(triage.triage_view(row, _today(), chapters))
+    else:
+        mine = triage.reporter_view(row, chapters.get(row["chapter_id"]), [])
+        out.update({k: mine[k] for k in ("summary", "targetDate", "outOfTurn", "targetWords",
+                                         "shippedVersion", "live", "liveWords", "waitingOnYou")})
+    return out
 
 
 @router.get("/reports")
@@ -307,33 +370,135 @@ async def report_list(request: Request) -> dict:
     else:
         rows = await _reports().list(chapter_id=who.get("chapterId") or "",
                                      user_id=who.get("userId") or "") if who.get("chapterId") else []
-    names = await _chapter_names()
-    return {"reports": [reports.public_report(r, names) for r in rows if reports.can_see(who, r)],
-            "seesAll": reports.sees_all(who)}
+    chapters = await _chapter_rows()
+    me = triage.person_key(who.get("chapterId") or "", who.get("userId") or "")
+    return {"reports": [_staff_report(r, chapters, who) for r in rows if reports.can_see(who, r)],
+            "seesAll": reports.sees_all(who), "me": me}
 
 
-async def _visible(request: Request, report_id: str) -> dict:
+async def _visible(request: Request, report_id: str) -> tuple[dict, dict]:
     who = await _identity(request)
     row = await _reports().get(report_id)
     if not row or not reports.can_see(who, row):
         raise HTTPException(status_code=404, detail=reports.NOT_FOUND)
-    return row
+    return who, row
+
+
+def _event_view(e: dict) -> dict:
+    return {"id": e["id"], "at": e["at"], "kind": e["kind"], "side": e["side"],
+            "actor": e.get("actor_name") or "", "text": e.get("text") or "",
+            "details": e.get("details") or {}}
 
 
 @router.get("/reports/{report_id}")
 async def report_detail(report_id: str, request: Request) -> dict:
-    row = await _visible(request, report_id)
-    return {"report": reports.public_report(row, await _chapter_names())}
+    who, row = await _visible(request, report_id)
+    chapters = await _chapter_rows()
+    out = {"report": _staff_report(row, chapters, who)}
+    if reports.sees_all(who):
+        # The page's working parts, for the support team and the committee.
+        events = await _reports().events(row["id"])
+        people = [p for p in await _people().list()
+                  if set(p["roles"]) & {"support", "committee", "administrator"}]
+        names = {k: c["name"] for k, c in chapters.items()}
+        others = [r for r in await _reports().list() if r["id"] != row["id"]]
+        from core.version import __version__
+
+        out.update({
+            "events": [_event_view(e) for e in events],
+            "moves": triage.moves_for(row, who),
+            "myRoles": sorted(triage.roles_of(who)),
+            "people": [{"key": triage.person_key(p["chapter_id"], p["user_id"]),
+                        "name": p.get("name") or p.get("user_name") or "",
+                        "chapterName": names.get(p["chapter_id"], ""),
+                        "roleWords": access.role_words(p["roles"])} for p in people],
+            "sundays": [d.isoformat() for d in triage.next_sundays(_today())],
+            "versions": triage.offered_versions(list(chapters.values()), __version__),
+            "priorities": [{"key": k, "label": triage.PRIORITY_WORDS[k]} for k in triage.PRIORITIES],
+            "originals": [{"id": r["id"], "reference": r["reference"], "title": r["title"],
+                           "kindWords": reports.KIND_WORDS.get(r["kind"], r["kind"]),
+                           "statusWords": triage.status_words(r.get("status") or "new")}
+                          for r in others if (r.get("status") or "new") != "duplicate"],
+        })
+        if row.get("duplicate_of"):
+            first = await _reports().get(row["duplicate_of"])
+            if first:
+                out["report"]["duplicateOfReference"] = first["reference"]
+                out["report"]["duplicateOfTitle"] = first["title"]
+        out["report"]["duplicates"] = [{"id": r["id"], "reference": r["reference"], "title": r["title"]}
+                                       for r in others if r.get("duplicate_of") == row["id"]]
+    return out
 
 
 @router.get("/reports/{report_id}/screenshot")
 async def report_screenshot(report_id: str, request: Request) -> Response:
-    row = await _visible(request, report_id)
+    _, row = await _visible(request, report_id)
     shot = await _reports().screenshot(row["id"]) if row.get("has_screenshot") else None
     if not shot:
         raise HTTPException(status_code=404, detail="This report has no screenshot.")
     # Never cached: the picture is as private as the report (CS11).
     return Response(shot[1], media_type=shot[0], headers={"Cache-Control": "private, no-store"})
+
+
+async def _staff_visible(request: Request, report_id: str) -> tuple[dict, dict]:
+    """The report, for a change: only the support team and the committee
+    change reports (CS14). A reporter is refused in words; anyone else gets
+    the same 404 as a missing report."""
+    who, row = await _visible(request, report_id)
+    if not reports.sees_all(who):
+        raise HTTPException(status_code=403, detail=(
+            "Only the support team and the committee change reports. You can add to your own "
+            "report from My reports in your chapter's application."))
+    return who, row
+
+
+async def _answer(report_id: str, who: dict) -> dict:
+    row = await _reports().get(report_id)
+    return {"report": _staff_report(row, await _chapter_rows()), "moves": triage.moves_for(row, who)}
+
+
+@router.post("/reports/{report_id}/status")
+async def report_status(report_id: str, request: Request) -> dict:
+    who, row = await _staff_visible(request, report_id)
+    body = await _body(request)
+    try:
+        await triage.change_status(_reports(), row, who, body, people=_people())
+    except service.Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+    return await _answer(report_id, who)
+
+
+@router.post("/reports/{report_id}/{what}")
+async def report_field(report_id: str, what: str, request: Request) -> dict:
+    """Summary, priority, owner, target, kind, a message to the reporter or
+    an internal note."""
+    who, row = await _staff_visible(request, report_id)
+    body = await _body(request)
+    try:
+        if what in ("message", "note"):
+            await triage.write(_reports(), row, who, what, body.get("text"))
+        elif what in ("summary", "priority", "owner", "target", "kind"):
+            await triage.set_field(_reports(), row, who, what, body, people=_people())
+        else:
+            raise HTTPException(status_code=404, detail="Unknown change.")
+    except service.Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+    return await _answer(report_id, who)
+
+
+@router.get("/review")
+async def review(request: Request) -> dict:
+    """The committee's review view (phase 4): for the support team and the
+    committee, who see every report in full (CS11)."""
+    who = await _identity(request)
+    if not reports.sees_all(who):
+        raise HTTPException(status_code=403, detail=(
+            "The review is for the support team and the committee. Ask a central services "
+            "administrator if you need one of those roles."))
+    chapters = await _chapter_rows()
+    rows = [r for r in await _reports().list() if reports.can_see(who, r)]
+    buckets = triage.review(rows, _today())
+    return {k: [_staff_report(r, chapters) for r in v] for k, v in buckets.items()}
 
 
 # --- the browser's arrival with a ticket (CS7) ---------------------------------------------
@@ -459,3 +624,88 @@ async def chapter_report(request: Request):
     log.info("central services: report %s from %s (%s)", answer["reference"], chapter["name"],
              answer["stored"])
     return answer
+
+
+async def _chapter_person(request: Request) -> tuple[dict, dict, dict]:
+    """An authenticated chapter, its request body, and the person it names
+    (API 1.3). The central system takes the chapter's word for who is asking
+    (CS5); what that person sees is still ``reports.can_see``."""
+    store = _store()
+    body = await _chapter_body(request)
+    chapter = await service.authenticate(store, request.headers.get("authorization", ""),
+                                         request.headers)
+    user_id = str(body.get("userId") or "").strip()[:64]
+    if not user_id:
+        raise service.Refused(400, "The request names no person: it carries no user id.")
+    return chapter, body, {"chapterId": chapter["id"], "userId": user_id, "roles": [],
+                           "name": "", "chapterName": chapter["name"]}
+
+
+def _versioned(**fields) -> dict:
+    return {"apiVersion": contract.API_VERSION, "majors": list(contract.MAJORS), **fields}
+
+
+@chapter_router.post("/reports/mine")
+async def chapter_my_reports(request: Request):
+    """The person's own reports in full, with the conversation (CS18, CS19)."""
+    _on()
+    try:
+        chapter, _, who = await _chapter_person(request)
+        rows = await _reports().list(chapter_id=chapter["id"], user_id=who["userId"])
+        out = []
+        for r in rows:
+            if reports.can_see(who, r):
+                out.append(triage.reporter_view(r, chapter, await _reports().events(r["id"])))
+        return _versioned(reports=out)
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+@chapter_router.post("/reports/summaries")
+async def chapter_summaries(request: Request):
+    """Every triaged report across the network, as its summary only (CS19)."""
+    _on()
+    try:
+        chapter, _, _ = await _chapter_person(request)
+        rows = [r for r in await _reports().list() if triage.summarised(r)]
+        return _versioned(reports=[triage.summary_view(r, chapter) for r in rows])
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+async def _own(report_id: str, who: dict) -> dict:
+    row = await _reports().get(report_id)
+    if not row or not reports.can_see(who, row):
+        raise service.Refused(404, reports.NOT_FOUND)
+    return row
+
+
+@chapter_router.post("/reports/{report_id}/reply")
+async def chapter_reply(report_id: str, request: Request):
+    """The reporter answers; a report waiting on them returns to its
+    earlier status (CS13)."""
+    _on()
+    try:
+        chapter, body, who = await _chapter_person(request)
+        who["name"] = str(body.get("name") or "")[:255]
+        row = await _own(report_id, who)
+        await triage.reporter_reply(_reports(), row, who, body.get("text"))
+        row = await _reports().get(report_id)
+        return _versioned(report=triage.reporter_view(row, chapter, await _reports().events(report_id)))
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+@chapter_router.post("/reports/{report_id}/seen")
+async def chapter_seen(report_id: str, request: Request):
+    """The reporter opened the report: a question's 30-day clock starts the
+    first time they see it (CS13)."""
+    _on()
+    try:
+        chapter, _, who = await _chapter_person(request)
+        row = await _own(report_id, who)
+        await triage.reporter_saw(_reports(), row)
+        row = await _reports().get(report_id)
+        return _versioned(report=triage.reporter_view(row, chapter, await _reports().events(report_id)))
+    except service.Refused as exc:
+        return _refused(exc)

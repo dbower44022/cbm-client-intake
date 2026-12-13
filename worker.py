@@ -345,6 +345,9 @@ async def main() -> None:
     # each minute (SA2) and the hourly roll-up of readings (SA6).
     next_server_silence = datetime.now(timezone.utc)
     next_central = datetime.now(timezone.utc)
+    # Central services, the central role (phase 4): the Needs information
+    # clock and old screenshots, every ten minutes.
+    next_central_sweep = datetime.now(timezone.utc) + timedelta(seconds=120)
     next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
     next_server_cloud = datetime.now(timezone.utc) + timedelta(seconds=60)
     # The survey engine's retry pass, one cadence per survey purpose.
@@ -1094,6 +1097,24 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("central services report delivery failed: %s", exc)
             next_central = datetime.now(timezone.utc) + timedelta(seconds=60)
+
+        # Central services, the central role (prds/central-services-plan.md
+        # CS13, detail 7): close a report its reporter has not answered 30
+        # days after first seeing the question, and delete a closed report's
+        # screenshot 90 days after it closed. Read per pass.
+        if settings.central_services and now >= next_central_sweep:
+            try:
+                from central import triage as _triage
+                from central.store import report_store as _report_store
+
+                store = _report_store(settings)
+                if store is not None:
+                    swept = await _triage.sweep(store)
+                    if any(swept.values()):
+                        log.info("central services sweep: %s", swept)
+            except Exception as exc:  # noqa: BLE001 — never crashes delivery
+                log.warning("central services sweep failed: %s", exc)
+            next_central_sweep = datetime.now(timezone.utc) + timedelta(seconds=600)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)

@@ -15,6 +15,9 @@ token's (so a revoked chapter is told so, with its status, not "not known").
 - ``central_person`` (phase 2): the people list, keyed by chapter and the
   chapter's internal user id, with the central roles each holds.
 - ``central_handoff`` (phase 2): the one-time sign-in tickets, by hash only.
+- ``central_report`` and ``central_report_screenshot`` (phase 3), with the
+  triage columns of phase 4, and ``central_report_event`` (phase 4): each
+  report's history, conversation and internal notes.
 
 Real configuration, never training data: the sandbox reset keeps it
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
@@ -28,7 +31,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-from sqlalchemy import (Boolean, Column, DateTime, Index, Integer, LargeBinary, String, Table, Text,
+from sqlalchemy import (Boolean, Column, Date, DateTime, Index, Integer, LargeBinary, String, Table, Text,
                         UniqueConstraint, false, or_, select, update)
 
 from core.config import Settings
@@ -346,6 +349,22 @@ central_report = Table(
     Column("has_screenshot", Boolean, nullable=False, server_default=false()),
     Column("filed_at", DateTime(timezone=True)),
     Column("received_at", DateTime(timezone=True), nullable=False),
+    # Phase 4, triage (CS13 to CS19, central/triage.py).
+    Column("summary", String(300), nullable=False, server_default=""),
+    Column("priority", String(16), nullable=False, server_default=""),
+    Column("owner_chapter_id", String(36), nullable=False, server_default=""),
+    Column("owner_user_id", String(64), nullable=False, server_default=""),
+    Column("owner_name", String(255), nullable=False, server_default=""),
+    Column("target_date", Date),
+    Column("target_out_of_turn", Boolean, nullable=False, server_default=false()),
+    Column("shipped_version", String(32), nullable=False, server_default=""),
+    Column("duplicate_of", String(36), nullable=False, server_default=""),
+    Column("prior_status", String(32), nullable=False, server_default=""),
+    Column("info_asked_at", DateTime(timezone=True)),
+    Column("info_seen_at", DateTime(timezone=True)),
+    Column("triaged_at", DateTime(timezone=True)),
+    Column("closed_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
     UniqueConstraint("chapter_id", "chapter_report_id", name="uq_central_report_chapter_id"),
     Index("ix_central_report_received", "received_at"),
     Index("ix_central_report_reporter", "chapter_id", "reporter_user_id"),
@@ -360,7 +379,38 @@ central_report_screenshot = Table(
     Column("size", Integer, nullable=False),
 )
 
+#: A report's history, conversation and internal notes (phase 4, CS14, CS18):
+#: one row per event. ``kind`` is ``status`` (a status change), ``field`` (a
+#: field changed), ``message`` (the conversation, which the reporter reads)
+#: or ``note`` (an internal note the reporter never sees). ``side`` is
+#: ``staff``, ``reporter`` or ``system``.
+central_report_event = Table(
+    "central_report_event",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("report_id", String(36), nullable=False),
+    Column("at", DateTime(timezone=True), nullable=False),
+    Column("kind", String(16), nullable=False),
+    Column("side", String(16), nullable=False, server_default="staff"),
+    Column("actor_chapter_id", String(36), nullable=False, server_default=""),
+    Column("actor_user_id", String(64), nullable=False, server_default=""),
+    Column("actor_name", String(255), nullable=False, server_default=""),
+    Column("text", Text, nullable=False, server_default=""),
+    Column("details", Text, nullable=False, server_default="{}"),
+    Index("ix_central_report_event_report", "report_id", "at"),
+)
+
 _REPORT_COLUMNS = tuple(c.name for c in central_report.columns)
+_EVENT_COLUMNS = tuple(c.name for c in central_report_event.columns)
+
+
+def _event(r: Any) -> dict[str, Any]:
+    d = dict(r)
+    try:
+        d["details"] = json.loads(d.get("details") or "{}")
+    except ValueError:
+        d["details"] = {}
+    return d
 
 
 def _report(r: Any) -> dict[str, Any]:
@@ -421,6 +471,53 @@ class ReportStore:
             r = (await conn.execute(select(central_report_screenshot).where(
                 central_report_screenshot.c.report_id == report_id))).mappings().first()
         return (r["content_type"], bytes(r["data"])) if r else None
+
+    async def update(self, report_id: str, values: dict[str, Any], events: list[dict[str, Any]],
+                     expect_status: Optional[str] = None) -> bool:
+        """Change a report and record its events in one transaction. With
+        ``expect_status``, only while the report still has that status: False
+        when someone else changed it first."""
+        row = {k: v for k, v in values.items() if k in _REPORT_COLUMNS}
+        if "context" in row:
+            row["context"] = json.dumps(row["context"] or {})
+        q = update(central_report).where(central_report.c.id == report_id)
+        if expect_status is not None:
+            q = q.where(central_report.c.status == expect_status)
+        async with self._engine.begin() as conn:
+            if row:
+                res = await conn.execute(q.values(**row))
+                if not res.rowcount:
+                    return False
+            for e in events:
+                ev = {k: v for k, v in e.items() if k in _EVENT_COLUMNS}
+                ev["details"] = json.dumps(ev.get("details") or {})
+                await conn.execute(central_report_event.insert().values(**ev))
+        return True
+
+    async def events(self, report_id: str) -> list[dict[str, Any]]:
+        """A report's events, oldest first."""
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(central_report_event).where(
+                central_report_event.c.report_id == report_id).order_by(
+                central_report_event.c.at, central_report_event.c.id))).mappings().all()
+        return [_event(r) for r in rows]
+
+    async def drop_screenshot(self, report_id: str, note: str) -> None:
+        """Delete a report's screenshot, keeping the report (plan, detail 7)."""
+        async with self._engine.begin() as conn:
+            await conn.execute(central_report_screenshot.delete().where(
+                central_report_screenshot.c.report_id == report_id))
+            r = (await conn.execute(select(central_report.c.context).where(
+                central_report.c.id == report_id))).mappings().first()
+            ctx = {}
+            if r:
+                try:
+                    ctx = json.loads(r["context"] or "{}")
+                except ValueError:
+                    ctx = {}
+            ctx["screenshotNote"] = note
+            await conn.execute(update(central_report).where(central_report.c.id == report_id).values(
+                has_screenshot=False, context=json.dumps(ctx)))
 
 
 _reports: dict[str, ReportStore] = {}

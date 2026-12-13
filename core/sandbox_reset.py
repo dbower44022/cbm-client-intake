@@ -186,6 +186,8 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "central_report",
         "central_report_screenshot",
         "reporting_report",
+        # Each report's history, conversation and notes (phase 4).
+        "central_report_event",
     }
 )
 

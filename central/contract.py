@@ -16,7 +16,9 @@ MAJORS: tuple[int, ...] = (1,)
 #: The newest version served: major.minor. The minor counts additions.
 #: 1.1 (phase 2): the sign-in hand-off, ``handoff``.
 #: 1.2 (phase 3): a report, ``report``.
-API_VERSION = "1.2"
+#: 1.3 (phase 4): what phase 5's *My reports* reads and writes: a person's own
+#: reports, the triaged summaries, a reply, and "the reporter has seen it".
+API_VERSION = "1.3"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -69,6 +71,38 @@ ENDPOINTS: dict[str, dict] = {
                      "reporter.userName", "reporter.name", "reporter.email", "screenshot"),
         "answers": ("apiVersion", "majors", "reportId", "reference", "receivedAt"),
         "since": "1.2",
+    },
+    # Added in 1.3 (phase 4, CS13, CS18, CS19): for phase 5's *My reports*.
+    # Each names the person by the chapter's internal user id; the central
+    # system shows them only what ``reports.can_see`` or the summary rule
+    # (``triage.summarised``) allows, and never an internal note.
+    "reports_mine": {
+        "method": "POST", "path": PREFIX + "/reports/mine",
+        "requires": ("userId",),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "reports"),
+        "since": "1.3",
+    },
+    "report_summaries": {
+        "method": "POST", "path": PREFIX + "/reports/summaries",
+        "requires": ("userId",),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "reports"),
+        "since": "1.3",
+    },
+    "report_reply": {
+        "method": "POST", "path": PREFIX + "/reports/{report_id}/reply",
+        "requires": ("userId", "text"),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "report"),
+        "since": "1.3",
+    },
+    "report_seen": {
+        "method": "POST", "path": PREFIX + "/reports/{report_id}/seen",
+        "requires": ("userId",),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "report"),
+        "since": "1.3",
     },
 }
 

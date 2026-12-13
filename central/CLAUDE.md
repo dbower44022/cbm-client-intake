@@ -69,9 +69,31 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   gets 404 in the same words as a missing report. Every answer that shows a
   report goes through it: the list, a report, its screenshot (`no-store`). The
   administrator role alone sees none (stop 3 has Doug grant himself Support
-  team). The page's **Reports** tab is read-only until phase 4. The page names
+  team), and changes none. The page names
   the person's role under the shared header (`#roleLine`); never start that
   line with "Signed in as", which the header folds away.
+- **Triage (phase 4, CS13 to CS19, `triage.py`).** Every rule of a
+  report's life is in `triage.py`; the router decides nothing. `MOVES` lists
+  each status's moves and the role that makes each (support or committee;
+  a closed status reopens, by the support team); `moves_for` marks which the
+  person may make, and the page offers all of them (UI-8). A change carries
+  `from`, the status the person saw, and a report changed meanwhile answers
+  409. Every change writes one `central_report_event` row (`kind` status,
+  field, message or note; `details["fields"]` as `{"from", "to"}`): that
+  table is the report's history, its conversation and its internal notes,
+  and needs no CRM. Stop 4a's rulings: no *In progress*; *live at your
+  chapter* worked out (`live_at`, versions compared as numbers); a Critical
+  problem's out-of-turn target, set by any committee member.
+- **What a member may see of a report** is two functions, never a third:
+  `reports.can_see` (the reporter's own, in full: `triage.reporter_view`,
+  which never carries a note or the owner's name) and `triage.summarised`
+  (every member, the summary only: `triage.summary_view`). The chapter API
+  1.3 endpoints go through them; a test reads every answer for the
+  reporter's words.
+- **The sweep** (`triage.sweep`, the worker every ten minutes where
+  `CENTRAL_SERVICES` is on): closes a report 30 days after its reporter
+  first saw the question (`reports/{id}/seen` starts the clock), and deletes
+  a closed report's screenshot 90 days after it closed.
 - **The context a report carries** is cleaned here (`clean_context`): known
   keys only, each cut short, the failures (10), requests (20), screen state
   and the values on the page (60), and the reporter's access. A new context
@@ -86,7 +108,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.2`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.3`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -118,15 +140,23 @@ frozen record `tests/fixtures/central_api_v1.json`.
 
 - `store.py`: the `central_chapter` table, `central_person` and
   `central_handoff` (`PeopleStore`), and `central_report` with its screenshot
-  (`ReportStore`); in tests, `tests/central_fakes.MemoryChapterStore`,
+  (`ReportStore`) and, since phase 4, `central_report_event`; in tests,
+  `tests/central_fakes.MemoryChapterStore`,
   `MemoryPeopleStore` and `MemoryReportStore`.
 - `service.py`: the chapter rules; `access.py`: the hand-off, the session
-  and the roles; `reports.py`: a report received, cleaned, and who sees it; `contract.py`: the API's contract; `router.py`: the central
+  and the roles; `reports.py`: a report received, cleaned, and who sees it;
+  `triage.py`: a report's life (phase 4); `contract.py`: the API's contract; `router.py`: the central
   screens' API (`/central/api`), `GET /central/handoff` and the chapter API
   (`/central/api/v1`).
-- `frontend/`: three tabs, Reports (support team, committee; administrators
-  see the tab), Chapters (the grid and a chapter's page) and People (the
-  grid, Grant a role, Remove a role), and the member's page; every action in a pop-up (`modal()`), buttons never
-  disabled or hidden.
+- `frontend/`: four tabs, Reports and Review (support team, committee;
+  administrators see the tabs; drawn by `reports.js`, which shares
+  `app.js`'s helpers through `window.CS`), Chapters (the grid and a
+  chapter's page) and People (the grid, Grant a role, Remove a role, Hand
+  over their reports), and the member's page; every action in a pop-up
+  (`modal()`), buttons never disabled or hidden. The grid's filter memory
+  goes through the chapter's `/api/portal/preferences`, so on a central
+  deployment with no CRM it is not kept (phase 6).
 - Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
-  (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_contract.py`, `tests/test_central_store_pg.py`.
+  (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_triage.py`
+  (phase 4: every move by every role), `tests/test_central_contract.py`,
+  `tests/test_central_store_pg.py`.

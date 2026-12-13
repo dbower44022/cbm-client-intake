@@ -147,3 +147,45 @@ async def test_reports_are_stored_once_and_the_queue_claims_and_releases():
             for t in tables:
                 await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
         await engine.dispose()
+
+
+# --- phase 4: triage, the events and the screenshot sweep ------------------------------------
+
+
+async def test_a_report_changes_only_from_the_status_seen_and_keeps_its_events():
+    from datetime import date
+
+    from central.store import ReportStore, central_report, central_report_event, central_report_screenshot
+
+    tables = (central_report, central_report_screenshot, central_report_event)
+    engine = make_async_engine(_URL)
+    async with engine.begin() as conn:
+        for t in tables:
+            await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
+            await conn.run_sync(lambda c, t=t: t.create(c))
+    await engine.dispose()
+    try:
+        reports = ReportStore(_URL)
+        await reports.add({"id": "r1", "chapter_id": "c1", "chapter_report_id": "q1", "reference": "R1",
+                           "kind": "problem", "title": "T", "context": {}, "reporter_user_id": "u1",
+                           "received_at": T0}, ("image/png", b"png"))
+        ev = {"id": "e1", "report_id": "r1", "at": T0, "kind": "status", "side": "staff",
+              "actor_name": "Sam", "text": "", "details": {"fields": {"status": {"from": "new", "to": "confirmed"}}}}
+        assert await reports.update("r1", {"status": "confirmed", "summary": "S", "target_date": date(2026, 12, 20)},
+                                    [ev], expect_status="new")
+        # Someone else changed it first: nothing written, no event.
+        assert not await reports.update("r1", {"status": "fixed"}, [{**ev, "id": "e2"}], expect_status="new")
+        row = await reports.get("r1")
+        assert (row["status"], row["summary"], row["target_date"]) == ("confirmed", "S", date(2026, 12, 20))
+        [got] = await reports.events("r1")
+        assert got["details"]["fields"]["status"]["to"] == "confirmed"
+        await reports.drop_screenshot("r1", "gone")
+        row = await reports.get("r1")
+        assert not row["has_screenshot"] and row["context"]["screenshotNote"] == "gone"
+        assert await reports.screenshot("r1") is None
+    finally:
+        engine = make_async_engine(_URL)
+        async with engine.begin() as conn:
+            for t in tables:
+                await conn.run_sync(lambda c, t=t: t.drop(c, checkfirst=True))
+        await engine.dispose()

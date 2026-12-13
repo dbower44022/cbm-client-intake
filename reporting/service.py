@@ -344,3 +344,48 @@ async def open_central(settings: Any, store: Any, user: dict[str, Any], *, trans
         raise NotOpened("The central system's answer did not carry a sign-in link. Try again in "
                         "a few minutes.")
     return url + path
+
+
+class Unavailable(Exception):
+    """The central system could not answer; the words to show (CS20: "central
+    services are unavailable")."""
+
+
+async def ask_central(settings: Any, store: Any, endpoint: str, body: dict, *,
+                      transport: Any = None, **path: str) -> dict[str, Any]:
+    """One call to the central system's chapter API, for phase 5's screens:
+    ``endpoint`` names an entry of ``central.contract.ENDPOINTS`` added after
+    1.0, asked only when the central system offers it (rule 4); ``path`` fills
+    its address, such as ``report_id``. Returns the answer, or raises
+    :class:`Unavailable` in words. A 404 from a visibility check comes back
+    as its words, never as a different answer."""
+    link = (await store.get() or {}) if store is not None else {}
+    url = _url(settings)
+    if not (settings.central_reporting and url and link.get("token")
+            and link.get("central_url") == url):
+        raise Unavailable("Central services are unavailable: this chapter is not connected.")
+    if not contract.offers(link.get("central_api_version") or "", endpoint):
+        raise Unavailable("Central services are unavailable: the central system runs an older "
+                          "version. Try again after its next release.")
+    cipher = _cipher(settings)
+    try:
+        token = cipher.decrypt(link["token"]) if cipher is not None else ""
+    except Exception:  # noqa: BLE001 — a token locked with a retired key
+        token = ""
+    if not token:
+        raise Unavailable("Central services are unavailable: this chapter's link cannot be read.")
+    address = url + contract.ENDPOINTS[endpoint]["path"].format(**path)
+    try:
+        resp = await _post(address, settings, token=token, body=body, transport=transport)
+    except httpx.HTTPError as exc:
+        raise Unavailable(f"Central services are unavailable ({exc.__class__.__name__}). Try again "
+                          "in a few minutes.")
+    if resp.status_code != 200:
+        err = Unavailable(_detail(resp))
+        err.status = resp.status_code  # type: ignore[attr-defined]
+        raise err
+    try:
+        return resp.json()
+    except ValueError:
+        raise Unavailable("The central system's answer could not be read. Try again in a few minutes.")
+

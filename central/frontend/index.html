@@ -50,38 +50,72 @@
       <p class="cs__note" id="bootstrapNote" hidden>You are acting as an administrator because no central administrator is listed yet. Open <strong>People</strong> and grant the <strong>Administrator</strong> role to the person who will run central services. From then on, only the people list decides.</p>
       <nav class="cs__tabs" role="tablist" aria-label="Central services">
         <button type="button" class="cs__tab" role="tab" id="tabReports" data-view="reports">Reports</button>
+        <button type="button" class="cs__tab" role="tab" id="tabReview" data-view="review">Review</button>
         <button type="button" class="cs__tab" role="tab" id="tabChapters" data-view="chapters">Chapters</button>
         <button type="button" class="cs__tab" role="tab" id="tabPeople" data-view="people">People</button>
       </nav>
 
-      <!-- The reports (phase 3, CS11): every report in full, for the support
-           team and the committee. Phase 4 brings triage. -->
+      <!-- The reports (phases 3 and 4, CS11): every report in full, for the
+           support team and the committee; filters first, then search, then
+           the actions (UI-5, UI-31). Drawn by reports.js. -->
       <section id="reportsView" hidden>
         <p class="cs__note" id="reportsNoRole" hidden>Reports are shown to the support team and the committee. To see them, grant yourself one of those roles on the <strong>People</strong> tab.</p>
         <div id="reportsBody">
-          <div class="cs__bar">
-            <p class="cs__count" id="reportsCount" role="status"></p>
+          <div class="cs__bar cs__filters" id="reportsFilters">
+            <select id="fKind" aria-label="Kind"></select>
+            <select id="fStatus" aria-label="Status"></select>
+            <select id="fChapter" aria-label="Chapter"></select>
+            <select id="fPriority" aria-label="Priority"></select>
+            <select id="fOwner" aria-label="Owner"></select>
+            <select id="fTarget" aria-label="Target release"></select>
+            <span id="reportsClear"></span>
+            <input type="search" id="reportsSearch" placeholder="Search every column" aria-label="Search the reports" />
+            <button type="button" class="cbm-button cbm-button--secondary" id="reportsSearchClear">Clear</button>
             <span class="cs__spacer"></span>
-            <button type="button" class="cbm-button cbm-button--secondary" id="viewReportBtn">View report</button>
+            <button type="button" class="cbm-button" id="viewReportBtn">View report</button>
           </div>
           <div class="cs__gridwrap">
-            <table class="cs__grid" id="reportsGrid">
+            <table class="cs__grid" id="reportsGrid" data-noun="report|reports">
               <thead><tr>
-                <th data-col="title">Title</th>
-                <th data-col="kind">Kind</th>
-                <th data-col="status">Status</th>
-                <th data-col="urgency">Urgency</th>
-                <th data-col="chapter">Chapter</th>
-                <th data-col="reporter">Reporter</th>
-                <th data-col="app">Application</th>
-                <th data-col="received">Received</th>
-                <th data-col="reference">Reference</th>
+                <th data-col="title" data-kind="name">Title</th>
+                <th data-col="kind" data-kind="name">Kind</th>
+                <th data-col="status" data-kind="name">Status</th>
+                <th data-col="priority" data-kind="code">Priority</th>
+                <th data-col="chapter" data-kind="name">Chapter</th>
+                <th data-col="owner" data-kind="name">Owner</th>
+                <th data-col="target" data-kind="date">Target release</th>
+                <th data-col="urgency" data-kind="name">Reporter's urgency</th>
+                <th data-col="received" data-kind="date">Received</th>
+                <th data-col="reference" data-kind="name">Reference</th>
+                <th data-col="summary" data-kind="long">Summary</th>
               </tr></thead>
               <tbody id="reportsRows"></tbody>
             </table>
           </div>
-          <p class="cs__empty" id="reportsEmpty" hidden>No report has arrived yet. A report appears here once a member sends one from Help in their chapter's application.</p>
+          <div class="cs__empty" id="reportsEmpty" hidden></div>
         </div>
+      </section>
+
+      <!-- One report (phase 4, UI-25, UI-36): its View screen and tabs. -->
+      <section id="reportView" hidden>
+        <div class="cs__bar">
+          <button type="button" class="cbm-button cbm-button--secondary" id="reportBackBtn">← Back to Reports</button>
+          <h2 class="cs__title" id="rpTitle"></h2>
+          <span class="cs__spacer"></span>
+          <button type="button" class="cbm-button" id="rpStatusBtn">Change status</button>
+          <div class="cs__menuwrap">
+            <button type="button" class="cbm-button cbm-button--secondary" id="rpMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+            <ul class="cs__menu" id="rpMenu" role="menu" hidden></ul>
+          </div>
+        </div>
+        <p class="cs__facts-line" id="rpFacts"></p>
+        <nav class="cs__tabs cs__rtabs" role="tablist" aria-label="Report" id="rpTabs"></nav>
+        <div id="rpBody"></div>
+      </section>
+
+      <!-- The committee's review (phase 4). -->
+      <section id="reviewView" hidden>
+        <div class="cs__panels cs__review" id="reviewBody"></div>
       </section>
 
       <!-- The people list (phase 2): roles by chapter and internal user id. -->
@@ -170,6 +204,7 @@
   <script src="/shared/training.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
+  <script src="reports.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
 </html>

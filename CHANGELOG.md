@@ -5,6 +5,60 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.455.0] — 2026-12-13
+
+**feat(central): central services, phase 4 — the support team's and the
+committee's screens** (`prds/central-services-plan.md` CS13 to CS19,
+revision 1.4; prompt `prompts/central-services-phase-4-prompt-v0.1.md`;
+`#116`). Behind `CENTRAL_SERVICES`, read per request; no new setting.
+Migration `0067_central_triage`. Central API 1.3.
+
+- **Stop 4a, Doug's three rulings (plan revision 1.4).** No *In progress*
+  status (A). *Live at your chapter* is worked out from the version each
+  chapter last reported against the version a report shipped in, never set
+  (B). Any one committee member may schedule a *Critical* problem for an
+  out-of-turn release, without waiting for the review (B).
+- **The rules, in one module (`central/triage.py`).** The two status sets
+  and every move, each with the role that makes it (CS13, CS14): the support
+  team confirms, puts under review, closes as can't reproduce, as designed or
+  duplicate, asks the reporter, marks fixed or built, and reopens; the
+  committee approves, declines, schedules and plans. A move away from *New*
+  writes the one-line summary (CS19); confirming a problem sets its priority
+  (CS16). A move made on a report someone changed meanwhile is refused (409).
+  Every change is one row in `central_report_event` with `{"from", "to"}`.
+- **Owner (CS17).** The support member who triages becomes the owner;
+  scheduling or planning hands it to the developer chosen; Change the owner by
+  hand. A person who loses both the support and the committee role leaves
+  their open reports with no owner. An administrator hands over one person's
+  open reports to another from People, *Other Actions*, and sees only a count.
+- **Target release (CS15).** A Sunday release, or for a *Critical* problem an
+  out-of-turn date; a past date, a weekday Sunday-release or an out-of-turn
+  idea is refused in words. The committee moves a target; a missed one is
+  flagged red.
+- ***Needs information* (CS13).** The question goes into the conversation;
+  the report returns to its earlier status when the reporter answers; the
+  worker's sweep closes it 30 days after the reporter first saw the question
+  (a problem as *Can't reproduce*, an idea as *Declined*), never sooner.
+- **The page (UI-25, UI-36).** The Reports tab is a grid with filters by
+  kind, status, chapter, priority, owner and target release, search over
+  every column and the shared grid's memory (UI-31). A report opens at
+  `?report=<id>` with *Change status*, *Other Actions ▾* and the tabs
+  Overview, Details, Conversation, Internal notes and History. A **Review**
+  tab lists what is new, under review, waiting on its reporter, missed its
+  target and going out of turn. The page script is split: `reports.js` beside
+  `app.js`.
+- **For phase 5 (API 1.3, `central/contract.py`).** `reports/mine` (a
+  person's own reports in full, with the conversation, never a note or the
+  owner's name), `reports/summaries` (every triaged report as its summary
+  only), `reports/{id}/reply` and `reports/{id}/seen`; the chapter calls them
+  through `reporting.service.ask_central`, which asks only a central system
+  that offers them.
+- **Decided by Claude, announced at stop 4** (plan details 4, 5, 7): only
+  problems carry a priority; the reporter never sees the owner's name; an
+  administrator's hand-over; a closed report's screenshot is deleted 90 days
+  after it closes; the committee may change a priority; the support team may
+  reopen a closed report.
+
 ## [0.454.0] — 2026-12-12
 
 **feat(central): central services, phase 3 — reporting from every page**

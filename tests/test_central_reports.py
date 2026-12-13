@@ -83,7 +83,7 @@ def _grant(w, user, role):
 
 
 def test_reports_are_an_addition_in_api_1_2():
-    assert contract.API_VERSION == "1.2"
+    assert contract.parse(contract.API_VERSION) >= (1, 2)
     assert contract.ENDPOINTS["report"]["since"] == "1.2"
     assert contract.offers("1.2", "report") and contract.offers("1.7", "report")
     assert not contract.offers("1.1", "report") and not contract.offers("", "report")
