@@ -1,6 +1,6 @@
-/* Workspace Directory — one shared frontend for all three kinds. Derives its
-   kind (companies / contacts / mentors) and API base from its own URL. Grid
-   (toolbar: Filter left, Search center, View/Edit right) + preview pane +
+/* Workspace Directory — one shared frontend for all four kinds. Derives its
+   kind (companies / contacts / mentors / partners) and API base from its own
+   URL. Grid (the shared toolbar and filter panel, UI-31) + preview pane +
    detail pop-up (all data in view mode, switch to edit for owned records). */
 (function () {
   "use strict";
@@ -16,11 +16,13 @@
 
   var state = {
     session: null, columns: [], rows: [], selectedId: null,
-    page: 1, pageSize: 50, total: 0, hasMore: false,
-    sort: "", q: "", applied: {}, detailCache: {},
+    pageSize: 100, pages: 0, total: 0, allTotal: null,
+    sort: "", detailCache: {},
   };
   var grid = null;          // the shared grid (frontend/shared/grid.js)
   var headSig = "";         // the columns the heading row was built for
+  var loadSeq = 0;          // a later read replaces an earlier one, never the reverse
+  var scroller = null;      // further rows as the member scrolls (UI-22)
 
   // ---- API helper ---------------------------------------------------------
   async function api(path, opts) {
@@ -78,30 +80,78 @@
   }
 
   // ---- grid ---------------------------------------------------------------
-  // The rows are paged by the server, so the shared grid only holds the sort
-  // keys and the server sorts (several columns where the CRM has its
-  // sorted-list endpoint, else the first). prds/shared-grid-plan.md § 12.
+  // The CRM searches, filters, sorts and counts; the list loads a batch of
+  // rows, then further batches as the member scrolls (UI-22). The shared grid
+  // holds the sort keys and the server sorts (several columns where the CRM
+  // has its sorted-list endpoint, else the first). prds/shared-grid-plan.md § 12.
   function sortKeys(sort) {
     return String(sort || "").split(",").filter(Boolean).map(function (p) {
       var kv = p.split(":"); return { col: kv[0], dir: kv[1] === "desc" ? "desc" : "asc" };
     });
   }
 
-  function fitGrid() {
-    if (!window.CBMGrid) return;
-    if (!grid) {
-      grid = CBMGrid.enhance($("grid"), {
-        key: "directory." + KIND,
-        statusAfter: $("grid").parentElement,
-        onSort: function (keys) { state.sort = CBMGrid.sortParam(keys); state.page = 1; loadRecords(); },
-        // UI-31: the member's filters come back on the next visit.
-        onFilters: uiOn() ? function (f) {
-          if (!f || typeof f !== "object") return;
-          state.applied = f; state.page = 1; renderFilters(); loadRecords();
-        } : undefined,
-      });
-      state.sort = grid.sortParam();
-    } else grid.refresh();
+  // --- the grid's toolbar and filters (UI-31; prds/grid-standard-plan.md) ------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares its filters here, from the fields the session names
+  // (directory/config.py, resolved against the CRM), and writes no filter
+  // control of its own. A field with several values on one record is tick
+  // boxes, or a narrowing list where its choices run into dozens; a field
+  // with one value is a single-choice list; a Yes or No field is one too.
+  var NOUNS = { companies: "company|companies", contacts: "contact|contacts", mentors: "mentor|mentors",
+                partners: "partner|partners" };
+  var LONG_LIST = 24;
+  function dirFilters() {
+    return (state.session.filters || []).map(function (f) {
+      if (f.type === "bool") {
+        return { key: f.key, label: f.label, kind: "one", param: f.key,
+                 options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] };
+      }
+      if (f.type === "multi") {
+        return { key: f.key, label: f.label, kind: f.options.length > LONG_LIST ? "long" : "several",
+                 options: f.options, param: f.key };
+      }
+      return { key: f.key, label: f.label, kind: "one", any: f.allLabel, options: f.options, param: f.key };
+    });
+  }
+  // The filters that are on, in the one value the server reads: a list of
+  // the values chosen, or true / false for a Yes or No field.
+  function dirApplied() {
+    var on = grid.bar.params(), out = {};
+    (state.session.filters || []).forEach(function (f) {
+      var v = on[f.key];
+      if (v == null) return;
+      out[f.key] = f.type === "bool" ? v === "yes" : [].concat(v);
+    });
+    return out;
+  }
+  function dirQuery(page) {
+    var params = new URLSearchParams({ q: grid.bar.view().search, page: String(page), pageSize: String(state.pageSize), words: "1" });
+    if (state.sort) params.set("sort", state.sort);
+    var applied = dirApplied();
+    if (Object.keys(applied).length) params.set("filters", JSON.stringify(applied));
+    return "/records?" + params.toString();
+  }
+  function setupGrid() {
+    var nouns = (NOUNS[KIND] || "record|records").split("|")[1];
+    grid = CBMGrid.enhance($("grid"), {
+      key: "directory." + KIND,
+      onSort: function (keys) { state.sort = CBMGrid.sortParam(keys); loadRecords(); },
+      toolbar: {
+        host: $("dirBar"), noun: NOUNS[KIND] || "record|records", server: true, filters: dirFilters(),
+        actions: $("dirActions"), empty: "No " + nouns + " yet.",
+        onChange: function () { loadRecords(); },
+      },
+    });
+    scroller = CBMGridBar.scrollLoad($("grid"), loadMore);
+    // The member's remembered sort and filters are in place before the first read.
+    return grid.bar.ready.then(function () { state.sort = grid.sortParam(); });
+  }
+  // After a read: the count against the whole list, the search's words
+  // highlighted, nothing found in the grid's place.
+  function dirDrawn() {
+    grid.bar.drawn({ shown: state.total, total: typeof state.allTotal === "number" ? Math.max(state.allTotal, state.total) : null,
+                     tbody: $("gridBody") });
   }
 
   // The heading row follows the CRM's list layout; it is rebuilt only when
@@ -124,160 +174,75 @@
     head.appendChild(tr);
   }
 
+  function rowFor(r) {
+    var row = el("tr");
+    row.dataset.id = r.id;
+    if (r.id === state.selectedId) row.classList.add("is-selected");
+    state.columns.forEach(function (c, i) {
+      var td = el("td");
+      if (i === 0) {  // name column: link opens the rich profile / View Contact page / View
+        var a = el("a", null, r[c.key] || "(no name)");
+        var contactId = contactPageId(r);
+        if (KIND === "mentors") {
+          // Mentors open the rich, read-only mentor PROFILE page in a stable
+          // named tab (re-clicking reuses it). Every mentor row has a profile
+          // (the row IS the CMentorProfile), so this is always available —
+          // no linked-contact gymnastics.
+          a.href = "/directory/mentors/record/" + encodeURIComponent(r.id);
+          a.addEventListener("click", function (ev) {
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+            ev.preventDefault(); ev.stopPropagation();
+            selectRow(r.id);
+            openWindow(a.href, "cbm-mentor-" + r.id);
+          });
+        } else if (contactId) {
+          // Contacts: the name opens the full View Contact page in its own
+          // STABLE named tab — re-clicking reuses the tab. Modifier/middle
+          // clicks fall through to the real href. The View button / pop-up
+          // stay as they were.
+          a.href = "/directory/contacts/record/" + encodeURIComponent(contactId);
+          a.addEventListener("click", function (ev) {
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+            ev.preventDefault(); ev.stopPropagation();
+            selectRow(r.id);
+            openWindow(a.href, "cbm-contact-" + contactId);
+          });
+        } else if (KIND === "companies" && state.session && state.session.companyPage) {
+          // Companies: the name opens the full Company record page in its
+          // own STABLE named tab. Modifier/middle clicks fall through to
+          // the real href. The View button / pop-up + preview strip stay as
+          // they were for quick browsing.
+          a.href = "/directory/companies/record/" + encodeURIComponent(r.id);
+          a.addEventListener("click", function (ev) {
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+            ev.preventDefault(); ev.stopPropagation();
+            selectRow(r.id);
+            openWindow(a.href, "cbm-company-" + r.id);
+          });
+        } else {
+          a.href = "#";
+          a.addEventListener("click", function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            selectRow(r.id);
+            openView(r.id);
+          });
+        }
+        td.appendChild(a);
+      } else { cellInto(td, c.type, r[c.key]); }
+      row.appendChild(td);
+    });
+    row.addEventListener("click", function () { selectRow(r.id); });
+    row.addEventListener("dblclick", function () { openView(r.id); });
+    return row;
+  }
+
   function renderGrid() {
     var body = $("gridBody");
     body.innerHTML = "";
     renderHead();
-
-    state.rows.forEach(function (r) {
-      var row = el("tr");
-      row.dataset.id = r.id;
-      if (r.id === state.selectedId) row.classList.add("is-selected");
-      state.columns.forEach(function (c, i) {
-        var td = el("td");
-        if (i === 0) {  // name column: link opens the rich profile / View Contact page / View
-          var a = el("a", null, r[c.key] || "(no name)");
-          var contactId = contactPageId(r);
-          if (KIND === "mentors") {
-            // Mentors open the rich, read-only mentor PROFILE page in a stable
-            // named tab (re-clicking reuses it). Every mentor row has a profile
-            // (the row IS the CMentorProfile), so this is always available —
-            // no linked-contact gymnastics.
-            a.href = "/directory/mentors/record/" + encodeURIComponent(r.id);
-            a.addEventListener("click", function (ev) {
-              if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
-              ev.preventDefault(); ev.stopPropagation();
-              selectRow(r.id);
-              openWindow(a.href, "cbm-mentor-" + r.id);
-            });
-          } else if (contactId) {
-            // Contacts: the name opens the full View Contact page in its own
-            // STABLE named tab — re-clicking reuses the tab. Modifier/middle
-            // clicks fall through to the real href. The View button / pop-up
-            // stay as they were.
-            a.href = "/directory/contacts/record/" + encodeURIComponent(contactId);
-            a.addEventListener("click", function (ev) {
-              if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
-              ev.preventDefault(); ev.stopPropagation();
-              selectRow(r.id);
-              openWindow(a.href, "cbm-contact-" + contactId);
-            });
-          } else if (KIND === "companies" && state.session && state.session.companyPage) {
-            // Companies: the name opens the full Company record page in its
-            // own STABLE named tab. Modifier/middle clicks fall through to
-            // the real href. The View button / pop-up + preview strip stay as
-            // they were for quick browsing.
-            a.href = "/directory/companies/record/" + encodeURIComponent(r.id);
-            a.addEventListener("click", function (ev) {
-              if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
-              ev.preventDefault(); ev.stopPropagation();
-              selectRow(r.id);
-              openWindow(a.href, "cbm-company-" + r.id);
-            });
-          } else {
-            a.href = "#";
-            a.addEventListener("click", function (ev) {
-              ev.preventDefault(); ev.stopPropagation();
-              selectRow(r.id);
-              openView(r.id);
-            });
-          }
-          td.appendChild(a);
-        } else { cellInto(td, c.type, r[c.key]); }
-        row.appendChild(td);
-      });
-      row.addEventListener("click", function () { selectRow(r.id); });
-      row.addEventListener("dblclick", function () { openView(r.id); });
-      body.appendChild(row);
-    });
-    fitGrid();
-
-    var from = state.total ? (state.page - 1) * state.pageSize + 1 : 0;
-    var to = (state.page - 1) * state.pageSize + state.rows.length;
-    if (uiOn()) { uiAfterRender(from, to); return; }
-    $("pageInfo").textContent = state.total ? ("Showing " + from + "–" + to + " of " + state.total) : "No records";
-  }
-
-  // --- UI-31 (UI_GRIDS): search every column shown, chips, a named count,
-  // the member's memory, and UI-29's empty message. The search runs on the
-  // server (this grid is paged), word by word over every column shown.
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  function uiNoun() {
-    return { companies: "company|companies", contacts: "contact|contacts", mentors: "mentor|mentors",
-             partners: "partner|partners" }[KIND] || "record|records";
-  }
-  function uiFilterLabel(key, v) {
-    var f = (state.session.filters || []).filter(function (x) { return x.key === key; })[0];
-    var label = f ? f.label : key;
-    if (typeof v === "boolean") return label + ": " + (v ? "Yes" : "No");
-    return label + ": " + (Array.isArray(v) ? v.join(", ") : v);
-  }
-  function uiActive() {
-    return Object.keys(state.applied).filter(function (k) {
-      var v = state.applied[k]; return !(v == null || v === "" || (Array.isArray(v) && !v.length));
-    });
-  }
-  function uiSaveFilters() { if (grid && grid.saveFilters) grid.saveFilters(state.applied); }
-  function uiChips() {
-    var host = $("uiChips");
-    if (!host) return;
-    var items = uiActive().map(function (k) {
-      return { key: k, label: uiFilterLabel(k, state.applied[k]), el: document.querySelector('#filterBar select[data-key="' + k + '"]') };
-    });
-    CBMGrid.filterChips(host, items, function (k) {
-      delete state.applied[k]; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords();
-    }, function () {
-      state.applied = {}; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords();
-    });
-  }
-  function uiAfterRender(from, to) {
-    var words = CBMGrid.queryWords(state.q || "");
-    if (words.length) Array.prototype.forEach.call($("gridBody").rows, function (tr) { CBMGrid.highlightRow(tr, words); });
-    uiChips();
-    var noun = uiNoun(), all = typeof state.allTotal === "number" ? state.allTotal : state.total;
-    var count = CBMGrid.countText(state.total, Math.max(all, state.total), noun);
-    var pages = Math.ceil(state.total / state.pageSize);
-    $("pageInfo").textContent = count + (pages > 1 ? " · showing " + from + "–" + to : "");
-    if (!state.total) uiEmpty();
-  }
-  // UI-29: what was searched, with the ways out.
-  function uiEmpty() {
-    var q = (state.q || "").trim(), active = uiActive();
-    var row = el("tr"), td = el("td");
-    td.colSpan = Math.max(1, state.columns.length);
-    td.className = "dir__emptyrow";
-    var nouns = uiNoun().split("|")[1];
-    if (!q && !active.length) { td.textContent = "No " + nouns + " yet."; }
-    else {
-      td.appendChild(document.createTextNode("No " + nouns + " match" + (q ? " \u201c" + q + "\u201d" : "") +
-        (active.length ? (q ? " with " : " ") + active.map(function (k) { return uiFilterLabel(k, state.applied[k]); }).join(" and ") : "") + ". "));
-      if (q) {
-        var cs = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear search"); cs.type = "button";
-        cs.addEventListener("click", function () { $("search").value = ""; state.q = ""; state.page = 1; loadRecords(); });
-        td.appendChild(cs);
-      }
-      if (active.length) {
-        var cf = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear filters"); cf.type = "button";
-        cf.addEventListener("click", function () { state.applied = {}; uiSaveFilters(); renderFilters(); state.page = 1; loadRecords(); });
-        td.appendChild(cf);
-      }
-    }
-    row.setAttribute("data-cbm-norow", "");
-    row.appendChild(td); $("gridBody").appendChild(row);
-    $("pageInfo").textContent = "";
-  }
-  function uiSetup() {
-    if (!uiOn()) return;
-    var search = $("search");
-    search.value = ""; state.q = "";
-    search.placeholder = "Search every column";
-    var clear = el("button", "cbm-button cbm-button--secondary dir__sm", "Clear"); clear.type = "button"; clear.id = "uiSearchClear";
-    clear.addEventListener("click", function () { search.value = ""; state.q = ""; state.page = 1; loadRecords(); search.focus(); });
-    search.insertAdjacentElement("afterend", clear);
-    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
-    var chips = el("span"); chips.id = "uiChips";
-    var fb = $("filterBar");
-    if (fb) fb.insertAdjacentElement("afterend", chips);
+    state.rows.forEach(function (r) { body.appendChild(rowFor(r)); });
+    grid.refresh();
+    dirDrawn();
   }
 
   // The Contact id a row's name click opens the View Contact page for: the row
@@ -295,18 +260,19 @@
   }
 
   var toldOneColumn = false;
+  // A new read (a search, a filter, a sort, Refresh): the first batch, from the top.
   async function loadRecords() {
-    var params = new URLSearchParams({ q: state.q, page: String(state.page), pageSize: String(state.pageSize) });
-    if (uiOn()) params.set("words", "1");
-    if (state.sort) params.set("sort", state.sort);
-    if (Object.keys(state.applied).length) params.set("filters", JSON.stringify(state.applied));
-    var req = api("/records?" + params.toString());
+    var seq = ++loadSeq;
+    var req = api(dirQuery(1));
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("grid").parentElement, req);
     try {
       var data = await req;
+      if (seq !== loadSeq) return;         // the list was asked for again meanwhile
       state.columns = data.columns; state.rows = data.rows;
-      state.total = data.total; state.hasMore = data.hasMore; state.allTotal = data.allTotal;
+      state.total = data.total; state.allTotal = data.allTotal; state.pages = 1;
+      $("grid").parentElement.scrollTop = 0;
       renderGrid();
+      scroller.reset();
       // A CRM without the sorted-list endpoint sorted by the first column
       // only: say so once, and show the sort that was used.
       if (data.multiSort === false && !toldOneColumn) {
@@ -320,6 +286,46 @@
         grid.setSort(sortKeys(state.sort), true);
       }
     } catch (e) { if (e.status === 401) return fail(e); notify(e.message); }
+  }
+  // Further rows as the member nears the end of the list (UI-22): the next
+  // batch of the same query, added under the rows already shown.
+  async function loadMore() {
+    if (!state.rows.length || state.rows.length >= state.total) return false;
+    var seq = loadSeq;
+    try {
+      var data = await api(dirQuery(state.pages + 1));
+      if (seq !== loadSeq) return false;
+      state.pages += 1;
+      var have = {};
+      state.rows.forEach(function (r) { have[r.id] = true; });
+      var more = (data.rows || []).filter(function (r) { return !have[r.id]; });
+      state.rows = state.rows.concat(more);
+      if (typeof data.total === "number") state.total = data.total;
+      var body = $("gridBody");
+      more.forEach(function (r) { body.appendChild(rowFor(r)); });
+      grid.refresh();
+      dirDrawn();
+      return (data.rows || []).length > 0 && data.hasMore === true;
+    } catch (e) { if (e.status === 401) { fail(e); return false; } notify(e.message); return false; }
+  }
+  // After an edit: the one row again, in its place, so the member stays
+  // where they were in the list.
+  async function reloadRow(id) {
+    var at = -1;
+    state.rows.forEach(function (r, i) { if (r.id === id) at = i; });
+    if (at < 0) return loadRecords();
+    var seq = loadSeq;
+    try {
+      var data = await api(dirQuery(Math.floor(at / state.pageSize) + 1));
+      if (seq !== loadSeq) return;
+      var fresh = (data.rows || []).filter(function (r) { return r.id === id; })[0];
+      var tr = $("gridBody").querySelector('tr[data-id="' + String(id).replace(/"/g, "") + '"]');
+      if (!fresh || !tr) return loadRecords();     // it moved or left the list: read again
+      state.rows[at] = fresh;
+      tr.replaceWith(rowFor(fresh));
+      grid.refresh();
+      dirDrawn();
+    } catch (e) { notify(e.message); }
   }
 
   // ---- preview pane -------------------------------------------------------
@@ -371,8 +377,11 @@
       tbody.appendChild(tr);
     });
     table.appendChild(tbody); block.appendChild(table); container.appendChild(block);
-    // Every row is here, so the shared grid sorts them in place.
-    if (window.CBMGrid) CBMGrid.enhance(table, { key: "directory.companyContacts" });
+    // Every row is here, so the shared grid sorts them in place; its toolbar
+    // (UI-31) says how many there are.
+    var cg = CBMGrid.enhance(table, { key: "directory.companyContacts",
+      toolbar: { noun: "contact|contacts", search: false } });
+    cg.bar.drawn({ shown: contacts.length, total: contacts.length });
   }
 
   async function openView(id) {
@@ -542,7 +551,7 @@
       delete state.detailCache[editing.id];
       var id = editing.id; closeModal();
       notify("Saved.");
-      loadRecords();                    // refresh grid values
+      reloadRow(id);                    // refresh the row's values, in place
       if (state.selectedId === id) renderPreview(id);
     } catch (e) { $("saveInfo").textContent = e.message; $("modalSaveBtn").disabled = false; }
   }
@@ -552,39 +561,6 @@
     var w = window.open(url, name);
     try { if (w) w.focus(); } catch (e) {}
     return w;
-  }
-
-  // ---- filters ------------------------------------------------------------
-  // One drop-down list per filter, as in Available Mentors (Doug, 12-06-26,
-  // option A). The first entry shows every record; choosing a value filters
-  // the grid at once, on the server (the grid is paged).
-  function renderFilters() {
-    var bar = $("filterBar"); bar.innerHTML = "";
-    (state.session.filters || []).forEach(function (f) {
-      var sel = el("select", "dir__filter");
-      sel.dataset.key = f.key;
-      sel.setAttribute("aria-label", f.label);
-      sel.appendChild(new Option(f.allLabel || ("All: " + f.label), ""));
-      if (f.type === "bool") {
-        sel.appendChild(new Option(f.label + ": Yes", "yes"));
-        sel.appendChild(new Option(f.label + ": No", "no"));
-        var b = state.applied[f.key];
-        sel.value = b === true ? "yes" : (b === false ? "no" : "");
-      } else {
-        f.options.forEach(function (o) { sel.appendChild(new Option(o, o)); });
-        var cur = state.applied[f.key];
-        sel.value = Array.isArray(cur) ? (cur[0] || "") : (cur || "");
-      }
-      sel.addEventListener("change", function () {
-        var v = sel.value;
-        if (!v) delete state.applied[f.key];
-        else if (f.type === "bool") state.applied[f.key] = (v === "yes");
-        else state.applied[f.key] = [v];
-        if (uiOn()) uiSaveFilters();
-        state.page = 1; loadRecords();
-      });
-      bar.appendChild(sel);
-    });
   }
 
   // ---- splitter -----------------------------------------------------------
@@ -601,13 +577,8 @@
 
   // ---- wiring -------------------------------------------------------------
   function wire() {
-    var t = null;
-    $("search").addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { state.q = $("search").value.trim(); state.page = 1; loadRecords(); }, 300); });
     $("viewBtn").addEventListener("click", function () { if (state.selectedId) openView(state.selectedId); else notify("Select a record first, then click View."); });
     $("editBtn").addEventListener("click", function () { if (state.selectedId) openEdit(state.selectedId); else notify("Select a record first, then click Edit."); });
-    // Never disabled (house rule): a click with nowhere to go says why.
-    $("prevBtn").addEventListener("click", function () { if (state.page > 1) { state.page--; loadRecords(); } else notify("This is the first page."); });
-    $("nextBtn").addEventListener("click", function () { if (state.hasMore) { state.page++; loadRecords(); } else notify("This is the last page."); });
     $("modalClose").addEventListener("click", closeModal);
     $("modalCancelBtn").addEventListener("click", closeModal);
     $("modalSaveBtn").addEventListener("click", saveEdit);
@@ -633,9 +604,7 @@
       $("whoName").textContent = s.name || s.userName;
       show($("mainView"));
       wire();
-      uiSetup();
-      renderFilters();
-      fitGrid();            // before the first load, so a remembered sort is used
+      await setupGrid();    // before the first read, so the remembered sort and filters are used
       await loadRecords();
     } catch (e) { fail(e); }
   })();

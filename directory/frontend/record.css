@@ -25,6 +25,8 @@
 
 /* Communications toolbar + list */
 .cr__comm-toolbar { display: flex; gap: 0.6rem; margin: 0 0 0.7rem; }
+/* Inside the conversations' toolbar (UI-31) the tab's actions sit on its line. */
+.cbm-bar__actions > .cr__comm-toolbar { margin: 0; flex-wrap: wrap; }
 .cr__inbox-wrap { overflow: auto; border: 1px solid var(--cbm-border); border-radius: var(--cbm-radius); }
 /* Fixed layout so long participants/snippets wrap inside their columns
    instead of pushing Conversation/Last-activity off-screen. */

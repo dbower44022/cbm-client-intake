@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/shared/conversation.css" />
   <link rel="stylesheet" href="/shared/charts.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="record.css" />
 </head>
@@ -66,6 +67,7 @@
       <div class="cr__panel" data-crpanel="events" hidden>
         <p class="dir__notice" id="crEvtNotice" role="status" hidden></p>
         <p class="cr__loading" id="crEvtLoading" hidden>Loading…</p>
+        <div id="crEvtBar"></div>
         <table class="dir__table" id="crEvtTable" hidden>
           <thead><tr>
             <th scope="col">Date</th>
@@ -76,9 +78,6 @@
           </tr></thead>
           <tbody id="crEvtBody"></tbody>
         </table>
-        <p class="dir__muted" id="crEvtEmpty" hidden>
-          This person has not registered for a {{abbr}} event.
-        </p>
       </div>
 
       <!-- Contacts: the people at this company (name/phone/email). Select a
@@ -88,7 +87,7 @@
       <div class="cr__panel" data-crpanel="contacts" hidden>
         <div class="cr__contacts">
           <div class="cr__contacts-list">
-            <p class="dir__preview-empty" id="crContactsEmpty" hidden>No contacts linked to this company.</p>
+            <div id="crContactsBar"></div>
             <table class="dir__table cr__contacts-table" id="crContactsTable" hidden>
               <thead>
                 <tr><th>Name</th><th>Phone</th><th>Email</th></tr>
@@ -113,13 +112,16 @@
       </div>
 
       <div class="cr__panel" data-crpanel="communications" hidden>
-        <div class="cr__comm-toolbar">
+        <!-- The tab's own actions: the conversations' toolbar takes them in
+             (UI-31) once the list is built. -->
+        <div class="cr__comm-toolbar" id="crCommActions">
           <button type="button" class="cbm-button dir__sm" id="crComposeBtn">✉ Compose</button>
           <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="crAddEmailsBtn">Add emails…</button>
           <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="crRefreshBtn">Refresh</button>
         </div>
         <p class="form-error" id="crCommError" hidden></p>
         <p class="dir__preview-empty" id="crNoMessages" hidden></p>
+        <div id="crInboxBar"></div>
         <div class="cr__inbox-wrap">
           <table class="dir__table cr__inbox" id="crInboxTable" hidden>
             <thead id="crInboxHead"></thead>
@@ -167,6 +169,8 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>

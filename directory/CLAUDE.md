@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-13-26 01:19 · Revision 0.4 — change log at the end.
+Last Updated: 12-14-26 02:30 · Revision 0.5 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -37,7 +37,14 @@ Left out on purpose, with the reason in `views.py`: name (the header's title), s
 
 Left out on purpose, with the reason in `views.py`: the name and address parts (combined), the CRM's own Account fields, the CRM's computed fields, target lists, the original lead, teams and assigned users.
 
-**The grids' search (UI-31, `UI_GRIDS`, v0.442.0 and v0.453.0).** The grids are paged on the server, so the search runs there: `GET …/records?words=1` (sent only with the switch on) matches every word in some stored text column the grid shows (`service._shown_search_fields`, `_word_where`) and returns `allTotal` for "12 of 184 companies, filtered". Filters are drop-down lists marked in place, with one Clear filters button; the member's filters are remembered by the shared grid.
+**The four grids are on the grid standard (UI-31, `prds/grid-standard-plan.md`; converted 12-14-26), in one version whatever the UI switches say.** `app.js` declares the toolbar to the shared piece (`frontend/shared/gridbar.js`) and writes no filter control, count, Clear, drop-down or "nothing found" of its own; a guard test fails if it does.
+
+- **The filters are declared at run time** (`dirFilters`) from the fields the session names: `config.py`'s `filters`, resolved against the CRM by `service.filters`. A field holding several values on one record (`multi`) is tick boxes, or a narrowing list above 24 choices; a field holding one value (`enum`) is a single-choice list whose "no filter" choice is the config's `filter_all_labels` words; a Yes or No field (`bool`) is a single-choice list. Each has the CRM's own label, visible.
+- **The CRM searches, filters, sorts and counts.** `GET …/records?q=&words=1&filters=<JSON>&sort=&page=&pageSize=100`: `filters` is the declared filters that are on, each a list of values, or true or false; `words=1` is always sent and matches every word in some stored text column the grid shows (`service._shown_search_fields`, `_word_where`); `allTotal` is the whole list's size, for "12 of 184 companies".
+- **The list scrolls and never pages (UI-22).** The first 100 rows, then the next page of 100 as the member nears the end (`loadMore`, `CBMGridBar.scrollLoad`); a page size is never above the CRM's 200. The list scrolls inside its own box, so the toolbar, the headings and the preview stay in place (`#mainView` is a column that fills the window). After an edit only that row is read again (`reloadRow`), so the member keeps their place.
+- **A staff-only field stays out of all of it.** `service.STAFF_ONLY_FIELDS` is left out of the columns, of the search fields and, since the conversion, of `service.filters`; and `service._where` applies only a filter the grid declares, so a name sent by hand never reaches the CRM.
+- **The record pages' tables and a company's contacts in the View pop-up** (Events, Contacts, Communications; `record.js`'s `fitGrid` and `gridDrawn`) have the same toolbar with no filter: the count and Options ▾. An empty table says so through the toolbar, in the table's place.
+- The preview splitter is the page's own, untouched.
 
 **Check:** `uv run python scripts/check_view_fields.py`, where the CRM settings are set, lists any Account field that is neither shown nor left out.
 
@@ -45,6 +52,7 @@ Left out on purpose, with the reason in `views.py`: the name and address parts (
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-14-26 02:30 | Claude (Claude Code) | The four grids, the record pages' tables and a company's contacts converted to the grid standard: declared filters, scroll-loading, one version; a staff-only field kept out of the filters. |
 | 0.4 | 12-13-26 01:19 | Claude (Claude Code) | The grids' search and filters (v0.442.0, v0.453.0); the field check's address and currency parts. |
 | 0.3 | 12-11-26 23:07 | Claude (Claude Code) | The Company screen's remaining Account fields placed, approved by Doug 12-11-26 (v0.440.0). |
 | 0.2 | 12-11-26 20:53 | Claude (Claude Code) | The Contact record's designed View screen, approved by Doug 12-11-26 (v0.439.0). |
