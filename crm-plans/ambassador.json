@@ -1,6 +1,6 @@
 {
   "name": "ambassador",
-  "description": "The Ambassador Program (prds/Ambassador Program/ambassador-program-prd.md § 7; decisions AM1 to AM7, approved by Doug 11-21-26). CAmbassadorActivity: one record per report a member submits, linked to the member's mentor profile and assigned to their login (Multiple Assigned Users), so the Mentor Role's 'own' grant lets them read and correct it. Referred by links on Contact, CEngagement, CPartnerProfile and CSponsorProfile credit a referral. New option values: CSession.sessionType 'Ambassador Contact' (every session count in the application ignores it) and CProspect.leadSource 'Ambassador referral'. Additive only. No field Read-only: the application writes them all (ruling 40). Handoff: ambassador-activity-crm-handoff.md. Role grants: scripts/migrate_ambassador_roles.py.",
+  "description": "The Ambassador Program (prds/Ambassador Program/ambassador-program-prd.md § 7; decisions AM1 to AM7, approved by Doug 11-21-26). CAmbassadorActivity: one record per report a member submits, linked to the member's mentor profile and assigned to their login (Multiple Assigned Users), so the Mentor Role's 'own' grant lets them read and correct it. Referred by links on Contact, CEngagement, CPartnerProfile and CSponsorProfile credit a referral. New option values: CSession.sessionType 'Ambassador Contact' (every session count in the application ignores it) and CProspect.leadSource 'Ambassador referral'. Added 12-13-26 (rulings AP1 to AP7): socialPlatforms, a multi-value list of six options, and socialPlatformOther, on CAmbassadorActivity, for the post activity, and zipCode (ruling AP8), a short text field for the five other activities; the Mentor Role edits all three on its own records. Additive only. No field Read-only: the application writes them all (ruling 40). Handoff: ambassador-activity-crm-handoff.md. Role grants: scripts/migrate_ambassador_roles.py.",
   "entities": [
     {
       "name": "AmbassadorActivity",
@@ -43,6 +43,37 @@
       ],
       "default": "",
       "tooltipText": "Which of the six activities the member reported."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "socialPlatforms",
+      "type": "multiEnum",
+      "label": "Social media platforms",
+      "options": [
+        "Facebook",
+        "LinkedIn",
+        "Instagram",
+        "TikTok",
+        "YouTube",
+        "Other"
+      ],
+      "tooltipText": "Where the member liked or shared the post. Filled only for the activity 'Liked or shared a post'; more than one may be chosen."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "socialPlatformOther",
+      "type": "varchar",
+      "label": "Other platform",
+      "maxLength": 100,
+      "tooltipText": "The platform's name as the member typed it, when 'Other' is among the social media platforms."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "zipCode",
+      "type": "varchar",
+      "label": "ZIP code",
+      "maxLength": 10,
+      "tooltipText": "The ZIP code of the person or business the activity was about; for 'Represented us at an event', where the event was held. Five digits, or five digits, a hyphen and four. Never filled for 'Liked or shared a post'."
     },
     {
       "entity": "CAmbassadorActivity",

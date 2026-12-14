@@ -50,6 +50,19 @@
           <div class="am__choices am__choices--acts" id="actChoices" role="group" aria-labelledby="actLabel"></div>
         </div>
 
+        <!-- Which social media platform (rulings AP1 to AP3): shown only for
+             the post activity, and only when the CRM has the field. The
+             tick boxes are the CRM's own options, drawn by app.js. -->
+        <fieldset class="am__q am__platforms" id="platformQ" hidden>
+          <legend class="am__qlabel">Which social media platform?</legend>
+          <p class="cbm-help">You can tick more than one.</p>
+          <div class="am__ticks" id="platformTicks"></div>
+          <div class="cbm-field am__other" id="platformOtherField" hidden>
+            <label for="platformOther">Which one?</label>
+            <input type="text" id="platformOther" autocomplete="off" />
+          </div>
+        </fieldset>
+
         <fieldset class="am__q am__contact" id="contactBlock" hidden>
           <legend class="am__qlabel" id="contactLegend">Who did you talk to?</legend>
           <p class="cbm-help">Type their email address and we fill in what we already know. Everything stays editable.</p>
@@ -102,6 +115,14 @@
             </div>
           </div>
         </fieldset>
+
+        <!-- The ZIP code (ruling AP8): on every activity but the post
+             activity, and only when the CRM has the field. app.js sets the
+             label from the activity chosen. -->
+        <div class="am__q" id="zipQ" hidden>
+          <label class="am__qlabel" for="zipCode" id="zipLabel">ZIP code</label>
+          <input type="text" id="zipCode" class="am__zip" inputmode="numeric" autocomplete="off" maxlength="10" />
+        </div>
 
         <div class="am__q">
           <p class="am__qlabel" id="fuLabel">Does {{abbr}} need to follow up?</p>
@@ -162,6 +183,18 @@
         <div class="cbm-field">
           <label for="editType">Activity</label>
           <select id="editType"></select>
+        </div>
+        <fieldset class="am__platforms am__platforms--edit" id="editPlatformQ" hidden>
+          <legend>Which social media platform?</legend>
+          <div class="am__ticks" id="editPlatformTicks"></div>
+          <div class="cbm-field am__other" id="editPlatformOtherField" hidden>
+            <label for="editPlatformOther">Which one?</label>
+            <input type="text" id="editPlatformOther" autocomplete="off" />
+          </div>
+        </fieldset>
+        <div class="cbm-field" id="editZipField" hidden>
+          <label for="editZip" id="editZipLabel">ZIP code</label>
+          <input type="text" id="editZip" class="am__zip" inputmode="numeric" autocomplete="off" maxlength="10" />
         </div>
         <div class="cbm-field">
           <label for="editNote">Note</label>

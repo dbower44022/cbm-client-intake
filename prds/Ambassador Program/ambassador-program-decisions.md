@@ -1,6 +1,6 @@
 # Ambassador Program — decision record
 
-Last Updated: 12-13-26 21:14 · Revision 0.13
+Last Updated: 12-13-26 23:05 · Revision 0.14
 
 The planning record for building the Ambassador Activity Log into the
 applications, in place of the Google Form proposed in
@@ -280,10 +280,45 @@ Built 11-21-26 (v0.364.1): `training/ambassador-course/` (course id
 `ambassador-program.md` (the short note became the guide). The referral's
 applied half is described in the overview, not walked through.
 
+### AP1 to AP8 — Social media platforms and the ZIP code (ruled 12-13-26)
+
+Doug's rulings of 12-13-26 (22:16, 22:35 and 22:49 to 22:52), built on the
+branch `feat/ambassador-platforms`.
+
+- **AP1.** Choosing the activity stored as *Liked or shared a post* shows
+  six tick boxes asking which social media platform, in this order:
+  Facebook, LinkedIn, Instagram, TikTok, YouTube, Other. More than one may
+  be ticked. Any other activity hides and clears them.
+- **AP2.** Ticking *Other* shows a one-line box, *Which one?*, saved with
+  the report; unticking hides and clears it.
+- **AP3.** A post report needs at least one platform, and *Other* needs its
+  wording. Checked on the click, and by the server in the same words; the
+  button is never disabled.
+- **AP4.** Stored on `CAmbassadorActivity` (option A): `socialPlatforms`, a
+  multi-value list of exactly those six options, and `socialPlatformOther`,
+  a short text. Neither Read-only; the member's own role writes them.
+- **AP5.** Dark until the CRM has the fields: the page offers the tick
+  boxes only when the application has read the field and its options from
+  the CRM's metadata, and shows the CRM's own options. No new setting.
+- **AP6.** Shown wherever the report shows: My activity, the Correct
+  window (editable under the same rules), and the review page's list and
+  detail. Changing a report away from the post activity clears them.
+- **AP7.** The CRM change is authored, not applied: the plan, the handoff
+  (section 5) and the existing applier.
+- **AP8.** A ZIP code box on the five other activities (option A): the ZIP
+  code of the person or business, or, for *Represented us at an event*,
+  of the event. Optional. Five digits, or five digits, a hyphen and four.
+  Stored in a third field, `zipCode`; shown and corrected like the
+  platforms; cleared when a report becomes a post report. Put in the
+  postal code of a Contact or Company the report creates, and of a matched
+  one only when it is empty; the ZIP code of an event is never copied.
+  Doug: "A lot of our analytics and funding are driven by geography."
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 12-13-26 23:05 | Claude (Claude Code) | AP1 to AP8 recorded: the social media platforms of a post report and the ZIP code of every other report (Doug's rulings of 12-13-26). |
 | 0.13 | 12-13-26 21:14 | Claude (Claude Code) | AM7: a dated line; the review team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). No decision changed. |
 | 0.12 | 11-21-26 23:02 | Claude (Claude Code) | AM10 recorded as approved, and the three deliverables built. |
 | 0.11 | 11-21-26 22:57 | Claude (Claude Code) | AM9 (overview and guide, published) recorded as approved. |

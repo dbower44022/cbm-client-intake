@@ -1,6 +1,6 @@
 # The Ambassador Program — how it works
 
-Last Updated: 12-13-26 21:14 · Revision 1.1 — see change log at the end.
+Last Updated: 12-13-26 23:05 · Revision 1.2 — see change log at the end.
 
 For the people who run the Ambassador Program and for the board. It says
 what the program is for, who does what, and what the application does with
@@ -53,6 +53,11 @@ members refer as potential partners or funders, already in their lists.
 4. Made a community introduction.
 5. Represented the organization at an event.
 6. Identified a success story.
+
+A report of a liked or shared post names the social media platforms it was
+on. Every other report may carry a ZIP code: of the person or business, or,
+for an event the member represented the organization at, of the event.
+Doug's reason: "A lot of our analytics and funding are driven by geography."
 
 ## What happens to a report
 
@@ -146,5 +151,6 @@ Named so they are not lost, each a later phase if the program needs it:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-13-26 23:05 | Claude (Claude Code) | The six activities: a post report names its social media platforms, and every other report may carry a ZIP code (Doug's rulings AP1 to AP8, 12-13-26). |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | What is measured: the page is for the Analytics team and administrators; the program team no longer opens Analytics for it (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 11-21-26 22:59 | Claude (Claude Code) | Created (decision AM9, Doug 11-21-26), from the build as checked on the Business Mentors Association's system (v0.360.0 to v0.361.0). |

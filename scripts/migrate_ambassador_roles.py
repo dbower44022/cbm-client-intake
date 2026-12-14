@@ -14,6 +14,13 @@ ambassador-activity-crm-handoff.md):
   fields they may correct and hide what the delivery found, so the CRM never
   tells a mentor who is a client (decision AM3 item 3): ``routedTo``,
   ``matchStatus``, ``corrections`` and the review fields read "no".
+  The fields the mentor corrects (``MENTOR_EDITABLE``: the date, the
+  activity, the note and, since 12-13-26, the post activity's
+  ``socialPlatforms`` and ``socialPlatformOther`` and every other activity's
+  ``zipCode``) carry NO field rule: the
+  role's "edit own" is their grant. This script never lifts a rule, so a
+  rule found forbidding one of them is reported as a failure to fix by hand:
+  the CRM would drop the mentor's correction and still answer 200.
 
 * **Marketing Admin Role** (the program team's default,
   ``AMBASSADOR_REVIEW_TEAMS``): read all, edit all, no delete.
@@ -59,6 +66,11 @@ MENTOR_READ_ONLY = ("name", "mentorProfile", "contact", "company", "personKind",
                     "marketingAgreed", "followUpRequested", "followUpDone", "followUpDoneAt",
                     "followUpNote", "followUpBy", "referralOutcome", "receivedAt",
                     "submissionReference")
+#: Fields the mentor corrects on their own report, as themselves
+#: (``ambassador/service.correct``). No field rule is written for them; a
+#: rule that forbids one is reported (``blocked_edits``).
+MENTOR_EDITABLE = ("activityDate", "activityType", "note", "socialPlatforms",
+                   "socialPlatformOther", "zipCode")
 LEVEL_RANK: dict[str, int] = {"no": 0, "not-set": 0, "own": 1, "team": 2, "all": 3, "yes": 3}
 
 
@@ -92,6 +104,17 @@ def wanted_field_data(current: dict[str, Any]) -> tuple[dict[str, Any], list[str
             rule["edit"] = "no"
             changes.append(f"{field}: edit no")
     return new, changes
+
+
+def blocked_edits(current: dict[str, Any]) -> list[str]:
+    """The fields a mentor corrects that a field rule on the role forbids
+    reading or editing. Reported, never changed here."""
+    out: list[str] = []
+    for field in MENTOR_EDITABLE:
+        rule = (current or {}).get(field)
+        if isinstance(rule, dict) and "no" in (rule.get("read"), rule.get("edit")):
+            out.append(field)
+    return out
 
 
 async def main() -> int:
@@ -143,6 +166,16 @@ async def main() -> int:
             body["data"] = data
         if role_name == "Mentor Role" and entity == ENTITY:
             field_data = dict(role.get("fieldData") or {})
+            for field in blocked_edits(field_data.get(ENTITY) or {}):
+                failed.append(
+                    f"Mentor Role: a field rule forbids reading or editing {ENTITY}.{field}; "
+                    "the mentor's correction would be dropped with an HTTP 200. In the role's "
+                    "field-level rules set read yes and edit yes for it (this script never "
+                    "lifts a rule)")
+            for field in ("socialPlatforms", "socialPlatformOther", "zipCode"):
+                if field not in (meta.get("fields") or {}):
+                    skipped.append(f"{ENTITY}.{field} is not on this CRM yet: apply "
+                                   "crm-plans/ambassador.json first")
             merged, field_changes = wanted_field_data(field_data.get(ENTITY) or {})
             if field_changes:
                 field_data[ENTITY] = merged

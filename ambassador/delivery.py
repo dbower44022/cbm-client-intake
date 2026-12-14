@@ -35,7 +35,7 @@ from core.resumable import ResumableClient, run_step_once
 
 from . import config as cfg
 from . import email as am_email
-from . import notify, referrals
+from . import notify, platforms, referrals
 from .lookup import is_member_address
 
 log = logging.getLogger("cbm_intake.ambassador")
@@ -65,8 +65,13 @@ def readable_corrections(corrections: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def activity_payload(report: dict[str, Any]) -> dict[str, Any]:
-    """The activity record as first written, before routing."""
+def activity_payload(report: dict[str, Any],
+                     found: platforms.Detected = platforms.NOTHING) -> dict[str, Any]:
+    """The activity record as first written, before routing. ``found`` says
+    which of the platform and ZIP code fields this CRM has: a post report
+    then carries the platforms the CRM still knows (an unknown option would
+    make the CRM refuse the whole record), and any other report its ZIP code."""
+    platform_options = found.platforms
     p = report["payload"]
     entered = p.get("contact") or {}
     corrections = readable_corrections(p.get("corrections") or [])
@@ -95,6 +100,14 @@ def activity_payload(report: dict[str, Any]) -> dict[str, Any]:
         if isinstance(report.get("created_at"), datetime) else _now_crm(),
         "submissionReference": report["reference"],
     }
+    if platform_options and p.get("activityType") == cfg.PLATFORM_ACTIVITY:
+        picked = platforms.chosen(p.get(cfg.PLATFORMS_FIELD), platform_options)
+        if picked:
+            body[cfg.PLATFORMS_FIELD] = picked
+            if cfg.PLATFORM_OTHER in picked:
+                body[cfg.PLATFORM_OTHER_FIELD] = (p.get(cfg.PLATFORM_OTHER_FIELD) or "").strip() or None
+    if found.zip and platforms.takes_zip(p.get("activityType") or ""):
+        body[cfg.ZIP_FIELD] = platforms.clean_zip(p.get(cfg.ZIP_FIELD))[0] or None
     return {k: v for k, v in body.items() if v is not None}
 
 
@@ -255,6 +268,38 @@ async def record_contact(client: Any, settings: Any, target: dict[str, Any], *,
            f"({target['record']['id']})"
 
 
+# --- the ZIP code on the contact and the company (ruling AP8) ---------------------
+
+async def fill_postal(client: Any, payload: dict[str, Any], contact_id: str,
+                      company_id: str) -> list[str]:
+    """Put a report's ZIP code in the postal code of the Contact and the
+    Company it created or matched, **only where that postal code is empty**
+    (null-fill, never overwrite; a record just created is empty). Each
+    address is written by its own sub-field. The ZIP code of an event is
+    never copied to a person or a company. Best-effort: a refused read or
+    write is logged and named in the returned lines, which go in the
+    activity's ``routedTo``; it never fails the report."""
+    code = platforms.clean_zip(payload.get(cfg.ZIP_FIELD))[0]
+    activity = payload.get("activityType") or ""
+    if not code or not platforms.takes_zip(activity) or activity in cfg.ZIP_NOT_COPIED:
+        return []
+    lines: list[str] = []
+    for entity, rid, attr, words in ((cfg.CONTACT, contact_id, cfg.CONTACT_ZIP, "contact"),
+                                     (cfg.ACCOUNT, company_id, cfg.COMPANY_ZIP, "company")):
+        if not rid:
+            continue
+        try:
+            have = await client.get(entity, rid, select=f"id,{attr}")
+            if (have.get(attr) or "").strip():
+                continue
+            await client.update(entity, rid, {attr: code})
+            lines.append(f"ZIP code {code} set on the {words}")
+        except EspoError as exc:
+            log.warning("ambassador: ZIP code not set on %s %s: %s", entity, rid, exc)
+            lines.append(f"ZIP code not set on the {words}: the CRM refused the change")
+    return lines
+
+
 # --- the follow-up request (AM4) -----------------------------------------------------
 
 async def alert_follow_up(client: Any, settings: Any, report: dict[str, Any]) -> str:
@@ -294,7 +339,11 @@ async def deliver(client: ResumableClient, settings: Any, report: dict[str, Any]
     """Run the chain for one report; returns the activity id. Raises on a CRM
     failure the caller should retry."""
     p = report["payload"]
-    created = await client.create(cfg.ACTIVITY, activity_payload(report))
+    # A failed metadata read raises and the delivery is retried: reading it
+    # as "no such field" would record the report without them.
+    fields = (await platforms.detect(client, strict=True)
+             if p.get(cfg.PLATFORMS_FIELD) or p.get(cfg.ZIP_FIELD) else platforms.NOTHING)
+    created = await client.create(cfg.ACTIVITY, activity_payload(report, fields))
     activity_id = created["id"]
     entered = p.get("contact") or {}
     kind = p.get("personKind") or ""
@@ -366,6 +415,12 @@ async def deliver(client: ResumableClient, settings: Any, report: dict[str, Any]
             # The report is recorded; the alert is retried with the delivery.
             log.warning("ambassador %s: %s", report["reference"], exc)
             raise
+
+    if fields.zip and (result.get("contactId") or result.get("companyId")):
+        async def _postal() -> None:
+            routed.extend(await fill_postal(client, p, result.get("contactId") or "",
+                                            result.get("companyId") or ""))
+        await run_step_once(client, "postal-code", _postal)
 
     if routed:
         result["routedTo"] = "\n".join(routed)
