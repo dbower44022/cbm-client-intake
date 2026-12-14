@@ -16,7 +16,6 @@
 .sv__cmd { margin: .4rem 0 .6rem; padding: .6rem .8rem; background: #1F2933; color: #F5F7FA; border-radius: 6px; white-space: pre-wrap; word-break: break-all; font-size: .9rem; }
 .sv__notice { margin: .4rem 0; padding: .5rem .8rem; border-radius: 8px; background: #fdecec; border: 1px solid #e3a5a5; color: #8f1f1f; }
 .sv__notice[hidden] { display: none; }
-.sv__empty { color: var(--cbm-slate-700, #4B5563); }
 .sv__reasons { margin: .5rem 0; padding-left: 1.2rem; }
 .sv__facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; margin: .4rem 0; font-size: .9rem; }
 .sv__facts dt { color: var(--cbm-slate-700, #4B5563); }
@@ -56,7 +55,8 @@
 /* Phase 6: the list of servers and the server page (prds/server-admin-plan.md). */
 .sv__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0 .6rem; }
 .sv__spacer { flex: 1 1 auto; }
-.sv__count { margin: 0; color: var(--cbm-slate-700, #4B5563); font-size: .9rem; }
+/* This page's buttons, placed in the shared toolbar (UI-31). */
+.sv__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sv__title { margin: 0 0 0 .4rem; font-size: 1.4rem; display: inline-flex; align-items: center; gap: .5rem; }
 .sv__add[hidden], .sv__confirm[hidden] { display: none; }
 .sv__confirm { margin: .6rem 0; padding: .8rem 1rem; border-radius: 8px; background: #FFF8EC; border: 1px solid #E8C98F; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }

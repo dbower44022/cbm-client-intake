@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/signin.css" />
   <link rel="stylesheet" href="/ambassador/styles.css" />
 </head>
@@ -157,9 +158,11 @@
     <section id="mineView" class="am__panel" hidden>
       <h2>My activity</h2>
       <p class="cbm-help" id="mineHelp"></p>
-      <p class="am__empty" id="mineEmpty" hidden>You have not logged an activity yet.</p>
+      <!-- The one toolbar of every grid (UI-31; /shared/gridbar.js): the
+           count, the search and Options. No filter. -->
+      <div id="mineBar"></div>
       <div class="am__tablewrap">
-        <table class="am__table" id="mineTable" hidden>
+        <table class="am__table" id="mineTable">
           <thead>
             <tr>
               <th data-col="date">Date</th>
@@ -218,6 +221,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/signin.js"></script>
   <script src="/ambassador/app.js"></script>

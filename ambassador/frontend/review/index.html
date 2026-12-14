@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/signin.css" />
   <link rel="stylesheet" href="/ambassador/styles.css" />
 </head>
@@ -35,13 +36,14 @@
     </section>
 
     <section id="listView" class="am__panel" hidden>
-      <div class="amr__toolbar">
-        <strong id="countText"></strong>
+      <!-- The one toolbar of every grid (UI-31; /shared/gridbar.js): the
+           count, the search, Refresh and Options. No filter. -->
+      <div id="reviewBar"></div>
+      <div class="amr__baractions" id="reviewActions">
         <button type="button" class="cbm-action--second" id="refreshBtn">Refresh</button>
       </div>
-      <p class="am__empty" id="emptyText" hidden>Nothing to review. Every follow-up is done and every contact is placed.</p>
       <div class="am__tablewrap">
-        <table class="am__table" id="reviewTable" hidden>
+        <table class="am__table" id="reviewTable">
           <thead>
             <tr>
               <th data-col="received">Received</th>
@@ -115,6 +117,8 @@
 
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/signin.js"></script>
   <script src="/ambassador/review/review.js"></script>

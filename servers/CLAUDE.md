@@ -55,6 +55,16 @@ Plan and rulings: `prds/server-admin-plan.md` (SA1 to SA14 are binding).
   window says what an action does). The Performance charts are
   `CBMCharts.renderLines`; the trend's points carry `i`, their place on
   `labels`, because a 24-hour range repeats its end label.
+- **Both grids are on the grid standard** (`UI-STANDARDS.md` UI-31, plan
+  `prds/grid-standard-plan.md`; neither has a filter): the list of servers
+  (the count, Add Server and View Server, no search because the list is
+  short) and a server's actions (the count and the search). **Each
+  toolbar's one drop-down is declared, never drawn by the page** (GS10):
+  the list's Other Actions ▾ and the Actions tab's Run an action ▾ are
+  `toolbar.menu`, and the shared piece puts Clear sort and Reset columns at
+  their foot. A server's own page keeps its own Other Actions ▾ in its
+  header, which is not a grid's. Tests: `tests/test_grid_nofilter.py`;
+  local copy: `scripts/dev/grid_nofilter_preview.py`.
 - **Agent 1.3.0 reads network traffic** from the default route's card only
   (`/proc/net/route`, then `/proc/net/dev`): Docker's bridges would count
   every request twice. The hourly roll-up keeps each disk and the network
