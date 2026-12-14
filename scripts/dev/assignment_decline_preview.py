@@ -16,6 +16,10 @@ It prints its links. What they show:
 - **Client Administration** as Sam Staff, with Harbor Street Coffee declined
   twice, by two mentors: the engagement's "Declined by" list, and Available
   Mentors opened from that engagement with the two "Declined" marks.
+  Reassign it to a third mentor (right-click the row, Reassign mentor…, Lee
+  Chen): the confirmation says the new mentor will be asked to accept, and
+  the row then reads Pending Acceptance (ruling D10). Reassign it to Joe
+  Mentor instead and it appears in Client Management with Accept and Decline.
 
 ``?recordtype=absent`` on either link shows a CRM without the decline record
 type (Decline is not offered; every screen is as it is today); the choice is

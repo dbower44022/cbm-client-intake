@@ -1,6 +1,6 @@
 # Assignment Decline — CRM handoff
 
-Last Updated: 12-13-26 23:55 · Revision 0.1 — see change log at the end.
+Last Updated: 12-14-26 00:29 · Revision 0.2 — see change log at the end.
 
 What "decline an assignment, with a reason" needs in each CRM (Doug's rulings D1 to D9, 12-13-26). One new record type, two fields, three links and two role grants. Everything is applied through the API, from the plan and the roles script; nothing here is done by hand in Entity Manager.
 
@@ -23,6 +23,7 @@ Decided here, and said so:
 - **The reason and the two record links are required by the application, not the CRM.** The application refuses an empty reason and one longer than 2,000 characters before anything is written.
 - **Multiple Assigned Users is off, and a decline carries no assigned user and no team.** Every decline is written under the org-wide API key, after the application has proved that the signed-in mentor is the engagement's assigned mentor and that the engagement is at Pending Acceptance. The Mentor Role therefore needs no create grant, and the CRM has no unassigned-record refusal to make (the `CPartnerAssociation` precedent).
 - **The engagement is not changed by the decline beyond its status.** Its mentor and its assigned users stay: an engagement's mentor changes only through Assign and Reassign in Client Administration.
+- **Reassign from Assignment Declined returns the engagement to Pending Acceptance** (Doug's ruling D10, 12-14-26), so the new mentor is asked to accept. This needs nothing in the CRM and does not depend on the new record type: it keys on the engagement's status alone, so it also applies to a status set by hand on a CRM without the record type. A reassign from any other status leaves the status as it was.
 - **The stream is off** on the new record type. The reason is read in Client Administration, never in a stream.
 - **No layout is carried by the plan.** The CRM's default list and detail layouts stand; members never sign in to the CRM.
 
@@ -110,6 +111,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py scripts/migrate_assignment_
 5. As the org-wide API key: `GET /CAssignmentDecline?maxSize=1` answers HTTP 200.
 6. As a real non-admin mentor (Joe Mentor on the Association), in Client Management: a client at Pending Acceptance shows **Accept** and **Decline**; Decline with a reason removes the client from the list.
 7. As a real non-admin member of the Client Administration Team: the engagement's pop-up lists the decline with its reason, and Available Mentors opened from that engagement marks the mentor "Declined" with the date.
+8. As the same member: reassign that engagement to another mentor. Its status reads Pending Acceptance, the earlier decline is still listed, and the new mentor's Client Management list shows the client with **Accept** and **Decline**.
 
 ## 5. The sandbox
 
@@ -119,4 +121,5 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py scripts/migrate_assignment_
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-14-26 00:29 | Claude (Claude Code) | Ruling D10: Reassign from Assignment Declined returns the engagement to Pending Acceptance; check step 8. Not applied anywhere. |
 | 0.1 | 12-13-26 23:55 | Claude (Claude Code) | Created with the decline build. Not applied anywhere. |

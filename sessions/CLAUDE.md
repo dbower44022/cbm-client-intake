@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-14-26 00:24 · Revision 1.23
+Last Updated: 12-14-26 00:29 · Revision 1.24
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -262,7 +262,11 @@ one shared frontend that derives its domain from the first segment of its URL.
   and the next press finishes it. **The mentor and the assigned users are
   never touched.** A declined engagement leaves its mentor's list and home
   page (`hide_declined` in `list_records`) until staff reassign it; the
-  record page still opens by a direct link. With the record type present the
+  record page still opens by a direct link. **Reassign from Assignment
+  Declined returns the engagement to Pending Acceptance** (ruling D10,
+  12-14-26, `assignments/CLAUDE.md`), so the new mentor's list shows it
+  with Accept and Decline, and a decline by the new mentor is a new record
+  (the assignment stamp moved). With the record type present the
   Overview status picker refuses *Assignment Declined* and points to Decline,
   because a decline always carries its reason.
 - **Closing a session with a future "Next session" date books the follow-up**
@@ -425,6 +429,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.24 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined restarts the acceptance flow (ruling D10). |
 | 1.23 | 12-14-26 00:24 | Claude (Claude Code) | Decline an assignment, with a reason (rulings D1 to D9). |
 | 1.22 | 12-14-26 00:05 | Claude (Claude Code) | Go To Market Date, a contact's Birthday, and a Details save that names a field the CRM dropped (Doug's rulings 12-13-26). |
 | 1.21 | 12-13-26 01:19 | Claude (Claude Code) | The record list's filters without chips (v0.453.0, UI-31 revision 0.34). |

@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-14-26 00:24 · Revision 1.8
+Last Updated: 12-14-26 00:29 · Revision 1.9
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -88,7 +88,15 @@ full-height grid with a status multi-select, and assigns each to a mentor.
 - **Reassign Mentor** swaps `mentorProfile`, re-stamps the date, re-homes
   everything including every CSession (swap-merge: the old mentor is removed
   unless a co-mentor shares the user or they personally own the session),
-  and deliberately **leaves `engagementStatus` untouched**.
+  and deliberately **leaves `engagementStatus` untouched**, with ONE
+  exception (Doug's ruling D10, 12-14-26): an engagement at *Assignment
+  Declined* at the moment of the reassign moves to *Pending Acceptance* in
+  the same write, so the new mentor is offered Accept and Decline like any
+  newly assigned mentor. It keys on the status alone, never on whether the
+  CRM has the decline record type (a status set by hand in the CRM leaves
+  the new mentor needing to be asked just the same). The response carries
+  `acceptanceRestarted`; the confirmation says "The new mentor will be asked
+  to accept this client."; the action log records the status old and new.
 - A successful Assign/Reassign opens the quick-compose with the mentor's
   `cbmEmail` and the EspoCRM `MentorAssignmentNotice` template pre-applied.
 - Every row function is also on the **right-click context menu**. The Notes
@@ -152,16 +160,17 @@ full-height grid with a status multi-select, and assigns each to a mentor.
   who declined it shows "Declined" and the date, stays selectable, and the
   confirmation gains one sentence (`declinedNote`); a declined mentor chosen
   in the picker goes through that confirmation. Both reads run under the
-  org-wide key after the staff member's own read. **Nothing here changes the
-  engagement**: a declined engagement keeps its mentor and waits at
-  *Assignment Declined* for Reassign, which still leaves the status alone
-  (open question for Doug). The History tab shows the decline with the
+  org-wide key after the staff member's own read. A declined engagement keeps its
+  mentor and waits at *Assignment Declined* for Reassign, which returns it
+  to *Pending Acceptance* (ruling D10, above); every earlier decline stays
+  listed and every earlier mark stays on that engagement's mentor lists. The History tab shows the decline with the
   reason as a recorded value. Reminders: `portal/needs.py`, kind `declined`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined returns the engagement to Pending Acceptance (ruling D10). |
 | 1.8 | 12-14-26 00:24 | Claude (Claude Code) | Declined assignments: the pop-up's list, the marks and the confirmation's sentence (rulings D5 to D7). |
 | 1.7 | 12-14-26 00:05 | Claude (Claude Code) | The mentor pop-up shows Client Preferences (Doug's ruling 12-13-26, F3). |
 | 1.6 | 12-13-26 15:05 | Claude (Claude Code) | The mentor pop-up shows the designed View screen with `UI_PILOT` on (v0.463.0, UI-25). |

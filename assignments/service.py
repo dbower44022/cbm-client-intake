@@ -46,6 +46,9 @@ CLIENT_PROFILE = "CClientProfile"
 # --- Values ---
 STATUS_SUBMITTED = "Submitted"
 STATUS_PENDING = "Pending Acceptance"
+# The status a mentor's decline leaves (core/assignment_declines.py), and the
+# one status from which Reassign restarts the acceptance flow (ruling D10).
+STATUS_ASSIGNMENT_DECLINED = "Assignment Declined"
 MENTOR_STATUS_ACTIVE = "Active"
 
 # Engagement statuses that count toward a mentor's Active Clients (and, when
@@ -1401,7 +1404,13 @@ async def reassign_engagement(
          old User for new (old kept when a co-mentor shares it);
          ``engagementAssignedDate`` re-stamped (Days Assigned counts the
          CURRENT mentor's tenure). ``engagementStatus`` is deliberately NOT
-         changed — a replacement doesn't restart the acceptance flow. The NEW
+         changed — a replacement doesn't restart the acceptance flow. ONE
+         exception (Doug's ruling D10, 12-14-26): an engagement at
+         *Assignment Declined* at the moment of the reassign also moves to
+         *Pending Acceptance*, so the new mentor is asked to accept like any
+         newly assigned mentor. Keyed on the status alone, never on whether
+         the CRM has the decline record type: a status set by hand in the
+         CRM leaves the new mentor needing to be asked just the same. The NEW
          mentor's ``lastClientAssignedDate`` is stamped (best-effort); the old
          mentor's is left alone — the field records gaining a client, not
          losing one.
@@ -1496,7 +1505,10 @@ async def reassign_engagement(
                 out.append(uid)
         return out
 
-    # 3. The core write — everything after this is best-effort.
+    # 3. The core write — everything after this is best-effort. The status
+    # rides in the same write only from Assignment Declined (ruling D10); from
+    # every other status it is not sent at all.
+    restart = current.get("engagementStatus") == STATUS_ASSIGNMENT_DECLINED
     await client.update(
         ENGAGEMENT,
         engagement_id,
@@ -1505,6 +1517,7 @@ async def reassign_engagement(
             "assignedUserId": new_user_id,
             "assignedUsersIds": _swap(list(current.get("assignedUsersIds") or [])),
             "engagementAssignedDate": espo_now(),
+            **({"engagementStatus": STATUS_PENDING} if restart else {}),
         },
     )
 
@@ -1615,6 +1628,9 @@ async def reassign_engagement(
         f"{'company' if account_updated else ('company: FAILED' if account_id else 'company: no link')}, "
         f"{sessions_updated}/{sessions_total} session(s).)"
     )
+    if restart:
+        note += (f" The assignment had been declined, so the status is now "
+                 f"{STATUS_PENDING}: the new mentor is asked to accept.")
     if reassignment_errors:
         note += (
             f" {len(reassignment_errors)} related record(s) could not be re-homed —"
@@ -1633,7 +1649,9 @@ async def reassign_engagement(
         log.warning("reassign engagement=%s partial re-homing: %s", engagement_id, reassignment_errors)
     return {
         "engagementId": engagement_id,
-        "engagementStatus": current.get("engagementStatus"),
+        "engagementStatus": STATUS_PENDING if restart else current.get("engagementStatus"),
+        # Ruling D10: the acceptance flow restarted (from Assignment Declined).
+        "acceptanceRestarted": restart,
         "mentorProfileId": mentor_profile_id,
         "mentorName": mentor.get("name"),
         "oldMentorName": old_name,
