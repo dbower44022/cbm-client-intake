@@ -228,8 +228,8 @@ async def existing_mentor_profile(
 
     ``by_cbm_email=False`` asks only the first question: Submission Admin's
     *Make a second profile anyway* answers the second, never the first.
-    Shared by the volunteer form and Mentor Administration's *Add a member*
-    (#102, 12-09-26).
+    Used by the volunteer form (Mentor Administration's *Add a member*, which
+    shared it, was removed 12-14-26).
     """
     from .branding import abbr
 

@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-05-26 01:10 · Revision 0.25 — change log at the end.
+Last Updated: 12-14-26 00:50 · Revision 0.26 — change log at the end.
 
 **Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
 recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
@@ -106,6 +106,13 @@ address belongs to a mentor profile it stops and sends the administrator
 to Mentor Administration's provisioning, with the profile named.** Cost:
 two places create user accounts, and the page must explain why it sends
 one kind elsewhere.
+
+**Narrowed 12-14-26 (Doug):** the page no longer creates an account for a
+person at all. Every member joins through the registration form, where
+they accept the terms and are reviewed, and Mentor Administration makes
+their sign-in. *New Account* makes a Regular or Administrator account only
+with the tick *Not a person: no mailbox and no member record*; an API
+account as before. The stop on a mentor profile's address stays.
 
 ### U4. "Log in as" another user
 
@@ -479,6 +486,7 @@ in Cleveland's production); then the guide is published.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.26 | 12-14-26 00:50 | Claude (Claude Code) | U3 narrowed by Doug's decision of 12-14-26: New Account never makes a person's account; the *Not a person* tick. |
 | 0.25 | 12-05-26 01:10 | Claude (Claude Code) | Status: all three switches on in production and at Boston. |
 | 0.24 | 12-04-26 23:45 | Claude (Claude Code) | Stop 5 closed by Doug without the course run; the arc closed; what is owed is #101. |
 | 0.23 | 12-04-26 23:43 | Claude (Claude Code) | Stop 3's delete done and read back in the CRM (12-05-26 04:40 UTC) after v0.389.2 fixed the delete check, which had refused every account; the health report's Kind column (v0.392.2, Doug at stop 4 step 2.2). |

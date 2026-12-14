@@ -677,6 +677,8 @@ Every page and pop-up of the cbm-client-intake applications, checked against `UI
 
 ### Add a member (pop-up from *Add a member*)
 
+*Removed 12-14-26 (Doug: every member joins through the registration form): the button and this pop-up no longer exist, so the three lines below need no work.*
+
 - UI-18: *Cancel* is leftmost, then *Open that profile*, then *Add the member*. Cancel should be rightmost. (inferred from the code: mentoradmin/frontend/app.js:1619)
 - UI-28: Escape closes it at once, losing what was typed, with no "Discard your changes?". (inferred from the code: mentoradmin/frontend/app.js:1583)
 - UI-8: *Open that profile* is hidden until the address is found on another profile. (inferred from the code: mentoradmin/frontend/app.js:1578)

@@ -1,6 +1,6 @@
 # User Administration — the CRM's user accounts, for administrators
 
-Last Updated: 12-10-26 03:55 · Revision 0.3 — see change log at the end.
+Last Updated: 12-14-26 00:50 · Revision 0.4 — see change log at the end.
 
 A tour of User Administration for a chapter's CRM administrators: the list of accounts, what one account's four tabs say, making, editing and removing an account, the list of logins and their Contacts, and the account health report. It takes about 30 minutes. Every screen is explained in the guide, *User Administration — administrator guide*.
 
@@ -97,7 +97,7 @@ All accounts
 - **Action:** click **Back to the list**, then click **New account**.
 - **You should see:** the form *New account*, with the boxes Name and sign-in, Email addresses and phone numbers, Teams and Access Control, and The person's sign-in.
 - **If not:** if a red message appears, stop and tell the trainer its words.
-- **What it does:** the same form makes and edits an account. A mentor's account is never made here: Mentor Administration makes it.
+- **What it does:** the same form makes and edits an account. A person's account is never made here: people join through the registration form, and Mentor Administration makes their sign-in.
 
 ### 3.2 Give the user name
 
@@ -135,11 +135,11 @@ Course Test
 
 ### 3.5 Save the new account
 
-- **Where:** the New account form, the foot of the form.
-- **Action:** click **Save**.
+- **Where:** the New account form, the box **Teams and Access Control**; then the foot of the form.
+- **Action:** tick **Not a person: no mailbox and no member record**, then click **Save**.
 - **You should see:** the new account's page: Course Test and your initials, the chips *Regular* and *Active*.
-- **If not:** if a red line names a missing value, give it and click Save again.
-- **What it does:** makes the account in the CRM with your sign-in, and records it in the action history.
+- **If not:** if a message says a person joins through the registration form, the tick is missing: tick it and click Save again. If a red line names a missing value, give it and click Save again.
+- **What it does:** makes the account in the CRM with your sign-in, and records it in the action history. The tick says the test account is not a person; without it nothing is made.
 
 ### 3.6 Edit it
 
@@ -221,6 +221,7 @@ Logins with no Contact
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-14-26 00:50 | Claude (Claude Code) | Step 3.5 ticks *Not a person* before Save: New account no longer makes a person's account. No step was added or renumbered. |
 | 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.2 | 12-04-26 23:50 | Claude (Claude Code) | Step 5.2 names the Kind column (v0.392.2). |
 | 0.1 | 12-04-26 19:14 | Claude (Claude Code) | First draft, on the trainee's own chapter with their own administrator sign-in (Doug's choice B, 12-04-26). |

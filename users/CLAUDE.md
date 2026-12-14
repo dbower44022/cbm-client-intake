@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-07-26 23:17 · Revision 2.0
+Last Updated: 12-14-26 00:50 · Revision 2.1
 
 Detail for User Administration (`/users/`): CRM user accounts created,
 edited and examined from the application. Plan and rulings:
@@ -31,6 +31,17 @@ edited and examined from the application. Plan and rulings:
 - **No "Log in as"** (U4). **Deactivate, not delete** (U2, phase 3).
   **A mentor's login is created in Mentor Administration** (U3, phase 2):
   the create here stops on an address that belongs to a mentor profile.
+- **New Account never makes a person** (Doug, 12-14-26: every member joins
+  through the registration form, where they accept the terms and are
+  reviewed; no staff screen creates one). A Regular or Administrator account
+  is made only with the tick *Not a person: no mailbox and no member record*
+  (`notAPerson`, checked on the server in `service.create_user`, recorded in
+  the action-log row). Without it the create is refused (409,
+  `service.person_refusal`) with the registration form's title and address,
+  read from the registered form specs as the home page's Public pages list
+  reads them (`router._registration_form`), never written in the page. An
+  API account needs no tick; a portal account is as it was. Not behind a
+  switch.
 - **Every change is recorded** through `core/action_log.log_action` with
   old and new values (ruling Q5.4, `service.changes`), the account named in
   `details.userId`, never as the row's record: `CActionLog.record` does not
@@ -111,6 +122,7 @@ edited and examined from the application. Plan and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-14-26 00:50 | Claude (Claude Code) | New Account never makes a person; the Not a person tick (Doug's decision 12-14-26). |
 | 2.0 | 12-07-26 23:17 | Claude (Claude Code) | Generate password is the application's link with `APP_PASSWORD_MAIL` on. |
 | 1.9 | 12-07-26 22:14 | Claude (Claude Code) | v0.404.0: Send password link is the application's own with `APP_PASSWORD_MAIL` on. |
 | 1.8 | 12-05-26 01:10 | Claude (Claude Code) | The delete-check rule, the search by type, the health report's Kind, and how the switches were set at production and Boston. |

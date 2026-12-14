@@ -2,6 +2,8 @@
 
 Last Updated: 12-06-26 00:15 · Revision 0.1 — see change log at the end.
 
+**Superseded 12-14-26: do not use this prompt.** *Add a member* was removed by Doug's decision of 12-14-26 (every member joins through the registration form; `prds/member-onboarding-plan.md`, revision 0.5). Kept as history.
+
 Operating mode: DETAIL (the repository's default).
 
 Paste everything below the line into a new Claude Code session opened in `~/Dropbox/Projects/cbm-client-intake`.

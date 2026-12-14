@@ -48,11 +48,8 @@
     try { data = await resp.json(); } catch (e) {}
     if (!resp.ok) {
       var msg = (data && data.detail) || ("Request failed (" + resp.status + ")");
-      var extra = (msg && typeof msg === "object") ? msg : null;
-      if (extra && typeof extra.message === "string") msg = extra.message;
       var err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
       err.status = resp.status;
-      err.extra = extra;
       throw err;
     }
     return data;
@@ -90,8 +87,6 @@
     $("setupBtn").hidden = !isAdmin;
     integrityFaults = !!user.integrityFaults;
     $("faultsBtn").hidden = !integrityFaults;
-    // Add a member (#102): shown when the MEMBER_ADD switch is on.
-    $("addMemberBtn").hidden = !user.memberAdd;
   }
 
   function notice(elId, text, kind) {
@@ -124,7 +119,6 @@
   $("typeFilter").addEventListener("change", function () { filter.type = this.value; renderTable(); });
   $("setupBtn").addEventListener("click", function () { openSetup(); });
   $("faultsBtn").addEventListener("click", function () { openFaults(); });
-  $("addMemberBtn").addEventListener("click", function () { openAddMember(); });
   $("faultsBackBtn").addEventListener("click", function () { showList(); });
   $("faultsRefreshBtn").addEventListener("click", function () { loadFaults(); });
   $("setupBackBtn").addEventListener("click", function () { showList(); });
@@ -1763,176 +1757,6 @@
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-  }
-
-  // --- Add a member (#102, MEMBER_ADD) ---
-  // A member who does not mentor: the server makes the Contact and a mentor
-  // profile typed Member, then the profile opens and the usual provisioning
-  // runs (the mailbox at Accepted-Provisional; the mailbox and the login at
-  // Active). Every check is made on click, in words; the button never disables.
-  // The pop-up is the shared one (UI-18, CBMDialog) where it is switched on;
-  // the page's own box stands in only where it is off.
-  var AM_STARTS = [
-    ["Accepted-Provisional", "Accepted-Provisional"],
-    ["Active", "Active"],
-  ];
-  var AM_START_HELP = {
-    "Accepted-Provisional": "Sets up the chapter mailbox now, and the sign-in once they are Active.",
-    "Active": "Sets up the chapter mailbox and the sign-in now.",
-  };
-
-  // The form, shared by both pop-ups: {node, values(), missing(), dirty()}.
-  function addMemberForm() {
-    var form = document.createElement("div"); form.className = "ma__addmember";
-    function field(id, label, type, cls) {
-      var wrap = document.createElement("label"); wrap.className = "ma__addmember-field" + (cls ? " " + cls : "");
-      var span = document.createElement("span"); span.textContent = label; wrap.appendChild(span);
-      var input = document.createElement("input"); input.type = type; input.id = id;
-      wrap.appendChild(input); form.appendChild(wrap); return input;
-    }
-    var first = field("amFirst", "First name", "text");
-    var last = field("amLast", "Last name", "text");
-    var email = field("amEmail", "Personal email", "email", "ma__addmember-field--wide");
-    var phone = field("amPhone", "Phone (optional)", "tel");
-    var sWrap = document.createElement("label"); sWrap.className = "ma__addmember-field";
-    var sSpan = document.createElement("span"); sSpan.textContent = "Start at"; sWrap.appendChild(sSpan);
-    var status = document.createElement("select"); status.id = "amStatus";
-    AM_STARTS.forEach(function (o) {
-      var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; status.appendChild(opt);
-    });
-    sWrap.appendChild(status);
-    var help = document.createElement("small"); help.className = "ma__addmember-help";
-    function showHelp() { help.textContent = AM_START_HELP[status.value] || ""; }
-    status.addEventListener("change", showHelp); showHelp();
-    sWrap.appendChild(help);
-    form.appendChild(sWrap);
-    var inputs = [first, last, email, phone];
-    return {
-      node: form,
-      first: first,
-      values: function () {
-        return { firstName: first.value.trim(), lastName: last.value.trim(),
-                 emailAddress: email.value.trim(), phoneNumber: phone.value.trim(),
-                 mentorStatus: status.value };
-      },
-      missing: function () {
-        var m = [];
-        if (!first.value.trim()) m.push("a first name");
-        if (!last.value.trim()) m.push("a last name");
-        if (!email.value.trim()) m.push("a personal email address");
-        return m.length ? "To add a member, give " + m.join(" and ") + "." : "";
-      },
-      dirty: function () { return inputs.some(function (i) { return i.value.trim(); }); },
-    };
-  }
-
-  // After the server made the member: open the profile and run provisioning.
-  async function afterMemberAdded(out) {
-    listDirty = true;
-    await openMentor(out.id);
-    var warn = (out.warnings && out.warnings.length) ? " " + out.warnings.join(" ") : "";
-    var how = out.contact === "created" ? "with a new contact" : "with the contact already holding that email";
-    if (current && current.id === out.id && needsProvisioning(current)) {
-      var what = needsEmailAccount(current) ? "email account" : "login";
-      notice("detailNotice", "Member added, " + how + ". Setting up their " + what + "…" + warn, warn ? "warn" : "success");
-      startProvision(current.id, what);
-    } else {
-      notice("detailNotice", "Member added, " + how + "." + warn, warn ? "warn" : "success");
-    }
-  }
-
-  function postMember(values) {
-    return api("/mentors", { method: "POST", body: JSON.stringify(values) });
-  }
-
-  function openAddMember() {
-    if (window.CBMDialog && CBMDialog.open) { openAddMemberShared(); return; }
-    openAddMemberOwn();
-  }
-
-  // The shared pop-up: Add the member is the main button, Cancel the grey one
-  // on the right; a problem goes in the foot, and a repeat offers its profile.
-  function openAddMemberShared() {
-    var f = addMemberForm();
-    var intro = document.createElement("p"); intro.className = "ma__addmember-intro";
-    intro.textContent = "For someone who will use the applications but does not mentor. " +
-      "This makes their contact and a member profile, then sets up their chapter mailbox and sign-in.";
-    var body = document.createElement("div"); body.appendChild(intro); body.appendChild(f.node);
-    var d = CBMDialog.open({
-      title: "Add a member",
-      body: body,
-      dirty: f.dirty,
-      actions: [{
-        label: "Add the member", main: true,
-        run: function (dlg) {
-          var missing = f.missing();
-          if (missing) { dlg.say(missing); return false; }
-          dlg.say("");
-          return postMember(f.values()).then(function (out) {
-            dlg.close();
-            afterMemberAdded(out);
-            return false;
-          }, function (e) {
-            if (e.status === 401) { dlg.close(); showLogin(); return false; }
-            if (e.status === 409 && e.extra && e.extra.mentorId) {
-              var id = e.extra.mentorId;
-              dlg.ask(e.message, [{ label: "Open that profile", main: true,
-                run: function (h) { h.close(); openMentor(id); return false; } }], "Back");
-              return false;
-            }
-            dlg.say(e.message);
-            return false;
-          });
-        },
-      }],
-    });
-    return d;
-  }
-
-  // The page's own box, where the shared pop-up is switched off.
-  function openAddMemberOwn() {
-    var prev = document.getElementById("addMemberModal"); if (prev) prev.remove();
-    var f = addMemberForm();
-    var overlay = document.createElement("div"); overlay.id = "addMemberModal"; overlay.className = "modal-overlay";
-    var card = document.createElement("div"); card.className = "modal-card ma__addmember-card";
-    var h = document.createElement("h3"); h.textContent = "Add a member"; card.appendChild(h);
-    var p = document.createElement("p");
-    p.textContent = "For someone who will use the applications but does not mentor. " +
-      "This makes their contact and a member profile, then sets up their chapter mailbox and sign-in.";
-    card.appendChild(p);
-    card.appendChild(f.node);
-    var msg = document.createElement("div"); msg.className = "ma__notice"; msg.hidden = true; card.appendChild(msg);
-    var actions = document.createElement("div"); actions.className = "modal-actions";
-    var openBtn = document.createElement("button"); openBtn.type = "button"; openBtn.className = "cbm-button cbm-button--secondary"; openBtn.textContent = "Open that profile"; openBtn.hidden = true;
-    var ok = document.createElement("button"); ok.type = "button"; ok.className = "cbm-button"; ok.textContent = "Add the member";
-    var cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "cbm-button cbm-button--secondary"; cancel.textContent = "Cancel";
-    var existingId = null;
-    function say(text) { msg.textContent = text; msg.className = "ma__notice is-error"; msg.hidden = false; }
-    function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
-    function onKey(e) { if (e.key === "Escape") close(); }
-    cancel.addEventListener("click", close);
-    openBtn.addEventListener("click", function () { close(); if (existingId) openMentor(existingId); });
-    ok.addEventListener("click", async function () {
-      var missing = f.missing();
-      if (missing) { say(missing); return; }
-      var done = window.CBMBusy ? CBMBusy.start(ok) : function () {};
-      try {
-        var out = await postMember(f.values());
-        close();
-        await afterMemberAdded(out);
-      } catch (e) {
-        if (e.status === 401) { close(); showLogin(); return; }
-        if (e.status === 409 && e.extra && e.extra.mentorId) {
-          existingId = e.extra.mentorId; openBtn.hidden = false;
-        }
-        say(e.message);
-      } finally { done(); }
-    });
-    document.addEventListener("keydown", onKey);
-    // UI-18: the actions on the left, Cancel the rightmost.
-    actions.appendChild(openBtn); actions.appendChild(ok); actions.appendChild(cancel); card.appendChild(actions);
-    overlay.appendChild(card); document.body.appendChild(overlay);
-    f.first.focus();
   }
 
   // Generic confirm modal. `opts`: {title, intro, items[], outro, cancelLabel,
