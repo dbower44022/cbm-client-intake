@@ -336,7 +336,19 @@
     a.href = "mailto:" + email; a.textContent = email;
     return a;
   }
-  function fmtDate(v) { return v ? String(v).slice(0, 10) : "—"; }  // ISO date part (YYYY-MM-DD)
+  // The local day, as the profile shows it. A CRM stamp is UTC with no offset,
+  // so its first ten characters are the UTC day: an evening create showed
+  // tomorrow's date here (#102, 12-13-26). The shared formatter (UI-32) where
+  // it is loaded; else the local day as YYYY-MM-DD.
+  function fmtDate(v) {
+    if (!v) return "—";
+    if (window.CBMFormat && CBMFormat.date) return CBMFormat.date(v) || "—";
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(v).trim());
+    if (!m) return String(v).slice(0, 10);
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  }
   function num(v) { return v == null ? "—" : String(v); }
   function badge(status) { var s = document.createElement("span"); s.className = "status-badge status-" + (status || "none"); s.textContent = status || "—"; return s; }
   function recordBadge(rs) {
@@ -2012,6 +2024,10 @@
     return needsEmailAccount(m) || needsLogin(m);
   }
 
+  // What a message calls the person: a profile typed Member is a member,
+  // never a mentor (core/member_kinds.py); everyone else reads as before.
+  function personWord(m) { return m && m.mentorType === "Member" ? "member" : "mentor"; }
+
   function rebaseline() {
     // Re-baseline the change snapshots to the just-saved state, so a later edit
     // that reverts a field to its render-time value is still sent.
@@ -2036,7 +2052,7 @@
       var warn = (current.warnings && current.warnings.length) ? " " + current.warnings.join(" ") : "";
       if (needsProvisioning(current)) {
         var what = needsEmailAccount(current) ? "email account" : "login";
-        notice("detailNotice", "Saved. Setting up the mentor's " + what + "…" + warn, warn ? "warn" : "success");
+        notice("detailNotice", "Saved. Setting up the " + personWord(current) + "'s " + what + "…" + warn, warn ? "warn" : "success");
         startProvision(current.id, what);
       } else if (warn) {
         notice("detailNotice", "Saved, with a note:" + warn, "warn");
@@ -2055,7 +2071,7 @@
   var PROV_ICON = { running: "⏳", done: "✓", error: "✗" };
 
   function startProvision(id, what) {
-    var modal = buildProvisionModal(what);
+    var modal = buildProvisionModal(what, personWord(current && current.id === id ? current : null));
     streamProvision(id, modal.onEvent)
       .catch(function (e) {
         if (e && e.status === 401) { modal.close(); showLogin(); return; }
@@ -2090,12 +2106,13 @@
     }
   }
 
-  function buildProvisionModal(what) {
+  function buildProvisionModal(what, who) {
+    who = who || "mentor";
     var prev = document.getElementById("provModal"); if (prev) prev.remove();
     var overlay = document.createElement("div"); overlay.id = "provModal"; overlay.className = "modal-overlay";
     var card = document.createElement("div"); card.className = "modal-card";
     var h = document.createElement("h3");
-    h.textContent = "Setting up the mentor's " + (what || "login");
+    h.textContent = "Setting up the " + who + "'s " + (what || "login");
     card.appendChild(h);
     var ul = document.createElement("ul"); ul.className = "prov-steps"; card.appendChild(ul);
     var extra = document.createElement("div"); card.appendChild(extra);
@@ -2133,7 +2150,7 @@
     function showCreds(result) {
       if (!result || !result.tempPassword) return;
       var box = document.createElement("div"); box.className = "prov-creds";
-      box.innerHTML = "The mentor's mailbox has been created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
+      box.innerHTML = "The " + who + "'s mailbox has been created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
         "Sign-in: <code>" + escapeHtml(result.email || "") + "</code><br>" +
         "Temp password: <code>" + escapeHtml(result.tempPassword) + "</code>" +
         (result.recoveryEmail ? "<br>A password-reset can also be sent to their personal email: <code>" + escapeHtml(result.recoveryEmail) + "</code>." : "");
@@ -2180,7 +2197,9 @@
       $("su_group").value = s.membersGroup || "";
       $("setupStatus").textContent = s.configured
         ? ("Configured ✓" + (s.updatedAt ? " — last updated " + String(s.updatedAt).slice(0, 10) : ""))
-        : "Not configured yet.";
+        : (s.fromSystemSettings
+          ? "The Google Workspace connection in use comes from System Settings. Nothing is stored on this screen. Test connection tests that connection."
+          : "Not configured yet.");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       $("setupStatus").textContent = ""; notice("setupNotice", e.message, "error");

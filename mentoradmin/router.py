@@ -1203,12 +1203,13 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
         try:
             prof = await client.get(
                 service.MENTOR_PROFILE, mentor_id,
-                select="assignedUserId,assignedUsersIds,assignedUsersNames,mentorStatus",
+                select="assignedUserId,assignedUsersIds,assignedUsersNames,mentorStatus,mentorType",
             )
         except EspoError as exc:
             yield _emit(service._step("login", "error", f"Could not read the mentor: {exc}"))
             return
         status = prof.get("mentorStatus")
+        who = service.person_word(prof)  # a member is never called a mentor
         email_only = status in service.EMAIL_STATUSES
         first_step = "mailbox" if email_only else "login"
 
@@ -1216,13 +1217,13 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
             # Idempotency: skip a mentor who already has a login, and refuse one at
             # neither kind of provisioning status.
             if service.assigned_user_id(prof):
-                yield _emit(service._step("login", "done", "This mentor already has an EspoCRM login — nothing to provision."))
+                yield _emit(service._step("login", "done", f"This {who} already has an EspoCRM login — nothing to provision."))
                 yield _emit({"step": "done", "status": "done", "message": "No provisioning needed", "result": {"skipped": True}})
                 return
             if status not in service.LOGIN_STATUSES:
                 yield _emit(service._step(
                     "login", "error",
-                    "This mentor's status doesn't call for provisioning. An email "
+                    f"This {who}'s status doesn't call for provisioning. An email "
                     "account is created at Accepted-Provisional, and a CRM login "
                     "when they are Approved or Active.",
                 ))
@@ -1301,15 +1302,29 @@ async def google_setup_get(request: Request) -> dict:
     finally:
         await store.dispose()
     cfg = cfg or {}
+    stored = bool(cfg.get("service_account_json") and cfg.get("delegated_admin"))
     return {
         "available": True,
-        "configured": bool(cfg.get("service_account_json") and cfg.get("delegated_admin")),
+        "configured": stored,
+        # Nothing stored here, yet provisioning has a connection: the one from
+        # System Settings (resolve_google_directory's fallback). The screen
+        # says so instead of "Not configured yet" (#118).
+        "fromSystemSettings": (not stored) and _settings_directory(settings) is not None,
         "delegatedAdmin": cfg.get("delegated_admin", ""),
         "directoryCheck": bool(cfg.get("directory_check", True)),
         "createMailbox": bool(cfg.get("create_mailbox", False)),
         "membersGroup": cfg.get("members_group", ""),
         "updatedAt": (meta or {}).get("updatedAt"),
     }
+
+
+def _settings_directory(settings: Settings):
+    """The connection System Settings supplies (the GOOGLE_* values with the
+    directory check on), or None. The one provisioning uses when Email Setup
+    stores nothing."""
+    from core.google_directory import GoogleDirectory
+
+    return GoogleDirectory.from_settings(settings)
 
 
 def _validate_service_account(raw: str) -> dict:
@@ -1377,17 +1392,27 @@ async def google_setup_test(body: GoogleSetupIn, request: Request) -> dict:
     # Use the submitted values if present, else what's stored.
     raw = body.service_account_json.strip() or existing.get("service_account_json", "")
     admin = body.delegated_admin.strip() or existing.get("delegated_admin", "")
-    if not raw or not admin:
-        raise HTTPException(status_code=400, detail="Provide (or save) a service-account JSON and a delegated admin email first.")
-    _validate_service_account(raw)
     from core.google_directory import GoogleDirectory, MailboxStatus
 
-    directory = GoogleDirectory.from_config(
-        {"service_account_json": raw, "delegated_admin": admin}, settings.request_timeout_seconds
-    )
+    # Nothing typed and nothing stored here: test the connection actually in
+    # use, the one from System Settings, when there is one (#118).
+    from_settings = None
+    if not body.service_account_json.strip() and not existing.get("service_account_json"):
+        from_settings = _settings_directory(settings)
+    if from_settings is not None:
+        directory, admin = from_settings, settings.google_delegated_admin
+    else:
+        if not raw or not admin:
+            raise HTTPException(status_code=400, detail="Provide (or save) a service-account JSON and a delegated admin email first.")
+        _validate_service_account(raw)
+        directory = GoogleDirectory.from_config(
+            {"service_account_json": raw, "delegated_admin": admin}, settings.request_timeout_seconds
+        )
     if directory is None:
         raise HTTPException(status_code=400, detail="Could not build a Google client from the provided values.")
     status = await directory.mailbox_status(admin)
+    if status is MailboxStatus.EXISTS and from_settings is not None:
+        return {"ok": True, "message": f"The connection from System Settings works: connected to Google Workspace and found {admin}."}
     if status is MailboxStatus.EXISTS:
         return {"ok": True, "message": f"Connected to Google Workspace and found {admin}."}
     if status is MailboxStatus.MISSING:

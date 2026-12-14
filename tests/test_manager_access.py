@@ -515,6 +515,25 @@ def test_client_management_never_calls_the_engine(routed, logged):
     assert calls == []
 
 
+def test_removal_row_uses_the_domains_own_word(routed, logged):
+    """#111: a partner or funder record's History said "Co-mentor removed."
+    beside "Additional manager added."; only Client Management says co-mentor."""
+    c, _, _, crm = routed
+    crm.add("CEngagement", "E9", assignedUsersIds=[], mentorProfileId="m1")
+    said = {}
+    for app, rid in (("partnersessions", "P1"), ("sponsorsessions", "F1"),
+                     ("mentorsessions", "E9")):
+        logged.clear()
+        assert c.post(f"/{app}/api/records/{rid}/comentors",
+                      json={"mentorProfileId": "m2"}).status_code == 200
+        assert c.delete(f"/{app}/api/records/{rid}/comentors/m2").status_code == 200
+        said[app] = [r["summary"] for r in logged
+                     if r["summary"].endswith(("added.", "removed."))]
+    assert said["partnersessions"] == ["Additional manager added.", "Additional manager removed."]
+    assert said["sponsorsessions"] == said["partnersessions"]   # never differ
+    assert said["mentorsessions"] == ["Co-mentor added.", "Co-mentor removed."]
+
+
 @pytest.mark.asyncio
 async def test_create_session_stamps_a_partner_session(monkeypatch):
     from sessions import service
