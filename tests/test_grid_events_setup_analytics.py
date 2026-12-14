@@ -124,8 +124,10 @@ def test_system_settings_loads_the_grid_and_fits_its_tables():
     # row under each run: resize and shading, never a sort.
     head = js[js.index("var SETTINGS_HEAD"):js.index("function fitGrid")]
     assert head.count('data-sortable="false"') == 3
-    runs = js[js.index("su__table--runs"):js.index('"setup.runs"')]
-    assert 'data-sortable="false"' in runs
+    # Since 12-14-26 the run history's table is in the page, under the one
+    # toolbar (tests/test_grid_toolbar.py); its headings still never sort.
+    runs = page[page.index('id="runsTable"'):page.index('id="runsBody"')]
+    assert runs.count('data-sortable="false"') == 7
 
 
 # --- Analytics ----------------------------------------------------------------

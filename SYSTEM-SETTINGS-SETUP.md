@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-03-26 01:45 · Revision 1.11 — see change log at the end.
+Last Updated: 12-14-26 02:25 · Revision 1.12 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -88,10 +88,19 @@ keys, account numbers) are under Connected services; how a feature behaves is
 with the feature. Inside a sub-tab, settings fall under short headings; each
 heading shows its feature's main on/off switch first and the rest A to Z.
 
-- **Search** matches each word you type on its own, in any order, against the
-  setting's name, key, help, sub-tab and heading. While the box holds text, or
-  *Only overridden* is ticked, the page lists the matches from every sub-tab,
-  and each sub-tab's label shows its count; clicking one goes to its matches.
+- **One toolbar above the settings**: **Filter**, **Clear**, the count
+  ("12 of 357 settings"), the search box, **Reload** and **Options ▾**.
+  **Filter** opens a panel with five filters: *Overridden*, *Kind of override*
+  (Temporary; For some teams or people only), *Needs a restart*, *Read by* and
+  *Read-only*.
+- **Search** matches each word you type on its own, in any order, against
+  everything a setting's row shows, and its sub-tab and heading.
+- **The search and the filters always cover every sub-tab.** The count is of
+  all settings. While a search or a filter is on, each sub-tab's label shows
+  how many of its settings match, and the first sub-tab, **All areas**, lists
+  the matches of every area together. A sub-tab always works the same way:
+  it lists its own area. If the sub-tab you are on has no match and another
+  has, the page moves to **All areas**.
 - **Settings that need a restart** sit in their own sub-tab with their badge.
   Any change waiting for a restart is named above the sub-tabs, and each name
   opens its setting.
@@ -277,8 +286,11 @@ type is *Email attachment*.
 
 ### History tab
 
-Every change: old value → new value, who, when, and why. Also written to
-`CActionLog` through the standard action-log path.
+Every change: old value → new value, who, when, and why, newest first. Also
+written to `CActionLog` through the standard action-log path. **Filter** opens
+two filters, *Setting* and *When* (Last 7, 30 or 90 days, This year); the search
+reads the setting's key, the values, who and why. The count is of the whole
+history, and further changes load as you scroll.
 
 ## 5. What can never be changed here
 
@@ -649,6 +661,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.12 | 12-14-26 02:25 | Claude (Claude Code) | § 4: the Settings tab's one toolbar, its five filters and the All areas sub-tab; the History tab's filters and count (the grid standard, 12-14-26). |
 | 1.11 | 12-03-26 01:45 | Claude (Claude Code) | § 8.9 Before you open the setup: what Google Workspace and DigitalOcean each need in hand (Doug, 12-03-26). |
 | 1.10 | 12-02-26 18:52 | Claude (Claude Code) | § 8: DigitalOcean is the eleventh integration (Server Administration plan phase 5a); its nightly test runs only where its read-only token is set. |
 | 1.9 | 12-02-26 01:35 | Claude (Claude Code) | § 8.3: a passing test reads *Set up* with Test Integration even when a step was left stopped in the setup dialog; the state *Setup not finished* is gone (v0.366.1, Doug's option A). |

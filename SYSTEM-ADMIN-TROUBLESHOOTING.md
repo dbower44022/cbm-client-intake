@@ -1,6 +1,6 @@
 # System Admin Troubleshooting & Verification Guide
 
-Last Updated: 12-13-26 22:53 · Revision 1.4 — change log at the end.
+Last Updated: 12-14-26 02:25 · Revision 1.5 — change log at the end.
 
 **For:** a CBM System Administrator with **EspoCRM Admin rights** and a
 **DigitalOcean console login**, who needs to confirm the CRM and the custom apps
@@ -376,8 +376,9 @@ The `/healthz` worker block (§2 Step 1) is the main check. Add one thing:
 Open **Submission Admin** → https://apps.clevelandbusinessmentors.org/ops/
 (you need the **Marketing Admin Team**).
 
-- The count chips across the top are your queue. **Error** and **Held-** chips
-  are the ones that need a person.
+- The queue opens on everything that is not closed. To see what needs a
+  person, choose **Filter** and, under **Intake status**, tick **Error** and
+  the **Held-** statuses.
 - A healthy week: a small number of open information requests being replied to,
   and **zero** in Error.
 - Anything sitting in **Error** for more than a day should either be re-driven
@@ -946,6 +947,7 @@ receipt — it will tell you the status.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-14-26 02:25 | Claude (Claude Code) | The weekly sweep's Submission Admin step: the queue's Filter panel in place of the count chips (the grid standard, 12-14-26). |
 | 1.4 | 12-13-26 22:53 | Claude (Claude Code) | My Mentor Profile is My Profile, opened by every signed-in member from the menu under their name; it has no team (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1 and MP7). |
 | 1.3 | 12-07-26 23:05 | Claude (Claude Code) | Symptom D6: the "can't view this" card and the One sign-in per page pop-up (v0.403.0). |
 | 1.2 | 12-04-26 00:58 | Claude (Claude Code) | Step 3a: Server Administration's new layout (a row per server, the Details tab). |

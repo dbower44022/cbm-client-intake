@@ -697,3 +697,70 @@ def test_every_readiness_flag_is_a_real_setting():
         f.flag for f in FEATURES if f.flag and f.flag not in Settings.model_fields
     })
     assert not unknown, f"readiness names flags that do not exist: {unknown}"
+
+
+# --- the change history: a batch at a time, with its counts (grid standard) ----
+
+
+class HistoryStore(FakeStore):
+    """Forty changes, newest first, answered the way SettingsStore does."""
+
+    def __init__(self):
+        super().__init__()
+        self.asked = []
+        self.rows = {}
+        self.changes = [
+            {"key": "zoom_events" if n % 4 == 0 else "worker_batch_size", "oldValue": "1", "newValue": str(n),
+             "action": "set", "reason": "", "actor": "ada", "at": f"2026-11-{30 - n // 2:02d}T09:00:00+00:00"}
+            for n in range(40)
+        ]
+
+    def _match(self, key, q, since):
+        return [c for c in self.changes
+                if (not key or c["key"] == key) and all(w in c["key"] for w in q.split())
+                and (since is None or datetime.fromisoformat(c["at"]) >= since)]
+
+    async def history(self, key="", limit=50, *, offset=0, q="", since=None):
+        self.asked.append({"key": key, "limit": limit, "offset": offset, "q": q, "since": since})
+        return self._match(key, q, since)[offset:offset + limit]
+
+    async def history_count(self, key="", *, q="", since=None):
+        return len(self._match(key, q, since))
+
+
+def test_the_history_answers_a_batch_with_its_two_counts(monkeypatch):
+    _authed(monkeypatch, _ADMIN)
+    app = _app(monkeypatch)
+    store = app.state.settings_store = HistoryStore()
+    client = TestClient(app)
+    first = client.get("/setup/api/history?limit=15").json()
+    assert len(first["history"]) == 15 and first["total"] == 40 and first["allTotal"] == 40
+    more = client.get("/setup/api/history?limit=15&offset=30").json()
+    assert len(more["history"]) == 10 and more["offset"] == 30
+    narrowed = client.get("/setup/api/history?q=zoom&since=2026-11-20T05:00:00.000Z").json()
+    assert narrowed["allTotal"] == 40 and narrowed["total"] == len(narrowed["history"]) < 10
+    assert store.asked[-1]["q"] == "zoom" and store.asked[-1]["since"].tzinfo is not None
+    one = client.get("/setup/api/history?key=zoom_events").json()
+    assert one["total"] == 10
+    # A page never asks for more than 200 at once; an unreadable date is no limit.
+    assert client.get("/setup/api/history?limit=500").status_code == 422
+    assert client.get("/setup/api/history?since=soon").json()["total"] == 40
+
+
+def test_the_history_is_admin_only_still(monkeypatch):
+    _authed(monkeypatch, None)
+    assert TestClient(_app(monkeypatch)).get("/setup/api/history").status_code == 401
+
+
+def test_the_history_query_searches_every_word_and_counts_with_the_same_conditions():
+    from sqlalchemy.dialects import postgresql
+
+    from core.settings_store import SettingsStore
+
+    conds = SettingsStore._history_where("zoom_events", "50%_x pat", datetime(2026, 11, 1, tzinfo=timezone.utc))
+    assert len(conds) == 4, "the setting, the date, and one condition per word"
+    sql = str(conds[2].compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+    assert "ILIKE" in sql and "50!%%!_x" in sql and "ESCAPE '!'" in sql
+    for column in ("key", "old_value", "new_value", "reason", "actor"):
+        assert f"app_setting_history.{column} ILIKE" in sql
+    assert SettingsStore._history_where() == []

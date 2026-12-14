@@ -10,14 +10,11 @@ body { margin: 0; display: flex; flex-direction: column; }
 .ops { flex: 1; display: flex; flex-direction: column; min-height: 0;
   padding: 1.2rem 1.4rem 0; box-sizing: border-box; }
 
-/* --- top bar: title | search (center) | user corner (right) --- */
+/* --- top bar: title | the delivery figures (center) | user corner (right) --- */
 .ops__topbar { display: grid; grid-template-columns: 1fr minmax(16rem, 34rem) 1fr;
   align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
 .ops__title h1 { color: var(--cbm-navy); font-family: var(--cbm-font-serif); margin: 0 0 0.15rem; }
 .ops__sub { color: var(--cbm-text); margin: 0; font-size: var(--cbm-text-sm); }
-.ops__search input { width: 100%; box-sizing: border-box; padding: 0.55rem 0.9rem;
-  border: 1px solid var(--cbm-border); border-radius: 999px; font-family: var(--cbm-font-body);
-  font-size: var(--cbm-text-sm); }
 .ops__usercorner { justify-self: end; display: flex; align-items: center; gap: 0.6rem; }
 .ops__who { color: var(--cbm-slate-700); font-size: var(--cbm-text-sm); white-space: nowrap; }
 
@@ -25,24 +22,19 @@ body { margin: 0; display: flex; flex-direction: column; }
   padding: 2rem; border-radius: var(--cbm-radius); border: 1px solid var(--cbm-border); }
 .form-error { color: var(--cbm-danger); margin: 0.5rem 0; }
 
-/* --- list view: one control line, then the grid fills the window --- */
-.ops__dash { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.ops__controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
-  margin-bottom: 0.6rem; }
-.ops__controls select { padding: 0.45rem 0.5rem; border: 1px solid var(--cbm-border);
-  border-radius: var(--cbm-radius); font-family: var(--cbm-font-body); }
-/* The action buttons ride together in one right-aligned group, so a wrapped
-   control bar keeps them side by side instead of orphaning one to its own line. */
-.ops__actions { margin-left: auto; display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.ops__metrics { color: var(--cbm-slate-700); font-size: var(--cbm-text-sm); }
+/* --- list view: the shared toolbar (/shared/gridbar.css), then the grid
+   fills the window --- */
+/* The view scrolls when the open filter panel and the grid's least height
+   together are taller than the window, so nothing runs under the footer. */
+.ops__dash { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+/* The page's own buttons ride together inside the toolbar, so a wrapped
+   toolbar keeps them side by side instead of orphaning one to its own line. */
+.ops__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+/* Inside the toolbar the page's own buttons take the toolbar's size, with
+   the UI switches on or off, so the toolbar stays on one line where it fits. */
+.cbm-bar__actions .ops__actions .cbm-button { min-height: 36px; padding: 0 14px; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+.ops__metrics { color: var(--cbm-slate-700); font-size: var(--cbm-text-sm); text-align: center; }
 .ops__metrics.is-alert { color: var(--cbm-danger); font-weight: 600; }
-.ops__counts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.count-chip { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 12px;
-  background: var(--cbm-surface); border: 1px solid var(--cbm-border); color: var(--cbm-slate-700); }
-/* Count chips double as one-click filters. */
-.count-chip.is-clickable { cursor: pointer; }
-.count-chip.is-clickable:hover { filter: brightness(0.96); text-decoration: underline; }
-.count-chip.is-active { outline: 2px solid var(--cbm-blue); outline-offset: 1px; font-weight: 600; }
 
 .ops__notice { padding: 0.6rem 1rem; border-radius: var(--cbm-radius); margin: 0 0 0.6rem; }
 .ops__notice.is-success { background: #eafaef; color: #2f7a3f; border: 1px solid var(--cbm-success); }
@@ -62,7 +54,7 @@ body { margin: 0; display: flex; flex-direction: column; }
 /* Alternating rows, hover, sorting and resizing come from the shared grid
    (/shared/grid.css); rows are clickable. */
 .ops__table tbody tr { cursor: pointer; }
-.ops__empty, .ops__loading { color: var(--cbm-text); padding: 1.25rem 1rem; }
+.ops__loading { color: var(--cbm-text); padding: 1.25rem 1rem; }
 
 .ref-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600;
   color: var(--cbm-blue); cursor: pointer; }
@@ -71,13 +63,11 @@ body { margin: 0; display: flex; flex-direction: column; }
 
 /* resolution + awaiting-reply indicators */
 .resolved-chip { margin-left: 0.4rem; font-size: 11px; font-weight: 600; color: #2f7a3f; white-space: nowrap; }
-.chip-open { background: #fff6e6; color: #8a5a00; border-color: var(--cbm-warning); }
-.chip-resolved { background: #eafaef; color: #2f7a3f; border-color: var(--cbm-success); }
 .reply-owed { color: #a23b38; font-weight: 600; font-size: var(--cbm-text-sm); white-space: nowrap; }
 .reply-waiting { color: var(--cbm-slate-700); font-size: var(--cbm-text-sm); white-space: nowrap; }
 .reply-bounced { color: #fff; background: #b3261e; border-radius: 3px; padding: 1px 6px; font-weight: 700; font-size: var(--cbm-text-sm); white-space: nowrap; }
 
-/* status colours, shared by badges and count chips */
+/* status colours, for the status badges */
 .status-badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px;
   font-size: 12px; font-weight: 600; border: 1px solid var(--cbm-border); text-transform: capitalize; }
 .status-completed { background: #eafaef; color: #2f7a3f; border-color: var(--cbm-success); }
@@ -320,10 +310,3 @@ body { margin: 0; display: flex; flex-direction: column; }
 .ops__modal-close { background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--cbm-muted, #667); padding: 0 0.2rem; }
 .ops__modal-close:hover { color: var(--cbm-navy, #123); }
 .ops__modal-body { flex: 1 1 auto; overflow: auto; padding: 0.6rem 1rem 1rem; }
-
-/* UI-31 (UI_GRIDS): the count chips are the queue's summary, shown apart
-   from the filter chips (grey, no ×; Doug, 12-12-26, option A). */
-body.cbm-ui-grids .ops__counts.ui-summary .count-chip { background: #F3F4F6; color: #374151; border: 1px solid #E5E7EB; }
-body.cbm-ui-grids .ops__counts.ui-summary::before { content: "Counts:"; font-size: 13px; color: #4B5563; margin-right: 4px; }
-.ops__count { margin: 4px 0 8px; font-size: 13px; color: #374151; }
-

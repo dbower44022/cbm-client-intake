@@ -11,20 +11,19 @@
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="/shared/conversation.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="ops">
-    <!-- Top bar: title left, live search center, user corner right. -->
+    <!-- Top bar: title left, the delivery figures center, user corner right.
+         The queue's search is in its toolbar (UI-31). -->
     <header class="ops__topbar">
       <div class="ops__title">
         <h1>Submission Admin</h1>
         <p class="ops__sub">Captured submissions, delivery status, and follow-up.</p>
       </div>
-      <div class="ops__search">
-        <input type="search" id="searchBox" placeholder="Search submissions…"
-               aria-label="Search submissions" autocomplete="off" />
-      </div>
+      <span class="ops__metrics" id="metrics"></span>
       <div class="ops__usercorner" id="userCorner" hidden>
         <span class="cbm-training-slot" data-training-slot></span>
         <span class="ops__who">Signed in as <strong id="whoName"></strong></span>
@@ -41,18 +40,15 @@
 
     <!-- List view -->
     <section class="ops__dash" id="dashView" hidden>
-      <div class="ops__controls">
-        <select id="intakeFilter" aria-label="Filter by intake status"></select>
-        <select id="responseFilter" aria-label="Filter by response status"></select>
-        <select id="formFilter" aria-label="Filter by form"></select>
-        <div class="ops__counts" id="counts"></div>
-        <span class="ops__metrics" id="metrics"></span>
-        <div class="ops__actions">
-          <button type="button" class="cbm-button cbm-button--secondary" id="corrBtn" hidden>Other correspondence</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="syncReceiptsBtn"
-                  title="Re-check every submission's CRM receipt now (the hourly sweep, on demand)">Sync receipts</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
-        </div>
+      <!-- The one toolbar and filter panel (UI-31; /shared/gridbar.js): the
+           page's script declares the queue's filters; this page writes no
+           filter control, count, search or drop-down of its own. -->
+      <div id="queueBar"></div>
+      <div class="ops__actions" id="queueActions">
+        <button type="button" class="cbm-button cbm-button--secondary" id="corrBtn" hidden>Other correspondence</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="syncReceiptsBtn"
+                title="Re-check every submission's CRM receipt now (the hourly sweep, on demand)">Sync receipts</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
       </div>
 
       <p class="ops__notice" id="notice" role="status" hidden></p>
@@ -62,7 +58,6 @@
           <thead id="subHead"></thead>
           <tbody id="subBody"></tbody>
         </table>
-        <p class="ops__empty" id="emptyState" hidden>No submissions match.</p>
         <p class="ops__loading" id="loadingState">Loading…</p>
       </div>
     </section>
@@ -75,20 +70,20 @@
         <span class="ops__detail-heading">
           <h2>Other correspondence</h2>
         </span>
-        <span class="ops__detail-actions">
-          <button type="button" class="cbm-button cbm-button--secondary" id="corrRefreshBtn">Refresh</button>
-        </span>
       </div>
       <p class="ops__corr-intro">Inbound email on the shared <strong id="corrMailbox">info@</strong>
         mailbox that isn't tied to a submission — usually a reply to a message staff sent from a
         record or the quick-compose. Read and reply here; these never enter the submissions queue.</p>
       <p class="ops__notice" id="corrNotice" role="status" hidden></p>
+      <div id="corrBar"></div>
+      <div class="ops__actions" id="corrActions">
+        <button type="button" class="cbm-button cbm-button--secondary" id="corrRefreshBtn">Refresh</button>
+      </div>
       <div class="ops__gridwrap">
         <table class="ops__table" id="corrTable" hidden>
           <thead><tr><th data-col="owed">Status</th><th data-col="with">With</th><th data-col="subject">Subject</th><th data-col="lastAt">Last message</th></tr></thead>
           <tbody id="corrBody"></tbody>
         </table>
-        <p class="ops__empty" id="corrEmpty" hidden>No other correspondence right now.</p>
         <p class="ops__loading" id="corrLoading">Loading…</p>
       </div>
     </section>
@@ -168,6 +163,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>
