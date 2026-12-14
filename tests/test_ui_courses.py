@@ -59,3 +59,17 @@ def test_one_step_at_a_time_with_done_and_a_splitter():
 def test_the_check_column_rows_carry_their_kind():
     html, _ = step_html({"blocks": [("li", "**You should see:** a box."), ("li", "**If not:** stop.")]})
     assert 'row row--see' in html and 'row row--fail' in html
+
+
+def test_a_ticked_step_opens_to_be_read_again_without_unticking():
+    """A finished course can be read again (#122, 12-13-26): a click on a
+    ticked step's title opens it, and only the tick box or Done changes the
+    training record."""
+    js = (ROOT / "courses/frontend/assets/course.js").read_text(encoding="utf-8")
+    css = (ROOT / "courses/frontend/assets/styles.css").read_text(encoding="utf-8")
+    wire = js[js.index("function wireFocus"):js.index("function wireCheckpointSave")]
+    head = wire[:wire.index("var foot")]
+    assert 'e.target.classList.contains("step-tick")) return;' in head
+    assert "e.preventDefault();" in head and 'card.classList.toggle("tc-peek")' in head
+    assert "checked" not in head   # opening never ticks or unticks
+    assert "body.cbm-ui-courses .course .step.done.tc-peek .step-body { display: grid; }" in css

@@ -362,3 +362,34 @@ def test_the_page_follows_the_conventions():
     assert "uploadImage" not in js  # pictures refused, as in the email signature
     css = (ROOT / "frontend/shared/template-editor.css").read_text(encoding="utf-8")
     assert not re.search(r"\d(vh|vw)\b", css.replace("1vh", "").replace("1vw", ""))
+
+
+def test_the_rows_follow_the_sort_the_heading_shows():
+    """Seen 12-13-26 (#110): "Sorted by Last changed ▲" over rows in name
+    order. The grid remembers the member's sort (UI-31) and the page asked
+    the server for name order whatever the grid showed."""
+    js = (ROOT / "frontend/shared/template-editor.js").read_text(encoding="utf-8")
+    # The order asked of the server is read from the grid, at the start too.
+    assert "useSort(grid.keys());" in js
+    assert "onSort: function (keys) { useSort(keys); state.offset = 0; loadList(); }" in js
+    # A server-sorted grid is told when the member's remembered sort arrives.
+    assert "serverSort: true" in js
+    grid = (ROOT / "frontend/shared/grid.js").read_text(encoding="utf-8")
+    assert "applySort(v.sort, !(opts.serverSort && sortParam(v.sort) !== sortParam(state.keys)))" in grid
+
+
+def test_a_success_shows_on_the_pressed_button_and_moves_nothing():
+    """UI-18. Seen 12-13-26 (#110): the green "Template created." line came
+    and went above the buttons, moving them under the pointer; "Deleted" was
+    written to the count line, which the list's redraw rewrote at once."""
+    html = (ROOT / "frontend/shared/template-editor.html").read_text(encoding="utf-8")
+    js = (ROOT / "frontend/shared/template-editor.js").read_text(encoding="utf-8")
+    css = (ROOT / "frontend/shared/template-editor.css").read_text(encoding="utf-8")
+    assert "savedNote" not in html + js and "te__saved" not in html + css
+    assert 'saved(btn, wasNew ? "Created" : "Saved")' in js
+    assert "CBMDialog.done(btn, text)" in js
+    # The delete says so on its own button, in the pop-up, before it closes.
+    assert 'savedThenClose(m, go, "Deleted")' in js
+    assert '$("count").textContent = "Deleted' not in js
+    # Not a success: a save with nothing changed is a message, so a pop-up.
+    assert 'notice("Nothing to save", "Nothing has changed since the last save.")' in js
