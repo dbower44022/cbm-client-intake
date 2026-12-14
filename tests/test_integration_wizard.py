@@ -455,3 +455,24 @@ def test_reaching_the_last_step_marks_the_setup_completed(monkeypatch):
     w = zoom_view(post(client, "answer", "zoom-switch-on", "Not yet"))
     assert w["status"] == "done"
     assert app.state.wizard_store.rows["zoom"]["completed"] is True
+
+
+def test_a_step_file_is_parsed_once_for_every_integration(monkeypatch):
+    """System Settings' first load asked for the screens of every integration,
+    and each asked the YAML reader for every step file again (12-14-26: 17 to
+    32 seconds on a live system). A file is parsed once per change of it."""
+    import yaml
+
+    from integrations.checklist import STEPS_DIR
+    from integrations.registry import INTEGRATIONS
+
+    wizard._cache.clear()
+    wizard._parsed.clear()
+    calls = []
+    real = yaml.safe_load
+    monkeypatch.setattr(yaml, "safe_load", lambda text: calls.append(1) or real(text))
+    for integ in INTEGRATIONS:
+        wizard.screens_for(integ if isinstance(integ, str) else integ.key)
+    files = len(list(STEPS_DIR.glob("stage-*.yaml")))
+    assert files and len(calls) == files
+    assert wizard.screens_for("zoom"), "the screens are still found"

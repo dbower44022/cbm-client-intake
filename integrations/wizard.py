@@ -139,23 +139,40 @@ def _action_label(name: str) -> str:
 
 
 _cache: dict[Any, Any] = {}
+#: Each step file's parsed content, by path and modification stamp. Every
+#: integration reads the same files, so a file is parsed once, not once per
+#: integration: the first load of System Settings used to parse the whole
+#: guide eleven times inside the request (measured 12-14-26, 4 to 5 seconds
+#: on a desktop, 17 to 32 on a live system).
+_parsed: dict[Any, Any] = {}
+
+
+def _step_file(path: Any, stamp: int) -> dict[str, Any]:
+    """One step file's content, parsed once per change of the file."""
+    import yaml
+
+    key = (str(path), stamp)
+    if key not in _parsed:
+        for old in [k for k in _parsed if k[0] == key[0]]:
+            del _parsed[old]
+        _parsed[key] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return _parsed[key]
 
 
 def screens_for(integration: str, steps_dir: Any = None) -> list[Screen]:
     """Every wizard screen of the integration, in guide order. Re-read when a
     step file changes; cached otherwise."""
-    import yaml
-
     from integrations.checklist import STEPS_DIR, _order, _stage_number
 
     directory = steps_dir or STEPS_DIR
     files = sorted(directory.glob("stage-*.yaml"), key=_stage_number)
-    stamp = (str(directory), integration, tuple((f.name, f.stat().st_mtime_ns) for f in files))
+    stamps = tuple((f.name, f.stat().st_mtime_ns) for f in files)
+    stamp = (str(directory), integration, stamps)
     if stamp in _cache:
         return list(_cache[stamp])
     found: list[tuple[tuple[int, ...], int, Screen]] = []
-    for path in files:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    for path, (_, mtime) in zip(files, stamps):
+        data = _step_file(path, mtime)
         for raw in data.get("steps") or []:
             integ = raw.get("integration") or []
             if integration not in (integ if isinstance(integ, list) else [integ]):
