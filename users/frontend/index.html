@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -32,32 +33,15 @@
     </section>
 
     <section id="listView" hidden>
-      <div class="ua__bar">
-        <label class="ua__f"><span>Show</span>
-          <select id="filter"></select>
-        </label>
-        <label class="ua__f ua__f--grow"><span>Search</span>
-          <input type="search" id="q" placeholder="User name, name, email, title or type" autocomplete="off" />
-        </label>
-        <p class="ua__count" id="count" role="status"></p>
-        <div class="ua__menuwrap">
-          <button type="button" class="cbm-button cbm-button--secondary ua__menubtn" id="listOtherBtn" aria-haspopup="menu" aria-expanded="false">Other actions ▾</button>
-          <ul class="ua__menu" id="listOtherMenu" role="menu" hidden>
-            <li role="none"><button type="button" role="menuitem" id="healthItem">Account health</button></li>
-            <li role="none"><button type="button" role="menuitem" id="contactLinksItem">Logins and their Contacts</button></li>
-          </ul>
-        </div>
-      </div>
+      <!-- The toolbar and the filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the Status and Type filters
+           and the list's Other Actions. -->
+      <div id="listBar"></div>
       <div class="ua__gridwrap">
         <table class="ua__grid" id="grid">
           <thead><tr id="gridHead"></tr></thead>
           <tbody id="gridBody"></tbody>
         </table>
-      </div>
-      <div class="ua__pager">
-        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="prevBtn">Previous</button>
-        <span id="pageText"></span>
-        <button type="button" class="cbm-button cbm-button--secondary ua__sm" id="nextBtn">Next</button>
       </div>
     </section>
 
@@ -124,6 +108,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>

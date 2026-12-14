@@ -46,6 +46,8 @@
     wrap.appendChild(el("h2", "ua__h2", s.title + " (" + s.rows.length + ")"));
     wrap.appendChild(el("p", "ua__hint", s.fix));
     if (!s.rows.length) { wrap.appendChild(el("p", null, "None.")); return wrap; }
+    var barHost = el("div");
+    wrap.appendChild(barHost);
     var gw = el("div", "ua__gridwrap");
     var t = el("table", "ua__grid");
     var head = el("tr");
@@ -65,7 +67,10 @@
       body.appendChild(tr);
     });
     t.appendChild(body); gw.appendChild(t); wrap.appendChild(gw);
-    if (window.CBMGrid) CBMGrid.enhance(t, { key: "users.health." + s.key });
+    // The shared toolbar (UI-31): no filter, so it is the count and Options.
+    var g = CBMGrid.enhance(t, { key: "users.health." + s.key,
+      toolbar: { host: barHost, noun: "account|accounts", search: false } });
+    g.bar.drawn({ shown: s.rows.length, total: s.rows.length });
     return wrap;
   }
 

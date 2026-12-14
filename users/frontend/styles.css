@@ -18,8 +18,6 @@
 .ua__row { cursor: pointer; }
 .ua__row:hover, .ua__row:focus { background: #EEF4FA; outline: none; }
 .ua__link { color: var(--cbm-blue-700, #1F5C99); font-weight: 500; }
-.ua__empty { color: var(--cbm-slate-700, #4B5563); }
-.ua__pager { display: flex; align-items: center; gap: .8rem; margin-top: .6rem; }
 .ua__name { margin: .4rem 0 0; }
 .ua__username { margin: .1rem 0 .6rem; color: var(--cbm-slate-700, #4B5563); }
 .ua__chip { display: inline-block; font-size: .75rem; font-weight: 600; padding: .1rem .5rem; margin-left: .4rem; border-radius: 999px; background: #E6EEF7; color: #1F3B5C; vertical-align: middle; }

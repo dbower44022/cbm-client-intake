@@ -258,8 +258,9 @@ def test_the_page_follows_the_conventions():
     assert html.index("/shared/busy.js") < html.index("/shared/textsize.js") < html.index("contact-links.js")
     assert '<meta name="cbm-org" content="{{org}}" />' in html
     assert "/shared/grid.js" in html
-    index = (ROOT / "users" / "frontend" / "index.html").read_text()
-    assert 'id="contactLinksItem"' in index
+    # The accounts list declares the page in its Other Actions (UI-31, GS10).
+    app = (ROOT / "users" / "frontend" / "app.js").read_text()
+    assert '{ label: "Logins and their Contacts", run: function () { location.href = "/users/contact-links.html"; } }' in app
 
 
 # --- part 2: copying (USER_CONTACT_COPY) ------------------------------------------

@@ -70,7 +70,24 @@ OPTIONAL_KINDS = {
 # --- the list -----------------------------------------------------------------------------
 
 
-def _where(q: str, filt: str) -> list[dict[str, Any]]:
+#: The grid's two filters (UI-31): Status is one choice, Type several.
+STATUS_CHOICES = (("active", "Active"), ("inactive", "Inactive"))
+#: The grid opens on the active accounts (ruling GS5: a starting view).
+START_STATUS = "active"
+#: The most accounts one read returns (the CRM refuses a page over 200).
+MAX_PAGE = 200
+
+
+def list_filters() -> dict[str, Any]:
+    """The accounts grid's filters, as the page declares them."""
+    return {
+        "statuses": [{"value": v, "label": w} for v, w in STATUS_CHOICES],
+        "types": [{"value": t, "label": TYPE_WORDS[t]} for t in SETTABLE_TYPES],
+        "startStatus": START_STATUS,
+    }
+
+
+def _where(q: str, filt: str, status: str = "", types: Any = ()) -> list[dict[str, Any]]:
     where: list[dict[str, Any]] = [
         # The CRM's own list hides its internal System user; so does this one.
         {"type": "notEquals", "attribute": "type", "value": "system"},
@@ -88,20 +105,36 @@ def _where(q: str, filt: str) -> list[dict[str, Any]]:
         where.append({"type": "or", "value": anyof})
     if filt in FILTERS:
         where.extend(FILTERS[filt][1])
+    # The grid's own filters: Status, and Type (any of the types chosen).
+    if status == "active":
+        where.append({"type": "isTrue", "attribute": "isActive"})
+    elif status == "inactive":
+        where.append({"type": "isFalse", "attribute": "isActive"})
+    kinds_ = [t for t in dict.fromkeys(types or ()) if t in SETTABLE_TYPES]
+    if kinds_:
+        where.append({"type": "in", "attribute": "type", "value": kinds_})
     return where
 
 
 async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
-                     sort: str = "") -> dict[str, Any]:
-    """One page of the user list, in the columns of :data:`LIST_COLUMNS`."""
+                     sort: str = "", status: str = "", types: Any = (),
+                     offset: Optional[int] = None, limit: int = PAGE) -> dict[str, Any]:
+    """One batch of the user list, in the columns of :data:`LIST_COLUMNS`.
+
+    ``status`` and ``types`` are the grid's filters; ``offset`` and ``limit``
+    let the grid load further rows as the member scrolls (UI-22). ``filt`` and
+    ``page`` are the older one-list form, still read. ``allTotal`` is the
+    whole list's size, for "12 of 184 accounts"."""
     cols = [dict(c) for c in LIST_COLUMNS]
     keys = parse_sort(sort, cols) or [("name", "asc")]
     names = ["id", "name", "userName", "emailAddress", "type", "isActive", "teamsIds", "teamsNames"]
     page = max(1, page)
-    offset = (page - 1) * PAGE
+    limit = max(1, min(int(limit or PAGE), MAX_PAGE))
+    offset = (page - 1) * limit if offset is None else max(0, int(offset))
+    where = _where(q, filt, status, types)
     data = await client.list(
-        ENTITY, select=",".join(dict.fromkeys(names)), where=_where(q, filt),
-        max_size=PAGE, offset=offset, order_by=keys[0][0], order=keys[0][1])
+        ENTITY, select=",".join(dict.fromkeys(names)), where=where,
+        max_size=limit, offset=offset, order_by=keys[0][0], order=keys[0][1])
     rows = []
     for r in data.get("list", []):
         row = {"id": r["id"]}
@@ -118,8 +151,17 @@ async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
     total = data.get("total")
     if not isinstance(total, int) or total < 0:
         total = offset + len(rows)
+    # The whole list's size, while a search or a filter narrows it (UI-31).
+    all_total: Optional[int] = total
+    if len(where) > 1:
+        try:
+            counted = await client.list(ENTITY, select="id", where=_where("", ""), max_size=1)
+            all_total = counted.get("total") if isinstance(counted.get("total"), int) else None
+        except EspoError:
+            all_total = None
     return {
-        "columns": cols, "rows": rows, "total": total, "page": page, "pageSize": PAGE,
+        "columns": cols, "rows": rows, "total": total, "allTotal": all_total,
+        "page": page, "pageSize": limit, "offset": offset,
         "hasMore": offset + len(rows) < total,
         "sort": ",".join(f"{c}:{d}" for c, d in keys[:1]),
         "filters": [{"key": k, "label": v[0]} for k, v in FILTERS.items()],

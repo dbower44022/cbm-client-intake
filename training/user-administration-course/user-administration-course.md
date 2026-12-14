@@ -1,6 +1,6 @@
 # User Administration — the CRM's user accounts, for administrators
 
-Last Updated: 12-14-26 01:30 · Revision 0.5 — see change log at the end.
+Last Updated: 12-14-26 02:20 · Revision 0.6 — see change log at the end.
 
 A tour of User Administration for a chapter's CRM administrators: the list of accounts, what one account's four tabs say, the list of logins and their Contacts, and the account health report. It takes about 20 minutes. Every screen is explained in the guide, *User Administration — administrator guide*.
 
@@ -40,16 +40,11 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 
 ### 1.2 Show every account
 
-- **Where:** User Administration, the **Show** list above the grid.
-- **Action:** choose the entry below.
-
-```
-All accounts
-```
-
-- **You should see:** active and inactive accounts together, and a count of accounts to the right of the search box.
+- **Where:** User Administration, the **Filter** button at the left of the toolbar above the grid.
+- **Action:** click **Filter**, then, at the foot of the panel that opens, click **Show everything**, then **Close**.
+- **You should see:** active and inactive accounts together, and a count of accounts in the toolbar, to the left of the search box. Further accounts appear as you scroll down the list.
 - **If not:** if the grid is empty, stop and tell the trainer.
-- **What it does:** the Show list also narrows the grid to administrators, regular accounts, portal users or API users.
+- **What it does:** the list opens on the active accounts. The panel's two filters, **Status** and **Type**, narrow the grid to active or inactive accounts, and to administrators, regular accounts, portal users or API users. **Clear**, beside **Filter**, returns to the active accounts.
 
 **Checkpoint:** type the number of accounts the count shows.
 
@@ -93,19 +88,19 @@ All accounts
 
 ### 3.1 Open the list of logins and their Contacts
 
-- **Where:** User Administration's list, the **Other actions ▾** button above the list.
-- **Action:** click **Other actions ▾**, then **Logins and their Contacts**.
+- **Where:** User Administration's list, the **Other Actions ▾** button at the right of the toolbar above the list.
+- **Action:** click **Other Actions ▾**, then **Logins and their Contacts**.
 - **You should see:** the page *Logins and their Contacts*: every account, its Contact or why it has none, and where the account's name or phone differs from the Contact's; above them, a line saying whether copying is on.
 - **If not:** if it says linking logins is not switched on, read the guide's section 7 instead and go on to section 4.
 - **What it does:** each person's account is linked to their own Contact, and, with copying on, the Contact's name and phone are copied to the account.
 
 ### 3.2 Read the accounts with no Contact
 
-- **Where:** Logins and their Contacts, the **Show** list.
-- **Action:** choose the entry below and read the Link column.
+- **Where:** Logins and their Contacts, the **Filter** button above the grid.
+- **Action:** click **Filter**, then, in the **Show** list of the panel that opens, choose the entry below, and read the Link column.
 
 ```
-Logins with no Contact
+Has no Contact
 ```
 
 - **You should see:** each account with no Contact and why: *Not a person's login*, no mentor profile, or a login-integrity fault.
@@ -118,8 +113,8 @@ Logins with no Contact
 
 ### 4.1 Open Account health
 
-- **Where:** Logins and their Contacts, **Back to the list**; then the list's **Other actions ▾** button.
-- **Action:** click **Back to the list**, then **Other actions ▾**, then **Account health**.
+- **Where:** Logins and their Contacts, **Back to the list**; then the list's **Other Actions ▾** button.
+- **Action:** click **Back to the list**, then **Other Actions ▾**, then **Account health**.
 - **You should see:** after a few seconds, the page *Account health* with five sections, each with its fix written under its title.
 - **If not:** if it takes more than a minute, or a red line appears, tell the trainer.
 - **What it does:** lists standing problems with the accounts. It changes nothing.
@@ -138,6 +133,7 @@ Logins with no Contact
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-14-26 02:20 | Claude (Claude Code) | The lists follow the grid standard: step 1.2 uses **Filter** and **Show everything** in place of the Show list, step 3.2 opens **Filter** to reach its Show list, and the list's menu is **Other Actions ▾**. No step was added, removed or renumbered. |
 | 0.5 | 12-14-26 01:30 | Claude (Claude Code) | The section on making, changing and removing a test account is gone, because User Administration no longer makes accounts. The later sections are renumbered: Logins and their Contacts is now section 3 and Account health is section 4. This is a significant change; while the course is a draft it reminds nobody, and ticks made on the old sections 4 and 5 no longer match their steps. |
 | 0.4 | 12-14-26 00:50 | Claude (Claude Code) | Step 3.5 ticks *Not a person* before Save: New account no longer makes a person's account. No step was added or renumbered. |
 | 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |

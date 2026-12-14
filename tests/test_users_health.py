@@ -150,7 +150,9 @@ def test_the_page_follows_the_conventions():
     html = (ROOT / "users" / "frontend" / "health.html").read_text()
     assert html.index("/shared/busy.js") < html.index("/shared/textsize.js") < html.index("health.js")
     assert '<meta name="cbm-org" content="{{org}}" />' in html
-    assert 'id="healthItem"' in (ROOT / "users" / "frontend" / "index.html").read_text()
+    # The accounts list declares the page in its Other Actions (UI-31, GS10).
+    app = (ROOT / "users" / "frontend" / "app.js").read_text()
+    assert '{ label: "Account health", run: function () { location.href = "/users/health.html"; } }' in app
 
 
 def test_each_row_says_whether_it_is_a_person():

@@ -11,6 +11,7 @@ Start it (from the repository root)::
 
     uv run python scripts/dev/user_admin_preview.py            # every UI switch on
     uv run python scripts/dev/user_admin_preview.py --ui off   # every UI switch off
+    uv run python scripts/dev/user_admin_preview.py --accounts 260   # a long list, to see it scroll
 
 Then open ``http://localhost:8991/users/``. ``/preview/log`` lists the writes
 the page has sent (each ``PUT`` with its fields), newest last.
@@ -72,7 +73,30 @@ def _user(uid: str, user_name: str, first: str, last: str, utype: str = "regular
     }
 
 
-def _users() -> dict[str, dict[str, Any]]:
+FIRST = ("Ada", "Ben", "Carla", "Dev", "Elena", "Farid", "Grace", "Hugo", "Ines", "Jamal", "Kira", "Luis",
+         "Mona", "Nico", "Olga", "Priya", "Quinn", "Rosa", "Sam", "Tara")
+LAST = ("Alvarez", "Brooks", "Chen", "Dunn", "Eze", "Fischer", "Garcia", "Hale", "Ito", "Jensen", "Kovacs",
+        "Lopez", "Meyer", "Novak", "Okafor", "Pratt", "Reyes", "Silva", "Tran", "Usman", "Vance", "Wu", "Young")
+
+
+def _more_users(extra: int) -> list[dict[str, Any]]:
+    """``extra`` further accounts, so the list is long enough to scroll and
+    to filter: mostly regular and active, some inactive, a few of each other
+    type. The same every run."""
+    out = []
+    team_ids = [t["id"] for t in TEAMS]
+    for n in range(extra):
+        first, last = FIRST[n % len(FIRST)], LAST[(n * 7 + n // len(FIRST)) % len(LAST)]
+        utype = "admin" if n % 29 == 3 else "api" if n % 37 == 5 else "portal" if n % 41 == 7 else "regular"
+        name = f"{first.lower()}.{last.lower()}{n}"
+        out.append(_user(
+            f"u-x{n:03d}", name if utype == "api" else name + "@rbm.test", first, last, utype,
+            active=n % 6 != 4, teams=() if utype in ("api", "portal") else (team_ids[n % len(team_ids)],),
+            title="Mentor" if n % 3 == 0 else ""))
+    return out
+
+
+def _users(extra: int = 0) -> dict[str, dict[str, Any]]:
     rows = [
         _user("u-admin", "pat.admin@rbm.test", "Pat", "Rivera", "admin", teams=("t-system",),
               title="Chapter administrator", phone="+12165550101"),
@@ -86,15 +110,15 @@ def _users() -> dict[str, dict[str, Any]]:
               authMethod="ApiKey", apiKey="PREVIEW-KEY-NEVER-SHOWN"),
         _user("u-old", "lee.former@rbm.test", "Lee", "Former", active=False, teams=("t-mentor",),
               lastAccess="2026-03-04 12:00:00"),
-    ]
+    ] + _more_users(extra)
     return {r["id"]: r for r in rows}
 
 
 class Crm:
     """The slice of EspoClient that User Administration calls, in memory."""
 
-    def __init__(self) -> None:
-        self.users = _users()
+    def __init__(self, extra: int = 0) -> None:
+        self.users = _users(extra)
         self.profiles = [{"id": "m-joe", "name": "Joe Mentor", "mentorStatus": "Active",
                           "cbmEmail": "joe.mentor@rbm.test", "assignedUserId": "u-joe",
                           "assignedUsersIds": ["u-joe"], "contactRecordId": "c-joe"}]
@@ -254,7 +278,7 @@ class Crm:
         return {}
 
 
-def build(ui: bool) -> Any:
+def build(ui: bool, accounts: int = 0) -> Any:
     """The real application, signed in as a CRM administrator over the
     in-memory CRM. Settings come from the environment set here, before the
     application's modules read them."""
@@ -271,7 +295,7 @@ def build(ui: bool) -> Any:
     from forms import info_request, volunteer
 
     get_settings.cache_clear()
-    crm = Crm()
+    crm = Crm(accounts)
     users_router.current_user = lambda request, key=None: dict(ADMIN)
     users_router.client_for = lambda settings, user: crm
 
@@ -297,10 +321,12 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--ui", choices=("on", "off"), default="on",
                         help="every UI switch on (the default) or off, as Cleveland's production has them")
+    parser.add_argument("--accounts", type=int, default=0,
+                        help="further accounts beyond the six, so the list scrolls (try 260)")
     args = parser.parse_args()
     import uvicorn
 
-    app = build(args.ui == "on")
+    app = build(args.ui == "on", args.accounts)
     base = f"http://localhost:{args.port}"
     print(f"User Administration, signed in as the administrator Pat Rivera (UI switches {args.ui}):")
     print(f"  {base}/users/")
