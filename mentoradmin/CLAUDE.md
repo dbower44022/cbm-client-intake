@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-14-26 01:30 · Revision 1.11
+Last Updated: 12-14-26 02:33 · Revision 1.12
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -81,6 +81,30 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   `CBMGrid.sortBy` with `sortVal` (the grid only holds the keys,
   `mentoradmin.roster`); the sweep's results and Documents sort in the
   browser.
+- **Every grid here is on the one shared toolbar** (UI-31,
+  `prds/grid-standard-plan.md`; converted 12-14-26, on a branch until the
+  coordinator's release), except the Feedback tab, which is
+  `frontend/shared/feedback.js`'s. `app.js` declares each grid's filters and
+  writes no filter control, count, search or nothing-found message of its
+  own; every grid's `CBMGrid.enhance` gives `toolbar`.
+  - **The roster** declares Status (several values), Record and Type (one
+    each), tested in the browser; its choices come from the roster, and Type
+    also offers every type the CRM has. Its own actions (Login faults,
+    Update Mentor Status, Email Setup, Refresh) are the toolbar's `actions`.
+    Who is signed in and Sign out moved to the page's header corner, as in
+    Client Administration. Blank client counts are said in the list's notice
+    line, no longer on the count.
+  - **Update Mentor Status results** and **the Ambassador tab** have no
+    filter: the count, the search (`bar.prune` over the rows drawn) and
+    Options ▾.
+  - **Login faults** declares one filter, Acknowledged (Yes or No), tested
+    in the browser on the state every fault already carries.
+  - **Documents** has no filter and no search. **Include archived** is an
+    item of Options ▾ (GS7), ticked while on, and asks the server again
+    (`mdocArchived`); Upload document is the toolbar's action.
+  - **The History tab** is the shared History panel, which declares When
+    (steps, never typed dates), Person and Kind of change, with a search,
+    remembered under `mentoradmin.history`.
 - **Every change is in the action history** (v0.304.0, mentor login
   integrity step 1): the save, teams, documents and each mentor the status
   sweep changed. The stream note on the profile names what changed, never
@@ -189,6 +213,7 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.12 | 12-14-26 02:33 | Claude (Claude Code) | Every grid but the Feedback tab on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11): the roster, Update Mentor Status results, Login faults, Documents, the Ambassador tab and the History tab. Written on its branch; renumber at the merge if 1.12 is taken. |
 | 1.11 | 12-14-26 01:30 | Claude (Claude Code) | Provisioning is the only place a person's sign-in is made; no account is ever created by hand, in an application or in the CRM (Doug's rulings 12-14-26). |
 | 1.10 | 12-14-26 00:50 | Claude (Claude Code) | Mentor Administration never creates a member: *Add a member* and `MEMBER_ADD` removed (Doug's decision 12-14-26). |
 | 1.9 | 12-14-26 00:05 | Claude (Claude Code) | Client preferences on the View screen, read-only (Doug's ruling 12-13-26, F3). |

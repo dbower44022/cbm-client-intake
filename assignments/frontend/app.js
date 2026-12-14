@@ -192,10 +192,6 @@
   }
   var engAllTotal = null;
 
-  // Client Administration's other list (Available Mentors) still follows the
-  // UI_GRIDS switch.
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-
   async function loadData() {
     clearNotice();
     show($("loadingState"));
@@ -1582,10 +1578,6 @@
   // The CRM's full mentorType enum — the filter offers every type, not just the
   // ones present in the current roster.
   var reviewMentorTypes = [];
-  // Default to Active mentors, highest capacity first (best fit to take a
-  // new client); the admin can widen to other statuses.
-  var mentorFilter = { q: "", status: "Active", type: "", industry: "", expertise: "", availOnly: false };
-
   // mentorType may be a single enum (string) or a multi-enum (array); normalize
   // to a list so the column/filter/search handle both.
   function mentorTypes(m) {
@@ -1599,9 +1591,13 @@
   }
   function mentorHasCapacity(m) { return mentorAvail(m) > 0; }
 
-  function mentorHaystack(m) {
-    return [m.name, (m.industryExperience || []).join(" "), mentorTypes(m).join(" "),
-            (m.expertise || []).join(" ")].join(" ").toLowerCase();
+  // What the search reads: every column the list shows.
+  function mentorText(m) {
+    return [m.name, m.status, mentorTypes(m).join(" "), m.acceptingNewClients ? "Yes" : "No",
+            numText(m.activeClients), numText(m.coMentorClients), numText(m.maxCapacity),
+            m.availableCapacity === -1 ? "Unlimited" : numText(m.availableCapacity), numText(m.assignedLast30),
+            formatDate(m.lastClientAssigned) || "", numText(m.lifetimeClients),
+            (m.industryExperience || []).join(" "), (m.expertise || []).join(" ")].join(" ");
   }
 
   // The value a mentor column sorts by (the Mentor Administration rule):
@@ -1619,6 +1615,38 @@
     return m[k] == null ? "" : String(m[k]);
   }
 
+  // --- Available Mentors' toolbar and filters (UI-31) ---
+  // The toolbar, the filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js): this page
+  // declares five filters and writes no control of its own. The list opens
+  // on Active mentors (its starting view, GS5), highest capacity first, the
+  // best fit to take a new client; Clear returns there and Show everything
+  // lifts it. Industry experience and Area of expertise hold several values
+  // on a mentor, so they are tick boxes; a mentor with any ticked value
+  // passes. Every filter tests the roster in the browser.
+  var MENTOR_START_STATUS = ["Active"];
+  function mentorFilters() {
+    return [
+      { key: "status", label: "Status", kind: "several", field: "status", start: MENTOR_START_STATUS },
+      { key: "type", label: "Type", kind: "one", test: function (m, type) { return mentorTypes(m).indexOf(type) >= 0; } },
+      { key: "capacity", label: "Has capacity", kind: "one",
+        options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
+        test: function (m, value) { return mentorHasCapacity(m) === (value === "yes"); } },
+      { key: "industry", label: "Industry experience", kind: "long", field: "industryExperience" },
+      { key: "expertise", label: "Area of expertise", kind: "long", field: "expertise" },
+    ];
+  }
+  // The choices come from the roster once it has loaded; Type also offers
+  // every type the CRM has.
+  function mentorFilterOptions() {
+    var bar = mentorGrid && mentorGrid.bar;
+    if (!bar) return;
+    bar.setOptions("status", distinct(function (m) { return [m.status]; }));
+    bar.setOptions("type", withOptions(reviewMentorTypes, distinct(function (m) { return mentorTypes(m); })));
+    bar.setOptions("industry", distinct(function (m) { return m.industryExperience || []; }));
+    bar.setOptions("expertise", distinct(function (m) { return m.expertise || []; }));
+  }
+
   // The shared grid on Available Mentors (prds/shared-grid-plan.md § 11): it
   // holds the sort; the rows are drawn here, after the search and filters.
   var MENTOR_DEFAULT = [{ col: "maxCapacity", dir: "desc" }];
@@ -1627,13 +1655,11 @@
   function ensureMentorGrid() {
     if (mentorGrid || !window.CBMGrid) return;
     mentorGrid = CBMGrid.enhance($("mentorTable"), { key: "assignments.mentors", sort: MENTOR_DEFAULT, onSort: function () { applyMentorFilter(); },
-      // UI-31: the member's filters come back the next time the list opens.
-      onFilters: uiOn() ? function (f) {
-        if (!f || typeof f !== "object") return;
-        MF_KEYS.forEach(function (k) { if (typeof f[k] === "string") mentorFilter[k] = f[k]; });
-        mentorFilter.availOnly = !!f.availOnly;
-        mfSyncControls(); applyMentorFilter();
-      } : undefined });
+      toolbar: {
+        host: $("mentorBar"), noun: "mentor|mentors", filters: mentorFilters(), text: mentorText,
+        empty: "No mentors yet.", address: false,
+        onChange: function () { applyMentorFilter(); },
+      } });
   }
 
   function distinct(getList) {
@@ -1652,14 +1678,6 @@
     return out;
   }
 
-  function fillFilterSelect(sel, values, placeholder) {
-    var current = sel.value;
-    sel.innerHTML = "";
-    sel.appendChild(new Option(placeholder, ""));
-    values.forEach(function (v) { sel.appendChild(new Option(v, v)); });
-    sel.value = current;  // preserve selection across re-fills
-  }
-
   // A member is never offered as a mentor (core/member_kinds, #102): the
   // roster carries members, shown when browsing from Review Mentors (Doug,
   // 12-05-26, option B) and left out when the list was opened from an
@@ -1671,132 +1689,37 @@
       : reviewMentors;
   }
 
-  // --- UI-31 (UI_GRIDS) on Available Mentors: filters first, Capacity as a
-  // drop-down, chips, a forgiving search over every column shown with
-  // highlighting, a named count, memory, UI-29. ------------------------------
-  var MF_KEYS = ["status", "type", "industry", "expertise"];
-  var MF_LABELS = { status: "Status", type: "Type", industry: "Industry", expertise: "Expertise" };
-  var MF_SELECTS = { status: "mentorStatusFilter", type: "mentorTypeFilter", industry: "mentorIndustryFilter", expertise: "mentorExpertiseFilter" };
-  function mfSyncControls() {
-    MF_KEYS.forEach(function (k) { if ($(MF_SELECTS[k])) $(MF_SELECTS[k]).value = mentorFilter[k]; });
-    if ($("mfCapacity")) $("mfCapacity").value = mentorFilter.availOnly ? "yes" : "";
-    if ($("mentorAvailOnly")) $("mentorAvailOnly").checked = mentorFilter.availOnly;
-  }
-  function mfSave() {
-    if (!mentorGrid || !mentorGrid.saveFilters) return;
-    var f = { availOnly: mentorFilter.availOnly };
-    MF_KEYS.forEach(function (k) { f[k] = mentorFilter[k]; });
-    mentorGrid.saveFilters(f);
-  }
-  function mfActive() {
-    var out = MF_KEYS.filter(function (k) { return mentorFilter[k]; })
-      .map(function (k) { return { key: k, label: MF_LABELS[k] + ": " + mentorFilter[k], el: $(MF_SELECTS[k]) }; });
-    if (mentorFilter.availOnly) out.push({ key: "availOnly", label: "Capacity: Has capacity", el: $("mfCapacity") });
-    return out;
-  }
-  function mfClearAll() { MF_KEYS.forEach(function (k) { mentorFilter[k] = ""; }); mentorFilter.availOnly = false; mfSyncControls(); mfSave(); applyMentorFilter(); }
-  var mfReady = false;
-  function mfSetup() {
-    if (mfReady || !uiOn()) return;
-    mfReady = true;
-    var controls = document.querySelector("#mentorModal .mentor-controls"), search = $("mentorSearch");
-    // Capacity: Any / Has capacity, a drop-down in place of the check box.
-    var avail = document.querySelector("#mentorModal .mentor-availonly");
-    if (avail) avail.style.display = "none";
-    var cap = document.createElement("select"); cap.id = "mfCapacity"; cap.setAttribute("aria-label", "Filter by capacity");
-    cap.appendChild(new Option("Capacity: Any", "")); cap.appendChild(new Option("Has capacity", "yes"));
-    cap.value = mentorFilter.availOnly ? "yes" : "";
-    cap.addEventListener("change", function () { mentorFilter.availOnly = cap.value === "yes"; mfSave(); applyMentorFilter(); });
-    controls.appendChild(cap);
-    controls.appendChild(search);    // filters first, then search (UI-5)
-    search.value = ""; mentorFilter.q = "";
-    search.placeholder = "Search every column";
-    var clear = document.createElement("button"); clear.type = "button";
-    clear.className = "cbm-button cbm-button--secondary"; clear.id = "mfSearchClear"; clear.textContent = "Clear";
-    clear.addEventListener("click", function () { search.value = ""; mentorFilter.q = ""; applyMentorFilter(); search.focus(); });
-    controls.appendChild(clear);
-    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
-    var chips = document.createElement("span"); chips.id = "mfChips";
-    controls.insertBefore(chips, search);
-    MF_KEYS.forEach(function (k) { if ($(MF_SELECTS[k])) $(MF_SELECTS[k]).addEventListener("change", mfSave); });
-  }
-  function mfAfterRows(pool) {
-    CBMGrid.filterChips($("mfChips"), mfActive(), function (k) {
-      if (k === "availOnly") mentorFilter.availOnly = false; else mentorFilter[k] = "";
-      mfSyncControls(); mfSave(); applyMentorFilter();
-    }, mfClearAll);
-    var words = CBMGrid.queryWords(mentorFilter.q || ""), seen = 0;
-    var tb = $("mentorTbody");
-    Array.prototype.slice.call(tb.rows).forEach(function (tr) {
-      if (tr.querySelector(".mentor-empty")) { tr.remove(); return; }
-      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
-      if (words.length) CBMGrid.highlightRow(tr, words);
-      seen++;
-    });
-    var noun = "mentor|mentors";
-    $("mentorCount").textContent = CBMGrid.countText(seen, pool, noun) +
-      (reviewMetricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
-    if (seen) return;
-    // UI-29: what was searched, with the ways out.
-    var q = (mentorFilter.q || "").trim(), act = mfActive();
-    var tr = document.createElement("tr"), td = document.createElement("td");
-    td.colSpan = 13; td.className = "mentor-empty";
-    if (!q && !act.length) td.textContent = "No mentors yet.";
-    else {
-      td.textContent = "No mentors match" + (q ? " \u201c" + q + "\u201d" : "") +
-        (act.length ? (q ? " with " : " ") + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ";
-      if (q) {
-        var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
-        cs.addEventListener("click", function () { $("mentorSearch").value = ""; mentorFilter.q = ""; applyMentorFilter(); });
-        td.appendChild(cs);
-      }
-      if (act.length) {
-        var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
-        cf.addEventListener("click", mfClearAll);
-        td.appendChild(cf);
-      }
+  // What the pop-up says above the list, in plain words: the rule of the
+  // context that no filter shows (members are left out when choosing who to
+  // assign), and blank client counts that must not be read as zeros.
+  function mentorContextNote() {
+    var lines = [];
+    if (mentorReviewCtx && reviewMentors.some(isMember)) {
+      lines.push("Members who do not mentor are left out of this list, because it was opened to choose a mentor for a client. Review Mentors lists them.");
     }
-    tr.setAttribute("data-cbm-norow", "");
-    tr.appendChild(td); tb.appendChild(tr);
+    if (!reviewMetricsAvailable) lines.push("Client counts are unavailable: your account cannot read engagements.");
+    var host = $("mentorContext");
+    host.textContent = "";
+    lines.forEach(function (text) { var p = document.createElement("p"); p.textContent = text; host.appendChild(p); });
+    host.hidden = !lines.length;
   }
 
   function applyMentorFilter() {
-    var q = mentorFilter.q.trim().toLowerCase();
-    if (uiOn()) { mfSetup(); q = ""; }
-    var pool = mentorPool();
-    var rows = pool.filter(function (m) {
-      if (q && mentorHaystack(m).indexOf(q) < 0) return false;
-      if (mentorFilter.status && m.status !== mentorFilter.status) return false;
-      if (mentorFilter.type && mentorTypes(m).indexOf(mentorFilter.type) < 0) return false;
-      if (mentorFilter.industry && (m.industryExperience || []).indexOf(mentorFilter.industry) < 0) return false;
-      if (mentorFilter.expertise && (m.expertise || []).indexOf(mentorFilter.expertise) < 0) return false;
-      if (mentorFilter.availOnly && !mentorHasCapacity(m)) return false;
-      return true;
-    });
     ensureMentorGrid();
+    var bar = mentorGrid && mentorGrid.bar;
+    var pool = mentorPool();
+    var rows = pool.filter(function (m) { return !bar || bar.test(m); });
     if (window.CBMGrid) rows = CBMGrid.sortBy(rows, mentorKeys(), sortVal);
     renderMentorRows(rows);
-    if (uiOn()) mfAfterRows(pool.length);
-    else $("mentorCount").textContent =
-      "Showing " + rows.length + " of " + pool.length + " mentors" +
-      (reviewMetricsAvailable ? "" :
-        " — client counts unavailable (your account can't read engagements)");
     if (mentorGrid) mentorGrid.refresh();
+    // The count is against the list this pop-up offers: without members
+    // when it was opened from an engagement.
+    if (bar) bar.drawn({ shown: rows.length, total: pool.length, tbody: $("mentorTbody") });
   }
 
   function renderMentorRows(rows) {
     var tb = $("mentorTbody");
     tb.innerHTML = "";
-    if (!rows.length) {
-      var tr = document.createElement("tr");
-      var td = document.createElement("td");
-      td.colSpan = 13;
-      td.className = "mentor-empty";
-      td.textContent = "No mentors match the current filters.";
-      tr.appendChild(td);
-      tb.appendChild(tr);
-      return;
-    }
     rows.forEach(function (m) {
       var tr = document.createElement("tr");
       // The name opens the read-only mentor detail popup (every field value).
@@ -1862,27 +1785,23 @@
     // The window opens at once; on the first open its grid shows the spinner
     // while the roster loads.
     show($("mentorModal"));
+    ensureMentorGrid();
+    var bar = mentorGrid && mentorGrid.bar;
     try {
+      // Every visit starts with an empty search (UI-31).
+      if (bar) bar.clearSearch();
       if (!reviewMentors.length) {
         var res = await busyOver($("mentorTable").parentElement, api("/mentors?all=true"));
         reviewMentors = res.mentors || [];
         reviewMetricsAvailable = res.metricsAvailable !== false;
         reviewMentorTypes = res.mentorTypeOptions || [];
       }
-      fillFilterSelect($("mentorStatusFilter"),
-        distinct(function (m) { return [m.status]; }), "All statuses");
-      // Reflect the default/persisted status filter in the dropdown.
-      $("mentorStatusFilter").value = mentorFilter.status;
-      fillFilterSelect($("mentorTypeFilter"),
-        withOptions(reviewMentorTypes, distinct(function (m) { return mentorTypes(m); })),
-        "All types");
-      $("mentorTypeFilter").value = mentorFilter.type;
-      fillFilterSelect($("mentorIndustryFilter"),
-        distinct(function (m) { return m.industryExperience || []; }), "All industry experience");
-      fillFilterSelect($("mentorExpertiseFilter"),
-        distinct(function (m) { return m.expertise || []; }), "All areas of expertise");
+      if (bar) await bar.ready;      // the member's remembered filters are in place
+      mentorFilterOptions();
+      mentorContextNote();
       applyMentorFilter();
-      $("mentorSearch").focus();
+      var box = $("mentorBar").querySelector("input[type=search]");
+      if (box) box.focus();
     } catch (e) {
       hide($("mentorModal"));
       if (e.status === 401) { showLogin(); return; }
@@ -2045,24 +1964,6 @@
   });
 
   $("reviewMentorsBtn").addEventListener("click", openMentorReview);
-  $("mentorSearch").addEventListener("input", function () {
-    mentorFilter.q = this.value; applyMentorFilter();
-  });
-  $("mentorStatusFilter").addEventListener("change", function () {
-    mentorFilter.status = this.value; applyMentorFilter();
-  });
-  $("mentorTypeFilter").addEventListener("change", function () {
-    mentorFilter.type = this.value; applyMentorFilter();
-  });
-  $("mentorIndustryFilter").addEventListener("change", function () {
-    mentorFilter.industry = this.value; applyMentorFilter();
-  });
-  $("mentorExpertiseFilter").addEventListener("change", function () {
-    mentorFilter.expertise = this.value; applyMentorFilter();
-  });
-  $("mentorAvailOnly").addEventListener("change", function () {
-    mentorFilter.availOnly = this.checked; applyMentorFilter();
-  });
   function doAssign(tr, eng, mentorProfileId, mentorLabel) {
     if (!mentorProfileId) return;
     showConfirmModal({

@@ -77,18 +77,11 @@
       <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="mentorModalTitle">
         <button type="button" class="modal__close" aria-label="Close" data-close>&times;</button>
         <h2 class="modal__title" id="mentorModalTitle">Available Mentors</h2>
-        <div class="mentor-controls">
-          <input type="search" id="mentorSearch" class="mentor-search"
-                 placeholder="Search name, industry experience, expertise…" autocomplete="off" />
-          <select id="mentorStatusFilter" aria-label="Filter by status"></select>
-          <select id="mentorTypeFilter" aria-label="Filter by mentor type"></select>
-          <select id="mentorIndustryFilter" aria-label="Filter by industry experience"></select>
-          <select id="mentorExpertiseFilter" aria-label="Filter by area of expertise"></select>
-          <label class="mentor-availonly">
-            <input type="checkbox" id="mentorAvailOnly" /> Has capacity
-          </label>
-        </div>
-        <p class="mentor-count" id="mentorCount"></p>
+        <!-- The list's toolbar and filter panel are the shared ones (UI-31,
+             /shared/gridbar.js): app.js declares the five filters. The line
+             under it states a rule of the context that no filter shows. -->
+        <div id="mentorBar"></div>
+        <div class="mentor-context" id="mentorContext" hidden></div>
         <div class="mentor-tablewrap">
           <table class="mentor-table" id="mentorTable">
             <thead>

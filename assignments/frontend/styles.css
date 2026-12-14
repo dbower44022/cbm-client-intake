@@ -483,38 +483,15 @@ body { display: flex; flex-direction: column; }
   .modal__contact { grid-template-columns: 1fr; gap: 0.5rem; }
 }
 
-/* Mentor review — searchable/filterable list */
-.mentor-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  align-items: center;
-  margin: 1rem 0 0.5rem;
-}
-.mentor-search {
-  flex: 1 1 260px;
-  min-width: 200px;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--cbm-border);
-  border-radius: var(--cbm-radius);
-  font-family: var(--cbm-font-body);
-}
-.mentor-controls select {
-  padding: 0.5rem;
-  border: 1px solid var(--cbm-border);
-  border-radius: var(--cbm-radius);
-  font-family: var(--cbm-font-body);
-  max-width: 220px;
-}
-.mentor-availonly {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--cbm-slate-700);
-  font-size: var(--cbm-text-sm);
-  white-space: nowrap;
-}
-.mentor-count { color: var(--cbm-text); font-size: var(--cbm-text-sm); margin: 0 0 0.5rem; }
+/* Mentor review: the toolbar and the filter panel are the shared ones
+   (/shared/gridbar.css). The line under the toolbar states a rule of the
+   context in plain words. */
+#mentorBar { margin-top: 1rem; }
+/* The pop-up has a fixed height, so the filter panel takes at most under
+   half of it and scrolls inside itself: the grid it filters stays in view. */
+#mentorModal .cbm-bar__panel { max-height: calc(45 * var(--cbm-vh, 1vh)); }
+.mentor-context { margin: 0 0 0.5rem; color: var(--cbm-text); font-size: var(--cbm-text-sm); }
+.mentor-context p { margin: 0 0 0.2rem; }
 
 .mentor-table { width: 100%; border-collapse: collapse; }
 .mentor-table th,
@@ -536,7 +513,6 @@ body { display: flex; flex-direction: column; }
 /* Dates stay on one line — a wrapped "Aug 1, 2026" reads as two values. */
 .mentor-table th.date, .mentor-table td.date { white-space: nowrap; }
 .mentor-name-cell { font-weight: 600; color: var(--cbm-ink); white-space: nowrap; }
-.mentor-empty { color: var(--cbm-text); padding: 1.25rem 0.7rem; }
 .mentor-table .chips { gap: 0.25rem; }
 .mentor-table .chip { font-size: 12px; padding: 0.1rem 0.5rem; }
 /* --- Mentor detail popup (Available Mentors -> click a name) --------------- */

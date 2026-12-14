@@ -7,10 +7,25 @@
  * One line per change: when (this browser's local time), who (a person, or
  * "System" and the job), where (which application, or "In the CRM
  * directly") and what, in one sentence. A line that carries values opens to
- * show each field's old and new value. Filters: date range, person, kind of
- * change — all in the browser, over what the server sent. The table uses the
- * shared grid. The activity page (step 6) uses the same renderer with a
- * "Record" column and a CSV export (toCsv).
+ * show each field's old and new value.
+ *
+ * The toolbar, the filter panel, the count, the search and nothing-found are
+ * the shared ones (/shared/gridbar.js; UI-31, prds/grid-standard-plan.md):
+ * this file DECLARES its filters and writes no control of its own. A record's
+ * History filters in the browser, over what the server sent: When (steps),
+ * Person, Kind of change. The member's filters, sort and widths are
+ * remembered per host (opts.key). The page must load /shared/gridbar.css,
+ * /shared/dropmenu.js and /shared/gridbar.js before /shared/grid.js.
+ *
+ * The activity page uses the same panel with a Record column
+ * (opts.withRecord), its own button in the toolbar (opts.actions) and
+ * opts.server: its Person and Period filters are answered by the server, so
+ * they take the place of this panel's own When and Person:
+ *
+ *   server: { filters: [ …specs with `param`… ],
+ *             url: function (params) { return "/…?" + …; },  // null: nothing to ask
+ *             idle: "Choose a person or a period.",           // said when url is null
+ *             idleAction: { label: "Show the last 7 days", run: fn } }
  *
  * The server never sends a record id, raw data or a secret; this file only
  * draws what it is given. */
@@ -19,24 +34,45 @@
 
   // --- pure helpers (no DOM; tested under node) -------------------------------
 
-  /* Lines passing the filters. f = {from, to (YYYY-MM-DD, local days), who, kind}. */
-  function filterLines(lines, f) {
-    f = f || {};
-    var from = f.from ? localDayStart(f.from) : null;
-    var to = f.to ? localDayStart(f.to) + 86400000 : null;
-    return (lines || []).filter(function (ln) {
-      var t = Date.parse(ln.at);
-      if (from !== null && !(t >= from)) return false;
-      if (to !== null && !(t < to)) return false;
-      if (f.who && personOf(ln) !== f.who) return false;
-      if (f.kind && (ln.kind || "") !== f.kind) return false;
-      return true;
-    });
+  /* The steps of the When filter (UI-31: steps, never two typed dates). The
+   * first four are the shared date steps; "Last year" is this panel's own,
+   * because a record's history is read back further than most lists. */
+  var WHEN_STEPS = [
+    { value: "7", label: "Last 7 days" }, { value: "30", label: "Last 30 days" },
+    { value: "90", label: "Last 90 days" }, { value: "year", label: "This year" },
+    { value: "lastyear", label: "Last year" },
+  ];
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dayOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  /* A step as a range of local days, both ends included: {from, to} as
+   * YYYY-MM-DD, or null for no step. "30" is the last 30 days up to today. */
+  function stepRange(step, today) {
+    var now = today ? new Date(today.getTime()) : new Date();
+    if (step === "year") return { from: now.getFullYear() + "-01-01", to: now.getFullYear() + "-12-31" };
+    if (step === "lastyear") return { from: (now.getFullYear() - 1) + "-01-01", to: (now.getFullYear() - 1) + "-12-31" };
+    var n = parseInt(step, 10);
+    if (!n || n < 0) return null;
+    return { from: dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n)), to: dayOf(now) };
   }
 
-  function localDayStart(ymd) {
+  /* Whether a line's moment falls inside a step, by this browser's local day. */
+  function inStep(ln, step, today) {
+    var r = stepRange(step, today);
+    if (!r) return true;
+    var d = new Date(ln.at);
+    if (isNaN(d.getTime())) return false;
+    var day = dayOf(d);
+    return day >= r.from && day <= r.to;
+  }
+
+  /* A local day as the CRM's UTC stamp: the start of `ymd`, or the start of
+   * the day after it (`end`). */
+  function utcStamp(ymd, end) {
     var p = String(ymd).split("-").map(Number);
-    return new Date(p[0], (p[1] || 1) - 1, p[2] || 1).getTime();
+    var d = new Date(p[0], p[1] - 1, p[2] + (end ? 1 : 0));
+    return d.toISOString().slice(0, 19).replace("T", " ");
   }
 
   /* "Jane Doe", or "System — nightly clean-up". */
@@ -140,26 +176,23 @@
     return td;
   }
 
+  /* What the search reads of a line: every column, and the fields and
+   * values a line opens to show. */
+  function lineText(ln) {
+    var out = [whenText(ln.at), personOf(ln), ln.where, ln.record || "", ln.what, ln.kind || ""];
+    (ln.changes || []).forEach(function (c) { out.push(c.field, c.from == null ? "" : c.from, c.to == null ? "" : c.to); });
+    return out.join(" ");
+  }
+
   function mount(panel, opts) {
     opts = opts || {};
     var withRecord = !!opts.withRecord;
+    var server = opts.server || null;
     panel.classList.add("cbm-hist");
     panel.innerHTML = "";
-    var bar = el("div", "cbm-hist__filters");
-    function field(label, input) {
-      var l = el("label", "cbm-hist__f"); l.appendChild(el("span", null, label)); l.appendChild(input);
-      bar.appendChild(l); return input;
-    }
-    var fFrom = field("From", el("input")); fFrom.type = "date";
-    var fTo = field("To", el("input")); fTo.type = "date";
-    var fWho = field("Person", el("select"));
-    var fKind = field("Kind of change", el("select"));
-    var clear = el("button", "cbm-hist__clear", "Clear filters"); clear.type = "button";
-    bar.appendChild(clear);
-    if (opts.extraControls) opts.extraControls(bar);
+    var barHost = el("div", "cbm-hist__bar");
     var msg = el("p", "cbm-hist__msg", "");
     var notes = el("div", "cbm-hist__notices");
-    var count = el("p", "cbm-hist__count", "");
     var table = el("table", "cbm-hist__table");
     var cols = [["when", "When"], ["who", "Who"], ["where", "Where"]];
     if (withRecord) cols.push(["record", "Record"]);
@@ -171,24 +204,46 @@
     var thead = el("thead"); thead.appendChild(htr); table.appendChild(thead);
     var tbody = el("tbody"); table.appendChild(tbody);
     table.hidden = true;
-    panel.appendChild(bar); panel.appendChild(notes); panel.appendChild(msg);
-    panel.appendChild(count); panel.appendChild(table);
-    var grid = root.CBMGrid ? root.CBMGrid.enhance(table, { key: opts.key || "history",
-      sort: [{ col: "when", dir: "desc" }] }) : null;
+    panel.appendChild(barHost); panel.appendChild(notes); panel.appendChild(msg);
+    panel.appendChild(table);
 
-    var state = { lines: [], url: null };
+    var state = { lines: [], url: null, loaded: false };
 
-    function fillSelect(sel, values, allLabel) {
-      var keep = sel.value;
-      sel.innerHTML = "";
-      var o = el("option", null, allLabel); o.value = ""; sel.appendChild(o);
-      values.forEach(function (v) { var op = el("option", null, v); op.value = v; sel.appendChild(op); });
-      sel.value = values.indexOf(keep) >= 0 ? keep : "";
-    }
+    // --- the declared filters (UI-31) ---
+    // A record's History holds every line, so its filters test each line in
+    // the browser. Where the server answers per person and period (the
+    // activity page), its filters stand in for When and Person here.
+    var specs = (server ? (server.filters || []).slice() : [
+      { key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS, any: "Any time",
+        test: function (ln, step) { return inStep(ln, step); } },
+      { key: "who", label: "Person", kind: "one", any: "Everyone",
+        options: function () { return distinct(state.lines, personOf); },
+        test: function (ln, who) { return personOf(ln) === who; } },
+    ]).concat([
+      { key: "kind", label: "Kind of change", kind: "several",
+        options: function () { return distinct(state.lines, function (l) { return l.kind; }); }, field: "kind" },
+    ]);
+    var idle = !!server;      // server: nothing has been asked yet
+    var grid = root.CBMGrid.enhance(table, { key: opts.key || "history", sort: [{ col: "when", dir: "desc" }],
+      toolbar: {
+        host: barHost, noun: "change|changes", server: !!server, filters: specs, text: lineText,
+        actions: opts.actions,
+        // A record page's address belongs to the page; only the activity
+        // page may be opened with this list's filters in its address.
+        address: server ? undefined : false,
+        empty: server && server.idle ? server.idle : (opts.emptyText || "No changes recorded yet."),
+        emptyAction: server ? server.idleAction : undefined,
+        // A filter the server answers asks it again; every other change is
+        // drawn from the lines already here.
+        onChange: function (view, info) { if (server && info.why !== "search") ask(false); else render(); },
+      } });
+    var bar = grid.bar;
+
+    function shownLines() { return state.lines.filter(function (ln) { return bar.test(ln); }); }
 
     function render() {
-      var shown = filterLines(state.lines, { from: fFrom.value, to: fTo.value,
-                                             who: fWho.value, kind: fKind.value });
+      if (!state.loaded) return;
+      var shown = shownLines();
       tbody.innerHTML = "";
       shown.forEach(function (ln) {
         var tr = el("tr");
@@ -200,30 +255,27 @@
         tr.appendChild(el("td", null, ln.kind || ""));
         tbody.appendChild(tr);
       });
-      var filtered = shown.length !== state.lines.length;
-      count.textContent = state.lines.length
-        ? (filtered ? shown.length + " of " + state.lines.length + " changes shown." : state.lines.length + (state.lines.length === 1 ? " change." : " changes."))
-        : "";
-      table.hidden = !shown.length;
-      msg.textContent = state.lines.length && !shown.length ? "No change matches these filters." :
-                        (!state.lines.length && state.loaded ? (opts.emptyText || "No changes recorded yet.") : "");
-      if (grid) grid.refresh();
+      msg.textContent = "";
+      grid.refresh();
+      // The server's answer is the whole list only for a record: across
+      // records (the activity page) the whole is never known.
+      bar.drawn({ shown: shown.length, total: server ? (idle ? 0 : null) : state.lines.length, tbody: tbody });
       if (opts.onRender) opts.onRender(shown);
     }
 
     function notice(text) { notes.appendChild(el("p", "cbm-hist__notice", text)); }
-
-    [fFrom, fTo, fWho, fKind].forEach(function (i) { i.addEventListener("change", render); });
-    clear.addEventListener("click", function () {
-      fFrom.value = ""; fTo.value = ""; fWho.value = ""; fKind.value = ""; render();
-    });
+    function blank(text) {
+      notes.innerHTML = ""; msg.textContent = text || ""; tbody.innerHTML = ""; table.hidden = true;
+      var none = panel.querySelector(".cbm-bar__none"); if (none) none.hidden = true;
+      var label = barHost.querySelector(".cbm-bar__label"); if (label) label.textContent = "";
+    }
 
     var ticket = 0;  // only the latest load may draw (two quick clicks)
     async function load(url, force) {
-      if (!force && url === state.url && state.loaded) return;
+      if (!force && url === state.url && state.loaded) { render(); return; }
       var mine = ++ticket;
       state.url = url; state.loaded = false; state.lines = [];
-      notes.innerHTML = ""; msg.textContent = "Loading…"; table.hidden = true; count.textContent = "";
+      blank("Loading…");
       try {
         var p = (root.CBMBusy ? root.CBMBusy.fetch(url) : fetch(url));
         if (root.CBMBusy && root.CBMBusy.loading) root.CBMBusy.loading(panel, p);
@@ -236,26 +288,44 @@
         }
         if (!r.ok) throw new Error((body && body.detail) || ("Could not load the history (" + r.status + ")."));
         state.lines = body.lines || [];
-        state.loaded = true;
+        state.loaded = true; idle = false;
         if (body.actionHistory === false) notice("The applications' own history could not be read, so only the CRM's own record changes are listed.");
         if (body.crmNotes === false && !body.notice) notice("The CRM's own record changes could not be read, so only the applications' history is listed.");
         if (body.tracked === false && !withRecord) notice("Changes made in the CRM's own screens are listed only for fields the CRM tracks, and this record type has none yet.");
-        if (body.truncated) notice("Only the most recent changes are listed; narrow the dates to see older ones.");
+        if (body.truncated) notice(server ? "Only the most recent changes are listed. Choose a shorter period to see older ones."
+          : "Only the most recent changes are listed.");
         if (body.notice) notice(body.notice);
-        fillSelect(fWho, distinct(state.lines, personOf), "Everyone");
-        fillSelect(fKind, distinct(state.lines, function (l) { return l.kind; }), "Every kind");
+        await bar.ready;
+        if (mine !== ticket) return;
+        bar.refresh();          // the Person and Kind choices follow the lines
         render();
       } catch (e) {
         if (mine !== ticket) return;
         state.loaded = false; state.url = null;
-        msg.textContent = e.message;
+        blank(e.message);
       }
     }
 
+    /* The activity page: ask the server for what its filters name. Nothing
+     * to ask (no person and no period) is said in the grid's place. */
+    function ask(force) {
+      var url = server.url(bar.params());
+      if (!url) {
+        ticket++;
+        state.url = null; state.lines = []; state.loaded = true; idle = true;
+        blank("");
+        render();
+        return;
+      }
+      load(url, force);
+    }
+    if (server) bar.ready.then(function () { ask(true); });
+
     return { load: load, render: render, lines: function () { return state.lines; },
-             filtered: function () { return filterLines(state.lines, { from: fFrom.value, to: fTo.value, who: fWho.value, kind: fKind.value }); } };
+             filtered: shownLines, bar: bar };
   }
 
-  root.CBMHistory = { mount: mount, filterLines: filterLines, personOf: personOf,
-                      toCsv: toCsv, whenText: whenText };
+  root.CBMHistory = { mount: mount, personOf: personOf, toCsv: toCsv, whenText: whenText,
+                      stepRange: stepRange, inStep: inStep, utcStamp: utcStamp, lineText: lineText,
+                      WHEN_STEPS: WHEN_STEPS };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -279,18 +279,21 @@ def _node(script: str):
 
 
 def test_filters_and_csv():
+    # The panel's filters are declared to the shared toolbar now
+    # (tests/test_grid_history_group.py runs them); here, the pure helpers.
     out = _node("""
       const lines = [
         {at:"2026-11-06T12:00:00Z", who:"Jane", job:null, where:"Mentor Administration", what:"Saved", kind:"Record Edit",
          changes:[{field:"Mentor Status", from:"A", to:"B"}]},
         {at:"2026-10-01T12:00:00Z", who:"System", job:"nightly clean-up", where:"The application", what:"=cmd", kind:"Assignment", changes:[]},
       ];
-      const byWho = H.filterLines(lines, {who:"System — nightly clean-up"}).length;
-      const byKind = H.filterLines(lines, {kind:"Record Edit"}).length;
-      const byDate = H.filterLines(lines, {from:"2026-11-01"}).length;
-      console.log(JSON.stringify({byWho, byKind, byDate, csv: H.toCsv(lines)}));
+      const today = new Date(2026, 10, 10);
+      const byWho = lines.filter((l) => H.personOf(l) === "System — nightly clean-up").length;
+      const byDate = lines.filter((l) => H.inStep(l, "30", today)).length;
+      console.log(JSON.stringify({byWho, byDate, has: typeof H.filterLines, csv: H.toCsv(lines)}));
     """)
-    assert (out["byWho"], out["byKind"], out["byDate"]) == (1, 1, 1)
+    assert (out["byWho"], out["byDate"]) == (1, 1)
+    assert out["has"] == "undefined", "the panel filters through the shared toolbar, not a filter of its own"
     rows = out["csv"].strip().split("\r\n")
     assert rows[0].startswith("When (UTC),Who,Where,Record,What")
     assert rows[1].endswith("Mentor Status,A,B")
