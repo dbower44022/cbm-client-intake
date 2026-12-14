@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-14-26 01:22 · Revision 1.25
+Last Updated: 12-14-26 02:26 · Revision 1.26
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -124,8 +124,47 @@ the reason.
   further batches as the member scrolls. **Ruling 138** records that this
   replaces two parts of ruling 113 (the counts across the top, the short
   filter row). `GET /prospects/counts`
-  stays and is no longer called by the page. Review keeps its own filter
-  row and pages until it is converted.
+  stays and is no longer called by the page.
+- **Every other grid here is on the shared toolbar too** (the grid
+  standard, 12-14-26; `tests/test_grid_marketing.py`). A grid declares its
+  filters and writes no filter control, count, Clear, pager or
+  nothing-found text of its own. **Many grids share one page**, so only
+  Leads and Review read filter values from the address (after the `#`);
+  every other grid passes `address: false`. A grid and its toolbar are
+  made when the grid is first drawn (Leads and Campaigns as the page opens,
+  because their data is read then; the rest when their tab or screen first
+  shows), so a page does not ask for every grid's memory at once. The
+  server-read grids scroll through
+  `CBMGridBar.scrollLoad`: Review (50 a batch), Recipients, a list's
+  members page (100) and Edit list's members (50).
+  - **Review** declares `REVIEW_FILTERS` (Lead Source, Batch, ZIP or city,
+    Arrived and Fit at least as steps, In a campaign, Service area) with the
+    parameters `leads.LeadQuery` reads. **The mode switch is not a filter**:
+    it changes the queue and its columns and stays above the toolbar. The
+    count's whole is kept per mode (`reviewAll`); a row that leaves the
+    queue takes one from both. Typing and Enter stay in the row.
+  - **Campaigns** declares `CAMPAIGN_FILTERS` once for both sets of columns;
+    each filter says with `when` which set it belongs to.
+  - **Calls** declares one filter, Campaign, for both layouts; only the
+    layout the server names gets its grid. The open call's form row is
+    drawn under its call and is never counted.
+  - **The list of lists** (`listview.js`, `LIST_FILTERS`) opens on the
+    active lists: Status starts on Active, and Show everything brings the
+    retired ones in. The preview toggle is a button among the toolbar's
+    actions.
+  - **A list's members page** shows every column always (the Columns menu
+    and the rows-per-page choice are gone). *Reachable by* is remembered;
+    *Brought in by* names a group of one list, so each visit starts without
+    it. The members route answers `all`, the whole list, beside `total`.
+  - **A grid with no filter** goes through `plainGrid` / `plainDrawn` in
+    `app.js` (shared with the other scripts as `M.plainGrid`): Links,
+    Responses, Touches, the Imports grid, the import tool's Templates and
+    History, and Calls' Done today.
+  - **Recipients' Status choices carry no counts** (ruling GS8); the route
+    still answers `statusCounts`, which now only names the statuses.
+  - **The old Lists screens (`lists.js`, ids `ls_`) are not converted.**
+    They show only while `CAMPAIGN_LIST_SCREENS` is off and are due to be
+    retired with that switch. `uilist.js` is deleted.
 - **The partner's Campaigns tab** (CM-5): `DomainConfig.sponsored_campaigns_link`
   on the partner domain only, the Events-tab shape exactly.
 - **Phase 2 — the public forms honour the ids** (v0.259.0, 10-17-26; build plan
@@ -591,6 +630,7 @@ the reason.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.26 | 12-14-26 02:26 | Claude (Claude Code) | Every other grid on the shared toolbar (the grid standard's roll-out): Review, Campaigns, Calls and Done today, the list of lists, Edit list's members, a list's members page, the Imports grids, a campaign's Links, Responses, Touches and Recipients. The old Lists screens left for retirement; `uilist.js` deleted. |
 | 1.25 | 12-14-26 01:22 | Claude (Claude Code) | The Leads bullet names ruling 138. |
 | 1.24 | 12-14-26 00:53 | Claude (Claude Code) | The Leads list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9): declared filters, no counts strip, no pager. |
 | 1.23 | 12-05-26 00:36 | Claude (Claude Code) | D2: the forms fill in from the lead code (v0.392.0, v0.395.0, `LEAD_PREFILL`); live-passed on the Association 12-05-26. |
