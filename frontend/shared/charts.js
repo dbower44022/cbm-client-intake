@@ -442,8 +442,16 @@
     // shading and a sort on several columns, in place — every row is here.
     // Only on a page that loads grid.js; elsewhere the table stays as it was.
     // The rows open in the metric's own order until someone sorts.
+    // On a page that also loads gridbar.js the table takes the one shared
+    // toolbar (UI-31): no filter and no search, so it is the count and
+    // Options, above the table, with nothing below it. A page without
+    // gridbar.js, the home page among them, keeps the table as it was.
     if (window.CBMGrid) {
-      try { window.CBMGrid.enhance(table, { key: gridKey }); } catch (_) { /* the plain table stays */ }
+      try {
+        var grid = window.CBMGrid.enhance(table, { key: gridKey,
+          toolbar: { noun: "record|records", search: false, address: false } });
+        if (grid && grid.bar) grid.bar.drawn({ shown: rows.length, total: rows.length });
+      } catch (_) { /* the plain table stays */ }
     }
   }
 
