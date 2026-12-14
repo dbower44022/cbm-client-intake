@@ -3826,7 +3826,7 @@
      "component": "web",
      "editable": true,
      "group": "Team gates",
-     "help": "The team that receives follow-up requests, works the review list and reads the Ambassador Program analytics. Copy the team's name exactly.",
+     "help": "The team that receives follow-up requests and works the review list. Copy the team's name exactly.",
      "key": "ambassador_review_teams",
      "kind": "csv",
      "label": "Ambassador Activity \u2014 program team",
