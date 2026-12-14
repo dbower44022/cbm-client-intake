@@ -219,3 +219,109 @@ def test_a_missing_name_is_a_400_in_words(monkeypatch):
     with TestClient(_app(monkeypatch, on=True)) as c:
         r = c.post("/mentoradmin/api/mentors", json=_raw(firstName=""))
     assert r.status_code == 400 and "a first name" in r.json()["detail"]
+
+
+# --- a member is never called a mentor in the sign-in window (#102, 12-13-26) --
+
+def _active_profile_client(mentor_type):
+    from tests.test_mentoradmin import ProvisionClient
+
+    return ProvisionClient(profile={
+        "id": "m1", "name": "Pat Example", "mentorStatus": "Active",
+        "mentorType": mentor_type, "assignedUserId": None, "cbmEmail": "",
+        "contactRecordId": "c1",
+    }, contact={"id": "c1", "firstName": "Pat", "lastName": "Example"})
+
+
+async def _events(gen):
+    return [ev async for ev in gen]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mentor_type,word,other", [
+    ("Member", "member", "mentor"), ("Mentor", "mentor", "member"), (None, "mentor", "member"),
+])
+async def test_a_missing_mailbox_names_the_person_by_the_profiles_type(mentor_type, word, other):
+    """With a Workspace connection that says the mailbox is missing, no
+    sign-in is made (the guard, unchanged), and the line says "approving this
+    member" for a profile typed Member, "this mentor" for everyone else."""
+    from core.google_directory import MailboxStatus
+    from tests.test_mentoradmin import FakeDirectory
+
+    c = _active_profile_client(mentor_type)
+    events = await _events(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team",
+        directory=FakeDirectory(MailboxStatus.MISSING), create_mailbox=False))
+    assert c.created == []                       # no sign-in for a missing mailbox
+    last = events[-1]
+    assert last["status"] == "error" and "does not exist" in last["message"]
+    assert f"before approving this {word}" in last["message"]
+    said = " ".join(e.get("message", "") for e in events)
+    assert other not in said.replace("cbmentors.org", "")
+
+
+@pytest.mark.asyncio
+async def test_with_no_workspace_connection_the_sign_in_is_made_and_named_for_a_member():
+    """No connection at all (no directory): the mailbox check cannot run and
+    the sign-in is made, as before. Its lines never call a member a mentor."""
+    c = _active_profile_client("Member")
+    events = await _events(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team", directory=None))
+    assert [e for e, _ in c.created] == ["User"]
+    assert events[-1]["step"] == "done"
+    said = (" ".join(e.get("message", "") for e in events)
+            .replace("Mentor Team", "").replace("cbmentors.org", ""))
+    assert "mentor" not in said and "member's contact record" in said
+
+
+def test_person_word():
+    assert service.person_word({"mentorType": "Member"}) == "member"
+    assert service.person_word({"mentorType": "Mentor"}) == "mentor"
+    assert service.person_word({}) == "mentor" and service.person_word(None) == "mentor"
+
+
+def _node(script):
+    import shutil
+    import subprocess
+
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    return subprocess.run(["node", "-e", script], capture_output=True, text=True,
+                          check=True, env={"TZ": "America/New_York", "PATH": "/usr/bin:/bin"}).stdout.strip()
+
+
+def _page_script():
+    from pathlib import Path
+
+    return (Path(__file__).resolve().parent.parent / "mentoradmin/frontend/app.js").read_text()
+
+
+def test_the_list_shows_the_local_day_a_profile_was_created():
+    """Created at 7:42 PM Eastern on Dec 13 is stored as 00:42 UTC on Dec 14;
+    the list showed 2026-12-14 while the profile showed Dec 13."""
+    import json
+
+    js = _page_script()
+    code = js[js.index("  function fmtDate(v) {"):js.index("  function num(v)")]
+    out = json.loads(_node(
+        "var window = globalThis;\n" + code + """
+var plain = [fmtDate("2026-12-14 00:42:10"), fmtDate("2026-12-13 15:00:00"), fmtDate(""), fmtDate("2026-12-14")];
+window.CBMFormat = { date: function (v) { return "shared:" + v; } };
+console.log(JSON.stringify({ plain: plain, shared: fmtDate("2026-12-14 00:42:10") }));
+"""))
+    assert out["plain"] == ["2026-12-13", "2026-12-13", "—", "2026-12-14"]
+    assert out["shared"] == "shared:2026-12-14 00:42:10"   # UI-32's formatter where loaded
+
+
+def test_the_page_names_a_member_in_the_sign_in_window_and_notice():
+    import json
+
+    js = _page_script()
+    code = js[js.index("  function personWord(m)"):js.index("  function rebaseline()")]
+    out = json.loads(_node(code + """
+console.log(JSON.stringify([personWord({mentorType: "Member"}), personWord({mentorType: "Mentor"}),
+  personWord({}), personWord(null)]));"""))
+    assert out == ["member", "mentor", "mentor", "mentor"]
+    assert "Setting up the mentor's" not in js and "The mentor's mailbox" not in js
+    assert '"Saved. Setting up the " + personWord(current)' in js
+    assert 'h.textContent = "Setting up the " + who' in js

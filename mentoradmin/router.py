@@ -1203,12 +1203,13 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
         try:
             prof = await client.get(
                 service.MENTOR_PROFILE, mentor_id,
-                select="assignedUserId,assignedUsersIds,assignedUsersNames,mentorStatus",
+                select="assignedUserId,assignedUsersIds,assignedUsersNames,mentorStatus,mentorType",
             )
         except EspoError as exc:
             yield _emit(service._step("login", "error", f"Could not read the mentor: {exc}"))
             return
         status = prof.get("mentorStatus")
+        who = service.person_word(prof)  # a member is never called a mentor
         email_only = status in service.EMAIL_STATUSES
         first_step = "mailbox" if email_only else "login"
 
@@ -1216,13 +1217,13 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
             # Idempotency: skip a mentor who already has a login, and refuse one at
             # neither kind of provisioning status.
             if service.assigned_user_id(prof):
-                yield _emit(service._step("login", "done", "This mentor already has an EspoCRM login — nothing to provision."))
+                yield _emit(service._step("login", "done", f"This {who} already has an EspoCRM login — nothing to provision."))
                 yield _emit({"step": "done", "status": "done", "message": "No provisioning needed", "result": {"skipped": True}})
                 return
             if status not in service.LOGIN_STATUSES:
                 yield _emit(service._step(
                     "login", "error",
-                    "This mentor's status doesn't call for provisioning. An email "
+                    f"This {who}'s status doesn't call for provisioning. An email "
                     "account is created at Accepted-Provisional, and a CRM login "
                     "when they are Approved or Active.",
                 ))

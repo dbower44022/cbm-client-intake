@@ -931,6 +931,15 @@ async def _find_team_id(client: MentorClient, team_name: str) -> str:
     )
 
 
+def person_word(profile: Optional[dict[str, Any]]) -> str:
+    """What a message calls the person on this profile: "member" for a profile
+    typed Member, who is never called a mentor (``core/member_kinds.py``), else
+    "mentor". Mentors' wording is unchanged."""
+    from core.member_kinds import is_member
+
+    return "member" if is_member(profile) else "mentor"
+
+
 def _step(step: str, status: str, message: str, **extra: Any) -> dict[str, Any]:
     """A status event for the live provisioning window. ``status`` is one of
     ``running`` / ``done`` / ``error``; ``step`` groups events into one UI line."""
@@ -977,6 +986,9 @@ class MailboxOutcome:
     group_added: Optional[bool] = None   # None = not attempted (no group configured)
     group_error: Optional[str] = None
     blocked: bool = False
+    # What the status window calls the person: "member" for a profile typed
+    # Member (never called a mentor, core/member_kinds.py), else "mentor".
+    who: str = "mentor"
 
     def result(self) -> dict[str, Any]:
         """The parts of the outcome the browser needs (temp password included —
@@ -1029,8 +1041,9 @@ async def provision_mentor_mailbox_steps(
     would bounce would be nonsense.
     """
     profile = await edit_client.get(
-        MENTOR_PROFILE, mentor_id, select="name,cbmEmail,contactRecordId"
+        MENTOR_PROFILE, mentor_id, select="name,cbmEmail,contactRecordId,mentorType"
     )
+    who = outcome.who = person_word(profile)
     first, last, recovery_email = "", "", None
     contact_id = profile.get("contactRecordId")
     if contact_id:
@@ -1057,7 +1070,7 @@ async def provision_mentor_mailbox_steps(
         # caller reports that there is nothing it can create.
         return
 
-    yield _step("mailbox", "running", f"Checking for the mentor email account — {cbm}")
+    yield _step("mailbox", "running", f"Checking for the {who} email account — {cbm}")
     status = await directory.mailbox_status(cbm)
     if status is MailboxStatus.EXISTS:
         outcome.confirmed = True
@@ -1072,7 +1085,7 @@ async def provision_mentor_mailbox_steps(
                 "or turn on 'Create missing mailboxes' in Email Setup."
                 if not for_login else
                 f"the Google Workspace mailbox {cbm} does not exist — create it "
-                "before approving this mentor (the login's welcome email would "
+                f"before approving this {who} (the login's welcome email would "
                 "otherwise bounce and they could never sign in).",
             )
             return
@@ -1106,7 +1119,7 @@ async def provision_mentor_mailbox_steps(
             yield _step(
                 "mailbox", "error",
                 f"The mailbox {cbm} was created but is not active yet. Save this "
-                "mentor again in a few minutes to finish setting them up.",
+                f"{who} again in a few minutes to finish setting them up.",
                 mailboxCreated=True, tempPassword=temp_password, recoveryEmail=recovery_email,
             )
             return
@@ -1129,7 +1142,7 @@ async def provision_mentor_mailbox_steps(
             yield _step(
                 "mailbox", "error",
                 f"The account {cbm} exists, but the address could not be saved to "
-                f"the mentor's record ({exc}). Nothing else was changed — try again.",
+                f"the {who}'s record ({exc}). Nothing else was changed — try again.",
                 mailboxCreated=outcome.created, tempPassword=outcome.temp_password,
                 recoveryEmail=recovery_email,
             )
@@ -1260,7 +1273,7 @@ async def provision_mentor_email_steps(
         result["mentorStatus"] = STATUS_PROVISIONAL
     yield {
         "step": "done", "status": "done",
-        "message": "The mentor's email account is ready", "result": result,
+        "message": f"The {outcome.who}'s email account is ready", "result": result,
     }
 
 
@@ -1306,6 +1319,7 @@ async def provision_mentor_user_steps(
 
     first, last, contact_id = outcome.first, outcome.last, outcome.contact_id
     cbm, existing_cbm = outcome.address, outcome.existing_cbm
+    who = outcome.who
 
     # Reuse the mentor's existing CBM login rather than creating a duplicate,
     # suffixed account on every save. Only reuse when the address is already
@@ -1346,7 +1360,7 @@ async def provision_mentor_user_steps(
                 "login", "error",
                 f"The login {cbm} is already linked to another mentor profile "
                 f"({other.get('name') or 'unnamed'}). Nothing was linked or created: "
-                f"staff need to decide which mentor this login belongs to.",
+                f"staff need to decide which {who} this login belongs to.",
             )
             return
 
@@ -1355,7 +1369,7 @@ async def provision_mentor_user_steps(
         if existing_user:
             user_id = existing_user["id"]
             user_name = cbm
-            yield _step("login", "running", f"Linking the existing login {cbm} to the mentor…")
+            yield _step("login", "running", f"Linking the existing login {cbm} to the {who}…")
         else:
             yield _step("login", "running", "Creating the EspoCRM login…")
             # Persist cbmEmail BEFORE creating the User (P2, reliability review
@@ -1415,12 +1429,12 @@ async def provision_mentor_user_steps(
                     await admin_client.update("Contact", contact_id, contact_link)
                 yield _step(
                     "login", "running",
-                    "Linked the login to the mentor's contact record",
+                    f"Linked the login to the {who}'s contact record",
                 )
             except Exception as exc:  # noqa: BLE001 — never fails the provisioning
                 yield _step(
                     "login", "running",
-                    f"Note: the login could not be linked to the mentor's "
+                    f"Note: the login could not be linked to the {who}'s "
                     f"contact record ({exc}) — run Update Mentor Status to "
                     f"finish, or it self-heals overnight.",
                 )
@@ -1437,7 +1451,7 @@ async def provision_mentor_user_steps(
         "team": team_name, "reused": reused,
     }
     done_msg = (
-        f"Linked the existing login {user_name} to the mentor."
+        f"Linked the existing login {user_name} to the {who}."
         if reused
         else f"Created login {user_name} in {team_name} and sent a welcome email."
     )
