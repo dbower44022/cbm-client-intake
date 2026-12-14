@@ -1,16 +1,11 @@
 /* The History panel (frontend/shared/history.js). Full width, never capped;
-   colours from the CBM tokens, with fallbacks. */
+   colours from the CBM tokens, with fallbacks. Its toolbar, filter panel,
+   count and nothing-found are the shared ones (/shared/gridbar.css). */
 .cbm-hist { display: block; }
-.cbm-hist__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1rem; margin: .25rem 0 .75rem; }
-.cbm-hist__f { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--cbm-c-blue-650, #4b5563); }
-.cbm-hist__f input, .cbm-hist__f select { font: inherit; font-size: .9rem; padding: .3rem .45rem; border: 1px solid var(--cbm-c-blue-150-c9d3de, #c9d3de); border-radius: 4px; background: var(--cbm-c-white, #ffffff); min-width: 9rem; }
-.cbm-hist__clear, .cbm-hist__export { font: inherit; font-size: .9rem; padding: .35rem .8rem; border: 1px solid var(--cbm-navy, #173B60); border-radius: 4px; background: var(--cbm-c-white, #ffffff); color: var(--cbm-navy, #173B60); cursor: pointer; }
-.cbm-hist__export { background: var(--cbm-navy, #173B60); color: var(--cbm-c-white, #ffffff); }
 .cbm-hist__notices:empty { display: none; }
 .cbm-hist__notice { margin: .25rem 0; padding: .45rem .7rem; border-left: 3px solid var(--cbm-gold, #C99A2E); background: var(--cbm-c-amber-50-fff8e6, #fff8e6); font-size: .88rem; }
-.cbm-hist__msg:empty, .cbm-hist__count:empty { display: none; }
+.cbm-hist__msg:empty { display: none; }
 .cbm-hist__msg { color: var(--cbm-c-blue-650, #4b5563); }
-.cbm-hist__count { margin: .25rem 0; font-size: .85rem; color: var(--cbm-c-blue-650, #4b5563); }
 .cbm-hist__table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .cbm-hist__table th, .cbm-hist__table td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid var(--cbm-c-blue-100-e5eaf0, #e5eaf0); }
 .cbm-hist__table th { background: var(--cbm-c-blue-50-f0f4f8, #f0f4f8); font-weight: 600; }

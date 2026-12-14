@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/history.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -31,16 +32,9 @@
     </section>
 
     <section id="pageView" hidden>
-      <form class="ac__ask" id="askForm" autocomplete="off">
-        <label class="ac__f"><span>Person</span>
-          <select id="askPerson"><option value="">Anyone (choose dates)</option></select>
-        </label>
-        <label class="ac__f"><span>From</span><input type="date" id="askFrom" /></label>
-        <label class="ac__f"><span>To</span><input type="date" id="askTo" /></label>
-        <button type="submit" class="cbm-button" id="askBtn">Show changes</button>
-        <p class="ac__hint">Choose a person, or both dates. The filters below then narrow what was found.</p>
-      </form>
-      <p class="ac__notice" id="notice" role="status" hidden></p>
+      <!-- One toolbar and one filter panel (UI-31, /shared/gridbar.js),
+           drawn by the shared History panel: the page script declares Person and
+           Period, which the server answers; no control is written here. -->
       <div id="results"></div>
     </section>
 
@@ -53,6 +47,8 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/history.js"></script>
   <script src="app.js"></script>
