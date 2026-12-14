@@ -1,7 +1,8 @@
 """The Ambassador Program in Analytics (prds/Ambassador Program/
 ambassador-program-prd.md § 6; decision AM7).
 
-A system page for the Analytics Admin Team and the program team: active
+A system page for the teams that open Analytics (Doug's ruling 12-13-26,
+option C: the program team no longer opens Analytics for it): active
 ambassadors, activities by type, open follow-ups, contacts awaiting review,
 referrals made and applied by kind, and ambassador contacts with existing
 partners, funders and clients. One submission is one reported activity.
@@ -44,9 +45,6 @@ from .registry import (
 ENTITY = "CAmbassadorActivity"
 SELECT = ("id,activityDate,activityType,mentorProfileId,personKind,referralOutcome,"
           "followUpRequested,followUpDone,matchStatus,reviewOutcome")
-ANALYTICS_TEAM = "Analytics Admin Team"
-#: The program team's default (AMBASSADOR_REVIEW_TEAMS).
-PROGRAM_TEAM = "Marketing Admin Team"
 REFERRED = "Referred someone"
 KINDS = (("Potential client", "Clients"), ("Potential partner", "Partners"),
          ("Potential funder", "Funders"))
@@ -229,7 +227,6 @@ register_page(PageSpec(
     subtitle="What members report doing to spread the word, and the referrals that applied.",
     scope="system",
     switch="ambassador_program",
-    team_gate=(ANALYTICS_TEAM, PROGRAM_TEAM),
     default_range="last12mo",
     panels=[
         PanelSpec("active", "Active ambassadors", "ambassador_active", VIZ_STAT, width=3),

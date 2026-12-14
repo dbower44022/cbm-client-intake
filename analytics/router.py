@@ -96,21 +96,6 @@ _FIELD_TYPES = _NUMERIC_TYPES | _DATE_TYPES | _ENUM_TYPES | {
 }
 
 
-def feedback_viewer(user: dict, settings: Settings) -> bool:
-    """Feedback surveys (phases 8 and 9, decision 8): while FEEDBACK_SURVEYS is
-    on, the Mentor Administration and Marketing Admin teams may open
-    Analytics for the Feedback page. Every other page keeps its own gate, so
-    they see only the pages their teams are named on."""
-    return bool(settings.feedback_surveys) and is_member(
-        user, settings.mentor_admin_allowed_teams_list + settings.ops_allowed_teams_list)
-
-
-def ambassador_viewer(user: dict, settings: Settings) -> bool:
-    """The Ambassador Program (PRD § 6): while AMBASSADOR_PROGRAM is on, the
-    program team may open Analytics for the Ambassador Program page."""
-    return bool(settings.ambassador_program) and is_member(user, settings.ambassador_review_teams_list)
-
-
 def _require_user(request: Request, *, admin: bool = False) -> dict:
     user = current_user(request)
     if not user:
@@ -121,8 +106,10 @@ def _require_user(request: Request, *, admin: bool = False) -> dict:
         if admin
         else settings.analytics_view_allowed_teams_list
     )
-    if not is_member(user, teams) and not (not admin and (
-            feedback_viewer(user, settings) or ambassador_viewer(user, settings))):
+    # Doug's ruling 12-13-26 (option C): the application is opened only by the
+    # teams these two settings name, and by CRM administrators. No other team
+    # opens it for one page; a page's own gate narrows, never widens.
+    if not is_member(user, teams):
         raise HTTPException(
             status_code=403,
             detail=(

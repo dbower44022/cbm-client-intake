@@ -200,10 +200,7 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # Analytics — dashboards over the CRM + operational data. Shown only where
     # the app is enabled and the user may view it (per-panel visibility is
     # applied inside the app on top of this).
-    if settings.analytics_active and (
-            is_member(user, settings.analytics_view_allowed_teams_list)
-            or _analytics_feedback_viewer(user, settings)
-            or _analytics_ambassador_viewer(user, settings)):
+    if settings.analytics_active and is_member(user, settings.analytics_view_allowed_teams_list):
         apps.append({"title": "Analytics", "url": "/analytics/", "target": "cbm-analytics"})
     # The activity page — every change by a person or in a date range
     # (mentor login integrity step 6). Read per request.
@@ -602,20 +599,6 @@ async def _ambassador_items(settings: Settings, user: dict[str, Any]) -> list[di
         return []
     return [{"url": f"/ambassador/review/?activity={oldest['id']}", "kind": "ambassador",
              "count": oldest["total"], "label": "Ambassador follow-up"}]
-
-
-def _analytics_ambassador_viewer(user: dict[str, Any], settings: Settings) -> bool:
-    """The Analytics tile for the Ambassador Program page's team."""
-    from analytics.router import ambassador_viewer
-
-    return ambassador_viewer(user, settings)
-
-
-def _analytics_feedback_viewer(user: dict[str, Any], settings: Settings) -> bool:
-    """The Analytics tile for the Feedback page's teams (decision 8)."""
-    from analytics.router import feedback_viewer
-
-    return feedback_viewer(user, settings)
 
 
 async def _feedback_items(user: dict[str, Any], settings: Settings) -> list[dict[str, Any]]:
