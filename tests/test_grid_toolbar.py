@@ -547,7 +547,52 @@ CONVERTED = {
     },
     "Leads": {
         "html": ("campaigns/frontend/index.html", '<section class="cm__panel" id="prospectsPanel"', "<!-- ============================ REVIEW"),
-        "js": ("campaigns/frontend/app.js", "// --- the Leads list's toolbar and filters", "function renderPager(px)"),
+        "js": ("campaigns/frontend/app.js", "// --- the Leads list's toolbar and filters", "// --- the Review queue's toolbar and filters"),
+    },
+    # Marketing Management, the rest (tests/test_grid_marketing.py has each one's own test).
+    "Review": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__panel" id="reviewPanel"', "<!-- =========================== IMPORTS"),
+        "js": ("campaigns/frontend/app.js", "// --- the Review queue's toolbar and filters", "function tickCell(px, p)"),
+    },
+    "Campaigns": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__panel" id="campaignsPanel"', "<!-- ============================ LEADS"),
+        "js": ("campaigns/frontend/app.js", "// --- the Campaigns list's toolbar and filters", "// --- new / edit campaign"),
+    },
+    "Calls": {
+        "html": ("campaigns/frontend/index.html", '<div id="cl_classicWrap">', '<section class="cm__card" id="cl_briefs"'),
+        "js": ("campaigns/frontend/calls.js", "// --- the call list's toolbar and filter", "function recordRow(r) {"),
+    },
+    "Lists": {
+        "html": ("campaigns/frontend/index.html", '<div id="lv_index">', '<div id="lv_edit" hidden>'),
+        "js": ("campaigns/frontend/listview.js", "// --- the list of lists' toolbar and filters", "// --- Edit list's members: its toolbar"),
+    },
+    "Edit list members": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__card" id="lv_eMembers"', '<div class="lv__side">'),
+        "js": ("campaigns/frontend/listview.js", "// --- Edit list's members: its toolbar", "window.CBMListView ="),
+    },
+    "List members": {
+        "html": ("campaigns/frontend/list-members.html", '<div class="lm__barbox">', '<dialog class="lm__dialog"'),
+        "js": ("campaigns/frontend/list-members.js", "// --- the members' toolbar and filters", "function recordLink(m) {"),
+    },
+    "Imports": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__panel" id="importsPanel"', "<!-- ========================== RECORD PAGE"),
+        "js": ("campaigns/frontend/app.js", "function drawImports() {", "function openImport() {"),
+    },
+    "Import tool": {
+        "html": ("campaigns/frontend/index.html", '<div class="cm__importtool" id="im_tool">', "<!-- ========================== RECORD PAGE"),
+        "js": ("campaigns/frontend/imports.js", "async function load() {", "function showLeads(batchName) {"),
+    },
+    "Campaign links": {
+        "html": ("campaigns/frontend/index.html", '<div class="cm__tabpanel" data-panel="links"', '<div class="cm__tabpanel" data-panel="analytics"'),
+        "js": ("campaigns/frontend/app.js", "function renderLinks() {", "function openLinkModal(existing) {"),
+    },
+    "Campaign recipients": {
+        "html": ("campaigns/frontend/index.html", '<div class="cm__tabpanel" data-panel="recipients"', '<div class="cm__tabpanel" data-panel="responses"'),
+        "js": ("campaigns/frontend/app.js", "// --- the Recipients tab (lists only)", '$("rcExportBtn").addEventListener'),
+    },
+    "Campaign responses and touches": {
+        "html": ("campaigns/frontend/index.html", '<div class="cm__tabpanel" data-panel="responses"', "<!-- (the Analytics tab panel is inside"),
+        "js": ("campaigns/frontend/app.js", "function renderResponses() {", "// --- tabs on the record page"),
     },
     "Engagements": {
         "html": ("assignments/frontend/index.html", '<section class="assign__dash" id="dashView"', "<!-- Mentor review popup -->"),
@@ -641,7 +686,8 @@ def test_leads_declares_its_filters_and_sends_them_to_the_server():
     html = (ROOT / "campaigns/frontend/index.html").read_text()
     for gone in ('id="pf_counts"', 'id="pf_filters"', 'id="pf_pager"', 'id="pf_more"', 'id="pf_q"', 'id="pf_level"'):
         assert gone not in html, gone
-    assert 'id="rf_filters"' in html and 'id="rf_prev"' in html, "Review is not converted in the pilot"
+    # Review was converted after the pilot (tests/test_grid_marketing.py).
+    assert 'id="rf_filters"' not in html and 'id="rf_prev"' not in html
 
 
 def test_engagements_open_on_three_statuses_and_ask_the_server():
