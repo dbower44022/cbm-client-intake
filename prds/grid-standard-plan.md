@@ -1,6 +1,6 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-14-26 02:46 · Revision 1.4 — see the change log at the end.
+Last Updated: 12-14-26 03:02 · Revision 1.5 — see the change log at the end.
 
 **Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The release after it converts the grids marked Done in § 6; the rest are still to convert.**
 
@@ -230,6 +230,8 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 ### Marketing Management
 
+**Done in v0.473.0, every grid below but the three old Lists screens, which are left as they are and retire with the old screens** (prospect marketing ruling 139 records what the standard replaced).
+
 - Review (the lead research queue): hard. The server filters and pages; typed dates and a typed number; a mode switch (Judge, Find contacts) that changes the queue and its columns and stays where it is; typing in the row.
 - Campaigns: easy. Up to five single-choice lists whose choices come from the rows.
 - Calls, both layouts: easy. One filter, Campaign; a form row rides under its call row.
@@ -348,6 +350,7 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-14-26 03:02 | Claude (Claude Code) | § 6: Marketing Management's grids are Done in v0.473.0, but the three old Lists screens. |
 | 1.4 | 12-14-26 02:46 | Claude (Claude Code) | § 6 marks the grids converted in the release after v0.471.0 as Done, with the decisions made while building: System Settings' Settings tab became one table with an All areas sub-tab; the Integrations tables are left as they are; Settings history is filtered by the server; the Directories needed a full-height layout; Login faults gained an Acknowledged filter; the activity page opens on the last 7 days. § 3 retitled: Doug accepted its decisions. § 5.2: `wide: true`. The status line, the suggested order and § 7 follow. |
 | 1.3 | 12-14-26 01:22 | Claude (Claude Code) | Doug accepted the pilot; § 3's decisions stand as built. § 4.3 names ruling 138 of the prospect marketing arc. |
 | 1.2 | 12-14-26 01:16 | Claude (Claude Code) | Ruling GS11 (Doug, 12-14-26 01:14): Clear, Clear sort, Reset columns, the search's Clear and Show everything act silently when there is nothing to change; the pop-ups are removed. GS3 and GS7 amended. |

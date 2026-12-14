@@ -5,6 +5,47 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.473.0] — 2026-12-14
+
+**feat: the Send feedback survey flow; Marketing Management on the grid
+standard** (rulings FS1 to FS9, `prds/feedback-send-plan.md` 1.1; rulings GS1
+to GS11, `prds/grid-standard-plan.md` 1.5; `UI-STANDARDS.md` 0.43; `#129`,
+`#134`). Migration `0070_feedback_seen` runs. No setting is added.
+
+**Send feedback survey.** Sending a client a feedback survey from an
+engagement's Feedback tab (Client Management) and from Mentor Administration
+now goes through one pop-up that shows the mentor what the client will receive
+before anything is sent: who it goes to, the fixed email with the mentor's own
+note, and the questions. A client has one open survey at a time, and the tab
+lists every survey sent with its state. A new answer is a Reminder on the
+mentor's home page until it has been seen.
+
+**The closing survey replaces an open one** (ruling FS9). When an engagement
+closes and the client still has an unanswered feedback survey, the closing
+survey is sent in its place: the earlier survey's link stops working once the
+closing email has gone, its row on the Feedback tab reads Cancelled, "replaced
+by the closing survey", and the replacement is recorded in the action log. A
+closing email that fails leaves the earlier survey open. The other automatic
+moments still skip a client who has an open survey.
+
+**Marketing Management's grids.** Review, Campaigns, Calls and Done today, the
+list of lists, a list's members page, Edit list's members, Imports with its
+templates and history, and a campaign's Links, Responses, Touches and
+Recipients now have the one toolbar and the one filter panel. The filter rows,
+chips, count lines, Columns, rows per page and the Previous and Next buttons
+are deleted; the long lists load further rows as the member scrolls, with the
+server's count. Review keeps its Judge and Find contacts switch above the
+toolbar. The list of lists opens on Active lists, and its preview is a Show
+preview button. `campaigns/frontend/uilist.js` is deleted. The three older
+Lists screens, shown only where `CAMPAIGN_LIST_SCREENS` is off, are left as
+they are. Prospect marketing ruling 139 records the parts of rulings 116 and
+132 the standard replaced.
+
+**Checked:** the full suite, once, on the merged release. Owed: the live check
+on the Association's system as a mentor and as a Marketing Admin Team member
+(`OPEN-ITEMS.md` #129, #134).
+
+
 ## [0.472.0] — 2026-12-14
 
 **feat(grid): the grid standard reaches Submission Admin, System Settings, the

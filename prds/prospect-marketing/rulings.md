@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-14-26 01:22 · Revision 1.58 — change log at the end.
+Last Updated: 12-14-26 03:02 · Revision 1.59 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1490,6 +1490,24 @@ a list is and how it behaves.
      at each level is no longer on the page at a glance; it is read by
      choosing that level in the panel. (12-14-26)
 
+139. **The grid standard replaces parts of rulings 116 and 132 across
+     the rest of Marketing Management.** It follows from Doug's grid
+     standard (rulings GS1 to GS11, `prds/grid-standard-plan.md`), as
+     ruling 138 did for the Leads tab. Ruling 116, the Calls tab: the
+     campaign picker at the top is the Campaign filter in the **Filter**
+     panel, and the count line is the toolbar's count, without "called
+     today"; that number is in the heading of *Done today*. Ruling 132,
+     with 129 and 98, the Lists screens: on the list view the search with
+     its count, the Type and other chips and the Preview switch are
+     replaced by the toolbar, the panel and a *Show preview* button; on
+     View, the Reachable by chips, Columns, rows per page and the pager
+     are replaced by the panel and by loading further members as the
+     member scrolls, and every column is always shown; on Edit for a
+     static list, its search and pager likewise. Rulings 96, 101 and 110
+     stand unchanged. The three older Lists screens, shown only where
+     the newer list screens are switched off, are left as they were.
+     (12-14-26)
+
 ---
 
 ## Requirements — the Campaign Management application
@@ -1619,6 +1637,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.59 | 12-14-26 03:02 | Claude (Claude Code) | Ruling 139 appended: the grid standard replaces the Calls tab's campaign picker and count line (ruling 116) and the Lists screens' search, chips, Columns, rows per page and pagers (ruling 132) with the one toolbar and Filter panel. |
 | 1.58 | 12-14-26 01:22 | Claude (Claude Code) | Ruling 138 appended: the grid standard (GS1 to GS11) replaces ruling 113's counts across the top and its short filter row on the Leads tab; Level and Replied are filters; the list scrolls. |
 | 1.57 | 12-09-26 01:51 | Claude (Claude Code) | Ruling 137 appended: Member counts like Mentor in rulings 21 and 37 (Doug's "a", #102). |
 | 1.56 | 12-04-26 11:26 | Claude (Claude Code) | Ruling 136 appended: closed engagements are backfilled with their close date from the CRM's status-change notes (Doug's "a"). |
