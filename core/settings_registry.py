@@ -1283,8 +1283,8 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "exactly; administrators always pass."),
     _s("ambassador_review_teams", GROUP_GATES, "Ambassador Activity — program team",
        kind="csv",
-       help="The team that receives follow-up requests, works the review list and reads "
-            "the Ambassador Program analytics. Copy the team's name exactly."),
+       help="The team that receives follow-up requests and works the review list. "
+            "Copy the team's name exactly."),
     _s("mentor_profile_allowed_teams", GROUP_GATES, "My Mentor Profile", kind="csv"),
     _s("ops_allowed_teams", GROUP_GATES, "Submission Admin", kind="csv"),
     _s("session_mentor_allowed_teams", GROUP_GATES, "Client Management", kind="csv"),

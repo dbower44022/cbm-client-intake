@@ -234,15 +234,16 @@ async def test_attention_queue_metric_survives_a_failing_source():
     assert "Client awaiting mentor" in types  # the rest still render
 
 
-def test_attention_queue_seeded_on_system_page():
-    """The panel ships on the System Analytics page out of the box (Doug's
-    ruling 2026-07-26) — no Manage-→-Pages step needed to see it."""
+def test_attention_queue_is_in_the_library_but_not_on_the_home_page():
+    """Doug's ruling R8 (12-13-26): the Reminders panel is the home page's one
+    place for waiting work, so the starter page flagged for the home page no
+    longer carries the table. The metric stays in the library."""
     import analytics  # noqa: F401 — registers metrics + the seeded page
     from analytics.registry import get_metric, get_page
 
     page = get_page("system-overview")
-    seeded = [p for p in page.panels if p.metric_key == "attention_queue"]
-    assert seeded and seeded[0].viz == "table"
+    assert page.portal_dashboard
+    assert not [p for p in page.panels if p.metric_key == "attention_queue"]
     assert get_metric("attention_queue") is not None
 
 

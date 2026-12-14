@@ -16,6 +16,15 @@ are in :func:`portal.router.home_chapter`.
 * **Where you're needed** (answer 7): each Running call campaign naming one
   of the member's teams, with the calls still to make, counted the way the
   Calls tab counts them (``campaigns.calls.call_list``).
+
+**Doug's rulings of 12-13-26.** Where Analytics is on, the Analytics engine
+draws the home page's figures: the member's own as My Analytics
+(``analytics/home.py``) and the chapter's as Chapter Analytics
+(``analytics/dashboard.py``). Both count with :func:`session_facts` and
+:func:`figures` here, so these stay the one set of rules. This panel is the
+fallback where Analytics is off. *Where you're needed* is a Reminder now
+(``portal.needs.call_items``); :func:`calls_to_make` and :func:`ask_row`
+still count and word its rows.
 """
 
 from __future__ import annotations

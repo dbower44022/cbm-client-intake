@@ -320,6 +320,7 @@ async def render_page(
     baselines: Optional[dict[str, dict]] = None,
     filtered: bool = False,
     active_filters: Optional[list] = None,
+    shared: Optional[dict] = None,
 ) -> dict[str, Any]:
     """Resolve every panel the viewer may see; panels compute concurrently.
 
@@ -331,6 +332,9 @@ async def render_page(
     from .registry import switched_off
 
     cmp_plan = compare.plan(time_range, compare_mode or fiscal.COMPARE_NONE)
+
+    # One dict for every panel of this render (MetricContext.shared).
+    shared = dict(shared or {})
 
     visible = [
         p
@@ -353,6 +357,7 @@ async def render_page(
             time_range=time_range,
             record=record,
             lookup=lookup,
+            shared=shared,
         )
         narrowed = None
         if active_filters:

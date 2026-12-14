@@ -631,19 +631,24 @@ def test_the_new_tables_are_reset_on_the_sandbox():
     assert {"feedback_send", "feedback_alert"} <= set(RESET_TABLES)
 
 
-def test_the_feedback_teams_open_analytics_for_the_feedback_page_only_while_on():
+def test_the_feedback_teams_no_longer_open_analytics_for_the_feedback_page():
+    """Doug's ruling 12-13-26 (option C): only the teams that open Analytics
+    see the Feedback page; the Mentor Administration and Marketing Admin
+    teams read their figures elsewhere. tests/test_analytics_access.py pins
+    the application's own gate and the home page's entry."""
     from analytics.registry import PAGE_REGISTRY
-    from analytics.router import _can_view_page, feedback_viewer
+    from analytics.router import _can_view_page
 
-    staff = {"teams": ["Mentor Administration Team"], "roles": [], "isAdmin": False}
-    mentor = {"teams": ["Mentor Team"], "roles": [], "isAdmin": False}
+    def user(team):
+        return {"teams": [team], "roles": [], "isAdmin": False}
+
     on = settings(analytics_view_allowed_teams_list=["Analytics Admin Team"])
     off = settings(feedback_surveys=False, analytics_view_allowed_teams_list=["Analytics Admin Team"])
-    assert feedback_viewer(staff, on) and not feedback_viewer(staff, off)
-    assert not feedback_viewer(mentor, on)
-    assert _can_view_page(staff, PAGE_REGISTRY["feedback"], on)
-    assert not _can_view_page(staff, PAGE_REGISTRY["system-overview"], on)
-    assert not _can_view_page(mentor, PAGE_REGISTRY["feedback"], on)
+    page = PAGE_REGISTRY["feedback"]
+    assert _can_view_page(user("Analytics Admin Team"), page, on)
+    assert not _can_view_page(user("Analytics Admin Team"), page, off)
+    for team in ("Mentor Administration Team", "Marketing Admin Team", "Mentor Team"):
+        assert not _can_view_page(user(team), page, on)
 
 
 def test_a_shorter_sweep_interval_takes_effect_at_once():

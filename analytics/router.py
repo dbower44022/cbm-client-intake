@@ -40,7 +40,12 @@ from .builder import (
 )
 from .registry import (
     COMPATIBLE_VIZ,
+    HOME_RECORD_ENTITY,
+    HOME_SCOPE,
+    HOME_SCOPE_LABEL,
     METRIC_REGISTRY,
+    SHAPE_ROWS,
+    metric_fits_scope,
     page_switched_off,
     switched_off,
     PAGE_REGISTRY,
@@ -96,21 +101,6 @@ _FIELD_TYPES = _NUMERIC_TYPES | _DATE_TYPES | _ENUM_TYPES | {
 }
 
 
-def feedback_viewer(user: dict, settings: Settings) -> bool:
-    """Feedback surveys (phases 8 and 9, decision 8): while FEEDBACK_SURVEYS is
-    on, the Mentor Administration and Marketing Admin teams may open
-    Analytics for the Feedback page. Every other page keeps its own gate, so
-    they see only the pages their teams are named on."""
-    return bool(settings.feedback_surveys) and is_member(
-        user, settings.mentor_admin_allowed_teams_list + settings.ops_allowed_teams_list)
-
-
-def ambassador_viewer(user: dict, settings: Settings) -> bool:
-    """The Ambassador Program (PRD § 6): while AMBASSADOR_PROGRAM is on, the
-    program team may open Analytics for the Ambassador Program page."""
-    return bool(settings.ambassador_program) and is_member(user, settings.ambassador_review_teams_list)
-
-
 def _require_user(request: Request, *, admin: bool = False) -> dict:
     user = current_user(request)
     if not user:
@@ -121,8 +111,10 @@ def _require_user(request: Request, *, admin: bool = False) -> dict:
         if admin
         else settings.analytics_view_allowed_teams_list
     )
-    if not is_member(user, teams) and not (not admin and (
-            feedback_viewer(user, settings) or ambassador_viewer(user, settings))):
+    # Doug's ruling 12-13-26 (option C): the application is opened only by the
+    # teams these two settings name, and by CRM administrators. No other team
+    # opens it for one page; a page's own gate narrows, never widens.
+    if not is_member(user, teams):
         raise HTTPException(
             status_code=403,
             detail=(
@@ -386,26 +378,73 @@ async def _render(
         raise HTTPException(status_code=502, detail="Could not load analytics — try again.")
 
 
+def _opens_analytics(user: dict, settings: Settings) -> bool:
+    """Whether this member may open the Analytics application at all."""
+    return is_member(user, settings.analytics_view_allowed_teams_list)
+
+
+def _home_panels(user: dict, page: PageSpec, settings: Settings, lookup) -> PageSpec:
+    """The home page's Chapter Analytics as one member sees it.
+
+    A member who can open the application sees the page as it is. Any other
+    member sees its figures and charts, which are totals, and never a LIST
+    of records: a list is read with the organisation-wide key and would name
+    records the member may not read. A list shows to them only when its own
+    Visible to box names one of their teams, which is the author saying so.
+    """
+    if _opens_analytics(user, settings):
+        return page
+    from dataclasses import replace
+
+    def shown(panel) -> bool:
+        spec = lookup(panel.metric_key)
+        if spec is None or spec.shape != SHAPE_ROWS:
+            return True
+        return bool(panel.visibility) and is_member(user, list(panel.visibility))
+
+    return replace(page, panels=[p for p in page.panels if shown(p)])
+
+
 @router.get("/portal")
 async def portal_dashboard(request: Request) -> dict:
-    """The dashboard shown on the portal home (Phase D). Renders the system page
-    flagged ``portal_dashboard`` that the signed-in user may view — gated by that
-    page's team gate (or the analytics view team), so non-analytics staff simply
-    get ``available: false`` and the portal shows no dashboard."""
+    """The home page's Chapter Analytics: the system page flagged
+    ``portal_dashboard``.
+
+    On the new home page (``HOME_V2``) EVERY signed-in member sees it,
+    whether or not they may open the application (Doug's ruling R4,
+    12-13-26): a rule of its own, which opens nothing else. The page's own
+    team gate, where its author set one, still narrows it, and each panel's
+    Visible to still applies. ``canOpen`` tells the page whether to offer the
+    way into the application; drill-down, download and refresh stay behind
+    the application's own gate and are not offered from here to anyone else.
+
+    While ``HOME_V2`` is off the old rule stands unchanged: only a member who
+    may view the page in the application gets it."""
     user = current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
     settings = get_settings()
     store = _store(request)
+    everyone = bool(settings.home_v2)
+
+    def may_see(p: PageSpec) -> bool:
+        if not everyone:
+            return _can_view_page(user, p, settings)
+        if page_switched_off(p, settings):
+            return False
+        return is_member(user, list(p.team_gate)) if p.team_gate else True
+
     candidates = [
         p for p in await _all_page_specs(store)
-        if p.scope == "system" and p.portal_dashboard and _can_view_page(user, p, settings)
+        if p.scope == "system" and p.portal_dashboard and may_see(p)
     ]
     if not candidates:
         return {"available": False}
     page = candidates[0]
     time_range = build_time_range(page.default_range, fiscal_first_month=fiscal_month(settings))
     lookup = await _metric_lookup(store)
+    if everyone:
+        page = _home_panels(user, page, settings, lookup)
     body = await render_page(
         page, user=user, settings=settings, espo=_system_client(settings),
         store=store, time_range=time_range, metric_lookup=lookup,
@@ -413,6 +452,73 @@ async def portal_dashboard(request: Request) -> dict:
     )
     body["available"] = True
     body["crmUrl"] = settings.espo_base_url
+    body["heading"] = dashboard.PORTAL_HEADING
+    body["canOpen"] = _opens_analytics(user, settings)
+    return body
+
+
+# =============================================================================
+# The home page's My Analytics (rulings R1 to R3 and R7, 12-13-26). Called by
+# GET /api/portal/home/mine, which exists whether or not Analytics is on.
+# =============================================================================
+async def home_mine(request: Request, user: dict, records: Optional[dict]) -> dict:
+    """The "My home page" dashboard for the signed-in member's own mentor
+    profile. Sign-in is the only gate: the figures are the member's own, read
+    as the member.
+
+    ``records`` is Client Management's own list for this member
+    (``sessions.service.list_records``), which the home page has already read
+    for Today and Reminders: it names the member's profile (by the project's
+    one rule, several profiles on one login included) and their engagements,
+    so this adds no second way to find either. No profile id is ever taken
+    from the browser.
+
+    ``available: false`` with a ``reason`` and never an error: ``no-profile``
+    (no mentor profile, or several and none chosen), ``member`` (the profile
+    is typed Member, ruling R7), ``no-dashboard`` (the Analytics team deleted
+    the dashboard, or its team gate leaves this member out), ``error`` (the
+    CRM could not be read just now)."""
+    from core import member_kinds
+
+    from . import home
+
+    settings = get_settings()
+    seed = home.seed_from_records(records or {})
+    if seed is None:
+        return {"available": False, "reason": "no-profile"}
+    profile_id, engagements = seed
+    client = client_for(settings, user)
+    try:
+        profile = await client.get(HOME_RECORD_ENTITY, profile_id,
+                                   select=f"id,name,{member_kinds.FIELD}")
+    except EspoError as exc:
+        if auth.session_expired(exc):
+            clear_session(request)
+            raise HTTPException(status_code=401, detail="Your session has expired — please sign in again.")
+        log.warning("my analytics: profile %s unreadable for %s: %s",
+                    profile_id, user.get("userName"), exc)
+        return {"available": False, "reason": "error"}
+    if member_kinds.is_member(profile):
+        return {"available": False, "reason": "member"}
+    store = _store(request)
+    pages = [p for p in await _all_page_specs(store)
+             if p.scope == HOME_SCOPE and _can_view_record_page(user, p, settings)]
+    if not pages:
+        return {"available": False, "reason": "no-dashboard"}
+    page = pages[0]
+    time_range = build_time_range(page.default_range, fiscal_first_month=fiscal_month(settings))
+    body = await render_page(
+        page, user=user, settings=settings, espo=client, store=store,
+        time_range=time_range,
+        record=RecordRef(entity=HOME_RECORD_ENTITY, record_id=profile_id, value=profile_id),
+        metric_lookup=await _metric_lookup(store),
+        submission_store=_sub_store(request),
+        compare_mode=_compare_mode(settings, page, None),
+        baselines=await _page_baselines(settings, store, page),
+        shared={home.SEED: {profile_id: engagements}},
+    )
+    body["available"] = True
+    body["heading"] = home.HEADING
     return body
 
 
@@ -951,7 +1057,7 @@ class PageIn(BaseModel):
 
 async def _page_values_from(body: PageIn, store) -> dict:
     scope = body.scope or "system"
-    if scope != "system" and scope not in _BUILDER_ENTITY_SET:
+    if scope not in ("system", HOME_SCOPE) and scope not in _BUILDER_ENTITY_SET:
         raise HTTPException(status_code=422, detail=f"Unknown page scope {scope!r}.")
     lookup = await _metric_lookup(store)
     panels = []
@@ -959,10 +1065,11 @@ async def _page_values_from(body: PageIn, store) -> dict:
         spec = lookup(p.metric_key)
         if spec is None:
             raise HTTPException(status_code=422, detail=f"Unknown metric {p.metric_key!r}.")
-        if scope != "system" and scope not in spec.applies_to:
+        if scope != "system" and not metric_fits_scope(spec.applies_to, scope):
+            where = HOME_SCOPE_LABEL if scope == HOME_SCOPE else scope
             raise HTTPException(
                 status_code=422,
-                detail=f"Metric {p.metric_key!r} isn't available on a {scope} page.",
+                detail=f"Metric {p.metric_key!r} isn't available on a {where} page.",
             )
         viz = p.viz if p.viz in COMPATIBLE_VIZ.get(spec.shape, ()) else spec.default_viz
         panels.append({
@@ -980,7 +1087,8 @@ async def _page_values_from(body: PageIn, store) -> dict:
         "subtitle": body.subtitle or "",
         "default_range": body.default_range or "last12mo",
         "team_gate": body.team_gate or [],
-        "portal_dashboard": bool(body.portal_dashboard),
+        # Only a system page can be the home page's Chapter Analytics.
+        "portal_dashboard": bool(body.portal_dashboard) and scope == "system",
         "panels": panels,
     }
     if body.options is not None:
@@ -1035,6 +1143,7 @@ async def admin_list_pages(request: Request) -> dict:
         "builtins": [
             {"key": p.key, "title": p.title, "scope": p.scope, "builtin": True,
              "customizable": True, "customized": p.key in db_keys,
+             "portal_dashboard": bool(p.portal_dashboard),
              "panelCount": len(p.panels)}
             for p in PAGE_REGISTRY.values()
         ],
@@ -1054,6 +1163,15 @@ async def _assert_one_page_per_record_type(
         return
     for page in await _all_page_specs(store):
         if page.scope == scope and page.key != exclude_key:
+            if scope == HOME_SCOPE:
+                # The member's own home page is one location (ruling R2).
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"{HOME_SCOPE_LABEL} already has a dashboard (“{page.title}”), and it "
+                        f"can only have one. Edit that dashboard instead."
+                    ),
+                )
             label = dict(BUILDER_ENTITIES).get(scope, scope)
             raise HTTPException(
                 status_code=409,

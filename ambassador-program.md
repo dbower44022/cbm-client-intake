@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 11-21-26 22:59 · Revision 1.0 — see change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 1.1 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -108,6 +108,11 @@ and by type, open follow-ups, contacts awaiting review, referrals made and
 applied, and contacts recorded on known records. Most figures are kept for
 an hour; the page's own **Refresh** button works them out again.
 
+Since 12-13-26 only the Analytics team and administrators open Analytics.
+The program team no longer opens it for this page; ask a member of the
+Analytics team for the figures, or ask an administrator to add you to that
+team. The review list is unchanged.
+
 ### A member's history
 
 **Mentor Administration → the member → Ambassador** lists every report the
@@ -130,5 +135,6 @@ member made, read-only.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-13-26 21:14 | Claude (Claude Code) | The figures: only the Analytics team and administrators open Analytics; the program team no longer opens it for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 11-21-26 22:59 | Claude (Claude Code) | Rewritten as the user guide (decision AM9, Doug 11-21-26): members, the program team and administrators; replaces the short staff note of revision 0.1. |
 | 0.1 | 11-21-26 03:01 | Claude (Claude Code) | Created with the build (v0.360.0). |

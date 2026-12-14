@@ -2,10 +2,11 @@
 approved by Doug 11-20-26): the recommendation score by mentor, by event and
 over time, built from Survey Response records.
 
-* **The Feedback page** (system): viewed by the Analytics Admin, Mentor
-  Administration and Marketing Admin teams. The by-mentor table is visible
-  to the Mentor Administration and Analytics Admin teams only; the by-event
-  table to the Marketing Admin and Analytics Admin teams only. System metrics
+* **The Feedback page** (system): viewed by the teams that open Analytics
+  (Doug's ruling 12-13-26, option C: the Mentor Administration and Marketing
+  Admin teams no longer open Analytics for it). The by-mentor and by-event
+  tables keep their panel visibility, which names those teams for the day
+  the page is drawn inside their own applications. System metrics
   compute under the org-wide key (the gates are the boundary) and are cached
   hourly, as the other system sweeps are.
 * **The mentor's record tab** in Mentor Administration (staff only) gains the
@@ -273,7 +274,6 @@ register_page(PageSpec(
               "and over time."),
     scope="system",
     switch="feedback_surveys",
-    team_gate=(ANALYTICS_TEAM, MENTOR_ADMIN_TEAM, MARKETING_TEAM),
     default_range="last12mo",
     panels=[
         PanelSpec("responses", "Responses received", "feedback_responses", VIZ_STAT, width=4),

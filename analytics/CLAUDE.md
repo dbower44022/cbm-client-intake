@@ -1,8 +1,15 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-09-26 01:22 · Revision 1.0 — see the change log at the end.
+Last Updated: 12-13-26 21:53 · Revision 1.2 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
+
+## Who opens the application
+
+- **Only the teams named in `ANALYTICS_VIEW_ALLOWED_TEAMS` and `ANALYTICS_ADMIN_ALLOWED_TEAMS`, and CRM administrators** (Doug's ruling 12-13-26, option C). `router._require_user` is the one gate; the portal's entry (`portal/router._apps_for`) follows the view setting. Access is given by putting a person on the team.
+- **No other team opens it for one page.** The two ways in added later were removed (`feedback_viewer`, `ambassador_viewer`): a new built-in page never brings its own audience into the application. A page's `team_gate` only narrows; the Feedback and Ambassador Program pages have none.
+- **Untouched by that gate:** a record's Analytics tab (`/record/{entity}/{id}`, gated by the record's own access), the home page's panel (`/portal`, which answers `available: false`), and a drill-down opened from a record tab. `tests/test_analytics_access.py` pins all of it.
+- **Owed, not built:** the Feedback figures inside Mentor Administration and Submission Admin, and the Ambassador Program figures inside the Ambassador review page.
 
 ## The modules
 
@@ -11,7 +18,18 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - `builder.py` — runs a stored definition. `base_filters` is the ONE assembly of a builder metric's where clauses; the figure and the drill-down both use it.
 - `store.py` — the cache, the metric library, the pages, baselines, the agent's drafts and spend; `MemoryAnalyticsStore` mirrors it for tests.
 - `router.py` — every endpoint, the gates, the page editor's checks.
-- `dashboard.py`, `records.py`, `computed.py`, `campaigns.py`, `feedback.py`, `ambassador.py` — the built-in metrics and pages.
+- `dashboard.py`, `records.py`, `home.py`, `computed.py`, `campaigns.py`, `feedback.py`, `ambassador.py` — the built-in metrics and pages.
+
+## The home page's two panels (Doug's rulings R1 to R10, 12-13-26)
+
+- **My Analytics is a location of its own**, `registry.HOME_SCOPE` ("My home page"), with one dashboard, enforced at save like a record type. It is not the mentor record tab's dashboard. Its record is the signed-in member's own `CMentorProfile`, taken from Client Management's own list (`sessions.service.list_records`, shared with the home page's other reads for 20 seconds). Never take a profile id from the browser for it.
+- **Its endpoint is `GET /api/portal/home/mine`** (in `portal/router.py`, so it answers while Analytics is off), which calls `router.home_mine`. It answers `available: false` with a reason (`off`, `no-profile`, `member`, `no-dashboard`, `error`), never an error page. A profile typed Member has no panel (`core/member_kinds`).
+- **`home.py` holds its metrics** (`my_*`) and starter page. They count with `portal.chapter.figures`, `ACTIVE_CLIENT_STATUSES` and `core/session_kinds`; never write a second rule. They run live as the member and are never cached. A metric that applies to a mentor record may also be placed there (`registry.metric_fits_scope`).
+- **`MetricContext.shared` is one dict per page render.** Metrics that need the same rows read them once through it (the member's sessions; the chapter's sessions for the range). It is not a cache: it ends with the render.
+- **Chapter Analytics is the system page flagged `portal_dashboard`.** On the new home page (`HOME_V2`) `GET /analytics/api/portal` answers every signed-in member; with `HOME_V2` off the old rule stands. This opens nothing else: every other endpoint keeps `_require_user`. A member who cannot open the application gets no `rows` panel unless its Visible to names their team (`router._home_panels`), because a list is read with the organisation-wide key. The page's own team gate still narrows it.
+- **The chapter's three figures** (`chapter_clients_served`, `chapter_sessions_held`, `chapter_hours_mentored`, in `dashboard.py`) use `portal.chapter`'s rules. `portal/chapter.py` and `GET /api/portal/home/chapter` remain as the fallback where Analytics is off.
+- **No panel on the starter home page names a record to everyone**: a `rows` panel there carries a Visible to team (a test fails otherwise). Panel visibility holds team names, not settings, so the starter uses the default name of `ASSIGN_ALLOWED_TEAMS`.
+- **An API answer fills the organisation token itself** (`core.branding.render_text`): a form's title may hold `{{org}}`, which only a served page fills.
 
 ## The analytics upgrade (`ANALYTICS_UPGRADE`, rulings AU2 to AU8)
 
@@ -38,4 +56,6 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-13-26 21:53 | Claude (Claude Code) | The home page's two panels: the My home page location, `home.py`, `MetricContext.shared`, Chapter Analytics for every member, the chapter's three figures, the organisation token in API answers (Doug's rulings of 12-13-26). |
+| 1.1 | 12-13-26 21:14 | Claude (Claude Code) | Who opens the application: only the Analytics team and CRM administrators; the Feedback and Ambassador ways in removed (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 12-09-26 01:22 | Claude (Claude Code) | Written with the analytics upgrade (v0.413.0 to v0.421.0). |

@@ -1,6 +1,6 @@
 # Business Evaluation — user guide
 
-Last Updated: 11-21-26 02:29 · Revision 0.1 — see change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 0.2 — see change log at the end.
 
 This guide is for staff of the organization. It covers the whole evaluation journey, from a new client's first intake to the feedback afterwards, including the parts mentors and clients do. The step-by-step demo that trains new staff on this journey is `training/evaluation-staff-course/evaluation-demo.md`.
 
@@ -60,7 +60,7 @@ The round's line also offers:
 - **Answers are processed by an AI service.** The client agrees to this on the first screen, and nothing is saved before they do. No email address, phone number or street address is sent to the AI service.
 - **A survey link is not the client's record number.** It is a random code that expires (30 days by default), and Resend replaces it.
 - **The client's answers save as they go.** They can stop and come back to the same link.
-- **Mentors see the feedback about their own work, and no figures.** Staff see every response, and totals on the **Feedback** page in Analytics.
+- **Mentors see the feedback about their own work, and no figures.** Staff see every response on the Feedback tabs. The totals are on the **Feedback** page in Analytics, which only the Analytics team and administrators open (since 12-13-26; before that, Mentor Administration and Marketing staff opened it too). A mentor's own score is still on the mentor's **Analytics** tab in Mentor Administration.
 - **The quiet period.** A person sent any feedback survey in the last 30 days is not sent another automatic one. The closing survey and surveys sent by hand always go.
 
 ## The switches
@@ -74,7 +74,7 @@ All of this is switched on or off per chapter, by an administrator, at **System 
 | Evaluation analysis interval | How often the draft reports are written (0 stops them) |
 | Analyze evaluations before a mentor is assigned | Drafts written before Assign |
 | Mentor match | The Mentor match tab in Client Administration |
-| Feedback surveys | Feedback tabs, follow-up alerts, the Feedback page |
+| Feedback surveys | Feedback tabs, follow-up alerts, the Feedback page in Analytics (for the Analytics team) |
 | Feedback when an engagement closes, at the session milestone, after an event, after an evaluation | Each automatic feedback moment |
 
 The AI service needs the Anthropic integration set up on the **Integrations** tab.
@@ -84,3 +84,4 @@ The AI service needs the Anthropic integration set up on the **Integrations** ta
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 11-21-26 02:29 | Claude (Claude Code) | Drafted on Doug's decisions of 11-21-26: the whole journey, for staff (A); written here, then published to the documentation site (A). |
+| 0.2 | 12-13-26 21:14 | Claude (Claude Code) | Rules worth knowing and The switches: the Feedback page in Analytics is opened only by the Analytics team and administrators (Doug's ruling of 12-13-26 (option C)). |

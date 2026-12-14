@@ -1,6 +1,6 @@
 # The Ambassador Program — how it works
 
-Last Updated: 11-21-26 22:59 · Revision 1.0 — see change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 1.1 — see change log at the end.
 
 For the people who run the Ambassador Program and for the board. It says
 what the program is for, who does what, and what the application does with
@@ -106,8 +106,9 @@ one. The member's report then reads *Applied*, and the member is emailed.
 
 ## What is measured
 
-The Ambassador Program page in Analytics, for the program team and the
-Analytics Admin Team:
+The Ambassador Program page in Analytics, for the Analytics team and
+administrators (since 12-13-26 the program team no longer opens Analytics
+for it):
 
 - active ambassadors, and active ambassadors by month;
 - activities reported, and activities by type;
@@ -125,7 +126,7 @@ member's activities on the member's record, read-only.
 - **Ambassador Activity** (`/ambassador/`): the member's page. It signs the
   member in on the page itself, so a phone bookmark goes straight to the form.
 - **Ambassador Review** (`/ambassador/review/`): the program team's list.
-- **Analytics → Ambassador Program**: the figures.
+- **Analytics → Ambassador Program**: the figures, for the Analytics team.
 - **Mentor Administration → a member → Ambassador**: one member's activities.
 
 Everything is switched on and off by one setting, *Ambassador Program*, in
@@ -145,4 +146,5 @@ Named so they are not lost, each a later phase if the program needs it:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-13-26 21:14 | Claude (Claude Code) | What is measured: the page is for the Analytics team and administrators; the program team no longer opens Analytics for it (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 11-21-26 22:59 | Claude (Claude Code) | Created (decision AM9, Doug 11-21-26), from the build as checked on the Business Mentors Association's system (v0.360.0 to v0.361.0). |

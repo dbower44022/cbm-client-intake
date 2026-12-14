@@ -54,6 +54,10 @@
     canAuthor: false, authoringAvailable: false, metricShapes: {}, allMetrics: [] };
 
   function show(node, on) { if (node) node.hidden = !on; }
+  // The member's own home page is a location of its own (My Analytics): one
+  // dashboard, drawn for each member from their own mentor profile.
+  var HOME_SCOPE = "MyHomePage", HOME_SCOPE_LABEL = "Home page: My Analytics";
+  var MENTOR_TYPE = "CMentorProfile";
 
   function h(tag, props) {
     var e = document.createElement(tag);
@@ -390,7 +394,7 @@
       ents[tr._mf.entity] = 1; shapes[tr._mf.shape] = 1;
       tr._mf.applies.forEach(function (a) { applies[a] = 1; });
     });
-    function scopeLabel(a) { return a === "system" ? "System (org-wide)" : (typeLabel[a] || a); }
+    function scopeLabel(a) { return a === "system" ? "System (org-wide)" : a === HOME_SCOPE ? HOME_SCOPE_LABEL : (typeLabel[a] || a); }
     function byLabel(a, b) { return a[1].localeCompare(b[1]); }
     var entPairs = Object.keys(ents).filter(function (e) { return e !== NO_ENTITY; })
       .map(function (e) { return [e, typeLabel[e] || e]; }).sort(byLabel);
@@ -1006,7 +1010,10 @@
     host.innerHTML = "";
     var scopeLabel = {};
     (state.recordTypes || []).forEach(function (rt) { scopeLabel[rt.entity] = "Record tab: " + rt.label; });
+    scopeLabel[HOME_SCOPE] = HOME_SCOPE_LABEL;
     function whereText(scope) { return !scope || scope === "system" ? "System dashboard" : (scopeLabel[scope] || "Record tab: " + scope); }
+    // The system page chosen for the home page says so, and who sees it.
+    function whereOf(p) { return p.portal_dashboard && (!p.scope || p.scope === "system") ? "Home page: Chapter Analytics, shown to every member" : whereText(p.scope); }
     var table = h("table", { class: "an__mtable" }, h("thead", {}, h("tr", {}, h("th", { "data-col": "title" }, "Title"),
       h("th", { "data-col": "key" }, "Key"), h("th", { "data-col": "where" }, "Where it appears"),
       h("th", { "data-col": "panels" }, "Panels"), h("th", { "data-col": "actions" }, ""))));
@@ -1014,9 +1021,9 @@
     var rows = [];
     function pageRow(p, source, titleCell, panels, actions) {
       var tr = h("tr", {},
-        h("td", {}, titleCell), h("td", { class: "an__mono" }, p.key), h("td", {}, whereText(p.scope)),
+        h("td", {}, titleCell), h("td", { class: "an__mono" }, p.key), h("td", {}, whereOf(p)),
         h("td", {}, panels), h("td", { class: "an__row-actions" }, actions));
-      tr._pf = { text: [p.title, p.key, whereText(p.scope)].join(" ").toLowerCase(), scope: p.scope || "system", source: source };
+      tr._pf = { text: [p.title, p.key, whereOf(p)].join(" ").toLowerCase(), scope: p.scope || "system", source: source };
       rows.push(tr);
       return tr;
     }
@@ -1041,7 +1048,7 @@
     state.pageGrid = fitGrid(table, "analytics.pages", uiRestorer(UI_LISTS.pages));
     fillPageFilter(rows, whereText);
     applyPageFilter();
-    host.appendChild(h("p", { class: "an__hint" }, "Tip: Edit a built-in page (e.g. System Analytics) to add, remove, or reorder its panels — including your own metrics."));
+    host.appendChild(h("p", { class: "an__hint" }, "Tip: Edit a built-in page (e.g. Chapter Analytics) to add, remove, or reorder its panels — including your own metrics."));
   }
 
   // --- the Pages tab's search and filters (as the Metric library's) ---------
@@ -1233,10 +1240,14 @@
     var curScope = (page && page.scope) || "system";
     scopeSel.appendChild(opt("system", "System (org-wide dashboard)", curScope === "system"));
     (state.recordTypes || []).forEach(function (rt) { scopeSel.appendChild(opt(rt.entity, "Record tab: " + rt.label, curScope === rt.entity)); });
+    scopeSel.appendChild(opt(HOME_SCOPE, HOME_SCOPE_LABEL + " (each member's own figures)", curScope === HOME_SCOPE));
     function metricsForScope() {
       var s = scopeSel.value;
       return state.allMetrics.filter(function (m) {
         var a = m.applies_to || ["system"];
+        // My Analytics is drawn for a mentor profile, so it also takes the
+        // metrics of a mentor's record tab.
+        if (s === HOME_SCOPE) return a.indexOf(HOME_SCOPE) >= 0 || a.indexOf(MENTOR_TYPE) >= 0;
         return s === "system" ? a.indexOf("system") >= 0 : a.indexOf(s) >= 0;
       });
     }
@@ -1265,8 +1276,13 @@
     var teamInput = h("input", { type: "text", value: (page && (page.team_gate || []).join(", ")) || "", placeholder: "Teams (comma) — blank = default view team" });
     var portalBox = h("input", { type: "checkbox" });
     if (page && page.portal_dashboard) portalBox.checked = true;
-    var portalWrap = h("label", { class: "an__chk" }, portalBox, h("span", {}, "Show this dashboard on the portal home page"));
-    function syncPortalOption() { show(portalWrap, scopeSel.value === "system"); }
+    // Ruling R4 (12-13-26): the page chosen here is Chapter Analytics on the
+    // home page, and every member sees it. The line under the box says so.
+    var portalWrap = h("div", {},
+      h("label", { class: "an__chk" }, portalBox, h("span", {}, "Show this dashboard on the home page, as Chapter Analytics")),
+      h("p", { class: "an__hint" }, "Every signed-in member sees this dashboard on their home page, including members who cannot open Analytics. Teams named in the box above limit the whole dashboard to those teams. A panel's Visible to box limits that panel. A list of records shows only to the Analytics team, unless its Visible to box names other teams."));
+    var homeNote = h("p", { class: "an__hint" }, "Each member sees this dashboard on their own home page, as My Analytics, with their own figures. A member whose mentor profile has the type Member, or who has no mentor profile, does not see it.");
+    function syncPortalOption() { show(portalWrap, scopeSel.value === "system"); show(homeNote, scopeSel.value === HOME_SCOPE); }
     scopeSel.addEventListener("change", syncPortalOption);
     var panelsHost = h("div", { class: "an__panels" });
 
@@ -1407,6 +1423,7 @@
     }
     form.appendChild(labeled("Who can view", teamInput));
     form.appendChild(portalWrap);
+    form.appendChild(homeNote);
     syncPortalOption();
     form.appendChild(h("div", { class: "an__form-label" }, "Panels"));
     form.appendChild(panelsHost);
