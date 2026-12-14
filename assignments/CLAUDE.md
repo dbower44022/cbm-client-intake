@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-13-26 15:05 · Revision 1.6
+Last Updated: 12-14-26 00:05 · Revision 1.7
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -45,7 +45,14 @@ full-height grid with a status multi-select, and assigns each to a mentor.
   photo and résumé through `/assignments/api/mentors/{id}/photo|resume`),
   with *Open in Mentor Administration*; the client count is the roster row's,
   so the pop-up and the list agree, and the completeness check stays in
-  Mentor Administration.
+  Mentor Administration. **The pop-up is where the team reads a mentor's
+  Client Preferences** (`CMentorProfile.clientPreferences`, Doug's ruling
+  12-13-26): plain text the mentor writes in My Profile, its line breaks
+  kept, shown where the CRM has the field — in *Mentoring now* on the View
+  screen, in *Other fields* on the older pop-up, which reads through
+  `directory.service.detail(..., staff=True)`, the one caller allowed the
+  directory's `STAFF_ONLY_FIELDS`. It is never a column of the roster and is
+  not sent to the mentor match.
 - **Last Contact Date** (v0.318.0) is a display-only grid column reading
   `CEngagement.lastContactDate`. Client Administration never writes it; Client
   Management advances it.
@@ -138,6 +145,7 @@ full-height grid with a status multi-select, and assigns each to a mentor.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-14-26 00:05 | Claude (Claude Code) | The mentor pop-up shows Client Preferences (Doug's ruling 12-13-26, F3). |
 | 1.6 | 12-13-26 15:05 | Claude (Claude Code) | The mentor pop-up shows the designed View screen with `UI_PILOT` on (v0.463.0, UI-25). |
 | 1.5 | 11-21-26 01:01 | Claude (Claude Code) | The Mentor match tab: Assign this mentor from a suggested mentor's popup (Doug, 11-20-26). |
 | 1.4 | 11-19-26 23:36 | Claude (Claude Code) | The Mentor match tab (v0.350.0). |

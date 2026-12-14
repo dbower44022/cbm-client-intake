@@ -62,6 +62,9 @@ Everything on this page is read from the mentor's own CRM record. It is
   are all edited in My Profile too.
 - Birthday, spouse name, and city live on the mentor's contact details (also in
   My Profile / their contact record).
+- **Client Preferences**, the box in My Profile where a mentor says what kinds
+  of clients they prefer, is never shown here. Only the Client Administration
+  team reads it, and the directory's search does not look in it.
 
 If a section looks empty, it's usually because that mentor hasn't filled it in
 yet — the directory is only as rich as each mentor's own profile.

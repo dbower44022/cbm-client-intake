@@ -337,9 +337,11 @@
   // words come with the field from the server, so the page and the save
   // whitelist read one list.
   function seenLine(wrap, f, input) {
-    if (!f.seen) return;
+    // `note` is the same line for a field one team alone reads.
+    var words = f.seen || f.note;
+    if (!words) return;
     var line = document.createElement("p");
-    line.className = "mp__seen"; line.id = "seen_" + f.name; line.textContent = f.seen;
+    line.className = "mp__seen"; line.id = "seen_" + f.name; line.textContent = words;
     wrap.appendChild(line);
     if (input) input.setAttribute("aria-describedby", line.id);
   }

@@ -16,6 +16,7 @@ from core.branding import abbr
 
 import logging
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from assignments.service import ACCOUNT
@@ -119,6 +120,43 @@ _FIELD_LABELS: dict[str, dict[str, str]] = {
     "CPartnerProfile": {"partnerEmail": "Primary contact email"},
 }
 
+# The client business profile's Go To Market Date (Doug's ruling 12-13-26, F1):
+# a date field the CRM may not have yet, so it is offered only where the
+# entity's metadata holds it, like every field of this tab.
+GO_TO_MARKET = "goToMarketDate"
+# One line of help shown under a field (UI-28), in the member's words.
+_FIELD_HELP: dict[str, dict[str, str]] = {
+    "CClientProfile": {
+        GO_TO_MARKET: "The first day the business offered its products in the market.",
+    },
+}
+# Date fields that record something that has happened, so a date after today
+# is refused, on the page at the click and here on the save. The words are the
+# message the member sees.
+_NOT_AFTER_TODAY: dict[str, dict[str, str]] = {
+    "CClientProfile": {
+        GO_TO_MARKET: ("Go To Market Date is the first day the business offered its "
+                       "products in the market, so it cannot be after today. Leave it "
+                       "empty for a business that has not launched."),
+    },
+}
+# A contact's birthday (Contact.cBirthday, the field My Profile edits; ruling
+# F2) is shown and edited for a record's own contacts, never on the chapter's
+# members listed on the CBM contacts card: a member's birthday has one edit
+# place, My Profile.
+BIRTHDAY = "cBirthday"
+_MEMBER_CONTACT_HIDDEN = frozenset({BIRTHDAY})
+# Field types whose stored value reads back exactly as written, so a write the
+# CRM dropped (a role's field rule answers HTTP 200 and stores nothing) can be
+# told from a write it kept. Text is left out: the CRM tidies it on the way in.
+_READ_BACK_TYPES = frozenset({"date", "bool", "enum"})
+
+
+def _latest_today() -> str:
+    """Today's date in the time zone furthest ahead, so a member east of the
+    server is never refused their own today."""
+    return (datetime.now(timezone.utc) + timedelta(hours=14)).date().isoformat()
+
 
 def _label(name: str) -> str:
     """A human label from a CRM field name (camelCase → Title Case, custom-field
@@ -154,6 +192,10 @@ def _field_spec(meta_fields: dict[str, Any], entity: str = "") -> list[dict[str,
             opts = fdef.get("options")
             if isinstance(opts, list):
                 item["options"] = [o for o in opts if o != ""]
+            if name in _FIELD_HELP.get(entity, {}):
+                item["help"] = _FIELD_HELP[entity][name]
+            if name in _NOT_AFTER_TODAY.get(entity, {}) and ctype == "date":
+                item["notAfterToday"] = _NOT_AFTER_TODAY[entity][name]
             spec.append(item)
         elif ctype in _READONLY_TYPES:
             item = {"name": name, "label": label, "type": "readonly", "editable": False}
@@ -512,11 +554,13 @@ async def _cbm_contacts(
         })
 
     out: list[dict[str, Any]] = []
+    # A member's birthday is edited in My Profile alone (ruling F2).
+    member_spec = [f for f in contact_spec if f["name"] not in _MEMBER_CONTACT_HIDDEN]
     for p in people:
         contact_id = p.pop("_contactId", None)
         contact = None
         if contact_id:
-            contact = await _contact_section(client, contact_id, contact_spec, contact_raw, levels, user_id)
+            contact = await _contact_section(client, contact_id, member_spec, contact_raw, levels, user_id)
         if contact and contact.get("name"):
             p["name"] = p["name"] or contact["name"]
         p["contact"] = contact
@@ -805,6 +849,57 @@ def _clean_changes(spec: dict[str, dict[str, Any]], changes: dict[str, Any]) -> 
     return payload
 
 
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _kept(ftype: str, sent: Any, stored: Any) -> bool:
+    """Whether the CRM holds what was sent, compared as a reader would."""
+    if ftype == "bool":
+        return bool(sent) == bool(stored)
+    if ftype == "date":
+        return str(sent or "")[:10] == str(stored or "")[:10]
+    return (sent or "") == (stored or "")
+
+
+async def _read_back(
+    client: SessionClient, entity: str, record_id: str,
+    spec: dict[str, dict[str, Any]], payload: dict[str, Any],
+) -> Optional[dict[str, Any]]:
+    """The stored values of the written fields that read back exactly
+    (``_READ_BACK_TYPES``), or None when there is none or the read fails.
+    Best-effort: it never fails a save."""
+    names = [n for n in payload if spec.get(n, {}).get("type") in _READ_BACK_TYPES]
+    if not names:
+        return None
+    try:
+        rec = await client.get(entity, record_id, select=",".join(names))
+    except Exception as exc:  # noqa: BLE001 — never fails the save
+        log.warning("details: read-back of %s/%s failed: %s", entity, record_id, exc)
+        return None
+    return {n: rec.get(n) for n in names}
+
+
+def _dropped_by_crm(
+    spec: dict[str, dict[str, Any]], payload: dict[str, Any],
+    before: Optional[dict[str, Any]], after: Optional[dict[str, Any]],
+) -> list[str]:
+    """The written fields the CRM did not keep. A role's field rule drops a
+    write with HTTP 200 (the Mentor Role's rules on Contact, for one), so the
+    save reads the fields before and after its write: a field is named when
+    the CRM still holds exactly what it held before, and that is not what was
+    sent. A value the CRM changed to something else (a formula, say) is not a
+    dropped write and is not named."""
+    if before is None or after is None:
+        return []
+    out = []
+    for n in after:
+        t = spec[n]["type"]
+        if not _kept(t, payload[n], after[n]) and _kept(t, before.get(n), after[n]):
+            out.append(n)
+    return out
+
+
 async def save_details(
     client: SessionClient, entity: str, record_id: str, changes: dict[str, Any]
 ) -> dict[str, Any]:
@@ -812,9 +907,27 @@ async def save_details(
     meta_fields = await client.metadata(f"entityDefs.{entity}.fields")
     spec = {f["name"]: f for f in _field_spec(meta_fields, entity)}
     payload = _clean_changes(spec, changes)
+    for name, message in _NOT_AFTER_TODAY.get(entity, {}).items():
+        value = payload.get(name)
+        if isinstance(value, str) and value[:10] > _latest_today():
+            raise SessionError(message)  # before any write
+    dropped: list[str] = []
     if payload:
+        before = await _read_back(client, entity, record_id, spec, payload)
         await client.update(entity, record_id, payload)
-    result: dict[str, Any] = {"entity": entity, "id": record_id, "saved": list(payload.keys())}
+        after = await _read_back(client, entity, record_id, spec, payload) if before is not None else None
+        dropped = _dropped_by_crm(spec, payload, before, after)
+    result: dict[str, Any] = {"entity": entity, "id": record_id,
+                              "saved": [n for n in payload if n not in dropped]}
+    if dropped:
+        labels = [spec[n]["label"] for n in dropped]
+        result["dropped"] = [{"name": n, "label": spec[n]["label"]} for n in dropped]
+        result["warning"] = (
+            "The CRM did not keep " + _and(labels) + ". Your role may not be allowed to "
+            f"change {'it' if len(labels) == 1 else 'them'}. Ask {abbr()} staff to check "
+            "your role's field rules. Everything else was saved.")
+        log.warning("details: %s/%s kept nothing for %s (a field rule on the role?)",
+                    entity, record_id, ", ".join(dropped))
     if entity == engagement_close.ENGAGEMENT and "engagementStatus" in payload:
         # Ruling 70: a closing engagement gains its close date (a date typed
         # in the same save wins).
