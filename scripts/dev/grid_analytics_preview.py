@@ -13,8 +13,11 @@ The grids (``prds/grid-standard-plan.md``, rulings GS1 to GS11):
 - Manage, Suggestions: no filter and no search; the count and Options.
 - A dashboard's tables (the ``rows`` result shape): the count and Options
   above the table, at a wide and a narrow panel width.
-- ``/preview/home-table``: the same table drawn on a page that loads the grid
-  without the toolbar's script, as the home page does: it stays as it was.
+- The drill-down pop-up (click a figure or a bar on the dashboard): the count
+  and Other Actions above its list, which loads further rows on scrolling.
+- ``/preview/home-table``: the same table, and a drill-down, on a page that
+  loads the grid without the toolbar's script, as the home page does: both
+  stay as they were (the line below the table; Show more).
 
 A member's filters, sort and column widths are kept in memory until the
 server stops, so they survive a reload, as the real preferences do.
@@ -164,10 +167,14 @@ HOME_TABLE = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta
 <link rel="stylesheet" href="/shared/tokens.css" /><link rel="stylesheet" href="/shared/charts.css" />
 <link rel="stylesheet" href="/shared/grid.css" /></head><body><main style="padding:1rem">
 <h1>A rows table on a page that loads the grid without the toolbar's script</h1>
-<div id="t" style="width:28rem;border:1px solid #d8dee6;border-radius:8px;padding:0.75rem"></div></main>
+<div id="t" style="width:28rem;border:1px solid #d8dee6;border-radius:8px;padding:0.75rem"></div>
+<h2>A figure whose records open in the drill-down, as it was (Show more)</h2><div id="n" style="width:28rem"></div></main>
 <script src="/shared/busy.js"></script><script src="/shared/textsize.js"></script>
 <script src="/shared/grid.js"></script><script src="/shared/charts.js"></script>
-<script>CBMCharts.renderPanel(document.getElementById("t"), { key: "home", viz: "table", result: { shape: "rows", data: __DATA__ } }, {});</script>
+<script src="/shared/analytics-drill.js"></script>
+<script>CBMCharts.renderPanel(document.getElementById("t"), { key: "home", viz: "table", result: { shape: "rows", data: __DATA__ } }, {});
+CBMCharts.renderPanel(document.getElementById("n"), { key: "n", title: "Active clients", viz: "stat", result: { shape: "scalar", data: { value: 120 } } },
+  { onDrill: CBMDrill.handler({ page: "chapter" }) });</script>
 </body></html>"""
 
 
@@ -278,7 +285,7 @@ def build() -> FastAPI:
         return {"available": True, "heading": "Engagements", "range": "Last 12 months", "readAs": "viewer", "entity": "CEngagement",
                 "columns": [{"key": "name", "label": "Client", "link": "record"}, {"key": "city", "label": "City"},
                             {"key": "status", "label": "Status"}],
-                "rows": rows, "nextOffset": off + 50 if off + 50 < 120 else None, "outside": 0}
+                "rows": rows, "total": 120, "offset": off, "nextOffset": off + 50 if off + 50 < 120 else None, "outside": 0}
 
     app.mount("/shared", StaticFiles(directory=str(FILES / "frontend/shared")), name="shared")
     app.mount("/analytics", StaticFiles(directory=str(FILES / "analytics/frontend")), name="analytics")

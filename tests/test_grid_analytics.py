@@ -185,3 +185,56 @@ def test_a_rows_table_takes_the_toolbar_only_where_its_script_is_loaded():
     # A dashboard's page-level controls are not grid filters and stay.
     for kept in ('id="rangeSelect"', 'id="compareSelect"', 'id="filterBar"', 'id="refreshBtn"'):
         assert kept in PAGE, kept
+
+
+# --- the drill-down pop-up ------------------------------------------------------------
+
+DRILL = (ROOT / "frontend" / "shared" / "analytics-drill.js").read_text()
+
+
+def _drill(start, end):
+    return DRILL[DRILL.index(start):DRILL.index(end)]
+
+
+def test_the_drill_down_has_the_toolbar_and_scrolls_where_the_script_is_loaded():
+    part = _drill("// --- the drill-down's list on the grid standard", "// --- a page without the toolbar's script")
+    for text in ("var barOn = !!(window.CBMGrid && window.CBMGridBar && first.rows.length);",
+                 'window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity,',
+                 'toolbar: { noun: "record|records", search: false, address: false,',
+                 # GS10: one drop-down; Export to Excel is its record action
+                 'menu: { label: "Other Actions", items: function () { return [{ label: "Export to Excel", run: exportRows }]; } }',
+                 # UI-22: the count is of the whole list, and further rows load on scrolling
+                 "grid.bar.drawn({ shown: whole != null ? whole : tbody.rows.length, total: whole });",
+                 "loader = window.CBMGridBar.scrollLoad(table, async function () {",
+                 "req.offset = next;", "return next != null;"):
+        assert text in part, text
+    for gone in ("Show more", "and__more", "actionsMenu(", "filters:", "saveFilters", "localStorage"):
+        assert gone not in part, gone
+    # A list still loading for an earlier figure stops when another opens.
+    assert "if (loader) { loader.done(); loader = null; }" in DRILL
+
+
+def test_the_drill_down_is_as_it_was_where_the_script_is_not_loaded():
+    """The home page and Server Administration load the grid without
+    gridbar.js: Show more and the header's Other actions stay."""
+    part = _drill("// --- a page without the toolbar's script", "  function handler(base) {")
+    for text in ('window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity });',
+                 'el("button", "cbm-button cbm-button--secondary and__more", "Show more")',
+                 'more.textContent = "Every record is shown"',
+                 'actionsMenu(acts, [{ label: "Export to Excel", run: exportRows }]);'):
+        assert text in part, text
+    assert "toolbar:" not in part and "scrollLoad" not in part
+
+
+def test_escape_closes_the_drop_down_before_the_pop_up():
+    for text in ('menuWasOpen = !!dlg.querySelector(".cbm-drop__menu:not([hidden])");',
+                 'dlg.addEventListener("cancel", function (ev) { if (menuWasOpen) { ev.preventDefault(); menuWasOpen = false; } });'):
+        assert text in DRILL, text
+
+
+def test_the_drill_down_answer_carries_the_whole_lists_size():
+    from analytics import drill
+    import inspect
+    src = inspect.getsource(drill)
+    assert '"total": self.total' in src and '"nextOffset": self.next_offset' in src
+    assert drill.PAGE_SIZE <= 200, "a batch is never above the CRM's own limit"
