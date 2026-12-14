@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-07-26 01:14 · Revision 1.25 — change log at the end.
+Last Updated: 12-13-26 22:05 · Revision 1.26 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -102,6 +102,38 @@ design-system rules the new page, and later the other applications, follow.
 
 ### 4.1 Layout, top to bottom
 
+**Superseded in part by Doug's rulings of 12-13-26** (built on the branch
+`feat/home-page-header`; the general rules are `UI-STANDARDS.md` UI-30 and
+UI-38). The text below is kept as the history; where it differs, these lines
+govern:
+
+- 12-13-26: the *Applications* button is gone at every width. A window
+  narrower than 720 px shows one text drop-down, **Applications ▾**, holding
+  every application and each group under its name.
+- 12-13-26: a new drop-down, **System Admin ▾** (Server Administration,
+  System Settings, User Administration, Central services), under Marketing's
+  two-or-more rule, after the other applications. Analytics joins
+  **Marketing ▾**.
+- 12-13-26: **Log an activity** leaves the greeting row for the member's own
+  menu and is the one way to the Ambassador activity page; that page is no
+  longer a link in the bar or in Marketing, and does not count toward
+  Marketing's two.
+- 12-13-26: the **Public pages** panel is removed. Its links are a drop-down
+  in the bar, **Public pages ▾**, locked beside Directories, which stays last.
+- 12-13-26: the **Today** panel becomes **My Events**: the member's next
+  seven days, in their own local time, grouped by day; their client, partner
+  and funder sessions that are still coming, and the chapter events they are
+  registered for or on the waiting list of. One read,
+  `GET /api/portal/home/myevents` (`portal/myevents.py`). It is every
+  member's panel, not only a mentor's. The greeting counts "N events today".
+- 12-13-26: the **Upcoming events** panel becomes **Chapter Events**, and an
+  event the member is registered for reads "You're registered" or "Waiting
+  list", as a coloured word.
+- 12-13-26: every panel's own controls (its application link, Collapse or
+  Expand, Hide, Chapter News's Past news and weekly digest) are in one
+  **Options ▾** drop-down on its title line. A panel with nothing to show
+  takes one line.
+
 A white header bar carries the organisation name and the member's
 applications as a compact navigation row, built from the same entitlement
 list as today's tiles (`portal/router.py: _apps_for`), each still opening in
@@ -173,6 +205,14 @@ is left out: `CEngagement.closeDate` is stamped when an engagement closes
 (ruling 70), so no planned end date exists (phase 3, answer 4).
 
 ### 4.3 Collapsing and hiding
+
+**Superseded in part, 12-13-26 (Doug):** Collapse, Expand and Hide are items
+of each panel's **Options ▾**; the row "Hidden panels: Show …" at the foot of
+the page is gone, and a hidden panel is shown again in My Settings, under
+Home page. Only where My Settings is switched off does the page keep one
+**Hidden panels ▾** drop-down at its foot. Chapter News still cannot be
+hidden or collapsed while an item must be acknowledged; choosing either says
+why in a pop-up.
 
 A member may collapse or hide any section; the choice is stored in the
 existing per-user preferences store (`PREFERENCE_KEYS` gains `home.sections`).
@@ -502,6 +542,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.26 | 12-13-26 22:05 | §§ 4.1 and 4.3: dated lines for what Doug's rulings of 12-13-26 supersede (the Applications button, System Admin, Analytics in Marketing, Log an activity, the Public pages panel, Today as My Events, Upcoming events as Chapter Events, Options ▾ on every panel, hidden panels in My Settings). The earlier text is kept. |
 | 1.25 | 12-07-26 01:14 | § 4.2: the Overdue kind (Doug, 12-07-26: once the end time passes, amber after no contact, no look-back limit, client, partner and funder records alike). v0.402.0. |
 | 1.24 | 12-03-26 01:51 | § 4.1: Client Management first in the bar; Directories locked after More (Doug, 12-03-26). v0.374.1. |
 | 1.23 | 12-03-26 00:58 | § 4.1: the bar is always one row (a More menu takes what does not fit; option B, replacing phase 1's wrapping); the member's own menu under their name; Log an activity at the right of the greeting (Doug, 12-02-26). v0.374.0. |

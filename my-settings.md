@@ -1,6 +1,6 @@
 # My settings — user guide
 
-Last Updated: 12-08-26 02:09 · Revision 0.2 (draft for Doug's review) — see change log at the end.
+Last Updated: 12-13-26 22:04 · Revision 0.3 (draft for Doug's review) — see change log at the end.
 
 My settings is where any signed-in member changes their own choices in the
 applications. Part 1 is for members. Part 2 is for administrators. The
@@ -55,8 +55,12 @@ greyed and a sentence says to ask an administrator.
 
 ### Home page
 
-**Reset my home page** shows and opens every section of your home page
-again, including any you hid or closed.
+**Panels shown on your home page** lists each panel of your home page with
+a tick. Untick a panel to hide it; tick it to show it again. A panel you hid
+with **Hide**, in its **Options** menu on the home page, is shown again here.
+
+**Reset my home page** shows and opens every panel of your home page
+again, including any you hid or collapsed.
 
 ### My access
 
@@ -86,5 +90,6 @@ its team. A CRM administrator is told that every application is open.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-13-26 22:04 | Claude (Claude Code) | Home page: the list of panels with a tick for shown (Doug, 12-13-26). |
 | 0.2 | 12-08-26 02:09 | Claude (Claude Code) | *More settings in the CRM* removed with its button, and the password line no longer says "and in the CRM": users never sign in to the CRM (Doug, 12-08-26; `OPEN-ITEMS.md` #110). |
 | 0.1 | 12-04-26 01:23 | Claude (Claude Code) | First version, with phases 1 to 3 (v0.378.0 to v0.381.0). Draft for Doug's review; to be published to the docs site with his OK. |

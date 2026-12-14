@@ -1,8 +1,8 @@
 # UI standards
 
-Last Updated: 12-13-26 15:10 · Revision 0.37 — see the change log at the end.
+Last Updated: 12-13-26 22:04 · Revision 0.38 — see the change log at the end.
 
-This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-36 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
+This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
 ## How this file is enforced
 
@@ -548,11 +548,23 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 **The header.**
 - **Left:** the chapter's name and the application's name. No subtitle or purpose sentence under the name (as UI-7 rules for panels).
 - **Right:** **Home**, then the member's avatar and name, which open the menu. The avatar is the member's photo, or their initials in a circle when there is none.
+- **A fixed space separates the avatar from the name** at every window width and text size; a name too long for the room ends in "…" and never runs under the avatar (Doug, 12-13-26: the two touched).
 - **It stays at the top** while the page scrolls.
+
+**The home page's header** (Doug, 12-13-26). The home page has no application name and no **Home**; between the chapter's name and the member's menu it lists the member's applications.
+- **One row, never two.** The applications that fit show as links; the rest go under **More ▾**, from the right, and come back as the window widens.
+- **Drop-downs are text with a small arrow,** never a filled button. A group of applications is one drop-down only when the member has two or more of its applications; with one, that application stays a plain link. A drop-down lists its applications by title.
+  - **Marketing ▾**: Ambassador Review, Analytics, Chapter News, Event Administration, Marketing Management and Submission Admin. It stands where the first of them stood.
+  - **System Admin ▾**: Central services, Server Administration, System Settings and User Administration. It comes after every other application. My reports is not part of it.
+  - Marketing and System Admin move under **More ▾** whole, each under its name.
+- **Locked at the end of the row, after More ▾, and never under it:** **Public pages ▾** (the chapter's public forms and its workshops and webinars page, each opening in a new tab), then **Directories ▾**, always last.
+- **No Applications button at any width.** In a window narrower than 720 pixels, one drop-down, **Applications ▾**, takes the place of the row and holds everything in it: each application, and each group under its name, Public pages and Directories included.
+- **One way to the Ambassador activity page:** **Log an activity**, in the member's menu. It is never a link in the row, in Marketing or in Applications, and it does not count toward Marketing's two.
+- Why: the row had grown past one line, a button named Applications sat beside the applications themselves, and two controls opened the same page.
 
 **The menu, in this order.**
 - At the top, who is signed in: full name and email address, with a "Training sign-in" tag when it is one. This is information, not an item.
-- The application's own items, if it has any.
+- The application's own items, if it has any. On the home page that is **Log an activity**, for a member who has the Ambassador activity page (Doug, 12-13-26).
 - A line, then **Help**.
 - A line, then **My Settings** and **Sign Out**. Sign Out signs the member out of every application at once.
 
@@ -574,7 +586,7 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - **Unsaved typing is never lost on Back or Close:** it is kept as a draft or asked about first (UI-28).
 - **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
 
-Test: none yet.
+Test: `tests/test_home_header_options.py` (the groups and the two-or-more rule, no Applications button, the narrow drop-down, Log an activity, the avatar's gap, Public pages); `tests/test_ui_header.py` for the menu's order.
 
 ### UI-31 · Search and filters
 
@@ -716,9 +728,26 @@ Build: all of it is part of the shared grid (UI-5); a page never writes its own.
 
 Test: none yet.
 
+### UI-38 · A panel's own controls are in one Options menu
+
+Every panel on a page of panels has one text drop-down, **Options ▾**, at the right end of its title line, and every control that belongs to the panel as a whole is in it; none sits loose on the panel (Doug, 12-13-26: each panel had grown its own scatter of buttons and links). The home page is the first page built to this rule. It is a new rule, not part of UI-6, because UI-6 governs how a panel looks and this governs how it behaves.
+
+Build: the menu is filled each time it opens, so its words follow the panel's state. A hidden panel is one preference, kept by the endpoint that owns it; My Settings reads and writes the same one.
+
+**What the member sees.**
+- **Options ▾ is text with a small arrow,** in the look of the header's drop-downs (UI-30), never a filled button. Enter or Space opens it, the arrow keys move through it, Escape closes it (UI-34).
+- **What it holds, in this order:** the panel's link to its application, such as *Open Client Management*; the panel's own choices, such as *Past news*, and a choice that is on or off shows a tick while it is on; **Collapse** or **Expand**, whichever applies; **Hide**. Items carry no description (UI-9).
+- **A control that acts on one item stays with the item:** *Dismiss* on one reminder, *Join* and *Open* on one session, the buttons of one news item, the button that shows more rows of a list, a row's own link.
+- **A collapsed panel keeps its title line and its Options ▾,** which then offers **Expand**.
+- **Hide** removes the panel and says, in a pop-up (UI-18), where it is shown again: **My Settings**, under **Home page**, where every panel the member has is listed with a tick for shown. Where My Settings is switched off for the chapter, one drop-down at the foot of the page, **Hidden panels ▾**, shown only while something is hidden, brings a panel back.
+- **A panel that may not be hidden or collapsed just now keeps both items** (UI-8); choosing one says why in a pop-up.
+- **A panel with nothing to show takes one line:** its title, its one sentence, such as "No reminders right now.", and Options ▾, with no empty box below. It becomes a full panel again as soon as it has something to show. It is not a collapsed panel: a collapsed panel shows its title alone, and Collapse and Expand stay the member's own choice. A panel that failed to load keeps its full box and its message (UI-29).
+
+Test: `tests/test_home_header_options.py`.
+
 ## Public pages
 
-The public forms (Request a Mentor, Become a Mentor, Request Information, Become a Partner, Become a Sponsor, the newsletter and event registration), the survey and password pages, the public webinars and event pages and the postcard landing page serve visitors once, often on a phone or inside a chapter's website. UI-1 to UI-36 were written for the applications (Doug, 12-10-26: "Those rules were for the application, not public facing forms that may have unique needs"). A public page follows only these:
+The public forms (Request a Mentor, Become a Mentor, Request Information, Become a Partner, Become a Sponsor, the newsletter and event registration), the survey and password pages, the public webinars and event pages and the postcard landing page serve visitors once, often on a phone or inside a chapter's website. UI-1 to UI-38 were written for the applications (Doug, 12-10-26: "Those rules were for the application, not public facing forms that may have unique needs"). A public page follows only these:
 
 - **UI-3**, the chapter's own name.
 - **UI-13**, a pasted address, on any address form.
@@ -746,6 +775,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.38 | 12-13-26 22:04 | Claude (Claude Code) | Doug's rulings of 12-13-26 on the home page. UI-30: the home page's header (one row; text drop-downs; the two-or-more rule; Marketing ▾ with Analytics and without the Ambassador activity page; System Admin ▾; Public pages ▾ and Directories ▾ locked at the end; no Applications button, one Applications ▾ drop-down below 720 pixels; Log an activity in the member's menu as the one way to that page); a fixed space between the avatar and the name. New rule UI-38: a panel's own controls are in one Options ▾ menu, item controls stay with the item, a hidden panel is shown again in My Settings, and a panel with nothing to show takes one line. |
 | 0.37 | 12-13-26 15:10 | Claude (Claude Code) | UI-25's Built and Test lines: the mentor profile's View screen (v0.462.0, v0.463.0). No rule changed. |
 | 0.36 | 12-13-26 11:20 | Claude (Claude Code) | UI-31: a value no list could hold stays a typed box, marked in place; a number or a date becomes steps or ranges (Doug, 12-13-26, option A on the Leads list). Build and Test lines: Analytics' Manage view, My Email and Marketing Management built (v0.456.0 to v0.459.0). |
 | 0.35 | 12-13-26 00:03 | Claude (Claude Code) | Build and Test lines for UI-6, UI-10, UI-15, UI-18, UI-20 and UI-31: track B built (v0.448.0 to v0.453.0) and its guard tests named. No rule changed. |
