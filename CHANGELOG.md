@@ -5,6 +5,61 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.471.0] — 2026-12-14
+
+**feat: the grid standard's pilot; Add a member and New account removed**
+(Doug's rulings of 12-14-26; `#129`, `#130`). No setting is added and no
+migration runs. `UI-STANDARDS.md` is revision 0.41.
+
+**The grid standard's pilot: one toolbar and one filter panel** (rulings GS1
+to GS11, `prds/grid-standard-plan.md`, after a review of all 99 grids). Three
+grids — Chapter News (the publishers' list), Leads in Marketing Management and
+Client Administration's engagements — now share one toolbar: **Filter**,
+**Clear**, a label that names what is filtered and never the values ("Filtered
+by: Status, Audience · 12 of 184 items"), the search with its own Clear, the
+page's own actions, and one drop-down at the right end. Filter opens one panel
+in the page with every filter of the grid; the grid follows each choice at
+once. Nothing sits below these grids: Clear sort and Reset columns are a group
+under a ruled line in the grid's **Other Actions ▾**, or in **Options ▾**
+where the page has no such menu (Chapter News's menu is renamed Other Actions
+▾). **Clear**, Clear sort, Reset columns and Show everything act silently when
+there is nothing to change. Leads loses its strip of counts, its More filters
+fold and its pager (ruling 138 of the Marketing Management rulings replaces
+those two parts of ruling 113): Level and *Replied, not yet converted* are
+filters of their own, dates and the fit score are steps, and the list loads
+further leads as the member scrolls. The engagements still open on three
+statuses; Clear returns there, **Show everything** lifts it, and no status
+ticked means every status. A member's filters are remembered on the server
+whatever the UI switches say. This replaces UI-31's drop-down lists of
+12-12-26. The pieces are `frontend/shared/gridbar.js`, `gridbar.css` and
+`dropmenu.js` (the drop-down the home page's Options ▾ already used); a page
+declares its filters and writes no control of its own. Every other grid is
+unchanged until it is converted.
+
+**Add a member is removed from Mentor Administration, and New account from
+User Administration** (Doug: every person joins through the registration form,
+so that they accept the terms and are reviewed in a standard way; "The New
+Account button on user administration should be removed, not simply refuse to
+create a user"). In Mentor Administration the button, its pop-up, `POST
+/mentoradmin/api/mentors` and `service.add_member` are gone, and the switch
+`MEMBER_ADD` is retired: a deployment that still sets it, or holds a stored
+override for it, is unaffected. In User Administration the **New account**
+button, the create half of the form, `POST /users/api/users` and
+`service.create_user` are gone; Edit, the account actions, the health report
+and the logins-and-Contacts linking stay. **No account is ever created by
+hand, in an application or in the CRM** (Doug: "It should NEVER be done by
+hand in the CRM"): a person's sign-in is made by Mentor Administration's
+provisioning when they are approved after registering, and an account that is
+not a person is created only by a deployment or update script kept in the
+repository, run with a dry run first. What serves members who arrive through
+the form stays: the Type (Mentor or Member), the Contact's type following it,
+provisioning, Email Setup and the sign-in window's words for a member. The
+User Administration course (a draft) loses its test-account section and is
+renumbered. Phases 2 and 3 of `prds/member-onboarding-plan.md` are withdrawn.
+Local copies for review: `scripts/dev/grid_pilot_preview.py`,
+`scripts/dev/user_admin_preview.py`.
+
+
 ## [0.470.0] — 2026-12-14
 
 **feat: My Profile, Ambassador platforms and Zipcode, three field additions,
