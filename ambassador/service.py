@@ -48,7 +48,7 @@ PLATFORM_FIELDS = (cfg.PLATFORMS_FIELD, cfg.PLATFORM_OTHER_FIELD)
 #: How a field the CRM did not keep is named to the member.
 DROPPED_WORDS = {cfg.PLATFORMS_FIELD: "social media platforms",
                  cfg.PLATFORM_OTHER_FIELD: "name of the other platform",
-                 cfg.ZIP_FIELD: "ZIP code"}
+                 cfg.ZIP_FIELD: cfg.ZIP_LABEL}
 
 
 def _extra(found: platforms.Detected) -> str:

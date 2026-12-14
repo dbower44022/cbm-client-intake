@@ -115,7 +115,7 @@
         what.appendChild(el("span", "am__platformline",
                             platformList(r.platforms, r.platformOther, S.otherPlatform).join(", ")));
       }
-      if (r.zipCode) what.appendChild(el("span", "am__platformline", "ZIP code " + r.zipCode));
+      if (r.zipCode) what.appendChild(el("span", "am__platformline", "Zipcode " + r.zipCode));
       tr.appendChild(what);
       tr.appendChild(el("td", null, r.contactName || r.name || "—"));
       tr.appendChild(el("td", null, r.organization || "—"));
@@ -144,7 +144,7 @@
     // One platform per line (the detail's values keep their line breaks).
     addFact(dl, "Social media platforms",
             platformList(r.platforms, r.platformOther, S.otherPlatform).join("\n"));
-    addFact(dl, S.zipLabels[r.activityType] || "ZIP code", r.zipCode);
+    addFact(dl, S.zipLabels[r.activityType] || "Zipcode", r.zipCode);
     addFact(dl, "Reference", r.reference);
     addFact(dl, "This person is", r.personKind);
     addFact(dl, "Name", r.name);

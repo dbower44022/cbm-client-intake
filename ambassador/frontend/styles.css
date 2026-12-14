@@ -56,8 +56,7 @@
 /* Title, phone and the ZIP code on one row. Without the ZIP code the wrapper
    is not a box at all: title and phone are the grid's own cells, as before.
    With it, the three share two of the grid's columns, the ZIP code box about
-   ten characters wide and its label wrapping above it; the boxes line up at
-   the foot. Where the grid has one column the three stack like the rest. */
+   ten characters wide; the boxes line up at the foot. Where the grid has one column the three stack like the rest. */
 .am__tpz { display: contents; }
 /* The ZIP code's label may wrap to more lines than its neighbours': every
    box on the row then stands on the same line, its label directly above it. */

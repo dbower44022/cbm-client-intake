@@ -160,10 +160,13 @@ def test_clean_zip_takes_two_forms_and_nothing_else():
 
 def test_the_zip_label_is_keyed_by_the_stored_activity_value():
     assert set(cfg.ZIP_LABELS) == set(cfg.ACTIVITY_TYPES) - {cfg.LIKED}
-    assert cfg.ZIP_LABELS[cfg.REPRESENTED] == "ZIP code of the event"
-    assert {v for k, v in cfg.ZIP_LABELS.items() if k != cfg.REPRESENTED} == {
-        "ZIP code of the person or business"}
-    assert cfg.ZIP_LABELS["Represented us at an event"] == "ZIP code of the event"
+    # One word on every activity (Doug, 12-13-26 23:41); the event's ZIP code
+    # is still never copied to a person or a company.
+    assert set(cfg.ZIP_LABELS.values()) == {"Zipcode"}
+    assert "Represented us at an event" in cfg.ZIP_LABELS
+    assert cfg.ZIP_NOT_COPIED == {cfg.REPRESENTED}
+    assert cfg.ZIP_INVALID == ("Enter the Zipcode as five digits, such as 44113, or as five digits, "
+                               "a hyphen and four digits, such as 44113-1234.")
 
 
 BASE = {"submissionToken": "x" * 16, "activityDate": "2026-11-20", "activityType": cfg.LIKED,
@@ -272,8 +275,8 @@ async def test_a_new_contact_and_company_take_the_zip_code(sent, monkeypatch):
     assert crm.rows(cfg.ACCOUNT)[0]["billingAddressPostalCode"] == "44113"
     activity = crm.rows(cfg.ACTIVITY)[0]
     assert activity["zipCode"] == "44113"
-    assert "ZIP code 44113 set on the contact" in activity["routedTo"]
-    assert "ZIP code 44113 set on the company" in activity["routedTo"]
+    assert "Zipcode 44113 set on the contact" in activity["routedTo"]
+    assert "Zipcode 44113 set on the company" in activity["routedTo"]
 
 
 @pytest.mark.asyncio
@@ -320,7 +323,7 @@ async def test_a_refused_address_write_never_fails_the_report(sent):
         contact={"email": "ana@ruizbakery.example"})))
     row = crm.data[cfg.ACTIVITY][activity_id]
     assert row["zipCode"] == "44113"
-    assert "ZIP code not set on the contact: the CRM refused the change" in row["routedTo"]
+    assert "Zipcode not set on the contact: the CRM refused the change" in row["routedTo"]
 
 
 @pytest.mark.asyncio
@@ -334,7 +337,7 @@ async def test_the_review_create_fills_the_new_records_too(sent, monkeypatch):
                 zipCode="44113", mentorProfileId="mp-amb", matchStatus=cfg.M_NOT_MATCHED)
     await service.create_from(crm, settings(), dict(a), "client")
     assert crm.rows(cfg.CONTACT)[0]["addressPostalCode"] == "44113"
-    assert "ZIP code 44113 set on the contact" in crm.data[cfg.ACTIVITY][a["id"]]["routedTo"]
+    assert "Zipcode 44113 set on the contact" in crm.data[cfg.ACTIVITY][a["id"]]["routedTo"]
 
 
 # --- the lists and the detail (AP6, AP8) ------------------------------------------------
@@ -516,7 +519,7 @@ def test_the_session_offers_them_only_when_the_crm_has_the_fields(monkeypatch):
     assert body["platforms"]["options"] == SIX
     assert body["platforms"]["activity"] == cfg.LIKED and body["platforms"]["other"] == "Other"
     assert body["platforms"]["missing"] == cfg.PLATFORM_MISSING
-    assert body["zip"]["labels"][cfg.REPRESENTED] == "ZIP code of the event"
+    assert body["zip"]["labels"][cfg.REPRESENTED] == "Zipcode"
     assert cfg.LIKED not in body["zip"]["labels"] and len(body["zip"]["labels"]) == 5
     assert body["zip"]["invalid"] == cfg.ZIP_INVALID
 
@@ -786,7 +789,7 @@ def test_the_pages_own_checks_say_the_servers_words():
         zipProblem("4411", {z}), zipProblem("44113 1234", {z}), zipProblem("4411", null)]""")
     assert got == [cfg.PLATFORM_MISSING, "", cfg.PLATFORM_OTHER_MISSING, "", "",
                    "Facebook, Other: Nextdoor", "Other",
-                   "ZIP code of the event", "ZIP code of the person or business", "", "",
+                   "Zipcode", "Zipcode", "", "",
                    "", "", "", cfg.ZIP_INVALID, cfg.ZIP_INVALID, ""]
 
 
@@ -832,5 +835,11 @@ def test_the_zip_code_shares_the_title_and_phone_row():
     assert "grid-column: span 2" in rule and ".am__tpz--zip > .am__zipfield { flex: 0 0 10rem; }" in rule
     assert 'classList.toggle("am__tpz--zip", !!label)' in APP_JS
     assert 'classList.toggle("am__grid--zip", !!label)' in APP_JS and ".am__grid--zip { align-items: end; }" in css
-    # The label is never shortened: the exact words, then the page's "(optional)".
-    assert 'label + " (optional)"' in APP_JS
+    # The box is named "Zipcode" and marked as Title and Phone are: no "(optional)".
+    assert '>Zipcode</label>' in INDEX and INDEX.count(">Zipcode</label>") == 2
+    assert "(optional)" not in block and '" (optional)"' not in APP_JS
+    assert '"Zipcode " + r.zipCode' in APP_JS and '"Zipcode " + r.zipCode' in REVIEW_JS
+    for text in (INDEX, APP_JS.split("(function () {", 1)[1], REVIEW_JS.split("(function () {", 1)[1]):
+        shown = [l for l in text.splitlines() if "ZIP code" in l and not l.strip().startswith(("//", "<!--", "*"))
+                 and "-->" not in l and "<!--" not in l]
+        assert not [l for l in shown if '"' in l and "ZIP code" in l.split("//")[0]], shown

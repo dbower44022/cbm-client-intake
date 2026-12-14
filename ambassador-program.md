@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 12-13-26 23:05 · Revision 1.2 — see change log at the end.
+Last Updated: 12-13-26 23:50 · Revision 1.3 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -59,13 +59,14 @@ the form appears on the same page.
    you.
 5. **Did they agree to hear from …?** (the organization's short name) Shown for a potential client, partner
    or funder. Answer **Yes** only if they agreed to receive our mail.
-   - **ZIP code** (optional). The last box of this block, beside **Phone**,
-     for every activity except liking or sharing a post. For *I represented … at an event* it is the **ZIP code
-     of the event**, where the event was held; for the other four it is the
-     **ZIP code of the person or business**. Leave it empty if you do not
-     know it. Type five digits, such as 44113, or five digits, a hyphen and
-     four digits, such as 44113-1234. Doug's reason for asking: "A lot of
-     our analytics and funding are driven by geography."
+   - **Zipcode.** The last box of this block, beside **Phone**, for every
+     activity except liking or sharing a post. It is optional: leave it
+     empty if you do not know it. For *I represented … at an event* enter
+     the ZIP code of the place the event was held; for the other four,
+     the ZIP code of the person or business. Type five digits, such as
+     44113, or five digits, a hyphen and four digits, such as 44113-1234.
+     Doug's reason for asking: "A lot of our analytics and funding are
+     driven by geography."
 6. **Does … need to follow up?** (the organization's short name) Yes or No. If Yes, say in
    the next box what help you need.
 7. **Anything we should know?** An event or organization name helps. Keep
@@ -82,9 +83,9 @@ Under the form, **My activity** lists your own reports, newest first: the
 date, the activity, the person, the follow-up (*Requested* or *Done*) and,
 for a referral, whether they have applied (*Not yet* or *Applied*). Under
 the activity, a post report shows its platforms and any other report its
-ZIP code.
+**Zipcode**.
 
-- **Correct** changes the date, the activity, the platforms, the ZIP code
+- **Correct** changes the date, the activity, the platforms, the **Zipcode**
   or the note of a report for 14 days after you saved it. After that,
   **Correct** says so: ask the program team. Changing a post report to
   another activity clears its platforms; changing a report to the post
@@ -123,7 +124,7 @@ it needs:
   read**.
 
 In the list, a post report shows its social media platforms under the
-activity, and any other report its ZIP code; opening a row shows them in
+activity, and any other report its **Zipcode**; opening a row shows them in
 full. When a ZIP code comes with a person or company the application
 creates, or one whose postal code is empty, the ZIP code is put there too,
 and *Recorded on* says so. A postal code already on a record is never
@@ -170,6 +171,7 @@ member made, read-only.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-13-26 23:50 | Claude (Claude Code) | The ZIP code box is named **Zipcode** on screen, sits beside **Phone**, and what the number means is explained here (Doug's rulings of 12-13-26 23:07 and 23:41). |
 | 1.2 | 12-13-26 23:05 | Claude (Claude Code) | Logging an activity: the social media platforms of a post report and the optional ZIP code of every other report, in the form, My activity, Correct and the review list (Doug's rulings AP1 to AP8, 12-13-26). Both appear only once the chapter's CRM has their fields. |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | The figures: only the Analytics team and administrators open Analytics; the program team no longer opens it for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 11-21-26 22:59 | Claude (Claude Code) | Rewritten as the user guide (decision AM9, Doug 11-21-26): members, the program team and administrators; replaces the short staff note of revision 0.1. |

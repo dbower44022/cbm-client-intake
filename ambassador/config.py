@@ -79,14 +79,15 @@ PLATFORM_OTHER_MISSING = "You ticked Other. Type the platform's name under \"Whi
 #: the post activity, and only when the CRM's metadata holds the field.
 ZIP_FIELD = "zipCode"
 ZIP_NO_ACTIVITY = LIKED
-#: What the box is called, keyed by the STORED activity value.
-ZIP_EVENT_LABEL = "ZIP code of the event"
-ZIP_PERSON_LABEL = "ZIP code of the person or business"
-ZIP_LABELS: dict[str, str] = {a: (ZIP_EVENT_LABEL if a == REPRESENTED else ZIP_PERSON_LABEL)
-                              for a in ACTIVITY_TYPES if a != ZIP_NO_ACTIVITY}
+#: What the box is called on screen: one word on every activity (Doug,
+#: 12-13-26 23:41). What the number means (the person's or business's; the
+#: event's for REPRESENTED) is in the guide and the course, not on the page.
+#: The dict says which STORED activity values take the box.
+ZIP_LABEL = "Zipcode"
+ZIP_LABELS: dict[str, str] = {a: ZIP_LABEL for a in ACTIVITY_TYPES if a != ZIP_NO_ACTIVITY}
 #: The event's ZIP code is never copied to a person or a company.
 ZIP_NOT_COPIED = frozenset({REPRESENTED})
-ZIP_INVALID = ("Enter the ZIP code as five digits, such as 44113, or as five digits, "
+ZIP_INVALID = ("Enter the Zipcode as five digits, such as 44113, or as five digits, "
                "a hyphen and four digits, such as 44113-1234.")
 #: Where a ZIP code is null-filled on the records a report creates or matches.
 CONTACT_ZIP = "addressPostalCode"

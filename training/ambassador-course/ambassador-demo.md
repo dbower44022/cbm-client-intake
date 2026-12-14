@@ -1,6 +1,6 @@
 # The Ambassador Program — demo
 
-Last Updated: 12-13-26 23:05 · Revision 0.4 — see change log at the end.
+Last Updated: 12-13-26 23:50 · Revision 0.4 — see change log at the end.
 
 A hands-on tour of the Ambassador Program for test users. You play both parts: first a member logging three activities, then the program team answering one of them. It runs on the Business Mentors Association's training system and takes about 25 minutes. What the program is for is in *The Ambassador Program — how it works*; the screens are explained in *The Ambassador Program — user guide*.
 
@@ -152,7 +152,7 @@ sam.xx@harborbakery.example.com
 
 ### 3.3 Type the referred person's name and business
 
-- **Where:** *Who did you refer?*, the boxes **First name**, **Last name** and **Organization**, and the box *ZIP code of the person or business (optional)* beside **Phone**.
+- **Where:** *Who did you refer?*, the boxes **First name**, **Last name** and **Organization**, and the box **Zipcode** beside **Phone**.
 - **Action:** paste each value below into its box. In Last name and Organization, replace **XX** with your initials.
 
 First name:
@@ -173,15 +173,15 @@ Organization:
 Harbor Bakery XX
 ```
 
-ZIP code of the person or business:
+Zipcode:
 
 ```
 44113
 ```
 
 - **You should see:** the four boxes hold the values.
-- **If not:** if there is no ZIP code box, the training system does not ask for it yet: leave that value out, and tell the trainer. For anything else, stop and tell the trainer.
-- **What it does:** the person and the business are created from these, and the ZIP code becomes their postal code. The ZIP code is optional: a member often does not know it.
+- **If not:** if there is no **Zipcode** box, the training system does not ask for it yet: leave that value out, and tell the trainer. For anything else, stop and tell the trainer.
+- **What it does:** the person and the business are created from these, and the ZIP code becomes their postal code. **Zipcode** takes the ZIP code of the person or business; on *I represented {{abbr}} at an event* it takes the ZIP code of the place the event was held. It is optional: a member often does not know it.
 
 ### 3.4 Say who the person is
 
@@ -226,7 +226,7 @@ Wants help with the lease for a second shop.
 - **Action:** click **Correct**, choose *I identified a success story* in the **Activity** list, then click **Save correction**.
 - **You should see:** the dialog closes and that row's Activity reads *I identified a success story*.
 - **If not:** stop and tell the trainer the words of the red message.
-- **What it does:** a member may correct the date, activity, platforms, ZIP code and note of a report for 14 days. Changing a post report to another activity clears its platforms.
+- **What it does:** a member may correct the date, activity, platforms, Zipcode and note of a report for 14 days. Changing a post report to another activity clears its platforms.
 
 ### 3.9 Sign the member out
 
@@ -342,7 +342,7 @@ Called Sam; a lease review with a mentor is booked.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.4 | 12-13-26 23:05 | Claude (Claude Code) | Step 1.3 ticks a social media platform for the shared post, step 3.3 enters the referred person's ZIP code, and step 3.8 says what else a correction may change (Doug's rulings AP1 to AP8, 12-13-26). No step added or renumbered. Minor revision: still a draft. |
+| 0.4 | 12-13-26 23:05 | Claude (Claude Code) | Step 1.3 ticks a social media platform for the shared post, step 3.3 enters the referred person's ZIP code in the box **Zipcode**, and step 3.8 says what else a correction may change (Doug's rulings AP1 to AP8, 12-13-26). No step added or renumbered. Minor revision: still a draft. |
 | 0.3 | 12-13-26 21:14 | Claude (Claude Code) | Step 4.5 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
 | 0.2 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 11-21-26 22:59 | Claude (Claude Code) | Created (decisions AM8 and AM10, Doug 11-21-26): a member's three reports and a correction, the program team's follow-up and figures, and the member reading the answer. Draft. |

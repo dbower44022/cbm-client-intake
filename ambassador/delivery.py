@@ -293,10 +293,10 @@ async def fill_postal(client: Any, payload: dict[str, Any], contact_id: str,
             if (have.get(attr) or "").strip():
                 continue
             await client.update(entity, rid, {attr: code})
-            lines.append(f"ZIP code {code} set on the {words}")
+            lines.append(f"{cfg.ZIP_LABEL} {code} set on the {words}")
         except EspoError as exc:
             log.warning("ambassador: ZIP code not set on %s %s: %s", entity, rid, exc)
-            lines.append(f"ZIP code not set on the {words}: the CRM refused the change")
+            lines.append(f"{cfg.ZIP_LABEL} not set on the {words}: the CRM refused the change")
     return lines
 
 

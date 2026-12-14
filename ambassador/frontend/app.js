@@ -14,7 +14,7 @@
       only when the server read the field and its options from the CRM
       (session.platforms); without it the page is as it was.
    6. The ZIP code (ruling AP8): an optional box on every activity but the
-      post activity, labelled for the event or for the person or business;
+      post activity, labelled "Zipcode", on the title and phone row;
       offered only when the CRM has the field (session.zip).
 
    Buttons are never disabled for validation: a click says what is missing. */
@@ -109,7 +109,8 @@
       $("titlePhoneZip").parentNode.classList.toggle("am__grid--zip", !!label);
     }
     if (!label) { $(inputId).value = ""; return; }
-    $(labelId).textContent = label + " (optional)";
+    // Marked as its neighbours Title and Phone are: with no "(optional)".
+    $(labelId).textContent = label;
   }
 
   // One set of tick boxes with its "Which one?" box: the form has one, the
@@ -559,7 +560,7 @@
       S.mine = res.rows || [];
       $("mineHelp").textContent = "You can correct the date, activity"
         + (S.session.platforms ? ", social media platforms" : "")
-        + (S.session.zip ? ", ZIP code" : "") + " and note of a report for "
+        + (S.session.zip ? ", Zipcode" : "") + " and note of a report for "
         + (res.editDays || S.session.editDays) + " days after you save it.";
       drawMine();
       $("mineView").hidden = false;
@@ -583,7 +584,7 @@
         what.appendChild(el("span", "am__platformline", platformWords(
           r.platforms, r.platformOther, S.session.platforms ? S.session.platforms.other : "Other")));
       }
-      if (r.zipCode) what.appendChild(el("span", "am__platformline", "ZIP code " + r.zipCode));
+      if (r.zipCode) what.appendChild(el("span", "am__platformline", "Zipcode " + r.zipCode));
       tr.appendChild(what);
       tr.appendChild(el("td", null, r.contact || "—"));
       var fu = el("td", null, r.followUp || "—");

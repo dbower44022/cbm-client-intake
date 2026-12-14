@@ -187,7 +187,9 @@ lifted by hand in the role.
    - `socialPlatformOther` has `"type": "varchar"`, `"maxLength": 100`.
    - `zipCode` has `"type": "varchar"`, `"maxLength": 10`.
 2. As a real non-admin mentor on `/ambassador/`: choosing the post activity
-   shows the six tick boxes; any other activity shows a ZIP code box.
+   shows the six tick boxes; any other activity shows the **Zipcode** box
+   beside **Phone** (the page's own name for it; the CRM field keeps the
+   label *ZIP code*).
    Save one of each, then **Correct** each in *My activity* and confirm the
    changed platforms and ZIP code are still there after a reload.
 3. As a Marketing Admin Team member on `/ambassador/review/`: a report with
