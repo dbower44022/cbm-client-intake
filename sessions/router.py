@@ -2374,7 +2374,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 action=(action_log.ACT_COMENTOR_REMOVED if cfg.parent_entity == "CEngagement"
                         else action_log.ACT_COMANAGER_REMOVED),
                 parent_type=cfg.parent_entity, parent_id=parent_id,
-                summary="Co-mentor removed.",
+                summary=f"{cfg.comanager_word.capitalize()} removed.",
                 actor_id=user["userId"], actor_name=user["name"],
                 details={"mentorProfileId": mentor_profile_id, **(result or {})},
             )
