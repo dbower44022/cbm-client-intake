@@ -45,7 +45,9 @@
     if (type === "datetime") { node.textContent = fmtDateTime(value); return; }
     if (type === "html") { var d = el("div", "dir__val-html"); d.innerHTML = (window.CBMRichText && window.CBMRichText.sanitizeHtml) ? window.CBMRichText.sanitizeHtml(String(value)) : ""; node.appendChild(d); return; }
     if (type === "address") { node.style.whiteSpace = "pre-line"; node.textContent = String(value); return; }
-    node.textContent = String(value);   // text / longtext / int / currency
+    // Plain long text keeps the line breaks it was typed with.
+    if (type === "longtext") { node.style.whiteSpace = "pre-wrap"; node.textContent = String(value); return; }
+    node.textContent = String(value);   // text / int / currency
   }
 
   // The CRM-arranged detail panels. View mode hides empty values by default;

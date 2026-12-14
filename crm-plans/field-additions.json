@@ -1,0 +1,10 @@
+{
+  "name": "field-additions",
+  "description": "Two fields ruled by Doug 12-13-26. F1: CClientProfile.goToMarketDate, the first day the business offered its products in the market; a date, optional, edited by the mentor on the Client Business Profile card in Client Management. F3: CMentorProfile.clientPreferences, plain long text in which the mentor tells the Client Administration team what kinds of clients they prefer; edited by the mentor in My Profile, read in Client Administration's mentor pop-up and on the mentor's record in Mentor Administration. Both entities are custom, so each name is stored exactly as typed. Additive only. Neither field is Read-only: the application writes both (ruling 40). Neither is required, audited or placed on a layout. The client's birthday (F2) uses the Contact's existing Birthday field (cBirthday) and needs no change. Handoff: field-additions-crm-handoff.md.",
+  "fields": [
+    {"entity": "CClientProfile", "name": "goToMarketDate", "type": "date", "label": "Go To Market Date",
+     "tooltipText": "The first day the business offered its products in the market. Empty for a business that has not launched."},
+    {"entity": "CMentorProfile", "name": "clientPreferences", "type": "text", "label": "Client Preferences",
+     "tooltipText": "What kinds of clients the mentor prefers, written by the mentor for the Client Administration team. Never shown on the website or to other members."}
+  ]
+}

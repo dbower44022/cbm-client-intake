@@ -65,6 +65,11 @@ MENTOR_VIEW = ViewArrangement(
                       parts=(("totalLifetimeSessions", "lifetime"), ("totalSessionsLast30Days", "last 30 days"),
                              ("totalMentoringHours", "hours"))),
             ViewField("mentorBusinessStagePref", "Business stages they prefer", FILLED, "multi"),
+            # What the mentor wrote in My Profile for the Client Administration
+            # team (Doug, 12-13-26): plain text, its line breaks kept. This
+            # screen is staff's alone (Mentor Administration, and Client
+            # Administration's mentor pop-up).
+            ViewField("clientPreferences", "Client preferences", FILLED, "longtext"),
             ViewField("preferredMeetingProvider", "Meeting provider", FILLED, "enum"),
             ViewField("zoomPersonalLink", "Zoom personal room", FILLED, "url"),
             ViewField("mentorStatusNotes", "Status notes", FILLED, "longtext"),
@@ -145,7 +150,7 @@ VIEW_EXTRAS = (
     "mentoringSkills", "mentorSummary", "onboardingNotes", "declinedReason", "rejectionReason",
     "preferredMeetingProvider", "zoomPersonalLink", "lastClientAssignedDate", "mentorCodeAccepted",
     "ethicsAgreementAcceptanceDateTime", "resumeUploadId", "resumeUploadName", "profilePhotoId",
-    "createdByName", "modifiedByName",
+    "createdByName", "modifiedByName", "clientPreferences",
 )
 
 

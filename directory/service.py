@@ -68,6 +68,18 @@ _ADDRESS_PARTS = (
 )
 # The assignment/ownership fields read so the edit gate can check ownership.
 _OWNER_FIELDS = ("assignedUserId", "assignedUsersIds")
+#: Fields a directory never shows, lists or searches, wherever the CRM's own
+#: layouts place them: a mentor's Client Preferences are written for the
+#: Client Administration team alone (Doug's ruling 12-13-26, F3). Client
+#: Administration's mentor pop-up reads through :func:`detail` with
+#: ``staff=True`` and is the one caller that sees them.
+STAFF_ONLY_FIELDS: dict[str, frozenset[str]] = {
+    "CMentorProfile": frozenset({"clientPreferences"}),
+}
+
+
+def _staff_only(entity: str) -> frozenset[str]:
+    return STAFF_ONLY_FIELDS.get(entity, frozenset())
 
 
 class _Meta:
@@ -180,7 +192,7 @@ async def _select(meta: _Meta, cfg: DirectoryConfig, extra: tuple[str, ...] = ()
     names = ["id", "name"]
     for item in layout:
         n = item.get("name")
-        if n:
+        if n and n not in _staff_only(cfg.entity):
             names.append(n)
             names.append(n + "Name")  # link fields expose <name>Name
     names.extend(_OWNER_FIELDS)
@@ -195,7 +207,7 @@ async def columns(client: DirClient, cfg: DirectoryConfig) -> list[dict[str, Any
     cols: list[dict[str, Any]] = []
     for item in layout:
         name = item.get("name")
-        if not name:
+        if not name or name in _staff_only(cfg.entity):
             continue
         cols.append({
             "key": name,
@@ -262,6 +274,7 @@ async def _search_fields(meta: _Meta, cfg: DirectoryConfig) -> list[str]:
         and fdef.get("type") in _SEARCHABLE_TYPES
         and not fdef.get("notStorable")
         and not fdef.get("disabled")
+        and name not in _staff_only(cfg.entity)
     ]
     return names or [cfg.search_attr]
 
@@ -455,7 +468,7 @@ async def list_records(
 
 async def _detail_panels(
     meta: _Meta, rec: dict[str, Any], spec_by_name: dict[str, dict[str, Any]],
-    record_editable: bool,
+    record_editable: bool, hidden: frozenset[str] = frozenset(),
 ) -> list[dict[str, Any]]:
     """The pop-up's field arrangement, straight from the CRM detail layout. Each
     field carries its view value + type + label AND, when it's an editable scalar
@@ -464,7 +477,7 @@ async def _detail_panels(
     the CRM's own "all fields" view)."""
     layout = await meta.layout("detail")
     panels: list[dict[str, Any]] = []
-    seen: set[str] = set()
+    seen: set[str] = set(hidden)   # a hidden field is never drawn
     for panel in layout:
         if not isinstance(panel, dict):
             continue
@@ -614,6 +627,7 @@ async def _company_contacts(
 async def detail(
     client: DirClient, cfg: DirectoryConfig, record_id: str,
     user_id: Optional[str] = None, *, include_unplaced: bool = False,
+    staff: bool = False,
 ) -> dict[str, Any]:
     """The record detail payload for BOTH the preview pane and the pop-up: name,
     the CRM-arranged panels (view value + edit metadata per field), and whether
@@ -625,7 +639,12 @@ async def detail(
     mentor popup promises *all* field values (``prds/mentor-detail-popup-plan
     .md``). Default ``False``: the directory pop-up stays exactly the CRM's own
     arrangement.
+
+    ``staff=True`` (Client Administration's mentor pop-up alone) also reads
+    the entity's :data:`STAFF_ONLY_FIELDS`; every other caller never reads
+    or draws them, even where the CRM's detail layout places them.
     """
+    hidden = frozenset() if staff else _staff_only(cfg.entity)
     meta = _Meta(client, cfg.entity)
     editable_spec = _field_spec(await meta.fields(), cfg.entity)
     spec_by_name = {f["name"]: f for f in editable_spec if f.get("editable")}
@@ -648,15 +667,16 @@ async def detail(
     names.update(spec_by_name)
     unplaced: list[str] = []
     if include_unplaced:
-        unplaced = await _unplaced_names(meta, placed)
+        unplaced = [n for n in await _unplaced_names(meta, placed) if n not in hidden]
         names.update(unplaced)
+    names -= hidden | {n + "Name" for n in hidden}
     rec = await client.get(cfg.entity, record_id, select=",".join(names))
 
     levels = await _acl_edit_levels(client, {cfg.entity})
     is_own = _editable_for("own", rec, user_id)
     record_editable = cfg.editable and _editable_for(levels.get(cfg.entity), rec, user_id)
 
-    panels = await _detail_panels(meta, rec, spec_by_name, record_editable)
+    panels = await _detail_panels(meta, rec, spec_by_name, record_editable, hidden)
     if cfg.type_field:
         type_words = [
             o for o in ((await meta.fields()).get(cfg.type_field, {}).get("options") or [])

@@ -3672,6 +3672,10 @@
     CClientProfile: { noExtras: true, groups: [
       { label: "Business structure", grow: 2, basis: 46, rows: [
         [{ name: "legalEntityType", span: 4 }, { name: "stateOfFormation", span: 4 }, { name: "formationDate", span: 4 }],
+        // The first day the business offered its products in the market (Doug,
+        // 12-13-26). Its help line and its no-later-than-today rule come with
+        // the field from the server; absent until the CRM has the field.
+        [{ name: "goToMarketDate", span: 4, label: "Go To Market Date" }],
         [{ name: "industrySector", span: 6 }, { name: "numberOfEmployees", span: 3 }, { name: "fiscalYearEndMonth", span: 3 }],
         [{ checks: [{ name: "isHomeBased", label: "Home based" },
                     { name: "federalEinOnFile", label: "Federal EIN on file" },
@@ -3759,13 +3763,17 @@
     // terms of use / code of conduct — staff can't accept these on the
     // contact's behalf) and the CRM fields this app never uses (opportunity
     // role, the three acceptance-status enums, account role, spouse name,
-    // birthday, personal profile, suffix / middle name, how-heard, employment
+    // personal profile, suffix / middle name, how-heard, employment
     // status, meeting preference, LinkedIn, description). The essentials pack
     // into one band: who they are, how to reach them, their role, address.
     Contact: { noExtras: true, groups: [
       { label: "Name", grow: 1, basis: 30, rows: [
         [{ name: "salutationName", span: 2, label: "Salutation" }, { name: "firstName", span: 4 },
          { name: "lastName", span: 4 }, { name: "cPreferredName", span: 2, label: "Preferred" }],
+        // The contact's birthday (Doug, 12-13-26): the Contact's own Birthday
+        // field. The server leaves it off the {{abbr}} contacts' forms, whose
+        // birthdays are edited in My Profile.
+        [{ name: "cBirthday", span: 4, label: "Birthday" }],
       ] },
       { label: "Contact information", grow: 2, basis: 38, rows: [
         [{ name: "emailAddress", span: 6 }, { name: "phoneNumber", span: 3 }, { name: "title", span: 3, label: "Job title" }],
@@ -4297,18 +4305,32 @@
       if (JSON.stringify(v) !== snap[el.dataset.field]) changes[el.dataset.field] = v;
     });
     if (!Object.keys(changes).length) { delete detailsEditSet[key]; repaintDetails(key); return; }
+    // A changed date that may not be after today is refused here, with the
+    // reason under its box; the server refuses it too.
+    var late = Array.prototype.filter.call(body.querySelectorAll("[data-not-after-today]"), function (el) {
+      return (el.dataset.field in changes) && checkNotAfterToday(el);
+    });
+    if (late.length) {
+      errEl.textContent = late.length === 1 ? "1 field needs attention." : late.length + " fields need attention.";
+      errEl.hidden = false;
+      late[0].scrollIntoView({ behavior: "smooth", block: "center" }); late[0].focus();
+      return;
+    }
     // Inline-image references go back to the CRM-native stored form
     // (?entryPoint=attachment&amp;id=…) so EspoCRM binds + renders them.
     storedFormChanges(changes);
     btns.forEach(function (b) { b.disabled = true; }); errEl.hidden = true;
     try {
-      await api("/details/" + encodeURIComponent(sec.entity) + "/" + encodeURIComponent(sec.id),
+      var saved = await api("/details/" + encodeURIComponent(sec.entity) + "/" + encodeURIComponent(sec.id),
         { method: "PUT", body: JSON.stringify({ changes: changes }) });
       clearEditDraft(editDraftKey(sec.entity, sec.id));  // saved => the stashed draft is obsolete
       delete detailsEditSet[key];
       await loadDetails(currentDetail.id);  // refresh values, everything back to view
       refreshRecordViews();  // Overview (e.g. Partner Notes) reflects the save too
-      notice("detailsNotice", sec.title + " saved.", "success");
+      // A field the CRM dropped (a role's field rule answers 200 and stores
+      // nothing) is named, never passed over as saved.
+      if (saved && saved.warning) notice("detailsNotice", saved.warning, "warn");
+      else notice("detailsNotice", sec.title + " saved.", "success");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       btns.forEach(function (b) { b.disabled = false; });
@@ -4350,7 +4372,42 @@
       wrap.appendChild(lab); return wrap;
     }
     var label = document.createElement("label"); label.textContent = f.label;
-    wrap.appendChild(label); wrap.appendChild(input); return wrap;
+    wrap.appendChild(label); wrap.appendChild(input);
+    // One line of help under the field, sent with it by the server (UI-28).
+    if (f.help) {
+      var hp = document.createElement("p"); hp.className = "sxf__help"; hp.textContent = f.help;
+      wrap.appendChild(hp);
+    }
+    // A date that records something that has happened: checked when the
+    // member leaves the field, and again on Save (UI-28).
+    if (f.notAfterToday) {
+      input.dataset.notAfterToday = f.notAfterToday;
+      input.addEventListener("change", function () { checkNotAfterToday(input); });
+    }
+    return wrap;
+  }
+
+  // True when the date box holds a date after today; the reason then shows
+  // under the box, in the words the server sent with the field.
+  function checkNotAfterToday(el) {
+    var wrap = el.closest(".cbm-field") || el.parentNode;
+    var old = wrap.querySelector(".sxf__fielderr"); if (old) old.remove();
+    var now = new Date();
+    var today = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+    if (!el.value || el.value <= today) { el.removeAttribute("aria-invalid"); return false; }
+    var p = document.createElement("p"); p.className = "sxf__fielderr"; p.setAttribute("role", "alert");
+    p.textContent = el.dataset.notAfterToday;
+    wrap.appendChild(p); el.setAttribute("aria-invalid", "true");
+    return true;
+  }
+
+  // A birthday in a list reads as its month and day ("Jun 14"); the year
+  // stays in the edit form.
+  function birthdayText(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
+    if (!m) return "";
+    var mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m[2]) - 1];
+    return mon ? mon + " " + Number(m[3]) : "";
   }
 
   // --- shared value helpers ---
@@ -4724,8 +4781,10 @@
     // are a client-intake concept (Doug's ruling 2026-07-24).
     var showRole = contactsCfg().showRole !== false;
     var showAgreements = contactsCfg().showAgreements !== false;
+    var showBirthday = isClient && (currentDetails.contactSpec || []).some(function (f) { return f.name === "cBirthday"; });
     var cols = isClient
-      ? ["Name"].concat(showRole ? ["Role"] : [], ["Phone", "Email", "City", "Contact via"],
+      ? ["Name"].concat(showRole ? ["Role"] : [], ["Phone", "Email", "City"],
+                        showBirthday ? ["Birthday"] : [], ["Contact via"],
                         showAgreements ? ["Agreements"] : [], [""])
       : ["Name", "Role", "Phone", "Email", "Contact via", ""];
     // No sorting here: a contact's Edit opens its form as the next row, and a
@@ -4749,6 +4808,7 @@
       tr.appendChild(tdText(fmtPhone(vals.phoneNumber)));
       tr.appendChild(emailCell(vals.emailAddress));
       if (isClient) tr.appendChild(tdText(vals.addressCity || ""));
+      if (showBirthday) tr.appendChild(tdText(birthdayText(vals.cBirthday)));
       tr.appendChild(tdText(vals.cPreferredContactMethod || ""));
       if (isClient && showAgreements) tr.appendChild(agreementsCell(vals));
       var act = document.createElement("td"); act.className = "sxd__actions";

@@ -66,7 +66,13 @@ PHOTO_FIELD = "profilePhoto"
 #   (spec: cmentorprofile-meeting-fields.md; consumed by
 #   sessions.service.default_meeting_link).
 SUMMARY_FIELD = "mentorSummary"
-FEATURE_GATED_FIELDS = {SUMMARY_FIELD, MEETING_PROVIDER_FIELD, MEETING_LINK_FIELD}
+# - clientPreferences: what kinds of clients the mentor prefers, written for
+#   the Client Administration team alone (Doug's ruling 12-13-26, F3; spec:
+#   field-additions-crm-handoff.md). Plain text. Never on the website, in its
+#   preview or feed, or on the directory's member profile page.
+CLIENT_PREFERENCES_FIELD = "clientPreferences"
+FEATURE_GATED_FIELDS = {SUMMARY_FIELD, MEETING_PROVIDER_FIELD, MEETING_LINK_FIELD,
+                        CLIENT_PREFERENCES_FIELD}
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 # ~5 MB of raw image, as base64 (volunteer-resume cap style).
@@ -99,6 +105,11 @@ class ProfileClient(Protocol):
 # panel title (UI-7, UI-28). A test compares the marked fields with what that
 # page reads.
 SEEN = "Fellow members can see this."
+# A field read by one team only says so the same way, in ``note``: one line
+# under the field. ``seen`` is kept for what the directory's member page
+# shows, which a test compares; a ``note`` field is never on that page.
+CLIENT_ADMIN_ONLY = ("Only the Client Administration team reads this, when they choose a "
+                     "mentor for a client. It is never shown on the website or to other members.")
 
 # Editable fields, grouped for the form (stacked sections, not tabs). ``type``
 # drives the input + how the value is sent; ``row`` (optional) packs fields on
@@ -142,6 +153,10 @@ PROFILE_FIELDS: list[dict[str, Any]] = [
     {"name": "mentorPauseEndDate", "label": "Pause end", "type": "date", "group": "Mentoring preferences", "row": "pause"},
     {"name": "mentorBusinessStagePref", "label": "Preferred business stages", "type": "multiEnum", "group": "Mentoring preferences", "seen": SEEN},
     {"name": "fluentLanguages", "label": "Fluent languages", "type": "multiEnum", "group": "Mentoring preferences", "seen": SEEN},
+    # Feature-gated (see FEATURE_GATED_FIELDS): what kinds of clients the
+    # mentor prefers, for the Client Administration team alone. Plain text.
+    {"name": CLIENT_PREFERENCES_FIELD, "label": "Client Preferences", "type": "text", "group": "Mentoring preferences", "rows": 5,
+     "note": CLIENT_ADMIN_ONLY},
     # Feature-gated meeting-service preference (see FEATURE_GATED_FIELDS above):
     # choosing "Zoom Personal Meeting" + a link makes new sessions use the
     # mentor's own Zoom room instead of a generated Google Meet.

@@ -1720,8 +1720,10 @@ async def mentor_detail(
     from directory import service as directory_service
     from directory.config import MENTORS
 
+    # staff=True: this pop-up is where the Client Administration team reads a
+    # mentor's Client Preferences (ruling F3); no directory page gets them.
     payload = await directory_service.detail(
-        client, MENTORS, mentor_id, user_id, include_unplaced=True
+        client, MENTORS, mentor_id, user_id, include_unplaced=True, staff=True
     )
     payload["editable"] = False
     payload["editHandoff"] = None

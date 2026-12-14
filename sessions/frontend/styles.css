@@ -755,6 +755,9 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
   background: var(--cbm-gold, #CB963B); margin-left: 6px; vertical-align: 1px;
 }
 .sxf__savestatus { font-size: 0.86rem; color: #77828f; margin-right: auto; align-self: center; }
+/* One line of help under a field, and a problem under its field (UI-28). */
+.sxf__help { margin: 0.25rem 0 0; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--cbm-slate-700, #4a5565); }
+.sxf__fielderr { margin: 0.25rem 0 0; font-size: 13px; line-height: 1.35; font-weight: 600; color: #a33c2f; }
 /* Save/Cancel ride the bottom of the viewport while editing a long form. */
 .sx__dpanel-actions--sticky {
   position: sticky; bottom: 0; z-index: 5; align-items: center;

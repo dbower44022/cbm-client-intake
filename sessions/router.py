@@ -658,6 +658,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                             entity, record_id, exc)
         try:
             result = await details_svc.save_details(client, entity, record_id, body.changes)
+        except service.SessionError as exc:  # a field's own rule, before any write
+            raise HTTPException(status_code=400, detail=str(exc))
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not save details")
         # Audit: which fields changed (never the values — they may be PII).
