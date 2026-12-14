@@ -16,7 +16,9 @@
  *       text: function (row) { return "…"; },// what the search reads of a data row
  *       filters: [ …one spec per filter, below… ],
  *       actions: element,                    // the page's own buttons, as today
- *       options: function () { return [{ label, run, ticked }]; },  // extra Options items
+ *       menu: { label: "Other Actions", id: "actionsBtn",      // the page's Other Actions
+ *               items: function () { return [{ label, run, line, danger }]; } },
+ *       options: function () { return [{ label, run, ticked }]; },  // the grid's own choices
  *       empty: "No news yet. Choose Create to write the first item.",
  *       address: { status: "Draft" },        // optional: the address's values, when
  *                                            // the page keeps them somewhere unusual
@@ -59,10 +61,14 @@
  *
  * What the member sees (GS1 to GS9): one toolbar, in one order — Filter,
  * Clear, the label and the count, the search with its own Clear, the page's
- * own actions, Options ▾ at the right end — and nothing below the grid.
+ * own actions, and one drop-down at the right end — and nothing below the grid.
+ * That drop-down is the page's Other Actions ▾ where it declares one, with the
+ * grid's own choices (the page's, then Clear sort and Reset columns) as a
+ * group at its foot under a ruled line; otherwise Options ▾, holding only
+ * those choices (GS10). A page never builds the merged menu itself.
  * Filter opens one panel, in the page, under the toolbar. The grid updates as
- * choices change; there is no Apply. Clear returns to the starting view and
- * says so in a pop-up when the grid is already there. The label names what is
+ * choices change; there is no Apply. Clear returns to the starting view every
+ * time and never shows a message (GS11). The label names what is
  * filtered and never the values. The member's filters, sort and widths are
  * remembered on the server whatever the UI switches say; every visit starts
  * with an empty search; values in the page's address replace the remembered
@@ -418,27 +424,52 @@
     [].concat(t.actions || []).forEach(function (a) { if (a) actions.appendChild(a); });
     host.appendChild(actions);
 
-    // Options ▾ (GS7, UI-38): the choices about the grid itself.
+    // The one drop-down at the toolbar's right end (GS7, GS10; UI-9, UI-38).
+    // A page that declares its Other Actions menu (toolbar.menu) gets that
+    // menu, with the grid's own choices as a group at its foot under a ruled
+    // line. A page with no such menu gets Options, holding only the grid's
+    // choices. Never both.
     var options = null;
-    if (Drop) {
+    function gridChoices(d, into) {
+      (t.options ? t.options() || [] : []).forEach(function (o) {
+        Drop.item(d, o.label, o.run, o.ticked, into);
+      });
+      // A reset to a standard setting acts and says nothing, also when the
+      // grid is already there (GS11): its result is on the grid to see. Only
+      // a press that cannot act explains itself (UI-8).
+      Drop.item(d, "Clear sort", function () {
+        if (opts.fixedSort) { say("Clear sort", "This list has one order, which cannot be changed."); return; }
+        if (grid.hasSort()) grid.clearSort();
+      }, undefined, into);
+      Drop.item(d, "Reset columns", function () {
+        if (grid.hasWidths()) grid.resetColumns();
+      }, undefined, into);
+    }
+    if (Drop && t.menu) {
+      options = Drop.shell(t.menu.label || "Other Actions", id + "o");
+      options.wrap.classList.add("cbm-bar__other");
+      options.btn.classList.add("cbm-bar__btn");      // Other Actions is a button (UI-9)
+      if (t.menu.id) options.btn.id = t.menu.id;
+      options.menu.classList.add("cbm-drop__menu--right");
+      options.fill = function () {
+        options.menu.textContent = "";
+        (t.menu.items ? t.menu.items() || [] : []).forEach(function (o) {
+          if (o.line) Drop.line(options);
+          var b = Drop.item(options, o.label, function () { o.run(options.btn); }, o.ticked);
+          if (o.danger) b.classList.add("cbm-drop__item--danger");
+        });
+        Drop.line(options);
+        gridChoices(options, Drop.group(options, "Grid"));
+      };
+      host.appendChild(options.wrap);
+    } else if (Drop) {
       options = Drop.shell("Options", id + "o");
       options.wrap.classList.add("cbm-bar__options");
       options.menu.classList.add("cbm-drop__menu--right");
       options.btn.setAttribute("aria-label", "Options for this list");
       options.fill = function () {
         options.menu.textContent = "";
-        (t.options ? t.options() || [] : []).forEach(function (o) {
-          Drop.item(options, o.label, o.run, o.ticked);
-        });
-        Drop.item(options, "Clear sort", function () {
-          if (opts.fixedSort) { say("Clear sort", "This list has one order, which cannot be changed."); return; }
-          if (!grid.hasSort()) { say("Clear sort", "The list is already in its starting order."); return; }
-          grid.clearSort();
-        });
-        Drop.item(options, "Reset columns", function () {
-          if (!grid.hasWidths()) { say("Reset columns", "The columns are already at their starting widths."); return; }
-          grid.resetColumns();
-        });
+        gridChoices(options, Drop.group(options, "Grid"));
       };
       host.appendChild(options.wrap);
     }
@@ -679,23 +710,21 @@
       if (!m.search()) return;
       m.search(""); changed(0, "search");
     }
-    /* Clear (GS3): one click back to the starting view; already there, it
-     * says so in a pop-up. It never needs the panel open. */
+    /* Clear (GS3, GS11): one click back to the starting view, every time,
+     * and never a message. Already there, the press leaves the grid at its
+     * starting view and says nothing. It never needs the panel open, and the
+     * keyboard stays on the button. */
     function clearAll(from) {
       clearTimeout(searchTimer);
       if (searchBox && searchBox.value !== m.search()) m.search(searchBox.value);
-      if (m.atStart()) {
-        var on = m.names();
-        say("Clear", on.length
-          ? "This list is already at its starting view, which is filtered by " + names(on) +
-            ". To see every " + String(noun).split("|")[0] + ", choose Filter, then Show everything."
-          : "Nothing is filtered: the list already shows every " + String(noun).split("|")[0] + ".");
-        return;
-      }
-      m.clear(); afterSet("clear");
+      if (!m.atStart()) { m.clear(); afterSet("clear"); }
+      else if (searchBox) searchBox.value = "";
       if (from && from.focus) from.focus();
     }
-    function showEverything() { m.showEverything(); afterSet("everything"); if (pAll && !panel.hidden) pAll.focus(); }
+    function showEverything() {
+      if (m.active().length || m.search()) { m.showEverything(); afterSet("everything"); }
+      if (pAll && !panel.hidden) pAll.focus();
+    }
 
     // --- the member's memory and the address (GS9) -------------------------------
 

@@ -27,7 +27,10 @@
 }
 .cbm-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
 .cbm-bar__actions:empty { display: block; }
-.cbm-bar__options { flex: none; }
+.cbm-bar__options, .cbm-bar__other { flex: none; }
+/* Other Actions is a button (UI-9, UI-20); its list is the shared drop-down's. */
+.cbm-bar__other .cbm-drop__btn.cbm-bar__btn { padding: 0 14px; background: var(--cbm-button-other-bg, #d6e1ee); color: var(--cbm-button-other-text, #173b60); font-weight: 600; }
+.cbm-bar__other .cbm-drop__btn.cbm-bar__btn:hover { background: var(--cbm-button-other-hover, #c7d6e8); }
 
 /* Every button of the toolbar and its panel (UI-20): one size; pale navy for
    an action, white with a navy border for Close. */
@@ -142,6 +145,9 @@
   font: inherit; font-size: 14px; font-weight: 400; text-align: left; white-space: nowrap; text-transform: none; letter-spacing: 0;
 }
 .cbm-drop__item:hover { background: var(--cbm-page, #F4F6F9); color: var(--cbm-text-strong, #111827); }
+.cbm-drop__line { height: 1px; margin: 4px 0; background: var(--cbm-panel-border, #E3E8EF); }
+.cbm-drop__group { display: flex; flex-direction: column; }
+.cbm-drop__item--danger { color: var(--cbm-marker-red, #9b1c1c); }
 .cbm-drop__tick { display: inline-block; flex: none; width: 18px; font-weight: 700; color: var(--cbm-navy, #173B60); }
 .cbm-drop__btn:focus-visible, .cbm-drop__item:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: -2px; }
 /* The message pop-up where the shared one is not loaded (UI-18): closed only

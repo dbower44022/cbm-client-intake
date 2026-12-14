@@ -680,10 +680,14 @@ def test_the_publishers_page_opens_on_the_standard_grid():
     # The shared toolbar (UI-31: Filter, Clear, the label and count, the search,
     # then the page's own actions, then Options), drawn into newsBar; the page
     # supplies Create, Edit and Actions, in that order.
-    order = [page.index(f'id="{i}"') for i in ("newsBar", "createBtn", "editBtn", "actionsBtn")]
+    order = [page.index(f'id="{i}"') for i in ("newsBar", "createBtn", "editBtn")]
     assert order == sorted(order)
+    # Other Actions is declared to the toolbar (GS10), which draws the one
+    # drop-down and adds the grid's own choices under a line.
+    js = (ROOT / "news/frontend/app.js").read_text()
+    assert 'menu: { label: "Other Actions", id: "actionsBtn", items: gridActions }' in js
     for act in ("view", "publish", "draft", "duplicate", "withdraw", "digest"):
-        assert f'data-act="{act}"' in page
+        assert f'["{act}", "' in js
     js = (ROOT / "news/frontend/app.js").read_text()
     assert 'state.grid = CBMGrid.enhance(table, {' in js and 'key: "news.items"' in js
     assert 'actions: $("newsActions")' in js

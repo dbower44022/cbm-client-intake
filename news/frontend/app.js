@@ -233,6 +233,7 @@
       toolbar: {
         host: $("newsBar"), noun: "item|items", filters: NEWS_FILTERS, text: rowText,
         actions: $("newsActions"),
+        menu: { label: "Other Actions", id: "actionsBtn", items: gridActions },
         empty: "No news yet. Choose Create to write the first item.",
         onChange: drawList,
       },
@@ -294,20 +295,30 @@
   }
 
   // --- the Actions menu -------------------------------------------------------------
-  /* The grid's Actions menu, or the View screen's (``prefix`` "view"). */
-  function menu(open, prefix) {
-    prefix = prefix || "";
-    var m = $(prefix ? prefix + "ActionsMenu" : "actionsMenu");
-    var btn = $(prefix ? prefix + "ActionsBtn" : "actionsBtn");
+  /* The View screen's Actions menu. The grid's own, Other Actions, is drawn
+   * by the shared toolbar from GRID_ACTIONS (below). */
+  function menu(open) {
+    var m = $("viewActionsMenu");
+    var btn = $("viewActionsBtn");
     if (open === undefined) open = m.hidden;
     m.hidden = !open;
     btn.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) { var first = m.querySelector("button"); if (first) first.focus(); }
   }
-  function closeMenus() { menu(false); menu(false, "view"); }
+  function closeMenus() { menu(false); }
+  // The grid's Other Actions, declared to the toolbar; the grid's own choices
+  // (Clear sort, Reset columns) are added under them by the shared piece.
+  function gridActions() {
+    return [["view", "View"], ["publish", "Publish"], ["draft", "Move back to draft"],
+            ["duplicate", "Duplicate as a new draft"], ["withdraw", "Withdraw…", "danger"],
+            ["digest", "Send me a test digest", "line"]].map(function (a) {
+      return { label: a[1], danger: a[2] === "danger", line: a[2] === "line",
+               run: function (btn) { act(a[0], btn); } };
+    });
+  }
   function wireMenu(prefix) {
-    var m = $(prefix ? prefix + "ActionsMenu" : "actionsMenu");
-    var btn = $(prefix ? prefix + "ActionsBtn" : "actionsBtn");
+    var m = $("viewActionsMenu");
+    var btn = $("viewActionsBtn");
     btn.addEventListener("click", function (ev) { ev.stopPropagation(); menu(undefined, prefix); });
     m.addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-act]");
@@ -860,7 +871,6 @@
         var row = $("listBody").querySelector("tr.is-selected");
         if (row) row.focus();
       });
-      wireMenu("");
       wireMenu("view");
       document.addEventListener("click", function (ev) {
         if (!ev.target.closest(".nw__menuwrap")) closeMenus();

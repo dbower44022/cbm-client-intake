@@ -1,10 +1,10 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-14-26 00:52 · Revision 1.0 — see the change log at the end.
+Last Updated: 12-14-26 01:16 · Revision 1.2 — see the change log at the end.
 
 **Status: the pilot is built on the branch `feat/grid-pilot`, not pushed.** The shared piece exists, three grids are converted, and Doug reviews them on a local copy before any other grid is converted. Nothing here is live.
 
-This plan records Doug's rulings GS1 to GS9 of 12-14-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
+This plan records Doug's rulings GS1 to GS11 of 12-14-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
 ## 1. Why
 
@@ -16,7 +16,7 @@ Two reviews on 12-13-26 listed every grid in the product, 99 of them. Every page
 
 **GS2. The filter model is the Chapter News one, for every grid that has a filter.** One button, Filter, opens one panel holding every filter for that grid. This replaces UI-31's "filters are drop-down lists, one per filter, marked in place" (ruled 12-12-26). Doug reversed it on purpose, after seeing that a toolbar cannot hold a grid's filters.
 
-**GS3. Clear is a button beside Filter, always present** (UI-8). One click returns the grid to its starting view. Pressed when the grid is already at its starting view, it says so in a pop-up (UI-18). Clearing never needs the panel open.
+**GS3. Clear is a button beside Filter, always present** (UI-8). One click returns the grid to its starting view. Clearing never needs the panel open. As first ruled, a press at the starting view said so in a pop-up; GS11 withdrew that.
 
 **GS4. The label names what is filtered and never the values.** "Filtered by: Status, Audience"; with more than three names, the first three, then "and N more". The count follows: "Filtered by: Status, Audience · 12 of 184 items". With nothing hidden there is no "Filtered by", only the count: "184 items". The noun follows the grid. A search in progress is said in the count the way UI-31 already worded it, not as a filter name.
 
@@ -24,11 +24,15 @@ Two reviews on 12-13-26 listed every grid in the product, 99 of them. Every page
 
 **GS6. Inside the panel, one kind of control for each kind of question, and no others.** Tick boxes where several values may be chosen. A single-choice list where only one makes sense, Yes or No questions included. A list of steps for a date or a number ("Last 7 days", "Last 30 days", "This year"; "Fit at least 70"), never two typed date boxes or a typed number. A typed box only for a value no list could hold (a ZIP code, a city). Where the choices run into dozens, a list that scrolls inside the panel with a small box that narrows it as the member types. Each filter has a visible label in plain words. The panel says how many rows match as choices change, has Clear, Show everything (only where GS5 applies) and Close, closes on Escape with focus back on Filter, is fully usable by keyboard (UI-34), and takes the full width on a narrow window (UI-35).
 
-**GS7. Options ▾ on a grid holds the choices about the grid itself that are not filters.** Clear sort, Reset columns, and, where a grid has them, the controls that look like filters but change what the grid is, such as "Include archived", "Show names", or which columns show. The same look, keyboard behaviour and tick-item convention as a home page panel's Options ▾ (UI-38). Clear sort and Reset columns pressed with nothing to do say so in a pop-up.
+**GS7. Options ▾ on a grid holds the choices about the grid itself that are not filters.** Clear sort, Reset columns, and, where a grid has them, the controls that look like filters but change what the grid is, such as "Include archived", "Show names", or which columns show. The same look, keyboard behaviour and tick-item convention as a home page panel's Options ▾ (UI-38). As first ruled, Clear sort and Reset columns pressed with nothing to do said so in a pop-up; GS11 withdrew that, and GS10 moved where these choices sit.
 
 **GS8. No count chips.** The strips of small clickable counts above Submission Admin's queue, Leads and the Training report are removed. Doug: "Counts do not matter for this operation." There is exactly one way to filter a grid.
 
 **GS9. Memory.** A member's filters, sort and column widths are remembered per member per grid on the server (`/api/portal/preferences/grid.<key>`), on any computer. Every visit starts with an empty search. A page opened with filter values in its address starts that visit with them, as UI-31 already ruled. Chapter News's own browser memory is replaced; an old stored value must do no harm.
+
+**GS10. One drop-down at the toolbar's right end, never two** (Doug, 12-14-26 01:08, option A; it changes GS7). A grid's own choices live inside the grid's existing Other Actions ▾ menu, as a separate group at the bottom under a ruled line: the record's actions first, then the line, then the page's own grid choices (such as "Include archived"), Clear sort and Reset columns. A grid with no Other Actions ▾ menu gets Options ▾ at the right end, holding only those choices. A page whose actions are plain buttons is not given an Other Actions ▾ to hold them. Doug's reason: a second drop-down on every toolbar for two rarely used items is clutter; the line keeps actions and grid choices apart.
+
+**GS11. Clear resets the grid to its starting view, every time, and never shows a message** (Doug, 12-14-26 01:14, after using the pilot; it amends GS3 and GS7). Pressed when the grid is already there it leaves it there and says nothing. Doug: "It keeps popping up a message saying that it was already at that condition, but that is not helpful and costs extra clicks." The button stays always present and live (UI-8): the press does act, since the grid is at its standard setting afterwards. For one behaviour across the toolbar, Clear sort, Reset columns, the search's own Clear, the panel's Clear and Show everything also act silently when there is nothing to change. Feedback is kept only where it tells a member something they cannot see; here, only "This list has one order" on a grid whose order is fixed. Focus stays on the pressed button.
 
 **Also settled.** A control that switches what a grid is, such as a mode switch, is not a filter and stays where it is. A grid with no filter gets the same toolbar without Filter and Clear: the count, the search where the list is long, Options ▾.
 
@@ -47,6 +51,9 @@ Each is small, follows the rulings, and is in the local copy to try.
 - **A date step is a range of days ending today:** "Last 30 days" is the last 30 days up to today; "This year" is the calendar year.
 - **Arriving by an address does not rewrite the memory.** The address's values are saved only once the member changes a filter in that visit.
 
+- **The grid group has no visible heading** (GS10). The ruled line already separates it, a heading would be a row in the menu that does nothing, and UI-9 gives a menu only its items' names. A screen reader hears the group named "Grid".
+- **Other Actions ▾ is a filled button; Options ▾ stays a text drop-down.** UI-9 calls Other Actions ▾ a button; its opened list has the shared drop-down's look either way.
+
 ## 4. The pilot
 
 ### 4.1 The shared piece
@@ -55,7 +62,7 @@ Each is small, follows the rulings, and is in the local copy to try.
 - `frontend/shared/dropmenu.js`: the text drop-down, moved out of `portal/frontend/home.js`, so a panel's Options ▾ and a grid's Options ▾ are one piece of code. The home page passes its own class names; its markup, look and behaviour are unchanged.
 - `frontend/shared/grid.js`: a new option, `toolbar`. A grid that gives it gets `grid.bar`, draws no status line below itself, and remembers on the server whatever `UI_GRIDS` says. A grid without it is unchanged.
 
-The toolbar's look is its own, from the colour tokens, so it is the same with `UI_LOOK` on or off. With the UI switches off, two things differ: the page's own action buttons keep the page's older look, and the "already at the starting view" pop-up is a small one of the toolbar's own, because the shared pop-up script is not loaded.
+The toolbar's look is its own, from the colour tokens, so it is the same with `UI_LOOK` on or off. With the UI switches off, two things differ: the page's own action buttons keep the page's older look, and the one message the toolbar can still raise (a grid whose order is fixed) is a small pop-up of its own, because the shared pop-up script is not loaded.
 
 ### 4.2 The three grids
 
@@ -64,6 +71,8 @@ The toolbar's look is its own, from the colour tokens, so it is the same with `U
 **Leads, in Marketing Management.** Before: a strip of seven clickable counts; a filter row of single-choice lists, typed boxes, two typed dates and a typed number, half of it behind More filters; two hidden filters (Level, Replied) that only a count could set; a pager. After, twelve declared filters: Assigned to, Level, Replied not yet converted, Lead status, Stopped because, Lead Source, Service area (single-choice lists); Batch, In a campaign (long lists, one choice); ZIP or city (typed); Arrived, Fit at least (steps). Level and Replied are new controls, so nothing a count could do is lost. The server still filters, sorts and counts; the list loads 100 leads, then further batches as the member scrolls (UI-22); the count is "x of y leads" from the server.
 
 **Client Administration's engagements.** Before: a hand-built Status drop-down of tick boxes with an All toggle, an error when none was ticked, a search box, and with `UI_GRIDS` a Clear filters button and a count line. After: one declared filter, Status (tick boxes), opening on the server's three (`service.DEFAULT_FILTER_STATUSES`, now named in the session answer with every status). Available Mentors, Assign and the rest of the page are untouched.
+
+**The right end of each toolbar (GS10).** Chapter News: Create, Edit, **Other Actions ▾** (View, Publish, Move back to draft, Duplicate as a new draft, Withdraw…, a line, Send me a test digest, a line, Clear sort, Reset columns); it was named "Actions ▾" and built by the page. Leads: Export, Refresh, **Options ▾** (Clear sort, Reset columns). The engagements: Reassign Mentor, Review Mentors, Refresh, **Options ▾** (Clear sort, Reset columns). Chapter News keeps Edit as a button beside its main action, where UI-9 would put it in the menu; left for Doug.
 
 ### 4.3 Where the standard meets the prospect marketing arc
 
@@ -89,6 +98,9 @@ var grid = CBMGrid.enhance(table, {
     filters: [ /* one spec per filter, below */ ],
     text: function (row) { return row.name + " " + row.status; },  // what the search reads
     actions: document.getElementById("rosterActions"),   // the page's own buttons
+    menu: { label: "Other Actions",               // only where the page has such a menu
+            items: function () { return [{ label: "Deactivate…", run: deactivate },
+                                         { label: "Export", line: true, run: exportRows }]; } },
     options: function () { return [{ label: "Include archived", ticked: archived, run: toggleArchived }]; },
     empty: "No mentors yet.",
     onChange: draw,                             // redraw (browser) or reload (server)
@@ -96,6 +108,8 @@ var grid = CBMGrid.enhance(table, {
 });
 grid.bar.ready.then(firstLoad);                 // the remembered view is in place
 ```
+
+The drop-down at the right end is drawn by the shared piece, never by the page (GS10). A page that has an Other Actions ▾ menu declares it as `menu`: its label, and a function returning its items (`label`, `run(button)`, `line: true` for a ruled line above the item, `danger: true`). The shared piece appends a ruled line and the grid's group: the `options` items, then Clear sort and Reset columns. A page that gives no `menu` gets Options ▾ with that group alone. Do not make a `menu` to hold plain buttons, and never give a page both.
 
 The page then uses four calls: `grid.bar.test(row)` (browser: does this row pass the filters and the search), `grid.bar.params()` (server: the filters as query parameters), `grid.bar.view().search` (the search text, for a server), and `grid.bar.drawn({ shown, total, tbody })` after it has drawn its rows, which writes the label and the count, highlights the search's words and shows nothing found. `total` is the whole list; pass `null` when it is not known.
 
@@ -189,6 +203,7 @@ A page that keeps its filters somewhere other than the query string (Leads keeps
 - Every filter control in the page's HTML and script: lists, tick boxes, date and number boxes, toggle buttons, a More filters fold.
 - The page's search box, its Clear, and its own matching and highlighting code.
 - The count line, the "x of y, filtered" wording, and any strip of clickable counts.
+- The page's own Other Actions ▾ or Actions ▾ markup, wiring and styles for the grid: declare the items as `menu` instead.
 - Clear filters and Reset filters buttons, and the "nothing is filtered" message.
 - The "nothing found" element and its buttons.
 - Calls to `CBMGrid.filterChips`, `CBMGrid.countText`, `CBMGrid.multiFilter`, `grid.saveFilters`, the `onFilters` option, and the page's use of `CMList`.
@@ -203,10 +218,10 @@ Add to the page, before `grid.js`: `/shared/gridbar.css`, `/shared/dropmenu.js`,
 
 ### 5.6 How to test
 
-- Add the page to `CONVERTED` in `tests/test_grid_toolbar.py`, with the start and end of the grid's part of its HTML and of its script. The guard then fails if that part writes a filter control, a count, a Clear or a footer button of its own.
+- Add the page to `CONVERTED` in `tests/test_grid_toolbar.py`, with the start and end of the grid's part of its HTML and of its script. The guard then fails if that part writes a filter control, a count, a Clear, a footer button or a drop-down of its own.
 - Add one test naming the page's declared filters and, for a server-filtered grid, their parameters.
 - Update the tests that pinned the old controls (`tests/test_ui_admin_lists.py`, `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py`).
-- Add the page to `scripts/dev/grid_pilot_preview.py`, or to its own preview, with enough canned rows to make filtering mean something, and check in a real browser at 1600, 1120 and 600 pixels: the toolbar's order; each control; the label in each state; Clear at the starting view; Options ▾; the memory across a reload; the address; the keyboard alone; nothing overflowing sideways; nothing below the grid.
+- Add the page to `scripts/dev/grid_pilot_preview.py`, or to its own preview, with enough canned rows to make filtering mean something, and check in a real browser at 1600, 1120 and 600 pixels: the toolbar's order; each control; the label in each state; Clear at the starting view (silent); the one drop-down at the right end; the memory across a reload; the address; the keyboard alone; nothing overflowing sideways; nothing below the grid.
 - Run `uv run pytest -q -n auto tests/test_grid_toolbar.py tests/test_shared_grid.py tests/test_ui_grids.py` and the page's own test files.
 
 ## 6. The grids still to convert
@@ -340,4 +355,6 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-14-26 01:16 | Claude (Claude Code) | Ruling GS11 (Doug, 12-14-26 01:14): Clear, Clear sort, Reset columns, the search's Clear and Show everything act silently when there is nothing to change; the pop-ups are removed. GS3 and GS7 amended. |
+| 1.1 | 12-14-26 01:13 | Claude (Claude Code) | Ruling GS10 (Doug, 12-14-26 01:08): one drop-down at the toolbar's right end; the grid's choices as a group in Other Actions ▾ where a grid has one, else Options ▾. Built; Chapter News's menu renamed Other Actions ▾ and declared to the toolbar. The recipe and the right end of each pilot toolbar. |
 | 1.0 | 12-14-26 00:52 | Claude (Claude Code) | Created. Doug's rulings GS1 to GS9 of 12-14-26; the pilot (the shared piece, Chapter News, Leads, Client Administration's engagements); the decisions made while building; the recipe for converting a grid; the grids still to convert and a suggested order. |

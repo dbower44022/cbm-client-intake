@@ -310,18 +310,21 @@ def test_choices_apply_at_once_and_clear_and_show_everything_work():
       var four = label();
       press("Clear")[0].click();
       var cleared = label();
-      press("Clear")[0].click();                 // already at the starting view
-      var told = TOLD.map(function (t) { return t.text; });
+      press("Clear")[0].click();                 // already at the starting view: silent
+      var told = TOLD.map(function (t) { return t.text; }), again = [label(), CHANGES.length];
+      press("Clear")[0].click();
+      again.push(CHANGES.length);
       press("Show everything")[0].click();
       var all = [label(), group("status").querySelectorAll("input").filter(function (i) { return i.checked; }).length];
       tick("status", "Draft", false); tick("status", "Published", false); tick("status", "Expired", false); tick("status", "Withdrawn", false);
       var none = label();
-      out = { one: one, four: four, cleared: cleared, told: told, all: all, none: none };
+      out = { one: one, four: four, cleared: cleared, told: told, again: again, all: all, none: none };
     """)
     assert out["one"] == ["Filtered by: Status · 3 of 5 items", ["filter"]], "no Apply button: the grid follows each choice"
     assert out["four"].startswith("Filtered by: Status, Audience, Date and 1 more · ")
     assert out["cleared"] == "Filtered by: Status · 4 of 5 items"
-    assert len(out["told"]) == 1 and "already at its starting view" in out["told"][0] and "Show everything" in out["told"][0]
+    assert out["told"] == [], "Clear never shows a message, also at the starting view (GS11)"
+    assert out["again"][0] == "Filtered by: Status · 4 of 5 items" and out["again"][1] == out["again"][2]
     assert out["all"] == ["5 items", 4]
     assert out["none"] == "5 items", "no box ticked means no filter"
 
@@ -428,9 +431,9 @@ def test_options_holds_clear_sort_reset_columns_and_the_pages_own_choices():
         { label: "Include archived", ticked: archived, run: function () { archived = !archived; } }]; } });
       await grid.bar.ready; grid.draw();
       var btn = byClass("cbm-bar__options")[0].children[0], menu = byClass("cbm-bar__options")[0].children[1];
-      function items() { if (menu.hidden) btn.click(); return menu.children.map(function (b) {
+      function items() { if (menu.hidden) btn.click(); return menu.querySelectorAll("button").map(function (b) {
         return (b.getAttribute("aria-checked") === "true" ? "[x] " : "") + b.textContent.replace("✓", ""); }); }
-      function pick(word) { if (menu.hidden) btn.click(); menu.children.filter(function (b) { return b.textContent.replace("✓", "") === word; })[0].click(); }
+      function pick(word) { if (menu.hidden) btn.click(); menu.querySelectorAll("button").filter(function (b) { return b.textContent.replace("✓", "") === word; })[0].click(); }
       var first = items();
       pick("Include archived");
       var second = items();
@@ -439,14 +442,51 @@ def test_options_holds_clear_sort_reset_columns_and_the_pages_own_choices():
       grid.setSort([{ col: "name", dir: "asc" }]);
       pick("Clear sort");
       out = { first: first, second: second, told: told, toldAfter: TOLD.length, keys: grid.keys(),
-              role: menu.children[0].getAttribute("role"), haspopup: btn.getAttribute("aria-haspopup") };
+              role: menu.querySelectorAll("button")[0].getAttribute("role"), group: menu.children[0].getAttribute("aria-label"), haspopup: btn.getAttribute("aria-haspopup") };
     """)
     assert out["first"] == ["Include archived", "Clear sort", "Reset columns"]
     assert out["second"][0] == "[x] Include archived", "a choice that is on shows a tick, as on a home page panel"
-    assert out["told"] == ["Clear sort: The list is already in its starting order.",
-                           "Reset columns: The columns are already at their starting widths."]
-    assert out["toldAfter"] == 2 and out["keys"] == []
+    assert out["told"] == [], "Clear sort and Reset columns act silently with nothing to change (GS11)"
+    assert out["toldAfter"] == 0 and out["keys"] == []
     assert out["role"] == "menuitemcheckbox" and out["haspopup"] == "menu"
+    assert out["group"] == "Grid", "the group has a spoken name and no visible heading"
+
+
+def test_a_page_with_other_actions_gets_the_grids_choices_in_it_and_no_options():
+    """GS10: one drop-down at the right end, never two. The page declares its
+    Other Actions; the shared piece adds the grid's group under a ruled line."""
+    out = _page("""
+      var ran = [], archived = true;
+      var grid = mount({
+        menu: { label: "Other Actions", id: "actionsBtn", items: function () { return [
+          { label: "View", run: function (btn) { ran.push("view:" + btn.id); } },
+          { label: "Withdraw…", danger: true, run: function () {} },
+          { label: "Send me a test digest", line: true, run: function () {} }]; } },
+        options: function () { return [{ label: "Include archived", ticked: archived, run: function () {} }]; } });
+      await grid.bar.ready; grid.draw();
+      var kids = barHost.children.map(function (c) { return c.className.split(" ").pop(); });
+      var wrap = byClass("cbm-bar__other")[0], btn = wrap.children[0], menu = wrap.children[1];
+      btn.click();
+      function words(n) { return n.children.map(function (c) {
+        return c.getAttribute("role") === "separator" ? "---"
+          : c.getAttribute("role") === "group" ? "(" + c.getAttribute("aria-label") + ": " + words(c).join(", ") + ")"
+          : (c.getAttribute("aria-checked") === "true" ? "[x] " : "") + c.textContent.replace("✓", ""); }); }
+      var list = words(menu);
+      menu.children[0].click();
+      btn.click();
+      var g = menu.children.filter(function (c) { return c.getAttribute("role") === "group"; })[0];
+      g.children.filter(function (b) { return b.textContent === "Reset columns"; })[0].click();
+      out = { kids: kids, text: btn.textContent, id: btn.id, list: list, ran: ran, options: byClass("cbm-bar__options").length,
+              drops: barHost.querySelectorAll("button").filter(function (b) { return b.getAttribute("aria-haspopup") === "menu"; }).length,
+              told: TOLD.map(function (t) { return t.text; }) };
+    """)
+    assert out["kids"] == ["cbm-bar__left", "cbm-bar__search", "cbm-bar__actions", "cbm-bar__other"]
+    assert out["text"] == "Other Actions▾" and out["id"] == "actionsBtn"
+    assert out["list"] == ["View", "Withdraw…", "---", "Send me a test digest", "---",
+                           "(Grid: [x] Include archived, Clear sort, Reset columns)"]
+    assert out["ran"] == ["view:actionsBtn"]
+    assert out["options"] == 0 and out["drops"] == 1, "one drop-down at the right end, never two"
+    assert out["told"] == [], "a reset with nothing to change says nothing (GS11)"
 
 
 def test_a_grid_with_no_filter_has_the_toolbar_without_filter_and_clear():
@@ -483,7 +523,7 @@ def test_the_drop_down_is_one_piece_shared_with_the_home_page():
     portal = (ROOT / "portal/frontend/index.html").read_text()
     assert portal.index('src="/shared/dropmenu.js"') < portal.index('src="/portal/home.js"')
     bar = BAR_JS.read_text()
-    assert 'Drop.shell("Options"' in bar and "Drop.item(options, \"Clear sort\"" in bar
+    assert 'Drop.shell("Options"' in bar and 'Drop.item(d, "Clear sort"' in bar and 'Drop.group(options, "Grid")' in bar
 
 
 def test_the_toolbar_looks_the_same_with_the_switches_on_or_off():
@@ -546,6 +586,12 @@ def test_a_converted_page_writes_no_filter_control_or_footer_button_of_its_own(n
                    "cbm-filter--on", "saveFilters(", "onFilters"):
         assert banned not in js, f"{name}: the script writes its own {banned}"
     assert "toolbar" in (ROOT / CONVERTED[name]["js"][0]).read_text()
+    # GS10: at most one drop-down at the toolbar's right end, drawn by the
+    # shared piece. The grid's part of the page draws none of its own, and a
+    # page that declares Other Actions (toolbar.menu) never also gets Options.
+    assert "▾" not in html and "aria-haspopup" not in html, f"{name}: the page draws its own drop-down beside the toolbar"
+    bar = BAR_JS.read_text()
+    assert bar.count("host.appendChild(options.wrap);") == 2 and "} else if (Drop) {" in bar
 
 
 def test_chapter_news_declares_its_filters():
@@ -562,7 +608,9 @@ def test_chapter_news_declares_its_filters():
     for gone in ("FILTER_KEY", "drawChips", "drawFilterPanel", "Reset filters", "localStorage.getItem", "listCount"):
         assert gone not in js, gone
     html = (ROOT / "news/frontend/index.html").read_text()
-    for gone in ('id="filterBtn"', 'id="filterChips"', 'id="filterPanel"', 'id="search"', 'id="listCount"'):
+    assert 'menu: { label: "Other Actions", id: "actionsBtn", items: gridActions }' in js
+    for gone in ('id="filterBtn"', 'id="filterChips"', 'id="filterPanel"', 'id="search"', 'id="listCount"',
+                 'id="actionsBtn"', 'id="actionsMenu"'):
         assert gone not in html, gone
     css = (ROOT / "news/frontend/styles.css").read_text()
     assert "nw__chip" not in css and "nw__filterpanel" not in css
