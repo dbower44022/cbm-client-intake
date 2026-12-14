@@ -1,0 +1,25 @@
+{
+  "name": "assignment-decline",
+  "description": "Declining an assignment, with a reason (Doug's rulings D1 to D9, 12-13-26): one CAssignmentDecline per decline of a client assignment, linked to the engagement, to the mentor profile that declined and to the sign-in that pressed the button, with when and the reason in the mentor's own words. An engagement can be declined more than once; the application never edits and never deletes a decline. Written under the org-wide API key after the application has proved the caller is the engagement's assigned mentor and its status is Pending Acceptance, so the record carries no assigned user and the Mentor Role needs no grant. Multiple Assigned Users is left off. Additive only. No field Read-only: the application writes them all (ruling 40). Handoff: cassignmentdecline-entity-crm-handoff.md. Role grants: scripts/migrate_assignment_decline_roles.py.",
+  "entities": [
+    {"name": "AssignmentDecline", "type": "Base",
+     "labelSingular": "Assignment Decline", "labelPlural": "Assignment Declines", "stream": false}
+  ],
+  "fields": [
+    {"entity": "CAssignmentDecline", "name": "reason", "type": "text", "label": "Reason",
+     "tooltipText": "Why the mentor declined, in the mentor's own words. Up to 2,000 characters; the application checks the length."},
+    {"entity": "CAssignmentDecline", "name": "declinedAt", "type": "datetime", "label": "Declined at",
+     "tooltipText": "When the mentor pressed Decline the assignment."}
+  ],
+  "links": [
+    {"entity": "CAssignmentDecline", "link": "engagement", "linkType": "manyToOne",
+     "entityForeign": "CEngagement", "linkForeign": "assignmentDeclines",
+     "label": "Engagement", "labelForeign": "Assignment declines"},
+    {"entity": "CAssignmentDecline", "link": "mentorProfile", "linkType": "manyToOne",
+     "entityForeign": "CMentorProfile", "linkForeign": "assignmentDeclines",
+     "label": "Declined by (mentor)", "labelForeign": "Assignment declines"},
+    {"entity": "CAssignmentDecline", "link": "declinedBy", "linkType": "manyToOne",
+     "entityForeign": "User", "linkForeign": "assignmentDeclines",
+     "label": "Button pressed by", "labelForeign": "Assignment declines"}
+  ]
+}

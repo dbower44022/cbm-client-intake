@@ -844,7 +844,13 @@
           // Status cell of a Pending Acceptance engagement -> a two-step accept
           // button (product convention: no browser confirm dialogs). Second
           // click sets the status to Assigned via the server (stale-guarded).
-          td.appendChild(statusAcceptButton(r));
+          if (config.statusDecline) {
+            // Decline is offered (the CRM has the decline record type): the
+            // status as a word, then Accept and Decline as two buttons.
+            td.appendChild(statusAcceptDecline(r));
+          } else {
+            td.appendChild(statusAcceptButton(r));
+          }
         } else {
           td.textContent = r[c.key] || "—";
         }
@@ -988,10 +994,10 @@
   // The grid's accept action: first click arms ("Accept — set to Assigned?"),
   // second click posts. A 400 means the row went stale (someone else changed
   // the status) — the message shows and the grid reloads to correct itself.
-  function statusAcceptButton(r) {
+  function statusAcceptButton(r, label) {
     var btn = document.createElement("button");
-    btn.type = "button"; btn.className = "sx__link sx__accept";
-    btn.textContent = r[config.statusKey];
+    btn.type = "button"; btn.className = label ? "cbm-button cbm-button--secondary sx__sm" : "sx__link sx__accept";
+    btn.textContent = label || r[config.statusKey];
     btn.title = "Click to accept this engagement (sets the status to " + config.statusAccept.to + ")";
     var armed = false;
     btn.addEventListener("click", async function () {
@@ -1013,6 +1019,153 @@
       }
     });
     return btn;
+  }
+
+  // Decline, Accept's sibling (Doug's rulings D1, D2, 12-13-26). The cell
+  // shows the status as a word, then the two actions as buttons, both always
+  // live (UI-8). Accept keeps its own confirmation; Decline opens a pop-up
+  // that names the client and asks for the reason.
+  function statusAcceptDecline(r) {
+    var wrap = document.createElement("span"); wrap.className = "sx__offer";
+    var word = document.createElement("span"); word.className = "sx__offer-status";
+    word.textContent = r[config.statusKey];
+    var dec = document.createElement("button");
+    dec.type = "button"; dec.className = "cbm-button cbm-button--secondary sx__sm sx__declinebtn";
+    dec.textContent = "Decline";
+    dec.addEventListener("click", function () { openDeclineDialog(r, dec); });
+    // The two buttons stay side by side; in a narrow column they move, as a
+    // pair, under the status word.
+    var acts = document.createElement("span"); acts.className = "sx__offer-acts";
+    acts.appendChild(statusAcceptButton(r, "Accept"));
+    acts.appendChild(dec);
+    wrap.appendChild(word);
+    wrap.appendChild(acts);
+    return wrap;
+  }
+
+  // The words the pop-up and the server share, with the server's own as the
+  // source when the page has them.
+  function declineReasonNeeded() {
+    return (config.statusDecline && config.statusDecline.reasonRequired) ||
+      "Give your reason for declining. Staff read it when they choose another mentor for this client.";
+  }
+  function declineLimit() { return (config.statusDecline && config.statusDecline.reasonMax) || 2000; }
+  function declineCountText(n) {
+    var max = declineLimit(), fmt = function (x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+    return n >= max ? "You have reached the limit of " + fmt(max) + " characters."
+      : fmt(n) + " of " + fmt(max) + " characters";
+  }
+
+  // The form inside the pop-up: who is being declined, the reason box and its
+  // count. One form for both pop-up shells.
+  function declineForm(r) {
+    var box = document.createElement("div"); box.className = "sx__decline";
+    var who = document.createElement("p"); who.className = "sx__decline-who";
+    who.appendChild(document.createTextNode("You are declining "));
+    var nm = document.createElement("strong"); nm.textContent = r.name || r.client || "this client";
+    who.appendChild(nm);
+    who.appendChild(document.createTextNode(". Staff will choose another mentor for this client."));
+    var lab = document.createElement("label"); lab.className = "sx__decline-label"; lab.htmlFor = "declineReason";
+    lab.appendChild(document.createTextNode("Your reason "));
+    var req = document.createElement("span"); req.className = "sx__decline-req"; req.textContent = "Required";
+    lab.appendChild(req);
+    var ta = document.createElement("textarea");
+    ta.id = "declineReason"; ta.className = "sx__decline-text"; ta.rows = 6;
+    ta.maxLength = declineLimit();
+    ta.setAttribute("aria-describedby", "declineHelp declineCount");
+    var help = document.createElement("p"); help.className = "sx__decline-help"; help.id = "declineHelp";
+    help.textContent = "Write it in your own words. Staff read it when they choose another mentor.";
+    var count = document.createElement("p"); count.className = "sx__decline-count"; count.id = "declineCount";
+    count.setAttribute("aria-live", "polite");
+    function sync() {
+      count.textContent = declineCountText(ta.value.length);
+      count.classList.toggle("is-full", ta.value.length >= declineLimit());
+    }
+    ta.addEventListener("input", sync); sync();
+    box.appendChild(who); box.appendChild(lab); box.appendChild(ta); box.appendChild(help); box.appendChild(count);
+    return { el: box, text: ta };
+  }
+
+  // One request per pop-up at a time: a second click while the first is on
+  // its way does nothing but say so (the server also keeps one record per
+  // press). A failure leaves the pop-up open with what was typed.
+  async function sendDecline(r, form, say) {
+    if (form.busy) { say("Still saving. Wait a moment."); return false; }
+    var reason = form.text.value.trim();
+    if (!reason) { say(declineReasonNeeded()); form.text.focus(); return false; }
+    form.busy = true;
+    try {
+      await api("/records/" + encodeURIComponent(r.id) + "/decline",
+                { method: "POST", body: JSON.stringify({ reason: reason }) });
+      return true;
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return false; }
+      say(e.message || "That did not work. Please try again.");
+      return false;
+    } finally {
+      form.busy = false;
+    }
+  }
+
+  function declineDone(r) {
+    var text = "You declined " + (r.name || "this client") + ". Staff have your reason and will choose " +
+      "another mentor. The client is no longer in your list.";
+    if (window.CBMDialog) window.CBMDialog.message({ title: "Assignment declined", text: text });
+    else notice("listNotice", text, "success");
+    loadRecords();
+  }
+
+  function openDeclineDialog(r, opener) {
+    var form = declineForm(r);
+    if (window.CBMDialog) {
+      window.CBMDialog.open({
+        title: "Decline this assignment",
+        body: form.el,
+        opener: opener,
+        close: "Cancel",
+        dirty: function () { return !!form.text.value.trim() && !form.sent; },
+        actions: [{
+          label: "Decline the assignment", main: true, keepOpen: true,
+          run: async function (d) {
+            var ok = await sendDecline(r, form, d.say);
+            if (ok) { form.sent = true; d.close(); declineDone(r); }
+            return false;
+          },
+        }],
+      });
+      return;
+    }
+    // The page's own pop-up shell, where the shared pop-up is not loaded.
+    var overlay = document.createElement("div"); overlay.className = "sx__modal sx__declinemodal";
+    overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "declineTitle");
+    var backdrop = document.createElement("div"); backdrop.className = "sx__modal-backdrop";
+    var card = document.createElement("div"); card.className = "sx__modal-card sx__confirm sx__decline-card";
+    var h = document.createElement("h3"); h.className = "sx__confirm-title"; h.id = "declineTitle";
+    h.textContent = "Decline this assignment";
+    var msg = document.createElement("p"); msg.className = "sx__decline-msg"; msg.setAttribute("role", "alert");
+    msg.setAttribute("data-cbm-inline", ""); msg.hidden = true;
+    var acts = document.createElement("div"); acts.className = "sx__confirm-actions";
+    var go = document.createElement("button"); go.type = "button"; go.className = "cbm-button";
+    go.textContent = "Decline the assignment";
+    var cancel = document.createElement("button"); cancel.type = "button";
+    cancel.className = "cbm-button cbm-button--secondary"; cancel.textContent = "Cancel";
+    function say(text) { msg.textContent = text || ""; msg.hidden = !text; }
+    function close() { overlay.remove(); document.removeEventListener("keydown", onKey, true); if (opener && document.contains(opener)) opener.focus(); }
+    function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    go.addEventListener("click", async function () {
+      var done = window.CBMBusy && CBMBusy.start ? CBMBusy.start(go) : null;
+      var ok = await sendDecline(r, form, say);
+      if (done) done();
+      if (ok) { close(); declineDone(r); }
+    });
+    cancel.addEventListener("click", close);
+    document.addEventListener("keydown", onKey, true);
+    acts.appendChild(go); acts.appendChild(cancel);
+    card.appendChild(h); card.appendChild(form.el); card.appendChild(msg); card.appendChild(acts);
+    overlay.appendChild(backdrop); overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    form.text.focus();
   }
 
   function fmtDate(v) { return v ? (uiOn() ? uiDate(v) : String(v).slice(0, 10)) : "—"; }

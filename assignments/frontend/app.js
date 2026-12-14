@@ -342,7 +342,35 @@
   var engRows = [];                     // last-loaded rows, in server order (newest first)
   var engQuery = "";                    // full-text search over the loaded rows
 
+  // --- Declined assignments (Doug's ruling D5, 12-13-26) ---------------------
+  // Who has declined each engagement, newest first: from the grid's rows
+  // (declinedBy, no reasons) and from an opened engagement (with reasons).
+  // A mark is for THAT engagement only, never for another.
+  var declinesByEng = {};
+  function declinesFor(engId) { return declinesByEng[engId] || []; }
+  function declineOf(engId, mentorId) {
+    if (!engId || !mentorId) return null;
+    return declinesFor(engId).filter(function (d) { return d.mentorId === mentorId; })[0] || null;
+  }
+  function declinedMark(d) { return "Declined " + (formatDate(d.declinedAt) || ""); }
+  function declinedSentence(mentorName, d) {
+    return (mentorName || d.mentorName || "This mentor") + " declined this client on " +
+      (formatDate(d.declinedAt) || "an earlier date") + ".";
+  }
+  function declinedWord(d) {
+    var sp = document.createElement("span");
+    sp.className = "mentor-declined";
+    sp.textContent = declinedMark(d);
+    return sp;
+  }
+  // The name a confirmation uses: the roster's own, never an option's label.
+  function mentorNameById(id, fallback) {
+    var m = mentors.concat(reviewMentors).filter(function (x) { return x.id === id; })[0];
+    return (m && m.name) || fallback || "This mentor";
+  }
+
   function renderTable(engagements) {
+    engagements.forEach(function (e) { if (e.declinedBy) declinesByEng[e.id] = e.declinedBy; });
     engRows = engagements;
     repaintEngagements();
   }
@@ -523,6 +551,8 @@
       if (typeof m.availableCapacity === "number" && m.availableCapacity >= 0) {
         label += " (capacity " + m.availableCapacity + ")";
       }
+      var dcl = declineOf(eng.id, m.id);
+      if (dcl) label += " \u2014 " + declinedMark(dcl);
       select.appendChild(new Option(label, m.id));
     });
 
@@ -953,6 +983,8 @@
           availableCapacity: typeof sg.available === "number" ? sg.available : (sg.available === "no limit" ? -1 : null) });
       });
       top.appendChild(name);
+      var dcl = declineOf(id, sg.mentorProfileId);
+      if (dcl) top.appendChild(declinedWord(dcl));
       var room = document.createElement("span");
       room.className = "mmatch__room" + (sg.atCapacity ? " is-full" : "");
       room.textContent = sg.available === "no limit" ? sg.activeClients + " clients, no limit"
@@ -1210,6 +1242,7 @@
       focus.textContent = "—";
     }
 
+    fillDeclines(d);
     renderRichText($("modalNeeds"), d.needs);
     renderRichText($("modalNotes"), d.notes);
     // The grid's internal process notes (CEngagement.description). Rendered
@@ -1225,6 +1258,61 @@
       internal.className = "modal__plain";
       internal.textContent = d.internalNotes || "—";
     }
+  }
+
+  // The engagement's declines (ruling D5): who, when and the reason in full,
+  // newest first. Left out on a CRM without the decline record type; with
+  // none it says so, because an empty slot that vanishes reads as missing.
+  function fillDeclines(d) {
+    var host = $("modalDeclines");
+    if (!host) return;
+    var block = d.declines || {};
+    host.innerHTML = "";
+    host.hidden = !block.available;
+    if (!block.available) return;
+    var list = block.list || [];
+    if (!block.unreadable && currentDetailId) declinesByEng[currentDetailId] = list;
+    var h = document.createElement("h3");
+    h.className = "modal__h";
+    h.textContent = "Declined by";
+    host.appendChild(h);
+    if (block.unreadable || !list.length) {
+      var none = document.createElement("p");
+      none.className = "declines__none";
+      none.textContent = block.unreadable
+        ? "The declines could not be read. Close this window and open the engagement again."
+        : "No mentor has declined this client.";
+      host.appendChild(none);
+      return;
+    }
+    var ol = document.createElement("ol");
+    ol.className = "declines";
+    list.forEach(function (x) {
+      var li = document.createElement("li");
+      li.className = "declines__item";
+      var top = document.createElement("p");
+      top.className = "declines__who";
+      var who = document.createElement("strong");
+      who.textContent = x.mentorName || "A mentor";
+      top.appendChild(who);
+      var when = document.createElement("span");
+      when.className = "declines__when";
+      when.textContent = formatDateTime(x.declinedAt) || "";
+      top.appendChild(when);
+      if (x.declinedByName && x.declinedByName !== x.mentorName) {
+        var by = document.createElement("span");
+        by.className = "declines__by";
+        by.textContent = "Recorded by " + x.declinedByName;
+        top.appendChild(by);
+      }
+      li.appendChild(top);
+      var why = document.createElement("p");
+      why.className = "declines__reason";
+      why.textContent = x.reason || "";
+      li.appendChild(why);
+      ol.appendChild(li);
+    });
+    host.appendChild(ol);
   }
 
   // The referring partner band in the popup head (Doug, 2026-10-12): the
@@ -1874,6 +1962,9 @@
       nameBtn.textContent = m.name || "(unnamed)";
       nameBtn.addEventListener("click", function () { openMentorDetail(m); });
       nameTd.appendChild(nameBtn);
+      // Opened from an engagement: a mentor who declined THAT client says so.
+      var dcl = mentorReviewCtx ? declineOf(mentorReviewCtx.eng.id, m.id) : null;
+      if (dcl) nameTd.appendChild(declinedWord(dcl));
       tr.appendChild(nameTd);
       tr.appendChild(cell(m.status || "—"));
       var types = mentorTypes(m);
@@ -2056,12 +2147,18 @@
 
   // Confirm wrapper for a reassignment started from the detail popup — the
   // same wording the picker card carries, then the existing reassign path.
+  // The one added sentence when the chosen mentor declined this client.
+  function declinedNote(eng, mentorProfileId) {
+    var d = declineOf(eng && eng.id, mentorProfileId);
+    return d ? " " + declinedSentence(mentorNameById(mentorProfileId, d.mentorName), d) : "";
+  }
+
   function doReassign(tr, eng, mentorProfileId, mentorLabel) {
     showConfirmModal({
       title: "Reassign \u201c" + (eng.name || "this engagement") + "\u201d to " + mentorLabel + "?",
       body: "Current mentor: " + (eng.mentorName || "unknown") + ". The engagement, " +
         "its contacts, client records, and sessions all move to the new mentor, " +
-        "and the change is recorded in the engagement's history.",
+        "and the change is recorded in the engagement's history." + declinedNote(eng, mentorProfileId),
       confirmLabel: "Reassign",
     }, function () { performReassign(tr, eng, mentorProfileId); });
   }
@@ -2116,7 +2213,7 @@
     showConfirmModal({
       title: "Assign “" + (eng.name || "this engagement") + "” to " + mentorLabel + "?",
       body: "This sets the engagement to “Pending Acceptance” and reassigns its " +
-        "contact(s) and client records to the mentor's user.",
+        "contact(s) and client records to the mentor's user." + declinedNote(eng, mentorProfileId),
       confirmLabel: "Assign",
     }, function () { performAssign(tr, eng, mentorProfileId); });
   }
@@ -2257,6 +2354,8 @@
       if (typeof m.availableCapacity === "number" && m.availableCapacity >= 0) {
         label += " (capacity " + m.availableCapacity + ")";
       }
+      var dcl = declineOf(eng.id, m.id);
+      if (dcl) label += " \u2014 " + declinedMark(dcl);
       select.appendChild(new Option(label, m.id));
     });
     card.appendChild(select);
@@ -2297,6 +2396,13 @@
       }
       var mentorId = select.value;
       close();
+      if (declineOf(eng.id, mentorId)) {
+        // A mentor who declined this client stays selectable (UI-8); the
+        // usual confirmation says so before anything is written.
+        if (mode === "reassign") doReassign(tr, eng, mentorId, mentorNameById(mentorId));
+        else doAssign(tr, eng, mentorId, mentorNameById(mentorId));
+        return;
+      }
       if (mode === "reassign") performReassign(tr, eng, mentorId);
       else performAssign(tr, eng, mentorId);
     });

@@ -47,6 +47,15 @@ The kinds, most urgent first (answer 7):
    count); :func:`call_items` only makes them Reminders. After every
    mentoring and report row, before the staff queues; the campaign with the
    most calls first.
+11. **Declined** (purple; Doug's ruling D6, 12-13-26): each client whose
+   assignment a mentor declined and staff have not yet reassigned, for the
+   Client Administration team. One row per engagement, the oldest decline
+   first, opening the engagement in Client Administration. It ranks with
+   the staff queues and before their counts: a client is waiting. The staff
+   counts never counted these (the waiting-clients count is *Submitted*
+   alone), so nothing is counted twice. Which engagements they are is
+   ``core.assignment_declines.waiting`` alone; :func:`declined_items` only
+   words the rows. Nothing on a CRM without the decline record type.
 10. **Course** (green): a training course due for the member (TR6,
    prds/training-app-plan.md § 5.3), last of all: training waits, clients
    do not. Whether a course is due is ``courses.service.due`` alone, never
@@ -65,7 +74,7 @@ from typing import Any, Iterable, Optional
 
 #: Urgency, most urgent first (answer 7).
 RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
-        "new": 5, "report": 5.5, "calls": 5.8, "staff": 6, "course": 7}
+        "new": 5, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
@@ -78,6 +87,7 @@ CHIP = {
     "reportq": ("amber", "Question"),
     "report": ("navy", "Report"),
     "calls": ("navy", "Calls"),
+    "declined": ("purple", "Declined"),
     "staff": ("purple", "Staff"),
     "course": ("green", "Course"),
 }
@@ -311,6 +321,22 @@ def staff_items(attention: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         label = a.get("label") or "Items awaiting processing"
         out.append(_item("staff", label, f"{n} waiting", {"url": url, "target": target},
                          age=float(n)))
+    return out
+
+
+def declined_items(rows: Iterable[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
+    """``rows``: ``core.assignment_declines.waiting`` (``id``, ``name``,
+    ``mentorName``, ``declinedAt``). One Reminder each, opening the
+    engagement in Client Administration; the oldest decline first."""
+    out = []
+    for r in rows:
+        when = parse_stamp(r.get("declinedAt"))
+        day = (when.strftime("%b %-d") + (f", {when.year}" if when.year != now.year else "")) if when else ""
+        who = r.get("mentorName") or "The mentor"
+        reason = f"{who} declined this client" + (f" on {day}" if day else "") + ". Choose another mentor"
+        out.append(_item("declined", r["name"], reason,
+                         {"url": f"/assignments/?engagement={r['id']}", "target": "cbm-assignments"},
+                         age=_days(now, when) if when else 0.0))
     return out
 
 

@@ -1001,6 +1001,7 @@
     reportq: "questions about your reports",
     report: "report updates",
     calls: "call campaigns",
+    declined: "declined assignments",
   };
 
   // The row under a kind's third row: a real button, never a link, that

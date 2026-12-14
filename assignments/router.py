@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from core import action_log, history
+from core import action_log, assignment_declines, history
 from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, is_forbidden, validation_message
 
@@ -331,8 +331,14 @@ async def engagements(
             all_total = counted["total"]
     except Exception:  # noqa: BLE001 — a count is decoration, never a failure
         all_total = None
+    # Who has declined each engagement, and when (ruling D5): the marks beside
+    # a mentor's name wherever mentors are offered for THAT engagement. Read
+    # under the org-wide key after the staff member's own read of the rows.
+    declines_on = await assignment_declines.mark_rows(
+        assignment_declines.key_client(get_settings()), rows)
     return {
         "allTotal": all_total,
+        "declinesAvailable": declines_on,
         "engagements": rows,
         "allStatuses": service.ENGAGEMENT_STATUSES,
         "selectedStatuses": statuses,
@@ -423,9 +429,14 @@ async def engagement_detail(engagement_id: str, request: Request) -> dict:
     user = _require_user(request)
     client = client_for(get_settings(), user)
     try:
-        return await service.get_engagement_detail(client, engagement_id)
+        detail = await service.get_engagement_detail(client, engagement_id)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load engagement")
+    # The engagement's declines, newest first, each reason in full (ruling
+    # D5). The staff member's own read above gates them.
+    detail["declines"] = await assignment_declines.detail_block(
+        assignment_declines.key_client(get_settings()), engagement_id)
+    return detail
 
 
 @router.put("/engagements/{engagement_id}/notes")

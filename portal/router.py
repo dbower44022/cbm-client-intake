@@ -1058,8 +1058,22 @@ async def home_needs(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("calls", exc)
 
-    _, unread, _, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
-                                                    overdue(), reports(), calls())
+    async def declined() -> None:
+        # Ruling D6 (12-13-26): the Client Administration team's clients whose
+        # assignment a mentor declined, not yet reassigned. Nothing on a CRM
+        # without the decline record type.
+        if not is_member(user, settings.assign_allowed_teams_list, settings.assign_allowed_roles_list):
+            return
+        try:
+            from core import assignment_declines
+
+            rows = await assignment_declines.waiting(client_for(settings, user), _org_client(settings))
+            items.extend(needs.declined_items(rows, now))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("declined", exc)
+
+    _, unread, _, _, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
+                                                       overdue(), reports(), calls(), declined())
     return {"items": needs.ordered(items), "unreadTotal": unread,
             "unavailable": sorted(unavailable)}
 

@@ -75,6 +75,24 @@
 .sx__accept:hover { text-decoration: none; background: #fbe8c4; }
 .sx__accept:disabled { cursor: default; opacity: 0.6; }
 .sx__sm { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+/* Accept and Decline beside the status word (a Pending Acceptance row), and
+   the Decline pop-up's form: the reason box fills the pop-up's width. */
+.sx__offer { display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.sx__offer-status { color: #7a5410; font-weight: 600; }
+.sx__offer-acts { display: inline-flex; gap: 0.45rem; flex-wrap: nowrap; }
+.sx__decline { display: flex; flex-direction: column; gap: 0.4rem; min-height: 100%; }
+.sx__decline-who { margin: 0 0 0.4rem; line-height: 1.5; }
+.sx__decline-label { font-weight: 600; color: var(--cbm-navy, #173B60); }
+.sx__decline-req { font-weight: 400; font-size: 0.82rem; color: var(--cbm-text-muted, #5b6672); margin-left: 0.3rem; }
+.sx__decline-text {
+  width: 100%; box-sizing: border-box; flex: 1 1 auto; min-height: 9rem; padding: 0.55rem 0.65rem;
+  font: inherit; line-height: 1.45; resize: vertical;
+  border: 1px solid var(--cbm-border, #c9d1da); border-radius: 6px;
+}
+.sx__decline-help, .sx__decline-count { margin: 0; font-size: 0.82rem; color: var(--cbm-text-muted, #5b6672); }
+.sx__decline-count.is-full { color: #a12; font-weight: 600; }
+.sx__decline-msg { margin: 0.6rem 0 0; color: #a12; font-weight: 600; }
+.sx__modal-card.sx__decline-card { max-width: none; width: calc(70 * var(--cbm-vw, 1vw)); }
 
 /* Detail */
 .sx__detail-name { margin: 0.25rem 0 0.75rem; }

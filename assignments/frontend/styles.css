@@ -726,3 +726,15 @@ body.cbm-ui-look #reviewMentorsBtn:hover {
 #mentorModal .modal__dialog { display: flex; flex-direction: column; overflow: hidden; }
 #mentorModal .modal__dialog > * { flex: 0 0 auto; }
 #mentorModal .modal__dialog > .mentor-tablewrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+/* Declined assignments (ruling D5): the engagement's declines, newest first,
+   and the word beside a mentor who declined that client. A coloured word,
+   never a filled box (UI-20). */
+.declines { list-style: none; margin: 0; padding: 0; }
+.declines__item { padding: 0.6rem 0; border-top: 1px solid var(--cbm-border, #e3e7ec); }
+.declines__item:first-child { border-top: 0; padding-top: 0.2rem; }
+.declines__who { margin: 0 0 0.25rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: baseline; }
+.declines__when, .declines__by { color: var(--cbm-text-muted, #5b6672); font-size: 0.88rem; }
+.declines__reason { margin: 0; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere; }
+.declines__none { margin: 0; color: var(--cbm-text-muted, #5b6672); }
+.mentor-declined { margin-left: 0.6rem; color: #8a5a00; font-weight: 600; font-size: 0.88rem; white-space: nowrap; }
