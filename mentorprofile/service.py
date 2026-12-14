@@ -1,4 +1,19 @@
-"""My Mentor Profile — a mentor reads and edits their OWN record.
+"""My Profile — every signed-in member reads and edits their OWN record
+(prds/my-profile-plan.md, rulings MP1 to MP7; the page was My Mentor Profile).
+
+Who sees what follows the member's own record, resolved on the server:
+
+* a **mentor** (a mentor profile whose type is not Member; a blank type
+  counts as Mentor, through ``core/member_kinds.py`` and no second rule)
+  gets every field and the website preview;
+* a **member** (a mentor profile typed Member) gets the fields about the
+  person and none of the mentoring groups (``MENTORING_GROUPS``);
+* a **sign-in with no member record** gets the fields stored on its own
+  Contact (the Contact its User record links, ``cLinkedContact``), or, with
+  no linked Contact, the name and phone of the sign-in itself.
+
+The update whitelist follows the same rule (:func:`fields_for`), so a field
+the member is not shown is dropped from a save.
 
 The editable-field set is declared here (the single source for the form layout
 and the update whitelist). Everything is scoped to the signed-in user: the
@@ -20,12 +35,12 @@ from core.branding import abbr
 import logging
 from typing import Any, Optional, Protocol
 
-from core import inline_images, login_guard
-from core.phone import to_e164
+from core import inline_images, login_guard, member_kinds
+from core.espo import EspoError, is_forbidden, is_not_found
+from core.phone import e164_or_none, to_e164
 from sessions.service import (
     MEETING_LINK_FIELD,
     MEETING_PROVIDER_FIELD,
-    resolve_manager_profile,
     resolve_manager_profile_detail,
 )
 
@@ -70,12 +85,20 @@ class ProfileClient(Protocol):
     async def list(self, entity: str, **kwargs: Any) -> dict[str, Any]: ...
     async def update(self, entity: str, record_id: str, payload: dict[str, Any]) -> dict[str, Any]: ...
     async def metadata(self, key: str) -> Any: ...
+    async def action(self, method: str, path: str, payload: Any = ...) -> Any: ...
     async def upload_attachment(
         self, *, filename: str, content_type: str, data_base64: str,
         related_type: str, field: str,
     ) -> str: ...
     async def download_attachment(self, attachment_id: str) -> tuple[bytes, str]: ...
 
+
+# What a field's ``seen`` line says (ruling MP6): the field is shown to fellow
+# members on the directory's member profile page (``directory.service.
+# mentor_profile``). The page puts the line under the field, never under a
+# panel title (UI-7, UI-28). A test compares the marked fields with what that
+# page reads.
+SEEN = "Fellow members can see this."
 
 # Editable fields, grouped for the form (stacked sections, not tabs). ``type``
 # drives the input + how the value is sent; ``row`` (optional) packs fields on
@@ -86,53 +109,54 @@ class ProfileClient(Protocol):
 PROFILE_FIELDS: list[dict[str, Any]] = [
     # --- Top bar: the photo with the two PROMINENT status toggles opposite it
     #     (``toggle: True`` fields render in the top-right status panel).
-    {"name": PHOTO_FIELD, "label": "Profile photo", "type": "image", "group": "Public profile", "preview": True},
+    {"name": PHOTO_FIELD, "label": "Profile photo", "type": "image", "group": "Public profile", "preview": True, "seen": SEEN},
     {"name": "publicProfile", "label": "Show my profile on the website", "type": "bool", "group": "Public profile", "preview": True, "toggle": True},
-    {"name": "acceptingNewClients", "label": "Accepting new clients", "type": "bool", "group": "Public profile", "toggle": True},
+    {"name": "acceptingNewClients", "label": "Accepting new clients", "type": "bool", "group": "Public profile", "toggle": True, "seen": SEEN},
     # --- Public profile (what the website shows) ---
-    {"name": "mentorTitle", "label": "Headline (shown under your name)", "type": "varchar", "group": "Public profile", "preview": True},
+    {"name": "mentorTitle", "label": "Headline (shown under your name)", "type": "varchar", "group": "Public profile", "preview": True, "seen": SEEN},
     # Feature-gated: the website's short summary paragraph (left column, under
     # the gold ABOUT label). Served/read/saved only once the CRM field exists
     # (the sessionTranscription precedent) — see cmentorprofile-summary-field.md.
     {"name": SUMMARY_FIELD, "label": "Short summary (shown on the website)", "type": "text", "group": "Public profile", "preview": True},
-    {"name": "areaOfExpertise", "label": "Areas of expertise", "type": "multiEnum", "group": "Public profile", "preview": True},
-    {"name": "industryExperience", "label": "Industries served", "type": "multiEnum", "group": "Public profile", "preview": True},
-    {"name": "aboutMentor", "label": "About you (shown on the website)", "type": "wysiwyg", "group": "Public profile", "preview": True},
-    {"name": "cLinkedInProfile", "label": "LinkedIn profile URL", "type": "url", "group": "Public profile", "preview": True, "entity": CONTACT_ENTITY},
+    {"name": "areaOfExpertise", "label": "Areas of expertise", "type": "multiEnum", "group": "Public profile", "preview": True, "seen": SEEN},
+    {"name": "industryExperience", "label": "Industries served", "type": "multiEnum", "group": "Public profile", "preview": True, "seen": SEEN},
+    {"name": "aboutMentor", "label": "About you (shown on the website)", "type": "wysiwyg", "group": "Public profile", "preview": True, "seen": SEEN},
+    {"name": "cLinkedInProfile", "label": "LinkedIn profile URL", "type": "url", "group": "Public profile", "preview": True, "entity": CONTACT_ENTITY, "seen": SEEN},
     # --- Contact information (lives on the linked Contact record; renders
     #     side by side with the Personal details panel) ---
     {"name": "firstName", "label": "First name", "type": "varchar", "group": "Contact information", "row": "personname", "entity": CONTACT_ENTITY, "preview": True},
     {"name": "lastName", "label": "Last name", "type": "varchar", "group": "Contact information", "row": "personname", "entity": CONTACT_ENTITY, "preview": True},
-    {"name": "emailAddress", "label": "Email", "type": "varchar", "group": "Contact information", "row": "reach", "entity": CONTACT_ENTITY},
-    {"name": "phoneNumber", "label": "Phone", "type": "varchar", "group": "Contact information", "row": "reach", "entity": CONTACT_ENTITY},
+    {"name": "emailAddress", "label": "Email", "type": "varchar", "group": "Contact information", "row": "reach", "entity": CONTACT_ENTITY, "seen": SEEN},
+    {"name": "phoneNumber", "label": "Phone", "type": "varchar", "group": "Contact information", "row": "reach", "entity": CONTACT_ENTITY, "seen": SEEN},
     {"name": "addressStreet", "label": "Street address", "type": "text", "group": "Contact information", "entity": CONTACT_ENTITY},
-    {"name": "addressCity", "label": "City", "type": "varchar", "group": "Contact information", "row": "citystate", "entity": CONTACT_ENTITY},
+    {"name": "addressCity", "label": "City", "type": "varchar", "group": "Contact information", "row": "citystate", "entity": CONTACT_ENTITY, "seen": "Fellow members can see your city, and nothing else of your address."},
     {"name": "addressState", "label": "State", "type": "varchar", "group": "Contact information", "row": "citystate", "entity": CONTACT_ENTITY},
     {"name": "addressPostalCode", "label": "ZIP code", "type": "varchar", "group": "Contact information", "row": "citystate", "entity": CONTACT_ENTITY},
     # --- Personal details (the panel to the right of Contact information) ---
-    {"name": "cBirthday", "label": "Birthday", "type": "date", "group": "Personal details", "entity": CONTACT_ENTITY},
-    {"name": "cSpouseName", "label": "Spouse name", "type": "varchar", "group": "Personal details", "entity": CONTACT_ENTITY},
-    {"name": "yearsOfExperience", "label": "Years of experience", "type": "int", "group": "Personal details"},
+    {"name": "cBirthday", "label": "Birthday", "type": "date", "group": "Personal details", "entity": CONTACT_ENTITY, "seen": "Fellow members can see the month and day, never the year."},
+    {"name": "cSpouseName", "label": "Spouse name", "type": "varchar", "group": "Personal details", "entity": CONTACT_ENTITY, "seen": SEEN},
+    {"name": "yearsOfExperience", "label": "Years of experience", "type": "int", "group": "Personal details", "seen": SEEN},
     # --- Mentoring preferences ---
-    {"name": "maximumClientCapacity", "label": "Max client capacity", "type": "int", "group": "Mentoring preferences", "row": "pause"},
+    {"name": "maximumClientCapacity", "label": "Max client capacity", "type": "int", "group": "Mentoring preferences", "row": "pause", "seen": SEEN},
     {"name": "mentorPauseStartDate", "label": "Pause start", "type": "date", "group": "Mentoring preferences", "row": "pause"},
     {"name": "mentorPauseEndDate", "label": "Pause end", "type": "date", "group": "Mentoring preferences", "row": "pause"},
-    {"name": "mentorBusinessStagePref", "label": "Preferred business stages", "type": "multiEnum", "group": "Mentoring preferences"},
-    {"name": "fluentLanguages", "label": "Fluent languages", "type": "multiEnum", "group": "Mentoring preferences"},
+    {"name": "mentorBusinessStagePref", "label": "Preferred business stages", "type": "multiEnum", "group": "Mentoring preferences", "seen": SEEN},
+    {"name": "fluentLanguages", "label": "Fluent languages", "type": "multiEnum", "group": "Mentoring preferences", "seen": SEEN},
     # Feature-gated meeting-service preference (see FEATURE_GATED_FIELDS above):
     # choosing "Zoom Personal Meeting" + a link makes new sessions use the
     # mentor's own Zoom room instead of a generated Google Meet.
     {"name": MEETING_PROVIDER_FIELD, "label": "Preferred meeting service", "type": "enum", "group": "Mentoring preferences", "row": "meeting"},
     {"name": MEETING_LINK_FIELD, "label": "Zoom personal meeting link", "type": "url", "group": "Mentoring preferences", "row": "meeting", "placeholder": "https://us05web.zoom.us/j/…"},
     # --- More about you (internal, not on the website) ---
-    {"name": "mentorProfessionalBio", "label": "Professional bio", "type": "wysiwyg", "group": "More about you"},
+    {"name": "mentorProfessionalBio", "label": "Professional bio", "type": "wysiwyg", "group": "More about you", "seen": SEEN},
     {"name": "mentoringWhyInterested", "label": "Why you mentor", "type": "wysiwyg", "group": "More about you"},
     # --- Personal interests (the CMentorProfile.description field, repurposed
     #     per Doug's ruling 2026-07-26 as the home for a mentor's personal
     #     interests — hobbies, family, what they enjoy outside work — shown to
     #     fellow CBM members on the rich Mentor Directory profile page). Plain
     #     text in the CRM, so it renders as a large text box. ---
-    {"name": "description", "label": "Personal interests", "type": "text", "group": "Personal interests", "rows": 6},
+    {"name": "description", "label": "Personal interests", "type": "text", "group": "Personal interests", "rows": 6,
+     "seen": "Fellow members can see this. Write about your hobbies, your family and what you enjoy outside work."},
 ]
 
 # Read-only context served with the record (never in the update whitelist):
@@ -158,6 +182,76 @@ _DETAIL_SELECT = ",".join(
 _CONTACT_SELECT = ",".join(sorted(CONTACT_NAMES))
 
 
+# --- who the page is for (rulings MP2 and MP5) --------------------------------
+
+KIND_MENTOR = "mentor"
+KIND_MEMBER = "member"
+#: A sign-in with no member record at all (no mentor profile), such as a
+#: staff account.
+KIND_SIGNIN = "signin"
+
+#: The groups only a mentor sees and saves (MP2). The photo sits in Public
+#: profile for the layout's sake and is every member's.
+MENTORING_GROUPS = frozenset({"Public profile", "Mentoring preferences", "More about you"})
+
+#: Where a sign-in with no member record keeps its details: on its own
+#: Contact, or, with none linked, on the sign-in itself.
+SOURCE_CONTACT = "contact"
+SOURCE_USER = "user"
+USER_ENTITY = "User"
+#: The sign-in's own fields this page writes when there is no Contact, and
+#: nothing else (the whitelist My Settings held until ruling MP4).
+USER_NAMES = ("firstName", "lastName", "phoneNumber")
+#: A sign-in's picture: the User record's own avatar. A mentor profile's
+#: photo (``profilePhoto``) cannot be stored without a mentor profile.
+AVATAR_FIELD = "avatar"
+#: The login's link to its own Contact (``users/contact_link.py``).
+CONTACT_LINK = "cLinkedContact"
+
+NOT_EDITABLE = ("The CRM does not let your sign-in change its own details. Ask a "
+                "{abbr} administrator if your name, phone or picture needs changing.")
+AMBIGUOUS = ("Your sign-in is on more than one mentor profile, so nothing was changed. "
+             "Staff have been told.")
+
+
+def kind_of(profile: Optional[dict[str, Any]]) -> str:
+    """Mentor or member, by the one rule (``core/member_kinds.py``): a profile
+    typed Member is a member, and a blank type counts as Mentor."""
+    return KIND_MEMBER if member_kinds.is_member(profile) else KIND_MENTOR
+
+
+def fields_for(kind: str, source: str = SOURCE_CONTACT) -> list[dict[str, Any]]:
+    """The field spec for one kind of member: both what the page shows and
+    what a save may write. A mentor gets every field; a member none of the
+    mentoring groups; a sign-in with no member record the Contact's own
+    fields, or its own name and phone when it has no Contact."""
+    if kind == KIND_MENTOR:
+        return list(PROFILE_FIELDS)
+    if kind == KIND_MEMBER:
+        return [f for f in PROFILE_FIELDS
+                if f["group"] not in MENTORING_GROUPS or f["type"] == "image"]
+    out = []
+    for f in PROFILE_FIELDS:
+        if f["type"] == "image":
+            out.append({k: v for k, v in f.items() if k != "seen"})
+        elif f["group"] in MENTORING_GROUPS or f.get("entity") != CONTACT_ENTITY:
+            continue
+        elif source == SOURCE_USER and f["name"] not in USER_NAMES:
+            continue
+        else:
+            # No directory page shows a sign-in without a member record, so
+            # no field says fellow members see it.
+            g = {k: v for k, v in f.items() if k != "seen"}
+            if source == SOURCE_USER:
+                g["entity"] = USER_ENTITY
+            out.append(g)
+    return out
+
+
+def _names(fields: list[dict[str, Any]]) -> set[str]:
+    return {f["name"] for f in fields if f["type"] != "image"}
+
+
 async def gated_fields_present(client: ProfileClient) -> set[str]:
     """Which feature-gated fields the live CRM actually has (from metadata).
     Absent-until-proven-present: an unreachable metadata read gates them OFF, so
@@ -172,13 +266,19 @@ async def gated_fields_present(client: ProfileClient) -> set[str]:
         return set()
 
 
-async def field_spec_live(client: ProfileClient) -> list[dict[str, Any]]:
+async def field_spec_live(
+    client: ProfileClient, fields: Optional[list[dict[str, Any]]] = None
+) -> list[dict[str, Any]]:
     """The editor field spec as the live CRM can honor it: feature-gated fields
     (the website-summary field) appear only once they really exist — serving an
-    editor box the CRM must reject would strand the user's text."""
+    editor box the CRM must reject would strand the user's text. ``fields`` is
+    the member's own spec (:func:`fields_for`); every field without it."""
+    fields = PROFILE_FIELDS if fields is None else fields
+    if not any(f["name"] in FEATURE_GATED_FIELDS for f in fields):
+        return list(fields)
     present = await gated_fields_present(client)
     return [
-        f for f in PROFILE_FIELDS
+        f for f in fields
         if f["name"] not in FEATURE_GATED_FIELDS or f["name"] in present
     ]
 
@@ -233,25 +333,100 @@ async def heal_own_contact_stamp(
         )
 
 
+async def _own(client: ProfileClient, user_id: str) -> Optional[str]:
+    """The caller's own mentor profile id, or None when no profile carries
+    the login. A login on several profiles that ``MANAGER_PROFILE_STRICT``
+    would not choose between is refused: it is never treated as a sign-in
+    with no member record."""
+    profile_id, candidates = await resolve_manager_profile_detail(client, user_id)
+    if not profile_id and len(candidates) > 1:
+        raise MentorProfileError(AMBIGUOUS)
+    return profile_id
+
+
+async def _own_user(client: ProfileClient, user_id: str) -> dict[str, Any]:
+    """The caller's own User record, as the CRM shows it to the caller. A
+    role that may not read its own User record still gets it from the CRM's
+    own "who am I" answer (``App/user``)."""
+    select = ",".join(USER_NAMES) + f",{AVATAR_FIELD}Id,{CONTACT_LINK}Id"
+    try:
+        rec = await client.get(USER_ENTITY, user_id, select=select)
+        if isinstance(rec, dict) and rec:
+            return rec
+    except EspoError as exc:
+        if not (is_forbidden(exc) or is_not_found(exc)):
+            raise  # an ended sign-in or a CRM that is down is not "no User"
+        log.info("own User read refused for %s: %s", user_id, exc)
+    data = await client.action("GET", "App/user")  # type: ignore[attr-defined]
+    return dict(((data or {}).get("user") or {}))
+
+
+async def may_edit_own_user(client: ProfileClient, user: Optional[dict[str, Any]]) -> bool:
+    """The CRM's own answer: may this sign-in edit its own User record?
+    (``App/user``'s acl, read each time; never recomputed from roles.)"""
+    if (user or {}).get("isAdmin"):
+        return True
+    data = await client.action("GET", "App/user")  # type: ignore[attr-defined]
+    table = ((data or {}).get("acl") or {}).get("table") or {}
+    level = (table.get(USER_ENTITY) or {}).get("edit") if isinstance(table.get(USER_ENTITY), dict) else None
+    return level in ("own", "team", "all", "yes")
+
+
+async def _own_signin(client: ProfileClient, user_id: str) -> tuple[str, Optional[str], dict[str, Any]]:
+    """(source, contact id, the page's record) for a sign-in with no member
+    record (MP5). The Contact is the one the sign-in's own User record links;
+    it is never looked for by name or email. A linked Contact the sign-in may
+    not read is an error naming the grant, never read as "no Contact": the
+    sign-in's own name would then be a second edit place."""
+    me = await _own_user(client, user_id)
+    rec: dict[str, Any] = {"id": None, f"{PHOTO_FIELD}Id": me.get(f"{AVATAR_FIELD}Id")}
+    contact_id = me.get(f"{CONTACT_LINK}Id")
+    if contact_id:
+        names = sorted(_names(fields_for(KIND_SIGNIN, SOURCE_CONTACT)))
+        contact = await client.get(CONTACT_ENTITY, contact_id, select=",".join(names))
+        rec.update({n: contact.get(n) for n in names})
+        rec["contactRecordId"] = contact_id
+        return SOURCE_CONTACT, contact_id, rec
+    rec.update({n: me.get(n) for n in USER_NAMES})
+    return SOURCE_USER, None, rec
+
+
+async def own_fields(client: ProfileClient, user_id: str) -> list[dict[str, Any]]:
+    """The caller's own field spec, resolved from their record on the server
+    (never from anything the page sends)."""
+    profile_id = await _own(client, user_id)
+    if not profile_id:
+        source, _cid, _rec = await _own_signin(client, user_id)
+        return fields_for(KIND_SIGNIN, source)
+    prof = await client.get(MENTOR_PROFILE, profile_id, select=member_kinds.FIELD)
+    return await field_spec_live(client, fields_for(kind_of(prof)))
+
+
 async def get_own_profile(
     client: ProfileClient, user_id: str, settings: Any = None
 ) -> dict[str, Any]:
-    """The signed-in user's own mentor record: every editable field + the linked
-    Contact's fields merged in (best-effort — a profile with no Contact still
-    opens; those fields just render blank). ``{"profileFound": False}`` when the
-    login has no linked ``CMentorProfile``. With ``settings``, an own-Contact
-    missing the user's stamp is healed on the way (see
-    :func:`heal_own_contact_stamp`), so the later save just works."""
+    """The signed-in user's own record: every field their kind of member is
+    shown + the linked Contact's fields merged in (best-effort — a profile
+    with no Contact still opens; those fields just render blank). ``kind``
+    says which member this is (mentor, member, or a sign-in with no member
+    record, whose ``profileFound`` is False and whose ``source`` says where
+    its details are kept). With ``settings``, an own-Contact missing the
+    user's stamp is healed on the way (see :func:`heal_own_contact_stamp`),
+    so the later save just works."""
     profile_id, candidates = await resolve_manager_profile_detail(client, user_id)
     if not profile_id:
-        # ambiguous: MANAGER_PROFILE_STRICT found several profiles and would
-        # not guess (mentor login integrity plan § 4.3) — the page says so.
-        return {"profileFound": False, **({"ambiguous": True} if len(candidates) > 1 else {})}
-    select = _DETAIL_SELECT
+        if len(candidates) > 1:
+            # ambiguous: MANAGER_PROFILE_STRICT found several profiles and would
+            # not guess (mentor login integrity plan § 4.3) — the page says so.
+            return {"profileFound": False, "ambiguous": True}
+        source, _cid, rec = await _own_signin(client, user_id)
+        return {"profileFound": False, "kind": KIND_SIGNIN, "source": source, "record": rec}
+    select = ",".join([_DETAIL_SELECT, member_kinds.FIELD])
     gated = await gated_fields_present(client)
     if gated:
         select = ",".join([select] + sorted(gated))
     rec = await client.get(MENTOR_PROFILE, profile_id, select=select)
+    kind = kind_of(rec)
     contact_id = rec.get("contactRecordId")
     if contact_id:
         await heal_own_contact_stamp(settings, contact_id, user_id, profile_id)
@@ -261,7 +436,11 @@ async def get_own_profile(
                 rec[name] = contact.get(name)
         except Exception as exc:  # noqa: BLE001 — best-effort merge
             log.warning("contact info unavailable for profile %s: %s", profile_id, exc)
-    return {"profileFound": True, "record": rec}
+    if kind == KIND_MEMBER:
+        # A member is sent none of the mentoring fields (MP2).
+        hidden = (EDIT_NAMES | set(READ_ONLY_FIELDS)) - _names(fields_for(kind))
+        rec = {k: v for k, v in rec.items() if k not in hidden}
+    return {"profileFound": True, "kind": kind, "record": rec}
 
 
 async def _sanitize_enum_changes(
@@ -313,19 +492,24 @@ async def _sanitize_enum_changes(
 
 async def update_own_profile(
     client: ProfileClient, user_id: str, changes: dict[str, Any],
-    settings: Any = None,
+    settings: Any = None, user: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Update whitelisted editable fields on the caller's OWN profile; ignore
-    anything else. Profile fields write to CMentorProfile; Contact fields to the
+    """Update whitelisted editable fields on the caller's OWN record; ignore
+    anything else. The whitelist is the member's own field spec
+    (:func:`fields_for`), so a member's save of a mentoring field is dropped
+    (MP2). Profile fields write to CMentorProfile; Contact fields to the
     linked Contact (raising :class:`MentorProfileError` before any write when no
-    Contact is linked). Phone is normalized to E.164 at the CRM boundary."""
-    profile_id = await resolve_manager_profile(client, user_id)
+    Contact is linked). Phone is normalized to E.164 at the CRM boundary. A
+    sign-in with no member record saves to its own Contact, or to itself
+    (:func:`_update_own_signin`)."""
+    profile_id = await _own(client, user_id)
     if not profile_id:
-        raise MentorProfileError(
-            f"No mentor profile is linked to your login. Please contact {abbr()} staff."
-        )
-    payload = {k: v for k, v in changes.items() if k in PROFILE_EDIT_NAMES}
-    contact_payload = {k: v for k, v in changes.items() if k in CONTACT_NAMES}
+        return await _update_own_signin(client, user_id, changes, user)
+    prof = await client.get(MENTOR_PROFILE, profile_id,
+                            select=f"{member_kinds.FIELD},contactRecordId")
+    allowed = _names(fields_for(kind_of(prof)))
+    payload = {k: v for k, v in changes.items() if k in PROFILE_EDIT_NAMES and k in allowed}
+    contact_payload = {k: v for k, v in changes.items() if k in CONTACT_NAMES and k in allowed}
     # A feature-gated field the CRM doesn't have yet is dropped, not written
     # (EspoCRM would silently ignore it — dropping keeps the response honest).
     if any(k in FEATURE_GATED_FIELDS for k in payload):
@@ -336,11 +520,10 @@ async def update_own_profile(
 
     contact_id = None
     if contact_payload:
-        prof = await client.get(MENTOR_PROFILE, profile_id, select="contactRecordId")
         contact_id = prof.get("contactRecordId")
         if not contact_id:
             raise MentorProfileError(
-                "Your mentor profile has no linked Contact record, so contact "
+                "Your profile has no linked Contact record, so contact "
                 f"information can't be saved. Please contact {abbr()} staff."
             )
         phone = contact_payload.get("phoneNumber")
@@ -354,11 +537,7 @@ async def update_own_profile(
         await client.update(MENTOR_PROFILE, profile_id, payload)
     if contact_payload:
         await client.update(CONTACT_ENTITY, contact_id, contact_payload)
-        # User Administration U6: the Contact owns the login's name and phone.
-        from users.contact_link import FIELDS as _OWNED, copy_on_save
-
-        if any(f in contact_payload for f, _ in _OWNED):
-            warnings += await copy_on_save(contact_id)
+        warnings += await _copy_owned(contact_id, contact_payload)
 
     result = await get_own_profile(client, user_id)
     if warnings:
@@ -366,31 +545,131 @@ async def update_own_profile(
     return result
 
 
-async def field_options(client: ProfileClient) -> dict[str, list[str]]:
-    """Live option lists for the editable enum/multi-enum fields (CRM = truth)."""
-    fields = await client.metadata(f"entityDefs.{MENTOR_PROFILE}.fields")
+async def _copy_owned(contact_id: str, contact_payload: dict[str, Any]) -> list[str]:
+    """User Administration U6: the Contact owns the login's name and phone."""
+    from users.contact_link import FIELDS as _OWNED, copy_on_save
+
+    if any(f in contact_payload for f, _ in _OWNED):
+        return list(await copy_on_save(contact_id))
+    return []
+
+
+async def _update_own_signin(
+    client: ProfileClient, user_id: str, changes: dict[str, Any],
+    user: Optional[dict[str, Any]],
+) -> dict[str, Any]:
+    """A save by a sign-in with no member record (MP5). Every write runs as
+    the member, so the CRM's own access rules decide; nothing is stamped or
+    escalated here, because the only proof of "own Contact" is a link on the
+    sign-in's own User record."""
+    source, contact_id, before = await _own_signin(client, user_id)
+    allowed = _names(fields_for(KIND_SIGNIN, source))
+    asked = {k: v for k, v in changes.items() if k in allowed}
+    warnings: list[str] = []
+    if source == SOURCE_CONTACT:
+        phone = asked.get("phoneNumber")
+        if isinstance(phone, str) and phone.strip():
+            asked["phoneNumber"] = to_e164(phone)
+        if asked:
+            await client.update(CONTACT_ENTITY, contact_id, asked)
+            warnings += await _copy_owned(contact_id, asked)
+        result = await get_own_profile(client, user_id)
+    else:
+        result = await _update_own_user(client, user_id, asked, before, user, warnings)
+    if warnings:
+        result["warnings"] = warnings
+    return result
+
+
+async def _update_own_user(
+    client: ProfileClient, user_id: str, asked: dict[str, Any], before: dict[str, Any],
+    user: Optional[dict[str, Any]], warnings: list[str],
+) -> dict[str, Any]:
+    """Save the sign-in's own name and phone (the save My Settings made until
+    ruling MP4): only what changed, read back, a field the CRM dropped named.
+    ``userChanges`` carries the old and new values for the action log."""
+    asked = {k: ("" if v is None else str(v)).strip() for k, v in asked.items()}
+    merged = {**{k: before.get(k) or "" for k in USER_NAMES}, **asked}
+    if asked and not merged["firstName"] and not merged["lastName"]:
+        raise MentorProfileError("Type at least a first or a last name.")
+    if asked.get("phoneNumber"):
+        phone = e164_or_none(asked["phoneNumber"])
+        if not phone:
+            raise MentorProfileError(
+                "That phone number does not look complete. Type it with its area code.")
+        asked["phoneNumber"] = phone
+    changed = {k: v for k, v in asked.items() if (before.get(k) or "") != v}
+    fields: dict[str, dict[str, str]] = {}
+    if changed:
+        if not await may_edit_own_user(client, user):
+            raise MentorProfileError(NOT_EDITABLE.format(abbr=abbr()))
+        await client.update(USER_ENTITY, user_id, {k: (v or None) for k, v in changed.items()})
+        after = await _own_user(client, user_id)
+        # A field rule can drop a write with HTTP 200: read back and say so.
+        dropped = [k for k, v in changed.items() if (after.get(k) or "") != v]
+        fields = {k: {"from": before.get(k) or "", "to": after.get(k) or ""}
+                  for k in changed if k not in dropped}
+        if dropped:
+            words = {"firstName": "first name", "lastName": "last name", "phoneNumber": "phone"}
+            warnings.append(
+                "The CRM did not keep your " + " and ".join(words[k] for k in dropped)
+                + f". Ask a {abbr()} administrator to check your sign-in's field rules.")
+    result = await get_own_profile(client, user_id)
+    if fields:
+        result["userChanges"] = fields
+    return result
+
+
+async def field_options(
+    client: ProfileClient, fields: Optional[list[dict[str, Any]]] = None
+) -> dict[str, list[str]]:
+    """Live option lists for the editable enum/multi-enum fields (CRM = truth).
+    With ``fields`` (the member's own spec), only for the lists it holds; a
+    spec with none reads nothing."""
+    names = _ENUM_FIELDS if fields is None else [
+        f["name"] for f in fields if f["name"] in _ENUM_FIELDS]
+    if not names:
+        return {}
+    md = await client.metadata(f"entityDefs.{MENTOR_PROFILE}.fields")
     options: dict[str, list[str]] = {}
-    for name in _ENUM_FIELDS:
-        opts = (fields.get(name) or {}).get("options")
+    for name in names:
+        opts = (md.get(name) or {}).get("options")
         if isinstance(opts, list):
             options[name] = [o for o in opts if o != ""]
     return options
 
 
-async def field_required(client: ProfileClient) -> list[str]:
+async def field_required(
+    client: ProfileClient, fields: Optional[list[dict[str, Any]]] = None
+) -> list[str]:
     """Names of editable fields the CRM marks **required**, read live from
-    metadata over BOTH entities so the form requires exactly what the CRM does
-    (e.g. Contact.lastName) instead of hard-coding it and drifting."""
+    metadata over each field's own entity so the form requires exactly what
+    the CRM does (e.g. Contact.lastName) instead of hard-coding it and
+    drifting. With ``fields`` (the member's own spec), only those: nothing a
+    member is not shown is ever required of them (MP2)."""
+    fields = PROFILE_FIELDS if fields is None else fields
+    by_entity: dict[str, list[str]] = {}
+    for f in fields:
+        if f["type"] != "image":
+            by_entity.setdefault(f.get("entity") or MENTOR_PROFILE, []).append(f["name"])
     required: list[str] = []
-    profile_md = await client.metadata(f"entityDefs.{MENTOR_PROFILE}.fields")
-    for name in sorted(PROFILE_EDIT_NAMES):
-        if isinstance(profile_md.get(name), dict) and profile_md[name].get("required"):
-            required.append(name)
-    contact_md = await client.metadata(f"entityDefs.{CONTACT_ENTITY}.fields")
-    for name in sorted(CONTACT_NAMES):
-        if isinstance(contact_md.get(name), dict) and contact_md[name].get("required"):
-            required.append(name)
+    for entity in (MENTOR_PROFILE, CONTACT_ENTITY, USER_ENTITY):
+        if entity not in by_entity:
+            continue
+        md = await client.metadata(f"entityDefs.{entity}.fields")
+        for name in sorted(by_entity[entity]):
+            if isinstance(md.get(name), dict) and md[name].get("required"):
+                required.append(name)
     return required
+
+
+def _check_image(content_type: str, data_base64: str) -> None:
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise MentorProfileError(
+            "Please choose a JPEG, PNG, WebP, or GIF image for your photo."
+        )
+    if len(data_base64) > MAX_PHOTO_B64_CHARS:
+        raise MentorProfileError("That image is too large — please use one under 5 MB.")
 
 
 async def set_own_photo(
@@ -400,20 +679,23 @@ async def set_own_photo(
     filename: str,
     content_type: str,
     data_base64: str,
+    user: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Upload a new profile photo (an Attachment bound to
-    ``CMentorProfile.profilePhoto``) and point the caller's own profile at it."""
-    if content_type not in ALLOWED_IMAGE_TYPES:
-        raise MentorProfileError(
-            "Please choose a JPEG, PNG, WebP, or GIF image for your photo."
-        )
-    if len(data_base64) > MAX_PHOTO_B64_CHARS:
-        raise MentorProfileError("That image is too large — please use one under 5 MB.")
-    profile_id = await resolve_manager_profile(client, user_id)
+    ``CMentorProfile.profilePhoto``) and point the caller's own profile at it.
+    A sign-in with no member record has no mentor profile to hold a photo:
+    its picture is the sign-in's own (``User.avatar``), when the CRM lets the
+    sign-in edit itself. ``signin`` in the answer says which was written."""
+    _check_image(content_type, data_base64)
+    profile_id = await _own(client, user_id)
     if not profile_id:
-        raise MentorProfileError(
-            f"No mentor profile is linked to your login. Please contact {abbr()} staff."
-        )
+        if not await may_edit_own_user(client, user):
+            raise MentorProfileError(NOT_EDITABLE.format(abbr=abbr()))
+        attachment_id = await client.upload_attachment(
+            filename=filename or "picture", content_type=content_type,
+            data_base64=data_base64, related_type=USER_ENTITY, field=AVATAR_FIELD)
+        await client.update(USER_ENTITY, user_id, {f"{AVATAR_FIELD}Id": attachment_id})
+        return {f"{PHOTO_FIELD}Id": attachment_id, "signin": True}
     attachment_id = await client.upload_attachment(
         filename=filename or "profile-photo",
         content_type=content_type,
@@ -425,24 +707,31 @@ async def set_own_photo(
     return {f"{PHOTO_FIELD}Id": attachment_id}
 
 
-async def clear_own_photo(client: ProfileClient, user_id: str) -> None:
+async def clear_own_photo(
+    client: ProfileClient, user_id: str, user: Optional[dict[str, Any]] = None
+) -> bool:
     """Remove the caller's profile photo (clears the link; the Attachment stays
-    in the CRM, like any detached upload)."""
-    profile_id = await resolve_manager_profile(client, user_id)
+    in the CRM, like any detached upload). True when it was the picture of a
+    sign-in with no member record."""
+    profile_id = await _own(client, user_id)
     if not profile_id:
-        raise MentorProfileError(
-            f"No mentor profile is linked to your login. Please contact {abbr()} staff."
-        )
+        if not await may_edit_own_user(client, user):
+            raise MentorProfileError(NOT_EDITABLE.format(abbr=abbr()))
+        await client.update(USER_ENTITY, user_id, {f"{AVATAR_FIELD}Id": None})
+        return True
     await client.update(MENTOR_PROFILE, profile_id, {f"{PHOTO_FIELD}Id": None})
+    return False
 
 
 async def get_own_photo(client: ProfileClient, user_id: str) -> Optional[tuple[bytes, str]]:
-    """The caller's photo bytes + content type, or None when no profile/photo."""
-    profile_id = await resolve_manager_profile(client, user_id)
+    """The caller's photo bytes + content type, or None when there is none.
+    A sign-in with no member record gets its own picture."""
+    profile_id = await _own(client, user_id)
     if not profile_id:
-        return None
-    rec = await client.get(MENTOR_PROFILE, profile_id, select=f"{PHOTO_FIELD}Id")
-    attachment_id = rec.get(f"{PHOTO_FIELD}Id")
+        attachment_id = (await _own_user(client, user_id)).get(f"{AVATAR_FIELD}Id")
+    else:
+        rec = await client.get(MENTOR_PROFILE, profile_id, select=f"{PHOTO_FIELD}Id")
+        attachment_id = rec.get(f"{PHOTO_FIELD}Id")
     if not attachment_id:
         return None
     return await client.download_attachment(attachment_id)
@@ -475,14 +764,16 @@ async def upload_inline_image(
     field: str,
 ) -> dict[str, str]:
     """Store an image pasted/picked into an internal bio editor as an EspoCRM
-    Inline Attachment on ``CMentorProfile``. Requires a linked profile (the
-    same rule as every other endpoint here); validation refusals are
+    Inline Attachment on ``CMentorProfile``. Requires the caller's own mentor
+    profile, and a field that member is shown; validation refusals are
     :class:`MentorProfileError` (readable 400)."""
-    profile_id = await resolve_manager_profile(client, user_id)
-    if not profile_id:
-        raise MentorProfileError(
-            f"No mentor profile is linked to your login. Please contact {abbr()} staff."
-        )
+    profile_id = await _own(client, user_id)
+    prof = (await client.get(MENTOR_PROFILE, profile_id, select=member_kinds.FIELD)
+            if profile_id else None)
+    if not prof or field not in _names(fields_for(kind_of(prof))):
+        # The image fields are mentoring fields: a member, or a sign-in with
+        # no member record, has none of them (MP2).
+        raise MentorProfileError("Images can't be stored in this field.")
     try:
         return await inline_images.upload_inline_image(
             client,

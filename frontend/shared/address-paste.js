@@ -438,7 +438,7 @@
     };
   }
 
-  /* Convenience for the flat `data-field` forms (Mentor Admin, My Mentor
+  /* Convenience for the flat `data-field` forms (Mentor Admin, My
      Profile, the directory edit modal): find `<prefix>Street` / `City` /
      `State` / `PostalCode` / `Country` under `root` and attach to them.
      The prefix varies across entities — `address`, `billingAddress`,

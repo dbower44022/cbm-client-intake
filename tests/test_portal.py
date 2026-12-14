@@ -120,7 +120,6 @@ def test_mentor_team_sees_crm_forms_and_mentor_sessions(monkeypatch):
     # (SESSION_MENTOR_ALLOWED_TEAMS defaults to Mentor Team).
     data = _login_payload(monkeypatch, _user(teams=["Mentor Team"]))
     assert data["apps"] == [
-        {"title": "My Mentor Profile", "url": "/mentorprofile/", "target": "cbm-mentorprofile"},
         {"title": "Client Management", "url": "/mentorsessions/", "target": "cbm-mentorsessions"},
     ]
     # Mentor Team is the default workspace team, so the directories show too.
@@ -162,7 +161,7 @@ def test_each_admin_team_maps_to_its_app(monkeypatch):
 def test_admin_sees_everything(monkeypatch):
     data = _login_payload(monkeypatch, _user(isAdmin=True))
     assert [a["url"] for a in data["apps"]] == [
-        "/assignments/", "/mentoradmin/", "/ops/", "/mentorprofile/",
+        "/assignments/", "/mentoradmin/", "/ops/",
         "/mentorsessions/", "/partnersessions/", "/sponsorsessions/",
     ]
     assert "crmUrl" not in data  # administrators too (Doug, 12-08-26, option A)
@@ -174,7 +173,7 @@ def test_multiple_teams_union(monkeypatch):
         _user(teams=["Client Administration Team", "Marketing Admin Team", "Mentor Team"]),
     )
     assert [a["url"] for a in data["apps"]] == [
-        "/assignments/", "/ops/", "/mentorprofile/", "/mentorsessions/",
+        "/assignments/", "/ops/", "/mentorsessions/",
     ]
     assert "crmUrl" not in data
 

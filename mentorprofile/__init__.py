@@ -1,11 +1,14 @@
-"""My Mentor Profile app (``/mentorprofile``).
+"""My Profile app (``/mentorprofile``).
 
-A self-service tool where a mentor edits their OWN ``CMentorProfile`` + linked
-Contact record from one screen, with a live preview styled like the public
-website mentor page (the CRM feeds the website, so what they see is what the
-site will show). Gated to the **Mentor Team** via the shared portal session;
-every operation is scoped server-side to the caller's own profile, and edits
-run as the logged-in user (their token) so EspoCRM enforces their ACL.
+A self-service tool where every signed-in member edits their OWN record
+(prds/my-profile-plan.md, rulings MP1 to MP7): a mentor their
+``CMentorProfile`` + linked Contact, with a live preview styled like the
+public website mentor page; a member typed Member the fields about the
+person; a sign-in with no member record the details on its own Contact. The
+package and the address keep the page's first name, My Mentor Profile. No
+team gate; every operation is scoped server-side to the caller's own record,
+and edits run as the logged-in user (their token) so EspoCRM enforces their
+ACL.
 """
 
 from .router import router as api_router

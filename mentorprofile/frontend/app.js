@@ -1,4 +1,9 @@
-/* My Mentor Profile — edit your own record with a live website preview. */
+/* My Profile — every signed-in member edits their own record
+ * (prds/my-profile-plan.md, rulings MP1 to MP7; the page was My Mentor
+ * Profile, and keeps its address). What the page shows follows the member's
+ * own record, decided on the server: a mentor gets every section and the
+ * live website preview; a member typed Member the sections about the
+ * person; a sign-in with no member record the details kept on its Contact. */
 (function () {
   "use strict";
   // A delete asks first, in the shared pop-up (UI-10; Doug, 12-12-26: every
@@ -14,6 +19,8 @@
   var fieldOptions = {};   // {fieldName: [options]}
   var requiredNames = [];  // CRM-required editable fields
   var record = null;       // the loaded profile record
+  var kind = "mentor";     // "mentor" | "member" | "signin", from the server
+  var hasPreview = false;  // only a mentor has a website page to preview
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
   function $(id) { return document.getElementById(id); }
@@ -104,16 +111,25 @@
     try {
       var who = await api("/session");
       $("whoName").textContent = who.name || who.userName;
-      if (who.sharedPreview) useSharedPreview();
-      var f = await api("/fields");
-      fieldSpec = f.fields || []; fieldOptions = f.options || {}; requiredNames = f.required || [];
       var result = await api("/profile");
-      if (!result.profileFound) {
-        showMessage(result.ambiguous
-          ? "Your login is linked to more than one mentor profile — staff have been told."
-          : "We couldn't find a mentor profile linked to your login. Please contact {{abbr}} staff to have your profile connected.");
+      if (result.ambiguous) {
+        showMessage("Your sign-in is on more than one mentor profile, so your profile cannot be shown. Staff have been told.");
         return;
       }
+      // Which member this is comes from the server, with the fields that
+      // member is shown; nothing here decides it (MP2, MP5).
+      kind = result.kind || "mentor";
+      hasPreview = kind === "mentor";
+      if (hasPreview && who.sharedPreview) useSharedPreview();
+      if (hasPreview) {
+        $("pageSub").textContent = "Review and update your own information. The preview shows your page on the {{abbr}} website.";
+      } else {
+        // No website page to preview: the form takes the whole width.
+        hide($("previewCol")); hide($("splitter"));
+        $("splitGrid").classList.add("mp__split--solo");
+      }
+      var f = await api("/fields");
+      fieldSpec = f.fields || []; fieldOptions = f.options || {}; requiredNames = f.required || [];
       record = result.record || {};
       show($("mainView")); hide($("msgView"));
       renderForm(record);
@@ -160,9 +176,9 @@
     var status = document.createElement("span"); status.className = "mp__hint"; status.textContent = "";
     line.appendChild(save); line.appendChild(status);
     sec.appendChild(line);
-    // Sits above the Internal-CRM-description section (Doug's ruling keeps
-    // that one at the very bottom).
-    var last = form.lastElementChild;
+    // Sits above Personal interests (Doug's ruling keeps that one at the
+    // very bottom); where a member has no such section, it is the last.
+    var last = form.querySelector('[data-group="Personal interests"]');
     if (last) form.insertBefore(sec, last); else form.appendChild(sec);
 
     function editorValue() {
@@ -202,17 +218,15 @@
     var el = $("sinceBadge");
     if (!el) return;
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || "");
-    if (!m) { hide(el); return; }
+    if (!m || kind !== "mentor") { hide(el); return; }
     el.textContent = "Mentoring since " + m[2] + "/" + m[3] + "/" + m[1];
     show(el);
   }
 
   // Groups rendered side by side as one two-panel row (left, right).
   var GROUP_PAIRS = { "Contact information": "Personal details" };
-  // Optional guidance shown under a group heading (a muted line).
-  var GROUP_HINTS = {
-    "Personal interests": "Hobbies, family, what you enjoy outside work — this is shown to fellow {{abbr}} members on the mentor directory, so they can get to know you.",
-  };
+  // No line sits under a group's heading (UI-7): what a member needs to know
+  // about a field, such as who can see it, is that field's own line (MP6).
 
   // --- form (stacked groups; `row` packs fields on one line, full width;
   //     the photo + `toggle` fields form the prominent TOP BAR) ---
@@ -231,7 +245,7 @@
       // (centered, top-aligned) · status toggles (right). renderSince fills
       // the badge after load; it stays hidden with no start date.
       var top = document.createElement("div"); top.className = "mp__topbar";
-      if (photoField) top.appendChild(buildPhotoControl());
+      if (photoField) top.appendChild(buildPhotoControl(photoField));
       var since = document.createElement("p");
       since.className = "mp__since"; since.id = "sinceBadge"; since.hidden = true;
       top.appendChild(since);
@@ -254,12 +268,9 @@
     });
     function buildGroup(group) {
       var sec = document.createElement("section"); sec.className = "mp__group";
+      sec.setAttribute("data-group", group);
       var h = document.createElement("h2"); h.className = "mp__group-h"; h.textContent = group;
       sec.appendChild(h);
-      if (GROUP_HINTS[group]) {
-        var gh = document.createElement("p"); gh.className = "mp__hint"; gh.textContent = GROUP_HINTS[group];
-        sec.appendChild(gh);
-      }
       var rows = {}, rowOrder = [];
       groups[group].forEach(function (f) {
         var r = f.row || "_" + f.name;   // no row => its own line
@@ -317,9 +328,20 @@
       wrap.className += " cbm-field--check";
       var lab = document.createElement("label");
       lab.appendChild(input); lab.appendChild(document.createTextNode(" " + f.label));
-      wrap.appendChild(lab); return wrap;
+      wrap.appendChild(lab); seenLine(wrap, f, input); return wrap;
     }
-    wrap.appendChild(label); wrap.appendChild(input); return wrap;
+    wrap.appendChild(label); wrap.appendChild(input); seenLine(wrap, f, input); return wrap;
+  }
+
+  // Who can see a field, in one line under it (MP6; UI-28's field help). The
+  // words come with the field from the server, so the page and the save
+  // whitelist read one list.
+  function seenLine(wrap, f, input) {
+    if (!f.seen) return;
+    var line = document.createElement("p");
+    line.className = "mp__seen"; line.id = "seen_" + f.name; line.textContent = f.seen;
+    wrap.appendChild(line);
+    if (input) input.setAttribute("aria-describedby", line.id);
   }
 
   // --- WYSIWYG editor (contenteditable + minimal toolbar; no external deps) ---
@@ -530,7 +552,7 @@
   });
 
   // --- photo (uploaded immediately, outside the Save diff) ---
-  function buildPhotoControl() {
+  function buildPhotoControl(photoSpec) {
     var wrap = document.createElement("div"); wrap.className = "cbm-field mp__photo-field";
     var label = document.createElement("label"); label.textContent = "Profile photo";
     var box = document.createElement("div"); box.className = "mp__photo-box";
@@ -549,6 +571,7 @@
     controls.appendChild(file); controls.appendChild(removeBtn);
     box.appendChild(img); box.appendChild(ph);
     wrap.appendChild(label); wrap.appendChild(box); wrap.appendChild(controls); wrap.appendChild(help);
+    seenLine(wrap, photoSpec || {}, null);
     file.addEventListener("change", onPhotoPicked);
     removeBtn.addEventListener("click", onPhotoRemove);
     return wrap;
@@ -706,6 +729,7 @@
   }
 
   function refreshPreview() {
+    if (!hasPreview) return;  // a member has no website page (MP2)
     var v = currentFormValues();
     // Unpublished banner + dimmed page (the preview still renders).
     var published = !!v.publicProfile;

@@ -15,7 +15,7 @@ is not stored, so it is not one of them.
 Part 1 fills the links and reports where the four fields differ. Part 2
 copies them, Contact to login, behind its own switch (``USER_CONTACT_COPY``,
 which needs ``USER_CONTACT_LINK``): the nightly pass and Run the check now
-copy every difference, and My Mentor Profile and Mentor Administration copy
+copy every difference, and My Profile and Mentor Administration copy
 at once when they save one of the four (``copy_on_save``). Only a linked
 login is ever written: the link is the proof the chain agreed.
 

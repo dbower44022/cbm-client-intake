@@ -1,4 +1,5 @@
-"""My Mentor Profile router + service: own-profile scoping, whitelist, photo."""
+"""My Profile (the page was My Mentor Profile) router + service: own-profile
+scoping, whitelist, photo. The rulings MP1 to MP7 are in tests/test_my_profile.py."""
 
 from __future__ import annotations
 
@@ -104,9 +105,12 @@ async def test_get_own_profile_matches_collaborators_shape():
 
 @pytest.mark.asyncio
 async def test_get_own_profile_none_linked():
-    client = FakeClient(profiles=[{"id": "other", "assignedUserId": "someone-else"}])
+    """No mentor profile: the page still opens, for a sign-in with no member
+    record (MP5; tests/test_my_profile.py has the cases)."""
+    client = FakeClient(profiles=[{"id": "other", "assignedUserId": "someone-else"}],
+                        record={"id": "u1", "firstName": "Sam", "lastName": "Staff"})
     result = await service.get_own_profile(client, "u1")
-    assert result == {"profileFound": False}
+    assert result["profileFound"] is False and result["kind"] == service.KIND_SIGNIN
 
 
 @pytest.mark.asyncio
@@ -158,10 +162,11 @@ async def test_contact_changes_without_linked_contact_fail_before_any_write():
 
 
 @pytest.mark.asyncio
-async def test_update_without_profile_raises():
-    client = FakeClient(profiles=[])
-    with pytest.raises(service.MentorProfileError):
-        await service.update_own_profile(client, "u1", {"mentorTitle": "X"})
+async def test_update_without_profile_never_writes_a_profile_field():
+    """A sign-in with no member record has no mentoring field to save (MP5)."""
+    client = FakeClient(profiles=[], record={"id": "u1", "firstName": "Sam", "lastName": "Staff"})
+    await service.update_own_profile(client, "u1", {"mentorTitle": "X"})
+    assert client.updates == []
 
 
 # --- enum sanitization (a drifted value never blocks the save) ---
@@ -377,13 +382,20 @@ def test_requires_auth(monkeypatch):
         assert c.get("/mentorprofile/api/session").status_code == 401
 
 
-def test_non_mentor_team_forbidden(monkeypatch):
+def test_no_team_gate_keeps_a_member_out(monkeypatch):
+    """Ruling MP7: every signed-in member opens their own profile, whatever
+    their teams. The Mentor Team gate is gone."""
     outsider = dict(_USER, teams=["Marketing Admin Team"], isAdmin=False)
     _authed(monkeypatch, outsider)
+
+    async def fake_get(client, user_id, settings=None):
+        return {"profileFound": True, "kind": "member", "record": {"id": "m9"}}
+
+    monkeypatch.setattr("mentorprofile.router.service.get_own_profile", fake_get)
     with TestClient(_app(monkeypatch)) as c:
         r = c.get("/mentorprofile/api/profile")
-    assert r.status_code == 403
-    assert "Mentor Team" in r.json()["detail"]
+        assert c.get("/mentorprofile/api/session").status_code == 200
+    assert r.status_code == 200 and r.json()["record"]["id"] == "m9"
 
 
 def test_admin_passes_gate(monkeypatch):
@@ -416,7 +428,7 @@ def test_profile_uses_session_user_id(monkeypatch):
 def test_update_reports_profile_error_as_400(monkeypatch):
     _authed(monkeypatch)
 
-    async def fake_update(client, user_id, changes, settings=None):
+    async def fake_update(client, user_id, changes, settings=None, user=None):
         raise service.MentorProfileError("Your mentor profile has no linked Contact record.")
 
     monkeypatch.setattr("mentorprofile.router.service.update_own_profile", fake_update)
@@ -486,7 +498,7 @@ def test_photo_upload_roundtrip(monkeypatch):
     _authed(monkeypatch)
     seen = {}
 
-    async def fake_set(client, user_id, *, filename, content_type, data_base64):
+    async def fake_set(client, user_id, *, filename, content_type, data_base64, user=None):
         seen.update(user_id=user_id, filename=filename, content_type=content_type)
         return {"profilePhotoId": "att-1"}
 
@@ -502,12 +514,16 @@ def test_photo_upload_roundtrip(monkeypatch):
 def test_fields_endpoint(monkeypatch):
     _authed(monkeypatch)
 
-    async def fake_opts(client):
+    async def fake_opts(client, fields=None):
         return {"areaOfExpertise": ["Marketing"]}
 
-    async def fake_req(client):
+    async def fake_req(client, fields=None):
         return ["lastName"]
 
+    async def fake_own(client, user_id):
+        return service.fields_for(service.KIND_MENTOR)
+
+    monkeypatch.setattr("mentorprofile.router.service.own_fields", fake_own)
     monkeypatch.setattr("mentorprofile.router.service.field_options", fake_opts)
     monkeypatch.setattr("mentorprofile.router.service.field_required", fake_req)
     with TestClient(_app(monkeypatch)) as c:
@@ -521,20 +537,20 @@ def test_frontend_served_and_alias(monkeypatch):
     with TestClient(_app(monkeypatch)) as c:
         r = c.get("/mentorprofile/")
         assert r.status_code == 200
-        assert "My Mentor Profile" in r.text
+        assert "My Profile" in r.text and "My Mentor Profile" not in r.text
         for alias in ("/myprofile", "/MentorProfile"):
             assert c.get(alias, follow_redirects=False).status_code == 307
 
 
-def test_portal_lists_app_for_mentor_team(monkeypatch):
+def test_portal_never_lists_the_page_among_the_applications(monkeypatch):
+    """Ruling MP7: My Profile is in the menu under the member's name, never
+    in the row of applications, for a mentor, anyone else or an administrator."""
     from core.config import Settings
     from portal.router import _apps_for
     settings = Settings()
-    apps = _apps_for(dict(_USER), settings)
-    assert any(a["url"] == "/mentorprofile/" and a["title"] == "My Mentor Profile" for a in apps)
-    outsider = dict(_USER, teams=["Marketing Admin Team"])
-    apps = _apps_for(outsider, settings)
-    assert all(a["url"] != "/mentorprofile/" for a in apps)
+    for user in (dict(_USER), dict(_USER, teams=["Marketing Admin Team"]),
+                 dict(_USER, teams=[], isAdmin=True)):
+        assert all(a["url"] != "/mentorprofile/" for a in _apps_for(user, settings))
 
 
 # --- own-Contact heal-on-access (2026-07-20 — the second stamp-drift class) ----
@@ -669,7 +685,7 @@ async def test_upload_inline_image_rejects_about_mentor_and_unknown_fields():
 
 @pytest.mark.asyncio
 async def test_upload_inline_image_requires_a_linked_profile():
-    client = FakeClient(profiles=[])
+    client = FakeClient(profiles=[], record={"id": "u1"})
     with pytest.raises(service.MentorProfileError):
         await service.upload_inline_image(
             client, "u1", filename="x", content_type="image/png",

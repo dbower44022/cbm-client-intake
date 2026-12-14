@@ -1,6 +1,6 @@
 # My settings — the member settings screen
 
-Last Updated: 12-08-26 02:10 · Revision 0.9
+Last Updated: 12-13-26 22:53 · Revision 1.0
 
 A screen where any signed-in member changes their own settings and account
 details. Requested by Doug 12-03-26. Operating mode: DETAIL. Nothing is built
@@ -18,6 +18,9 @@ until Doug approves this plan; approving it approves the stopping points in § 5
   with a mentor profile sees them read-only, with a link to My Mentor Profile,
   which already edits the Contact and the photo. A member without a mentor
   profile edits their CRM sign-in's own name, phone and picture here.
+  **Replaced 12-13-26 by ruling MP4 of `prds/my-profile-plan.md`** (Doug):
+  My Profile is the one edit place for every signed-in member, My settings'
+  *My details* panel is a link to it, and the details endpoints are removed.
 - **MS3 — No theme in the first release (option B).** Themes (light, dark,
   high contrast) are a later phase of their own: 49 stylesheets hold 1,923
   hard-coded colours that must become colour tokens first (counted 12-03-26).
@@ -123,6 +126,7 @@ Association's system, and the next phase waits for his go-ahead.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-13-26 22:53 | Claude (Claude Code) | MS2 replaced by ruling MP4 of `prds/my-profile-plan.md` (Doug, 12-13-26): My settings no longer edits name, phone or photo. |
 | 0.9 | 12-08-26 02:10 | Claude (Claude Code) | MS1: the "More settings in the CRM" link removed (v0.409.1; Doug's rule 12-08-26, #110). |
 | 0.8 | 12-04-26 01:23 | Claude (Claude Code) | Phase 4 written: `my-settings.md` (draft 0.1), `mysettings/CLAUDE.md`, the root `CLAUDE.md` entry, `OPEN-ITEMS.md` #99. Stop 4, Doug's review of the guide, is owed; Doug closed the session. |
 | 0.7 | 12-04-26 01:13 | Claude (Claude Code) | Stop 3 passed on the Association's system (Doug): Joe Mentor sent to My Mentor Profile, Mentor Admin's details changed and put back, Mark Marketing offered editable fields. |

@@ -1,4 +1,4 @@
-/* My Mentor Profile — edit form (left) + live website preview (right).
+/* My Profile — edit form (left) + a mentor's live website preview (right).
    Builds on /shared/tokens.css. FULL-WIDTH by design (no page max-width cap):
    density comes from packing fields per row, not narrowing the page. */
 
@@ -33,6 +33,8 @@
 .mp__splitter:hover, .mp__splitter:focus-visible { background: var(--cbm-blue, #1a5fb4); outline: none; }
 .mp__splitter::after { content: ""; position: absolute; inset: 0 -5px; /* wider hit area */ }
 body.mp--resizing { cursor: col-resize; user-select: none; }
+/* A member with no website page (MP2): the form takes the whole width. */
+.mp__split--solo { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1000px) {
   .mp__split { grid-template-columns: 1fr; }
   .mp__splitter { display: none; }
@@ -95,6 +97,14 @@ body.mp--resizing { cursor: col-resize; user-select: none; }
   font-weight: 600; color: var(--cbm-navy); }
 .cbm-field--check input { width: auto; }
 .cbm-field .cbm-help { font-size: 12px; color: var(--cbm-text); margin: 0; font-weight: 400; }
+/* Who can see a field (MP6): one line under the field, 13 pixels (UI-34). */
+.mp__seen { font-size: 13px; line-height: 1.35; color: var(--cbm-slate-700); margin: 0; font-weight: 400; }
+/* A row with such a line lines its boxes up from the top, so the boxes of
+   one row stay level whichever of them carries a line. */
+.mp__row:has(.mp__seen) { align-items: flex-start; }
+.cbm-field--check:has(.mp__seen) { flex-wrap: wrap; }
+.cbm-field--check .mp__seen { flex: 1 1 100%; }
+.mp__toggle .mp__seen { margin: 0.35rem 0 0 calc(22px + 0.7rem); }
 
 /* multiEnum as a compact checkbox grid that flows across the full width */
 .checkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));

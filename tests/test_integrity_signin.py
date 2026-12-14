@@ -1,5 +1,5 @@
 """Mentor login integrity, step 4c, condition 7 (plan § 4.2): a login with no
-mentor profile opens Client Management or My Mentor Profile — recorded and
+mentor profile opens Client Management or My Profile — recorded and
 (with the digest on) emailed at once, at most once per login per day,
 confirmed under the key so a role that hides a profile is no fault."""
 
@@ -162,4 +162,4 @@ def test_client_management_and_my_mentor_profile_report_a_missing_profile(monkey
         monkeypatch.setattr("mentorprofile.service.get_own_profile", ambiguous)
         c.get("/mentorprofile/api/profile")  # several profiles: condition 1's job
     get_settings.cache_clear()
-    assert calls == [("uX", "Client Management"), ("uX", "My Mentor Profile")]
+    assert calls == [("uX", "Client Management"), ("uX", "My Profile")]

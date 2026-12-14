@@ -29,7 +29,7 @@ from core.config import Settings, get_settings
 log = logging.getLogger("cbm_intake.integrity")
 
 APP_CLIENT_MANAGEMENT = "Client Management"
-APP_MY_MENTOR_PROFILE = "My Mentor Profile"
+APP_MY_MENTOR_PROFILE = "My Profile"
 
 #: (login id, day) pairs this process has already handled — checked before
 #: the CRM read, so an unlinked login reloading the page all day costs one

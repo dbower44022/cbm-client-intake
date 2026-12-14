@@ -393,9 +393,11 @@ class Settings(BaseSettings):
     session_mentor_allowed_teams: str = "Mentor Team"
     session_partner_allowed_teams: str = "Partner Management Team"
     session_sponsor_allowed_teams: str = "Sponsor Management Team"
-    # My Mentor Profile (/mentorprofile) — a mentor edits their OWN profile +
-    # Contact, with a live website preview. Gated to the Mentor Team.
-    mentor_profile_allowed_teams: str = "Mentor Team"
+    # My Profile (/mentorprofile) has no team gate: every signed-in member
+    # edits their OWN record there (prds/my-profile-plan.md, MP7). The
+    # setting MENTOR_PROFILE_ALLOWED_TEAMS was retired with that ruling; a
+    # deployment that still sets it is unaffected (unknown variables are
+    # ignored).
     # Workspace directories (/directory/{companies,contacts,mentors}) — the
     # CRM-style browsable grids launched from the portal. Gated to this team;
     # the real data scope is each user's EspoCRM ACL (reads run as them), so
@@ -416,7 +418,7 @@ class Settings(BaseSettings):
     # login reuse) stop and log a fault when the login data disagrees, instead
     # of spreading it. MANAGER_PROFILE_STRICT: a login on several mentor
     # profiles resolves only to the one Active profile whose CBM email matches
-    # the login; otherwise Client Management and My Mentor Profile show no
+    # the login; otherwise Client Management and My Profile show no
     # records. Both off by default; read per request (and per worker pass).
     login_repair_guards: bool = False
     manager_profile_strict: bool = False
@@ -458,7 +460,7 @@ class Settings(BaseSettings):
     integrity_digest: bool = False
     integrity_digest_to: str = ""
     # 4c. INTEGRITY_SIGNIN_ALERT (web): a login with no mentor profile opens
-    # Client Management or My Mentor Profile — condition 7, recorded at once
+    # Client Management or My Profile — condition 7, recorded at once
     # and emailed at once (only while INTEGRITY_DIGEST is on), at most once
     # per login per day.
     integrity_signin_alert: bool = False
@@ -478,7 +480,7 @@ class Settings(BaseSettings):
     # own record notes (core/history.py). Never in Client Management. Off by
     # default; read per request.
     record_history_tab: bool = False
-    # MENTOR_PREVIEW_SHARED: My Mentor Profile's preview drawn by the website's
+    # MENTOR_PREVIEW_SHARED: My Profile's preview drawn by the website's
     # own mentor profile (website/content.profile_html) instead of the copy of
     # Cleveland's WordPress page (Doug, 11-16-26, chapter-website-plan § 4.5
     # option B). Off by default; read per request.
@@ -509,7 +511,7 @@ class Settings(BaseSettings):
     user_contact_link: bool = False
     # Part 2 of the same (phase 3a): the Contact's salutation, names and
     # primary phone are copied to its linked login — nightly, by Run the check
-    # now, and at once when My Mentor Profile or Mentor Administration saves
+    # now, and at once when My Profile or Mentor Administration saves
     # one. Needs USER_CONTACT_LINK. Read per request and per run.
     user_contact_copy: bool = False
     # My settings (prds/member-settings-plan.md): the member's own settings
@@ -1434,10 +1436,6 @@ class Settings(BaseSettings):
     @property
     def session_sponsor_allowed_teams_list(self) -> list[str]:
         return [t.strip() for t in self.session_sponsor_allowed_teams.split(",") if t.strip()]
-
-    @property
-    def mentor_profile_allowed_teams_list(self) -> list[str]:
-        return [t.strip() for t in self.mentor_profile_allowed_teams.split(",") if t.strip()]
 
     @property
     def workspace_allowed_teams_list(self) -> list[str]:

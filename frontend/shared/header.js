@@ -10,7 +10,8 @@
  *   own title, subtitle and sign-in corner are folded away.
  * - The menu: who is signed in (name, email, a Training sign-in tag), the
  *   application's own items (its Training button, anything marked
- *   data-cbm-menu-item), a line, Help, a line, My Settings and Sign Out.
+ *   data-cbm-menu-item), a line, Help, a line, My Profile, My Settings and
+ *   Sign Out.
  * - Help: a large pop-up with the help agent's place, the Documentation and
  *   Training Centers, What's new and About. F1 opens it from any page.
  * - The sign-in: renewed while the member is using the page, allowed to end
@@ -210,6 +211,16 @@
     menu.appendChild(el("hr", "cbm-hdr__line"));
     menu.appendChild(item("Help", help));
     menu.appendChild(el("hr", "cbm-hdr__line"));
+    // My Profile, above My Settings, for every signed-in member (UI-30 as
+    // amended 12-13-26; prds/my-profile-plan.md MP7). It opens the way My
+    // Settings does: its own named tab from the home page, this tab inside
+    // an application.
+    if (me && me.links && me.links.myProfile) {
+      menu.appendChild(item("My Profile", function () {
+        if (isHome()) realOpen.call(window, me.links.myProfile, "cbm-mentorprofile");
+        else location.href = me.links.myProfile;
+      }));
+    }
     if (me && me.links && me.links.mySettings) {
       // From the home page, My Settings opens in its own tab, so the home
       // page stays (UI-30; page audit Shared pieces 9); inside an
@@ -646,7 +657,7 @@
     return parts.length > 1 ? parts[parts.length - 1] : title;
   }
   // A "Signed in as …" line anywhere on the page, not only in its header
-  // (My Mentor Profile draws one beside Save changes): the menu says who is
+  // (My Profile draws one beside Save changes): the menu says who is
   // signed in, so the line folds away.
   function foldSignedInLines() {
     Array.prototype.forEach.call(document.body.querySelectorAll("*"), function (n) {

@@ -9,7 +9,9 @@ never the security boundary.
 
 Entitlements (team names come from settings, so they match the app gates):
 - any signed-in user: the public intake-form links
-- Mentor Team: ``/mentorprofile/`` (My Mentor Profile). No link to the CRM
+- any signed-in user: ``/mentorprofile/`` (My Profile, every member's own;
+  ruling MP7 of prds/my-profile-plan.md). It is opened from the menu under
+  the member's name, never listed among the applications. No link to the CRM
   itself for anyone: users never sign in to the CRM (Doug, 12-08-26, option A of #110 (8)).
 - Client Administration Team: ``/assignments/``
 - Mentor Administration Team: ``/mentoradmin/``
@@ -105,7 +107,6 @@ ROUTE_TEAM_SETTINGS: dict[str, tuple[str, ...]] = {
     "ops": ("ops_allowed_teams_list",),
     "events": ("events_allowed_teams_list",),
     "campaigns": ("campaigns_allowed_teams_list",),
-    "mentorprofile": ("mentor_profile_allowed_teams_list",),
     "mentorsessions": ("session_mentor_allowed_teams_list",),
     "partnersessions": ("session_partner_allowed_teams_list",),
     "sponsorsessions": ("session_sponsor_allowed_teams_list",),
@@ -132,7 +133,6 @@ ROUTE_TITLES: dict[str, str] = {
     "ops": "Submission Admin",
     "events": "Event Administration",
     "campaigns": "Marketing Management",
-    "mentorprofile": "My Mentor Profile",
     "mentorsessions": "Client Management",
     "partnersessions": "Partner Management",
     "sponsorsessions": "Funder Management",
@@ -158,6 +158,15 @@ def route_teams(route: str, settings: Settings) -> list[str]:
     return out
 
 
+#: My Profile (prds/my-profile-plan.md, MP1 and MP7): every signed-in
+#: member's own page, opened from the menu under their name, above My
+#: Settings. Never in :func:`_apps_for`, so never in the home page's row of
+#: applications or any of its drop-downs. The address and the named browser
+#: tab are the ones the page had as My Mentor Profile.
+MY_PROFILE: dict[str, str] = {"title": "My Profile", "url": "/mentorprofile/",
+                              "target": "cbm-mentorprofile"}
+
+
 def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     """The staff-app links this user's teams entitle them to (admins: all). Each
     carries a stable ``target`` tab name so the launcher de-duplicates windows."""
@@ -175,9 +184,8 @@ def _apps_for(user: dict[str, Any], settings: Settings) -> list[dict[str, str]]:
     # the switch needs no restart, and the tile appears the moment it is on.
     if settings.campaigns_active and is_member(user, settings.campaigns_allowed_teams_list):
         apps.append({"title": "Marketing Management", "url": "/campaigns/", "target": "cbm-campaigns"})
-    # A mentor's self-service profile editor (own record + website preview).
-    if is_member(user, settings.mentor_profile_allowed_teams_list):
-        apps.append({"title": "My Mentor Profile", "url": "/mentorprofile/", "target": "cbm-mentorprofile"})
+    # My Profile is not an application in this list (ruling MP7): every
+    # signed-in member has it, in the menu under their name (MY_PROFILE).
     # Session Management tools — each gated to its own team. Display names
     # renamed 2026-07-19 (Doug): Client / Partner / Funder Management — the
     # routes and team gates are unchanged.
@@ -408,6 +416,10 @@ def _home_payload_v1(
         },
         "directories": _directories_for(user, settings),
         "apps": _apps_for(user, settings),
+        # My Profile: every signed-in member's own page (ruling MP7). The new
+        # home page lists it in the menu under the member's name; the first
+        # portal, which has no such menu, shows it as a tile.
+        "myProfile": dict(MY_PROFILE),
         # The documentation site — every signed-in user gets it (the app user
         # guides live there). Empty setting => no link.
         "docsUrl": settings.docs_site_url or None,
@@ -1289,7 +1301,7 @@ async def me(request: Request) -> dict:
             "chapter": central.get("chapterName") or "",
             "centralOnly": True,
             "links": {"docs": get_settings().docs_site_url or None,
-                      "trainingCenter": None, "mySettings": None},
+                      "trainingCenter": None, "myProfile": None, "mySettings": None},
         }
     user = current_user(request)
     if not user:
@@ -1315,6 +1327,7 @@ async def me(request: Request) -> dict:
         "links": {
             "docs": settings.docs_site_url or None,
             "trainingCenter": "/courses/" if (settings.training_courses and settings.training_center) else None,
+            "myProfile": MY_PROFILE["url"],
             "mySettings": "/mysettings/" if settings.member_settings else None,
         },
     }

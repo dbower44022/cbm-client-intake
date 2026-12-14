@@ -171,8 +171,8 @@ def test_gold_is_only_the_shared_main_action():
 def test_every_delete_asks_first():
     # Doug, 12-12-26: red buttons go only because every delete of data asks
     # first in a pop-up. The six that acted at once now ask.
-    for rel, text in (("mysettings/frontend/app.js", "Remove your picture?"),
-                      ("mentorprofile/frontend/app.js", "Remove your photo?"),
+    # My Settings' picture went to My Profile with ruling MP4 (12-13-26).
+    for rel, text in (("mentorprofile/frontend/app.js", "Remove your photo?"),
                       ("events/frontend/app.js", "Remove the event's graphic?"),
                       ("events/frontend/app.js", "Remove this presenter's photo?"),
                       ("setup/frontend/app.js", "Remove this website image?"),

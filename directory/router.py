@@ -317,7 +317,7 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         @router.get("/attachments/{attachment_id}")
         async def inline_attachment(attachment_id: str, request: Request) -> Response:
             """Stream an inline-image attachment for display (images embedded
-            in a mentor's bio via My Mentor Profile) — read AS THE USER, so
+            in a mentor's bio via My Profile) — read AS THE USER, so
             EspoCRM's ACL on the related profile gates who sees it. Content is
             immutable by id, so the browser may cache it forever."""
             user = _require_user(request)

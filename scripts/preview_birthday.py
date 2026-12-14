@@ -58,7 +58,7 @@ async def _report(settings, when: datetime.date) -> list[dict]:
     if not people:
         print("  Nobody in this CRM has that birthday recorded — nothing will show.")
         print("  (Birthdays live on each member's Contact, field cBirthday; members")
-        print("   set their own in My Mentor Profile -> Personal details.)")
+        print("   set their own in My Profile -> Personal details.)")
         return people
     print("  Birthdays on that date:")
     for p in people:

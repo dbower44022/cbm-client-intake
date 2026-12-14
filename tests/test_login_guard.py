@@ -274,7 +274,7 @@ async def test_reconcile_refuses_when_the_switch_is_on_but_nothing_can_check(mon
 
 
 async def test_my_mentor_profile_heal_is_guarded_too(monkeypatch):
-    """The fourth repair path: opening My Mentor Profile merged the signed-in
+    """The fourth repair path: opening My Profile merged the signed-in
     login onto the resolved profile's Contact with no check."""
     from mentorprofile import service as mentorprofile
     espo = _fault_case()

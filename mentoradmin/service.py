@@ -172,7 +172,7 @@ EDITABLE_FIELDS: list[dict[str, Any]] = [
     {"name": "departureReason", "label": "Departure reason", "type": "enum", "group": "Departure"},
     {"name": "cbmEmail", "label": "{{abbr}} email", "type": "varchar", "group": "Profile"},
     {"name": "boardPosition", "label": "Board position", "type": "varchar", "group": "Profile"},
-    # LinkedIn lives on the linked Contact (same field the My Mentor Profile
+    # LinkedIn lives on the linked Contact (same field the My Profile
     # tool + the website preview use), but is shown on the Profile tab.
     {"name": "cLinkedInProfile", "label": "LinkedIn profile", "type": "varchar", "group": "Profile", "entity": CONTACT_ENTITY},
     # No static options: howDidYouHearAboutCBM is a real CRM enum (converted
