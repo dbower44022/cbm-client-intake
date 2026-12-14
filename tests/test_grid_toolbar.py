@@ -572,6 +572,34 @@ CONVERTED = {
         "html": ("assignments/frontend/index.html", '<section class="assign__dash" id="dashView"', "<!-- Mentor review popup -->"),
         "js": ("assignments/frontend/app.js", "// --- the engagement list's toolbar and filter", "// --- row selection (click)"),
     },
+    "Submission queue": {
+        "html": ("ops/frontend/index.html", '<section class="ops__dash" id="dashView"', "<!-- Other correspondence (Phase 3)"),
+        "js": ("ops/frontend/app.js", "// --- the queue's toolbar and filters", "  function buildRow(r) {"),
+    },
+    "Other correspondence": {
+        "html": ("ops/frontend/index.html", '<section class="ops__corr" id="corrView"', "<!-- Correspondence thread reader"),
+        "js": ("ops/frontend/app.js", "// Other correspondence has no filter", "  async function openCorrThread(t) {"),
+    },
+    "System Settings": {
+        "html": ("setup/frontend/index.html", '<div class="su__panel" id="tab-settings">', '<details class="su__showall"'),
+        "js": ("setup/frontend/app.js", "/* ---------- the Settings tab: one toolbar, one table", "  // Confirm-or-revert. This banner"),
+    },
+    "All settings": {
+        "html": ("setup/frontend/index.html", '<div id="otherBar">', "<!-- Integrations: one sub-tab"),
+        "js": ("setup/frontend/app.js", "  // What the search reads of a setting that is not curated", "  function renderSettings() {"),
+    },
+    "Environment diff": {
+        "html": ("setup/frontend/index.html", '<div class="su__panel" id="tab-diff"', "<!-- Operations -->"),
+        "js": ("setup/frontend/app.js", "// --- environment diff", "// --- operations"),
+    },
+    "Recent runs": {
+        "html": ("setup/frontend/index.html", '<h2 class="su__h2">Recent runs</h2>', "<!-- History -->"),
+        "js": ("setup/frontend/app.js", "  // The run history: no filter and no search.", "  function resultBlock(result) {"),
+    },
+    "Settings history": {
+        "html": ("setup/frontend/index.html", '<div class="su__panel" id="tab-history"', "<!-- The setup dialog"),
+        "js": ("setup/frontend/app.js", "// --- history ---", "// --- tabs + boot"),
+    },
 }
 
 
@@ -682,6 +710,128 @@ def test_engagements_open_on_three_statuses_and_ask_the_server():
     router = (ROOT / "assignments/router.py").read_text()
     assert '"engagementStatuses": list(service.ENGAGEMENT_STATUSES)' in router
     assert '"defaultStatuses": list(service.DEFAULT_FILTER_STATUSES)' in router
+
+
+def test_the_submission_queue_declares_its_filters_and_opens_on_the_open_work():
+    """Three tick-box filters, each with a visible label; the queue opens on
+    every response status but Closed (GS5); no strip of counts (GS8)."""
+    js = (ROOT / "ops/frontend/app.js").read_text()
+    declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', _part(CONVERTED["Submission queue"]["js"]))
+    assert declared == [("intake", "Intake status", "several"), ("response", "Response status", "several"),
+                        ("form", "Form", "several")]
+    for text in ('options: RESPONSE_CHOICES, start: OPEN_RESPONSES',
+                 'var OPEN_RESPONSES = RESPONSE_LABELS.filter(function (l) { return l !== "Closed"; }).concat([NO_REPLY]);',
+                 '{ value: NO_REPLY, label: "No conversation" }',
+                 'host: $("queueBar"), noun: "submission|submissions", filters: QUEUE_FILTERS, text: queueText',
+                 'actions: $("queueActions")', "await subGrid.bar.ready;",
+                 "bar.drawn({ shown: list.length, total: rows.length, tbody: body })",
+                 'host: $("corrBar"), noun: "thread|threads", actions: $("corrActions")',
+                 "corrGrid.bar.drawn({ shown: kept, total: corrThreads.length, tbody: body })"):
+        assert text in js, text
+    for gone in ("countChip", "renderCounts", "countsCache", "applyFilter", "clearFilters", "uiOn", "uiSetup", "uiSave",
+                 "syncFilterSelects", "bindFilter", "fillSelect", "rowMatches", "corrUiSetup", "corrQuery", "state.response"):
+        assert gone not in js, gone
+    html = (ROOT / "ops/frontend/index.html").read_text()
+    for gone in ('id="intakeFilter"', 'id="responseFilter"', 'id="formFilter"', 'id="counts"', 'id="searchBox"',
+                 'id="emptyState"', 'id="corrEmpty"'):
+        assert gone not in html, gone
+    css = (ROOT / "ops/frontend/styles.css").read_text()
+    for gone in ("count-chip", "ops__counts", "ops__search", "ui-summary", "chip-open"):
+        assert gone not in css, gone
+    # The machine words never reach a filter's choices (ops/CLAUDE.md).
+    part = _part(CONVERTED["Submission queue"]["js"])
+    assert "STATUSES" not in part and "needs_attention" not in part and "pending" not in part
+
+
+def test_the_queue_starting_view_is_everything_but_closed():
+    js = (ROOT / "ops/frontend/app.js").read_text()
+
+    def var(name):
+        m = re.search(rf"  var {name} = .*?;\n", js, re.S)
+        assert m, name
+        return m.group(0)
+
+    out = _pure(var("RESPONSE_LABELS") + var("NO_REPLY") + var("RESPONSE_CHOICES") + var("OPEN_RESPONSES") + """
+      const f = [{ key: "response", label: "Response status", kind: "several", options: RESPONSE_CHOICES, start: OPEN_RESPONSES,
+                   test: (r, chosen) => chosen.indexOf(r.label) >= 0 }];
+      const m = B.model(f);
+      const rows = [{ label: "Closed" }, { label: "Reply owed" }, { label: "\u2014" }, { label: "New" }];
+      const start = rows.filter(r => m.passes(r)).map(r => r.label);
+      m.showEverything();
+      console.log(JSON.stringify({ start, names: m.names(), all: rows.filter(r => m.passes(r)).length,
+                                   choices: B.optionsOf(f[0]).map(o => o.label) }));
+    """)
+    assert out["start"] == ["Reply owed", "\u2014", "New"], "open: everything that is not Closed"
+    assert out["names"] == [] and out["all"] == 4
+    assert out["choices"][-2:] == ["No conversation", "Closed"] and len(out["choices"]) == 9
+
+
+def test_system_settings_is_one_table_under_one_toolbar():
+    js = (ROOT / "setup/frontend/app.js").read_text()
+    part = _part(CONVERTED["System Settings"]["js"])
+    declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', part)
+    assert declared == [("overridden", "Overridden", "one"), ("overrideKind", "Kind of override", "several"),
+                        ("restart", "Needs a restart", "one"), ("component", "Read by", "one"),
+                        ("readonly", "Read-only", "one")]
+    for text in ('key: "setup.settings", fixedSort: true',
+                 'host: $("settingsBar"), noun: "setting|settings", filters: SETTINGS_FILTERS, text: settingText',
+                 'search: { placeholder: "Search settings" }', 'actions: $("settingsActions")',
+                 "bar.drawn({ shown: counts.shown, total: counts.total, tbody: $(\"settingsRows\") })",
+                 'var ALL_AREAS = "All areas";',
+                 "if (area && !areaMatches(area) && areas.some(areaMatches)) state.area = ALL_AREAS;",
+                 "The search and the filters cover every area.",
+                 'key: "setup.allSettings"', 'host: $("otherBar"), noun: "setting|settings", text: otherText'):
+        assert text in js, text
+    for gone in ("filterBox", "onlyOverridden", "searchWords", "rowMatches", "Nothing matches", "areaSection"):
+        assert gone not in js, gone
+    html = (ROOT / "setup/frontend/index.html").read_text()
+    for gone in ('id="filterBox"', 'id="onlyOverridden"', "Filter settings", "Only overridden", 'id="historyKey"',
+                 'id="historyBtn"'):
+        assert gone not in html, gone
+    # One table for the whole Settings tab: every group is a heading row in it.
+    settings = _part(CONVERTED["System Settings"]["html"])
+    assert settings.count("<table") == 1, "one table, however many groups of settings"
+    assert 'id="settingsTable"' in settings and 'data-cbm-norow><td colspan="3">' in js
+
+
+def test_the_settings_filters_and_the_all_areas_count_work():
+    js = (ROOT / "setup/frontend/app.js").read_text()
+    start = js.index("  var YES_NO = ")
+    block = js[start:js.index("  var SOURCE_WORDS", start)]
+    out = _pure(block + """
+      const m = B.model(SETTINGS_FILTERS);
+      const rows = [
+        { key: "a", overridden: true, override: { temporary: true }, restart: false, component: "web", editable: true },
+        { key: "b", overridden: true, override: { scoped: true }, restart: true, component: "worker", editable: true },
+        { key: "c", overridden: false, restart: true, component: "both", editable: false },
+      ];
+      const keys = () => rows.filter(r => m.passes(r)).map(r => r.key).join("");
+      const got = [keys()];
+      m.set("overridden", "yes"); got.push(keys());
+      m.set("overrideKind", ["temporary"]); got.push(keys() + ":" + m.names().join("+"));
+      m.clear(); m.set("restart", "yes"); got.push(keys());
+      m.clear(); m.set("component", "worker"); got.push(keys());
+      m.clear(); m.set("readonly", "yes"); got.push(keys());
+      m.clear(); m.set("overridden", "no"); got.push(keys());
+      console.log(JSON.stringify(got));
+    """)
+    assert out == ["abc", "ab", "a:Overridden+Kind of override", "bc", "b", "c", "c"]
+
+
+def test_the_other_setup_grids_have_the_toolbar_and_the_history_asks_the_server():
+    js = (ROOT / "setup/frontend/app.js").read_text()
+    for text in ('diffGrid = window.CBMGrid.enhance($("diffTable"), { key: "setup.diff", toolbar: DIFF_BAR });',
+                 'noun: "difference|differences"',
+                 'key: "setup.runs", fixedSort: true', 'noun: "recent run|recent runs", search: false',
+                 'key: "setup.history", fixedSort: true',
+                 'host: $("historyBar"), noun: "change|changes", server: true, filters: HISTORY_FILTERS',
+                 '{ key: "setting", label: "Setting", kind: "long", many: false, options: settingChoices, param: "key" }',
+                 '{ key: "when", label: "When", kind: "steps", dates: true, any: "Any time"',
+                 'return { since: new Date(range.from + "T00:00:00").toISOString() };',
+                 'window.CBMGridBar.scrollLoad($("historyTable"), moreHistory)',
+                 "historyGrid.bar.drawn({ shown: historySeen.total, total: historySeen.all"):
+        assert text in js, text
+    assert "limit=200" not in js, "the history is no longer cut off at 200 rows"
 
 
 def test_the_session_names_the_statuses_and_the_starting_three():

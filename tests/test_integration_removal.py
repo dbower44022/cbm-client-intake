@@ -79,8 +79,11 @@ def test_the_history_tab_has_no_tick_rows(monkeypatch):
     from tests.test_integration_test import NoSettings
 
     class History(NoSettings):
-        async def history(self, key="", limit=50):
+        async def history(self, key="", limit=50, *, offset=0, q="", since=None):
             return [{"key": "zoom_events", "action": "set", "at": "2026-11-13T09:00:00+00:00"}]
+
+        async def history_count(self, key="", *, q="", since=None):
+            return 1
 
     app = _app(monkeypatch)
     app.state.settings_store = History()
