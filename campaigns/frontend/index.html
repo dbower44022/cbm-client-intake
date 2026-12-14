@@ -134,22 +134,13 @@
            listScreensOn. View is its own page, list-members.html. -->
       <div class="lv" id="lv_root" hidden>
         <div id="lv_index">
-          <div class="lv__bar">
-            <label class="lv__search">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-              <input type="search" id="lv_q" placeholder="Search lists by name or notes" aria-label="Search lists by name or notes" autocomplete="off" />
-              <span class="lv__matches" id="lv_matches"></span>
-            </label>
-            <div class="lv__chips" role="group" aria-label="Type">
-              <button type="button" class="lv__chip is-on" data-kind="" aria-pressed="true">All</button>
-              <button type="button" class="lv__chip" data-kind="dynamic" aria-pressed="false">Dynamic</button>
-              <button type="button" class="lv__chip" data-kind="static" aria-pressed="false">Static</button>
-            </div>
-            <div class="lv__chips" role="group" aria-label="More filters">
-              <button type="button" class="lv__chip" id="lv_ccChip" aria-pressed="false">In Constant Contact</button>
-              <button type="button" class="lv__chip" id="lv_retiredChip" aria-pressed="false">Retired</button>
-            </div>
-            <button type="button" class="lv__switch" id="lv_previewSwitch" role="switch" aria-checked="false"><span class="lv__track"><span class="lv__knob"></span></span>Preview</button>
+          <!-- The list of lists' toolbar and filter panel are the shared
+               ones (UI-31, /shared/gridbar.js): listview.js declares the
+               filters; this page only supplies its own actions. The preview
+               toggle is one of them (UI-37). -->
+          <div id="lv_bar"></div>
+          <div class="cm__actions" id="lv_actions">
+            <button type="button" class="cbm-button cbm-button--secondary" id="lv_previewSwitch" aria-pressed="false">Show preview</button>
             <button type="button" class="cbm-button" id="lv_newBtn">+ New list</button>
           </div>
           <div class="lv__body">
@@ -171,8 +162,6 @@
                   <tbody id="lv_rows"></tbody>
                 </table>
               </div>
-              <p class="cm__empty" id="lv_empty" hidden></p>
-              <div class="lv__foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> edit</span><span><kbd>V</kbd> view members</span><span><kbd>/</kbd> search</span><span class="lv__grow"></span><span>Click a column heading to sort</span></div>
             </section>
             <aside class="lv__preview" id="lv_preview" hidden aria-label="Preview of the selected list"></aside>
           </div>
@@ -230,13 +219,11 @@
                 </div>
               </section>
               <section class="cm__card" id="lv_eMembers" aria-labelledby="lv_memH" hidden>
-                <div class="lv__cardhead">
-                  <h3 id="lv_memH">Who is on it</h3>
-                  <span class="lv__muted" id="lv_eMemCount"></span>
-                  <span class="lv__grow"></span>
-                  <input type="search" class="lv__smallsearch" id="lv_eMemQ" placeholder="Search members by name" aria-label="Search members by name" />
-                  <button type="button" class="cbm-button" id="lv_addBtn">+ Add people</button>
-                </div>
+                <h3 id="lv_memH">Who is on it</h3>
+                <!-- The shared toolbar (UI-31): the count, the search, the
+                     drop-down; listview.js supplies + Add people. -->
+                <div id="lv_eMemBar"></div>
+                <div class="cm__actions" id="lv_eMemActions"><button type="button" class="cbm-button" id="lv_addBtn">+ Add people</button></div>
                 <div class="lv__bulk" id="lv_eBulk" hidden>
                   <strong id="lv_eBulkCount"></strong>
                   <button type="button" class="cm__rowbtn lv__danger" id="lv_removeBtn">Remove from this list</button>
@@ -244,12 +231,10 @@
                 </div>
                 <div class="lv__tablebox">
                   <table class="lv__grid lv__grid--members" id="lv_eMemGrid">
-                    <thead><tr><th data-col="tick" data-sortable="false" data-label="Select"><input type="checkbox" id="lv_eAll" aria-label="Select every member on this page" /></th><th data-col="name">Name</th><th data-col="type">Type</th><th data-col="reachEmail" data-label="Email">Email</th><th data-col="reachText" data-label="Text">Text</th><th data-col="reachPostcard" data-label="Post">Post</th></tr></thead>
+                    <thead><tr><th data-col="tick" data-sortable="false" data-label="Select"><input type="checkbox" id="lv_eAll" aria-label="Select every member shown" /></th><th data-col="name">Name</th><th data-col="type">Type</th><th data-col="reachEmail" data-label="Email">Email</th><th data-col="reachText" data-label="Text">Text</th><th data-col="reachPostcard" data-label="Post">Post</th></tr></thead>
                     <tbody id="lv_eMemRows"></tbody>
                   </table>
                 </div>
-                <p class="cm__empty" id="lv_eMemEmpty" hidden></p>
-                <div class="lv__pager"><span id="lv_eMemRange"></span><span class="lv__grow"></span><button type="button" class="cm__rowbtn" id="lv_eMemPrev">Previous</button><button type="button" class="cm__rowbtn" id="lv_eMemNext">Next</button></div>
               </section>
             </div>
             <div class="lv__side">

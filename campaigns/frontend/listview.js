@@ -34,8 +34,8 @@
   function openView(id) { window.open(viewUrl(id), viewTab(id)); }
 
   var st = {
-    loaded: false, cat: null, lists: [], q: "", kind: "", cc: false, retired: false,
-    sortKeys: [{ col: "name", dir: "asc" }], grid: null, memGrid: null, sel: null, preview: false, screen: "index",
+    loaded: false, cat: null, lists: [],
+    grid: null, memGrid: null, memScroll: null, memQuiet: false, sel: null, preview: false, screen: "index",
     details: {}, previewSeq: 0,
     edit: null
   };
@@ -69,17 +69,6 @@
     return null;
   }
 
-  function matches(l) {
-    if (!st.retired && l.status === "retired") return false;
-    if (st.retired && l.status !== "retired") return false;
-    if (st.kind && l.kind !== st.kind) return false;
-    if (st.cc && !l.ccSync) return false;
-    if (lvUi) return true;   // UI_GRIDS: the search runs over the drawn rows
-    if (!st.q) return true;
-    var hay = (l.name + " " + (l.notes || "")).toLowerCase();
-    return st.q.toLowerCase().split(/\s+/).every(function (w) { return !w || hay.indexOf(w) >= 0; });
-  }
-
   // What each column sorts by, for the shared grid's multi-column sort.
   function sortValue(l, col) {
     if (col === "members") return membersOf(l);
@@ -93,8 +82,11 @@
   }
 
   function visibleLists() {
-    var rows = st.lists.filter(matches);
-    var keys = st.sortKeys.length ? st.sortKeys : [{ col: "name", dir: "asc" }];
+    // The rows the declared filters and the search leave (LIST_FILTERS, below).
+    var bar = st.grid && st.grid.bar;
+    var rows = st.lists.filter(function (l) { return !bar || bar.test(l); });
+    var keys = st.grid ? st.grid.keys() : [];
+    if (!keys.length) keys = [{ col: "name", dir: "asc" }];
     return window.CBMGrid ? CBMGrid.sortBy(rows, keys, sortValue) : rows;
   }
 
@@ -111,7 +103,6 @@
     tb.textContent = "";
     var cc = copyOn();
     $("lv_ccHead").hidden = !cc;
-    $("lv_ccChip").hidden = !cc;
     if (st.sel && !rows.some(function (l) { return l.id === st.sel; })) st.sel = null;
     rows.forEach(function (l) {
       var tr = el("tr");
@@ -141,16 +132,10 @@
       tr.addEventListener("dblclick", function () { openEdit(l.id); });
       tb.appendChild(tr);
     });
-    if (lvUi) { lvUiAfter(tb); return; }
-    var total = st.lists.filter(function (l) { return st.retired ? l.status === "retired" : l.status !== "retired"; }).length;
-    text($("lv_matches"), rows.length === total ? plural(total, "list") : rows.length + " of " + total);
-    var empty = $("lv_empty");
-    if (!rows.length) {
-      text(empty, !st.lists.length ? "No lists yet — start with + New list."
-        : st.q ? "No list's name or notes contain \"" + st.q + "\"." : "No list matches these filters.");
-      show(empty);
-    } else hide(empty);
-    if (st.grid) st.grid.refresh();
+    if (st.grid) {
+      st.grid.refresh();
+      st.grid.bar.drawn({ shown: rows.length, total: st.lists.length, tbody: tb });
+    }
     renderPreview();
   }
 
@@ -193,7 +178,8 @@
     var t = e.target, tag = t && t.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
     e.preventDefault();
-    $("lv_q").focus();
+    var box = st.grid && st.grid.bar.el.querySelector("input");
+    if (box) box.focus();
   }
 
   // --- Preview -------------------------------------------------------------------------
@@ -201,7 +187,9 @@
   function setPreview(on) {
     st.preview = on;
     try { localStorage.setItem(PREVIEW_KEY, on ? "1" : "0"); } catch (_) {}
-    $("lv_previewSwitch").setAttribute("aria-checked", on ? "true" : "false");
+    // The toggle is a button among the toolbar's actions (UI-37).
+    $("lv_previewSwitch").textContent = on ? "Hide preview" : "Show preview";
+    $("lv_previewSwitch").setAttribute("aria-pressed", on ? "true" : "false");
     renderPreview();
   }
 
@@ -427,10 +415,12 @@
       st.edit = {
         id: id, detail: d, recipe: JSON.parse(JSON.stringify(d.list.recipe || { include: [], exclude: [] })),
         dirty: false, counts: {}, liveSeq: 0, liveTimer: null, live: null,
-        mem: { offset: 0, limit: 50, total: 0, q: "", ticked: {}, rows: [] },
+        mem: { limit: 50, total: 0, all: null, ticked: {}, rows: [], seq: 0 },
         drawer: { type: "all", found: [], keys: [], ticked: {}, find: { type: "lead", conditions: [blankCondition()] } }
       };
       st.sel = id;
+      // Each list's members open with an empty search.
+      if (st.memGrid) { st.memQuiet = true; st.memGrid.bar.clearSearch(); st.memQuiet = false; }
       showScreen("edit");
       renderEdit();
       loadUsed();
@@ -971,46 +961,36 @@
 
   // --- a static list: its members, Remove ---------------------------------------
 
-  async function loadEditMembers() {
-    var e = st.edit, m = e.mem;
-    var sort = st.memGrid ? st.memGrid.sortParam() : "";
-    var qs = "?offset=" + m.offset + "&limit=" + m.limit + (m.q ? "&q=" + enc(m.q) : "") + (sort ? "&sort=" + enc(sort) : "");
-    try {
-      var res = await busy($("lv_eMembers"), api("/lists/" + enc(e.id) + "/members" + qs));
-      if (st.edit !== e) return;
-      m.total = res.total; m.rows = res.members || [];
-      renderEditMembers();
-    } catch (err) { notice(err.message, "error"); }
-  }
-
   function reachCell(reach, letter) {
     if (reach == null) return el("td", "lv__muted", "?");
     return reach.indexOf(letter) >= 0 ? el("td", "lv__yes", "✓") : el("td", "lv__no", "—");
   }
 
+  function editMemberRow(r) {
+    var m = st.edit.mem, tr = el("tr");
+    if (m.ticked[r.key]) tr.className = "is-ticked";
+    var td = el("td");
+    var cb = el("input"); cb.type = "checkbox"; cb.checked = !!m.ticked[r.key];
+    cb.setAttribute("aria-label", "Select " + (r.name || "this person"));
+    cb.addEventListener("change", function () {
+      if (cb.checked) m.ticked[r.key] = r.name || r.key; else delete m.ticked[r.key];
+      tr.classList.toggle("is-ticked", cb.checked);
+      $("lv_eAll").checked = m.rows.every(function (x) { return m.ticked[x.key]; });
+      renderBulk();
+    });
+    td.appendChild(cb); tr.appendChild(td);
+    tr.appendChild(el("td", r.missing ? "lv__error" : null, r.name));
+    tr.appendChild(el("td", "lv__muted", TYPE_ONE[r.type] || r.type));
+    tr.appendChild(reachCell(r.reach, "e")); tr.appendChild(reachCell(r.reach, "t")); tr.appendChild(reachCell(r.reach, "p"));
+    return tr;
+  }
+  // The rows read so far; the count, the search's words and nobody-yet are
+  // the toolbar's (memDrawn, below).
   function renderEditMembers() {
     var m = st.edit.mem, tb = $("lv_eMemRows");
     tb.textContent = "";
-    m.rows.forEach(function (r) {
-      var tr = el("tr");
-      if (m.ticked[r.key]) tr.className = "is-ticked";
-      var td = el("td");
-      var cb = el("input"); cb.type = "checkbox"; cb.checked = !!m.ticked[r.key];
-      cb.setAttribute("aria-label", "Select " + (r.name || "this person"));
-      cb.addEventListener("change", function () { if (cb.checked) m.ticked[r.key] = r.name || r.key; else delete m.ticked[r.key]; tr.classList.toggle("is-ticked", cb.checked); renderBulk(); });
-      td.appendChild(cb); tr.appendChild(td);
-      tr.appendChild(el("td", r.missing ? "lv__error" : null, r.name));
-      tr.appendChild(el("td", "lv__muted", TYPE_ONE[r.type] || r.type));
-      tr.appendChild(reachCell(r.reach, "e")); tr.appendChild(reachCell(r.reach, "t")); tr.appendChild(reachCell(r.reach, "p"));
-      tb.appendChild(tr);
-    });
-    text($("lv_eMemCount"), "· " + plural(m.total, "person", "people") + (m.q ? " match" : ", added by hand"));
-    var end = Math.min(m.offset + m.limit, m.total);
-    text($("lv_eMemRange"), m.total ? (m.offset + 1) + "–" + end + " of " + num(m.total) : "");
-    var empty = $("lv_eMemEmpty");
-    if (!m.total) { text(empty, m.q ? "No member's name contains \"" + m.q + "\"." : "Nobody yet — press + Add people."); show(empty); } else hide(empty);
-    $("lv_eAll").checked = m.rows.length > 0 && m.rows.every(function (r) { return m.ticked[r.key]; });
-    renderBulk();
+    m.rows.forEach(function (r) { tb.appendChild(editMemberRow(r)); });
+    memDrawn();
   }
 
   function renderBulk() {
@@ -1161,7 +1141,6 @@
       e.drawer = { type: e.drawer.type, found: [], keys: [], ticked: {}, find: e.drawer.find };
       $("lv_dQ").value = ""; $("lv_dAll").checked = false;
       closeDrawer();
-      e.mem.offset = 0;
       await loadEditMembers();
       recountQuietly(e.id);
     } catch (err) { notice(err.message, "error"); }
@@ -1171,6 +1150,9 @@
 
   async function onShow(params) {
     show($("lv_root"));
+    // The member's remembered filters are in place before the first drawing.
+    indexGrid();
+    if (st.grid) await st.grid.bar.ready;
     if (!st.loaded) {
       try { st.cat = await api("/lists/catalogue"); } catch (e) { notice(e.message, "error"); return; }
       st.loaded = true;
@@ -1189,134 +1171,111 @@
 
   async function onLeave() { return leaveEdit(); }
 
-  // --- UI-31 (UI_GRIDS) on the list of lists ------------------------------------------------
-  // The Type, In Constant Contact and Retired buttons become drop-down lists
-  // before the search (Doug, 12-13-26, option A of round 3), marked when
-  // set, with one Clear filters; the search covers every column shown,
-  // highlighted, after a short pause, with its own Clear; "3 of 12 lists,
-  // filtered"; the filters remembered (lists.index), the search empty on
-  // arrival; nothing found offers the ways out (UI-29).
-  var lvUi = !!(window.CMList && CMList.on()), lvHost = null, lvRestored = false;
-  function lvSelect(id, label, pairs) {
-    var lab = el("label", "lv__uifilter"); lab.appendChild(document.createTextNode(label + " "));
-    var sel = el("select"); sel.id = id;
-    pairs.forEach(function (pr) { var o = el("option", null, pr[1]); o.value = pr[0]; sel.appendChild(o); });
-    lab.appendChild(sel); return lab;
+  // --- the list of lists' toolbar and filters (UI-31; prds/grid-standard-plan.md) ------------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This script
+  // declares the filters and writes no filter control of its own. Every list
+  // is read at once, so the filters and the search work here, in the
+  // browser. The list opens on the active lists: Status starts on Active, and
+  // Show everything in the panel brings the retired ones in.
+  var LIST_FILTERS = [
+    { key: "type", label: "Type", kind: "one", any: "All", field: "kind",
+      options: [{ value: "dynamic", label: "Dynamic" }, { value: "static", label: "Static" }] },
+    { key: "cc", label: "In Constant Contact", kind: "one", when: copyOn,
+      options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
+      test: function (l, value) { return !!l.ccSync === (value === "yes"); } },
+    { key: "status", label: "Status", kind: "several", options: ["Active", "Retired"], start: ["Active"],
+      test: function (l, chosen) { return chosen.indexOf(l.status === "retired" ? "Retired" : "Active") >= 0; } },
+  ];
+  // What the search reads: every column the grid shows.
+  function listText(l) {
+    var m = membersOf(l);
+    return [l.name, l.system ? "Ready-made" : "", l.status === "retired" ? "Retired" : "", l.kind === "dynamic" ? "Dynamic" : "Static",
+            m == null ? "Not counted yet" : num(m), l.lastUsed ? fmtDate(l.lastUsed) : "Never", l.updatedAt ? fmtDate(l.updatedAt) : "",
+            copyOn() && l.ccSync ? "Linked" : "", (l.partners || []).join(" "), (l.events || []).join(" "), (l.funders || []).join(" "),
+            l.notes || ""].join(" ");
   }
-  function lvUiSetup() {
-    if (!lvUi) return;
-    var bar = document.querySelector("#lv_index .lv__bar"), search = bar.querySelector(".lv__search");
-    var box = el("span", "lv__uifilters");
-    box.appendChild(lvSelect("lv_type", "Type", [["", "All"], ["dynamic", "Dynamic"], ["static", "Static"]]));
-    box.appendChild(lvSelect("lv_cc", "Constant Contact", [["", "Any"], ["yes", "In Constant Contact"]]));
-    box.appendChild(lvSelect("lv_show", "Show", [["", "Active lists"], ["retired", "Retired lists"]]));
-    bar.insertBefore(box, search);
-    Array.prototype.forEach.call(bar.querySelectorAll(".lv__chips"), function (c) { c.hidden = true; });
-    $("lv_q").placeholder = "Search every column"; $("lv_q").value = ""; st.q = "";
-    var clear = CMList.button("Clear", lvClearSearch);
-    search.insertAdjacentElement("afterend", clear);
-    lvHost = el("span"); clear.insertAdjacentElement("afterend", lvHost);
-    $("lv_type").addEventListener("change", function () { st.kind = this.value; lvSave(); renderIndex(); });
-    $("lv_cc").addEventListener("change", function () { st.cc = this.value === "yes"; lvSave(); renderIndex(); });
-    $("lv_show").addEventListener("change", function () { st.retired = this.value === "retired"; lvSave(); renderIndex(); });
-  }
-  function lvSync() { $("lv_type").value = st.kind || ""; $("lv_cc").value = st.cc ? "yes" : ""; $("lv_show").value = st.retired ? "retired" : ""; }
-  function lvSave() { if (st.grid && st.grid.saveFilters) st.grid.saveFilters({ kind: st.kind || "", cc: st.cc ? "yes" : "", show: st.retired ? "retired" : "" }); }
-  function lvRestore(f) {
-    if (lvRestored || !f || typeof f !== "object") return;
-    lvRestored = true;
-    if (["", "dynamic", "static"].indexOf(f.kind) >= 0) st.kind = f.kind;
-    st.cc = f.cc === "yes"; st.retired = f.show === "retired";
-    if (st.loaded) renderIndex();
-  }
-  function lvClearSearch() { $("lv_q").value = ""; st.q = ""; renderIndex(); $("lv_q").focus(); }
-  function lvClearFilters() { st.kind = ""; st.cc = false; st.retired = false; lvSave(); renderIndex(); }
-  function lvActive() {
-    var out = [];
-    ["lv_type", "lv_cc", "lv_show"].forEach(function (id) {
-      var e = $(id); if (!e.value || e.closest("label").hidden) return;
-      out.push({ key: id, label: CMList.labelOf(e), el: e });
+  // The shared grid (frontend/shared/grid.js): resizable columns, the
+  // stripe, multi-column sorting done here in the browser.
+  function indexGrid() {
+    if (st.grid || !window.CBMGrid) return;
+    st.grid = CBMGrid.enhance($("lv_grid"), {
+      key: "lists.index", sort: [{ col: "name", dir: "asc" }],
+      onSort: function () { renderIndex(); },
+      toolbar: { host: $("lv_bar"), noun: "list|lists", filters: LIST_FILTERS, text: listText, actions: $("lv_actions"), address: false,
+                 empty: "No lists yet. Start with + New list.", onChange: function () { renderIndex(); } }
     });
-    return out;
+    // The down arrow goes from the search into the rows, as it always did.
+    var box = st.grid.bar.el.querySelector("input");
+    if (box) box.addEventListener("keydown", function (e) { if (e.key === "ArrowDown") { e.preventDefault(); move(st.sel ? 0 : 1); } });
   }
-  function lvUiAfter(tb) {
-    lvSync();
-    $("lv_cc").closest("label").hidden = !copyOn();
-    var words = CBMGrid.queryWords(st.q || ""), seen = 0;
-    Array.prototype.slice.call(tb.rows).forEach(function (tr) {
-      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
-      if (words.length) CBMGrid.highlightRow(tr, words);
-      seen++;
+
+  // --- Edit list's members: its toolbar (UI-31) -----------------------------------------------
+  // A static list's people, on the Edit screen. No filter: the same toolbar
+  // with the count, the search and the drop-down. The server searches (by
+  // name), sorts and counts; the grid loads 50 people, then further batches
+  // as the member scrolls (UI-22). Ticks are kept by person, across batches.
+  function memGridOn() {
+    if (st.memGrid || !window.CBMGrid) return;
+    st.memGrid = CBMGrid.enhance($("lv_eMemGrid"), {
+      key: "lists.editMembers",
+      onSort: function () { if (st.edit) loadEditMembers(); },
+      toolbar: { host: $("lv_eMemBar"), noun: "person|people", server: true, actions: $("lv_eMemActions"), address: false,
+                 search: { placeholder: "Search by name" }, empty: "Nobody yet. Choose + Add people.",
+                 onChange: function () { if (st.edit && !st.memQuiet) loadEditMembers(); } }
     });
-    if (st.sel && !tb.querySelector('tr[data-id="' + st.sel + '"]')) st.sel = null;
-    var act = lvActive();
-    CBMGrid.filterChips(lvHost, act, function () {}, lvClearFilters);
-    // Retired lists are out of sight until Show asks for them, so with Show
-    // left alone the whole list is the active lists.
-    var whole = st.retired ? st.lists.length : st.lists.filter(function (l) { return l.status !== "retired"; }).length;
-    text($("lv_matches"), CBMGrid.countText(seen, whole, "list|lists"));
-    var empty = $("lv_empty"); empty.textContent = "";
-    if (seen) { hide(empty); return; }
-    if (!st.lists.length) { text(empty, "No lists yet — start with + New list."); show(empty); return; }
-    var q = (st.q || "").trim();
-    if (!q && !act.length) { text(empty, "Every list is retired. Choose Show: Retired lists to see them."); show(empty); return; }
-    empty.appendChild(document.createTextNode("No lists match" + (q ? " \u201c" + q + "\u201d" : "") +
-      (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". "));
-    if (q) empty.appendChild(CMList.button("Clear search", lvClearSearch));
-    if (act.length) empty.appendChild(CMList.button("Clear filters", lvClearFilters));
-    show(empty);
+    st.memScroll = CBMGridBar.scrollLoad($("lv_eMemGrid"), loadMoreEditMembers);
+  }
+  function memPath(e, offset) {
+    var sort = st.memGrid ? st.memGrid.sortParam() : "", q = st.memGrid ? st.memGrid.bar.view().search : "";
+    return "/lists/" + enc(e.id) + "/members?offset=" + offset + "&limit=" + e.mem.limit +
+      (q ? "&q=" + enc(q) : "") + (sort ? "&sort=" + enc(sort) : "");
+  }
+  function memDrawn() {
+    var m = st.edit.mem, tb = $("lv_eMemRows");
+    if (st.memGrid) {
+      st.memGrid.refresh();
+      st.memGrid.bar.drawn({ shown: m.total, total: m.all == null ? m.total : m.all, tbody: tb });
+    }
+    $("lv_eAll").checked = m.rows.length > 0 && m.rows.every(function (r) { return m.ticked[r.key]; });
+    renderBulk();
+  }
+  async function loadEditMembers() {
+    var e = st.edit, m = e.mem;
+    memGridOn();
+    if (st.memGrid) await st.memGrid.bar.ready;
+    var seq = m.seq = (m.seq || 0) + 1;
+    try {
+      var res = await busy($("lv_eMembers"), api(memPath(e, 0)));
+      if (st.edit !== e || seq !== m.seq) return;
+      m.total = res.total; m.all = res.all; m.rows = res.members || [];
+      renderEditMembers();
+      if (st.memScroll) st.memScroll.reset();
+    } catch (err) { notice(err.message, "error"); }
+  }
+  // Further people as the member nears the end of the list (UI-22).
+  async function loadMoreEditMembers() {
+    var e = st.edit;
+    if (!e || !e.mem.rows.length || e.mem.rows.length >= e.mem.total) return false;
+    var m = e.mem, seq = m.seq;
+    try {
+      var res = await api(memPath(e, m.rows.length));
+      if (st.edit !== e || seq !== m.seq) return false;   // the list was searched again meanwhile
+      var more = res.members || [], tb = $("lv_eMemRows");
+      m.rows = m.rows.concat(more);
+      more.forEach(function (r) { tb.appendChild(editMemberRow(r)); });
+      memDrawn();
+      return more.length > 0 && m.rows.length < m.total;
+    } catch (err) { notice(err.message, "error"); return false; }
   }
 
   window.CBMListView = { onShow: onShow, onLeave: onLeave };
 
   // --- wiring -------------------------------------------------------------------------
 
-  var lvTimer = null;
-  $("lv_q").addEventListener("input", function () {
-    if (!lvUi) { st.q = $("lv_q").value.trim(); renderIndex(); return; }
-    clearTimeout(lvTimer);
-    lvTimer = setTimeout(function () { st.q = $("lv_q").value.trim(); renderIndex(); }, 200);
-  });
-  $("lv_q").addEventListener("keydown", function (e) {
-    if (e.key === "ArrowDown") { e.preventDefault(); move(st.sel ? 0 : 1); }
-    else if (e.key === "Enter" && st.sel) { e.preventDefault(); openEdit(st.sel); }
-  });
-  Array.prototype.forEach.call(document.querySelectorAll("#lv_index .lv__chip[data-kind]"), function (b) {
-    b.addEventListener("click", function () {
-      st.kind = b.getAttribute("data-kind");
-      Array.prototype.forEach.call(document.querySelectorAll("#lv_index .lv__chip[data-kind]"), function (x) {
-        var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      renderIndex();
-    });
-  });
-  function toggleChip(id, key) {
-    $(id).addEventListener("click", function () {
-      st[key] = !st[key];
-      $(id).classList.toggle("is-on", st[key]); $(id).setAttribute("aria-pressed", st[key] ? "true" : "false");
-      renderIndex();
-    });
-  }
-  toggleChip("lv_ccChip", "cc");
-  toggleChip("lv_retiredChip", "retired");
-  lvUiSetup();
   $("lv_previewSwitch").addEventListener("click", function () { setPreview(!st.preview); });
   $("lv_newBtn").addEventListener("click", newList);
-  // The shared grid (frontend/shared/grid.js): resizable columns, the
-  // stripe, multi-column sorting done here in the browser; and the divider
-  // between the grid and Preview (frontend/shared/splitpane.js).
-  if (window.CBMGrid) {
-    st.grid = CBMGrid.enhance($("lv_grid"), {
-      key: "lists.index", sort: [{ col: "name", dir: "asc" }],
-      onSort: function (keys) { st.sortKeys = keys; renderIndex(); },
-      onFilters: lvUi ? lvRestore : undefined
-    });
-    st.sortKeys = st.grid.keys();
-    st.memGrid = CBMGrid.enhance($("lv_eMemGrid"), {
-      key: "lists.editMembers",
-      onSort: function () { if (st.edit) { st.edit.mem.offset = 0; loadEditMembers(); } }
-    });
-  }
+  // The divider between the grid and Preview (frontend/shared/splitpane.js).
   if (window.CBMSplit) CBMSplit.attach($("lv_listbox"), $("lv_preview"), { key: "lists.preview", initial: 440, min: 300, max: 900 });
   $("lv_rows").addEventListener("keydown", onGridKey);
   document.addEventListener("keydown", onPageKey);
@@ -1352,22 +1311,6 @@
   });
   $("lv_removeBtn").addEventListener("click", removeTicked);
   $("lv_clearBtn").addEventListener("click", function () { st.edit.mem.ticked = {}; renderEditMembers(); });
-  var memTimer = null;
-  $("lv_eMemQ").addEventListener("input", function () {
-    clearTimeout(memTimer);
-    memTimer = setTimeout(function () { st.edit.mem.q = $("lv_eMemQ").value.trim(); st.edit.mem.offset = 0; loadEditMembers(); }, 350);
-  });
-  $("lv_eMemPrev").addEventListener("click", function () {
-    var m = st.edit.mem;
-    if (m.offset === 0) { notice("This is the first page.", "warn"); return; }
-    m.offset = Math.max(0, m.offset - m.limit); loadEditMembers();
-  });
-  $("lv_eMemNext").addEventListener("click", function () {
-    var m = st.edit.mem;
-    if (m.offset + m.limit >= m.total) { notice("This is the last page.", "warn"); return; }
-    m.offset += m.limit; loadEditMembers();
-  });
-
   $("lv_drawerClose").addEventListener("click", closeDrawer);
   $("lv_dCancel").addEventListener("click", closeDrawer);
   $("lv_drawer").addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
