@@ -260,85 +260,11 @@ def test_the_payload_keeps_the_whitelist_and_never_a_secret():
         service.clean_payload({"type": "super-admin"})
 
 
-async def test_a_mentor_profiles_address_is_sent_to_mentor_administration():
-    f = Writes(profiles=[{"id": "m1", "name": "Jo Mentor", "cbmEmail": "Jo.Mentor@bma.test",
-                          "mentorStatus": "Approved"}])
-    with pytest.raises(service.Refused) as e:
-        await service.create_user(f, {"userName": "jo.mentor@bma.test", "lastName": "Mentor"},
-                                  send_access=False, not_a_person=True)
-    assert e.value.status == 409 and e.value.extra["mentorProfile"]["id"] == "m1"
-    assert "Mentor Administration" in e.value.detail and not f.created
+# --- no account is created here (Doug, 12-14-26: New Account removed) -----------------
 
-
-async def test_a_taken_user_name_and_a_missing_email_are_refused_before_any_write():
-    f = Writes()
-    with pytest.raises(service.Refused) as e:
-        await service.create_user(f, {"userName": "joe@bma.test", "lastName": "X"},
-                                  send_access=False, not_a_person=True)
-    assert e.value.status == 409
-    with pytest.raises(service.Refused):
-        await service.create_user(f, {"userName": "new@bma.test", "lastName": "X"},
-                                  send_access=True, not_a_person=True)
-    assert not f.created
-
-
-async def test_create_asks_the_crm_to_email_the_sign_in():
-    f = Writes()
-    out = await service.create_user(f, {"userName": "new@bma.test", "lastName": "Person",
-                                        "emailAddressData": [{"value": "new@bma.test"}]},
-                                    send_access=True, not_a_person=True)
-    sent = f.created[0]
-    assert sent["sendAccessInfo"] is True and "password" not in sent
-    assert sent["type"] == "regular" and sent["isActive"] is True
-    assert service.changes({}, out["after"])["userName"] == {"to": "new@bma.test"}
-
-
-# --- New Account never makes a person (Doug, 12-14-26) --------------------------------
-
-_FORM = {"title": "Volunteer / Become a Mentor", "url": "/volunteer/"}
-
-
-@pytest.mark.parametrize("fields", [
-    {"userName": "new@bma.test", "lastName": "Person"},                       # Regular by default
-    {"userName": "new@bma.test", "lastName": "Person", "type": "regular"},
-    {"userName": "new@bma.test", "lastName": "Person", "type": "admin"},
-    {},                                                                       # asked first
-])
-async def test_new_account_stops_for_a_person_before_any_read_or_write(fields):
-    f = Writes()
-    with pytest.raises(service.Refused) as e:
-        await service.create_user(f, fields, send_access=False, registration=_FORM)
-    assert e.value.status == 409 and not f.created
-    assert e.value.extra["registrationForm"] == _FORM
-    assert e.value.detail == (
-        "The account was not created. A person joins through the registration form, "
-        "Volunteer / Become a Mentor, where they accept the terms and are reviewed. "
-        "Their sign-in is then made in Mentor Administration when they are approved. "
-        "For an account that is not a person, tick "
-        "Not a person: no mailbox and no member record.")
-
-
-async def test_the_stop_reads_well_where_the_form_is_not_served():
-    with pytest.raises(service.Refused) as e:
-        await service.create_user(Writes(), {"userName": "x@bma.test", "lastName": "X"},
-                                  send_access=False)
-    assert "through the registration form where they accept" in e.value.detail
-    assert e.value.extra["registrationForm"] == {}
-
-
-async def test_an_account_that_is_not_a_person_is_made_as_before():
-    f = Writes()
-    await service.create_user(f, {"userName": "crm.config", "lastName": "Config"},
-                              send_access=False, not_a_person=True)
-    await service.create_user(f, {"userName": "script.api", "lastName": "Script", "type": "api"},
-                              send_access=False)                 # an API user needs no tick
-    assert [c["userName"] for c in f.created] == ["crm.config", "script.api"]
-    assert f.created[0]["type"] == "regular" and "sendAccessInfo" not in f.created[0]
-
-
-def test_new_account_names_the_registered_form_and_records_the_tick(monkeypatch):
-    from forms import volunteer
-
+def test_no_route_creates_an_account(monkeypatch):
+    """The address that made an account answers 405 (its GET, the list,
+    stays) for an administrator, and nothing is written or recorded."""
     calls = []
 
     async def fake_log(**kw):
@@ -349,38 +275,61 @@ def test_new_account_names_the_registered_form_and_records_the_tick(monkeypatch)
     f = Writes()
     with TestClient(_app(monkeypatch, _ADMIN, USER_ADMIN="true")) as c:
         monkeypatch.setattr("users.router.client_for", lambda settings, u: f)
-        # The form's title and address come from the registered specs.
-        c.app.state.form_specs = [volunteer.SPEC]
-        fields = {"userName": "new@bma.test", "lastName": "Person"}
-        r = c.post("/users/api/users", json={"fields": fields, "sendAccess": False})
-        assert r.status_code == 409 and not f.created and not calls
-        detail = r.json()["detail"]
-        assert detail["registrationForm"] == {"title": volunteer.SPEC.title,
-                                              "url": f"/{volunteer.SPEC.slug}/"}
-        assert volunteer.SPEC.title in detail["message"]
-        assert "Mentor Administration" in detail["message"]
-        # A deployment that does not serve the form still stops, without a link.
-        c.app.state.form_specs = []
-        r = c.post("/users/api/users", json={"fields": fields, "sendAccess": False})
-        assert r.status_code == 409 and r.json()["detail"]["registrationForm"] == {}
-        # With the tick the account is made, and the tick is in the record.
-        r = c.post("/users/api/users", json={"fields": fields, "sendAccess": False,
-                                             "notAPerson": True})
-        assert r.status_code == 200, r.text
-    assert len(f.created) == 1 and len(calls) == 1
-    assert calls[0]["details"]["notAPerson"] is True
-    assert "Not a person" in calls[0]["summary"]
+        for body in ({"fields": {"userName": "new@bma.test", "lastName": "Person"}},
+                     {"fields": {"userName": "script.api", "lastName": "S", "type": "api"},
+                      "notAPerson": True, "sendAccess": False}):
+            assert c.post("/users/api/users", json=body).status_code in (404, 405)
+        assert c.get("/users/api/users").status_code == 200       # the list stays
+    assert not f.created and not calls
 
 
-def test_the_new_account_form_asks_and_links_the_registration_form():
-    js = (ROOT / "users" / "frontend" / "edit.js").read_text()
-    assert "Not a person: no mailbox and no member record" in js
-    assert 'notAPerson: $("notAPerson").checked' in js
-    # The address is a real link, built from what the server sent, never written here.
-    assert "err.extra.registrationForm" in js and "r.href = reg.url" in js
-    assert "/volunteer" not in js and "Become a Mentor" not in js
-    css = (ROOT / "users" / "frontend" / "styles.css").read_text()
-    assert ".ua__ef[hidden]" in css       # display:flex would beat the hidden attribute
+def test_the_service_and_router_hold_no_account_create():
+    from users import contact_link, health, router
+
+    for name in ("create_user", "person_refusal", "mentor_profile_for", "PERSON_TYPES",
+                 "NOT_A_PERSON"):
+        assert not hasattr(service, name), name
+    assert not hasattr(router, "create") and not hasattr(router, "_registration_form")
+    # No module of User Administration creates a CRM record of any kind.
+    for module in (service, router, contact_link, health):
+        text = Path(module.__file__).read_text()
+        assert ".create(" not in text and "sendAccessInfo" not in text, module.__name__
+
+
+def test_the_page_offers_no_way_to_create_an_account():
+    front = ROOT / "users" / "frontend"
+    for path in sorted(front.iterdir()):
+        if path.suffix not in (".html", ".js"):
+            continue
+        low = path.read_text().lower()
+        for words in ("new account", "newbtn", "notaperson", "not a person", "sendaccess",
+                      "registrationform", "creating", "?new", "email the sign-in"):
+            assert words not in low, (path.name, words)
+    # The form's script only ever saves an account that exists.
+    edit = (front / "edit.js").read_text()
+    assert 'method: "POST"' not in edit and 'method: "PUT"' in edit
+    assert "UAEdit.open(null" not in (front / "app.js").read_text()
+
+
+async def test_mentor_administrations_provisioning_still_creates_the_sign_in():
+    """The one place the applications create a person's sign-in: Mentor
+    Administration's provisioning, at Approved or Active, as the dedicated
+    administrator account. It calls nothing of User Administration's."""
+    from mentoradmin import service as ma
+    from tests.test_mentoradmin import ProvisionClient
+
+    c = ProvisionClient(profile={
+        "id": "m1", "name": "Pat Example", "mentorStatus": "Approved", "mentorType": "Mentor",
+        "assignedUserId": None, "cbmEmail": "", "contactRecordId": "c1",
+    }, contact={"id": "c1", "firstName": "Pat", "lastName": "Example"})
+    events = [e async for e in ma.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team", directory=None)]
+    assert events[-1]["step"] == "done"
+    made = [(entity, payload) for entity, payload in c.created]
+    assert [entity for entity, _ in made] == ["User"]
+    assert made[0][1]["sendAccessInfo"] is True and made[0][1]["type"] == "regular"
+    text = Path(ma.__file__).read_text()
+    assert "users.service" not in text and "from users import" not in text
 
 
 async def test_an_administrator_cannot_lock_themselves_out():
@@ -411,9 +360,8 @@ async def test_teams_change_with_positions_and_the_log_names_them():
     assert moved["teams"]["to"] == ["Mentor Team (Lead)", "Partner Management Team"]
 
 
-def test_create_and_edit_are_for_administrators_only(monkeypatch):
+def test_edit_is_for_administrators_only(monkeypatch):
     with TestClient(_app(monkeypatch, _STAFF, USER_ADMIN="true")) as c:
-        assert c.post("/users/api/users", json={"fields": {}}).status_code == 403
         assert c.put("/users/api/users/u1", json={"fields": {"title": "x"}}).status_code == 403
         assert c.get("/users/api/options").status_code == 403
 

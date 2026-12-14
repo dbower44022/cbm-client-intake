@@ -1,19 +1,16 @@
-/* User Administration, phase 2: the create and edit form
- * (prds/user-administration-plan.md). One form for both. Save sends only
- * what changed. Buttons are never disabled: a missing input is named in
- * words on Save. A user name on a mentor profile is refused with a link to
- * Mentor Administration (ruling U3). A new Regular or Administrator account
- * is made only with the Not a person tick; without it the server refuses and
- * names the registration form, with its address (Doug, 12-14-26).
+/* User Administration, phase 2: the edit form
+ * (prds/user-administration-plan.md). Save sends only what changed. Buttons
+ * are never disabled: a missing input is named in words on Save. The form
+ * edits an account that exists; nothing here makes one (Doug, 12-14-26).
  *
- *   UAEdit.open(user | null, done)   // done(id, savedPayload) or done(null)
+ *   UAEdit.open(user, done)   // done(id, savedPayload) or done(null)
  */
 (function () {
   "use strict";
 
   var API = "/users/api";
   var options = null;     // GET /options, read once
-  var start = null;       // the values the form opened with (edit), or null (create)
+  var start = null;       // the values the form opened with
   var userId = null;
   var onDone = null;
   var cmpTimer = null;
@@ -39,7 +36,7 @@
     if (!resp.ok) {
       var d = data && data.detail;
       var err = new Error((d && (typeof d === "string" ? d : d.message)) || ("Request failed (" + resp.status + ")"));
-      err.status = resp.status; err.extra = (d && typeof d === "object") ? d : null;
+      err.status = resp.status;
       throw err;
     }
     return data;
@@ -246,13 +243,12 @@
     return p;
   }
 
-  function build(v, creating) {
+  function build(v) {
     var form = $("editForm"); form.innerHTML = "";
-    owned = (!creating && v.contactOwns && v.contactOwns.id) ? v.contactOwns : null;
+    owned = (v.contactOwns && v.contactOwns.id) ? v.contactOwns : null;
     var who = box("Name and sign-in");
     who.appendChild(field("User name", text("userName", v.userName),
-      creating ? "Usually the person's email address. Lower case; it is how they sign in."
-               : "Changing it changes how the person signs in."));
+      "Changing it changes how the person signs in."));
     if (owned) {
       who.appendChild(editOnContact());
       who.appendChild(ownedValue("Salutation", v.salutationName));
@@ -283,13 +279,6 @@
 
     var acc = box("Teams and Access Control");
     acc.appendChild(field("Type", select("type", options.types, v.type || "regular")));
-    var notPerson = null;
-    if (creating) {
-      var np = el("input"); np.type = "checkbox"; np.id = "notAPerson";
-      notPerson = field("Not a person: no mailbox and no member record", np,
-        "Tick this for a system account, such as one a script signs in with. A person joins through the registration form.");
-      acc.appendChild(notPerson);
-    }
     var act = el("input"); act.type = "checkbox"; act.name = "isActive"; act.checked = v.isActive !== false;
     acc.appendChild(field("Active", act, "An inactive account cannot sign in. Its records and history stay."));
     acc.appendChild(copyAccess());
@@ -319,19 +308,7 @@
       });
     if (any) form.appendChild(misc);
 
-    if (creating) {
-      var send = box("The person's sign-in");
-      var cb = el("input"); cb.type = "checkbox"; cb.id = "sendAccess"; cb.checked = true;
-      send.appendChild(field("Email the sign-in to the person", cb,
-        "The CRM makes a password and emails the user name and password to the primary email address. This page never sees the password."));
-      form.appendChild(send);
-    }
-    function showApi() {
-      var type = form.querySelector('[name="type"]').value;
-      api_.hidden = type !== "api";
-      // The tick is asked only of the types a person signs in with.
-      if (notPerson) notPerson.hidden = type !== "regular" && type !== "admin";
-    }
+    function showApi() { api_.hidden = form.querySelector('[name="type"]').value !== "api"; }
     form.querySelector('[name="type"]').addEventListener("change", showApi);
     showApi();
   }
@@ -384,53 +361,29 @@
     return out;
   }
 
-  function problem(now, creating) {
+  function problem(now) {
     if (!now.userName) return "Give a user name.";
     if (!owned && !now.lastName) return "Give a last name.";
     if (now.defaultTeamId && now.teamsIds.indexOf(now.defaultTeamId) < 0) return "The default team must be one of the ticked teams.";
-    if (creating && $("sendAccess").checked && !now.emailAddressData.length)
-      return "To email the sign-in, give an email address, or untick Email the sign-in to the person.";
     return null;
   }
 
   function showError(err) {
     var box_ = $("editError"); box_.innerHTML = "";
     box_.appendChild(document.createTextNode(err.message));
-    var mp = err.extra && err.extra.mentorProfile;
-    if (mp) {
-      box_.appendChild(document.createTextNode(" "));
-      var a = el("a", null, "Open " + mp.name + " in Mentor Administration");
-      a.href = "/mentoradmin/?mentor=" + encodeURIComponent(mp.id); a.target = "cbm-mentoradmin";
-      box_.appendChild(a);
-    }
-    // A person is not made here: the registration form's address, as a link.
-    var reg = err.extra && err.extra.registrationForm;
-    if (reg && reg.url) {
-      box_.appendChild(document.createTextNode(" The registration form is at "));
-      var r = el("a", null, new URL(reg.url, location.origin).href);
-      r.href = reg.url; r.target = "_blank"; r.rel = "noopener";
-      box_.appendChild(r);
-    }
     box_.hidden = false;
   }
 
   async function save() {
-    var creating = !userId;
     var now = read();
     $("editError").hidden = true;
-    var why = problem(now, creating);
+    var why = problem(now);
     if (why) { showError(new Error(why)); return; }
     try {
-      if (creating) {
-        var made = await api("/users", { method: "POST", body: { fields: now, sendAccess: $("sendAccess").checked,
-                                                                 notAPerson: $("notAPerson").checked } });
-        close(made.id, null);
-      } else {
-        var changed = diff(now);
-        if (!Object.keys(changed).length) { showError(new Error("Nothing was changed.")); return; }
-        var saved = await api("/users/" + encodeURIComponent(userId), { method: "PUT", body: { fields: changed } });
-        close(userId, saved);
-      }
+      var changed = diff(now);
+      if (!Object.keys(changed).length) { showError(new Error("Nothing was changed.")); return; }
+      var saved = await api("/users/" + encodeURIComponent(userId), { method: "PUT", body: { fields: changed } });
+      close(userId, saved);
     } catch (err) {
       if (err.status === 401) { location.href = "/?next=" + encodeURIComponent("/users/"); return; }
       showError(err);
@@ -444,13 +397,12 @@
   }
 
   async function open(user, done) {
-    onDone = done; userId = user ? user.id : null;
-    start = user ? user.values : null;
+    onDone = done; userId = user.id;
+    start = user.values;
     $("editError").hidden = true;
-    $("editTitle").textContent = user ? "Edit " + (user.name || user.userName) : "New account";
-    $("editHint").textContent = user
-      ? "Only what you change is sent to the CRM, and every change is recorded with its old and new value."
-      : "This page makes accounts that are not people, such as an API user. A person joins through the registration form, and Mentor Administration makes their sign-in, with the mailbox and the link to the profile, when they are approved.";
+    $("editTitle").textContent = "Edit " + (user.name || user.userName);
+    $("editHint").textContent =
+      "Only what you change is sent to the CRM, and every change is recorded with its old and new value.";
     $("editForm").innerHTML = "";
     $("editView").hidden = false;
     try {
@@ -459,7 +411,7 @@
         if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("editForm"), req);
         options = await req;
       }
-      build(start || { isActive: true, type: "regular", teamsIds: [], rolesIds: [] }, !user);
+      build(start);
     } catch (err) { showError(err); }
   }
 

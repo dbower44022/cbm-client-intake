@@ -458,10 +458,6 @@
     $("contactLinksItem").addEventListener("click", function () {
       location.href = "/users/contact-links.html";
     });
-    $("newBtn").addEventListener("click", function () {
-      $("listView").hidden = true;
-      UAEdit.open(null, function (id) { if (id) { state.data = null; openUser(id); } else { showList(true); } });
-    });
     $("editBtn").addEventListener("click", function () {
       if (!state.user) return;
       $("userView").hidden = true;

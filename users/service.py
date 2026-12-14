@@ -658,24 +658,6 @@ def clean_payload(raw: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-async def mentor_profile_for(client: Any, addresses: list[str]) -> Optional[dict[str, Any]]:
-    """The mentor profile whose CBM email is one of ``addresses``, if any
-    (ruling U3: such a login is created in Mentor Administration)."""
-    from core.login_guard import same_address
-
-    wanted = [a for a in addresses if a and "@" in a]
-    if not wanted:
-        return None
-    data = await client.list("CMentorProfile", select="id,name,cbmEmail,mentorStatus",
-                             where=[{"type": "in", "attribute": "cbmEmail", "value": wanted}],
-                             max_size=5)
-    for p in data.get("list", []):
-        if any(same_address(p.get("cbmEmail"), a) for a in wanted):
-            return {"id": p["id"], "name": p.get("name") or "", "cbmEmail": p.get("cbmEmail") or "",
-                    "mentorStatus": p.get("mentorStatus") or ""}
-    return None
-
-
 def _snapshot(rec: dict[str, Any]) -> dict[str, Any]:
     """What the action log records about an account: names, never ids, and
     never a secret."""
@@ -716,71 +698,6 @@ def _guard_self(actor_id: str, user_id: str, payload: dict[str, Any]) -> None:
     if payload.get("type") and payload["type"] != "admin":
         raise Refused("You cannot take away your own administrator type here. "
                       "Ask another administrator.")
-
-
-#: The account types a person signs in with, which New Account makes only
-#: for an account that is not a person (Doug, 12-14-26). An API user is never
-#: a person; a portal user is left as it was.
-PERSON_TYPES = ("regular", "admin")
-#: The tick on New Account, in the words the page shows.
-NOT_A_PERSON = "Not a person: no mailbox and no member record"
-
-
-def person_refusal(registration: Optional[dict[str, str]]) -> Refused:
-    """New Account never makes a person (Doug, 12-14-26: every member joins
-    through the registration form, where they accept the terms and are
-    reviewed; no staff screen creates one). ``registration`` is the form's
-    registered title and address, or None where the form is not served."""
-    form = (f"the registration form, {registration['title']}," if registration
-            else "the registration form")
-    return Refused(
-        f"The account was not created. A person joins through {form} where they accept "
-        "the terms and are reviewed. Their sign-in is then made in Mentor Administration "
-        "when they are approved. For an account that is not a person, tick "
-        f"{NOT_A_PERSON}.",
-        status=409, registrationForm=registration or {})
-
-
-async def create_user(client: Any, raw: dict[str, Any], *, send_access: bool,
-                      not_a_person: bool = False,
-                      registration: Optional[dict[str, str]] = None) -> dict[str, Any]:
-    """Create an account that is not a person. A Regular or Administrator
-    account is refused unless ``not_a_person`` is ticked (:func:`person_refusal`),
-    and an address on a mentor profile is sent to Mentor Administration
-    (ruling U3). With ``send_access`` the CRM emails the sign-in, with a
-    password it makes; no password passes through here."""
-    payload = clean_payload(raw)
-    if not payload.get("type"):
-        payload["type"] = "regular"
-    if payload["type"] in PERSON_TYPES and not not_a_person:
-        raise person_refusal(registration)
-    if not payload.get("userName"):
-        raise Refused("A user name is needed.")
-    if not payload.get("lastName"):
-        raise Refused("A last name is needed.")
-    payload.setdefault("isActive", True)
-    emails = [r["emailAddress"] for r in payload.get("emailAddressData") or []]
-    found = await mentor_profile_for(client, [payload["userName"], *emails])
-    if found:
-        raise Refused(
-            f"{found['cbmEmail']} is the CBM email of the mentor profile {found['name']}. "
-            "A mentor's login is created in Mentor Administration, which also sets up the "
-            "mailbox, the link to the profile and the Mentor Team.",
-            status=409, mentorProfile=found)
-    existing = await client.find_one(ENTITY, "userName", payload["userName"], select="id,name")
-    if existing:
-        raise Refused(f"The user name {payload['userName']} is already taken by "
-                      f"{existing.get('name') or 'another account'}.", status=409,
-                      existingId=existing.get("id"))
-    if send_access:
-        if not payload.get("emailAddress"):
-            raise Refused("To email the sign-in to the person, give an email address, "
-                          "or untick Email the sign-in.")
-        if payload["type"] in ("regular", "admin", "portal"):
-            payload["sendAccessInfo"] = True
-    created = await client.create(ENTITY, payload)
-    after = await client.get(ENTITY, created["id"])
-    return {"id": created["id"], "after": after}
 
 
 async def update_user(client: Any, user_id: str, raw: dict[str, Any], *,
