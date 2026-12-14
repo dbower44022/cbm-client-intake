@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-14-26 01:21 · Revision 1.10
+Last Updated: 12-14-26 02:33 · Revision 1.11
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -23,7 +23,23 @@ full-height grid with a Status filter, and assigns each to a mentor.
   the `/session` answer); Clear returns there, Show everything lifts it, and
   **no status ticked means every status** — the page then sends all twelve
   `status=` values, because the endpoint reads none as its default three.
-  Available Mentors is not converted.
+- **Available Mentors is on the shared toolbar too** (converted 12-14-26,
+  on a branch until the coordinator's release). `app.js` declares five
+  filters, all tested in the browser: Status (several values; the list
+  OPENS on Active, its starting view, GS5), Type and Has capacity (one
+  each, Has capacity as Yes or No), Industry experience and Area of
+  expertise (scrolling tick lists; a mentor with any ticked value passes).
+  The choices are set from the roster once it loads (`mentorFilterOptions`).
+  The toolbar passes `address: false`: the page's address belongs to the
+  engagement list. **Members who do not mentor are left out when the pop-up
+  is opened from an engagement** (`mentorPool`, `core/member_kinds.py`):
+  that is a rule of the context, never a filter, so Show everything does not
+  bring them back, the count is against the list without them, and one line
+  above the grid says so in words (`mentorContextNote`, which also says when
+  client counts could not be read). Opened from Review Mentors the list
+  holds members and shows no line. The search starts empty on every open.
+  The engagement pop-up's History tab is the shared History panel
+  (`frontend/shared/history.js`), with its own declared filters.
 
 - **Mentor dropdown** = `CMentorProfile` where `acceptingNewClients=true` AND
   `mentorStatus="Active"` AND `assignedUser` set. An empty dropdown means no
@@ -180,6 +196,7 @@ full-height grid with a Status filter, and assigns each to a mentor.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.11 | 12-14-26 02:33 | Claude (Claude Code) | Available Mentors on the shared toolbar and filter panel (the grid standard): five declared filters, a starting view of Active, and the members rule of the context stated in words. Written on its branch; renumber at the merge if 1.11 is taken. |
 | 1.10 | 12-14-26 01:21 | Claude (Claude Code) | The engagement list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9). Written on its branch as 1.7; renumbered at the merge. |
 | 1.9 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined returns the engagement to Pending Acceptance (ruling D10). |
 | 1.8 | 12-14-26 00:24 | Claude (Claude Code) | Declined assignments: the pop-up's list, the marks and the confirmation's sentence (rulings D5 to D7). |

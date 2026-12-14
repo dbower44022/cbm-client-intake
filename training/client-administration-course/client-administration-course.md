@@ -1,6 +1,6 @@
 # Client Administration — assigning mentors to new clients
 
-Last Updated: 12-14-26 00:29 · Revision 1.2 — see change log at the end.
+Last Updated: 12-14-26 02:33 · Revision 1.3 — see change log at the end.
 
 This course teaches the daily work of the Client Administration Team. You send in a request for a mentor as a made-up client, find it in the queue, read and update it, choose a mentor, assign and reassign, and keep internal notes. It runs on the training system and takes about 40 minutes.
 
@@ -263,9 +263,9 @@ Review Mentors lists every mentor who can take a client, with the numbers behind
 
 ### 4.2 Show only mentors with room
 
-- **Where:** the *Available Mentors* pop-up, the controls above the grid.
-- **Action:** tick **Has capacity**.
-- **You should see:** the grid lists only mentors whose **Available** is above 0. **Available** is **Max Clients** less **Active Clients**.
+- **Where:** the *Available Mentors* pop-up, the toolbar above the grid.
+- **Action:** press **Filter**, then in the list under **Has capacity** choose **Yes**.
+- **You should see:** the grid lists only mentors whose **Available** is above 0, and the toolbar reads *Filtered by: Status, Has capacity*. **Available** is **Max Clients** less **Active Clients**. The list opens showing Active mentors only, which is why **Status** is named too.
 - **If not:** stop and tell the trainer what the grid shows.
 - **What it does:** hides mentors who are full.
 
@@ -452,6 +452,7 @@ Reassigned to a mentor with more time this month. XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-14-26 02:33 | Claude (Claude Code) | Step 4.2 follows the screen: **Has capacity** is now a Yes or No choice in the panel that **Filter** opens, in place of a tick box above the grid (the grid standard, `UI-STANDARDS.md` UI-31). No step added or renumbered. Minor: the step reaches the same result, and nothing a trainee has done needs doing again. |
 | 1.2 | 12-14-26 00:29 | Claude (Claude Code) | Section 6 and the note under step 6.3 say that reassigning a request at *Assignment Declined* returns it to *Pending Acceptance*, so the new mentor is asked to accept (Doug's ruling D10, 12-14-26). No step added, changed or renumbered. Minor: the course's own reassign starts from *Pending Acceptance*, so nothing a trainee does or sees changes. |
 | 1.1 | 12-14-26 00:08 | Claude (Claude Code) | Two notes added, under steps 3.2 and 6.3: a mentor can decline a client with a reason, the request's pop-up lists the declines, and a mentor who declined is marked where mentors are offered. No step added, changed or renumbered. Minor: nothing a trainee does changes, and the notes describe what shows once declining is set up on the system. |
 | 1.0 | 12-13-26 18:20 | Claude (Claude Code) | The course is ready: send in a client, find the request in the queue, update it, choose a mentor, assign, reassign and keep notes. Checked end to end on the training system (Doug, 12-13-26, every step matched). Significant: leaving draft makes it due for the Client Administration Team. |
