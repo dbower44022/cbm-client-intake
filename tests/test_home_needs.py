@@ -889,7 +889,7 @@ def test_each_kind_shows_three_rows_then_a_button_for_the_rest():
     assert out["lists"] == [["+N0", "+N1", "+O0", "+O1", "+O2", "-O3", "-O4", "-O5", "-O6",
                              "-O7", "[Show 5 more overdue sessions]", "+T0", "+T1", "+T2",
                              "-T3", "[Show 1 more sessions without notes]"]]
-    assert out["button"] == {"tag": "button", "cls": "cbm-action--second home2__morebtn",
+    assert out["button"] == {"tag": "button", "cls": "cbm-action--second home2__rowact home2__morebtn",
                              "type": "button"}
     assert out["openWord"] == "Show fewer"
     assert out["opened"][2:11] == ["+O0", "+O1", "+O2", "+O3", "+O4", "+O5", "+O6", "+O7",

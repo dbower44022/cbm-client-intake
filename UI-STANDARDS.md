@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-13-26 22:04 · Revision 0.38 — see the change log at the end.
+Last Updated: 12-13-26 22:48 · Revision 0.39 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -321,7 +321,9 @@ Build: one shared button style, its colours from the tokens (UI-6). A guard test
 
 Built 12-12-26 (v0.450.0 and v0.451.0, rounds B1b and B2), behind `UI_LOOK`: the `--cbm-button-*` tokens; one size for every button; a gold button in a grid row, a panel, a preview pane or the facts takes the pale navy; no red button (Doug, 12-12-26: every delete asks first, UI-10); markers as coloured words; a clicked chip as a pale navy button, the one that is on with a navy border and bold text; an attachment's × as a **Remove** button. Client Administration shows no gold (Doug, 12-12-26).
 
-Test: `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`.
+**Exception: a row's own action inside a home page panel is quiet** (Doug, 12-13-26: the row buttons were "too big and intrusive" and competed with the row's information). *Dismiss*, *Open*, *Join*, *Register*, *Cancel*, *Try again* and a list's *Show more* have no fill and no border, in 13-pixel semibold navy text, 28 pixels high, and 40 pixels high in a window narrower than 720 pixels, for a finger. Each is still a real button or link, always shown, never only on hover (UI-8), and takes the focus ring (UI-34). An action the member must take keeps its filled button: *I have read this*, on a news item that waits.
+
+Test: `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`; `tests/test_home_header_options.py::test_a_rows_own_action_is_quiet`.
 
 ### UI-21 · A double-click copies the data
 
@@ -605,6 +607,7 @@ A page opened with filter values in its address, as each application's Training 
 - **The matched text is highlighted** in the rows.
 - **The search box has a Clear button.**
 - **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service. A value no list could hold, such as a ZIP code or city, stays a typed box, marked in place like the lists; a number or a date becomes a few steps or ranges, such as Fit at least 70 or more, or Arrived in the last 30 days (Doug, 12-13-26, the Leads list).
+- **A filter kept in a panel's Options ▾ (UI-38) is marked there too:** its item shows a tick while it is on, Options ▾ takes the navy border and bold text while any is off, and the panel says in words what is hidden, such as "Filtered: internal events are hidden." (Doug, 12-13-26, Chapter Events).
 - **A filtered drop-down list is marked where it is:** a navy border and its value in bold, so a member sees at a glance which filters are on, in the place they would change them. There are no filter chips (Doug, 12-12-26: the chips repeated the lists above them, and looked like buttons; UI-20).
 - **One Clear filters button,** always present beside the filters (UI-8); with nothing filtered, it says so in a pop-up.
 - **The count says how much is hidden:** "12 of 184 mentors, filtered" while a search or filter is on, "184 mentors" when nothing is.
@@ -737,6 +740,7 @@ Build: the menu is filled each time it opens, so its words follow the panel's st
 **What the member sees.**
 - **Options ▾ is text with a small arrow,** in the look of the header's drop-downs (UI-30), never a filled button. Enter or Space opens it, the arrow keys move through it, Escape closes it (UI-34).
 - **What it holds, in this order:** the panel's link to its application, such as *Open Client Management*; the panel's own choices, such as *Past news*, and a choice that is on or off shows a tick while it is on; **Collapse** or **Expand**, whichever applies; **Hide**. Items carry no description (UI-9).
+- **A filter of the panel's whole list is one of its choices,** such as *Internal events* and *Public webinars* in Chapter Events, each with its tick. While one is off, the panel says so in words and Options ▾ is marked (UI-31), so a narrowed list is never mistaken for the whole one.
 - **A control that acts on one item stays with the item:** *Dismiss* on one reminder, *Join* and *Open* on one session, the buttons of one news item, the button that shows more rows of a list, a row's own link.
 - **A collapsed panel keeps its title line and its Options ▾,** which then offers **Expand**.
 - **Hide** removes the panel and says, in a pop-up (UI-18), where it is shown again: **My Settings**, under **Home page**, where every panel the member has is listed with a tick for shown. Where My Settings is switched off for the chapter, one drop-down at the foot of the page, **Hidden panels ▾**, shown only while something is hidden, brings a panel back.
@@ -775,6 +779,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.39 | 12-13-26 22:48 | Claude (Claude Code) | Doug's review of the home page, 12-13-26. UI-20: a row's own action inside a home page panel is quiet; an action the member must take keeps its button. UI-38 and UI-31: a filter of a panel's whole list is a tick item of its Options ▾, marked there and said in words on the panel while it is off (Chapter Events). |
 | 0.38 | 12-13-26 22:04 | Claude (Claude Code) | Doug's rulings of 12-13-26 on the home page. UI-30: the home page's header (one row; text drop-downs; the two-or-more rule; Marketing ▾ with Analytics and without the Ambassador activity page; System Admin ▾; Public pages ▾ and Directories ▾ locked at the end; no Applications button, one Applications ▾ drop-down below 720 pixels; Log an activity in the member's menu as the one way to that page); a fixed space between the avatar and the name. New rule UI-38: a panel's own controls are in one Options ▾ menu, item controls stay with the item, a hidden panel is shown again in My Settings, and a panel with nothing to show takes one line. |
 | 0.37 | 12-13-26 15:10 | Claude (Claude Code) | UI-25's Built and Test lines: the mentor profile's View screen (v0.462.0, v0.463.0). No rule changed. |
 | 0.36 | 12-13-26 11:20 | Claude (Claude Code) | UI-31: a value no list could hold stays a typed box, marked in place; a number or a date becomes steps or ranges (Doug, 12-13-26, option A on the Leads list). Build and Test lines: Analytics' Manage view, My Email and Marketing Management built (v0.456.0 to v0.459.0). |

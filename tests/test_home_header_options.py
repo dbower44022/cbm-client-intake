@@ -623,7 +623,126 @@ def test_my_events_is_every_members_and_keeps_its_place():
     assert "everyone" not in js and "everyone" not in (ROOT / "mysettings/frontend/app.js").read_text()
     # Join is real navigation, a link drawn as a button, and never gold.
     row = js[js.index("function eventRowOf("):js.index("function fillMyEvents(")]
-    assert 'el("a", "cbm-action--second", "Join")' in row and '"cbm-action"' not in row
+    assert 'el("a", "cbm-action--second home2__rowact", "Join")' in row and '"cbm-action"' not in row
+
+
+def test_a_day_heading_reads_as_a_heading():
+    """Doug, 12-13-26: the day headings were lost among the rows. Sentence
+    case in the heading face, bold navy on a full-width band, more room above
+    a new day than between rows, Today the strongest; never the small grey
+    capitals of a field label (UI-24), and only colours from the tokens."""
+    js, css = HOME_JS.read_text(), HOME_CSS.read_text()
+    assert 'el("h3", "home2__day" + (key === dayKey(now) ? " home2__day--today" : "")' in js
+    assert "cbm-label home2__sublabel home2__day" not in js
+    rule = re.search(r"\n\.home2__day \{([^}]*)\}", css).group(1)
+    for want in ("margin: 12px 0 0;", "background: var(--cbm-page);", "font-family: var(--cbm-font-heading);",
+                 "font-size: 15px;", "font-weight: 700;", "color: var(--cbm-navy);",
+                 "border-top: 1px solid var(--cbm-panel-border);",
+                 "border-bottom: 1px solid var(--cbm-panel-border);"):
+        assert want in rule, want
+    assert "text-transform" not in rule and "#" not in rule
+    assert ".home2__day--today { font-size: 16px; box-shadow: inset 4px 0 0 var(--cbm-navy); }" in css
+
+
+def test_a_rows_own_action_is_quiet():
+    """UI-20's exception (Doug, 12-13-26): no fill, no border, the size of the
+    row's second line; always shown, with the focus ring, and a full touch
+    target on a narrow window. An action the member must take keeps its
+    button."""
+    js, css = HOME_JS.read_text(), HOME_CSS.read_text()
+    for made in ('"cbm-action--second home2__rowact", "Join"', '"cbm-action--second home2__rowact", "Open"',
+                 '"cbm-action--second home2__rowact home2__dismiss", "Dismiss"',
+                 '"cbm-action--second home2__rowact home2__morebtn"',
+                 '"cbm-action--second home2__rowact home2__again", "Try again"'):
+        assert made in js, made
+    start = css.index("body.home2-on .home2 .home2__rowact,")
+    block = css[start:css.index("}", start)]
+    # Dismiss on a news item, Register and Cancel, and the events list's own fold.
+    assert ".news-item:not(.news-item--ack) .news-item__acts > button" in block
+    assert ".home2__chapter .portal__event-act" in block and ".home2__chapter .portal__fold" in block
+    for want in ("min-height: 28px", "border: 0", "background: transparent", "color: var(--cbm-navy)",
+                 "font-size: 13px", "font-weight: 600"):
+        assert want in block, want
+    quiet = css[start:css.index("/* Chapter Events' two filters")]
+    assert ":focus-visible { outline: 2px solid var(--cbm-navy); outline-offset: 2px; }" in quiet
+    assert "min-height: 40px !important; }" in quiet[quiet.index("@media (max-width: 719px)"):]
+    # Never shown only on hover (UI-8).
+    assert "opacity" not in quiet and "visibility" not in quiet
+
+
+RAIL = """
+  function box(id) { var b = new Node("input"); b.id = id; b.checked = true;
+    b.click = function () { b.checked = !b.checked; draw(); if (MO.cb) MO.cb(); }; return b; }
+  var rail = host.appendChild(new Node("aside")); rail.id = "eventsRail";
+  var fi = rail.appendChild(box("filterInternal")), fp = rail.appendChild(box("filterPublic"));
+  var msg = rail.appendChild(new Node("p")); msg.id = "eventsMsg";
+  var list = rail.appendChild(new Node("ul"));
+  var EVENTS = %s;
+  // The list's own code (app.js), in little: it filters, and says when nothing is left.
+  function draw() {
+    list.textContent = "";
+    EVENTS.forEach(function (kind) {
+      if (kind === "internal" ? !fi.checked : !fp.checked) return;
+      var li = new Node("li"); li.className = "portal__event"; list.appendChild(li);
+    });
+    msg.textContent = (!fi.checked && !fp.checked) ? "You have hidden all events."
+      : list.children.length ? "" : "No upcoming events";
+  }
+  draw();
+  function MO(cb) { MO.cb = cb; }
+  MO.prototype.observe = function () {}; MO.prototype.disconnect = function () {};
+  window.MutationObserver = MO;
+  function events() { var s = frame("events"); return {
+    rows: list.children.length, words: s._filterLine.hidden ? null : s._filterLine.textContent,
+    marked: s._options.btn.classList.contains("home2__dirbtn--filtered"),
+    line: s._line.hidden ? null : s._line.textContent, empty: s.classList.contains("home2__frame--empty") }; }
+"""
+
+
+def test_chapter_events_filters_are_tick_items_of_its_options():
+    """Doug, 12-13-26: the two tick boxes left the panel for its Options. The
+    boxes stay in the page for the list's own code; an item presses its box.
+    While one is off the panel says so in words and Options is marked (UI-31)."""
+    out = _page(_data([CM], ["events"]), """
+      CBMHome.chapterSettled();
+      out = { menu: options("events").words, start: events() };
+      options("events").pick("Internal events");
+      out.internalOff = events(); out.menu2 = options("events").words;
+      out.roles = options("events").menu.children.slice(0, 2).map(function (b) { return b.getAttribute("role"); });
+      options("events").pick("Public webinars");
+      out.bothOff = events();
+      options("events").pick("Internal events"); options("events").pick("Public webinars");
+      out.back = events();
+    """, setup=RAIL % '["internal", "internal", "public"]')
+    assert out["menu"] == ["[x] Internal events", "[x] Public webinars", "Collapse", "Hide"]
+    assert out["roles"] == ["menuitemcheckbox", "menuitemcheckbox"]
+    assert out["start"] == {"rows": 3, "words": None, "marked": False, "line": None, "empty": False}
+    # The same filtering of the list, by the list's own code.
+    assert out["internalOff"] == {"rows": 1, "words": "Filtered: internal events are hidden.",
+                                  "marked": True, "line": None, "empty": False}
+    assert out["menu2"][:2] == ["Internal events", "[x] Public webinars"]
+    # Nothing left: one line, which still says why.
+    assert out["bothOff"] == {
+        "rows": 0, "words": None, "marked": True, "empty": True,
+        "line": "No upcoming events. Filtered: internal events are hidden and public webinars are hidden."}
+    assert out["back"] == out["start"]
+    css = HOME_CSS.read_text()
+    assert ".home2__chapter .portal__switches > label { display: none; }" in css
+    assert ".home2__options .home2__dirbtn.home2__dirbtn--filtered { border: 1px solid var(--cbm-navy); font-weight: 700; }" in css
+    # The control moved, not the logic: the boxes and their code are app.js's.
+    html = (ROOT / "portal/frontend/index.html").read_text()
+    assert 'id="filterInternal"' in html and 'id="filterPublic"' in html
+    assert "box.click()" in HOME_JS.read_text()
+
+
+def test_an_empty_chapter_events_takes_one_line_and_a_failed_list_keeps_its_box():
+    empty = _page(_data([CM], ["events"]), "CBMHome.chapterSettled(); out = events();", setup=RAIL % "[]")
+    assert empty["empty"] is True and empty["line"] == "There are no upcoming events to show."
+    failed = _page(_data([CM], ["events"]), """
+      msg.textContent = "The events calendar is unavailable right now."; MO.cb();
+      out = events();
+    """, setup=RAIL % "[]")
+    assert failed["empty"] is False and failed["line"] is None
 
 
 # --- J: Chapter Events ----------------------------------------------------------------

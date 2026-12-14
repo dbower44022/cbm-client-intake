@@ -190,8 +190,80 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__chapter .portal__mark--registered { color: var(--cbm-c-green-750-1d6b34, #1d6b34); }
 .home2__chapter .portal__mark--waitlisted, .home2__waiting { color: var(--cbm-c-amber-750-7a4a00, #7a4a00); font-weight: 600; }
 /* My Events: a heading per day that has something on it. */
-.home2__day { border-top: 1px solid var(--cbm-panel-border); }
-.home2__day:first-child { border-top: 0; }
+/* A heading that reads as a heading at a glance (Doug, 12-13-26): sentence
+   case in the heading face, bold navy, on a full-width band of the page's
+   grey with a rule above and below, and more room above a new day than
+   there is between rows. Today is the strongest. Structure, not a field
+   label (UI-24), so never the small grey capitals. */
+.home2__day {
+  margin: 12px 0 0;
+  padding: 8px 16px;
+  background: var(--cbm-page);
+  border-top: 1px solid var(--cbm-panel-border);
+  border-bottom: 1px solid var(--cbm-panel-border);
+  font-family: var(--cbm-font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cbm-navy);
+}
+.home2__day:first-child { margin-top: 0; border-top: 0; }
+.home2__day--today { font-size: 16px; box-shadow: inset 4px 0 0 var(--cbm-navy); }
+
+/* A row's own action is quiet (UI-20's exception; Doug, 12-13-26): the
+   row's information comes first. No fill and no border, the size of the
+   row's second line, navy and semibold so it still reads as an action;
+   always shown, a real button or link, with the focus ring. The names are
+   doubled and the values forced because the shared look gives every button
+   a fill by rules of several depths. An action the member must take keeps
+   its filled button: I have read this, on a news item that waits. */
+body.home2-on .home2 .home2__rowact,
+body.home2-on .home2 .news-item:not(.news-item--ack) .news-item__acts > button,
+body.home2-on .home2 .home2__chapter .portal__event-act,
+body.home2-on .home2 .home2__chapter .portal__fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 28px !important;
+  margin-top: 0;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: var(--cbm-navy) !important;
+  font: inherit;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.home2-on .home2 .home2__rowact:hover,
+body.home2-on .home2 .news-item:not(.news-item--ack) .news-item__acts > button:hover,
+body.home2-on .home2 .home2__chapter .portal__event-act:hover,
+body.home2-on .home2 .home2__chapter .portal__fold:hover { background: var(--cbm-page) !important; }
+body.home2-on .home2 .home2__rowact:focus-visible,
+body.home2-on .home2 .news-item__acts > button:focus-visible,
+body.home2-on .home2 .home2__chapter .portal__event-act:focus-visible,
+body.home2-on .home2 .home2__chapter .portal__fold:focus-visible { outline: 2px solid var(--cbm-navy); outline-offset: 2px; }
+body.home2-on .home2 .home2__chapter .portal__event-act { margin-left: auto; }
+/* On a narrow window a finger needs the full touch target. */
+@media (max-width: 719px) {
+  body.home2-on .home2 .home2__rowact,
+  body.home2-on .home2 .news-item:not(.news-item--ack) .news-item__acts > button,
+  body.home2-on .home2 .home2__chapter .portal__event-act,
+  body.home2-on .home2 .home2__chapter .portal__fold { min-height: 40px !important; }
+}
+
+/* Chapter Events' two filters are items of its Options (UI-38); the tick
+   boxes stay in the page for the list's own code and are not shown. While
+   one is off, the panel says so above the list and Options carries the
+   mark of a filter that is on (UI-31): a navy border and bold text. */
+.home2__chapter .portal__switches > label { display: none; }
+.home2__filterline { margin: 0; padding: 8px 16px; font-size: 13px; font-weight: 600; color: var(--cbm-navy); border-bottom: 1px solid var(--cbm-panel-border); }
+.home2__filterline[hidden] { display: none; }
+.home2__options .home2__dirbtn.home2__dirbtn--filtered { border: 1px solid var(--cbm-navy); font-weight: 700; }
 .home2__eventname { color: var(--cbm-text-strong); text-decoration: none; }
 .home2__eventname:hover { text-decoration: underline; }
 

@@ -530,9 +530,46 @@
                 function () { setDigest(digestWanted === false); }, digestWanted !== false);
       }
     }
+    if (f.key === "events") {
+      // Chapter Events' two filters (Doug, 12-13-26; they were tick boxes on
+      // the panel). The boxes themselves stay in the page, out of sight:
+      // choosing an item presses its box, so the list's own code filters,
+      // remembers and saves exactly as before.
+      RAIL_FILTERS.forEach(function (flt) {
+        var box = document.getElementById(flt.id);
+        if (box) optItem(d, flt.title, function () { box.click(); }, !!box.checked);
+      });
+    }
     var collapsed = sec.classList.contains("cbm-panel--collapsed");
     optItem(d, collapsed ? "Expand" : "Collapse", function () { foldPanel(sec, !collapsed); });
     optItem(d, "Hide", function () { hidePanel(sec); });
+  }
+
+  //: Chapter Events' filters: the tick box the list's own code reads, the
+  //: item's name in Options, and the words for the panel while it is off.
+  var RAIL_FILTERS = [
+    { id: "filterInternal", title: "Internal events", off: "internal events are hidden" },
+    { id: "filterPublic", title: "Public webinars", off: "public webinars are hidden" },
+  ];
+  // What Chapter Events must say about itself (UI-31: a filter that is on
+  // is marked where it is changed, and the panel says the list is
+  // narrowed): `filtered` is the words for the filters that are off, or "";
+  // `empty` is the one sentence when the list has no event to show.
+  function railState(sec) {
+    var rail = document.getElementById("eventsRail");
+    if (!rail || rail.hidden || !sec._body.contains(rail)) return { filtered: "", empty: "" };
+    var off = RAIL_FILTERS.filter(function (flt) {
+      var box = document.getElementById(flt.id);
+      return box && !box.checked;
+    }).map(function (flt) { return flt.off; });
+    var filtered = off.length ? "Filtered: " + off.join(" and ") + "." : "";
+    // Empty only when the list's own code says so; while it loads, or when
+    // it could not be read, the panel keeps its box and that message (UI-29).
+    var msg = document.getElementById("eventsMsg");
+    var none = !rail.querySelectorAll(".portal__event").length
+      && /^(No upcoming events|You have hidden all events)/.test(msg ? msg.textContent : "");
+    var empty = !none ? "" : (off.length ? "No upcoming events. " + filtered : sec._def.note);
+    return { filtered: filtered, empty: empty };
   }
 
   function frame(f) {
@@ -580,13 +617,15 @@
   // The sentence to put on the title line, or "" while the panel has
   // anything else to show: a row, a table, an opened list of past news, a
   // piece moved in that came up.
-  function nothingLine(body) {
+  function nothingLine(body, railEmpty) {
     var said = "", other = false;
     Array.prototype.forEach.call(body.children, function (c) {
-      if (c.hidden) return;
+      if (c.hidden || c.classList.contains("home2__filterline")) return;
       if (c.classList.contains("home2__nothing")) { said = c.textContent; return; }
       if (c.classList.contains("home2__chapter")
           && Array.prototype.every.call(c.children, function (n) { return n.hidden; })) return;
+      // Chapter Events with no event to list: its sentence, and no box.
+      if (c.classList.contains("home2__chapter") && railEmpty) { said = railEmpty; return; }
       other = true;
     });
     return other ? "" : said;
@@ -767,12 +806,12 @@
       if (s.videoMeetingLink) {
         // Real navigation to the meeting, in a new tab: a link drawn as a
         // button (UI-9, UI-20). Never gold: a panel has no main action.
-        var join = el("a", "cbm-action--second", "Join");
+        var join = el("a", "cbm-action--second home2__rowact", "Join");
         join.href = s.videoMeetingLink; join.target = "_blank"; join.rel = "noopener";
         join.setAttribute("aria-label", "Join the session with " + s["with"]);
         acts.appendChild(join);
       }
-      var open = el("a", "cbm-action--second", "Open");
+      var open = el("a", "cbm-action--second home2__rowact", "Open");
       open.href = s.url;
       open.setAttribute("aria-label", "Open " + s["with"]);
       open.addEventListener("click", function (ev) {
@@ -809,7 +848,9 @@
       if (key === dayKey(now)) today += 1;
       if (key !== last) {
         last = key;
-        body.appendChild(el("h3", "cbm-label home2__sublabel home2__day", dayHeading(r.d, now)));
+        // A heading, not a field label: sentence case, on its own band.
+        body.appendChild(el("h3", "home2__day" + (key === dayKey(now) ? " home2__day--today" : ""),
+                            dayHeading(r.d, now)));
         ul = el("ul", "cbm-rows home2__today");
         body.appendChild(ul);
       }
@@ -929,7 +970,7 @@
     // on the server so it stays away on every computer until a newer change.
     if (it.dismiss) {
       li.dataset.dismiss = it.dismiss;
-      var dis = el("button", "cbm-action--second home2__dismiss", "Dismiss");
+      var dis = el("button", "cbm-action--second home2__rowact home2__dismiss", "Dismiss");
       dis.type = "button";
       dis.addEventListener("click", function (ev) {
         ev.stopPropagation();
@@ -959,7 +1000,7 @@
   function needMore(kind, rows) {
     var extra = rows.slice(NEED_LIMIT);
     var li = el("li", "cbm-row home2__more");
-    var btn = el("button", "cbm-action--second home2__morebtn");
+    var btn = el("button", "cbm-action--second home2__rowact home2__morebtn");
     btn.type = "button";
     var closed = "Show " + extra.length + " more " + (NEED_MORE_WORDS[kind] || "reminders");
     btn.textContent = closed;
@@ -1087,7 +1128,7 @@
     var sec = frames.mine, body = sec._body;
     clearBody(body);
     var p = note(body, "This panel could not load. ");
-    var again = el("button", "cbm-action--second home2__again", "Try again");
+    var again = el("button", "cbm-action--second home2__rowact home2__again", "Try again");
     again.type = "button";
     again.addEventListener("click", function () { loadMine(frames); });
     p.appendChild(again);
@@ -1184,6 +1225,7 @@
     if (node) box.appendChild(node);
     body.appendChild(box);
     if (def.note) nothing(body, def.note);
+    return node;
   }
 
   // --- Chapter News (phase 5) -------------------------------------------------------
@@ -1340,7 +1382,15 @@
       // Nothing to show: the sentence moves up beside the title and the box
       // below goes. A collapsed panel is the member's own choice and shows
       // its title alone, so the two are never mistaken for each other.
-      var said = nothingLine(sec._body);
+      var rail = key === "events" ? railState(sec) : null;
+      if (rail) {
+        // The filter's state in words on the panel, and the mark on Options,
+        // where the filter is changed (UI-31).
+        sec._filterLine.textContent = rail.filtered;
+        sec._filterLine.hidden = !rail.filtered || !!rail.empty;
+        sec._options.btn.classList.toggle("home2__dirbtn--filtered", !!rail.filtered);
+      }
+      var said = nothingLine(sec._body, rail && rail.empty);
       sec.classList.toggle("home2__frame--empty", !!said);
       sec._line.textContent = said;
       sec._line.hidden = !said || collapsed;
@@ -1448,7 +1498,24 @@
       colBox[f.col || "main"].appendChild(sec);
     });
     if (frames.analytics) moveIn(frames.analytics._body, "analyticsSection", frames.analytics._def);
-    if (frames.events) moveIn(frames.events._body, "eventsRail", frames.events._def);
+    if (frames.events) {
+      // The line that says the list is narrowed sits above the list.
+      // Not a status region: the shared pop-up turns those into pop-ups, and
+      // this is a standing fact about the list, not a message.
+      var fl = el("p", "home2__filterline"); fl.hidden = true;
+      frames.events._body.appendChild(fl);
+      frames.events._filterLine = fl;
+      // The list is drawn, filtered and redrawn by its own code (app.js):
+      // follow it, so the panel's words and its one-line form keep up. (The
+      // view is not in the document yet, so the node comes from the move.)
+      var railNode = moveIn(frames.events._body, "eventsRail", frames.events._def);
+      if (railNode && window.MutationObserver) {
+        if (state.railObserver) state.railObserver.disconnect();
+        state.railObserver = new MutationObserver(function () { apply(); });
+        state.railObserver.observe(railNode, { childList: true, subtree: true, attributes: true,
+                                               attributeFilter: ["hidden"] });
+      }
+    }
 
     var msg = el("p", "home2__msg"); msg.setAttribute("role", "status"); msg.hidden = true;
     main.appendChild(msg);
@@ -1528,6 +1595,7 @@
     var bar = document.getElementById("home2Bar");
     if (bar) bar.parentNode.removeChild(bar);
     if (state.barObserver) { state.barObserver.disconnect(); state.barObserver = null; }
+    if (state.railObserver) { state.railObserver.disconnect(); state.railObserver = null; }
     state.fitNav = null;
     document.body.classList.remove("home2-on");
     state.view = null;

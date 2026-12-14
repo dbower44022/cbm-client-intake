@@ -728,7 +728,7 @@ def test_a_failed_read_keeps_the_panel_says_so_and_offers_try_again(answer):
     assert out["first"]["note"] == ["This panel could not load. Try again"]
     # A failure keeps its full panel (UI-38), never the one-line empty state.
     assert out["first"]["line"] is None
-    assert out["button"] == "Try again cbm-action--second home2__again"
+    assert out["button"] == "Try again cbm-action--second home2__rowact home2__again"
     assert out["second"]["panels"][0] == "Current clients: 7" and out["second"]["note"] == []
 
 
