@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-14-26 00:05 · Revision 1.9
+Last Updated: 12-14-26 00:50 · Revision 1.10
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -160,12 +160,23 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   teams), saved by the same Save — the fields stay inside `#editForm`, which
   Save reads. Birthday and spouse are not in it: they are edited on the
   Contact or in My Mentor Profile.
+- **Mentor Administration never creates a member** (Doug, 12-14-26; *Add a
+  member* and the switch `MEMBER_ADD` were removed that day). Every member of
+  any kind, mentoring or not, joins through the public registration form (the
+  volunteer form), where they accept the terms and are reviewed; this
+  application then edits the profile and provisions the mailbox and the
+  sign-in. Do not add a staff screen, here or elsewhere, that makes a Contact
+  and a mentor profile; `tests/test_mentoradmin_member.py` fails on one here.
+  What stays for members: the Type (Mentor or Member, `core/member_kinds.py`),
+  the Contact's type following a change of Type (`swap_contact_member_type`),
+  and the sign-in window naming a member as a member (`person_word`).
 - Functional reference for staff: `mentor-administration.md`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.10 | 12-14-26 00:50 | Claude (Claude Code) | Mentor Administration never creates a member: *Add a member* and `MEMBER_ADD` removed (Doug's decision 12-14-26). |
 | 1.9 | 12-14-26 00:05 | Claude (Claude Code) | Client preferences on the View screen, read-only (Doug's ruling 12-13-26, F3). |
 | 1.8 | 12-13-26 15:05 | Claude (Claude Code) | The designed View screen (v0.462.0, UI-25). |
 | 1.7 | 11-20-26 02:20 | Claude (Claude Code) | The Feedback tab (feedback surveys, phases 8 and 9). |

@@ -9,6 +9,9 @@ logins. It is **not** a public form.
   and belong to the **Mentor Administration Team** (admins always allowed).
 - **What it edits:** the `CMentorProfile` record (the "CBM member" record) and,
   where noted, its linked `Contact` and login `User`.
+- **What it never does:** add a person. Every member, mentoring or not, joins
+  through the public registration form, where they accept the terms and are
+  reviewed; their record then appears here (Doug's decision, 12-14-26).
 - All reads and writes run as the **logged-in staff user** (EspoCRM enforces
   their permissions) — except login creation, which runs as a dedicated admin
   service account (see [Logins](#logins-on-save) below).

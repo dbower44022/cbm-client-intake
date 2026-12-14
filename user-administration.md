@@ -1,6 +1,6 @@
 # User Administration — administrator guide
 
-Last Updated: 12-13-26 22:53 · Revision 0.3 — change log at the end.
+Last Updated: 12-14-26 00:50 · Revision 0.4 — change log at the end.
 
 **For:** the chapter's CRM administrators. Nobody else can open the page. **Status:** draft, for Doug's review before it is published to the documentation site. Design record and rulings: `prds/user-administration-plan.md` (U1 to U7).
 
@@ -51,11 +51,12 @@ The page does not offer the CRM's *Log in as* another user (ruling U4). The Perm
 **New account** and **Edit** open the same form: name and sign-in, email addresses and phone numbers, type and active, teams (with each team's position and the default team), and roles. **Copy access from another account** fills the teams and roles from an account you pick, for you to adjust.
 
 - **Only what you change is sent.** Save with nothing changed says *Nothing was changed*.
-- **A mentor's account is not made here.** Mentor Administration makes it, with the mailbox and the link to the mentor profile; the form stops on an address that belongs to a mentor profile (ruling U3).
+- **A person's account is not made here.** Every member, mentoring or not, joins through the chapter's public registration form, where they accept the terms and are reviewed. Mentor Administration then makes their sign-in when they are approved, with the mailbox and the link to the mentor profile. The form stops on an address that belongs to a mentor profile (ruling U3).
+- **New account is for accounts that are not people**, such as an API user or an account a script signs in with. For the types Regular and Administrator, tick **Not a person: no mailbox and no member record** in the box *Teams and Access Control*. Without the tick, Save makes nothing: a message says that a person joins through the registration form, names the form and gives its address as a link. The tick is recorded in the action history. An API user needs no tick.
 - **A login on a mentor profile keeps its user name**, which is the profile's CBM email; change the CBM email in Mentor Administration.
 - **You cannot deactivate your own account or remove its Administrator type** here.
 - **While copying is on (§ 7)**, a linked account's salutation, first name, last name and phone are shown as the Contact's, with an **Edit on the Contact** button, and cannot be changed in this form.
-- **A new account's sign-in** reaches the person by the CRM's own email when *Email the sign-in to the person* is ticked (it is, by default): the CRM makes the password and sends it. No password is ever typed into, shown by or stored in the application.
+- **A new account's sign-in** is sent by the CRM's own email to the account's primary address when *Email the sign-in to the person* is ticked (it is, by default): the CRM makes the password and sends it. No password is ever typed into, shown by or stored in the application.
 
 ## 6. Other actions
 
@@ -106,6 +107,7 @@ Every change made on this page — and every link and copy made by the nightly c
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-14-26 00:50 | Claude (Claude Code) | § 5: a person's account is never made here; New account needs the tick *Not a person* for a Regular or Administrator account, and otherwise stops and names the registration form (Doug's decision 12-14-26). |
 | 0.3 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |
 | 0.2 | 12-04-26 23:50 | Claude (Claude Code) | § 8: the Kind column (v0.392.2). |
 | 0.1 | 12-04-26 19:11 | Claude (Claude Code) | First draft (plan phase 5), covering phases 1 to 4 and 3a. For Doug's review before publishing. |
