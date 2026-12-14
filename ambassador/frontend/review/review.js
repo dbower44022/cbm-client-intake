@@ -11,7 +11,7 @@
 
   var API = "/ambassador/api";
   var $ = function (id) { return document.getElementById(id); };
-  var S = { rows: [], current: null, linkKind: "", grid: null };
+  var S = { rows: [], current: null, linkKind: "", grid: null, otherPlatform: "Other", zipLabels: {} };
   var KIND_WORDS = { "follow-up": "Follow-up", "contact": "Contact to place",
                      "correction": "Correction" };
 
@@ -40,6 +40,14 @@
 
   function say(p, text) { p.textContent = text || ""; p.hidden = !text; }
 
+  // A post report's social media platforms, each with the wording typed
+  // beside Other. Pure: no page state.
+  function platformList(list, otherText, otherValue) {
+    return (list || []).map(function (v) {
+      return v === otherValue && otherText ? v + ": " + otherText : v;
+    });
+  }
+
   function fail(text) {
     say($("msgText"), text);
     $("msgView").hidden = false;
@@ -53,6 +61,8 @@
       $("whoName").textContent = s.user.name || s.user.userName;
       if (!s.isReviewer) { fail("Your account is not on the Ambassador Program team."); return; }
       if (!s.built) { fail("The Ambassador Program is not set up in the CRM yet."); return; }
+      if (s.platforms) S.otherPlatform = s.platforms.other;
+      if (s.zip) S.zipLabels = s.zip.labels || {};
       load();
     }).catch(function (e) {
       if (e.status === 401) {
@@ -100,7 +110,13 @@
       });
       tr.appendChild(needs);
       tr.appendChild(el("td", null, r.ambassador));
-      tr.appendChild(el("td", null, r.activityType));
+      var what = el("td", null, r.activityType);
+      if (r.platforms && r.platforms.length) {
+        what.appendChild(el("span", "am__platformline",
+                            platformList(r.platforms, r.platformOther, S.otherPlatform).join(", ")));
+      }
+      if (r.zipCode) what.appendChild(el("span", "am__platformline", "Zipcode " + r.zipCode));
+      tr.appendChild(what);
       tr.appendChild(el("td", null, r.contactName || r.name || "—"));
       tr.appendChild(el("td", null, r.organization || "—"));
       tr.addEventListener("click", function () { open(r); });
@@ -125,6 +141,10 @@
     $("detailTitle").textContent = r.activityType + " — " + r.ambassador;
     var dl = $("detailList"); dl.textContent = "";
     addFact(dl, "Date", shown(r.activityDate));
+    // One platform per line (the detail's values keep their line breaks).
+    addFact(dl, "Social media platforms",
+            platformList(r.platforms, r.platformOther, S.otherPlatform).join("\n"));
+    addFact(dl, S.zipLabels[r.activityType] || "Zipcode", r.zipCode);
     addFact(dl, "Reference", r.reference);
     addFact(dl, "This person is", r.personKind);
     addFact(dl, "Name", r.name);

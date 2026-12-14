@@ -33,7 +33,7 @@ from core.branding import render_text
 from core.espo import EspoError, forbidden_hint, is_forbidden
 
 from . import config as cfg
-from . import lookup, service
+from . import lookup, platforms, service
 from .store import report_store
 
 log = logging.getLogger("cbm_intake.ambassador")
@@ -142,6 +142,8 @@ async def session(request: Request) -> dict:
     user, settings = _user(request)
     client = service.key_client(settings)
     built = bool(client is not None and await service.available(client))
+    found = await platforms.detect(client) if built else platforms.NOTHING
+    known = found.platforms
     return {
         "user": {"name": user.get("name") or user.get("userName") or "",
                  "userName": user.get("userName") or ""},
@@ -155,6 +157,16 @@ async def session(request: Request) -> dict:
                        for v in cfg.ACTIVITY_TYPES],
         "personKinds": [{"value": v, "label": cfg.PERSON_LABELS[v]} for v in cfg.PERSON_KINDS],
         "referralKinds": sorted(cfg.REFERRAL_KINDS),
+        # Which social media platform (rulings AP1 to AP5): offered only when
+        # the CRM has the fields, with the CRM's own options.
+        "platforms": ({"activity": cfg.PLATFORM_ACTIVITY, "options": known,
+                       "other": cfg.PLATFORM_OTHER, "otherMax": cfg.PLATFORM_OTHER_MAX,
+                       "missing": cfg.PLATFORM_MISSING,
+                       "otherMissing": cfg.PLATFORM_OTHER_MISSING} if known else None),
+        # The ZIP code (ruling AP8): one label per activity that takes it,
+        # keyed by the stored activity value.
+        "zip": ({"labels": dict(cfg.ZIP_LABELS), "invalid": cfg.ZIP_INVALID}
+                if found.zip else None),
         "today": date.today().isoformat(),
     }
 
@@ -225,14 +237,22 @@ class ReportIn(BaseModel):
     followUp: Optional[bool] = None
     note: str = Field(default="", max_length=4000)
     corrections: list[CorrectionIn] = Field(default_factory=list, max_length=10)
+    socialPlatforms: list[str] = Field(default_factory=list, max_length=30)
+    socialPlatformOther: str = Field(default="", max_length=cfg.PLATFORM_OTHER_MAX)
+    zipCode: str = Field(default="", max_length=40)
 
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-def _validate(body: ReportIn, settings: Settings) -> dict[str, Any]:
+def _validate(body: ReportIn, settings: Settings,
+              found: platforms.Detected = platforms.NOTHING) -> dict[str, Any]:
     """The report as stored, or a 400 naming what is missing (validate on
-    click, never a disabled button)."""
+    click, never a disabled button). ``found`` says which of the platform
+    and ZIP code fields the CRM has. Platforms count only on the post
+    activity and a ZIP code only on the others; anything else the browser
+    sends is ignored."""
+    platform_options = found.platforms
     if body.activityType not in cfg.ACTIVITY_TYPES:
         raise HTTPException(status_code=400, detail="Choose what you did.")
     try:
@@ -241,6 +261,18 @@ def _validate(body: ReportIn, settings: Settings) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="Enter the date you did it.")
     if when > date.today():
         raise HTTPException(status_code=400, detail="The date cannot be in the future.")
+    social: dict[str, Any] = {}
+    if platform_options and body.activityType == cfg.PLATFORM_ACTIVITY:
+        picked, other, problem = platforms.clean(body.socialPlatforms, body.socialPlatformOther,
+                                                 platform_options)
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
+        social = {cfg.PLATFORMS_FIELD: picked, cfg.PLATFORM_OTHER_FIELD: other}
+    if found.zip and platforms.takes_zip(body.activityType):
+        code, problem = platforms.clean_zip(body.zipCode)
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
+        social[cfg.ZIP_FIELD] = code
     if body.followUp is None:
         from core.branding import abbr
 
@@ -274,6 +306,7 @@ def _validate(body: ReportIn, settings: Settings) -> dict[str, Any]:
         "followUp": bool(body.followUp),
         "note": body.note.strip(),
         "corrections": [c.model_dump() for c in body.corrections] if has_person else [],
+        **social,
     }
 
 
@@ -293,8 +326,12 @@ async def deliver_now(settings: Settings, report: dict[str, Any]) -> Optional[st
 async def save_report(body: ReportIn, request: Request) -> dict:
     """Capture first (PRD § 4.1), then try once to record it in the CRM."""
     user, settings = _mentor(request)
-    await _built(settings)
-    payload = _validate(body, settings)
+    key = await _built(settings)
+    try:
+        found = await platforms.detect(key, strict=True)
+    except Exception as exc:  # noqa: BLE001 — never read a failure as "no such field"
+        raise _crm_failure("read the form's choices", exc)
+    payload = _validate(body, settings, found)
     profile_id = await _profile_id(settings, user)
     store = report_store(settings)
     if store is None:
@@ -319,9 +356,11 @@ async def mine(request: Request) -> dict:
     if not await service.available(service.key_client(settings)):
         return {"built": False, "rows": []}
     profile_id = await _profile_id(settings, user)
+    found = await platforms.detect(service.key_client(settings))
     try:
         rows = await service.my_activity(client_for(settings, user), profile_id,
-                                         settings.ambassador_edit_days)
+                                         settings.ambassador_edit_days,
+                                         found=found)
     except EspoError as exc:
         raise _crm_failure("read your activity", exc)
     saving: list[dict[str, Any]] = []
@@ -335,6 +374,9 @@ class CorrectIn(BaseModel):
     activityDate: Optional[str] = Field(default=None, max_length=10)
     activityType: Optional[str] = Field(default=None, max_length=64)
     note: Optional[str] = Field(default=None, max_length=4000)
+    socialPlatforms: Optional[list[str]] = Field(default=None, max_length=30)
+    socialPlatformOther: Optional[str] = Field(default=None, max_length=cfg.PLATFORM_OTHER_MAX)
+    zipCode: Optional[str] = Field(default=None, max_length=40)
 
 
 @router.put("/mine/{activity_id}")
@@ -347,9 +389,15 @@ async def correct(activity_id: str, body: CorrectIn, request: Request) -> dict:
                 raise HTTPException(status_code=400, detail="The date cannot be in the future.")
         except ValueError:
             raise HTTPException(status_code=400, detail="Enter the date you did it.")
+    dropped: Optional[str] = None
     try:
+        found = await platforms.detect(service.key_client(settings), strict=True)
         before, after = await service.correct(client_for(settings, user), activity_id, changes,
-                                              settings.ambassador_edit_days)
+                                              settings.ambassador_edit_days, found=found)
+    except service.PlatformsDropped as exc:
+        # The rest of the correction is saved and logged; the member is told
+        # what the CRM did not keep.
+        before, after, dropped = exc.before, exc.after, str(exc)
     except service.CorrectionRefused as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except EspoError as exc:
@@ -358,6 +406,8 @@ async def correct(activity_id: str, body: CorrectIn, request: Request) -> dict:
         await _log(user, action="Corrected", record_id=activity_id,
                    mentor_id=await _profile_id(settings, user),
                    summary="Corrected their ambassador report", before=before, after=after)
+    if dropped:
+        raise HTTPException(status_code=502, detail=dropped)
     return {"changed": sorted(after)}
 
 
@@ -380,7 +430,8 @@ class NoteIn(BaseModel):
 
 async def _row(key: Any, activity_id: str) -> dict[str, Any]:
     try:
-        return await key.get(cfg.ACTIVITY, activity_id, select=service.ACTIVITY_SELECT)
+        return await key.get(cfg.ACTIVITY, activity_id,
+                             select=service.activity_select(await platforms.detect(key)))
     except EspoError as exc:
         raise _crm_failure("read that report", exc)
 

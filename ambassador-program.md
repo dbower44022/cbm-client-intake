@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 12-13-26 21:14 · Revision 1.1 — see change log at the end.
+Last Updated: 12-13-26 23:50 · Revision 1.3 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -26,6 +26,18 @@ the form appears on the same page.
 1. **When did you do it?** Today is filled in; change it if needed. A date
    in the future is refused.
 2. **What did you do?** Choose one of the six buttons.
+   - **Which social media platform?** Shown under the buttons when you
+     choose *I liked or shared a … post*. Tick every platform you used:
+     - Facebook
+     - LinkedIn
+     - Instagram
+     - TikTok
+     - YouTube
+     - Other
+
+     At least one is needed. Ticking **Other** opens **Which one?**: type
+     the platform's name. Choosing a different activity hides the tick
+     boxes and clears them.
 3. **Who did you talk to?** Shown for every activity except liking or
    sharing a post, and required for a referral.
    - Type the person's **email address** and move to the next box. If we
@@ -47,6 +59,14 @@ the form appears on the same page.
    you.
 5. **Did they agree to hear from …?** (the organization's short name) Shown for a potential client, partner
    or funder. Answer **Yes** only if they agreed to receive our mail.
+   - **Zipcode.** The last box of this block, beside **Phone**, for every
+     activity except liking or sharing a post. It is optional: leave it
+     empty if you do not know it. For *I represented … at an event* enter
+     the ZIP code of the place the event was held; for the other four,
+     the ZIP code of the person or business. Type five digits, such as
+     44113, or five digits, a hyphen and four digits, such as 44113-1234.
+     Doug's reason for asking: "A lot of our analytics and funding are
+     driven by geography."
 6. **Does … need to follow up?** (the organization's short name) Yes or No. If Yes, say in
    the next box what help you need.
 7. **Anything we should know?** An event or organization name helps. Keep
@@ -61,11 +81,17 @@ every report: it never says where the person was found.
 
 Under the form, **My activity** lists your own reports, newest first: the
 date, the activity, the person, the follow-up (*Requested* or *Done*) and,
-for a referral, whether they have applied (*Not yet* or *Applied*).
+for a referral, whether they have applied (*Not yet* or *Applied*). Under
+the activity, a post report shows its platforms and any other report its
+**Zipcode**.
 
-- **Correct** changes the date, the activity or the note of a report for 14
-  days after you saved it. After that, **Correct** says so: ask the program
-  team.
+- **Correct** changes the date, the activity, the platforms, the **Zipcode**
+  or the note of a report for 14 days after you saved it. After that,
+  **Correct** says so: ask the program team. Changing a post report to
+  another activity clears its platforms; changing a report to the post
+  activity clears its ZIP code and asks for a platform. A corrected ZIP
+  code stays on your report: it does not change a person's or a company's
+  record.
 - A report still being recorded shows *Saving…* for a moment.
 - A person or company created from your report cannot be removed here: ask
   the program team.
@@ -96,6 +122,13 @@ it needs:
 - **Correction** — a member changed something we hold. If they are right,
   change the person or company in its own screen, then press **Mark as
   read**.
+
+In the list, a post report shows its social media platforms under the
+activity, and any other report its **Zipcode**; opening a row shows them in
+full. When a ZIP code comes with a person or company the application
+creates, or one whose postal code is empty, the ZIP code is put there too,
+and *Recorded on* says so. A postal code already on a record is never
+changed, and the ZIP code of an event is never put on a person or company.
 
 Every action is recorded in the action history, on the member's mentor
 profile. If the CRM refuses to store something, the list says which fields;
@@ -129,12 +162,17 @@ member made, read-only.
   14-day correction window, and how often the worker retries a report that
   could not be recorded at once.
 - **The CRM build** each chapter needs before switching on:
-  `ambassador-activity-crm-handoff.md`.
+  `ambassador-activity-crm-handoff.md`. Its section 5 adds the fields for
+  the social media platforms and the ZIP code; until a chapter's CRM has
+  them, the form does not ask for them. The platforms offered are the
+  CRM's own list, so an option added there appears on the form.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-13-26 23:50 | Claude (Claude Code) | The ZIP code box is named **Zipcode** on screen, sits beside **Phone**, and what the number means is explained here (Doug's rulings of 12-13-26 23:07 and 23:41). |
+| 1.2 | 12-13-26 23:05 | Claude (Claude Code) | Logging an activity: the social media platforms of a post report and the optional ZIP code of every other report, in the form, My activity, Correct and the review list (Doug's rulings AP1 to AP8, 12-13-26). Both appear only once the chapter's CRM has their fields. |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | The figures: only the Analytics team and administrators open Analytics; the program team no longer opens it for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 11-21-26 22:59 | Claude (Claude Code) | Rewritten as the user guide (decision AM9, Doug 11-21-26): members, the program team and administrators; replaces the short staff note of revision 0.1. |
 | 0.1 | 11-21-26 03:01 | Claude (Claude Code) | Created with the build (v0.360.0). |

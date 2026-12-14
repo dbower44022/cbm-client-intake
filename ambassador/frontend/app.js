@@ -9,6 +9,13 @@
    3. Save: the same thank-you every time. It never says whether, or where,
       the contact was found.
    4. My activity: the member's own reports, with Correct inside the window.
+   5. Which social media platform (rulings AP1 to AP6, Doug 12-13-26): tick
+      boxes under the post activity, and "Which one?" beside Other. Offered
+      only when the server read the field and its options from the CRM
+      (session.platforms); without it the page is as it was.
+   6. The ZIP code (ruling AP8): an optional box on every activity but the
+      post activity, labelled "Zipcode", on the title and phone row;
+      offered only when the CRM has the field (session.zip).
 
    Buttons are never disabled for validation: a click says what is missing. */
 (function () {
@@ -20,7 +27,8 @@
     session: null, activity: "", kind: "", agree: null, followUp: null,
     found: null,        // {field: value} filled from our records
     lookedUp: "",       // the email last looked up
-    companyId: "", contactId: "", token: "", editing: null, mine: [], grid: null
+    companyId: "", contactId: "", token: "", editing: null, mine: [], grid: null,
+    platforms: null, editPlatforms: null   // the two tick-box sets, when the CRM has the field
   };
   var CONTACT_FIELDS = { cEmail: "email", cFirst: "firstName", cLast: "lastName",
                          cOrg: "organization", cTitle: "title", cPhone: "phone" };
@@ -59,6 +67,94 @@
   }
 
   function say(p, text) { p.textContent = text || ""; p.hidden = !text; }
+
+  // --- which social media platform ----------------------------------------------
+
+  // What is missing from a post report's platforms, in the server's own
+  // words, or "" when the answer is complete. Pure: no page state.
+  function platformProblem(ticked, otherText, def) {
+    if (!def) return "";
+    if (!ticked || !ticked.length) return def.missing;
+    if (ticked.indexOf(def.other) !== -1 && !String(otherText || "").trim()) return def.otherMissing;
+    return "";
+  }
+
+  // "Facebook, LinkedIn, Other: Nextdoor", for a list row. Pure.
+  function platformWords(list, otherText, otherValue) {
+    return (list || []).map(function (v) {
+      return v === otherValue && otherText ? v + ": " + otherText : v;
+    }).join(", ");
+  }
+
+  // The ZIP code box's label for an activity, or "" when that activity takes
+  // none (the post activity) or the CRM has no such field. Pure.
+  function zipLabel(activity, def) {
+    return (def && def.labels && def.labels[activity]) || "";
+  }
+
+  // What is wrong with a typed ZIP code, or "": empty is allowed. Pure.
+  function zipProblem(text, def) {
+    var t = String(text || "").trim();
+    if (!def || !t) return "";
+    return /^\d{5}(-\d{4})?$/.test(t) ? "" : def.invalid;
+  }
+
+  // Show the box with the activity's label, or hide and clear it.
+  function showZip(fieldId, labelId, inputId, activity) {
+    var label = zipLabel(activity, S.session.zip);
+    $(fieldId).hidden = !label;
+    // In the form the box shares the title and phone row.
+    if (fieldId === "zipQ") {
+      $("titlePhoneZip").classList.toggle("am__tpz--zip", !!label);
+      $("titlePhoneZip").parentNode.classList.toggle("am__grid--zip", !!label);
+    }
+    if (!label) { $(inputId).value = ""; return; }
+    // Marked as its neighbours Title and Phone are: with no "(optional)".
+    $(labelId).textContent = label;
+  }
+
+  // One set of tick boxes with its "Which one?" box: the form has one, the
+  // Correct window another.
+  function platformPicker(ids, def) {
+    var block = $(ids.block), ticks = $(ids.ticks), otherField = $(ids.otherField), other = $(ids.other);
+    other.maxLength = def.otherMax;
+    def.options.forEach(function (name) {
+      var label = el("label", "am__tick");
+      var box = document.createElement("input");
+      box.type = "checkbox"; box.value = name;
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(name));
+      ticks.appendChild(label);
+    });
+    function boxes() { return Array.prototype.slice.call(ticks.querySelectorAll("input")); }
+    function syncOther() {
+      var on = boxes().some(function (b) { return b.checked && b.value === def.other; });
+      otherField.hidden = !on;
+      if (!on) other.value = "";
+    }
+    ticks.addEventListener("change", syncOther);
+    var api = {
+      set: function (values, otherText) {
+        boxes().forEach(function (b) { b.checked = (values || []).indexOf(b.value) !== -1; });
+        other.value = otherText || "";
+        syncOther();
+      },
+      show: function (on) {
+        if (!on) api.set([], "");
+        block.hidden = !on;
+      },
+      showing: function () { return !block.hidden; },
+      ticked: function () {
+        return boxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+      },
+      otherText: function () { return other.value.trim(); },
+      // Where the cursor goes when the answer is incomplete.
+      focus: function () {
+        if (!otherField.hidden && api.ticked().length) other.focus(); else boxes()[0].focus();
+      }
+    };
+    return api;
+  }
 
   function fail(text) {
     say($("msgText"), text);
@@ -162,6 +258,18 @@
     S.session.activities.forEach(function (a) {
       var o = el("option", null, a.label); o.value = a.value; editType.appendChild(o);
     });
+    if (S.session.platforms) {
+      S.platforms = platformPicker({ block: "platformQ", ticks: "platformTicks",
+        otherField: "platformOtherField", other: "platformOther" }, S.session.platforms);
+      S.editPlatforms = platformPicker({ block: "editPlatformQ", ticks: "editPlatformTicks",
+        otherField: "editPlatformOtherField", other: "editPlatformOther" }, S.session.platforms);
+      editType.addEventListener("change", function () {
+        S.editPlatforms.show(editType.value === S.session.platforms.activity);
+      });
+    }
+    editType.addEventListener("change", function () {
+      showZip("editZipField", "editZipLabel", "editZip", editType.value);
+    });
 
     $("cEmail").addEventListener("change", lookupEmail);
     $("cEmail").addEventListener("blur", lookupEmail);
@@ -195,6 +303,10 @@
     $("contactBlock").hidden = !show;
     $("contactLegend").textContent = a && a.contact === "required"
       ? "Who did you refer?" : "Who did you talk to? (optional)";
+    // Any other activity hides the platforms and clears them (ruling AP1).
+    if (S.platforms) S.platforms.show(S.activity === S.session.platforms.activity);
+    // The post activity hides the ZIP code and clears it (ruling AP8).
+    showZip("zipQ", "zipLabel", "zipCode", S.activity);
   }
 
   function setKind(kind) {
@@ -224,6 +336,8 @@
       b.setAttribute("aria-pressed", "false");
     });
     $("contactBlock").hidden = true; $("agreeQ").hidden = true;
+    if (S.platforms) S.platforms.show(false);
+    showZip("zipQ", "zipLabel", "zipCode", "");
     $("foundNote").hidden = true; $("memberNote").hidden = true;
     $("companyPick").hidden = true; $("peopleList").hidden = true;
     say($("formError"), "");
@@ -372,6 +486,11 @@
     if (!$("actDate").value) { say(err, "Enter the date you did it."); $("actDate").focus(); return; }
     if ($("actDate").value > S.session.today) { say(err, "The date cannot be in the future."); return; }
     if (!a) { say(err, "Choose what you did."); return; }
+    var social = S.platforms && S.platforms.showing() ? S.platforms : null;
+    if (social) {
+      var missing = platformProblem(social.ticked(), social.otherText(), S.session.platforms);
+      if (missing) { say(err, missing); social.focus(); return; }
+    }
     var values = a.contact === "none" ? null : contactValues();
     var named = values && (values.contactId || values.email || values.firstName || values.lastName);
     if (a.contact === "required" && !named) {
@@ -381,6 +500,11 @@
       say(err, "That is a member's address: clear it, or log the activity without a contact."); return;
     }
     if (named && !S.kind) { say(err, "Answer “This person is…”."); return; }
+    var zipOn = !$("zipQ").hidden;
+    if (zipOn) {
+      var badZip = zipProblem($("zipCode").value, S.session.zip);
+      if (badZip) { say(err, badZip); $("zipCode").focus(); return; }
+    }
     if (S.followUp === null) { say(err, "Answer “Does {{abbr}} need to follow up?”"); return; }
     if (S.followUp && !$("note").value.trim()) {
       say(err, "You asked for follow-up: say in “Anything we should know?” what help you need.");
@@ -397,6 +521,11 @@
       note: $("note").value.trim(),
       corrections: named ? corrections(values) : []
     };
+    if (social) {
+      body.socialPlatforms = social.ticked();
+      body.socialPlatformOther = social.otherText();
+    }
+    if (zipOn) body.zipCode = $("zipCode").value.trim();
     var btn = $("saveBtn");
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
     api("/reports", { method: "POST", body: JSON.stringify(body) }).then(function (res) {
@@ -429,7 +558,9 @@
   function loadMine() {
     var p = api("/mine").then(function (res) {
       S.mine = res.rows || [];
-      $("mineHelp").textContent = "You can correct the date, activity and note of a report for "
+      $("mineHelp").textContent = "You can correct the date, activity"
+        + (S.session.platforms ? ", social media platforms" : "")
+        + (S.session.zip ? ", Zipcode" : "") + " and note of a report for "
         + (res.editDays || S.session.editDays) + " days after you save it.";
       drawMine();
       $("mineView").hidden = false;
@@ -448,7 +579,13 @@
     S.mine.forEach(function (r) {
       var tr = el("tr");
       var td = el("td", null, shownDate(r.activityDate)); td.setAttribute("data-sort", r.activityDate); tr.appendChild(td);
-      tr.appendChild(el("td", null, labelFor(r.activityType)));
+      var what = el("td", null, labelFor(r.activityType));
+      if (r.platforms && r.platforms.length) {
+        what.appendChild(el("span", "am__platformline", platformWords(
+          r.platforms, r.platformOther, S.session.platforms ? S.session.platforms.other : "Other")));
+      }
+      if (r.zipCode) what.appendChild(el("span", "am__platformline", "Zipcode " + r.zipCode));
+      tr.appendChild(what);
       tr.appendChild(el("td", null, r.contact || "—"));
       var fu = el("td", null, r.followUp || "—");
       if (r.followUp === "Done" && r.followUpNote) fu.title = r.followUpNote;
@@ -485,6 +622,12 @@
     $("editDate").max = S.session.today;
     $("editType").value = r.activityType;
     $("editNote").value = r.note || "";
+    if (S.editPlatforms) {
+      S.editPlatforms.show(r.activityType === S.session.platforms.activity);
+      if (S.editPlatforms.showing()) S.editPlatforms.set(r.platforms, r.platformOther);
+    }
+    showZip("editZipField", "editZipLabel", "editZip", r.activityType);
+    if (!$("editZipField").hidden) $("editZip").value = r.zipCode || "";
     say($("editError"), "");
     $("editDialog").hidden = false;
     $("editDate").focus();
@@ -494,6 +637,8 @@
     S.editing = null;
     say($("editError"), text);
     ["editDate", "editType", "editNote"].forEach(function (id) { $(id).parentNode.hidden = true; });
+    if (S.editPlatforms) S.editPlatforms.show(false);
+    $("editZipField").hidden = true;
     $("editSave").hidden = true;
     $("editDialog").hidden = false;
     var restore = function () {
@@ -511,6 +656,22 @@
     if (!$("editDate").value) { say(err, "Enter the date you did it."); return; }
     var body = { activityDate: $("editDate").value, activityType: $("editType").value,
                  note: $("editNote").value };
+    // A report changed away from the post activity sends no platforms: the
+    // server clears them (ruling AP6).
+    if (S.editPlatforms && S.editPlatforms.showing()) {
+      var missing = platformProblem(S.editPlatforms.ticked(), S.editPlatforms.otherText(),
+                                    S.session.platforms);
+      if (missing) { say(err, missing); S.editPlatforms.focus(); return; }
+      body.socialPlatforms = S.editPlatforms.ticked();
+      body.socialPlatformOther = S.editPlatforms.otherText();
+    }
+    // A report changed to the post activity sends no ZIP code: the server
+    // clears it (ruling AP8).
+    if (!$("editZipField").hidden) {
+      var badZip = zipProblem($("editZip").value, S.session.zip);
+      if (badZip) { say(err, badZip); $("editZip").focus(); return; }
+      body.zipCode = $("editZip").value.trim();
+    }
     var done = window.CBMBusy ? CBMBusy.start($("editSave")) : function () {};
     api("/mine/" + encodeURIComponent(r.id), { method: "PUT", body: JSON.stringify(body) })
       .then(function () { $("editDialog").hidden = true; loadMine(); })

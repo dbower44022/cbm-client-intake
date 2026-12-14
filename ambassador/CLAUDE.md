@@ -1,6 +1,6 @@
 # ambassador/ — the Ambassador Program
 
-Last Updated: 12-13-26 21:14 · Revision 1.2
+Last Updated: 12-13-26 23:05 · Revision 1.3
 
 Members log how they spread the word; each report is recorded on the right
 partner, funder or client, and referrals are credited. Decisions AM1 to AM7
@@ -26,6 +26,9 @@ Claude Code loads this file only when a session works in this folder.
 - `referrals.py` — new referred people, and the credit at application
   (called by the client, partner and funder form deliveries).
 - `service.py` — My activity, corrections, the review list and its actions.
+- `platforms.py` — the social media platforms of a post report and the
+  ZIP code of every other report (rulings AP1 to AP8, Doug 12-13-26): the
+  one metadata read that finds their fields (`detect`), and their checks.
 - `notify.py` + `email.py` — every email, from `OPS_MAILBOX`, wording
   versioned `ambassador.v1`.
 - `analytics/ambassador.py` — the Ambassador Program analytics page, for
@@ -64,12 +67,36 @@ Claude Code loads this file only when a session works in this folder.
   fields with an HTTP 200 (found on the Association 11-21-26). Never move
   those writes back to the staff member's own sign-in.
 
-Tests: `tests/test_ambassador.py`; fakes in `tests/ambassador_fakes.py`.
+- **Platforms and the ZIP code are dark until the CRM has their fields**
+  (`socialPlatforms`, `socialPlatformOther`, `zipCode`; handoff § 5).
+  `platforms.detect` is the one place that decides; the session, the
+  checks, the delivery, the selects and the correction all take its answer,
+  and a field the CRM lacks is never named in a `select` or a write. A save
+  reads it `strict`, so a failed metadata read is retried, never taken as
+  "no such field". The tick boxes are the CRM's own options: never write a
+  platform's name into the page or the code. An option the CRM does not
+  know is dropped before the write (the CRM refuses an unknown multi-value
+  option outright), and a post report still needs one it knows.
+- **A member's correction of the platforms or the ZIP code is read back**
+  (`service.PlatformsDropped`): the member's own role writes it, and a
+  field rule would drop it with an HTTP 200. The three fields carry no
+  field rule on the Mentor Role (`MENTOR_EDITABLE` in the roles script).
+- **The ZIP code null-fills a postal code, never overwrites one**
+  (`delivery.fill_postal`): the Contact's `addressPostalCode` and the
+  Company's `billingAddressPostalCode`, on a record the report created or
+  matched, under the org-wide key, best-effort, noted in `routedTo`. The
+  ZIP code of an event (*Represented us at an event*) is never copied, and
+  a member's later correction of the ZIP code stays on the activity.
+
+Tests: `tests/test_ambassador.py`, `tests/test_ambassador_platforms.py`;
+fakes in `tests/ambassador_fakes.py`. A local copy of the activity page
+with canned data: `scripts/dev/ambassador_preview.py`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-13-26 23:05 | Claude (Claude Code) | The social media platforms and the ZIP code (Doug's rulings AP1 to AP8, 12-13-26): `platforms.py`, the dark-until-built rule, the read-back of a member's correction, and the postal code null-fill. |
 | 1.2 | 12-13-26 21:14 | Claude (Claude Code) | The program team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |
 | 1.1 | 11-21-26 11:47 | Claude (Claude Code) | The review list writes under the key (v0.360.2). |
 | 1.0 | 11-21-26 03:01 | Claude (Claude Code) | Created with the build (v0.360.0). |

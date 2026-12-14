@@ -57,6 +57,42 @@ NO_CONTACT = frozenset({LIKED})
 #: Activities whose contact block must name someone.
 CONTACT_REQUIRED = frozenset({REFERRED})
 
+# --- which social media platform (rulings AP1 to AP7, Doug 12-13-26) ----------
+
+#: The two fields a post report carries, on CAmbassadorActivity (stored as
+#: typed: a field on a C-entity takes no prefix). The page offers them only
+#: when the CRM's own metadata holds both; the options shown are the CRM's.
+PLATFORMS_FIELD = "socialPlatforms"
+PLATFORM_OTHER_FIELD = "socialPlatformOther"
+#: The one activity that asks for platforms.
+PLATFORM_ACTIVITY = LIKED
+#: The option that opens the "Which one?" box.
+PLATFORM_OTHER = "Other"
+PLATFORM_OTHER_MAX = 100
+PLATFORM_MISSING = "Tick at least one social media platform."
+PLATFORM_OTHER_MISSING = "You ticked Other. Type the platform's name under \"Which one?\""
+
+# --- the ZIP code (ruling AP8, Doug 12-13-26) -----------------------------------
+# "A lot of our analytics and funding are driven by geography."
+
+#: A short text field on CAmbassadorActivity, offered on every activity but
+#: the post activity, and only when the CRM's metadata holds the field.
+ZIP_FIELD = "zipCode"
+ZIP_NO_ACTIVITY = LIKED
+#: What the box is called on screen: one word on every activity (Doug,
+#: 12-13-26 23:41). What the number means (the person's or business's; the
+#: event's for REPRESENTED) is in the guide and the course, not on the page.
+#: The dict says which STORED activity values take the box.
+ZIP_LABEL = "Zipcode"
+ZIP_LABELS: dict[str, str] = {a: ZIP_LABEL for a in ACTIVITY_TYPES if a != ZIP_NO_ACTIVITY}
+#: The event's ZIP code is never copied to a person or a company.
+ZIP_NOT_COPIED = frozenset({REPRESENTED})
+ZIP_INVALID = ("Enter the Zipcode as five digits, such as 44113, or as five digits, "
+               "a hyphen and four digits, such as 44113-1234.")
+#: Where a ZIP code is null-filled on the records a report creates or matches.
+CONTACT_ZIP = "addressPostalCode"
+COMPANY_ZIP = "billingAddressPostalCode"
+
 # --- who the person is (question 4) ---------------------------------------------
 
 POTENTIAL_CLIENT = "Potential client"

@@ -1,6 +1,6 @@
 # Ambassador Activity — CRM handoff
 
-Last Updated: 11-21-26 03:01 · Revision 0.1
+Last Updated: 12-13-26 23:05 · Revision 0.2
 
 What the Ambassador Program needs in each CRM
 (`prds/Ambassador Program/ambassador-program-prd.md` § 7). Everything is
@@ -76,8 +76,134 @@ until the baseline is re-captured with it present (see `SANDBOX-RESET.md`).
 The application's own `ambassador_report` table is reset with the sandbox's
 other training data.
 
+## 5. Added 12-13-26 — social media platforms and the ZIP code
+
+Doug's rulings AP1 to AP8 of 12-13-26. Three fields are added to
+**Ambassador Activity** (`CAmbassadorActivity`). Nothing else changes: no
+link, no layout, no option on another field. On a CRM without them the
+activity page is exactly as before; each appears on the page by itself once
+the CRM has it. **Authored, not applied on any CRM yet.**
+
+Doug's reason for the ZIP code: "A lot of our analytics and funding are
+driven by geography."
+
+### What is added, in Entity Manager's words
+
+Entity Manager → **Ambassador Activity** → Fields. The entity is custom, so
+each Name is stored exactly as typed, with no prefix.
+
+1. **Name** `socialPlatforms` · **Type** Multi-Enum · **Label** Social media
+   platforms · **Read-only** unticked · **Required** unticked. **Options**, in
+   this order and these spellings:
+   1. Facebook
+   2. LinkedIn
+   3. Instagram
+   4. TikTok
+   5. YouTube
+   6. Other
+2. **Name** `socialPlatformOther` · **Type** Varchar · **Label** Other
+   platform · **Max Length** 100 · **Read-only** unticked · **Required**
+   unticked.
+3. **Name** `zipCode` · **Type** Varchar · **Label** ZIP code · **Max
+   Length** 10 · **Read-only** unticked · **Required** unticked.
+
+**Never tick Read-only on any of the three**: a Read-only field drops every
+API write for every user and the application's key, with an HTTP 200
+(ruling 40). The application writes all three.
+
+The page shows the CRM's own options for `socialPlatforms`. An option added
+or renamed in Entity Manager appears on the page within a minute, with no
+release. The option **Other** is the one that opens the *Which one?* box:
+keep that spelling.
+
+### The role grants
+
+No role needs a new grant. What must stay true:
+
+- **Mentor Role**: Ambassador Activity read own, edit own (already granted),
+  and **no field-level rule** on `socialPlatforms`, `socialPlatformOther` or
+  `zipCode`. A member corrects their own report as themselves; a field rule
+  of *edit no* on one of these would drop the correction with an HTTP 200.
+  The application reads these fields back after a correction and tells the
+  member when the CRM did not keep one.
+- **CustomAppAPIRole** (the application's key): Ambassador Activity create,
+  read all, edit all (already granted) and no field-level rule on the three
+  fields. It also needs **Contact** edit and **Company** (Account) edit to
+  put a ZIP code in an empty postal code, grants the public forms already
+  rely on. Inferred from the forms' behaviour, not read from a CRM for this
+  change. A refused write is logged and noted on the activity's *Recorded
+  on* field; it never fails the report.
+- **Marketing Admin Role**: nothing new; the review page reads under the key.
+
+`scripts/migrate_ambassador_roles.py` names the three fields in
+`MENTOR_EDITABLE`. It writes no rule for them, reports a field rule that
+forbids one as a failure, and notes a field the CRM does not have yet.
+
+### Applying it
+
+The plan is idempotent: on a CRM that holds the first build, the dry run
+lists exactly three `create field` lines and skips everything else. Dry run
+first, read it, then apply with the fingerprint it prints.
+
+The Business Mentors Association's CRM (the test system), from the
+repository's folder on this computer:
+
+```
+scripts/apply_plan.sh bma crm-plans/ambassador.json
+```
+
+```
+scripts/apply_plan.sh bma crm-plans/ambassador.json <fingerprint>
+```
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/migrate_ambassador_roles.py
+```
+
+crm-test:
+
+```
+scripts/apply_plan.sh test crm-plans/ambassador.json
+```
+
+```
+scripts/apply_plan.sh test crm-plans/ambassador.json <fingerprint>
+```
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py scripts/migrate_ambassador_roles.py
+```
+
+The roles script is run as a dry run only: it has nothing to add for these
+fields, and a `FAILED` line naming one of them means a field rule must be
+lifted by hand in the role.
+
+### Check
+
+1. `GET /Metadata?key=entityDefs.CAmbassadorActivity.fields` (read the whole
+   `fields` object; a single scalar key does not come back as JSON):
+   - `socialPlatforms` has `"type": "multiEnum"`, `options` holding the six
+     values in the order above, and no `"readOnly": true`.
+   - `socialPlatformOther` has `"type": "varchar"`, `"maxLength": 100`.
+   - `zipCode` has `"type": "varchar"`, `"maxLength": 10`.
+2. As a real non-admin mentor on `/ambassador/`: choosing the post activity
+   shows the six tick boxes; any other activity shows the **Zipcode** box
+   beside **Phone** (the page's own name for it; the CRM field keeps the
+   label *ZIP code*).
+   Save one of each, then **Correct** each in *My activity* and confirm the
+   changed platforms and ZIP code are still there after a reload.
+3. As a Marketing Admin Team member on `/ambassador/review/`: a report with
+   a follow-up shows its platforms or its ZIP code in the list and the detail.
+
+### The sandbox
+
+A restore of a training system puts back data captured before these
+columns existed; reports made after the capture are lost as usual, and the
+fields themselves remain (Entity Manager's work is kept in files).
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-13-26 23:05 | Claude (Claude Code) | New section 5: three fields on Ambassador Activity for the social media platforms of a post report and the ZIP code of every other report (Doug's rulings AP1 to AP8, 12-13-26). Authored, not applied. |
 | 0.1 | 11-21-26 03:01 | Claude (Claude Code) | Created with the Ambassador Program build (v0.360.0). |

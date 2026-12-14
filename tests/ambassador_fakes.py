@@ -46,7 +46,15 @@ def _match(row: dict, c: dict, links: dict) -> bool:
 
 
 class FakeCrm:
-    def __init__(self, *, built: bool = True) -> None:
+    def __init__(self, *, built: bool = True, platforms: Optional[list[str]] = None,
+                 zip_field: bool = False) -> None:
+        #: The platform field's options when this CRM has the two platform
+        #: fields (rulings AP4, AP5); None when it does not.
+        self.platforms = platforms
+        #: Whether this CRM has the ZIP code field (ruling AP8).
+        self.zip_field = zip_field
+        #: Fields whose update this CRM drops with a 200 (a field rule).
+        self.strip: set[str] = set()
         self.data: dict[str, dict[str, dict]] = {}
         self.links: dict[tuple, list[str]] = {}
         self.created: list[tuple[str, dict]] = []
@@ -76,6 +84,11 @@ class FakeCrm:
         if key.endswith(".fields"):
             entity = key.split(".")[1]
             fields = {"activityType": {}} if entity == "CAmbassadorActivity" else {}
+            if entity == "CAmbassadorActivity" and self.platforms is not None:
+                fields["socialPlatforms"] = {"type": "multiEnum", "options": list(self.platforms)}
+                fields["socialPlatformOther"] = {"type": "varchar", "maxLength": 100}
+            if entity == "CAmbassadorActivity" and self.zip_field:
+                fields["zipCode"] = {"type": "varchar", "maxLength": 10}
             if entity == "CPartnerProfile":
                 fields["partnershipStatus"] = {}
             if entity == "CSponsorProfile":
@@ -111,6 +124,7 @@ class FakeCrm:
         return dict(row)
 
     async def update(self, entity, rid, payload):
+        payload = {k: v for k, v in payload.items() if k not in self.strip}
         self.data[entity][rid].update(payload)
         self.updated.append((entity, rid, dict(payload)))
         return dict(self.data[entity][rid])
