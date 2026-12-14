@@ -19,7 +19,6 @@
   var feedbackPanel = null;
   var ambassadorEnabled = false; // AMBASSADOR_PROGRAM: the read-only Ambassador tab
   var historyPanel = null;    // the CBMHistory panel for the open mentor
-  var filter = { q: "", status: "", record: "", type: "" };
 
   // Permission-team assignment (Status tab). teamState = the current mentor's
   // {teams, assignedTeamIds, provisioned, available}; loaded lazily when the
@@ -95,13 +94,6 @@
     show(n); n.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function fillSelect(sel, values, placeholder) {
-    var cur = sel.value; sel.innerHTML = "";
-    sel.appendChild(new Option(placeholder, ""));
-    values.forEach(function (v) { sel.appendChild(new Option(v, v)); });
-    sel.value = cur;
-  }
-
   $("logoutBtn").addEventListener("click", async function () {
     try { await api("/logout", { method: "POST" }); } catch (e) {}
     location.href = "/";  // back to the portal sign-in
@@ -113,10 +105,6 @@
     if (changed.length) showDiscardModal(changed, returnToList);
     else returnToList();
   });
-  $("search").addEventListener("input", function () { filter.q = this.value; renderTable(); });
-  $("statusFilter").addEventListener("change", function () { filter.status = this.value; renderTable(); });
-  $("recordFilter").addEventListener("change", function () { filter.record = this.value; renderTable(); });
-  $("typeFilter").addEventListener("change", function () { filter.type = this.value; renderTable(); });
   $("setupBtn").addEventListener("click", function () { openSetup(); });
   $("faultsBtn").addEventListener("click", function () { openFaults(); });
   $("faultsBackBtn").addEventListener("click", function () { showList(); });
@@ -155,21 +143,22 @@
 
   async function loadMentors() {
     var ln = $("listNotice"); hide(ln);
-    show($("loadingState")); hide($("mentorTable")); hide($("emptyState"));
+    show($("loadingState")); hide($("mentorTable"));
+    ensureRosterGrid();
     try {
       var res = await busyOver($("listView"), api("/mentors"));
       mentors = res.mentors || [];
       // False when the server couldn't read CEngagement (metric columns come
       // back blank) — noted on the count line so blanks aren't read as zeros.
       metricsAvailable = res.metricsAvailable !== false;
-      fillSelect($("statusFilter"), distinct(function (m) { return [m.status]; }), "All statuses");
-      fillSelect($("recordFilter"), distinct(function (m) { return [m.recordStatus]; }), "All record statuses");
-      // Type filter = the CRM's full mentorType enum (every type selectable, not
-      // just the ones in the roster), plus any stored value the enum no longer has.
-      fillSelect($("typeFilter"),
-        withOptions(res.mentorTypeOptions || [], distinct(function (m) { return [m.mentorType]; })),
-        "All types");
+      mentorTypeOptions = res.mentorTypeOptions || [];
+      rosterLoaded = true;
+      // The member's remembered filters are in place before the first draw.
+      if (rosterGrid && rosterGrid.bar) await rosterGrid.bar.ready;
+      if (rosterGrid && rosterGrid.bar) rosterGrid.bar.refresh();   // the choices follow the roster
       renderTable();
+      // Blank client counts must not be read as zeros.
+      if (!metricsAvailable) notice("listNotice", "Client counts are unavailable: your account cannot read engagements.", "warn");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("listNotice", e.message, "error");
@@ -189,7 +178,6 @@
   }
   // A spinner over a grid or panel while it waits on the server.
   function busyOver(el, promise) { return window.CBMBusy && CBMBusy.loading ? CBMBusy.loading(el, promise) : promise; }
-  function haystack(m) { return [m.name, m.status, m.cbmEmail, m.mentorType, (m.expertise || []).join(" "), (m.focusAreas || []).join(" ")].join(" ").toLowerCase(); }
   // The value a roster column sorts by: Unlimited above every number in
   // Available, a blank count last whichever way (the shared grid's rule).
   function sortVal(m, k) {
@@ -197,6 +185,34 @@
     if (k === "activeClients" || k === "maxCapacity" || k === "assignedLast30" || k === "lifetimeClients")
       return typeof m[k] === "number" ? m[k] : null;
     return m[k] == null ? "" : String(m[k]);
+  }
+
+  // --- the roster's toolbar and filters (UI-31) ---
+  // The toolbar, the filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js): this page
+  // declares three filters and writes no control of its own. Status takes
+  // several values (a roster is read as "Active and Provisional"); Record
+  // and Type take one. Their choices come from the roster itself; Type also
+  // offers every type the CRM has. All three test each mentor in the browser.
+  var mentorTypeOptions = [];   // the CRM's full mentorType list
+  var rosterLoaded = false;
+  function rosterFilters() {
+    return [
+      { key: "status", label: "Status", kind: "several", field: "status",
+        options: function () { return distinct(function (m) { return [m.status]; }); } },
+      { key: "record", label: "Record", kind: "one", field: "recordStatus",
+        options: function () { return distinct(function (m) { return [m.recordStatus]; }); } },
+      { key: "type", label: "Type", kind: "one", field: "mentorType",
+        options: function () { return withOptions(mentorTypeOptions, distinct(function (m) { return [m.mentorType]; })); } },
+    ];
+  }
+  // What the search reads: every column the roster shows, and the expertise
+  // and focus areas the search has always read.
+  function rosterText(m) {
+    return [m.name, m.cbmEmail, m.recordStatus, m.status, m.mentorType, fmtDate(m.createdAt),
+            num(m.activeClients), num(m.maxCapacity), m.availableCapacity === -1 ? "Unlimited" : num(m.availableCapacity),
+            num(m.assignedLast30), num(m.lifetimeClients),
+            (m.expertise || []).join(" "), (m.focusAreas || []).join(" ")].join(" ");
   }
 
   // The shared grid on the roster (prds/shared-grid-plan.md § 9): it holds
@@ -207,94 +223,21 @@
   function ensureRosterGrid() {
     if (rosterGrid || !window.CBMGrid) return;
     rosterGrid = CBMGrid.enhance($("mentorTable"), { key: "mentoradmin.roster", sort: ROSTER_DEFAULT, onSort: function () { renderTable(); },
-      // UI-31: the member's filters come back on the next visit.
-      onFilters: uiOn() ? function (f) {
-        if (!f || typeof f !== "object") return;
-        filter.status = f.status || ""; filter.record = f.record || ""; filter.type = f.type || "";
-        uiSyncSelects(); renderTable();
-      } : undefined });
-  }
-
-  // --- UI-31 (UI_GRIDS): filters first, chips, a forgiving search over every
-  // column shown with highlighting, a named count, memory, UI-29. -----------
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  var UI_FILTERS = [["status", "statusFilter", "Status"], ["record", "recordFilter", "Record"], ["type", "typeFilter", "Type"]];
-  function uiSyncSelects() { UI_FILTERS.forEach(function (f) { if ($(f[1])) $(f[1]).value = filter[f[0]]; }); }
-  function uiSave() { if (rosterGrid && rosterGrid.saveFilters) rosterGrid.saveFilters({ status: filter.status, record: filter.record, type: filter.type }); }
-  function uiActive() { return UI_FILTERS.filter(function (f) { return filter[f[0]]; }); }
-  var uiReady = false;
-  function uiSetup() {
-    if (uiReady || !uiOn()) return;
-    uiReady = true;
-    var controls = document.querySelector(".ma__controls"), search = $("search");
-    controls.appendChild(search);   // filters first, then search (UI-5)
-    search.value = ""; filter.q = "";
-    search.placeholder = "Search every column";
-    var clear = document.createElement("button"); clear.type = "button";
-    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
-    clear.addEventListener("click", function () { search.value = ""; filter.q = ""; renderTable(); search.focus(); });
-    controls.appendChild(clear);
-    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
-    var chips = document.createElement("span"); chips.id = "uiChips";
-    controls.insertBefore(chips, search);
-    UI_FILTERS.forEach(function (f) { if ($(f[1])) $(f[1]).addEventListener("change", uiSave); });
-  }
-  function uiChips() {
-    CBMGrid.filterChips($("uiChips"), uiActive().map(function (f) { return { key: f[0], label: f[2] + ": " + filter[f[0]], el: $(f[1]) }; }),
-      function (k) { filter[k] = ""; uiSyncSelects(); uiSave(); renderTable(); },
-      function () { filter.status = filter.record = filter.type = ""; uiSyncSelects(); uiSave(); renderTable(); });
-  }
-  function uiAfterRows(pool) {
-    var words = CBMGrid.queryWords(filter.q || ""), seen = 0;
-    Array.prototype.slice.call($("mentorBody").rows).forEach(function (tr) {
-      if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
-      if (words.length) CBMGrid.highlightRow(tr, words);
-      seen++;
-    });
-    var noun = "mentor|mentors";
-    $("count").textContent = CBMGrid.countText(seen, pool, noun) +
-      (metricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
-    if (!seen) uiEmpty(); else { hide($("emptyState")); show($("mentorTable")); }
-  }
-  // UI-29: what was searched, with the ways out.
-  function uiEmpty() {
-    hide($("mentorTable"));
-    var e = $("emptyState"), q = (filter.q || "").trim(), act = uiActive();
-    if (!q && !act.length) { e.textContent = "No mentors yet."; show(e); return; }
-    e.textContent = "No mentors match" + (q ? " \u201c" + q + "\u201d" : "") +
-      (act.length ? (q ? " with " : " ") + act.map(function (f) { return f[2] + ": " + filter[f[0]]; }).join(" and ") : "") + ". ";
-    if (q) {
-      var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
-      cs.addEventListener("click", function () { $("search").value = ""; filter.q = ""; renderTable(); });
-      e.appendChild(cs);
-    }
-    if (act.length) {
-      var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
-      cf.addEventListener("click", function () { filter.status = filter.record = filter.type = ""; uiSyncSelects(); uiSave(); renderTable(); });
-      e.appendChild(cf);
-    }
-    show(e);
+      toolbar: {
+        host: $("rosterBar"), noun: "mentor|mentors", filters: rosterFilters(), text: rosterText,
+        actions: $("rosterActions"), empty: "No mentors yet.",
+        onChange: function () { renderTable(); },
+      } });
   }
 
   function renderTable() {
-    var q = filter.q.trim().toLowerCase();
-    if (uiOn()) { uiSetup(); q = ""; }
-    var rows = mentors.filter(function (m) {
-      if (q && haystack(m).indexOf(q) < 0) return false;
-      if (filter.status && m.status !== filter.status) return false;
-      if (filter.record && m.recordStatus !== filter.record) return false;
-      if (filter.type && m.mentorType !== filter.type) return false;
-      return true;
-    });
     ensureRosterGrid();
+    if (!rosterLoaded) return;
+    var bar = rosterGrid && rosterGrid.bar;
+    var rows = mentors.filter(function (m) { return !bar || bar.test(m); });
     rows = window.CBMGrid ? CBMGrid.sortBy(rows, rosterKeys(), sortVal) : rows;
 
     var tb = $("mentorBody"); tb.innerHTML = "";
-    if (uiOn()) uiChips();
-    else $("count").textContent = "Showing " + rows.length + " of " + mentors.length + " mentors" +
-      (metricsAvailable ? "" : " — client counts unavailable (your account can't read engagements)");
-    if (!rows.length) { if (uiOn()) { uiAfterRows(mentors.length); return; } show($("emptyState")); hide($("mentorTable")); return; }
-    hide($("emptyState"));
     rows.forEach(function (m) {
       var tr = document.createElement("tr"); tr.className = "ma-row";
       var name = document.createElement("td");
@@ -317,7 +260,8 @@
       tb.appendChild(tr);
     });
     show($("mentorTable"));
-    if (uiOn()) uiAfterRows(mentors.length);
+    if (rosterGrid) rosterGrid.refresh();
+    if (bar) bar.drawn({ shown: rows.length, total: mentors.length, tbody: tb });
   }
   function cell(content, cls) { var td = document.createElement("td"); if (cls) td.className = cls; if (content instanceof Node) td.appendChild(content); else td.textContent = content; return td; }
   // Clickable email: opens the app's quick-compose dialog (sends as the
@@ -710,20 +654,31 @@
     });
     thead.appendChild(htr); table.appendChild(thead);
     var tbody = document.createElement("tbody");
-    rows.forEach(function (row) {
-      var tr = document.createElement("tr");
-      tr.appendChild(cell(row.name || row.id));
-      tr.appendChild(cell(row.mentorStatus || "—"));
-      tr.appendChild(cell(row.error ? "—" : (row.recordStatus || "—")));
-      tr.appendChild(cell(userCell(row)));
-      tr.appendChild(cell(mailboxCell(row)));
-      tr.appendChild(cell(groupCell(row)));
-      tbody.appendChild(tr);
-    });
     table.appendChild(tbody);
     wrap.appendChild(table);
+    // The shared toolbar (UI-31): no filter here, so the count, the search
+    // and Options. The search reads what each row shows.
+    var vbar = document.createElement("div");
+    card.appendChild(vbar);
     card.appendChild(wrap);
-    if (window.CBMGrid) CBMGrid.enhance(table, { key: "mentoradmin.verify" });
+    var vgrid = CBMGrid.enhance(table, { key: "mentoradmin.verify",
+      toolbar: { host: vbar, noun: "mentor|mentors", empty: "No mentor was checked.", onChange: function () { drawVerify(); } } });
+    function drawVerify() {
+      tbody.innerHTML = "";
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        tr.appendChild(cell(row.name || row.id));
+        tr.appendChild(cell(row.mentorStatus || "—"));
+        tr.appendChild(cell(row.error ? "—" : (row.recordStatus || "—")));
+        tr.appendChild(cell(userCell(row)));
+        tr.appendChild(cell(mailboxCell(row)));
+        tr.appendChild(cell(groupCell(row)));
+        tbody.appendChild(tr);
+      });
+      vgrid.refresh();
+      vgrid.bar.drawn({ shown: vgrid.bar.prune(tbody), total: rows.length, tbody: tbody });
+    }
+    drawVerify();
 
     var btn = document.createElement("button");
     btn.type = "button"; btn.className = "cbm-button"; btn.textContent = "Close";
@@ -881,7 +836,8 @@
         if (!current || current.id !== id) return;
         box.textContent = "";
         if (!d.available) { box.textContent = "The CRM does not have the Ambassador Activity record type yet."; return; }
-        if (!d.rows.length) { box.textContent = "This mentor has not logged an ambassador activity yet."; return; }
+        var abar = document.createElement("div");
+        box.appendChild(abar);
         var table = document.createElement("table");
         table.className = "ma-amb__table";
         var head = document.createElement("tr");
@@ -890,17 +846,28 @@
         });
         var thead = document.createElement("thead"); thead.appendChild(head); table.appendChild(thead);
         var tbody = document.createElement("tbody");
-        d.rows.forEach(function (r) {
-          var tr = document.createElement("tr");
-          var fu = r.followUpRequested ? (r.followUpDone ? "Done" : "Requested") : "";
-          [r.activityDate, r.activityType, r.contactName || r.name, r.organization, fu,
-           r.activityType === "Referred someone" ? (r.referralOutcome || "Not yet") : "", r.note]
-            .forEach(function (v) { var td = document.createElement("td"); td.textContent = v || "\u2014"; tr.appendChild(td); });
-          tbody.appendChild(tr);
-        });
         table.appendChild(tbody);
         box.appendChild(table);
-        if (window.CBMGrid) CBMGrid.enhance(table, { key: "mentoradmin.ambassador" });
+        // The shared toolbar (UI-31): no filter, so the count, the search and
+        // Options. The search reads what each row shows.
+        var agrid = CBMGrid.enhance(table, { key: "mentoradmin.ambassador",
+          toolbar: { host: abar, noun: "activity|activities",
+                     empty: "This mentor has not logged an ambassador activity yet.",
+                     onChange: function () { drawAmbassador(); } } });
+        function drawAmbassador() {
+          tbody.innerHTML = "";
+          d.rows.forEach(function (r) {
+            var tr = document.createElement("tr");
+            var fu = r.followUpRequested ? (r.followUpDone ? "Done" : "Requested") : "";
+            [r.activityDate, r.activityType, r.contactName || r.name, r.organization, fu,
+             r.activityType === "Referred someone" ? (r.referralOutcome || "Not yet") : "", r.note]
+              .forEach(function (v) { var td = document.createElement("td"); td.textContent = v || "\u2014"; tr.appendChild(td); });
+            tbody.appendChild(tr);
+          });
+          agrid.refresh();
+          agrid.bar.drawn({ shown: agrid.bar.prune(tbody), total: d.rows.length, tbody: tbody });
+        }
+        drawAmbassador();
       })
       .catch(function (e) { box.textContent = "The ambassador activity could not be read: " + e.message; });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(box, p);
@@ -1053,21 +1020,17 @@
     var panel = document.createElement("div");
     panel.className = "tab-panel"; panel.dataset.panel = "__documents";
 
-    var head = document.createElement("div"); head.className = "ma__doc-head";
-    // DOC-07: reveal archived rows (soft-deleted — the file sits in the
-    // record folder's _Archived subfolder; nothing is ever hard-deleted).
-    var archToggle = document.createElement("label");
-    archToggle.className = "ma__doc-archtoggle";
-    var archBox = document.createElement("input");
-    archBox.type = "checkbox"; archBox.id = "mdocIncludeArchived";
-    archToggle.appendChild(archBox);
-    archToggle.appendChild(document.createTextNode(" Include archived"));
-    archBox.addEventListener("change", function () { loadMentorDocs(); });
-    head.appendChild(archToggle);
+    // The shared toolbar (UI-31): no filter, so the count and the page's
+    // own Upload button. Include archived is a choice about the list itself
+    // (DOC-07: an archived file sits in the record folder's _Archived
+    // subfolder; nothing is ever hard-deleted), so it is an item of the
+    // toolbar's Options (GS7) and asks the server again.
+    mdocArchived = false;
+    var head = document.createElement("div"); head.id = "mdocBar";
     var pick = document.createElement("button");
     pick.type = "button"; pick.className = "cbm-button"; pick.id = "mdocPickBtn";
     pick.textContent = "⬆ Upload document…";
-    head.appendChild(pick); panel.appendChild(head);
+    panel.appendChild(head);
 
     var file = document.createElement("input");
     file.type = "file"; file.id = "mdocFile"; file.hidden = true;
@@ -1093,10 +1056,15 @@
       "<th scope='col'>Uploaded by</th><th scope='col'>Uploaded</th><th scope='col'></th></tr></thead>";
     var tbody = document.createElement("tbody"); tbody.id = "mdocBody"; table.appendChild(tbody);
     panel.appendChild(table);
-    if (window.CBMGrid) table._grid = CBMGrid.enhance(table, { key: "mentoradmin.documents" });
-
-    var empty = document.createElement("p"); empty.className = "ma__muted"; empty.id = "mdocEmpty"; empty.hidden = true;
-    panel.appendChild(empty);
+    table._grid = CBMGrid.enhance(table, { key: "mentoradmin.documents",
+      toolbar: {
+        host: head, noun: "document|documents", search: false, actions: pick,
+        empty: "No documents yet. Choose Upload document to add the first one.",
+        options: function () {
+          return [{ label: "Include archived", ticked: mdocArchived,
+                    run: function () { mdocArchived = !mdocArchived; loadMentorDocs(); } }];
+        },
+      } });
 
     pick.addEventListener("click", function () { file.click(); });
     cancel.addEventListener("click", resetMdocPending);
@@ -1138,16 +1106,13 @@
       " — " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   }
 
-  function mdocListQuery() {
-    var box = $("mdocIncludeArchived");
-    return box && box.checked ? "?includeArchived=true" : "";
-  }
+  var mdocArchived = false;   // Include archived, in the toolbar's Options
+  function mdocListQuery() { return mdocArchived ? "?includeArchived=true" : ""; }
 
   async function loadMentorDocs() {
     if (!current) return;
     var body = $("mdocBody"); body.innerHTML = "";
-    hide($("mdocError")); hide($("mdocTable"));
-    var empty = $("mdocEmpty"); empty.textContent = "Loading documents…"; show(empty);
+    hide($("mdocError"));
     try {
       var res = await busyOver($("mdocTable").parentElement, api("/mentors/" + encodeURIComponent(current.id) + "/documents" + mdocListQuery()));
       mdocTypes = res.docTypes || [];
@@ -1158,7 +1123,6 @@
       if ((res.documents || []).length) refreshMentorDocTimes();
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      hide(empty);
       $("mdocError").textContent = e.message; show($("mdocError"));
     }
   }
@@ -1179,12 +1143,6 @@
 
   function renderMentorDocRows(rows) {
     var body = $("mdocBody"); body.innerHTML = "";
-    var empty = $("mdocEmpty");
-    if (!rows.length) {
-      empty.textContent = "No documents yet — use Upload document to add the first one.";
-      show(empty); hide($("mdocTable")); return;
-    }
-    hide(empty); show($("mdocTable"));
     rows.forEach(function (d) {
       var archived = d.status === "archived";
       var tr = document.createElement("tr");
@@ -1236,7 +1194,8 @@
       tr.appendChild(c0); tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3); tr.appendChild(c4);
       body.appendChild(tr);
     });
-    var grid = $("mdocTable")._grid; if (grid) grid.refresh();
+    var grid = $("mdocTable")._grid;
+    if (grid) { grid.refresh(); grid.bar.drawn({ shown: rows.length, total: rows.length, tbody: body }); }
   }
 
   // Archive/Restore with the product's two-step confirm (the Details-tab
@@ -2102,19 +2061,42 @@
   async function loadFaults() {
     hide($("faultsNotice"));
     try {
+      ensureFaultsGrid();
       var r = await busyOver($("faultsView"), api("/integrity/faults"));
+      if (faultsGrid && faultsGrid.bar) await faultsGrid.bar.ready;   // the remembered filter is in place
       renderFaults(r.faults || []);
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("faultsNotice", "Could not load the login faults: " + e.message, "error");
     }
   }
+  // The shared toolbar (UI-31). One filter, Acknowledged (Yes or No): the
+  // list holds that state on every fault, so it is tested in the browser.
+  var faultRows = [];
+  function ensureFaultsGrid() {
+    if (faultsGrid || !window.CBMGrid) return;
+    faultsGrid = CBMGrid.enhance($("faultsTable"), { key: "mentoradmin.faults",
+      toolbar: {
+        host: $("faultsBar"), noun: "fault|faults", actions: $("faultsActions"), empty: "No open login faults.",
+        filters: [{ key: "acknowledged", label: "Acknowledged", kind: "one",
+                    options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
+                    test: function (f, value) { return !!f.acknowledged === (value === "yes"); } }],
+        text: function (f) {
+          return [f.conditionLabel, f.summary, (f.mentors || []).map(function (m) { return m.name; }).join(" "), f.login || "",
+                  fmtDay(f.firstSeen), f.acknowledged ? (f.acknowledged.by || "") + " " + (f.acknowledged.note || "") : ""].join(" ");
+        },
+        onChange: function () { renderFaults(faultRows); },
+      } });
+  }
   function renderFaults(faults) {
+    faultRows = faults;
+    ensureFaultsGrid();
+    var bar = faultsGrid && faultsGrid.bar;
     var body = $("faultsBody"); body.innerHTML = "";
     faultBadge(faults.filter(function (f) { return !f.acknowledged; }).length);
-    $("faultsTable").hidden = !faults.length;
-    $("faultsEmpty").hidden = !!faults.length;
-    faults.forEach(function (f) {
+    $("faultsTable").hidden = false;
+    var shown = faults.filter(function (f) { return !bar || bar.test(f); });
+    shown.forEach(function (f) {
       var tr = document.createElement("tr");
       var c1 = document.createElement("td");
       c1.textContent = f.conditionLabel;
@@ -2136,7 +2118,8 @@
       [c1, c2, c3, c4, c5].forEach(function (td) { tr.appendChild(td); });
       body.appendChild(tr);
     });
-    if (!faultsGrid && window.CBMGrid) faultsGrid = CBMGrid.enhance($("faultsTable"), { key: "mentoradmin.faults" });
+    if (faultsGrid) faultsGrid.refresh();
+    if (bar) bar.drawn({ shown: shown.length, total: faults.length, tbody: body });
   }
   function renderAck(cell, f) {
     cell.innerHTML = "";

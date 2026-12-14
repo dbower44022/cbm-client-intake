@@ -22,12 +22,14 @@ logins. It is **not** a public form.
 
 The landing screen lists every mentor. You can:
 
-- **Search** by name, email, expertise, or focus area.
-- **Filter** by mentoring status, **Record** (completeness) status, or mentor type.
+- **Search** every column of the roster, and each mentor's expertise and focus areas.
+- **Filter**: the **Filter** button opens one panel with **Status** (tick as many as you want), **Record** (completeness) and **Type**. The toolbar then names what is filtered and counts the mentors shown, such as *Filtered by: Status, Record · 12 of 92 mentors*; **Clear** returns to the whole roster.
 - **Sort** by any column; **shift-click** another heading to sort by it next
   (the headings show 1, 2, …), and *Clear sort* goes back to Mentor A–Z.
   Drag a heading's right edge to widen a column; *Reset columns* undoes it.
-  Your sort and widths are remembered in this browser.
+  *Clear sort* and *Reset columns* are in **Options ▾** at the right end of
+  the toolbar. Your filters, sort and widths are remembered for you, on any
+  computer.
 
 Columns: **Mentor · Mentor Email · Record · Status · Type · Created · Active
 Clients · Max Clients · Available · Assigned (30d) · Lifetime**.
@@ -51,7 +53,7 @@ read access to Engagements.
 
 The **Record** column shows each mentor's stored completeness status
 (**Complete / Incomplete / Duplicate**, or "—" if not yet calculated). Use the
-**Record** filter set to *Incomplete* to quickly see **which mentors need work**.
+**Record** filter (press **Filter**) set to *Incomplete* to quickly see **which mentors need work**.
 The Record value is refreshed whenever a mentor is **saved** (see
 [Record Status](#record-status)).
 
@@ -284,7 +286,8 @@ Added 11-05-26 (v0.304.0 to v0.306.0), from the mentor login integrity plan
   button on the roster opens the open faults, each naming its mentor with a
   link to the record. **Acknowledge** marks one "known, being handled",
   with a note saying how: it stays in the list with who, when and the note,
-  leaves the daily email, and is recorded in the action history. The
+  leaves the daily email, and is recorded in the action history. The list's
+  **Filter** has one choice, **Acknowledged** (Yes or No). The
   integrity digest emails the open, unacknowledged faults each morning,
   new ones marked, to the addresses in *Login fault recipients* at System
   Settings (empty uses the alert recipients). A red badge on the portal's

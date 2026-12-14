@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/shared/charts.css" />
   <link rel="stylesheet" href="/shared/address-paste.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/history.css" />
   <link rel="stylesheet" href="/shared/feedback.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -23,8 +24,15 @@
         <h1>Mentor Administration</h1>
         <p class="ma__sub">Review and edit any mentor's profile, status, and details.</p>
       </div>
-      <!-- The Training button's corner (training plan phase 2, Doug's option A, 11-21-26). -->
-      <span class="cbm-training-slot ma__header-side" data-training-slot></span>
+      <!-- The corner: the Training button (training plan phase 2, Doug's
+           option A, 11-21-26), who is signed in, and Sign out. They sat in
+           the roster's action row until the roster took the shared toolbar,
+           whose actions are the roster's own. -->
+      <div class="ma__header-side ma__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <span class="ma__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
+      </div>
     </header>
 
     <!-- Sign-in happens at the portal (/); this shows access/server errors. -->
@@ -35,23 +43,16 @@
 
     <!-- List -->
     <section class="ma__list" id="listView" hidden>
-      <div class="ma__toolbar">
-        <span class="ma__who">Signed in as <strong id="whoName"></strong></span>
-        <span class="ma__actions">
-          <button type="button" class="cbm-button cbm-button--secondary ma__faults-btn" id="faultsBtn" hidden>Login faults</button>
-          <button type="button" class="cbm-button" id="verifyBtn">Update Mentor Status</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="setupBtn" hidden>Email Setup</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
-        </span>
-      </div>
-      <div class="ma__controls">
-        <input type="search" id="search" class="ma__search" placeholder="Search name, email, expertise, focus…" autocomplete="off" />
-        <select id="statusFilter" aria-label="Filter by status"></select>
-        <select id="recordFilter" aria-label="Filter by record status"></select>
-        <select id="typeFilter" aria-label="Filter by mentor type"></select>
-      </div>
-      <p class="ma__count" id="count"></p>
+      <!-- The roster's toolbar and filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page script declares the Status, Record and Type
+           filters; this page only supplies its own actions. -->
+      <div id="rosterBar"></div>
+      <span class="ma__actions" id="rosterActions">
+        <button type="button" class="cbm-button cbm-button--secondary ma__faults-btn" id="faultsBtn" hidden>Login faults</button>
+        <button type="button" class="cbm-button" id="verifyBtn">Update Mentor Status</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="setupBtn" hidden>Email Setup</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
+      </span>
       <p class="ma__notice" id="listNotice" role="status" hidden></p>
       <table class="ma__table" id="mentorTable" hidden>
         <thead><tr>
@@ -69,7 +70,6 @@
         </tr></thead>
         <tbody id="mentorBody"></tbody>
       </table>
-      <p class="ma__empty" id="emptyState" hidden>No mentors match.</p>
       <p class="ma__loading" id="loadingState">Loading…</p>
     </section>
 
@@ -92,9 +92,6 @@
     <section class="ma__faults" id="faultsView" hidden>
       <div class="ma__toolbar">
         <button type="button" class="cbm-button cbm-button--secondary" id="faultsBackBtn">← Back to list</button>
-        <span class="ma__actions">
-          <button type="button" class="cbm-button cbm-button--secondary" id="faultsRefreshBtn">Refresh</button>
-        </span>
       </div>
       <h2 class="ma__detail-name">Login faults</h2>
       <p class="cbm-help">
@@ -104,6 +101,11 @@
         no longer finds disappears on its own the next morning.
       </p>
       <p class="ma__notice" id="faultsNotice" role="status" hidden></p>
+      <!-- The shared toolbar (UI-31): the page script declares one filter, Acknowledged. -->
+      <div id="faultsBar"></div>
+      <span class="ma__actions" id="faultsActions">
+        <button type="button" class="cbm-button cbm-button--secondary" id="faultsRefreshBtn">Refresh</button>
+      </span>
       <table class="ma__table" id="faultsTable" hidden>
         <thead><tr>
           <th scope="col">Fault</th>
@@ -114,7 +116,6 @@
         </tr></thead>
         <tbody id="faultsBody"></tbody>
       </table>
-      <p class="ma__empty" id="faultsEmpty" hidden>No open login faults.</p>
     </section>
     <!-- Email Setup (admin only) -->
     <section class="ma__setup" id="setupView" hidden>
@@ -223,6 +224,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/history.js"></script>
   <script src="/shared/feedback.js"></script>
