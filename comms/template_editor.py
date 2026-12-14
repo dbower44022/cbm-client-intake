@@ -195,12 +195,16 @@ async def list_page(
     order: str = "asc",
     settings: Optional[Settings] = None,
 ) -> dict[str, Any]:
-    """One page of the templates the member may see."""
+    """One batch of the templates the member may see; ``offset`` and
+    ``limit`` let the grid load further rows as the member scrolls (UI-22)."""
     settings = settings or get_settings()
     has = await shape(client)
     where: list[dict[str, Any]] = []
     if q.strip():
-        where.append({"type": "contains", "attribute": "name", "value": q.strip()})
+        # The search reads the two text columns the grid shows (UI-31).
+        where.append({"type": "or", "value": [
+            {"type": "contains", "attribute": "name", "value": q.strip()},
+            {"type": "contains", "attribute": "subject", "value": q.strip()}]})
     if category_id and has["category"]:
         where.append({"type": "equals", "attribute": "categoryId", "value": category_id})
     names = set_names(which)
@@ -217,7 +221,18 @@ async def list_page(
         order_by=order_by, order="desc" if order == "desc" else "asc",
     )
     rows = [_row(r, settings) for r in data.get("list", []) or []]
-    out: dict[str, Any] = {"templates": rows, "total": data.get("total", len(rows)),
+    total = data.get("total", len(rows))
+    # The whole list's size, while a search or a filter narrows it, for
+    # "9 of 42 templates" (UI-31). A count that fails is left unknown.
+    all_total: Optional[int] = total
+    if where:
+        try:
+            counted = await client.list(ENTITY, select="id", max_size=1)
+            all_total = counted.get("total") if isinstance(counted.get("total"), int) else None
+        except Exception as exc:  # noqa: BLE001 — the list itself was read
+            log.info("template editor: the whole list could not be counted: %s", exc)
+            all_total = None
+    out: dict[str, Any] = {"templates": rows, "total": total, "allTotal": all_total,
                            "offset": offset, "has": has}
     if names is not None:
         present = {r["name"] for r in rows}

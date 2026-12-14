@@ -371,7 +371,7 @@ def test_the_rows_follow_the_sort_the_heading_shows():
     js = (ROOT / "frontend/shared/template-editor.js").read_text(encoding="utf-8")
     # The order asked of the server is read from the grid, at the start too.
     assert "useSort(grid.keys());" in js
-    assert "onSort: function (keys) { useSort(keys); state.offset = 0; loadList(); }" in js
+    assert "onSort: function (keys) { useSort(keys); loadList(); }" in js
     # A server-sorted grid is told when the member's remembered sort arrives.
     assert "serverSort: true" in js
     grid = (ROOT / "frontend/shared/grid.js").read_text(encoding="utf-8")

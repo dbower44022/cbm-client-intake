@@ -1,6 +1,7 @@
 /* The email template editor (prds/email-template-editor-plan.md, phase 1).
  *
- * A grid of the CRM's email templates (Search, Category, paged at 50), then
+ * A grid of the CRM's email templates under the shared toolbar and filter
+ * panel (UI-31: Template set and Category; further rows load on scroll), then
  * one template's page: name, subject, category, body in CBMRichText with
  * pictures refused, attachments, Preview, Save, and Other actions ▾ with
  * Delete. Every call runs as the signed-in member, so the CRM's grants decide
@@ -14,18 +15,19 @@
   "use strict";
 
   var API = "/email-templates/api";
-  var PAGE = 50;
+  var PAGE = 100;      // templates a read; never above the CRM's 200
   var params = new URLSearchParams(location.search);
   var state = {
-    set: params.get("set") || "", q: "", category: "", offset: 0,
     orderBy: "name", order: "asc", data: null, cats: null,
+    rows: [], total: 0, allTotal: null,
     tpl: null,        // the template open, as last read or saved
     isNew: false,
     editor: null,     // the CBMRichText host
     baseBody: "",     // the body as the editor first held it
   };
   var grid = null;
-  var searchTimer = null;
+  var loadSeq = 0;        // a later read replaces an earlier one
+  var scroller = null;    // further templates as the member scrolls (UI-22)
   var current = null;     // the pop-up last opened: one <dialog> serves them all
 
   function $(id) { return document.getElementById(id); }
@@ -115,12 +117,27 @@
 
   // --- the list -------------------------------------------------------------------------
 
-  function query() {
-    var qs = new URLSearchParams();
-    if (state.q) qs.set("q", state.q);
-    if (state.category) qs.set("category", state.category);
-    if (state.set) qs.set("set", state.set);
-    qs.set("offset", String(state.offset));
+  // --- the list's toolbar and filters (UI-31; prds/grid-standard-plan.md) ---------------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares two filters and writes no control of its own. The CRM filters,
+  // searches, sorts and counts.
+  //
+  // Template set is a filter, not a mode: the event emails are the same
+  // templates in the same columns, fewer of them. A page opened from Event
+  // Administration (?set=events) starts on them: that is its starting view,
+  // so Clear returns there and Show everything lifts it (ruling GS5).
+  var TEMPLATE_FILTERS = [
+    { key: "set", label: "Template set", kind: "one", any: "Every template", param: "set",
+      options: [{ value: "events", label: "Event emails" }],
+      start: params.get("set") === "events" ? "events" : undefined },
+    { key: "category", label: "Category", kind: "one", any: "Any category", param: "category",
+      when: function () { return !state.data || !state.data.has || state.data.has.category !== false; } },
+  ];
+  function query(offset) {
+    var qs = new URLSearchParams(grid.bar.params());
+    if (grid.bar.view().search) qs.set("q", grid.bar.view().search);
+    qs.set("offset", String(offset));
     qs.set("limit", String(PAGE));
     qs.set("orderBy", state.orderBy);
     qs.set("order", state.order);
@@ -128,59 +145,47 @@
   }
 
   // The order the server is asked for is the grid's own first sort key, so the
-  // heading, the footer's "Sorted by" and the rows always agree.
+  // heading and the rows always agree.
   function useSort(keys) {
     var k = (keys && keys[0]) || { col: "name", dir: "asc" };
     state.orderBy = k.col === "modifiedAt" || k.col === "subject" ? k.col : "name";
     state.order = k.dir === "desc" ? "desc" : "asc";
   }
 
-  function drawScope() {
-    var line = $("scopeLine");
-    if (state.set === "events") {
-      $("scopeText").textContent = "Showing the event emails only — the templates Event Administration sends.";
-      line.hidden = false;
-    } else {
-      line.hidden = true;
+  function templateRow(t) {
+    var tr = el("tr", "te__row");
+    tr.tabIndex = 0;
+    var name = el("td");
+    name.appendChild(el("span", "te__link", t.name));
+    if (t.protected) {
+      var pill = el("span", "cbm-pill cbm-tone--navy te__pill", "Found by name");
+      pill.title = t.protectedReason;
+      name.appendChild(pill);
     }
+    tr.appendChild(name);
+    tr.appendChild(el("td", null, t.subject || "—"));
+    tr.appendChild(el("td", null, t.categoryName || "—"));
+    var changed = el("td", null, when(t.modifiedAt));
+    changed.setAttribute("data-sort", t.modifiedAt || "");
+    tr.appendChild(changed);
+    tr.appendChild(el("td", null, t.modifiedByName || t.createdByName || "—"));
+    function open() { openTemplate(t.id); }
+    tr.addEventListener("click", open);
+    tr.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
+    return tr;
+  }
+  function listDrawn() {
+    grid.bar.drawn({ shown: state.total, total: typeof state.allTotal === "number" ? Math.max(state.allTotal, state.total) : null,
+                     tbody: $("gridBody") });
   }
 
   function drawList(d) {
-    state.data = d;
+    var hadCategory = state.data && state.data.has ? state.data.has.category : undefined;
+    state.data = d; state.rows = d.templates || []; state.total = d.total || 0;
+    state.allTotal = d.allTotal === undefined ? state.total : d.allTotal;
     var body = $("gridBody");
     body.innerHTML = "";
-    var rows = d.templates || [];
-    if (!rows.length) {
-      var tr = el("tr"); var td = el("td", "te__empty",
-        state.q || state.category ? "No template matches." : "There are no templates you may see.");
-      td.colSpan = 5; tr.appendChild(td); body.appendChild(tr);
-    }
-    rows.forEach(function (t) {
-      var tr = el("tr", "te__row");
-      tr.tabIndex = 0;
-      var name = el("td");
-      name.appendChild(el("span", "te__link", t.name));
-      if (t.protected) {
-        var pill = el("span", "cbm-pill cbm-tone--navy te__pill", "Found by name");
-        pill.title = t.protectedReason;
-        name.appendChild(pill);
-      }
-      tr.appendChild(name);
-      tr.appendChild(el("td", null, t.subject || "—"));
-      tr.appendChild(el("td", null, t.categoryName || "—"));
-      var changed = el("td", null, when(t.modifiedAt));
-      changed.setAttribute("data-sort", t.modifiedAt || "");
-      tr.appendChild(changed);
-      tr.appendChild(el("td", null, t.modifiedByName || t.createdByName || "—"));
-      function open() { openTemplate(t.id); }
-      tr.addEventListener("click", open);
-      tr.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
-      body.appendChild(tr);
-    });
-    var total = d.total || 0;
-    $("count").textContent = total === 1 ? "1 template" : total + " templates";
-    var first = total ? state.offset + 1 : 0, last = Math.min(state.offset + PAGE, total);
-    $("pageText").textContent = total > PAGE ? first + "–" + last + " of " + total : "";
+    state.rows.forEach(function (t) { body.appendChild(templateRow(t)); });
     var missing = $("missingNote");
     if (d.missing && d.missing.length) {
       missing.textContent = "Not in the CRM yet: " + d.missing.join(", ") +
@@ -189,23 +194,45 @@
     } else {
       missing.hidden = true;
     }
-    $("catFilterWrap").hidden = !(d.has && d.has.category);
-    if (grid) grid.refresh();
+    // A CRM whose templates have no category offers no Category filter.
+    if (d.has && d.has.category !== hadCategory) grid.bar.refresh();
+    grid.refresh();
+    listDrawn();
+    scroller.reset();
   }
 
+  // A new read (a search, a filter, a sort): the first batch, from the top.
   function loadList() {
-    var p = api("GET", query()).then(drawList).catch(failed);
+    var seq = ++loadSeq;
+    var p = grid.bar.ready.then(function () { return api("GET", query(0)); })
+      .then(function (d) { if (seq === loadSeq) drawList(d); }).catch(failed);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("grid"), p);
     return p;
+  }
+  // Further templates as the member nears the end of the list (UI-22).
+  async function loadMoreTemplates() {
+    if (!state.rows.length || state.rows.length >= state.total) return false;
+    var seq = loadSeq;
+    try {
+      var d = await api("GET", query(state.rows.length));
+      if (seq !== loadSeq) return false;
+      var more = d.templates || [], body = $("gridBody");
+      state.rows = state.rows.concat(more);
+      if (typeof d.total === "number") state.total = d.total;
+      more.forEach(function (t) { body.appendChild(templateRow(t)); });
+      grid.refresh();
+      listDrawn();
+      return more.length > 0 && state.rows.length < state.total;
+    } catch (err) { failed(err); return false; }
   }
 
   function drawCategories(c) {
     state.cats = c;
-    var filter = $("catFilter"), field = $("fCategory");
-    [filter, field].forEach(function (sel) {
-      while (sel.options.length > 1) sel.remove(1);
-      (c.categories || []).forEach(function (cat) { sel.appendChild(new Option(cat.name, cat.id)); });
-    });
+    var field = $("fCategory");
+    while (field.options.length > 1) field.remove(1);
+    (c.categories || []).forEach(function (cat) { field.appendChild(new Option(cat.name, cat.id)); });
+    // The same categories are the Category filter's choices.
+    if (grid) grid.bar.setOptions("category", (c.categories || []).map(function (cat) { return { value: cat.id, label: cat.name }; }));
   }
 
   function showList() {
@@ -587,26 +614,6 @@
   // --- start ----------------------------------------------------------------------------
 
   function wire() {
-    $("q").addEventListener("input", function () {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(function () { state.q = $("q").value.trim(); state.offset = 0; loadList(); }, 300);
-    });
-    $("catFilter").addEventListener("change", function () { state.category = $("catFilter").value; state.offset = 0; loadList(); });
-    $("scopeAllBtn").addEventListener("click", function () {
-      state.set = ""; state.offset = 0;
-      var qs = new URLSearchParams(location.search); qs.delete("set");
-      history.replaceState(null, "", "/shared/template-editor.html" + (qs.toString() ? "?" + qs.toString() : ""));
-      drawScope(); loadList();
-    });
-    $("prevBtn").addEventListener("click", function () {
-      if (state.offset === 0) { $("count").textContent = "This is the first page."; return; }
-      state.offset = Math.max(0, state.offset - PAGE); loadList();
-    });
-    $("nextBtn").addEventListener("click", function () {
-      var total = (state.data && state.data.total) || 0;
-      if (state.offset + PAGE >= total) { $("count").textContent = "This is the last page."; return; }
-      state.offset += PAGE; loadList();
-    });
     $("newBtn").addEventListener("click", newTemplate);
     $("backBtn").addEventListener("click", function () { leave(showList); });
     $("saveBtn").addEventListener("click", save);
@@ -625,8 +632,15 @@
         key: "email-templates.list",
         sort: [{ col: "name", dir: "asc" }],
         serverSort: true,
-        onSort: function (keys) { useSort(keys); state.offset = 0; loadList(); },
+        onSort: function (keys) { useSort(keys); loadList(); },
+        toolbar: {
+          host: $("tplBar"), noun: "template|templates", server: true, filters: TEMPLATE_FILTERS,
+          search: { placeholder: "Search name or subject" }, actions: $("tplActions"),
+          empty: "There are no templates you may see.",
+          onChange: function () { loadList(); },
+        },
       });
+      scroller = CBMGridBar.scrollLoad($("grid"), loadMoreTemplates);
       // The grid remembers the member's sort between visits (UI-31): the first
       // load asks for the order the heading shows, never always name order.
       useSort(grid.keys());
@@ -635,7 +649,6 @@
 
   async function start() {
     wire();
-    drawScope();
     try {
       var who = await api("GET", "/session");
       $("whoName").textContent = who.name || who.userName;

@@ -11,9 +11,10 @@
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="/shared/address-paste.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="dir-list">
   <main class="dir">
     <header class="dir__header">
       <div class="dir__header-main">
@@ -33,20 +34,14 @@
     </section>
 
     <section id="mainView" hidden>
-      <!-- Toolbar: Filters (left) · Search (center) · View/Edit (right). Each
-           filter is a drop-down list, as in Available Mentors (Doug, 12-06-26). -->
-      <div class="dir__toolbar">
-        <div class="dir__tb dir__tb--left">
-          <div class="dir__filters" id="filterBar"></div>
-        </div>
-        <div class="dir__tb dir__tb--center">
-          <input type="search" id="search" class="dir__search" placeholder="Search…" autocomplete="off" aria-label="Search" />
-        </div>
-        <div class="dir__tb dir__tb--right">
-          <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="viewBtn">View</button>
-          <button type="button" class="cbm-button dir__sm" id="editBtn">Edit</button>
-        </div>
-      </div>
+      <!-- The toolbar and the filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the filters from the CRM's
+           own fields; this page only supplies its own actions. -->
+      <div id="dirBar"></div>
+      <span class="dir__actions" id="dirActions">
+        <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="viewBtn">View</button>
+        <button type="button" class="cbm-button dir__sm" id="editBtn">Edit</button>
+      </span>
 
       <p class="dir__notice" id="notice" role="status" hidden></p>
 
@@ -57,11 +52,6 @@
               <thead id="gridHead"></thead>
               <tbody id="gridBody"></tbody>
             </table>
-          </div>
-          <div class="dir__pager">
-            <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="prevBtn">&lsaquo; Prev</button>
-            <span class="dir__pageinfo" id="pageInfo"></span>
-            <button type="button" class="cbm-button cbm-button--secondary dir__sm" id="nextBtn">Next &rsaquo;</button>
           </div>
         </div>
         <div class="dir__split" id="split" title="Drag to resize"></div>
@@ -110,6 +100,8 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>

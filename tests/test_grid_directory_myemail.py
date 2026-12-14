@@ -75,10 +75,13 @@ def test_old_sort_css_is_gone():
         assert old not in css
 
 
-def test_directory_pager_buttons_are_never_disabled():
+def test_the_directory_scrolls_and_never_pages():
+    """UI-22: no Prev / Next; further rows load as the member nears the end."""
     js = (DIR_FE / "app.js").read_text()
-    assert 'prevBtn").disabled' not in js and 'nextBtn").disabled' not in js
-    assert "This is the first page." in js and "This is the last page." in js
+    html = (DIR_FE / "index.html").read_text()
+    for gone in ("prevBtn", "nextBtn", "pageInfo", "This is the first page.", "This is the last page."):
+        assert gone not in js and gone not in html, gone
+    assert 'CBMGridBar.scrollLoad($("grid"), loadMore)' in js
 
 
 def test_directory_heading_marks_columns_the_crm_cannot_sort():

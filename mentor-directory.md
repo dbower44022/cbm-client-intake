@@ -14,7 +14,12 @@ might make a good co-mentor on a client.
 The **search box** matches the whole mentor record, not just the name: type an
 area of expertise, an industry, a title, part of an email — anything stored on
 the mentor — and the grid narrows to the mentors that mention it. (The other
-Workspace directories search by name only.)
+Workspace directories search the columns they show.) **Filter**, at the left of
+the toolbar above the grid, opens one panel with every filter: Status, Type,
+Industry experience, Areas of expertise and Accepting new clients. The grid
+follows each choice at once, **Clear** removes them all, and the count beside
+it says how many mentors are shown. The list has no pages: further mentors load
+as you scroll.
 
 Two ways to look at a mentor:
 

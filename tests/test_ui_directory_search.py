@@ -1,6 +1,7 @@
-"""The Workspace Directories' search, filters and count (UI-31, UI_GRIDS;
-v0.442.0): every word must match in some column shown; the whole list's size
-comes back for "12 of 184 companies"; chips, memory and UI-29 on the page."""
+"""The Workspace Directories' search and count (UI-31; v0.442.0, and the grid
+standard of 12-14-26): every word must match in some column shown; the whole
+list's size comes back for "12 of 184 companies"; the search box, the count,
+the memory and UI-29's message are the shared toolbar's."""
 
 from __future__ import annotations
 
@@ -39,7 +40,10 @@ def test_the_search_covers_the_stored_text_columns_shown():
 
 
 def test_the_page_follows_ui_31():
-    for text in ('params.set("words", "1")', "CBMGrid.filterChips(", "CBMGrid.highlightRow(",
-                 "grid.saveFilters(state.applied)", "onFilters: uiOn()", '"company|companies"',
-                 '"Clear search"', '"Clear filters"', "state.allTotal"):
+    """The shared toolbar draws the search, the count and nothing found; the
+    page asks the server word by word and passes the whole list's size."""
+    for text in ('words: "1"', "server: true, filters: dirFilters()", '"company|companies"', "state.allTotal",
+                 "grid.bar.view().search"):
         assert text in APP, text
+    for gone in ("CBMGrid.filterChips(", "grid.saveFilters(", "onFilters", "uiOn()", '"Clear search"', '"Clear filters"'):
+        assert gone not in APP, gone

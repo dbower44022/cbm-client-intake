@@ -7,8 +7,6 @@
 
   var API = "/myemail/api";
   var rows = [];            // inbox rows from the server
-  var filter = "all";       // all | unread | awaiting
-  var search = "";
   var grid = null;          // the shared grid (frontend/shared/grid.js)
 
   function $(id) { return document.getElementById(id); }
@@ -99,23 +97,6 @@
     location.href = "/";
   });
   $("refreshBtn").addEventListener("click", loadInbox);
-  var searchTimer = null;
-  $("search").addEventListener("input", function () {
-    var box = this;
-    // UI-31: the search narrows after a pause of a fraction of a second.
-    if (!uiOn()) { search = box.value; renderRows(); return; }
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () { search = box.value; renderRows(); }, 200);
-  });
-  Array.prototype.forEach.call(document.querySelectorAll(".me__filter"), function (b) {
-    b.addEventListener("click", function () {
-      filter = b.dataset.filter;
-      Array.prototype.forEach.call(document.querySelectorAll(".me__filter"), function (x) {
-        x.classList.toggle("is-active", x === b);
-      });
-      renderRows();
-    });
-  });
   $("markAllBtn").addEventListener("click", async function () {
     var unreadIds = rows.filter(function (r) { return r.unread; }).map(function (r) { return r.id; });
     if (!unreadIds.length) { notice("Nothing unread — you're all caught up."); return; }
@@ -148,7 +129,7 @@
 
   async function loadInbox() {
     hide($("notice"));
-    show($("loadingState")); hide($("inboxTable")); hide($("emptyState"));
+    show($("loadingState")); hide($("emptyState"));
     try {
       var req = api("/inbox");
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("inboxTable").parentElement, req);
@@ -159,7 +140,7 @@
         $("emptyState").textContent =
           "Your login isn't linked to a {{abbr}} Mentor profile yet, so there is no email to show. " +
           "Ask an administrator to link your profile in the CRM, then Refresh.";
-        show($("emptyState"));
+        show($("emptyState")); hide($("inboxTable"));
         return;
       }
       renderRows();
@@ -169,15 +150,6 @@
       if (e.status === 503) { showMessage(e.message); return; }
       notice(e.message, "error");
     }
-  }
-
-  function matchesSearch(r, q) {
-    if (!q) return true;
-    var hay = [
-      r.subject, r.participants, r.summary,
-      (r.records || []).map(function (x) { return x.name; }).join(" "),
-    ].join(" ").toLowerCase();
-    return hay.indexOf(q.toLowerCase()) !== -1;
   }
 
   // What a conversation sorts by in each column (prds/shared-grid-plan.md
@@ -192,131 +164,45 @@
     return v == null || v === "" ? null : v;
   }
 
-  // The rows carry chips, links and a snippet, so the grid sorts the data and
+  // --- the inbox's toolbar and filter (UI-31; prds/grid-standard-plan.md) ---------------
+  // The toolbar, the filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares one filter, Show, and writes no control of its own. Every
+  // conversation is in the browser, so the filter and the search work there.
+  var INBOX_FILTERS = [
+    { key: "show", label: "Show", kind: "one", any: "All conversations",
+      options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],
+      test: function (r, show) {
+        if (show === "unread") return !!r.unread;
+        if (show === "awaiting") return !!r.awaitingReply;
+        return true;
+      } },
+  ];
+  // The rows carry markers and a snippet, so the grid sorts the data and
   // this page repaints in that order. The server's order (newest first) stays
   // the default.
   function fitGrid() {
-    if (grid || !window.CBMGrid) return;
+    if (grid) return;
     grid = CBMGrid.enhance($("inboxTable"), { key: "myemail.inbox",
       onSort: function () { renderRows(); },
-      // UI-31: the member's Show choice comes back on the next visit.
-      onFilters: uiOn() ? function (f) {
-        if (!f || ["all", "unread", "awaiting"].indexOf(f.show) < 0) return;
-        filter = f.show; renderRows();
-      } : undefined });
+      toolbar: { host: $("inboxBar"), noun: "conversation|conversations", filters: INBOX_FILTERS,
+                 actions: $("inboxActions"), empty: "No conversations found on your records yet.",
+                 onChange: renderRows } });
+    grid.bar.ready.then(renderRows);
   }
 
-  // --- UI-31 (UI_GRIDS) -------------------------------------------------------
-  // The All / Unread / Awaiting buttons become one drop-down list, Show, with
-  // their counts in its choices; the search covers every column shown, with
-  // its own Clear, and highlights; Clear filters; a named count; the Show
-  // choice remembered, the search empty on arrival; UI-29's nothing-found
-  // line. Off, the inbox is as before.
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  var uiReady = false;
-  var SHOW_LABELS = { all: "All conversations", unread: "Unread", awaiting: "Awaiting your reply" };
-  function uiSetup() {
-    if (uiReady || !uiOn()) return;
-    uiReady = true;
-    var controls = document.querySelector(".me__controls"), buttons = document.querySelector(".me__filters");
-    var lab = document.createElement("label"); lab.className = "me__show";
-    var span = document.createElement("span"); span.textContent = "Show";
-    var sel = document.createElement("select"); sel.id = "showFilter"; sel.setAttribute("aria-label", "Show");
-    ["all", "unread", "awaiting"].forEach(function (k) {
-      var o = document.createElement("option"); o.value = k; o.textContent = SHOW_LABELS[k]; sel.appendChild(o);
-    });
-    sel.addEventListener("change", function () { filter = sel.value; uiSave(); renderRows(); });
-    lab.appendChild(span); lab.appendChild(sel);
-    controls.insertBefore(lab, buttons);
-    buttons.hidden = true;   // replaced by the Show list
-    var box = $("search");
-    box.type = "search"; box.value = ""; search = "";
-    box.placeholder = "Search every column"; box.setAttribute("aria-label", "Search your email");
-    var clear = document.createElement("button"); clear.type = "button"; clear.id = "searchClear";
-    clear.className = "cbm-button cbm-button--secondary me__sm"; clear.textContent = "Clear";
-    clear.addEventListener("click", uiClearSearch);
-    box.insertAdjacentElement("afterend", clear);
-    var host = document.createElement("span"); host.id = "uiClearFilters";
-    clear.insertAdjacentElement("afterend", host);
-    var count = document.createElement("p"); count.id = "uiCount"; count.className = "me__uicount";
-    controls.insertAdjacentElement("afterend", count);
-  }
-  function uiSave() { if (grid && grid.saveFilters) grid.saveFilters({ show: filter }); }
-  function uiActive() {
-    return filter === "all" ? [] : [{ key: "show", label: "Show: " + SHOW_LABELS[filter], el: $("showFilter") }];
-  }
-  function uiClearFilters() { filter = "all"; uiSave(); renderRows(); }
-  function uiClearSearch() { $("search").value = ""; search = ""; renderRows(); $("search").focus(); }
-  function uiPaint(unread, awaiting) {
-    var sel = $("showFilter");
-    sel.options[1].textContent = "Unread" + (unread ? " (" + unread + ")" : "");
-    sel.options[2].textContent = "Awaiting your reply" + (awaiting ? " (" + awaiting + ")" : "");
-    sel.value = filter;
-    CBMGrid.filterChips($("uiClearFilters"), uiActive(), function () {}, uiClearFilters);
-  }
-  // UI-29: what was searched, with the ways out.
-  function uiNothingFound() {
-    var e = $("emptyState"), q = (search || "").trim(), act = uiActive();
-    e.textContent = "No conversations match" + (q ? " \u201c" + q + "\u201d" : "") +
-      (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ";
-    function btn(text, run) {
-      var b = document.createElement("button"); b.type = "button";
-      b.className = "cbm-button cbm-button--secondary me__sm"; b.textContent = text;
-      b.addEventListener("click", run); e.appendChild(b);
-    }
-    if (q) btn("Clear search", uiClearSearch);
-    if (act.length) btn("Clear filters", uiClearFilters);
-  }
-
+  // Every row that passes the filter is drawn; the search then reads what
+  // each row shows, in every column.
   function renderRows() {
     fitGrid();
-    var ui = uiOn();
-    if (ui) uiSetup();
-    var unread = rows.filter(function (r) { return r.unread; }).length;
-    var awaiting = rows.filter(function (r) { return r.awaitingReply; }).length;
-    var uc = $("unreadCount"), ac = $("awaitingCount");
-    uc.textContent = unread; uc.hidden = !unread;
-    ac.textContent = awaiting; ac.hidden = !awaiting;
-    if (ui) uiPaint(unread, awaiting);
-
-    var visible = rows.filter(function (r) {
-      if (filter === "unread" && !r.unread) return false;
-      if (filter === "awaiting" && !r.awaitingReply) return false;
-      return ui || matchesSearch(r, search);
-    });
+    var visible = rows.filter(function (r) { return grid.bar.test(r); });
+    if (grid.keys().length) visible = CBMGrid.sortBy(visible, grid.keys(), inboxSortVal);
     var body = $("inboxBody"); body.innerHTML = "";
-    if (ui) return uiDraw(visible, body);
-    if (!visible.length) {
-      $("emptyState").textContent = rows.length
-        ? "No conversations match this view."
-        : "No conversations found on your records yet.";
-      show($("emptyState")); hide($("inboxTable"));
-      return;
-    }
-    hide($("emptyState")); show($("inboxTable"));
-    if (grid && grid.keys().length) visible = CBMGrid.sortBy(visible, grid.keys(), inboxSortVal);
     visible.forEach(function (r) { body.appendChild(buildRow(r)); });
-  }
-
-  // UI_GRIDS: every row drawn, then the search over each row's shown text.
-  function uiDraw(visible, body) {
-    if (grid && grid.keys().length) visible = CBMGrid.sortBy(visible, grid.keys(), inboxSortVal);
-    var words = CBMGrid.queryWords(search || ""), seen = 0;
-    visible.forEach(function (r) {
-      var tr = buildRow(r);
-      if (words.length && !CBMGrid.rowMatches(tr, words)) return;
-      if (words.length) CBMGrid.highlightRow(tr, words);
-      body.appendChild(tr); seen++;
-    });
-    $("uiCount").textContent = CBMGrid.countText(seen, rows.length, "conversation|conversations");
-    if (!seen) {
-      if (rows.length) uiNothingFound();
-      else $("emptyState").textContent = "No conversations found on your records yet.";
-      show($("emptyState")); hide($("inboxTable"));
-      return;
-    }
-    hide($("emptyState")); show($("inboxTable"));
-    if (grid) grid.refresh();
+    var seen = grid.bar.prune(body);
+    hide($("emptyState"));
+    grid.refresh();
+    grid.bar.drawn({ shown: seen, total: rows.length, tbody: body });
   }
 
   function buildRow(r) {

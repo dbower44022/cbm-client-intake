@@ -1,6 +1,6 @@
 # User Administration — administrator guide
 
-Last Updated: 12-14-26 01:30 · Revision 0.5 — change log at the end.
+Last Updated: 12-14-26 02:20 · Revision 0.6 — change log at the end.
 
 **For:** the chapter's CRM administrators. Nobody else can open the page. **Status:** draft, for Doug's review before it is published to the documentation site. Design record and rulings: `prds/user-administration-plan.md` (U1 to U7).
 
@@ -26,11 +26,15 @@ Only a **CRM administrator**: an account whose Type is Administrator. Team membe
 
 ## 3. The list
 
-The list shows every account, with the columns **Name, User name, Email, Status, Type, Teams**. Above it:
+The list shows the accounts with the columns **Name, User name, Email, Status, Type, Teams**. It opens on the active accounts. One toolbar sits above it, as above every grid:
 
-- **Show** — *All accounts*, *Active*, *Inactive*, *Administrators*, *Regular*, *Portal users*, *API users*. The page opens on *Active*.
-- **Search** — matches the user name, the name, the email address or the title.
-- **Other actions ▾** — *Account health* (§ 8) and *Logins and their Contacts* (§ 7).
+- **Filter** — opens a panel with the list's two filters. **Status**: *Active* or *Inactive*. **Type**: tick any of *Regular*, *Administrator*, *Portal user* and *API user*. The list follows each choice at once. **Show everything**, at the foot of the panel, lists the active and the inactive accounts together.
+- **Clear** — returns to the active accounts, with an empty search.
+- **The count** — for example "Filtered by: Status · 213 of 266 accounts".
+- **Search** — matches the user name, the name, the email address, the title or the type.
+- **Other Actions ▾** — *Account health* (§ 8) and *Logins and their Contacts* (§ 7); under a line, *Clear sort* and *Reset columns*.
+
+The list has no pages: further accounts load as you scroll down. Your filters, sort and column widths are remembered for your next visit.
 
 Click a row to open the account. Click a column heading to sort by it; drag a heading's edge to resize it.
 
@@ -79,7 +83,7 @@ Each person's account is linked to their own Contact, so the two can be kept in 
 
 **How the link is found.** From the account, to the one mentor profile it is on, to that profile's Contact. The link is never guessed: if the account is on two mentor profiles, if the profile's CBM email is not the user name, or if the account already points at a different Contact, nothing is written and the page says why. Accounts that are not a person's (API, system and portal accounts) have none.
 
-**The page** (*Other actions ▾ → Logins and their Contacts*) lists every account with its Contact, or why it has none, and, for each linked account, where its salutation, first name, last name or phone differs from the Contact's. **Show** narrows it to the accounts that differ, those with no Contact, or every account. **Run the check now** links every account whose link is empty, at once.
+**The page** (*Other Actions ▾ → Logins and their Contacts*; it opens on the logins that differ from their Contact, and **Filter** → **Show** offers the logins with no Contact or every login) lists every account with its Contact, or why it has none, and, for each linked account, where its salutation, first name, last name or phone differs from the Contact's. **Show** narrows it to the accounts that differ, those with no Contact, or every account. **Run the check now** links every account whose link is empty, at once.
 
 **Copying.** With the copy switch on, **the Contact wins**: its salutation, first name, last name and primary phone are copied to the account — each night, when you click Run the check now, and at once when My Profile or Mentor Administration saves one of them. A change made to those four fields on the account itself, in the CRM's own screens, is put back to the Contact's value by the next check. **Email is never copied**: the account's email is the member's mailbox and sign-in name; the Contact's is their personal address. Each copy is recorded with the old value.
 
@@ -87,7 +91,7 @@ Each person's account is linked to their own Contact, so the two can be kept in 
 
 ## 8. Account health
 
-*Other actions ▾ → Account health* lists standing problems with the accounts. Each section says its fix; click a name to open the account and fix it there. The report changes nothing.
+*Other Actions ▾ → Account health* lists standing problems with the accounts. Each section says its fix; click a name to open the account and fix it there. The report changes nothing.
 
 - **Active regular accounts with no team** — they see almost nothing. Give them their team (Edit).
 - **Administrator accounts** — every one, with its last sign-in. An administrator account nobody uses, or one a person does not need, is made Regular or deactivated.
@@ -109,6 +113,7 @@ Every change made on this page — and every link and copy made by the nightly c
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-14-26 02:20 | Claude (Claude Code) | § 3, § 7 and § 8 follow the grid standard (`UI-STANDARDS.md` UI-31): the toolbar, Filter with Status and Type in place of the Show list, the count, scrolling in place of pages, and the list's Other Actions ▾. |
 | 0.5 | 12-14-26 01:30 | Claude (Claude Code) | **New account** is removed (Doug's ruling 12-14-26). § 5 now says where accounts come from: a person's sign-in from Mentor Administration's provisioning after they register and are approved, an account that is not a person only from a deployment or update script, never by hand in the CRM. § 3 and the introduction follow. Replaces 0.4's tick. |
 | 0.4 | 12-14-26 00:50 | Claude (Claude Code) | § 5: a person's account is never made here; New account needs the tick *Not a person* for a Regular or Administrator account, and otherwise stops and names the registration form (Doug's decision 12-14-26). |
 | 0.3 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |

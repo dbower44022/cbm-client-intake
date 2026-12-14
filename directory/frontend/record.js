@@ -29,15 +29,28 @@
   var convRows = [];
 
   // ---- the shared grid (frontend/shared/grid.js; prds/shared-grid-plan.md § 12)
-  var sharedGrids = {};
-  function fitGrid(id, key, repaint) {
+  // Each table has the shared toolbar (UI-31, /shared/gridbar.js): none has a
+  // filter, so the toolbar is the count and Options. `bar` gives the
+  // toolbar's element, the noun, and what an empty list says.
+  var sharedGrids = {}, gridBars = {};
+  function fitGrid(id, key, repaint, bar) {
     var t = $(id);
     if (!t || !window.CBMGrid) return null;
     if (!sharedGrids[id]) {
+      gridBars[id] = { host: $(bar.host), noun: bar.noun, search: false, empty: bar.empty, usual: bar.empty,
+                       actions: bar.actions ? $(bar.actions) : null };
       sharedGrids[id] = CBMGrid.enhance(t, { key: "directory.record." + key,
-        onSort: repaint ? function () { repaint(); } : undefined });
+        onSort: repaint ? function () { repaint(); } : undefined, toolbar: gridBars[id] });
     } else sharedGrids[id].refresh();
     return sharedGrids[id];
+  }
+  // After a table's rows are drawn: its count, or its empty line in the
+  // table's place. `why` replaces the usual words (a notice from the server).
+  function gridDrawn(id, n, why) {
+    var g = sharedGrids[id];
+    if (!g || !g.bar) return;
+    gridBars[id].empty = why || gridBars[id].usual;
+    g.bar.drawn({ shown: n, total: n });
   }
   function gridOrder(id, list, val) {
     var g = sharedGrids[id], keys = g ? g.keys() : [];
@@ -246,7 +259,7 @@
   async function renderEventHistory() {
     if (evtLoaded) return;
     evtLoaded = true;
-    hide($("crEvtNotice")); hide($("crEvtTable")); hide($("crEvtEmpty"));
+    hide($("crEvtNotice"));
     show($("crEvtLoading"));
     try {
       var res = await busyOver($("crEvtTable").parentElement, api("/records/" + encodeURIComponent(RECORD_ID) + "/events"));
@@ -280,8 +293,9 @@
         cell(r.minutesAttended == null ? "" : String(r.minutesAttended));
         body.appendChild(tr);
       });
-      if (rows.length) { show($("crEvtTable")); hide($("crEvtEmpty")); fitGrid("crEvtTable", "events"); }
-      else { hide($("crEvtTable")); show($("crEvtEmpty")); }
+      fitGrid("crEvtTable", "events", null,
+        { host: "crEvtBar", noun: "event|events", empty: "This person has not registered for a {{abbr}} event." });
+      gridDrawn("crEvtTable", rows.length);
     } catch (e) {
       evtLoaded = false;      // let a retry happen on the next visit
       var n = $("crEvtNotice");
@@ -512,14 +526,7 @@
     contactsRendered = true;
     var list = (detail && detail.contacts) || [];
     var tbody = $("crContactsBody");
-    var table = $("crContactsTable");
-    var empty = $("crContactsEmpty");
     tbody.innerHTML = "";
-    if (!list.length) {
-      hide(table); show(empty);
-      return;
-    }
-    show(table); hide(empty);
     list.forEach(function (c) {
       var tr = el("tr"); tr.dataset.id = c.id;
       var nameTd = el("td");
@@ -537,9 +544,11 @@
       tbody.appendChild(tr);
     });
     // Every contact is here, so the shared grid sorts the rows in place.
-    fitGrid("crContactsTable", "contacts");
+    fitGrid("crContactsTable", "contacts", null,
+      { host: "crContactsBar", noun: "contact|contacts", empty: "No contacts linked to this company." });
+    gridDrawn("crContactsTable", list.length);
     // Auto-select the first row so the preview isn't empty on first open.
-    selectContact(list[0].id);
+    if (list.length) selectContact(list[0].id);
   }
 
   function selectContact(id) {
@@ -626,7 +635,9 @@
     head.appendChild(tr);
     // The rows carry chips and a snippet, so the grid sorts the data and this
     // page repaints in that order.
-    fitGrid("crInboxTable", "conversations", function () { renderConversationRows(convRows); });
+    fitGrid("crInboxTable", "conversations", function () { renderConversationRows(convRows); },
+      { host: "crInboxBar", noun: "conversation|conversations", empty: "No email conversations yet.",
+        actions: "crCommActions" });
   }
 
   function renderComms() {
@@ -652,13 +663,13 @@
     var body = $("crInboxBody"); body.innerHTML = "";
     hide($("crCommError"));
     $("crNoMessages").textContent = "Loading conversations…";
-    show($("crNoMessages")); hide($("crInboxTable"));
+    show($("crNoMessages"));
     try {
       var res = await busyOver($("crInboxTable").parentElement, api("/records/" + encodeURIComponent(RECORD_ID) + "/conversations"));
       if (res.notice) {
         convRows = [];
-        $("crNoMessages").textContent = res.notice;
-        show($("crNoMessages"));
+        hide($("crNoMessages"));
+        gridDrawn("crInboxTable", 0, res.notice);
         updateCommTabBadge();
         return;
       }
@@ -682,15 +693,14 @@
 
   function renderConversationRows(rows) {
     var body = $("crInboxBody"); body.innerHTML = "";
+    hide($("crNoMessages"));
     if (!rows.length) {
-      $("crNoMessages").textContent = "No email conversations between you and " +
+      gridDrawn("crInboxTable", 0, "No email conversations between you and " +
         ((detail && detail.name) || "this contact") +
-        " yet. Compose to start one, or use “Add emails…” to attach an existing thread from your mailbox.";
-      show($("crNoMessages")); hide($("crInboxTable"));
+        " yet. Compose to start one, or use “Add emails…” to attach an existing thread from your mailbox.");
       updateCommTabBadge();
       return;
     }
-    hide($("crNoMessages")); show($("crInboxTable"));
     rows = gridOrder("crInboxTable", rows.slice(), convSortVal);
     rows.forEach(function (c) {
       var tr = el("tr", "cr__inbox-row" + (c.unread ? " is-unread" : ""));
@@ -722,6 +732,7 @@
       tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); viewConversation(c.id); } });
       body.appendChild(tr);
     });
+    gridDrawn("crInboxTable", rows.length);
     updateCommTabBadge();
   }
 

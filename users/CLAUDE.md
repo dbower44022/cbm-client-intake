@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-14-26 01:30 · Revision 2.2
+Last Updated: 12-14-26 02:30 · Revision 2.3
 
 Detail for User Administration (`/users/`): CRM user accounts edited and
 examined from the application (never created: see below). Plan and rulings:
@@ -16,6 +16,19 @@ examined from the application (never created: see below). Plan and rulings:
   here; the Overview comes from `User/layout/detail`. **The list's columns
   are fixed** (Doug, 12-03-26): Name, User name, Email, Status (Active or
   Inactive), Type, Teams, in `service.LIST_COLUMNS`, teams at the far right.
+- **Every grid here is on the grid standard** (UI-31,
+  `prds/grid-standard-plan.md`; converted 12-14-26): the pages declare
+  their filters to `frontend/shared/gridbar.js` and write no control of
+  their own. **The accounts list** has two filters, Status (one choice;
+  the list opens on *Active*, `service.START_STATUS`) and Type (tick
+  boxes), sent as `status=` and a repeated `type=`; it loads 100 accounts
+  and further batches on scroll (`offset`, `limit`, never above
+  `service.MAX_PAGE`, 200) and shows "x of y accounts" from `allTotal`. The
+  older `filter=` and `page=` are still read. Its Other Actions ▾ (Account
+  health; Logins and their Contacts) is declared as the toolbar's `menu`.
+  **Logins and their Contacts** has one browser filter, Show, opening on
+  the logins that differ. The Permissions tables and Account health's
+  tables have the toolbar with no filter.
 - **Never send a secret to the browser, with one exception.** No password
   exists to send; an API user's `apiKey` and `secretKey` reach the page only
   as "Set" or "Not set". The search never matches `apiKey`
@@ -128,6 +141,7 @@ examined from the application (never created: see below). Plan and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.3 | 12-14-26 02:30 | Claude (Claude Code) | The grids converted to the grid standard: Status and Type in place of the one Show list, scroll-loading in place of Previous and Next, the list's Other Actions declared to the toolbar; Logins and their Contacts, the Permissions tables and Account health. |
 | 2.2 | 12-14-26 01:30 | Claude (Claude Code) | New Account removed altogether (Doug's ruling 12-14-26 01:25); no account is ever created by hand, in an application or in the CRM; system accounts come from scripts. Replaces 2.1's tick. |
 | 2.1 | 12-14-26 00:50 | Claude (Claude Code) | New Account never makes a person; the Not a person tick (Doug's decision 12-14-26). |
 | 2.0 | 12-07-26 23:17 | Claude (Claude Code) | Generate password is the application's link with `APP_PASSWORD_MAIL` on. |

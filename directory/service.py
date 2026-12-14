@@ -220,9 +220,10 @@ async def columns(client: DirClient, cfg: DirectoryConfig) -> list[dict[str, Any
 
 
 async def filters(client: DirClient, cfg: DirectoryConfig) -> list[dict[str, Any]]:
-    """The grid's filter definitions (top-left panel): each configured filter
-    field resolved to enum options / bool from live metadata. A field that isn't
-    a filterable type is dropped."""
+    """The grid's filter definitions, declared by the page to the shared
+    filter panel (UI-31): each configured filter field resolved to enum
+    options / bool from live metadata. A field that isn't a filterable type is
+    dropped, and so is one named in :data:`STAFF_ONLY_FIELDS`."""
     if not cfg.filters:
         return []
     meta = _Meta(client, cfg.entity)
@@ -231,7 +232,7 @@ async def filters(client: DirClient, cfg: DirectoryConfig) -> list[dict[str, Any
     out: list[dict[str, Any]] = []
     for name in cfg.filters:
         fdef = fields.get(name)
-        if not isinstance(fdef, dict):
+        if not isinstance(fdef, dict) or name in _staff_only(cfg.entity):
             continue
         ftype = fdef.get("type")
         label = await meta.label(name)
@@ -325,6 +326,10 @@ def _where(
             })
     for name, value in applied.items():
         ftype = filter_types.get(name)
+        if ftype is None:
+            # Only a filter this grid declares is ever applied: a name sent by
+            # hand (a staff-only field, say) never reaches the CRM.
+            continue
         if ftype == "bool":
             where.append({"type": "isTrue" if value else "isFalse", "attribute": name})
         elif value:

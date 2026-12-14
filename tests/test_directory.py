@@ -162,13 +162,15 @@ async def test_filters_resolve_options_from_metadata():
                     "options": ["Client", "Partner", "Sponsor"]}]
 
 
-def test_each_filter_is_a_drop_down_list():
-    """Doug, 12-06-26, option A: every directory grid filters with drop-down
-    lists, as Available Mentors does; the Filter panel is gone."""
+def test_each_filter_is_declared_to_the_shared_panel():
+    """Doug, 12-14-26 (rulings GS1, GS2), replacing the drop-down lists of
+    12-06-26: every directory grid declares its filters to the one shared
+    filter panel, and writes no filter control of its own."""
     page = (Path(__file__).resolve().parent.parent / "directory/frontend/index.html").read_text()
-    assert 'id="filterBar"' in page and 'id="filterBtn"' not in page
+    assert 'id="dirBar"' in page and 'id="filterBar"' not in page and "<select" not in page
     app = (Path(__file__).resolve().parent.parent / "directory/frontend/app.js").read_text()
-    assert "function renderFilters()" in app and 'el("select", "dir__filter")' in app
+    assert "function dirFilters()" in app and "filters: dirFilters()" in app
+    assert "function renderFilters()" not in app and 'el("select", "dir__filter")' not in app
 
 
 # --- list / search / filter / paginate --------------------------------------

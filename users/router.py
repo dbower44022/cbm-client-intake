@@ -16,9 +16,9 @@ removed; a person's sign-in is made by Mentor Administration's provisioning). A 
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from assignments.auth import clear_session, current_user, session_expired
@@ -76,16 +76,21 @@ async def logout(request: Request) -> dict:
 @router.get("/session")
 async def session(request: Request) -> dict:
     user = _require_admin(request)
-    return {"userName": user["userName"], "name": user["name"], "isAdmin": True}
+    return {"userName": user["userName"], "name": user["name"], "isAdmin": True,
+            # What the accounts grid declares to the shared filter panel (UI-31).
+            "listFilters": service.list_filters()}
 
 
 @router.get("/users")
 async def users(request: Request, q: str = "", filter: str = "active", page: int = 1,
-                sort: str = "") -> dict:
+                sort: str = "", status: str = "", type: list[str] = Query(default=[]),  # noqa: A002
+                offset: Optional[int] = Query(default=None, ge=0),
+                limit: int = Query(default=service.PAGE, ge=1, le=service.MAX_PAGE)) -> dict:
     user = _require_admin(request)
     try:
         return await service.list_users(client_for(get_settings(), user),
-                                        q=q, filt=filter, page=page, sort=sort)
+                                        q=q, filt=filter, page=page, sort=sort,
+                                        status=status, types=type, offset=offset, limit=limit)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load the user accounts")
 

@@ -7,10 +7,13 @@
   "use strict";
 
   var API = "/users/api";
-  var state = { q: "", filter: "active", page: 1, sort: "", data: null, user: null,
-                accessMain: null, accessCmp: null };
+  var BATCH = 100;          // accounts a read; never above the CRM's 200
+  var state = { sort: "", data: null, rows: [], total: 0, allTotal: null, user: null,
+                accessMain: null, accessCmp: null, session: null };
   var grid = null;
   var searchTimer = null;
+  var loadSeq = 0;          // a later read replaces an earlier one
+  var scroller = null;      // further accounts as the member scrolls (UI-22)
 
   function $(id) { return document.getElementById(id); }
 
@@ -60,63 +63,120 @@
     return String(v);
   }
 
-  // --- the list -------------------------------------------------------------------------
+  // --- the list's toolbar and filters (UI-31; prds/grid-standard-plan.md) ---------------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares two filters, Status and Type, with the choices the session
+  // names, and the list's Other Actions. The CRM filters, searches, sorts and
+  // counts. The list opens on the active accounts (a starting view).
+  function listFilters() {
+    var f = (state.session && state.session.listFilters) || {};
+    return [
+      { key: "status", label: "Status", kind: "one", any: "Active and inactive", options: f.statuses || [],
+        start: f.startStatus || undefined, param: "status" },
+      { key: "type", label: "Type", kind: "several", options: f.types || [], param: "type" },
+    ];
+  }
+  function listActions() {
+    return [
+      // Phase 4 (§ 6.4): standing problems with the accounts, on a page of its own.
+      { label: "Account health", run: function () { location.href = "/users/health.html"; } },
+      // Phase 3a (U6): each person's login and its Contact, on a page of its own.
+      { label: "Logins and their Contacts", run: function () { location.href = "/users/contact-links.html"; } },
+    ];
+  }
+  function listQuery(offset) {
+    var on = grid.bar.params(), qs = new URLSearchParams();
+    qs.set("q", grid.bar.view().search);
+    qs.set("filter", "");                      // the older one-list filter is not used
+    if (on.status) qs.set("status", on.status);
+    [].concat(on.type || []).forEach(function (t) { qs.append("type", t); });
+    qs.set("offset", String(offset)); qs.set("limit", String(BATCH));
+    qs.set("sort", state.sort);
+    return "/users?" + qs.toString();
+  }
+  function setupList() {
+    if (grid) return grid.bar.ready;
+    grid = CBMGrid.enhance($("grid"), {
+      key: "users.list",
+      sort: [{ col: "name", dir: "asc" }],
+      onSort: function (keys) {
+        state.sort = (keys || []).slice(0, 1).map(function (k) { return k.col + ":" + k.dir; }).join(",");
+        loadList();
+      },
+      toolbar: {
+        host: $("listBar"), noun: "account|accounts", server: true, filters: listFilters(),
+        search: { placeholder: "Search name, user name, email, title or type" },
+        menu: { label: "Other Actions", id: "listOtherBtn", items: listActions },
+        empty: "No user accounts yet.",
+        onChange: function () { loadList(); },
+      },
+    });
+    scroller = CBMGridBar.scrollLoad($("grid"), loadMoreAccounts);
+    return grid.bar.ready.then(function () {
+      state.sort = grid.keys().slice(0, 1).map(function (k) { return k.col + ":" + k.dir; }).join(",");
+    });
+  }
 
-  function drawFilters(filters) {
-    var sel = $("filter");
-    if (sel.options.length) return;
-    sel.appendChild(new Option("All accounts", ""));
-    filters.forEach(function (f) { sel.appendChild(new Option(f.label, f.key)); });
-    sel.value = state.filter;
+  function accountRow(r, columns) {
+    var tr = el("tr", "ua__row");
+    tr.tabIndex = 0;
+    columns.forEach(function (c) {
+      var td = el("td", null, cellText(r[c.key]));
+      if (c.link) { td.className = "ua__link"; }
+      tr.appendChild(td);
+    });
+    tr.addEventListener("click", function () { openUser(r.id); });
+    tr.addEventListener("keydown", function (e) { if (e.key === "Enter") openUser(r.id); });
+    return tr;
+  }
+  function listDrawn() {
+    grid.bar.drawn({ shown: state.total, total: typeof state.allTotal === "number" ? Math.max(state.allTotal, state.total) : null,
+                     tbody: $("gridBody") });
   }
 
   function drawList(data) {
-    state.data = data;
-    drawFilters(data.filters || []);
+    state.data = data; state.rows = data.rows; state.total = data.total; state.allTotal = data.allTotal;
     var head = $("gridHead"), body = $("gridBody");
-    head.innerHTML = ""; body.innerHTML = "";
-    data.columns.forEach(function (c) {
-      var th = el("th", null, c.label);
-      th.dataset.col = c.key;
-      if (!c.sortable) { th.dataset.sortable = "false"; th.title = "The CRM cannot sort by this column."; }
-      head.appendChild(th);
-    });
-    data.rows.forEach(function (r) {
-      var tr = el("tr", "ua__row");
-      tr.tabIndex = 0;
+    body.innerHTML = "";
+    if (!head.children.length) {
       data.columns.forEach(function (c) {
-        var td = el("td", null, cellText(r[c.key]));
-        if (c.link) { td.className = "ua__link"; }
-        tr.appendChild(td);
+        var th = el("th", null, c.label);
+        th.dataset.col = c.key;
+        if (!c.sortable) { th.dataset.sortable = "false"; th.title = "The CRM cannot sort by this column."; }
+        head.appendChild(th);
       });
-      tr.addEventListener("click", function () { openUser(r.id); });
-      tr.addEventListener("keydown", function (e) { if (e.key === "Enter") openUser(r.id); });
-      body.appendChild(tr);
-    });
-    if (!data.rows.length) {
-      var tr = el("tr"); var td = el("td", "ua__empty", "No user account matches.");
-      td.colSpan = data.columns.length || 1; tr.appendChild(td); body.appendChild(tr);
     }
-    $("count").textContent = data.total + (data.total === 1 ? " account" : " accounts");
-    var pages = Math.max(1, Math.ceil(data.total / data.pageSize));
-    $("pageText").textContent = "Page " + data.page + " of " + pages;
-    if (!grid && window.CBMGrid) {
-      grid = CBMGrid.enhance($("grid"), {
-        key: "users.list",
-        onSort: function (keys) {
-          state.sort = (keys || []).slice(0, 1).map(function (k) { return k.col + ":" + k.dir; }).join(",");
-          state.page = 1; loadList();
-        },
-      });
-    } else if (grid) { grid.refresh(); }
+    data.rows.forEach(function (r) { body.appendChild(accountRow(r, data.columns)); });
+    grid.refresh();
+    listDrawn();
+    scroller.reset();
   }
 
+  // A new read (a search, a filter, a sort): the first batch, from the top.
   function loadList() {
-    var qs = "?q=" + encodeURIComponent(state.q) + "&filter=" + encodeURIComponent(state.filter)
-      + "&page=" + state.page + "&sort=" + encodeURIComponent(state.sort);
-    var req = api("/users" + qs).then(drawList).catch(failed);
+    var req = Promise.resolve(setupList()).then(function () {
+      var seq = ++loadSeq;
+      return api(listQuery(0)).then(function (data) { if (seq === loadSeq) drawList(data); });
+    }).catch(failed);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("grid").parentElement, req);
     return req;
+  }
+  // Further accounts as the member nears the end of the list (UI-22).
+  async function loadMoreAccounts() {
+    if (!state.data || !state.rows.length || state.rows.length >= state.total) return false;
+    var seq = loadSeq;
+    try {
+      var data = await api(listQuery(state.rows.length));
+      if (seq !== loadSeq) return false;
+      var more = data.rows || [], body = $("gridBody");
+      state.rows = state.rows.concat(more);
+      if (typeof data.total === "number") state.total = data.total;
+      more.forEach(function (r) { body.appendChild(accountRow(r, state.data.columns)); });
+      grid.refresh();
+      listDrawn();
+      return more.length > 0 && state.rows.length < state.total;
+    } catch (err) { failed(err); return false; }
   }
 
   // --- one account ----------------------------------------------------------------------
@@ -194,6 +254,23 @@
     return idx;
   }
 
+  // A table of record types under the shared toolbar (UI-31): no filter, so
+  // the toolbar is the count, the search and Options. Every row is in the
+  // browser, so the search and the sort work there.
+  function tableWithBar(table, key, rows, textOf, rowFor) {
+    var body = table.tBodies[0];
+    var g = CBMGrid.enhance(table, { key: key,
+      toolbar: { noun: "record type|record types", text: textOf, onChange: draw } });
+    function draw() {
+      var shown = rows.filter(function (r) { return g.bar.test(r); });
+      body.innerHTML = "";
+      shown.forEach(function (r) { body.appendChild(rowFor(r)); });
+      g.refresh();
+      g.bar.drawn({ shown: shown.length, total: rows.length, tbody: body });
+    }
+    draw();
+  }
+
   function drawAccess() {
     var box = $("accessBox"); box.innerHTML = "";
     var a = state.accessMain, b = state.accessCmp;
@@ -210,21 +287,21 @@
       var hr = el("tr");
       ["Record type", a.name, b.name].forEach(function (h) { hr.appendChild(el("th", null, h)); });
       t.appendChild(el("thead")).appendChild(hr);
-      var tb = el("tbody");
+      t.appendChild(el("tbody"));
       var adminA = a.administrator ? "Everything (administrator)" : "No access";
       var adminB = b.administrator ? "Everything (administrator)" : "No access";
-      scopes.forEach(function (k) {
-        var wa = ia[k] ? ia[k].words : adminA, wb = ib[k] ? ib[k].words : adminB;
-        var tr = el("tr", wa === wb ? null : "ua__diff");
-        tr.appendChild(el("td", null, (ia[k] || ib[k]).label));
-        tr.appendChild(el("td", null, wa));
-        tr.appendChild(el("td", null, wb));
-        tb.appendChild(tr);
+      var pairs = scopes.map(function (k) {
+        return { label: (ia[k] || ib[k]).label, a: ia[k] ? ia[k].words : adminA, b: ib[k] ? ib[k].words : adminB };
       });
-      t.appendChild(tb);
       box.appendChild(el("p", "ua__hint", "Rows where the two accounts differ are highlighted."));
       box.appendChild(t);
-      if (window.CBMGrid) CBMGrid.enhance(t, { key: "users.compare" });
+      tableWithBar(t, "users.compare", pairs, function (r) { return r.label + " " + r.a + " " + r.b; }, function (r) {
+        var tr = el("tr", r.a === r.b ? null : "ua__diff");
+        tr.appendChild(el("td", null, r.label));
+        tr.appendChild(el("td", null, r.a));
+        tr.appendChild(el("td", null, r.b));
+        return tr;
+      });
       return;
     }
 
@@ -232,8 +309,11 @@
     var h2 = el("tr");
     ["Record type", "What it may do", "Granted by"].forEach(function (h) { h2.appendChild(el("th", null, h)); });
     t2.appendChild(el("thead")).appendChild(h2);
-    var b2 = el("tbody");
-    a.scopes.forEach(function (s) {
+    t2.appendChild(el("tbody"));
+    box.appendChild(t2);
+    tableWithBar(t2, "users.access", a.scopes, function (s) {
+      return s.label + " " + s.actions.map(function (x) { return x.words + " " + (x.from || []).join(" "); }).join(" ");
+    }, function (s) {
       var tr = el("tr");
       tr.appendChild(el("td", null, s.label));
       var w = el("td"), g = el("td");
@@ -242,11 +322,8 @@
         g.appendChild(el("div", null, x.from && x.from.length ? x.from.join("; ") : "—"));
       });
       tr.appendChild(w); tr.appendChild(g);
-      b2.appendChild(tr);
+      return tr;
     });
-    t2.appendChild(b2);
-    box.appendChild(t2);
-    if (window.CBMGrid) CBMGrid.enhance(t2, { key: "users.access" });
 
     if (a.noAccess && a.noAccess.length) {
       box.appendChild(el("h3", null, "No access"));
@@ -382,7 +459,7 @@
     deleted: function (message) {
       state.data = {};  // a placeholder, so showList does not load too
       showList();
-      loadList().then(function () { $("count").textContent = message; });
+      loadList().then(function () { if (message && window.CBMDropMenu) CBMDropMenu.tell("Account deleted", message); });
     },
   };
 
@@ -427,37 +504,10 @@
   async function start() {
     try {
       var s = await api("/session");
+      state.session = s;
       $("whoName").textContent = s.name || s.userName;
     } catch (err) { failed(err); return; }
-    $("filter").addEventListener("change", function () { state.filter = this.value; state.page = 1; loadList(); });
-    $("q").addEventListener("input", function () {
-      clearTimeout(searchTimer);
-      var v = this.value;
-      searchTimer = setTimeout(function () { state.q = v; state.page = 1; loadList(); }, 300);
-    });
-    $("prevBtn").addEventListener("click", function () {
-      if (state.page <= 1) { $("count").textContent = "This is the first page."; return; }
-      state.page -= 1; loadList();
-    });
-    $("nextBtn").addEventListener("click", function () {
-      if (!state.data || !state.data.hasMore) { $("count").textContent = "This is the last page."; return; }
-      state.page += 1; loadList();
-    });
     $("backBtn").addEventListener("click", function () { showList(); });
-    $("listOtherBtn").addEventListener("click", function (ev) {
-      ev.stopPropagation();
-      var open = $("listOtherMenu").hidden;
-      $("listOtherMenu").hidden = !open;
-      $("listOtherBtn").setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    // Phase 3a (U6): each person's login and its Contact, on a page of its own.
-    // Phase 4 (§ 6.4): standing problems with the accounts, on a page of its own.
-    $("healthItem").addEventListener("click", function () {
-      location.href = "/users/health.html";
-    });
-    $("contactLinksItem").addEventListener("click", function () {
-      location.href = "/users/contact-links.html";
-    });
     $("editBtn").addEventListener("click", function () {
       if (!state.user) return;
       $("userView").hidden = true;

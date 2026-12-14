@@ -46,21 +46,45 @@
     return r.reason || "";
   }
 
-  function wanted(r, show) {
-    if (show === "differs") return !!(r.differences && r.differences.length);
-    if (show === "unlinked") return r.state !== "linked";
-    return true;
+  // --- the grid's toolbar and filter (UI-31; prds/grid-standard-plan.md) ---------------
+  // The toolbar, the filter panel, the count, the search and nothing-found
+  // are the shared ones (/shared/gridbar.js). This page declares one filter,
+  // Show, and opens on the logins that differ from their Contact (a starting
+  // view): those are the ones to act on.
+  var LINK_FILTERS = [
+    { key: "show", label: "Show", kind: "one", any: "Every login", start: "differs",
+      options: [{ value: "differs", label: "Differs from its Contact" },
+                { value: "unlinked", label: "Has no Contact" }],
+      test: function (r, show) {
+        if (show === "differs") return !!(r.differences && r.differences.length);
+        if (show === "unlinked") return r.state !== "linked";
+        return true;
+      } },
+  ];
+  function rowText(r) {
+    return [r.name, r.userName, TYPE_WORDS[r.type] || r.type, r.contactName, linkWords(r), (r.profiles || []).join(" "),
+            (r.differences || []).map(function (x) { return x.label + " " + (x.login || "") + " " + (x.contact || ""); }).join(" ")].join(" ");
+  }
+  function setupGrid() {
+    if (grid) return;
+    grid = CBMGrid.enhance($("grid"), {
+      key: "users.contactLinks",
+      toolbar: { host: $("linksBar"), noun: "login|logins", filters: LINK_FILTERS, text: rowText,
+                 actions: $("linksActions"), empty: "No login to show.", onChange: draw },
+    });
+    grid.bar.ready.then(draw);
   }
 
   function draw() {
     var body = $("gridBody");
     body.textContent = "";
+    if (!report) return;
     if (!report.field) {
-      $("count").textContent = "This CRM has no Contact link on user accounts.";
+      $("summary").textContent = "This CRM has no Contact link on user accounts.";
+      grid.bar.drawn({ shown: 0, total: 0 });
       return;
     }
-    var show = $("show").value;
-    var rows = report.rows.filter(function (r) { return wanted(r, show); });
+    var rows = report.rows.filter(function (r) { return grid.bar.test(r); });
     rows.forEach(function (r) {
       var tr = el("tr");
       var name = el("td"); var a = el("a", null, r.name || r.userName);
@@ -84,23 +108,20 @@
       tr.appendChild(d);
       body.appendChild(tr);
     });
-    if (!rows.length) {
-      var tr = el("tr"); var td = el("td", "ua__empty", "No login to show.");
-      td.colSpan = 6; tr.appendChild(td); body.appendChild(tr);
-    }
     $("modeNote").textContent = report.copying
       ? "Copying is on: each night, and when you click Run the check now, every difference below is copied from the Contact to the login."
       : "Copying is off: nothing below is copied. Once it is on, the Contact wins, so correct the Contact first wherever the login holds the better value.";
+    // What the check found, over every login: the grid's own count is in its toolbar.
     var n = report.counts || {};
-    $("count").textContent = report.rows.length + " logins · " + (n.linked || 0) + " linked · "
-      + (n.to_link || 0) + " to link · " + (n.differs || 0) + " differ from their Contact";
-    if (!grid && window.CBMGrid) grid = CBMGrid.enhance($("grid"), { key: "users.contactLinks" });
-    else if (grid && grid.refresh) grid.refresh();
+    $("summary").textContent = "The check found " + (n.linked || 0) + " linked, "
+      + (n.to_link || 0) + " to link and " + (n.differs || 0) + " that differ from their Contact.";
+    grid.refresh();
+    grid.bar.drawn({ shown: rows.length, total: report.rows.length, tbody: body });
   }
 
   function load() {
     var req = api("/contact-links").then(function (data) {
-      report = data; $("mainView").hidden = false; draw();
+      report = data; $("mainView").hidden = false; setupGrid(); draw();
     }).catch(failed);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("grid").parentElement, req);
     return req;
@@ -124,7 +145,6 @@
   api("/session").then(function (s) {
     $("whoName").textContent = s.name || s.userName;
     $("backBtn").addEventListener("click", function () { location.href = "/users/"; });
-    $("show").addEventListener("change", draw);
     $("runBtn").addEventListener("click", run);
     return load();
   }).catch(failed);
