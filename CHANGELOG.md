@@ -71,6 +71,13 @@ they work (`#124`). The two demo courses' Analytics steps (evaluation demo
 8.3, ambassador demo 4.5) need a training sign-in on the Analytics Admin Team.
 A local copy of the home page for review: `scripts/dev/home_page_preview.py`.
 
+**After Doug's look at the local copy (12-13-26):** a row's own action on the
+home page (Dismiss, Open, Join, Register, Cancel, Show more, Try again) is
+quiet text, not a filled button, except an action the member must take; My
+Events' day headings read as headings on their own band; and Chapter Events'
+two filters are tick items of its Options ▾, with the panel saying in words
+when its list is narrowed (`UI-STANDARDS.md` 0.39: UI-20, UI-31, UI-38).
+
 
 ## [0.468.1] — 2026-12-13
 
