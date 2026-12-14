@@ -5,6 +5,89 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.472.0] — 2026-12-14
+
+**feat(grid): the grid standard reaches Submission Admin, System Settings, the
+Directories, User Administration, the email templates, My Email, the History
+tab, the activity page, Mentor Administration and Available Mentors** (rulings
+GS1 to GS11, `prds/grid-standard-plan.md` 1.4; `UI-STANDARDS.md` 0.42, UI-31;
+`#129`). Each of these grids now has the one toolbar and the one filter panel,
+in one version whatever the UI switches say: the older controls, count lines
+and footer buttons are deleted. No setting is added and no migration runs.
+Built by three helper sessions side by side and merged as one release.
+
+**Submission Admin and System Settings.** Submission Admin's queue has three
+tick-box filters (Intake status, Response status, Form), opens on every
+response status but Closed, and loses its strip of clickable counts (GS8);
+Other correspondence has the toolbar with its count and search. System
+Settings' Settings tab is one table under one toolbar, with the count of every
+setting ("12 of 357 settings"), five filters (Overridden, Kind of override,
+Needs a restart, Read by, Read-only) and a new first sub-tab, All areas; a
+sub-tab always lists its own area, and the search and the filters always cover
+every setting. Show all settings, the environment difference and recent runs
+have the toolbar. Settings history no longer needs a typed key and a Load
+button and is no longer cut off at 200 rows: the server filters by setting and
+by date, searches and counts, and further changes load as the administrator
+scrolls (`GET /setup/api/history` gains `q`, `since`, `offset`, `total`,
+`allTotal`). The Integrations tab's small tables are left as they are. Shared
+toolbar: a tick-box filter may ask for the wide layout (`wide: true`).
+**Fixed: System Settings' first load after a restart** parsed the deployment
+guide once per integration (198 file parses inside the request; 4 to 5 seconds
+on a desktop, 17 to 32 seen live); each file is now parsed once
+(`integrations/wizard.py`).
+
+**The Workspace Directories, User Administration, the email templates and My
+Email.** The four Directories declare their filters from the CRM's own fields:
+a field holding several values is tick boxes (a narrowing list above 24
+choices), a field holding one value or a Yes or No field is a single-choice
+list, each with a visible label; the Prev / Next pager is gone and the list
+loads 100 rows, then further batches as the member scrolls, inside its own box
+so the toolbar, the headings and the preview stay in place. **A staff-only
+field is now also kept out of the filters, and the server applies only a
+filter the grid declares**: before, any attribute name sent as a filter
+reached the CRM. The record pages' Events, Contacts and Communications tables
+and a company's contacts have the toolbar with no filter. User
+Administration's accounts have two filters, Status and Type, in place of the
+one Show list, open on the active accounts, and scroll in place of Previous
+and Next (`GET /users/api/users` reads `status`, a repeated `type`, `offset`
+and `limit`, and returns `allTotal`); Account health and Logins and their
+Contacts are its Other Actions ▾; Logins and their Contacts has one filter,
+Show; the Permissions and Account health tables have the toolbar. The email
+templates grid has Template set and Category; opened from Event Administration
+it starts on the event emails, Clear returns there and Show everything lifts
+it; it scrolls, counts "x of y", and its search reads the subject as well as
+the name. My Email's inbox has one filter, Show; the three toggle buttons and
+the counts in the choices are gone.
+
+**The History tab, the activity page, Mentor Administration and Available
+Mentors.** The History tab in Mentor Administration, Client Administration,
+Partner and Funder Management and Event Administration has the one toolbar:
+**Filter** opens a panel with **When** (Last 7 days to Last year, in place of
+two typed dates), **Person** and **Kind of change**; a search is added; each
+member's filters are remembered. The activity page has one toolbar in place of
+a form above a second row of filters: **Person** and **Period** ask the server
+as they are chosen, with no Show changes button, and the page opens on the
+last 7 days for everyone; **Export CSV** is in the toolbar. Mentor
+Administration's roster has **Status** (several values), **Record** and
+**Type** as labelled filters; **Login faults** gains an **Acknowledged**
+filter; Update Mentor Status results and the Ambassador tab gain a count and a
+search; a mentor's Documents keeps **Include archived** as an item of
+**Options ▾**. Client Administration's Available Mentors has five labelled
+filters in a panel inside the pop-up, opens on Active mentors, and says in
+words that members who do not mentor are left out when it is opened to choose
+a mentor for a client. Mentor Administration shows who is signed in and Sign
+out in the header corner.
+
+**Documents.** The root `CLAUDE.md` is made true for v0.468.1 onwards (My
+Profile, no account created by hand, who opens Analytics, the home page's
+panels, the grid standard) and its Current status section is cut to the last
+few releases; it is 98,951 characters, down from 108,236. `release-notes/`
+holds an executive note for chapter leaders and a technical note for each of
+the weeks 11-30-26 to 12-06-26 and 12-07-26 to 12-13-26. Local copies for
+review: `scripts/dev/grid_ops_setup_preview.py`,
+`grid_directories_preview.py`, `grid_history_preview.py`.
+
+
 ## [0.471.0] — 2026-12-14
 
 **feat: the grid standard's pilot; Add a member and New account removed**
