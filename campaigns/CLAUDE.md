@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-14-26 00:53 · Revision 1.24
+Last Updated: 12-14-26 01:22 · Revision 1.25
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -121,9 +121,9 @@ the reason.
   query (`leadsQuery`). The strip of level counts, the *More filters* fold
   and the pager are gone from the page: Level and *Replied, not yet
   converted* are filters of their own, and the list loads 100 leads, then
-  further batches as the member scrolls. **This supersedes two parts of
-  ruling 113** (the counts across the top, the short filter row); the
-  ruling recording that is owed in `rulings.md`. `GET /prospects/counts`
+  further batches as the member scrolls. **Ruling 138** records that this
+  replaces two parts of ruling 113 (the counts across the top, the short
+  filter row). `GET /prospects/counts`
   stays and is no longer called by the page. Review keeps its own filter
   row and pages until it is converted.
 - **The partner's Campaigns tab** (CM-5): `DomainConfig.sponsored_campaigns_link`
@@ -591,6 +591,7 @@ the reason.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.25 | 12-14-26 01:22 | Claude (Claude Code) | The Leads bullet names ruling 138. |
 | 1.24 | 12-14-26 00:53 | Claude (Claude Code) | The Leads list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9): declared filters, no counts strip, no pager. |
 | 1.23 | 12-05-26 00:36 | Claude (Claude Code) | D2: the forms fill in from the lead code (v0.392.0, v0.395.0, `LEAD_PREFILL`); live-passed on the Association 12-05-26. |
 | 1.22 | 11-04-26 14:32 | Claude (Claude Code) | Personal outreach: ruling 133 and the plus-address rule for test leads (M5 live pass, 11-04-26). |

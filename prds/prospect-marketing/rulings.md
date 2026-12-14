@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-09-26 01:51 · Revision 1.57 — change log at the end.
+Last Updated: 12-14-26 01:22 · Revision 1.58 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1473,6 +1473,23 @@ a list is and how it behaves.
      a Member who is also still being marketed to no longer advances on the
      ladder from those doors. (12-09-26)
 
+### Doug's ruling (12-14-26, on the grid standard and the Leads tab)
+
+138. **The grid standard replaces two parts of ruling 113 on the Leads
+     tab.** Doug's grid standard (rulings GS1 to GS11 in
+     `prds/grid-standard-plan.md`, made after a review of every grid in
+     the product) replaces the counts per level across the top that each
+     filtered, and the short filter row with *More filters*. In their
+     place the Leads tab has the one **Filter** panel, the **Clear**
+     button and the "Filtered by" label of every grid. Level and
+     *Replied, not yet converted* are filters in the panel. The pager is
+     replaced by loading further leads as the member scrolls. Nothing
+     else in ruling 113 changes: the columns, the bulk actions and the
+     lead's details stand as approved. Doug, on the counts: "Counts do
+     not matter for this operation." Standing cost: the number of leads
+     at each level is no longer on the page at a glance; it is read by
+     choosing that level in the panel. (12-14-26)
+
 ---
 
 ## Requirements — the Campaign Management application
@@ -1602,6 +1619,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.58 | 12-14-26 01:22 | Claude (Claude Code) | Ruling 138 appended: the grid standard (GS1 to GS11) replaces ruling 113's counts across the top and its short filter row on the Leads tab; Level and Replied are filters; the list scrolls. |
 | 1.57 | 12-09-26 01:51 | Claude (Claude Code) | Ruling 137 appended: Member counts like Mentor in rulings 21 and 37 (Doug's "a", #102). |
 | 1.56 | 12-04-26 11:26 | Claude (Claude Code) | Ruling 136 appended: closed engagements are backfilled with their close date from the CRM's status-change notes (Doug's "a"). |
 | 1.55 | 12-04-26 11:15 | Claude (Claude Code) | Ruling 135 appended: the retired lead-model options and fields are removed from each CRM after a zero count (Doug's "a"). Revision table brought up to date (read 1.52). |

@@ -1,8 +1,8 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-14-26 01:16 · Revision 1.2 — see the change log at the end.
+Last Updated: 12-14-26 01:22 · Revision 1.3 — see the change log at the end.
 
-**Status: the pilot is built on the branch `feat/grid-pilot`, not pushed.** The shared piece exists, three grids are converted, and Doug reviews them on a local copy before any other grid is converted. Nothing here is live.
+**Status: the pilot is built and accepted by Doug on a local copy (12-14-26: "the pilot is good"), merged for the next release, not yet pushed.** The shared piece exists and three grids are converted; no other grid is converted yet.
 
 This plan records Doug's rulings GS1 to GS11 of 12-14-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
@@ -76,7 +76,7 @@ The toolbar's look is its own, from the colour tokens, so it is the same with `U
 
 ### 4.3 Where the standard meets the prospect marketing arc
 
-`prds/prospect-marketing/rulings.md` ruling 113 (10-23-26) approved the Leads tab "as drafted": counts per level across the top, each a filter, and a short filter row with More filters. GS8 removes those counts and GS2 replaces the filter row; Doug named Leads in both. The pilot follows the later rulings on the branch. **That arc's rulings file is append-only and takes one session at a time, so it was not edited here: a ruling recording that GS2 and GS8 supersede those two parts of ruling 113 is owed there**, written by that arc's session once Doug confirms. The level counts' endpoint (`GET /prospects/counts`) is left in place and no longer called by the page.
+`prds/prospect-marketing/rulings.md` ruling 113 (10-23-26) approved the Leads tab "as drafted": counts per level across the top, each a filter, and a short filter row with More filters. GS8 removes those counts and GS2 replaces the filter row; Doug named Leads in both. The pilot follows the later rulings on the branch. **Ruling 138 of that file (12-14-26) records it:** the grid standard replaces those two parts of ruling 113, Level and *Replied, not yet converted* are filters in the panel, the list scrolls, and nothing else in ruling 113 changes. The level counts' endpoint (`GET /prospects/counts`) is left in place and no longer called by the page.
 
 ### 4.4 The local copy
 
@@ -345,7 +345,6 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 ## 7. What remains
 
 - Doug's review of the three grids on the local copy, and his changes.
-- The owed ruling in `prds/prospect-marketing/rulings.md` (§ 4.3).
 - `CHANGELOG.md`, the version and `OPEN-ITEMS.md`, by the coordinating session.
 - A live check on the Association's system after the push: the three grids as a real non-administrator, with `UI_GRIDS` on and off.
 - The conversions of § 6.
@@ -355,6 +354,7 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-14-26 01:22 | Claude (Claude Code) | Doug accepted the pilot; § 3's decisions stand as built. § 4.3 names ruling 138 of the prospect marketing arc. |
 | 1.2 | 12-14-26 01:16 | Claude (Claude Code) | Ruling GS11 (Doug, 12-14-26 01:14): Clear, Clear sort, Reset columns, the search's Clear and Show everything act silently when there is nothing to change; the pop-ups are removed. GS3 and GS7 amended. |
 | 1.1 | 12-14-26 01:13 | Claude (Claude Code) | Ruling GS10 (Doug, 12-14-26 01:08): one drop-down at the toolbar's right end; the grid's choices as a group in Other Actions ▾ where a grid has one, else Options ▾. Built; Chapter News's menu renamed Other Actions ▾ and declared to the toolbar. The recipe and the right end of each pilot toolbar. |
 | 1.0 | 12-14-26 00:52 | Claude (Claude Code) | Created. Doug's rulings GS1 to GS9 of 12-14-26; the pilot (the shared piece, Chapter News, Leads, Client Administration's engagements); the decisions made while building; the recipe for converting a grid; the grids still to convert and a suggested order. |
