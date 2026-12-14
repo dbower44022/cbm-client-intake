@@ -1,14 +1,15 @@
 # Plan — several emails, phones, companies and postal addresses per contact (#136)
 
-Last Updated: 12-14-26 18:46 · Revision 0.3 — change log at the end. **Unfinished: a design in progress.**
+Last Updated: 12-14-26 18:52 · Revision 0.4 — change log at the end. **Unfinished: a design in progress.**
 
 ## Where we stopped
 
-- **Question last asked (question 3):** is more than one postal address per contact needed, and what is each used for? Options put: A, one address as today, with the company's address shown beside it; B, two fixed addresses (Home and Other); C, an open-ended list of labelled addresses in a record type of our own.
-- **Decided:** CD1 (a label is a reminder for people; nothing acts on it). CD2 (contact details are kept separately in each chapter's system; sharing is left out).
-- **Still open:** postal addresses; where the label is kept (the built-in lists with a label store, our own record type, or the application's database); how several companies are shown; the bulk tool for a company's change of mail domain; the roll-out order.
+- **Question last asked (question 4):** once an address or number has ended, what still happens with it? Options put: A, matched forever, never written to, and where two contacts hold it the one for whom it is current wins; B, kept as history only, no longer matched; C, matched by date (the holder on the message's date).
+- **Decided:** CD1 (a label is a reminder for people). CD2 (separate in each chapter's system). CD3 (a history is kept: nothing is deleted, each value has a start and an end date, and every lookup checks all of a contact's values).
+- **Question 3 (how many postal addresses) was overtaken by CD3:** a history of postal addresses means a contact holds more than one, so a list with dates is needed; option A (one address) is off. Not yet confirmed by Doug in those words.
+- **What CD3 forces:** the CRM's built-in lists of emails and phones hold no dates and take no custom field, so the dates (with the label and a note) need storage of our own. Still to decide: whether the built-in lists stay the authority for the values with our own record holding only label, dates and note, or one record type of our own is the authority and the application copies current values into the built-in fields (option D of the kickoff prompt).
+- **Still open:** question 4; where the values and their dates are kept; whether companies get the same history (the built-in link has an inactive mark, no dates); how several companies are shown; the bulk tool for a company's change of mail domain; the roll-out order.
 - **Facts still to verify live, read-only (none read yet):** the six questions listed under "Facts — to verify live". The full table of places is still to be laid out in this plan; its findings are under "Facts — from the code".
-- **Next question after question 3:** where the label on an email address is kept.
 
 ## The problem, in Doug's words (12-14-26)
 
@@ -55,6 +56,7 @@ Verified by reading the code; file and line given so each can be read again.
 
 - **CD1 (12-14-26 18:42).** What a label on an email address must do. Doug: "a". Option A: the label is a reminder for people, shown beside the address wherever a contact's addresses are listed. Nothing behaves differently because of it. The built-in primary mark stays the only thing the application acts on (the address written to); every other address is used only to match incoming mail. Accepted cost: the application never picks an address by its label, and no report or mailing list selects by label.
 - **CD2 (12-14-26 18:46).** Contact details across chapters. Doug: "a". Option A: each chapter's system holds the emails, phones, companies and addresses its own people enter for a contact. Nothing is shared or copied between chapters by this topic. Accepted cost: a person known to several chapters is maintained separately in each. Sharing is deliberately left out and is a noted question for the chapter network work (`prds/chapter-network/`).
+- **CD3 (12-14-26 18:52).** A history of contact details. Doug: "We will want to maintain a history of a contacts email, phone and postal addresses. If they move or change email/phone, what would happen if we simply delted the old information and added the new data? There would no longer be a link between the records previously stored for that email address. Wouldnt it be better if we listed the start and end date for each communication address and make sure that the apps always check all email etc associated with a user?" Taken as: an email, phone or postal address that stops being used is ended, never deleted; each carries a start date and an end date; every place that finds a contact by an address or a number checks all of the contact's values, ended ones included (how an ended value is treated is question 4).
 
 ## Change log
 
@@ -63,3 +65,4 @@ Verified by reading the code; file and line given so each can be read again.
 | 0.1 | 12-14-26 18:42 | Claude (Claude Code) | Started. Ruling CD1. |
 | 0.2 | 12-14-26 18:46 | Claude (Claude Code) | Ruling CD2. |
 | 0.3 | 12-14-26 18:46 | Claude (Claude Code) | Facts from the code (two helpers' reports) and the list of facts to verify live. |
+| 0.4 | 12-14-26 18:52 | Claude (Claude Code) | Ruling CD3, a history with start and end dates; question 3 overtaken. |
