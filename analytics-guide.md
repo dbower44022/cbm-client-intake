@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-13-26 21:14 · Revision 1.10 — see the change log at the end.
+Last Updated: 12-13-26 21:53 · Revision 1.11 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -58,24 +58,46 @@ Each dashboard has:
 - **Panels** — each shows a small freshness note: **"live"** (computed on the spot)
   or **"as of …"** (served from a recent cached calculation).
 
-**What ships by default (the System Analytics page):**
+**What ships by default (the Chapter Analytics page, called System Analytics before 12-13-26):**
 
+- **Clients served, Sessions held and Hours mentored this year** — three counts, for the page's date range.
 - **Total Active Mentors** — a count.
 - **Active Client Engagements** — a count.
 - **New client engagements per month** — a trend line.
 - **Engagements by status** — a bar breakdown.
-- **Oldest unassigned engagements** — a table; click an engagement to open it in
-  the CRM.
+- **Oldest unassigned engagements** — a table, shown to the Client Administration Team; click an engagement to open it.
 
 ### The portal home dashboard
 
-If a dashboard has been marked **"Show on portal home"**, its panels also appear on
-the portal landing page (above your app tiles), so the key numbers greet you when
-you sign in. On the new home page (when it is switched on) the dashboard is the
-**Analytics** panel at the end of the page; the chapter's own numbers for the year
-are in **At the chapter**, which every member sees. Only people who can view that dashboard see it there; everyone else's
-home page is unchanged. There's an **"Open Analytics →"** link to jump to the full
-app.
+The new home page has two panels drawn by Analytics (Doug's rulings of 12-13-26). The Analytics team arranges both in the Manage view, and a change shows on the next page load.
+
+**Chapter Analytics.** The system dashboard marked **Show this dashboard on the home page, as Chapter Analytics**. Every signed-in member sees it on their home page, including members who cannot open Analytics. Who sees what on it:
+
+- A figure or a chart shows to every member. These are totals for the whole chapter and name no one.
+- A panel with teams in its **Visible to** box shows only to those teams.
+- A list of records shows only to the Analytics team, unless its **Visible to** box names other teams. The starter page's *Oldest unassigned engagements* list names the Client Administration Team.
+- Teams named in the page's **Who can view** box limit the whole panel to those teams.
+- The **Open Analytics** link, the records behind a figure, downloads and Refresh are for people who can open Analytics. The home page does not offer them to anyone else.
+
+The starter page holds the chapter's three figures for the year (clients served, sessions held, hours mentored), Total Active Mentors, Active Client Engagements, New client engagements per month, Engagements by status and Oldest unassigned engagements. *Items awaiting processing* is no longer on it: the home page's **Reminders** panel shows waiting work to the staff who process it. The metric is still in the library.
+
+**My Analytics.** Each member's own figures, from the one dashboard whose **Where it appears** is **Home page: My Analytics**. It is separate from the dashboard on a mentor's record tab, so staff reviewing a mentor can be shown different figures there. The starter page holds:
+
+- Current clients
+- Clients this year
+- Sessions held this year
+- Hours mentored this year
+- Total clients served
+- Hours mentored, all time
+- Clients with no session in the last 30 days
+
+The three *this year* figures also show the same period last year while the analytics upgrade is on (§9.2). The figures count the member's own and co-mentored engagements, Completed sessions only, and never an Ambassador Contact. They are computed for the member as the member, live, on each page load. A member whose mentor profile has the type Member, or who has no mentor profile, has no My Analytics panel.
+
+*This year* is the page's **Default time range**, set to the year to date: the fiscal year while the analytics upgrade is on (§9.1), the calendar year otherwise.
+
+**Where Analytics is switched off**, the home page keeps its earlier *At the chapter* panel: the chapter's three figures for the calendar year and the member's own beside them.
+
+**The earlier home page** (the new home page switched off) is unchanged: the dashboard marked for the home page shows above the app tiles, only to people who can view it in Analytics.
 
 ---
 
@@ -209,13 +231,12 @@ Two rankings to start from:
 Click **Pages → + New page**. Fill in:
 
 1. **Title** and optional **Subtitle**.
-2. **Where it appears** — **System (org-wide dashboard)** or **Record tab: <type>**
-   (e.g. Record tab: Mentors). This decides where the page shows up and which
-   metrics you can add (a mentor page only offers mentor-scoped metrics).
+2. **Where it appears** — **System (org-wide dashboard)**, **Record tab: <type>**
+   (e.g. Record tab: Mentors) or **Home page: My Analytics**. This decides where the page shows up and which
+   metrics you can add (a mentor page only offers mentor-scoped metrics; My Analytics offers its own metrics and the mentor ones). A record type has one dashboard, and so does My Analytics: Analytics refuses a second and names the one to edit.
 3. **Default time range** — the range the page opens with.
 4. **Who can view** — teams allowed to see the page (blank = the default view team).
-5. **Show this dashboard on the portal home** — (system pages only) surfaces the
-   page on everyone's portal landing page.
+5. **Show this dashboard on the home page, as Chapter Analytics** — (system pages only). Every signed-in member sees the page on their home page, including members who cannot open Analytics (§2, *The portal home dashboard*). The line under the box says so.
 6. **Panels** — click **+ Add panel** for each: pick a **metric**, give the panel a
    **title**, choose **Show as**, set a **width** (3–12 columns out of 12), and
    optionally limit it to certain teams (**Visible to**). Reorder with the **Up** / **Down**
@@ -306,8 +327,7 @@ existing one to edit instead (§3).
 **Numbers look stale.** Cached panels show "as of …". Click **Refresh** to
 recompute the page now.
 
-**Who can see the dashboard on the portal home?** Only people allowed to view that
-dashboard. It's marked "Show on portal home" by whoever built the page.
+**Who can see the dashboard on the portal home?** On the new home page, every signed-in member sees Chapter Analytics, and each mentor sees My Analytics with their own figures (§2). On the earlier home page, only people allowed to view the dashboard in Analytics.
 
 ---
 
@@ -428,6 +448,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.11 | 12-13-26 21:53 | Claude (Claude Code) | §2, §5.2 and §8: the home page's two panels, Chapter Analytics (every member) and My Analytics (each member's own figures, a location of its own), who sees what on each, and the starter pages (Doug's rulings of 12-13-26). |
 | 1.10 | 12-13-26 21:14 | Claude (Claude Code) | Who can use it and §4: only the Analytics team and CRM administrators open Analytics; the Feedback and Ambassador Program pages no longer bring other teams in (Doug's ruling of 12-13-26 (option C)). |
 | 1.9 | 12-09-26 14:08 | Claude (Claude Code) | §3: the Company dashboard (opened from the Companies directory) and the Client dashboard (a second section on the engagement's tab) added; the sentence saying neither had a tab removed. |
 | 1.8 | 12-09-26 14:05 | Claude (Claude Code) | §1 rewritten from Doug's description of the three layers, corrected against the application: the result shapes and display types each allows, filters belonging to the metric and the page, a panel belonging to one page, and what a metric cannot do (it is not an SQL query). |

@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-07-26 01:14 · Revision 1.25 — change log at the end.
+Last Updated: 12-13-26 21:53 · Revision 1.26 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -431,6 +431,16 @@ switch: its push changes production's colours at once, which is intended.
   as the Calls tab counts them; (8) one new endpoint,
   `GET /api/portal/home/chapter`, the chapter's figures and the campaigns
   kept for everyone for 15 minutes.
+  **Superseded in part by Doug's rulings of 12-13-26 (server side built, the
+  page change to follow):** where Analytics is on, the Analytics engine draws
+  the panel's figures. Answers 1 and 3 stand, as engine metrics on the page
+  now named Chapter Analytics, which every member sees (answer 5 no longer
+  limits it to people who can open Analytics). Answer 2 becomes the engine's
+  year to date (the fiscal year setting). Answer 4's "yours" becomes My
+  Analytics, the member's own dashboard, with no panel for a member typed
+  Member or with no mentor profile. Answer 7's asks are Reminders (kind
+  `calls`), same rows and counting. Answer 8's endpoint stays as the fallback
+  where Analytics is off, with `asks` always null.
 - **Phase 5 — Chapter News core.** Switch `CHAPTER_NEWS`. The handoff and both
   entities on the test system's CRM first; the News section with dismiss, acknowledge,
   pinned ordering, audience and the call-to-action button; past news; the
@@ -502,6 +512,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.26 | 12-13-26 21:53 | § 8, phase 4: one dated paragraph on what Doug's rulings of 12-13-26 supersede (My Analytics, Chapter Analytics for every member, the asks as Reminders, the fallback). |
 | 1.25 | 12-07-26 01:14 | § 4.2: the Overdue kind (Doug, 12-07-26: once the end time passes, amber after no contact, no look-back limit, client, partner and funder records alike). v0.402.0. |
 | 1.24 | 12-03-26 01:51 | § 4.1: Client Management first in the bar; Directories locked after More (Doug, 12-03-26). v0.374.1. |
 | 1.23 | 12-03-26 00:58 | § 4.1: the bar is always one row (a More menu takes what does not fit; option B, replacing phase 1's wrapping); the member's own menu under their name; Log an activity at the right of the greeting (Doug, 12-02-26). v0.374.0. |
