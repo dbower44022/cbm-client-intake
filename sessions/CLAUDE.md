@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-13-26 01:19 · Revision 1.21
+Last Updated: 12-14-26 00:08 · Revision 1.22
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -219,6 +219,29 @@ one shared frontend that derives its domain from the first segment of its URL.
 - **First completed session activates the engagement** — a session saved
   Completed on an `Assigned`/`Assignment Dormant` engagement moves it to
   `Active`. The status guard *is* the "first session" rule. Best-effort.
+- **Decline, Accept's sibling — Client Management only** (Doug's rulings D1
+  to D9, 12-13-26; `core/assignment_declines.py`). `POST
+  /records/{id}/decline` is registered wherever Accept is
+  (`list_status_accept` on an engagement domain) and **offered only when the
+  CRM has `CAssignmentDecline`** (`statusDecline` on `/session`; feature
+  detected, no setting): then the grid's status cell shows the status as a
+  word with **Accept** and **Decline** as two buttons, else today's single
+  status button. Only the engagement's own mentor (the caller's manager
+  profile is `mentorProfileId`) at Pending Acceptance; a co-mentor's press is
+  refused in words. The reason is free text, required, at most 2,000
+  characters, checked on the page and refused by the server in the same
+  words. **Order: the decline record under the org-wide key, then the status
+  as the mentor, then the value-free stream note and the action log** (old
+  and new status and the reason, `{"from", "to"}`). **One record per press**:
+  a press that finds this mentor's decline of the current assignment
+  (declined at or after `engagementAssignedDate`) resumes it, and a lock per
+  engagement covers two requests at once; a failed status write answers 502
+  and the next press finishes it. **The mentor and the assigned users are
+  never touched.** A declined engagement leaves its mentor's list and home
+  page (`hide_declined` in `list_records`) until staff reassign it; the
+  record page still opens by a direct link. With the record type present the
+  Overview status picker refuses *Assignment Declined* and points to Decline,
+  because a decline always carries its reason.
 - **Closing a session with a future "Next session" date books the follow-up**
   automatically (Scheduled, 1h, contacts invited). The grid's Next Session
   column derives **only from real sessions** — the stored
@@ -379,6 +402,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.22 | 12-14-26 00:08 | Claude (Claude Code) | Decline an assignment, with a reason (rulings D1 to D9). |
 | 1.21 | 12-13-26 01:19 | Claude (Claude Code) | The record list's filters without chips (v0.453.0, UI-31 revision 0.34). |
 | 1.20 | 12-11-26 23:46 | Claude (Claude Code) | The record list follows UI-31 under UI_SESSIONS (v0.441.0). |
 | 1.19 | 12-11-26 20:21 | Claude (Claude Code) | More ▾ past eight tabs under UI_SESSIONS (v0.438.0). |

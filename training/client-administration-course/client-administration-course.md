@@ -1,6 +1,6 @@
 # Client Administration — assigning mentors to new clients
 
-Last Updated: 12-13-26 18:20 · Revision 1.0 — see change log at the end.
+Last Updated: 12-14-26 00:08 · Revision 1.1 — see change log at the end.
 
 This course teaches the daily work of the Client Administration Team. You send in a request for a mentor as a made-up client, find it in the queue, read and update it, choose a mentor, assign and reassign, and keep internal notes. It runs on the training system and takes about 40 minutes.
 
@@ -208,6 +208,8 @@ Each request opens in a pop-up with everything the client wrote. Staff can edit 
 - **If not:** stop and tell the trainer what the pop-up shows.
 - **What it does:** shows what the client asked for, which is what you match a mentor to.
 
+A mentor can decline a client they have been assigned, and must give a reason. When a mentor has, this tab lists who declined, when and why under **Declined by**, the newest first. The list appears once declining has been set up on the system you are using.
+
 ### 3.3 Start editing
 
 - **Where:** the request's pop-up, the foot of the pop-up.
@@ -383,6 +385,8 @@ When a mentor cannot take a client, Reassign Mentor moves the client, with their
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new mentor. The current mentor is left out of the list.
 
+A mentor who has declined this client shows *Declined* and the date after their name, here and in **Available Mentors** opened for this request. You can still choose them. The confirmation then says that this mentor declined this client, and when.
+
 ### 6.4 Press Reassign
 
 - **Where:** the *Reassign* pop-up, its foot.
@@ -448,6 +452,7 @@ Reassigned to a mentor with more time this month. XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-14-26 00:08 | Claude (Claude Code) | Two notes added, under steps 3.2 and 6.3: a mentor can decline a client with a reason, the request's pop-up lists the declines, and a mentor who declined is marked where mentors are offered. No step added, changed or renumbered. Minor: nothing a trainee does changes, and the notes describe what shows once declining is set up on the system. |
 | 1.0 | 12-13-26 18:20 | Claude (Claude Code) | The course is ready: send in a client, find the request in the queue, update it, choose a mentor, assign, reassign and keep notes. Checked end to end on the training system (Doug, 12-13-26, every step matched). Significant: leaving draft makes it due for the Client Administration Team. |
 | 0.2 | 12-13-26 15:58 | Claude (Claude Code) | Step 2.2 shows the Client Administration sign-in's username and password in the step itself (Doug, stop 3). Minor: the course is a draft. |
 | 0.1 | 12-13-26 12:30 | Claude (Claude Code) | First draft, for Doug's review: the daily work of Client Administration plus Review Mentors (Doug's choice A, 12-13-26), each trainee sending in their own client first. |

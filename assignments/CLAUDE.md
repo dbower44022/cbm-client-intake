@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-13-26 15:05 · Revision 1.6
+Last Updated: 12-14-26 00:08 · Revision 1.7
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -134,10 +134,28 @@ full-height grid with a status multi-select, and assigns each to a mentor.
   Assign list's mentors, never their email addresses. Detail:
   `evaluation/CLAUDE.md`.
 
+- **Declined assignments** (Doug's rulings D5 to D7, 12-13-26;
+  `core/assignment_declines.py`, dark until the CRM has
+  `CAssignmentDecline`). A mentor declines in Client Management; here the
+  engagement's pop-up lists its declines under **Declined by** (who, when,
+  the reason in full, newest first; `declines` on `GET /engagements/{id}`),
+  and every grid row carries `declinedBy` (no reasons). Wherever mentors are
+  offered for THAT engagement — the row's list, the Assign and Reassign
+  picker, Available Mentors opened from it, the Mentor match tab — a mentor
+  who declined it shows "Declined" and the date, stays selectable, and the
+  confirmation gains one sentence (`declinedNote`); a declined mentor chosen
+  in the picker goes through that confirmation. Both reads run under the
+  org-wide key after the staff member's own read. **Nothing here changes the
+  engagement**: a declined engagement keeps its mentor and waits at
+  *Assignment Declined* for Reassign, which still leaves the status alone
+  (open question for Doug). The History tab shows the decline with the
+  reason as a recorded value. Reminders: `portal/needs.py`, kind `declined`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-14-26 00:08 | Claude (Claude Code) | Declined assignments: the pop-up's list, the marks and the confirmation's sentence (rulings D5 to D7). |
 | 1.6 | 12-13-26 15:05 | Claude (Claude Code) | The mentor pop-up shows the designed View screen with `UI_PILOT` on (v0.463.0, UI-25). |
 | 1.5 | 11-21-26 01:01 | Claude (Claude Code) | The Mentor match tab: Assign this mentor from a suggested mentor's popup (Doug, 11-20-26). |
 | 1.4 | 11-19-26 23:36 | Claude (Claude Code) | The Mentor match tab (v0.350.0). |
