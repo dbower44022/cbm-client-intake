@@ -11,6 +11,9 @@
  *     onSort: function (keys) { ... },       // sorting done by the screen or
  *                                            // the server; omit it and the
  *                                            // grid sorts its own rows
+ *     serverSort: true,              // the server sorts the rows: onSort is
+ *                                    // also called when the member's
+ *                                    // remembered sort arrives and differs
  *   });
  *   grid.refresh();   // after the screen redraws its rows or headings
  *
@@ -632,7 +635,10 @@
         } else if (v.widths) state.widths = v.widths;
         if (v.filters) state.filters = v.filters;
         applyStoredWidths();
-        if (v.sort && !opts.fixedSort) applySort(v.sort, true);
+        // A grid whose rows the server sorts (opts.serverSort) is told when the
+        // member's remembered sort differs from the one its rows were loaded
+        // in, so the heading and the rows never disagree.
+        if (v.sort && !opts.fixedSort) applySort(v.sort, !(opts.serverSort && sortParam(v.sort) !== sortParam(state.keys)));
         else { paintHeads(); paintStatus(); }
         if (v.filters && opts.onFilters) opts.onFilters(v.filters);
       });

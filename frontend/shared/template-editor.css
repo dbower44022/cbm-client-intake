@@ -27,7 +27,6 @@
 .te__empty, .te__muted { color: var(--cbm-slate-700, #4B5563); }
 .te__pager { display: flex; align-items: center; gap: .8rem; margin-top: .6rem; }
 .te__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
-.te__saved { margin: .3rem 0; padding: .45rem .8rem; border-radius: 6px; background: var(--cbm-c-green-50-e6f6ea, #e6f6ea); color: var(--cbm-c-green-750-1d6b34, #1d6b34); }
 .te__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem 1.5rem; }
 .te__name { margin: .4rem 0 0; }
 .te__btns { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }

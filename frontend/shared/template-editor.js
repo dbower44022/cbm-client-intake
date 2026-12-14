@@ -6,7 +6,7 @@
  * Delete. Every call runs as the signed-in member, so the CRM's grants decide
  * what may change; every refusal comes back in words and is shown as it is.
  *
- * ?set=events (Event Administration's door) lists the eight event templates
+ * ?set=events (Event Administration's door) lists the event templates
  * only. A template a feature finds by its name cannot be renamed or deleted:
  * its name is read-only with the reason beside it, and Delete explains on
  * click why it cannot. Buttons are never disabled and never hidden. */
@@ -26,6 +26,7 @@
   };
   var grid = null;
   var searchTimer = null;
+  var current = null;     // the pop-up last opened: one <dialog> serves them all
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -101,6 +102,7 @@
       },
       close: function () { if (dlg.open) dlg.close(); },
     };
+    current = m;
     return m;
   }
 
@@ -123,6 +125,14 @@
     qs.set("orderBy", state.orderBy);
     qs.set("order", state.order);
     return "/templates?" + qs.toString();
+  }
+
+  // The order the server is asked for is the grid's own first sort key, so the
+  // heading, the footer's "Sorted by" and the rows always agree.
+  function useSort(keys) {
+    var k = (keys && keys[0]) || { col: "name", dir: "asc" };
+    state.orderBy = k.col === "modifiedAt" || k.col === "subject" ? k.col : "name";
+    state.order = k.dir === "desc" ? "desc" : "asc";
   }
 
   function drawScope() {
@@ -322,10 +332,25 @@
     box.scrollIntoView({ block: "nearest" });
   }
 
-  function saved(text) {
-    var n = $("savedNote");
-    n.textContent = text; n.hidden = false;
-    setTimeout(function () { n.hidden = true; }, 6000);
+  // UI-18: a success with nothing to decide shows on the pressed button for
+  // two seconds, then the button returns to its label. Never a line added to
+  // the page: a line that comes and goes moves the buttons under the pointer.
+  function saved(btn, text) {
+    if (!btn) return;
+    if (window.CBMDialog && CBMDialog.done) { CBMDialog.done(btn, text); return; }
+    var was = btn.getAttribute("data-label") || btn.textContent;
+    btn.setAttribute("data-label", was);
+    btn.textContent = text + " \u2713";
+    setTimeout(function () { btn.textContent = was; }, 2000);
+  }
+
+  // The same for a button inside a pop-up: it reads the success for two
+  // seconds, then the pop-up closes. Cancel becomes Close, nothing being lost.
+  function savedThenClose(m, btn, text) {
+    saved(btn, text);
+    var last = m.foot.lastElementChild;
+    if (last && last !== btn) last.textContent = "Close";
+    setTimeout(function () { if (current === m) m.close(); }, 2000);
   }
 
   function save() {
@@ -343,7 +368,11 @@
       if (v.subject !== (t.subject || "")) changes.subject = v.subject;
       if ((v.categoryId || "") !== (t.categoryId || "")) changes.categoryId = v.categoryId;
       if (v.body !== state.baseBody) changes.body = v.body;
-      if (!Object.keys(changes).length) { done(); saved("Nothing has changed since the last save."); return; }
+      if (!Object.keys(changes).length) {
+        done();
+        notice("Nothing to save", "Nothing has changed since the last save.");
+        return;
+      }
       call = api("PUT", "/templates/" + encodeURIComponent(t.id), { changes: changes });
     }
     call.then(function (t) {
@@ -351,7 +380,7 @@
       drawTemplate(t, false);
       var qs = new URLSearchParams(location.search); qs.set("id", t.id);
       history.replaceState(null, "", "/shared/template-editor.html?" + qs.toString());
-      saved(wasNew ? "Template created." : "Saved.");
+      saved(btn, wasNew ? "Created" : "Saved");
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
       showError(err.message);
@@ -383,14 +412,19 @@
     var m = modal("Delete “" + t.name + "”?");
     m.p("This removes the template from the CRM, for everyone. Email windows stop offering it.");
     m.p("It cannot be undone.", "te__dlg-warn");
+    var gone = false;
     var go = m.button("Delete the template", true, function () {
+      if (gone) { m.close(); return; }
       m.say("");
       var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
       api("DELETE", "/templates/" + encodeURIComponent(t.id)).then(function () {
-        m.close();
+        // The list is redrawn behind the pop-up, and the pressed button says
+        // the template is deleted (UI-18). The count line is not used: the
+        // list's own redraw rewrote it before it could be read.
+        gone = true;
         state.tpl = null; state.isNew = false;
         showList();
-        $("count").textContent = "Deleted “" + t.name + "”.";
+        savedThenClose(m, go, "Deleted");
       }).catch(function (err) {
         if (err.status === 401) { showLogin(); return; }
         m.say(err.message, true);
@@ -433,7 +467,7 @@
                  { filename: file.name, contentType: file.type || "application/octet-stream", dataBase64: b64 });
     }).then(function (t) {
       state.tpl.attachments = t.attachments; drawAttachments();
-      saved("Attached " + file.name + ".");
+      saved(btn, "Attached");
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
       showError(err.message);
@@ -443,10 +477,12 @@
   function removeAttachment(a, btn) {
     var m = modal("Remove “" + a.name + "”?");
     m.p("Emails made from this template will no longer carry this file.");
+    var gone = false;
     var go = m.button("Remove the file", true, function () {
+      if (gone) { m.close(); return; }
       var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
       api("DELETE", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments/" + encodeURIComponent(a.id))
-        .then(function (t) { m.close(); state.tpl.attachments = t.attachments; drawAttachments(); saved("Removed " + a.name + "."); })
+        .then(function (t) { gone = true; state.tpl.attachments = t.attachments; drawAttachments(); savedThenClose(m, go, "Removed"); })
         .catch(function (err) { if (err.status === 401) { showLogin(); return; } m.say(err.message, true); })
         .finally(done);
     });
@@ -588,14 +624,12 @@
       grid = CBMGrid.enhance($("grid"), {
         key: "email-templates.list",
         sort: [{ col: "name", dir: "asc" }],
-        onSort: function (keys) {
-          var k = (keys && keys[0]) || { col: "name", dir: "asc" };
-          state.orderBy = k.col === "modifiedAt" || k.col === "subject" ? k.col : "name";
-          state.order = k.dir === "desc" ? "desc" : "asc";
-          state.offset = 0;
-          loadList();
-        },
+        serverSort: true,
+        onSort: function (keys) { useSort(keys); state.offset = 0; loadList(); },
       });
+      // The grid remembers the member's sort between visits (UI-31): the first
+      // load asks for the order the heading shows, never always name order.
+      useSort(grid.keys());
     }
   }
 

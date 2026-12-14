@@ -1,15 +1,15 @@
 # Writing email templates
 
-Last Updated: 12-09-26 01:36 · Revision 1.1
+Last Updated: 12-13-26 20:30 · Revision 2.0
 
-An email template is a ready-written email kept in the CRM. The {{org}} applications use templates in two ways. Some screens let you **pick a template from a list** when you write an email: the email windows of Client, Partner and Funder Management, the quick email of Client and Mentor Administration, Submission Admin, the directory and a lead's outreach. Other features **look a template up by its exact name** and send it themselves: the eight event emails, the mentor assignment notice and the reply to an information request.
+An email template is a ready-written email kept in the CRM. The {{org}} applications use templates in two ways. Some screens let you **pick a template from a list** when you write an email: the email windows of Client, Partner and Funder Management, the quick email of Client and Mentor Administration, Submission Admin, the directory and a lead's outreach. Other features **look a template up by its exact name** and send it themselves: the nine event emails, the mentor assignment notice and the reply to an information request.
 
 You write, change and delete templates in the applications, on the **Email templates** page. Event Administration, Marketing Management and Submission Admin each have an *Email templates* button that opens it, and the staff email windows have a *Manage templates* button.
 
 A template can hold **placeholders**: words in brackets that are replaced by real values when the email is made. There are two kinds, and they are not interchangeable:
 
 - **The CRM's placeholders**, written in one pair of curly brackets, such as `{Person.firstName}` or `{User.name}`. The CRM fills them, in every template, from the records the screen hands it.
-- **The application's placeholders**, written in two pairs of square brackets, such as `[[eventName]]` or `[[joinBlock]]`. The application fills them, and **only in the eight event templates**.
+- **The application's placeholders**, written in two pairs of square brackets, such as `[[eventName]]` or `[[joinBlock]]`. The application fills them, and **only in the nine event templates**.
 
 **Never write a placeholder in double curly brackets**, such as `{{eventName}}`. The CRM treats double curly brackets as its own instructions and deletes any name it does not know, so the email would go out with a gap where the value should be. The Email templates page refuses to save one.
 
@@ -17,9 +17,10 @@ In this course you will read a real template, write one of your own from scratch
 
 ## Before you start
 
-- **You are signed in as the Marketing Admin training sign-in, in a private window**: {{signin:Marketing Admin}}. This course page and every exercise use that one sign-in, so everything stays in this one private window, each screen in its own tab. If the name at the top of the applications is not Mark Marketing, stop and ask for help with I need help.
-- **Email templates are never removed when the training system is reset.** Everything you create stays until somebody deletes it, so section 6 deletes your practice template. Put your initials in its name so it is plainly yours.
-- **Do not change the eight templates whose names start with Event.** They are the real event emails of the training system. Section 2 only reads one.
+- **You are signed in as the Marketing Admin training sign-in, Mark Marketing, in a private window.** This course page and every exercise use that one sign-in, so everything stays in this one private window, each screen in its own tab. If the name at the top of the applications is not Mark Marketing, stop and ask for help with I need help.
+- If a page asks you to sign in again, use the Marketing Admin training sign-in: {{signin:Marketing Admin}}
+- **Email templates are never removed when the training system is reset.** Everything you create stays until somebody deletes it, so section 6 deletes your practice template. Put the initials of your own name in its name, not Mark Marketing's, so it is plainly yours.
+- **Do not change the nine templates whose names start with Event.** They are the real event emails of the training system. Section 2 only reads one.
 
 ## 1. Open the Email templates page
 
@@ -40,23 +41,23 @@ In this course you will read a real template, write one of your own from scratch
 
 - **Where:** Event Administration, at the top right.
 - **Action:** Click Email templates.
-- **You should see:** a new tab, Email templates, with the line *Showing the event emails only — the templates Event Administration sends.*, a button Show every template, and a grid of eight templates from EventConfirmation to EventWaitlisted. Each carries the mark Found by name.
+- **You should see:** the Email templates page, in the same tab, with a button ← Back to Event Administration at the top left, the line *Showing the event emails only — the templates Event Administration sends.*, a button Show every template, and a grid of nine templates from EventCancelled to EventWaitlisted. Each carries the mark Found by name.
 - **If not:** if a note says some are *Not in the CRM yet*, or the grid is empty, stop and ask for help with I need help.
-- **What it does:** opened from Event Administration, the page shows the eight event emails first, because they are the templates that application sends.
+- **What it does:** opened from Event Administration, the page shows the nine event emails first, because they are the templates that application sends.
 
 ### 1.3 Read the grid
 
 - **Where:** the Email templates tab, the grid.
-- **Action:** Read the names: EventConfirmation, EventMentorCTA, EventNoShow, EventRecordingAvailable, EventReminder, EventSeatOffered, EventSurvey and EventWaitlisted.
-- **You should see:** the eight names, and above the grid a count reading 8 templates.
+- **Action:** Read the names: EventCancelled, EventConfirmation, EventMentorCTA, EventNoShow, EventRecordingAvailable, EventReminder, EventSeatOffered, EventSurvey and EventWaitlisted.
+- **You should see:** the nine names, and above the grid a count reading 9 templates.
 - **If not:** stop and ask for help with I need help.
-- **What it does:** these eight are looked up by their exact names. Renaming one would mean that email is never sent, so the page marks them Found by name and will not rename or delete them. The same is true of MentorAssignmentNotice and the reply to an information request.
+- **What it does:** these nine are looked up by their exact names. Renaming one would mean that email is never sent, so the page marks them Found by name and will not rename or delete them. The same is true of MentorAssignmentNotice and the reply to an information request.
 
 ### 1.4 Show every template
 
 - **Where:** the Email templates tab, the line *Showing the event emails only*.
 - **Action:** Click Show every template.
-- **You should see:** the line disappears, and the grid lists every template you may see, among them MentorAssignmentNotice and Appointment Reminder. The count rises above 8.
+- **You should see:** the line disappears, and the grid lists every template you may see, among them MentorAssignmentNotice and Appointment Reminder. The count rises above 9.
 - **If not:** stop and ask for help with I need help.
 - **What it does:** shows the templates every email window offers, not only the event emails.
 
@@ -94,7 +95,7 @@ In this course you will read a real template, write one of your own from scratch
 - **Action:** Scroll through the body from top to bottom.
 - **You should see:** Hello [[firstName]], the event's name, When: [[when]], Where: [[where]], a line [[joinBlock]], a link to [[eventUrl]], a Cancel your registration link and a sign-off with [[orgName]].
 - **If not:** stop and ask for help with I need help.
-- **What it does:** shows the application placeholders the event emails can use: [[firstName]], [[lastName]], [[eventName]], [[when]], [[where]], [[joinUrl]], [[joinBlock]] (a ready Join online line, empty when there is no link), [[cancelUrl]], [[eventUrl]], [[recordingUrl]], [[orgName]] and [[orgAbbr]]. They work in these eight templates and nowhere else.
+- **What it does:** shows the application placeholders the event emails can use: [[firstName]], [[lastName]], [[eventName]], [[when]], [[where]], [[joinUrl]], [[joinBlock]] (a ready Join online line, empty when there is no link), [[cancelUrl]], [[eventUrl]], [[recordingUrl]], [[orgName]] and [[orgAbbr]]. They work in these nine templates and nowhere else.
 
 ### 2.5 Read the placeholder rule
 
@@ -127,25 +128,17 @@ In this course you will read a real template, write one of your own from scratch
 ### 3.2 Name it
 
 - **Where:** the New template page, the field Name.
-- **Action:** Type the name below, with your own initials in place of XX.
+- **Action:** Type the name below, with the initials of your own name in place of XX. You are signed in as Mark Marketing, but do not type MM: type your own initials, such as JS for Jane Smith.
 
 ```
 XX Practice
 ```
 
-- **You should see:** the name in the field, with your initials.
+- **You should see:** the name in the field, with your own initials.
 - **If not:** stop and ask for help with I need help.
 - **What it does:** a name is how people find a template in the lists. Your initials mark it as yours, so section 6 deletes the right one. Two templates may not share a name: if the page says the name is taken when you save, add a number after your initials.
 
-### 3.3 Choose a category
-
-- **Where:** the New template page, the field Category.
-- **Action:** Choose Client Services.
-- **You should see:** Category reads Client Services.
-- **If not:** if the list holds only No category, or a note under it says your CRM role may not read the categories, stop and ask for help with I need help.
-- **What it does:** a category can decide which email windows list the template. Engagement lists it only in Client Management, Partner only in Partner Management, Sponsor only in Funder Management, and Marketing first in a lead's outreach. Client Services, any other category, or none lists it everywhere, which is what this practice needs.
-
-### 3.4 Write the subject
+### 3.3 Write the subject
 
 - **Where:** the New template page, the field Subject.
 - **Action:** Paste the text below.
@@ -157,6 +150,14 @@ Welcome, {Person.firstName}
 - **You should see:** the subject in the field, with the placeholder in one pair of curly brackets.
 - **If not:** stop and ask for help with I need help.
 - **What it does:** {Person.firstName} is the first name of whoever the email is addressed to, filled in by the CRM.
+
+### 3.4 Choose a category
+
+- **Where:** the New template page, the field Category.
+- **Action:** Choose Client Services.
+- **You should see:** Category reads Client Services.
+- **If not:** if the list holds only No category, or a note under it says your CRM role may not read the categories, stop and ask for help with I need help.
+- **What it does:** a category can decide which email windows list the template: a chapter may keep a category for the email windows of one application only. Client Services lists the template everywhere, which is what this practice needs.
 
 ### 3.5 Write the body
 
@@ -196,11 +197,19 @@ Our next event is {{eventName}}.
 
 - **Where:** the New template page, at the top right.
 - **Action:** Click Save.
-- **You should see:** a red box under the heading: *This template cannot be saved yet:* and *{{eventName}} — the CRM erases double curly brackets when it fills a template. Write it [[eventName]].* Nothing is saved.
-- **If not:** if the page says *Template created.*, stop and ask for help with I need help.
+- **You should see:** a pop-up titled Message, with a Close button: *This template cannot be saved yet:* and *{{eventName}} — the CRM erases double curly brackets when it fills a template. Write it [[eventName]].* Nothing is saved.
+- **If not:** if the Save button reads *Created ✓*, stop and ask for help with I need help.
 - **What it does:** double curly brackets would arrive as a gap, so the page will not save them. It suggests the square-bracket form because that is right in an event template. Your template is not an event template, so [[eventName]] would not be filled here either: the right correction is to remove the line.
 
-### 3.9 Remove the wrong line
+### 3.9 Close the message
+
+- **Where:** the pop-up titled Message.
+- **Action:** Click Close.
+- **You should see:** the New template page again, with everything you typed still in place.
+- **If not:** stop and ask for help with I need help.
+- **What it does:** closes the message. The page cannot be used while the pop-up is open.
+
+### 3.10 Remove the wrong line
 
 - **Where:** the box Body, the line *Our next event is {{eventName}}.*
 - **Action:** Select the whole line with the mouse and press Delete, then press Backspace until the empty line is gone.
@@ -208,12 +217,12 @@ Our next event is {{eventName}}.
 - **If not:** stop and ask for help with I need help.
 - **What it does:** removes the placeholder no screen could fill.
 
-### 3.10 Save
+### 3.11 Save
 
 - **Where:** the New template page, at the top right.
 - **Action:** Click Save.
-- **You should see:** a green line *Template created.*, and the heading changes to your template's name.
-- **If not:** if a red box appears again, stop and ask for help with I need help, copying its words.
+- **You should see:** the Save button reads *Created ✓* for two seconds, and the heading changes to your template's name.
+- **If not:** if the Message pop-up appears again, copy its words into I need help, then click Close.
 - **What it does:** stores the template in the CRM, where every email window can now list it. The template is assigned to you, which is what lets you delete it in section 6.
 
 **Checkpoint:** type the name of the template you saved.
@@ -225,7 +234,7 @@ Our next event is {{eventName}}.
 - **Where:** your template's page, at the top right.
 - **Action:** Click Preview.
 - **You should see:** a pop-up titled Preview with your template's name, the words *Choose a contact*, and a box reading *Type two letters of a contact's name*.
-- **If not:** if a pop-up says *Save the template first*, go back to step 3.10.
+- **If not:** if a pop-up says *Save the template first*, go back to step 3.11.
 - **What it does:** Preview fills the template as it is saved, exactly as an email window would.
 
 ### 4.2 Find the contact
@@ -277,18 +286,18 @@ Whitcomb
 ### 5.2 Open a submission
 
 - **Where:** Submission Admin, the list of submissions.
-- **Action:** Click any submission in the list.
+- **Action:** Click the name of one submission in the list. Do not click Approve or Discard ▾ beside it.
 - **You should see:** the submission's details, including a line Email with an address.
 - **If not:** stop and ask for help with I need help.
-- **What it does:** gives you an address to write to. Nothing is sent in this section.
+- **What it does:** gives you an address to write to. **The address may belong to a real person outside the training system, so never click Send in this section.** Nothing is sent: you look at the email window, then discard the draft.
 
 ### 5.3 Start an email
 
 - **Where:** the submission's details, the line Email.
 - **Action:** Click the email address.
-- **You should see:** a window New email, with To filled in, a box Template reading *Search templates…*, and a button Manage templates beside it.
+- **You should see:** a window New email, with To filled in, a box Template reading *Search templates…*, and a button Manage templates under it.
 - **If not:** if your computer's own mail program opens instead, close it and stop and ask for help with I need help.
-- **What it does:** opens the quick email the staff use. Manage templates opens the Email templates page from here too.
+- **What it does:** opens the quick email the staff use. Manage templates opens the Email templates page from here too. Do not click Send.
 
 ### 5.4 Choose your template
 
@@ -296,19 +305,19 @@ Whitcomb
 - **Action:** Type your initials, then click your Practice template in the list.
 - **You should see:** the subject and message filled in from your template, with I am Mark Marketing in the message. If the address belongs to someone the CRM knows, their first name replaces {Person.firstName}. If not, the CRM leaves a blank in its place: the subject reads *Welcome,*, the message starts *Dear ,*, and a notice under the Template box says *Some placeholders couldn't be filled: {Person.firstName} — review the draft before sending.*
 - **If not:** stop and ask for help with I need help.
-- **What it does:** shows your template in use, and why you read the draft before sending: a first name the CRM could not find is a gap you fill in by hand.
+- **What it does:** shows your template in use. Do not click Send. It also shows why you read a draft before sending: a first name the CRM could not find is a gap you fill in by hand.
 
 ### 5.5 Cancel
 
 - **Where:** the New email window, at the bottom right.
 - **Action:** Click Cancel.
-- **You should see:** the message *Discard this email?* with the buttons Discard draft and Keep writing.
+- **You should see:** the message *Discard this email? It stays saved as a draft unless you discard it.* with the buttons Discard draft and Keep writing.
 - **If not:** if the window simply closes, go on to section 6: nothing was sent.
 - **What it does:** asks before throwing the email away.
 
 ### 5.6 Discard the draft
 
-- **Where:** the New email window, the message *Discard this email?*
+- **Where:** the New email window, the message *Discard this email? It stays saved as a draft unless you discard it.*
 - **Action:** Click Discard draft.
 - **You should see:** the window closes, and nothing was sent.
 - **If not:** stop and ask for help with I need help.
@@ -321,7 +330,7 @@ Whitcomb
 ### 6.1 Go back to the Email templates tab
 
 - **Where:** the private window, its row of tabs.
-- **Action:** Click the tab Email templates.
+- **Action:** Click the tab Email templates, the tab you opened in step 1.1.
 - **You should see:** your Practice template's page.
 - **If not:** click Back to the list, then click your template in the grid.
 - **What it does:** a template is deleted on its own page.
@@ -338,7 +347,7 @@ Whitcomb
 
 - **Where:** the Delete pop-up.
 - **Action:** Click Delete the template.
-- **You should see:** the grid again, its count line reading *Deleted* and your template's name, and your template no longer listed.
+- **You should see:** the button reads *Deleted ✓* for two seconds, then the pop-up closes. The grid is shown again, and your template is no longer listed.
 - **If not:** if a red message appears in the pop-up, copy its words into I need help.
 - **What it does:** deletes your practice template.
 
@@ -372,6 +381,7 @@ Whitcomb
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.0 | 12-13-26 20:30 | Claude (Claude Code) | The course follows the screens again: there are nine event emails, with EventCancelled first; the Email templates page opens in the same tab; a refused save is a pop-up you close (new step 3.9); a success shows on the button you pressed; the subject now comes before the category, as on the screen. Section 5 warns never to click Send. A significant revision, because steps 3.3 to 3.11 were renumbered. |
 | 1.1 | 12-09-26 01:36 | Claude (Claude Code) | Wording only: a placeholder the CRM cannot fill is left blank, and the email window's notice names it (v0.422.2). |
 | 1.0 | 12-09-26 00:24 | Claude (Claude Code) | The course now stays inside the application: you open, write, preview and delete templates on the new Email templates page, opened from Event Administration, and never sign in to the CRM. New steps show the double-curly-bracket refusal, Preview, and why an event template cannot be deleted. |
 | 0.1 | 12-07-26 22:47 | Claude (Claude Code) | First draft, for the trainer's rehearsal: finding templates, reading a real one, writing, filling in and deleting a practice template. |

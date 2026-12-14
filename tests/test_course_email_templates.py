@@ -53,3 +53,25 @@ def test_the_guides_it_lists_exist_and_none_sends_staff_to_the_crm_for_templates
         text = (root / guide).read_text(encoding="utf-8")
         assert "training_crm_url" not in text
         assert "/#EmailTemplate" not in text, f"{guide} points staff at the CRM's template screen"
+
+
+def test_the_course_names_every_event_template_the_code_sends():
+    """Seen 12-13-26 (#110): the course said eight event templates after
+    EventCancelled made nine, and its own step told the trainee to stop."""
+    from events.email_templates import NAMES
+
+    text = (FOLDER / "email-templates.md").read_text(encoding="utf-8")
+    for name in NAMES:
+        assert name in text, f"the course never names {name}"
+    words = {8: "eight", 9: "nine", 10: "ten"}
+    assert f"reading {len(NAMES)} templates" in text
+    assert f"the {words[len(NAMES)]} event emails" in text
+    for n, word in words.items():
+        if n != len(NAMES):
+            assert f"{word} event" not in text and f"{word} templates" not in text
+
+
+def test_section_5_never_tells_the_trainee_to_open_any_submission_and_warns_about_send():
+    text = (FOLDER / "email-templates.md").read_text(encoding="utf-8")
+    assert "Click any submission" not in text
+    assert "never click Send" in text
