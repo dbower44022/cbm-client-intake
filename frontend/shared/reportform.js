@@ -169,8 +169,11 @@
    * line, a message in a pop-up's foot. Read before the report form opens. */
   function pageForm() {
     var out = {};
+    // Help, About and the report form are the application's own pop-ups,
+    // never the member's form (12-13-26, #121).
+    var own = window.CBMBusy && window.CBMBusy.ownUi ? window.CBMBusy.ownUi : function () { return false; };
     var dlg = Array.prototype.filter.call(document.querySelectorAll("dialog[open]"), function (d) {
-      return !d.hasAttribute("data-cbm-noshot");
+      return !d.hasAttribute("data-cbm-noshot") && !d.querySelector(".cbm-hdr__help, .cbm-hdr__about, .cbm-hdr__chatq, .cbm-hdr__signin-lead, .cbm-rpt");
     }).pop();
     var scope = dlg || document;
     var f = scope.querySelector("form[aria-label], form[name], form[id], form");
@@ -180,7 +183,7 @@
     if (name) out.name = name;
     var changed = [];
     scope.querySelectorAll("input, textarea, select").forEach(function (c) {
-      if (changed.length >= 30 || !visible(c) || c.closest("[data-cbm-noshot], .cbm-hdr")) return;
+      if (changed.length >= 30 || !visible(c) || c.closest("[data-cbm-noshot], .cbm-hdr") || own(c)) return;
       var type = (c.type || "").toLowerCase();
       if (/^(hidden|submit|button|reset|image|search)$/.test(type)) return;
       var moved = false;

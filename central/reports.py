@@ -117,10 +117,57 @@ def clean_failures(raw: Any, limit: int = MAX_FAILURES) -> list[dict[str, Any]]:
     return out
 
 
+#: A field called "key", or whose name ends in "key", with a text value.
+_KEY_VALUE = re.compile(r'("[^"]*key"\s*:\s*)"((?:[^"\\]|\\.)*)("|$)', re.IGNORECASE)
+_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)*$")
+
+
+def looks_like_name(value: str) -> bool:
+    """Whether a value under a field called "key" is plainly a name, such as
+    ESPO_BASE_URL, grid.setup.settings or event_hosting: short words of
+    letters joined by _ . or -. A real key is long, or mixes in digits and
+    symbols. The same rule as ``looksLikeName`` in frontend/shared/busy.js
+    (12-13-26, #121: a setting's name read "key":"(hidden)" in a report)."""
+    if not value or len(value) > 64 or not _NAME.match(value):
+        return False
+    return all(len(w) <= 15 and sum(ch.isdigit() for ch in w) <= 2
+               for w in re.split(r"[_.\-]", value))
+
+
+def _mask_key(m: "re.Match[str]") -> str:
+    # Shown only when the value is whole (its closing quote is there) and is
+    # plainly a name; anything else stays hidden.
+    if m.group(3) and looks_like_name(m.group(2)):
+        return m.group(0)
+    return m.group(1) + '"(hidden)"'
+
+
 def mask_secrets(text: str) -> str:
     """A second guard behind the page's own: any JSON value whose key names a
-    password, token, secret or key is replaced, even in text cut short."""
-    return _SECRET_VALUE.sub(lambda m: m.group(1) + '"(hidden)"', text)
+    password, token, secret or key is replaced, even in text cut short. A
+    field called "key" is replaced unless its value is plainly a name."""
+    text = _SECRET_VALUE.sub(lambda m: m.group(1) + '"(hidden)"', text)
+    return _KEY_VALUE.sub(_mask_key, text)
+
+
+#: A secret sent under an ordinary field name, by where it was sent: a
+#: setting's new value, a setup wizard's answer, a new password typed twice.
+#: The same list as SECRET_BY_PATH in frontend/shared/busy.js.
+_SECRET_BY_PATH = (
+    (re.compile(r"^/setup/api/"), re.compile(
+        r'("(?:value|answer)"\s*:\s*)"(?:[^"\\]|\\.)*(?:"|$)', re.IGNORECASE)),
+    (re.compile(r"^/api/passwords/"), re.compile(
+        r'("confirm"\s*:\s*)"(?:[^"\\]|\\.)*(?:"|$)', re.IGNORECASE)),
+)
+
+
+def mask_sent(url: str, text: str) -> str:
+    """``mask_secrets`` for the side a request SENT, which also hides the
+    fields that hold a secret at that address."""
+    for where, field in _SECRET_BY_PATH:
+        if where.match(url or ""):
+            text = field.sub(lambda m: m.group(1) + '"(hidden)"', text)
+    return mask_secrets(text)
 
 
 def clean_actions(raw: Any) -> list[dict[str, Any]]:
@@ -163,9 +210,10 @@ def clean_bodies(raw: Any) -> list[dict[str, Any]]:
             n = _int(b.get(k))
             if n is not None:
                 item[k] = n
-        for k in ("sent", "received"):
-            if b.get(k):
-                item[k] = mask_secrets(_text(b.get(k), BODY_TEXT_MAX))
+        if b.get("sent"):
+            item["sent"] = mask_sent(item["url"], _text(b.get("sent"), BODY_TEXT_MAX))
+        if b.get("received"):
+            item["received"] = mask_secrets(_text(b.get("received"), BODY_TEXT_MAX))
         out.append(item)
     return out
 

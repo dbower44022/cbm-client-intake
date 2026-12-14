@@ -289,7 +289,39 @@
   var CONSOLE_KEY = "cbm-recent-console";
   var CONSOLE_MAX = 20;
   var FIELD_KEY = "cbm-last-field";
-  var SECRET_KEY = /pass(word|wd)?|token|secret|api_?key|apikey|authorization|cookie|signature|^key$/i;
+  var SECRET_KEY = /pass(word|wd)?|token|secret|api_?key|apikey|authorization|cookie|signature/i;
+  // A field called "key", or whose name ends in "key", is hidden unless its
+  // value is plainly a name (12-13-26, #121: a setting's name read
+  // "key":"(hidden)" in a report). A name is short words of letters joined by
+  // _ . or -, as in ESPO_BASE_URL, grid.setup.settings or event_hosting; a
+  // real key is long, or mixes in digits and symbols. When unsure it stays
+  // hidden. central/reports.py holds the same rule.
+  var KEY_NAMED = /key$/i;
+  function looksLikeName(v) {
+    if (typeof v !== "string" || !v || v.length > 64) return false;
+    if (!/^[A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)*$/.test(v)) return false;
+    return v.split(/[_.\-]/).every(function (w) {
+      return w.length <= 15 && w.replace(/[^0-9]/g, "").length <= 2;
+    });
+  }
+  // Fields that hold a secret under an ordinary name, by where they are sent:
+  // a setting's new value and a setup wizard's answer (either may be a
+  // password or an access key), and a new password typed a second time.
+  var SECRET_BY_PATH = [
+    [/^\/setup\/api\//, /^(value|answer)$/i],
+    [/^\/api\/passwords\//, /^confirm$/i],
+  ];
+  function secretFieldsFor(path) {
+    for (var i = 0; i < SECRET_BY_PATH.length; i++) {
+      if (path && SECRET_BY_PATH[i][0].test(path)) return SECRET_BY_PATH[i][1];
+    }
+    return null;
+  }
+  function hides(name, v, also) {
+    if (v == null || v === "") return false;
+    if (SECRET_KEY.test(name) || (also && also.test(name))) return true;
+    return KEY_NAMED.test(name) && !looksLikeName(v);
+  }
   var SKIP_BODIES = /^\/reporting\/api\/reports$|^\/api\/client-errors$/;
 
   function newId() {
@@ -301,23 +333,26 @@
     } catch (_) { s = Math.random().toString(16).slice(2, 14); }
     return s;
   }
-  function mask(value) {
-    if (Array.isArray(value)) return value.map(mask);
+  function mask(value, also) {
+    if (Array.isArray(value)) return value.map(function (v) { return mask(v, also); });
     if (value && typeof value === "object") {
       var out = {};
-      for (var k in value) out[k] = SECRET_KEY.test(k) && value[k] != null && value[k] !== "" ? "(hidden)" : mask(value[k]);
+      for (var k in value) out[k] = hides(k, value[k], also) ? "(hidden)" : mask(value[k], also);
       return out;
     }
     return value;
   }
   // A body as text a reader can use: JSON with its secrets masked, other
-  // text as it is, a file or form upload named, never its bytes.
-  function bodyText(raw, contentType) {
+  // text as it is, a file or form upload named, never its bytes. sentTo is
+  // the path a body was SENT to (never given for an answer): it names the
+  // fields that hold a secret there.
+  function bodyText(raw, contentType, sentTo) {
     if (raw == null || raw === "") return "";
+    var also = secretFieldsFor(sentTo);
     if (typeof raw !== "string") {
       if (window.FormData && raw instanceof window.FormData) {
         var names = [];
-        try { raw.forEach(function (v, k) { names.push(SECRET_KEY.test(k) ? k + "=(hidden)" : k + (typeof v === "string" ? "=" + v.slice(0, 200) : "=(a file)")); }); } catch (_) {}
+        try { raw.forEach(function (v, k) { names.push(hides(k, v, also) ? k + "=(hidden)" : k + (typeof v === "string" ? "=" + v.slice(0, 200) : "=(a file)")); }); } catch (_) {}
         return ("(form data) " + names.join("; ")).slice(0, BODY_MAX);
       }
       if (window.URLSearchParams && raw instanceof window.URLSearchParams) raw = raw.toString();
@@ -329,7 +364,7 @@
     var t = String(raw);
     var trimmed = t.replace(/^\s+/, "");
     if (trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[") {
-      try { t = JSON.stringify(mask(JSON.parse(trimmed))); } catch (_) { /* not JSON after all */ }
+      try { t = JSON.stringify(mask(JSON.parse(trimmed), also)); } catch (_) { /* not JSON after all */ }
     }
     return t.length > BODY_MAX ? t.slice(0, BODY_MAX) + " … (cut at " + BODY_MAX + " characters of " + t.length + ")" : t;
   }
@@ -421,10 +456,23 @@
     var chosen = t.options && t.selectedIndex >= 0 ? t.options[t.selectedIndex].text : "";
     noteAction("Chose from a list", nameOf(t) + ": " + chosen);
   }, true);
+  // The application's own Help, About, sign-in-again and report pop-ups, and
+  // the header: never the member's form, and a box in one is never the
+  // member's "field last used" (12-13-26, #121: a report named Help's own
+  // "Your question" box). Their parts carry cbm-hdr or cbm-rpt class names;
+  // the report form is also marked data-cbm-noshot.
+  var OWN_UI = /(^|\s)cbm-(hdr|rpt)(__|\s|$)/;
+  function ownUi(n) {
+    for (; n && n.nodeType === 1; n = n.parentNode) {
+      if (n.hasAttribute("data-cbm-noshot")) return true;
+      if (OWN_UI.test(typeof n.className === "string" ? n.className : "")) return true;
+    }
+    return false;
+  }
   document.addEventListener("focusin", function (e) {
     var t = e.target;
     if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !t.isContentEditable) return;
-    if (t.closest && t.closest("[data-cbm-noshot], .cbm-hdr")) return;
+    if (ownUi(t)) return;
     try { sessionStorage.setItem(FIELD_KEY, JSON.stringify({ t: Date.now(), page: location.pathname, field: nameOf(t).slice(0, 120) })); } catch (_) {}
   }, true);
   window.addEventListener("offline", function () { noteAction("The connection was lost"); });
@@ -780,7 +828,7 @@
       var reqId = path && path !== REPORT_PATH ? newId() : "";
       var sentText = "";
       if (reqId && !SKIP_BODIES.test(path)) {
-        try { sentText = bodyText(init && init.body, ""); } catch (_) { sentText = ""; }
+        try { sentText = bodyText(init && init.body, "", path); } catch (_) { sentText = ""; }
       }
       if (reqId || sgSends(path)) {
         try {
@@ -843,7 +891,7 @@
       var xsent = "";
       if (xid) {
         try { xhr.setRequestHeader("X-CBM-Request-Id", xid); } catch (_) {}
-        if (!SKIP_BODIES.test(xhr._cbmPath)) { try { xsent = bodyText(arguments[0], ""); } catch (_) {} }
+        if (!SKIP_BODIES.test(xhr._cbmPath)) { try { xsent = bodyText(arguments[0], "", xhr._cbmPath); } catch (_) {} }
       }
       if (xhr._cbmPath) {
         xhr.addEventListener("load", function () {
@@ -1000,5 +1048,6 @@
   window.CBMBusy.recentActions = recentActions;
   window.CBMBusy.recentConsole = recentConsole;
   window.CBMBusy.lastField = lastField;
+  window.CBMBusy.ownUi = ownUi;
   window.CBMBusy.pageAgeMs = pageAgeMs;
 })();

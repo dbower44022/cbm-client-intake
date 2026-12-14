@@ -156,10 +156,11 @@ def test_the_page_masks_secrets_and_cuts_long_bodies():
     js = (ROOT / "frontend/shared/busy.js").read_text()
     code = js[js.index("  var BODY_MAX ="):js.index("  function keepBody(")]
     script = ("var window = {};" + code + ";"
-              "var out = {json: bodyText(JSON.stringify({user: 'a', password: 'p', nested: {apiKey: 'k', key: 'z'}})),"
+              "var out = {json: bodyText(JSON.stringify({user: 'a', password: 'p', nested: {apiKey: 'k', key: 'z9$Qw8#Lm2@Xc5'}})),"
               " long: bodyText('x'.repeat(9000)), pdf: bodyText('%PDF', 'application/pdf'), none: bodyText(null)};"
               "console.log(JSON.stringify(out));")
     out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    # "z9$Q…" is no name, so a field called key stays hidden.
     assert json.loads(out["json"]) == {"user": "a", "password": "(hidden)", "nested": {"apiKey": "(hidden)", "key": "(hidden)"}}
     assert out["long"].startswith("x" * 8000) and "cut at 8000 characters of 9000" in out["long"]
     assert out["pdf"] == "(application/pdf answer, not kept)" and out["none"] == ""
@@ -173,3 +174,122 @@ def test_bodies_stay_in_memory_never_in_browser_storage():
         assert f"window.CBMBusy.{name} = {name};" in js
     form = (ROOT / "frontend/shared/reportform.js").read_text()
     assert "Leave out what the page sent and received" in form and "if (!bodiesOut) body.bodies = bodies;" in form
+
+
+# --- a field that only names something is shown; a secret is not (12-13-26, #121) --------------
+
+NAMES = ["REPORT_DETAIL", "ESPO_BASE_URL", "S3_BUCKET", "grid.setup.settings", "ui.textSize",
+         "event_hosting", "google", "setup.usedBy", "ORGANIZATION_ABBREVIATION"]
+SECRETS = ["9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c", "JBSWY3DPEHPK3PXP", "sk-live-51Hq8ZtL2eXampleKeyValue",
+           "dop_v1_4f6e8a0c2b4d6f8a", "AbCdEfGhIjKlMnOpQrStUvWx", "p@ss w0rd!", "a1b2c3d4e5f6",
+           "x" * 65]
+
+
+def test_central_shows_a_name_under_key_and_hides_a_real_key():
+    for name in NAMES:
+        text = json.dumps({"key": name, "pref_key": name, "label": "More detail"}, separators=(",", ":"))
+        assert reports.mask_secrets(text) == text, name
+    for secret in SECRETS:
+        text = json.dumps({"key": secret, "privateKey": secret, "label": "x"}, separators=(",", ":"))
+        masked = reports.mask_secrets(text)
+        assert secret not in masked and masked.count('"(hidden)"') == 2, secret
+    # A name cut short by the 8,000-character limit cannot be told from a
+    # secret cut short: hidden.
+    assert reports.mask_secrets('{"key":"REPORT_DET') == '{"key":"(hidden)"'
+    # The named secrets are hidden whatever their value looks like.
+    for field in ("password", "apiKey", "api_key", "accessToken", "clientSecret", "Authorization"):
+        assert reports.mask_secrets('{"%s":"REPORT_DETAIL"}' % field) == '{"%s":"(hidden)"}' % field
+
+
+def test_central_hides_a_settings_value_where_it_was_sent():
+    sent = '{"value":"hunter2-service-key","reason":"rotated"}'
+    [b] = reports.clean_bodies([{"url": "/setup/api/settings/ESPO_API_KEY", "method": "PUT",
+                                 "sent": sent, "received": '{"key":"ESPO_API_KEY","value":"\u2022\u2022\u2022"}'}])
+    assert "hunter2" not in b["sent"] and '"value":"(hidden)"' in b["sent"] and "rotated" in b["sent"]
+    assert '"key":"ESPO_API_KEY"' in b["received"]
+    [w] = reports.clean_bodies([{"url": "/setup/api/integrations/zoom/wizard/answer",
+                                 "sent": '{"screen":"secret","answer":"hunter2","value":"hunter3"}'}])
+    assert "hunter" not in w["sent"]
+    [p] = reports.clean_bodies([{"url": "/api/passwords/abc", "sent": '{"password":"hunter2","confirm":"hunter2"}'}])
+    assert "hunter2" not in p["sent"]
+    # Anywhere else a field called value is ordinary data.
+    [o] = reports.clean_bodies([{"url": "/api/portal/preferences/ui.textSize", "sent": '{"value":"large"}'}])
+    assert o["sent"] == '{"value":"large"}'
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_page_shows_a_name_under_key_and_hides_a_real_key():
+    js = (ROOT / "frontend/shared/busy.js").read_text()
+    code = js[js.index("  var BODY_MAX ="):js.index("  function keepBody(")]
+    script = ("var window = {};" + code + ";"
+              "var NAMES = %s, SECRETS = %s;"
+              "var out = {"
+              " names: NAMES.map(function (n) { return JSON.parse(bodyText(JSON.stringify({key: n, pref_key: n}))); }),"
+              " secrets: SECRETS.map(function (x) { return JSON.parse(bodyText(JSON.stringify({key: x, privateKey: x}))); }),"
+              " other: JSON.parse(bodyText(JSON.stringify({key: 12345, monkey: 'banana', apiKey: 'REPORT_DETAIL'}))),"
+              " setting: bodyText(JSON.stringify({value: 'hunter2', reason: 'rotated'}), '', '/setup/api/settings/ESPO_API_KEY'),"
+              " wizard: bodyText(JSON.stringify({answer: 'hunter2', value: 'hunter3'}), '', '/setup/api/integrations/zoom/wizard/answer'),"
+              " confirm: bodyText(JSON.stringify({password: 'hunter2', confirm: 'hunter2'}), '', '/api/passwords/abc'),"
+              " pref: bodyText(JSON.stringify({value: 'large'}), '', '/api/portal/preferences/ui.textSize'),"
+              " answer: bodyText(JSON.stringify({key: 'REPORT_DETAIL', value: 'true'}), 'application/json')};"
+              "console.log(JSON.stringify(out));") % (json.dumps(NAMES), json.dumps(SECRETS))
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out["names"] == [{"key": n, "pref_key": n} for n in NAMES]
+    assert out["secrets"] == [{"key": "(hidden)", "privateKey": "(hidden)"}] * len(SECRETS)
+    assert out["other"] == {"key": "(hidden)", "monkey": "banana", "apiKey": "(hidden)"}
+    assert json.loads(out["setting"]) == {"value": "(hidden)", "reason": "rotated"}
+    assert json.loads(out["wizard"]) == {"answer": "(hidden)", "value": "(hidden)"}
+    assert json.loads(out["confirm"]) == {"password": "(hidden)", "confirm": "(hidden)"}
+    assert json.loads(out["pref"]) == {"value": "large"}
+    # What a setting's save RECEIVED keeps the setting's name and its value
+    # (the server never sends a secret's value back).
+    assert json.loads(out["answer"]) == {"key": "REPORT_DETAIL", "value": "true"}
+
+
+def test_the_page_and_central_judge_a_name_alike():
+    for name in NAMES:
+        assert reports.looks_like_name(name), name
+    for secret in SECRETS:
+        assert not reports.looks_like_name(secret), secret
+
+
+# --- Help and the report form are not the member's form (12-13-26, #121) ------------------------
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_a_box_in_help_or_the_report_form_is_never_the_field_last_used():
+    js = (ROOT / "frontend/shared/busy.js").read_text()
+    code = js[js.index("  var OWN_UI ="):js.index('  document.addEventListener("focusin"')]
+    script = ("""
+      function node(cls, parent, noshot) {
+        return { nodeType: 1, className: cls, parentNode: parent || null,
+                 hasAttribute: function (a) { return !!noshot && a === "data-cbm-noshot"; } };
+      }
+    """ + code + """
+      var body = node("cbm-ui-help", null);
+      var helpBox = node("cbm-hdr__chatq", node("cbm-hdr__chatform", node("cbm-hdr__help", node("cbm-dlg__body", body))));
+      var reportBox = node("cbm-rpt__input", node("cbm-rpt", node("cbm-dlg__body", node("cbm-dlg", body, true))));
+      var headerBox = node("", node("cbm-hdr", body));
+      var noshotBox = node("x", node("panel", body, true));
+      var pageBox = node("su__filter", node("su__toolbar", body));
+      var dialogBox = node("cbm-input", node("cbm-dlg__body", node("cbm-dlg", body)));
+      var lookalike = node("cbm-hdrx cbm-rptile", body);
+      var svg = { nodeType: 1, className: { baseVal: "cbm-hdr__icon" }, parentNode: pageBox, hasAttribute: function () { return false; } };
+      console.log(JSON.stringify([helpBox, reportBox, headerBox, noshotBox, pageBox, dialogBox, lookalike, svg].map(ownUi)));
+    """)
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out == [True, True, True, True, False, False, False, False]
+    watch = js[js.index('  document.addEventListener("focusin"'):js.index('  window.addEventListener("offline"')]
+    assert "if (ownUi(t)) return;" in watch
+
+
+def test_the_report_never_names_help_or_itself_as_the_form():
+    form = (ROOT / "frontend/shared/reportform.js").read_text()
+    page_form = form[form.index("  function pageForm()"):form.index("    var msgs = [];")]
+    assert '!d.querySelector(".cbm-hdr__help, .cbm-hdr__about, .cbm-hdr__chatq, .cbm-hdr__signin-lead, .cbm-rpt")' in page_form
+    assert "|| own(c)) return;" in page_form
+    # The names that rule relies on are the ones Help and the report form use.
+    header = (ROOT / "frontend/shared/header.js").read_text()
+    for cls in ("cbm-hdr__help", "cbm-hdr__about", "cbm-hdr__chatq", "cbm-hdr__signin-lead"):
+        assert '"%s"' % cls in header, cls
+    assert '"cbm-rpt"' in form
