@@ -554,22 +554,14 @@
           <button type="button" class="cm__modebtn" id="rf_mode_contacts" hidden>Find contacts for Identified leads</button>
         </div>
         <p class="cm__hint cm__grow" id="rf_hint">Leads waiting at Unqualified, oldest first. A lead needs a website or an email before it can be Qualified: <strong>Look it up</strong>, type what you find into the row and press <strong>Enter</strong> to Qualify — the cursor moves to the next lead. Disqualify the obvious no's many at once by ticking them. Two reviewers can split the queue with the filters (one batch or ZIP each); a lead someone else has already decided is refused, naming who.</p>
-        <div class="cm__actions"><button type="button" class="cbm-button cbm-button--secondary" id="reviewRefreshBtn">Refresh</button></div>
       </div>
-      <div class="cm__controls cm__filters" id="rf_filters">
-        <input type="search" id="rf_q" placeholder="Search name, person, email, phone, website, street, city, ZIP, filing number…" aria-label="Search leads" autocomplete="off" class="cm__bigsearch" />
-        <label class="cm__filter">Lead Source <select id="rf_source"><option value="">All</option></select></label>
-        <label class="cm__filter">Batch <input type="text" id="rf_batch" list="rf_batches" placeholder="Any" autocomplete="off" /></label>
-        <datalist id="rf_batches"></datalist>
-        <label class="cm__filter">ZIP or city <input type="text" id="rf_place" placeholder="44102 or Lakewood" autocomplete="off" size="12" /></label>
-        <label class="cm__filter">Arrived from <input type="date" id="rf_from" /></label>
-        <label class="cm__filter">to <input type="date" id="rf_to" /></label>
-        <label class="cm__filter">In a campaign
-          <select id="rf_camp"><option value="">Any</option><option value="yes">Yes, any campaign</option><option value="no">No campaign yet</option></select>
-        </label>
-        <label class="cm__filter cm__fitonly" hidden>Service area <select id="rf_gate"><option value="">All</option><option value="Passed">Passed</option><option value="Location unknown">Location unknown</option><option value="Out of area">Out of area</option></select></label>
-        <label class="cm__filter cm__fitonly" hidden>Fit at least <input type="number" id="rf_fit" min="0" max="100" step="1" placeholder="0–100" size="5" /></label>
-        <button type="button" class="cm__rowbtn" id="rf_clear">Clear filters</button>
+      <!-- The queue's toolbar and filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): app.js declares the filters; this page only
+           supplies its own actions. The mode switch above is not a filter:
+           it changes which queue this is, and its columns. -->
+      <div id="rf_bar"></div>
+      <div class="cm__actions" id="rf_actions">
+        <button type="button" class="cbm-button cbm-button--secondary" id="reviewRefreshBtn">Refresh</button>
       </div>
       <div class="cm__bulkbar" id="rf_bulk" hidden>
         <span id="rf_bulkcount"></span>
@@ -578,20 +570,14 @@
         <button type="button" class="cbm-button cbm-button--secondary" id="rf_bulkdnc">Do Not Contact…</button>
         <button type="button" class="cm__linkbtn" id="rf_bulkclear">Clear selection</button>
       </div>
-      <div class="cm__pager" id="rf_pager">
-        <span class="cm__count" id="rf_count"></span>
-        <button type="button" class="cm__rowbtn" id="rf_prev">‹ Previous</button>
-        <button type="button" class="cm__rowbtn" id="rf_next">Next ›</button>
-      </div>
       <div class="cm__gridwrap">
         <table class="cm__grid" id="reviewGrid">
           <!-- The columns after the tick are drawn by app.js from the mode (judge / contacts). -->
           <thead id="reviewHead"><tr>
-            <th class="cm__tick"><input type="checkbox" id="rf_page" aria-label="Select this page" /></th>
+            <th class="cm__tick"><input type="checkbox" id="rf_page" aria-label="Select the leads shown" /></th>
           </tr></thead>
           <tbody id="reviewRows"></tbody>
         </table>
-        <p class="cm__empty" id="reviewEmpty" hidden>Nothing waiting for review.</p>
       </div>
     </section>
 

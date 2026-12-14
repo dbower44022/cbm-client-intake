@@ -1488,15 +1488,11 @@
   // --- leads (rulings 41-53) ---------------------------------------------------------------------
   // --- the Leads and Review grids at volume (build plan § 7b) ---------------------------------
   // The CRM searches, sorts and counts; the grid asks for a batch at a time.
-  // Leads is one list that loads further leads as the member scrolls; Review
-  // still shows a page at a time. The filters ride the address
-  // (#prospects?status=… / #review?…), so a view can be bookmarked. Selection
-  // holds what the reviewer saw of each lead (status and reason), which the
-  // server's guard compares before any write.
-  // Review's own filter row (the Leads list declares its filters instead:
-  // LEAD_FILTERS, below).
-  var GRID_FILTERS = ["q", "status", "exit", "source", "batch", "place", "from", "to", "camp", "gate", "fit", "level", "replied", "assigned"];
-  var GRID_PARAM = { q: "q", status: "status", exit: "exit", source: "source", batch: "batch", place: "place", from: "arrivedFrom", to: "arrivedTo", camp: "inCampaign", gate: "gate", fit: "minFit", level: "level", replied: "replied", assigned: "assigned" };
+  // Each is one list that loads further leads as the member scrolls. The
+  // filters ride the address (#prospects?status=… / #review?…), so a view
+  // can be bookmarked. Selection holds what the reviewer saw of each lead
+  // (status and reason), which the server's guard compares before any write.
+  // Both lists declare their filters (LEAD_FILTERS and REVIEW_FILTERS, below).
   var grids = {
     pf: { section: "prospects", review: false, offset: 0, limit: 100, total: 0, rows: [], sort: "createdAt:desc", dir: "", selected: {}, all: null, table: "prospectGrid", grid: null, seq: 0 },
     rf: { section: "review", review: true, mode: "judge", offset: 0, limit: 50, total: 0, rows: [], sort: "createdAt:asc", dir: "", selected: {}, all: null, table: "reviewGrid", grid: null },
@@ -1506,7 +1502,7 @@
   function gridQuery(px) {
     var g = grids[px], out = {};
     if (px === "pf") out = leadsQuery();
-    else GRID_FILTERS.forEach(function (f) { var e = $(px + "_" + f); if (e && e.value.trim()) out[GRID_PARAM[f]] = e.value.trim(); });
+    else out = reviewQuery();
     // The Review tab's mode rides the address like a filter (#review?mode=contacts).
     if (g.review && g.mode && g.mode !== "judge") out.mode = g.mode;
     out.sort = g.sort; if (g.dir) out.dir = g.dir;
@@ -1535,7 +1531,10 @@
           sort: [{ col: "createdAt", dir: "desc" }], onSort: onSort, toolbar: leadsToolbar() });
         g.scroll = CBMGridBar.scrollLoad($(g.table), loadMoreLeads);
       } else {
-        g.grid = CBMGrid.enhance($(g.table), { key: "marketing." + g.section, labels: { createdAt: "Arrived" }, onSort: onSort });
+        // The Review queue: the same toolbar, with its own filters.
+        g.grid = CBMGrid.enhance($(g.table), { key: "marketing." + g.section, labels: { createdAt: "Arrived" },
+          sort: [{ col: "createdAt", dir: "asc" }], onSort: onSort, toolbar: reviewToolbar() });
+        g.scroll = CBMGridBar.scrollLoad($(g.table), loadMoreReview);
       }
     } else g.grid.refresh();
     g.grid.setSort(sortKeys(g.sort, g.dir), true);
@@ -1545,8 +1544,7 @@
 
   function writeHash(px) {
     var g = grids[px], q = gridQuery(px);
-    if (px === "pf") delete q.q;   // every visit starts with an empty search
-    if (g.offset && px !== "pf") q.offset = g.offset;
+    delete q.q;   // every visit starts with an empty search
     var s = qs(q);
     try { history.replaceState(null, "", "#" + g.section + (s ? "?" + s : "")); } catch (_) {}
   }
@@ -1557,14 +1555,13 @@
       // visit (UI-31); an address that names none leaves the list as it is.
       leadGridOn("pf");
       if (g.grid && g.grid.bar) g.grid.bar.fromAddress(leadsAddress(params));
-    } else GRID_FILTERS.forEach(function (f) {
-      var e = $(px + "_" + f), v = params[GRID_PARAM[f]];
-      if (!e || v == null) return;
-      e.value = v;
-    });
+    } else {
+      leadGridOn("rf");
+      if (g.grid && g.grid.bar) g.grid.bar.fromAddress(leadsAddress(params));
+    }
     if (g.review) g.mode = REVIEW_MODES.indexOf(params.mode) >= 0 ? params.mode : "judge";
     if (params.sort) { g.sort = params.sort; g.dir = params.dir || ""; }
-    g.offset = px === "pf" ? 0 : Math.max(0, parseInt(params.offset || "0", 10) || 0);
+    g.offset = 0;
   }
   function hashParams() {
     var h = (location.hash || "").replace(/^#/, ""), i = h.indexOf("?"), out = {};
@@ -1575,14 +1572,11 @@
 
   async function loadGrid(px) {
     var g = grids[px];
-    if (px === "pf") {
-      // The member's remembered filters are in place before the first read,
-      // and the list always starts again from the top.
-      leadGridOn("pf");
-      if (g.grid && g.grid.bar) await g.grid.bar.ready;
-      g.offset = 0;
-    }
-    g.lastKey = qs(gridQuery(px));
+    // The member's remembered filters are in place before the first read,
+    // and the list always starts again from the top.
+    leadGridOn(px);
+    if (g.grid && g.grid.bar) await g.grid.bar.ready;
+    g.offset = 0;
     var q = gridQuery(px); q.offset = g.offset; q.limit = g.limit; if (g.review) q.review = 1;
     writeHash(px);
     var seq = g.seq = (g.seq || 0) + 1;
@@ -1606,10 +1600,9 @@
       // fields (the server says so on every page).
       g.ladder = !!res.ladder;
       if (!g.review) applyLadderLayout(); else applyReviewLayout();
-      if (g.offset && !g.rows.length && g.total) { g.offset = Math.max(0, Math.floor((g.total - 1) / g.limit) * g.limit); return loadGrid(px); }
       (g.review ? renderReview : renderProspects)();
-      renderPager(px); renderBulk(px);
-      if (px === "pf") leadsAfter();
+      renderBulk(px);
+      if (px === "pf") leadsAfter(); else reviewAfter();
     } catch (e) {
       // A contacts-mode address on a CRM without the ladder: say so, then
       // show the judge queue rather than an empty tab.
@@ -1801,18 +1794,96 @@
     } catch (e) { notice(e.message, "error"); return false; }
   }
 
-  function renderPager(px) {
-    var g = grids[px];
-    if (px === "pf") return;   // one list that scrolls; its count is in the toolbar
-    var from = g.total ? g.offset + 1 : 0, to = Math.min(g.offset + g.rows.length, g.total);
-    text($(px + "_count"), g.total ? (from.toLocaleString() + "–" + to.toLocaleString() + " of " + g.total.toLocaleString() + (g.review ? " waiting" : " leads")) : (g.review ? "0 waiting" : "0 leads"));
-    $("reviewEmpty").hidden = g.total > 0;
+  // --- the Review queue's toolbar and filters (UI-31; prds/grid-standard-plan.md) -------------
+  // The same shared toolbar and filter panel as the Leads list. The mode
+  // switch (Judge / Find contacts) is not a filter: it changes which queue
+  // this is and its columns, so it stays above the toolbar. Each filter names
+  // the query parameter the server already reads; the two typed dates and
+  // the typed number of the old filter row are steps. The queue loads 50
+  // leads, then further batches as the member scrolls.
+  var reviewBatches = [];
+  function reviewFitKnown() { return grids.rf.fit !== false; }   // until the first answer says otherwise
+  var REVIEW_EMPTY = { judge: "Nothing is waiting for review.", contacts: "No Identified lead is waiting for a contact." };
+  var REVIEW_FILTERS = [
+    { key: "source", label: "Lead Source", kind: "one", any: "All", param: "source",
+      options: function () { return ((state.fields || {}).prospectOptions || {}).leadSource || []; } },
+    { key: "batch", label: "Batch", kind: "long", many: false, param: "batch",
+      options: function () { return reviewBatches; } },
+    { key: "place", label: "ZIP or city", kind: "typed", placeholder: "44102 or Lakewood", param: "place" },
+    { key: "arrived", label: "Arrived", kind: "steps", dates: true, any: "Any time", keep: arrivedCustom,
+      param: function (v, range) {
+        if (range) return { arrivedFrom: range.from };
+        var m = /^(\d{4}-\d{2}-\d{2})?:(\d{4}-\d{2}-\d{2})?$/.exec(v) || [];
+        return { arrivedFrom: m[1] || "", arrivedTo: m[2] || "" };
+      } },
+    { key: "camp", label: "In a campaign", kind: "long", many: false, param: "inCampaign",
+      options: function () {
+        return [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }]
+          .concat((state.campaigns || []).map(function (c) { return { value: c.id, label: "In " + c.name }; }));
+      } },
+    { key: "gate", label: "Service area", kind: "one", any: "All", param: "gate", when: reviewFitKnown,
+      options: ["Passed", "Location unknown", "Out of area"] },
+    { key: "fit", label: "Fit at least", kind: "steps", param: "minFit", when: reviewFitKnown,
+      options: FIT_STEPS.map(function (v) { return { value: v, label: v + " or more" }; }),
+      keep: function (v) { return /^\d{1,3}$/.test(v) ? v + " or more" : ""; } },
+  ];
+  var reviewBarSpec = null;
+  function reviewToolbar() {
+    var h = hashParams();
+    reviewBarSpec = {
+      host: $("rf_bar"), noun: "lead waiting|leads waiting", server: true, filters: REVIEW_FILTERS, actions: $("rf_actions"),
+      search: { placeholder: "Search every column" },
+      address: h.section === "review" ? leadsAddress(h.params) : {},
+      empty: REVIEW_EMPTY.judge,
+      onChange: function () { clearSelection("rf"); loadGrid("rf"); },
+    };
+    return reviewBarSpec;
   }
-  function page(px, step) {
-    var g = grids[px];
-    var next = g.offset + step * g.limit;
-    if (next < 0 || next >= g.total) { notice(step < 0 ? "This is the first page." : "This is the last page.", "warn"); return; }
-    g.offset = next; loadGrid(px);
+  // The queue's query: the filters that are on, and the search.
+  function reviewQuery() {
+    var g = grids.rf, bar = g.grid && g.grid.bar;
+    if (!bar) return {};
+    var out = bar.params(), q = bar.view().search;
+    if (q) out.q = q;
+    return out;
+  }
+  // The whole queue's size, per mode, for "12 of 184 leads waiting".
+  var reviewAll = {};
+  function reviewPaint() {
+    var g = grids.rf;
+    g.grid.bar.drawn({ shown: g.total, total: reviewAll[g.mode] == null ? null : reviewAll[g.mode], tbody: $("reviewRows") });
+  }
+  // After a read: the count against the whole queue, the search's words
+  // highlighted, nothing waiting said in the grid's place.
+  function reviewAfter() {
+    var g = grids.rf, bar = g.grid.bar, mode = g.mode;
+    var narrowed = bar.active().length > 0 || !!bar.view().search;
+    if (!narrowed) reviewAll[mode] = g.total;
+    reviewPaint();
+    if (narrowed && reviewAll[mode] == null) {
+      api("/prospects?" + qs({ review: 1, mode: mode === "judge" ? "" : mode, limit: 1, offset: 0, sort: "createdAt:asc" }))
+        .then(function (res) { reviewAll[mode] = res.total || 0; if (grids.rf.mode === mode) reviewPaint(); }).catch(function () {});
+    }
+    if (g.scroll) g.scroll.reset();
+  }
+  // Further leads as the member nears the end of the queue (UI-22).
+  async function loadMoreReview() {
+    var g = grids.rf;
+    if (!g.rows.length || g.rows.length >= g.total) return false;
+    var seq = g.seq, q = gridQuery("rf");
+    q.offset = g.rows.length; q.limit = g.limit; q.review = 1;
+    try {
+      var res = await api("/prospects?" + qs(q));
+      if (seq !== g.seq) return false;   // the queue was searched again meanwhile
+      var more = res.prospects || [], at = g.rows.length;
+      g.rows = g.rows.concat(more); g.total = res.total || g.total;
+      var body = $("reviewRows");
+      more.forEach(function (p, i) { body.appendChild(g.mode === "contacts" ? renderContactsRow(p, at + i) : renderJudgeRow(p, at + i)); });
+      if (g.grid) g.grid.refresh();
+      renderBulk("rf");
+      reviewPaint();
+      return more.length > 0 && g.rows.length < g.total;
+    } catch (e) { notice(e.message, "error"); return false; }
   }
 
   function tickCell(px, p) {
@@ -2007,8 +2078,10 @@
     if (!g.ladder) g.mode = "judge";
     REVIEW_MODES.forEach(function (m) { var b = $("rf_mode_" + m); if (b) b.classList.toggle("is-active", g.mode === m); });
     text($("rf_hint"), REVIEW_HINTS[g.mode] || REVIEW_HINTS.judge);
-    $("reviewEmpty").textContent = g.mode === "contacts" ? "No Identified lead is waiting for a contact." : "Nothing waiting for review.";
+    if (reviewBarSpec) reviewBarSpec.empty = REVIEW_EMPTY[g.mode] || REVIEW_EMPTY.judge;
     renderReviewHead();
+    // The filters this CRM cannot answer (the fit's) leave the panel.
+    if (g.grid && g.grid.bar) g.grid.bar.refresh();
   }
   function setReviewMode(mode) {
     var g = grids.rf;
@@ -2030,7 +2103,8 @@
     g.rows = g.rows.filter(function (r) { return r.id !== p.id; });
     delete g.selected[p.id];
     g.total = Math.max(0, g.total - 1);
-    renderReview(); renderPager("rf"); renderBulk("rf");
+    if (reviewAll[g.mode]) reviewAll[g.mode] -= 1;
+    renderReview(); renderBulk("rf"); reviewPaint();
     if (!g.rows.length && g.total) loadGrid("rf"); else focusRow(i);
   }
   function rowBox(cls, type, id, placeholder, value, label, short) {
@@ -2228,33 +2302,8 @@
   }
 
   function wireGrid(px) {
-    var g = grids[px], timer = null;
-    // A typed filter applies half a second after the last key, and at once on
-    // Enter or on leaving the box (Tab). The same query is never asked twice.
-    var go = function () {
-      clearTimeout(timer);
-      var key = qs(gridQuery(px));
-      if (key === g.lastKey) return;
-      g.offset = 0; clearSelection(px); loadGrid(px);
-    };
-    // Review keeps its own filter row and its pages; the Leads list's
-    // filters, search and count are the shared toolbar's.
-    if (px !== "pf") {
-      GRID_FILTERS.forEach(function (f) {
-        var e = $(px + "_" + f); if (!e) return;
-        if (f === "q" || f === "place" || f === "batch" || f === "fit") {
-          e.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(go, 500); });
-          e.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
-        }
-        e.addEventListener("change", go);
-      });
-      $(px + "_clear").addEventListener("click", function () {
-        GRID_FILTERS.forEach(function (f) { var e = $(px + "_" + f); if (e) e.value = ""; });
-        g.offset = 0; clearSelection(px); loadGrid(px);
-      });
-      $(px + "_prev").addEventListener("click", function () { page(px, -1); });
-      $(px + "_next").addEventListener("click", function () { page(px, 1); });
-    }
+    // Both lists' filters, search and count are the shared toolbar's; what is
+    // wired here is the selection and the bulk actions.
     $(px + "_page").addEventListener("change", function () { selectPage(px, $(px + "_page").checked); });
     $(px + "_all").addEventListener("click", function () { selectAllMatching(px); });
     $(px + "_bulkclear").addEventListener("click", function () { clearSelection(px); });
@@ -2278,6 +2327,7 @@
   wireGrid("pf"); wireGrid("rf");
   if ($("pf_bulkassign")) $("pf_bulkassign").addEventListener("click", function () { openAssign("pf"); });
   $("prospectRefreshBtn").addEventListener("click", function () { leadsAllTotal = null; });
+  $("reviewRefreshBtn").addEventListener("click", function () { reviewAll = {}; });
   $("pf_export").addEventListener("click", function () {
     var s = qs(gridQuery("pf"));
     var a = document.createElement("a"); a.href = API + "/prospects/export" + (s ? "?" + s : ""); a.rel = "noopener";
@@ -2285,14 +2335,13 @@
     notice("Exporting the " + grids.pf.total.toLocaleString() + " matching leads as a CSV file — your browser saves it.", "ok");
   });
 
-  // The choices the CRM gives: Review's own lists, and the Leads list's
-  // declared filters through its toolbar.
+  // The choices the CRM gives, for the Leads list's declared filters. The
+  // Review queue's filters read theirs when the panel is drawn.
   function leadsBar() { leadGridOn("pf"); return grids.pf.grid && grids.pf.grid.bar; }
+  function reviewBarRefresh() { var g = grids.rf; if (g.grid && g.grid.bar) g.grid.bar.refresh(); }
   function fillGridOptions() {
     var po = state.fields.prospectOptions;
-    if ($("rf_status")) fillSelect($("rf_status"), po.leadStatus, 1);
-    if ($("rf_exit")) fillSelect($("rf_exit"), po.sideExit, 2);
-    if ($("rf_source")) fillSelect($("rf_source"), po.leadSource, 1);
+    reviewBarRefresh();
     var bar = leadsBar();
     if (!bar) return;
     bar.setOptions("status", po.leadStatus || []);
@@ -2300,23 +2349,14 @@
     bar.setOptions("source", po.leadSource || []);
   }
   function fillCampaignOptions() {
-    var sel = $("rf_camp");
-    if (sel) {
-      var keep = sel.value;
-      Array.prototype.slice.call(sel.options, 3).forEach(function (o) { o.remove(); });
-      (state.campaigns || []).forEach(function (c) { var o = el("option", null, "In " + c.name); o.value = c.id; sel.appendChild(o); });
-      sel.value = keep;
-    }
+    reviewBarRefresh();
     var bar = leadsBar();
     if (bar) bar.setOptions("camp", [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }]
       .concat((state.campaigns || []).map(function (c) { return { value: c.id, label: "In " + c.name }; })));
   }
   function fillBatchOptions(batches) {
-    var dl = $("rf_batches");
-    if (dl) {
-      dl.innerHTML = "";
-      (batches || []).forEach(function (b) { var o = el("option"); o.value = b.name; dl.appendChild(o); });
-    }
+    reviewBatches = (batches || []).map(function (b) { return b.name; });
+    reviewBarRefresh();
     var bar = leadsBar();
     if (bar) bar.setOptions("batch", (batches || []).map(function (b) { return b.name; }));
   }
