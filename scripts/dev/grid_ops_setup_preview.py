@@ -30,6 +30,7 @@ It prints its links; ``/preview`` lists them too. Choices on any page link:
 - ``?ui=on``      every UI switch on again (the default)
 - ``?areas=off``  System Settings without its sub-tabs (``SETTINGS_AREAS`` off)
 - ``?areas=on``   with them again (the default)
+- ``?integrations=on``  with the Integrations tab (``INTEGRATIONS_TAB``); ``off`` without
 - ``?fresh=1``    forget the remembered filters, sort and widths first
 
 Only the grids are canned. Saving a setting, running a job and the other
@@ -62,7 +63,7 @@ from setup.service import page_payload  # noqa: E402
 PORT = 9021
 ME = {"userName": "pat.admin", "name": "Pat Rivera", "userId": "u0000000000000001"}
 PREFS: dict[str, object] = {}
-STATE = {"areas": True}
+STATE = {"areas": True, "integrations": False}
 NOW = datetime.now(timezone.utc)
 
 
@@ -256,6 +257,8 @@ def build() -> FastAPI:
         ui = (q.get("ui") or request.cookies.get("gridpreview_ui") or "on") != "off"
         if q.get("areas"):
             STATE["areas"] = q.get("areas") != "off"
+        if q.get("integrations"):
+            STATE["integrations"] = q.get("integrations") == "on"
         if q.get("fresh"):
             PREFS.clear()
         html = render_page(path.read_text(encoding="utf-8"), _settings(ui))
@@ -384,7 +387,8 @@ def build() -> FastAPI:
 
     @app.get("/setup/api/settings")
     async def setup_settings():
-        config_module.apply_overrides({"settings_areas": "true"} if STATE["areas"] else {})
+        config_module.apply_overrides(({"settings_areas": "true"} if STATE["areas"] else {})
+                                      | ({"integrations_tab": "true"} if STATE["integrations"] else {}))
         payload = await page_payload(_Store())
         payload["user"] = {"name": ME["name"]}
         payload["writable"] = False
@@ -448,6 +452,8 @@ def _links(base: str) -> list[tuple[str, str]]:
         (f"{base}/setup/?areas=off", "System Settings without sub-tabs (the older layout)"),
         (f"{base}/setup/?areas=on&overridden=yes", "System Settings, opened on the overridden settings"),
         (f"{base}/setup/?areas=on#history", "System Settings: choose the History tab (the server filters and counts)"),
+        (f"{base}/setup/?integrations=on", "System Settings with the Integrations tab on (its tables are not converted)"),
+        (f"{base}/setup/?integrations=off", "System Settings without the Integrations tab again"),
         (f"{base}/ops/?ui=off", "The queue with every UI switch off, as production has them"),
         (f"{base}/setup/?ui=off", "System Settings with every UI switch off"),
         (f"{base}/ops/?ui=on&fresh=1", "Switches on again, and everything remembered forgotten"),
