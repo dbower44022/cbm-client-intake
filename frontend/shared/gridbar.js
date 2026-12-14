@@ -1,0 +1,885 @@
+/* CBMGridBar — the one toolbar and the one filter panel of every grid
+ * (UI-STANDARDS.md UI-5, UI-31, UI-38; prds/grid-standard-plan.md, Doug's
+ * rulings GS1 to GS9 of 12-14-26).
+ *
+ * A page DECLARES its grid's filters as data and writes no filter control,
+ * count line, label, Clear button, Options menu or "nothing found" message of
+ * its own. It asks for the toolbar through the shared grid:
+ *
+ *   var grid = CBMGrid.enhance(table, {
+ *     key: "news.items",                     // the member's memory, as before
+ *     toolbar: {
+ *       host: element,                       // an empty element above the grid
+ *       noun: "item|items",
+ *       server: false,                       // true: the server filters and counts
+ *       search: true,                        // or false, or { placeholder, pause }
+ *       text: function (row) { return "…"; },// what the search reads of a data row
+ *       filters: [ …one spec per filter, below… ],
+ *       actions: element,                    // the page's own buttons, as today
+ *       options: function () { return [{ label, run, ticked }]; },  // extra Options items
+ *       empty: "No news yet. Choose Create to write the first item.",
+ *       address: { status: "Draft" },        // optional: the address's values, when
+ *                                            // the page keeps them somewhere unusual
+ *       onChange: function (view) { … },     // redraw (browser) or reload (server)
+ *     },
+ *   });
+ *   var bar = grid.bar;
+ *   bar.ready.then(firstLoad);    // the member's remembered view is in place
+ *   bar.test(row)                 // browser: does this data row pass filters and search
+ *   bar.params()                  // server: the filters as query parameters
+ *   bar.view()                    // { filters: {key: value}, search: "…", words: […] }
+ *   bar.drawn({ shown, total, tbody })   // after the rows are drawn: the label, the
+ *                                 // count, the highlighting, nothing found
+ *
+ * One spec per filter:
+ *   { key: "status",              // its name in the memory and in the address
+ *     label: "Status",            // plain words; this is what "Filtered by:" names
+ *     kind: "several",            // several | one | steps | typed | long
+ *     options: ["Draft", …]       // fixed; or [{value, label}]; or a function
+ *                                 // returning either (from the rows); or
+ *     load: function () { return fetch(…).then(…); },   // from the server
+ *     start: ["Draft", "Published"],   // the starting view (GS5); omit for none
+ *     field: "status",            // browser: the row's value to compare, or
+ *     test: function (row, value) { return true; },     // the page's own test
+ *     param: "status",            // server: the query parameter's name, or
+ *     param: function (value, range) { return { arrivedFrom: range.from }; },
+ *     any: "Any time",            // the "no filter" choice of a one / steps list
+ *     dates: true,                // steps: the standard date steps, tested on `field`
+ *     many: false,                // long: one choice instead of several
+ *     keep: function (value) { return "From 2026-01-01"; },  // names a value no
+ *                                 // list holds (an address's custom date)
+ *     when: function () { return true; },   // offered right now (a CRM feature)
+ *     address: "app" }            // its name in the address when not `key`
+ *
+ * The kinds (GS6): several — tick boxes; one — a single-choice list, Yes / No
+ * included; steps — a single-choice list of steps for a date or a number,
+ * never two typed dates or a typed number; typed — a typed box, only for a
+ * value no list could hold; long — a list that scrolls inside the panel with
+ * a small box that narrows it.
+ *
+ * What the member sees (GS1 to GS9): one toolbar, in one order — Filter,
+ * Clear, the label and the count, the search with its own Clear, the page's
+ * own actions, Options ▾ at the right end — and nothing below the grid.
+ * Filter opens one panel, in the page, under the toolbar. The grid updates as
+ * choices change; there is no Apply. Clear returns to the starting view and
+ * says so in a pop-up when the grid is already there. The label names what is
+ * filtered and never the values. The member's filters, sort and widths are
+ * remembered on the server whatever the UI switches say; every visit starts
+ * with an empty search; values in the page's address replace the remembered
+ * filters for that visit.
+ *
+ * The pure part (model, names, countLine, dateRange) runs under node. */
+(function (root) {
+  "use strict";
+
+  // --- pure helpers (no DOM; tested under node) ---------------------------------
+
+  var DATE_STEPS = [
+    { value: "7", label: "Last 7 days" }, { value: "30", label: "Last 30 days" },
+    { value: "90", label: "Last 90 days" }, { value: "year", label: "This year" },
+  ];
+
+  function fold(s) {
+    return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+  function wordsOf(q) { return fold(q).split(/\s+/).filter(Boolean); }
+  function textMatches(text, words) {
+    var t = fold(text);
+    return words.every(function (w) { return t.indexOf(w) >= 0; });
+  }
+  function num(n) { return Number(n).toLocaleString("en-US"); }
+  function plural(n, noun) {
+    var word = String(noun || "row|rows").split("|");
+    return num(n) + " " + (n === 1 ? word[0] : (word[1] || word[0] + "s"));
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dayOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  /* A date step as a range of local days, both ends included: "30" is the
+   * last 30 days up to today, "year" is this calendar year. */
+  function dateRange(step, today) {
+    var now = today ? new Date(today.getTime()) : new Date();
+    if (step === "year") return { from: now.getFullYear() + "-01-01", to: now.getFullYear() + "-12-31" };
+    var n = parseInt(step, 10);
+    if (!n || n < 0) return null;
+    var from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - n);
+    return { from: dayOf(from), to: dayOf(now) };
+  }
+  /* The local day of a row's date: a day as written, or a CRM stamp
+   * ("2026-12-09 19:30:00", UTC) turned to the member's own day. */
+  function localDay(v) {
+    if (!v) return "";
+    if (v instanceof Date) return isNaN(v) ? "" : dayOf(v);
+    var s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var d = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s) ? s.replace(" ", "T") + "Z" : s);
+    return isNaN(d) ? "" : dayOf(d);
+  }
+
+  /* "Status, Audience", or the first three then "and N more" (GS4). */
+  function names(labels) {
+    if (labels.length <= 3) return labels.join(", ");
+    return labels.slice(0, 3).join(", ") + " and " + (labels.length - 3) + " more";
+  }
+
+  /* The label and the count (GS4). o: {shown, total, noun, names: [labels of
+   * the filters that are on], searching}. Nothing hidden: "184 items". Rows
+   * hidden by filters: "Filtered by: Status, Audience · 12 of 184 items". A
+   * search alone is said the way UI-31 words it: "12 of 184 items, filtered".
+   * total null: the whole list's size is not known yet. */
+  function countLine(o) {
+    var shown = o.shown || 0, total = o.total, on = o.names || [];
+    if (total == null) {
+      return (on.length ? "Filtered by: " + names(on) + " · " : "") + plural(shown, o.noun);
+    }
+    if (!total && !shown) return "";
+    if (shown >= total) return plural(total, o.noun);
+    var count = num(shown) + " of " + plural(total, o.noun);
+    if (on.length) return "Filtered by: " + names(on) + " · " + count;
+    return o.searching ? count + ", filtered" : count;
+  }
+
+  function isMany(f) { return f.kind === "several" || (f.kind === "long" && f.many !== false); }
+  function pairs(list) {
+    return (list || []).map(function (o) {
+      if (o && typeof o === "object") return { value: String(o.value), label: String(o.label == null ? o.value : o.label) };
+      return { value: String(o), label: String(o) };
+    });
+  }
+  /* A filter's choices now: set by the server (load / setOptions), given
+   * fixed, worked out by the page's function, or the standard date steps. */
+  function optionsOf(f) {
+    if (f._options) return f._options;
+    if (typeof f.options === "function") return pairs(f.options());
+    if (f.options) return pairs(f.options);
+    if (f.kind === "steps" && f.dates) return DATE_STEPS;
+    return [];
+  }
+  /* A fixed list written into the declaration: a value outside it is never
+   * accepted. */
+  function fixedOptions(f) {
+    return Array.isArray(f.options) || (f.kind === "steps" && f.dates && !f.options);
+  }
+  /* Whether every choice is known: a fixed list, or one the server gave.
+   * A list worked out from the rows on screen is not. */
+  function completeOptions(f) { return fixedOptions(f) || !!(f._options && f._options.length); }
+  /* A value made safe for its filter: the right shape, and — where the
+   * choices are a fixed list — only values the list holds, so an old stored
+   * value or a mistyped address does no harm. */
+  function normalize(f, v) {
+    var opts = optionsOf(f), known = opts.map(function (o) { return o.value; });
+    var strict = fixedOptions(f) && known.length > 0;
+    function ok(x) { return !strict || known.indexOf(x) >= 0 || !!(f.keep && f.keep(x)); }
+    if (isMany(f)) {
+      var list = Array.isArray(v) ? v : (v == null || v === "" ? [] : [v]);
+      var seen = {};
+      return list.map(String).filter(function (x) {
+        if (!x || seen[x] || !ok(x)) return false;
+        seen[x] = true; return true;
+      });
+    }
+    if (Array.isArray(v)) v = v[0];
+    if (v == null || typeof v === "object") return "";
+    v = String(v);
+    if (f.kind === "typed") return v.slice(0, 200);
+    return ok(v) ? v : "";
+  }
+  /* A filter is on when its value narrows the list. Several: nothing ticked
+   * and every box ticked both mean "no filter". */
+  function isActive(f, v) {
+    if (isMany(f)) {
+      if (!v || !v.length) return false;
+      var opts = optionsOf(f);
+      if (completeOptions(f) && opts.length && opts.every(function (o) { return v.indexOf(o.value) >= 0; })) return false;
+      return true;
+    }
+    return String(v == null ? "" : v).trim() !== "";
+  }
+  function same(f, a, b) {
+    if (!isMany(f)) return String(a || "").trim() === String(b || "").trim();
+    var x = isActive(f, a) ? a.slice().sort() : [], y = isActive(f, b) ? b.slice().sort() : [];
+    return x.join("\u0001") === y.join("\u0001");
+  }
+  function clone(v) { return Array.isArray(v) ? v.slice() : v; }
+
+  /* The filters' state and rules, with no document: every toolbar has one. */
+  function model(filters, today) {
+    var values = {}, search = "";
+    function offered(f) { return !f.when || !!f.when(); }
+    function startOf(f) { return f.start === undefined ? (isMany(f) ? [] : "") : normalize(f, f.start); }
+    function emptyOf(f) { return isMany(f) ? [] : ""; }
+    function reset() { filters.forEach(function (f) { values[f.key] = startOf(f); }); }
+    reset();
+    var m = {
+      filters: filters,
+      get: function (key) { return clone(values[key]); },
+      set: function (key, v) {
+        var f = m.filter(key);
+        if (f) values[key] = normalize(f, v);
+      },
+      filter: function (key) { return filters.filter(function (f) { return f.key === key; })[0] || null; },
+      values: function () { var out = {}; filters.forEach(function (f) { out[f.key] = clone(values[f.key]); }); return out; },
+      search: function (q) { if (q !== undefined) search = String(q || ""); return search; },
+      words: function () { return wordsOf(search); },
+      offered: offered,
+      hasStart: function () { return filters.some(function (f) { return f.start !== undefined && isActive(f, startOf(f)); }); },
+      /* Clear (GS3): back to the starting view, with an empty search. */
+      clear: function () { reset(); search = ""; },
+      clearFilters: function () { reset(); },
+      /* Show everything (GS5): no filter at all. A several-choice filter
+       * that opens narrowed shows every box ticked, so the member sees what
+       * changed; every other filter goes back to its "no filter" choice. */
+      showEverything: function () {
+        filters.forEach(function (f) {
+          var all = f.start !== undefined && isMany(f) && completeOptions(f);
+          values[f.key] = all ? optionsOf(f).map(function (o) { return o.value; }) : emptyOf(f);
+        });
+        search = "";
+      },
+      atStart: function () {
+        return !search.trim() && filters.every(function (f) { return same(f, values[f.key], startOf(f)); });
+      },
+      filtersAtStart: function () { return filters.every(function (f) { return same(f, values[f.key], startOf(f)); }); },
+      /* The filters that are on, in the order they were declared. */
+      active: function () { return filters.filter(function (f) { return offered(f) && isActive(f, values[f.key]); }); },
+      names: function () { return m.active().map(function (f) { return f.label; }); },
+      range: function (f) { return f.kind === "steps" && f.dates ? dateRange(values[f.key], today) : null; },
+      /* Browser: does this data row pass every filter that is on? */
+      passes: function (row) {
+        return m.active().every(function (f) {
+          var v = values[f.key];
+          if (f.test) return !!f.test(row, clone(v), m.range(f));
+          if (f.field == null) return true;
+          var rv = typeof f.field === "function" ? f.field(row) : row[f.field];
+          if (f.kind === "steps" && f.dates) {
+            var r = m.range(f), day = localDay(rv);
+            return !r || (!!day && day >= r.from && day <= r.to);
+          }
+          if (f.kind === "typed") return fold(rv).indexOf(fold(v).trim()) >= 0;
+          var have = (Array.isArray(rv) ? rv : [rv]).map(function (x) { return String(x == null ? "" : x); });
+          if (isMany(f)) return have.some(function (x) { return v.indexOf(x) >= 0; });
+          return have.indexOf(String(v)) >= 0;
+        });
+      },
+      /* Browser: the row passes the filters, and its text holds every word
+       * of the search. */
+      test: function (row, text) {
+        if (!m.passes(row)) return false;
+        var w = m.words();
+        return !w.length || text == null || textMatches(text, w);
+      },
+      /* Server: the filters that are on as query parameters. A several-choice
+       * value is an array, sent as a repeated parameter. */
+      params: function () {
+        var out = {};
+        m.active().forEach(function (f) {
+          var v = clone(values[f.key]), add = null;
+          if (typeof f.param === "function") add = f.param(v, m.range(f));
+          else if (f.param) { add = {}; add[f.param] = typeof v === "string" ? v.trim() : v; }
+          Object.keys(add || {}).forEach(function (k) { if (add[k] != null && add[k] !== "") out[k] = add[k]; });
+        });
+        return out;
+      },
+      /* The member's memory (GS9). The mark `bar` tells this shape from the
+       * shapes pages stored before the toolbar: those are ignored. */
+      toMemory: function () { return { bar: 1, values: m.values() }; },
+      fromMemory: function (mem) {
+        if (!mem || mem.bar !== 1 || !mem.values || typeof mem.values !== "object") return false;
+        filters.forEach(function (f) {
+          if (Object.prototype.hasOwnProperty.call(mem.values, f.key)) values[f.key] = normalize(f, mem.values[f.key]);
+        });
+        return true;
+      },
+      /* The address (UI-31): its values replace the remembered filters for
+       * this visit. A filter the address does not name is at its start. */
+      fromAddress: function (addr) {
+        if (!addr || typeof addr !== "object") return false;
+        var named = filters.filter(function (f) {
+          var name = f.address === false ? null : (f.address || f.key);
+          return name && Object.prototype.hasOwnProperty.call(addr, name) && addr[name] != null && addr[name] !== "";
+        });
+        if (!named.length) return false;
+        reset();
+        named.forEach(function (f) {
+          var raw = addr[f.address || f.key];
+          if (isMany(f) && typeof raw === "string") raw = raw.split(",");
+          values[f.key] = normalize(f, raw);
+        });
+        return true;
+      },
+    };
+    return m;
+  }
+
+  /* The address's query as an object; a repeated name becomes an array. */
+  function addressValues(search) {
+    var out = {};
+    String(search || "").replace(/^\?/, "").split("&").forEach(function (kv) {
+      if (!kv) return;
+      var at = kv.indexOf("="), k, v;
+      try {
+        k = decodeURIComponent((at < 0 ? kv : kv.slice(0, at)).replace(/\+/g, " "));
+        v = decodeURIComponent((at < 0 ? "" : kv.slice(at + 1)).replace(/\+/g, " "));
+      } catch (_) { return; }
+      if (Object.prototype.hasOwnProperty.call(out, k)) out[k] = [].concat(out[k], v);
+      else out[k] = v;
+    });
+    return out;
+  }
+
+  // --- the DOM part --------------------------------------------------------------
+
+  var serial = 0;
+
+  function attach(table, opts, grid) {
+    var doc = root.document, t = opts.toolbar || {};
+    var filters = (t.filters || []).map(function (f) {
+      var c = {}; Object.keys(f).forEach(function (k) { c[k] = f[k]; }); return c;
+    });
+    var m = model(filters);
+    var noun = t.noun || opts.noun || table.getAttribute("data-noun") || "row|rows";
+    var searchOn = t.search !== false;
+    var sOpts = t.search && typeof t.search === "object" ? t.search : {};
+    var id = "cbmBar" + (++serial);
+    var last = { shown: null, total: null };
+    var readyDone = false, addressed = false, readyResolve;
+    var Drop = root.CBMDropMenu;
+
+    function el(tag, cls, text) {
+      var e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined && text !== null) e.textContent = text;
+      return e;
+    }
+    function button(text, cls, run) {
+      var b = el("button", "cbm-bar__btn" + (cls ? " " + cls : ""), text);
+      b.type = "button";
+      if (run) b.addEventListener("click", run);
+      return b;
+    }
+    function say(title, text) {
+      if (Drop && Drop.tell) Drop.tell(title, text);
+      else if (root.CBMDialog && root.CBMDialog.message) root.CBMDialog.message({ title: title, text: text });
+    }
+    function nounMany() { var w = String(noun).split("|"); return w[1] || w[0] + "s"; }
+
+    // --- the toolbar (GS1): Filter, Clear, the label and the count, the
+    // search with its own Clear, the page's own actions, Options at the end.
+    var box = (table.parentNode && table.parentNode.classList.contains("cbm-grid__scroll")) ? table.parentNode : table;
+    var host = t.host;
+    if (!host) { host = el("div"); box.parentNode.insertBefore(host, box); }
+    host.textContent = "";
+    host.classList.add("cbm-bar");
+    host.setAttribute("role", "group");
+    host.setAttribute("aria-label", "List controls");
+
+    var left = el("div", "cbm-bar__left");
+    var filterBtn = null, clearBtn = null;
+    if (filters.length) {
+      filterBtn = button("Filter", "cbm-bar__filter", function () { toggle(); });
+      filterBtn.setAttribute("aria-expanded", "false");
+      filterBtn.setAttribute("aria-controls", id + "p");
+      clearBtn = button("Clear", "cbm-bar__clear", function () { clearAll(clearBtn); });
+      clearBtn.setAttribute("aria-label", "Clear the filters");
+      left.appendChild(filterBtn); left.appendChild(clearBtn);
+    }
+    var label = el("span", "cbm-bar__label");
+    label.setAttribute("role", "status");
+    label.setAttribute("aria-live", "polite");
+    left.appendChild(label);
+    var selBox = el("span", "cbm-bar__sel"); selBox.hidden = true;
+    left.appendChild(selBox);
+    host.appendChild(left);
+
+    var searchBox = null, searchTimer = null;
+    if (searchOn) {
+      var sw = el("div", "cbm-bar__search");
+      searchBox = el("input", "cbm-bar__searchbox");
+      searchBox.type = "search"; searchBox.autocomplete = "off";
+      searchBox.placeholder = sOpts.placeholder || "Search every column";
+      searchBox.setAttribute("aria-label", sOpts.placeholder || "Search every column");
+      var sClear = button("Clear", "cbm-bar__searchclear", function () { clearSearch(); searchBox.focus(); });
+      sClear.setAttribute("aria-label", "Clear the search");
+      searchBox.addEventListener("input", function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { m.search(searchBox.value); changed(0, "search"); },
+          sOpts.pause || (t.server ? 500 : 200));
+      });
+      searchBox.addEventListener("keydown", function (ev) {
+        if (ev.key !== "Enter") return;
+        ev.preventDefault(); clearTimeout(searchTimer);
+        if (m.search() !== searchBox.value) { m.search(searchBox.value); changed(0, "search"); }
+      });
+      sw.appendChild(searchBox); sw.appendChild(sClear);
+      host.appendChild(sw);
+    }
+
+    var actions = el("div", "cbm-bar__actions");
+    [].concat(t.actions || []).forEach(function (a) { if (a) actions.appendChild(a); });
+    host.appendChild(actions);
+
+    // Options ▾ (GS7, UI-38): the choices about the grid itself.
+    var options = null;
+    if (Drop) {
+      options = Drop.shell("Options", id + "o");
+      options.wrap.classList.add("cbm-bar__options");
+      options.menu.classList.add("cbm-drop__menu--right");
+      options.btn.setAttribute("aria-label", "Options for this list");
+      options.fill = function () {
+        options.menu.textContent = "";
+        (t.options ? t.options() || [] : []).forEach(function (o) {
+          Drop.item(options, o.label, o.run, o.ticked);
+        });
+        Drop.item(options, "Clear sort", function () {
+          if (opts.fixedSort) { say("Clear sort", "This list has one order, which cannot be changed."); return; }
+          if (!grid.hasSort()) { say("Clear sort", "The list is already in its starting order."); return; }
+          grid.clearSort();
+        });
+        Drop.item(options, "Reset columns", function () {
+          if (!grid.hasWidths()) { say("Reset columns", "The columns are already at their starting widths."); return; }
+          grid.resetColumns();
+        });
+      };
+      host.appendChild(options.wrap);
+    }
+
+    // --- the panel (GS2, GS6): in the page, under the toolbar. One group
+    // per filter; a foot with the count, Clear, Show everything and Close.
+    var panel = el("div", "cbm-bar__panel");
+    panel.id = id + "p";
+    panel.hidden = true;
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", "Filters");
+    var groups = el("div", "cbm-bar__filters");
+    var foot = el("div", "cbm-bar__panelfoot");
+    // The toolbar's label is the one announced; this repeats it for the eye.
+    var panelCount = el("span", "cbm-bar__panelcount");
+    foot.appendChild(panelCount);
+    var footBtns = el("div", "cbm-bar__panelbtns");
+    var pClear = button("Clear", null, function () { clearAll(pClear); });
+    pClear.setAttribute("aria-label", "Clear the filters");
+    footBtns.appendChild(pClear);
+    var pAll = null;
+    if (m.hasStart()) {
+      pAll = button("Show everything", null, function () { showEverything(); });
+      footBtns.appendChild(pAll);
+    }
+    footBtns.appendChild(button("Close", "cbm-bar__close", function () { toggle(false); filterBtn.focus(); }));
+    foot.appendChild(footBtns);
+    panel.appendChild(groups); panel.appendChild(foot);
+    host.insertAdjacentElement("afterend", panel);
+    panel.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      ev.stopPropagation(); toggle(false); filterBtn.focus();
+    });
+    if (filterBtn) filterBtn.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !panel.hidden) { ev.stopPropagation(); toggle(false); }
+    });
+
+    // Nothing found (UI-29): in the grid's place, never under it.
+    var none = el("div", "cbm-bar__none");
+    none.hidden = true;
+    box.insertAdjacentElement("afterend", none);
+
+    // --- one group per filter ------------------------------------------------
+
+    function tickList(f, wrap, single) {
+      var opts = optionsOf(f), v = m.get(f.key), name = id + "r" + f.key;
+      var list = el("div", "cbm-bar__ticks");
+      // A long list scrolls inside the panel; a list of more than eight tick
+      // boxes takes a row of its own and flows into columns across it.
+      if (f.kind === "long") list.classList.add("cbm-bar__ticks--scroll");
+      else if (opts.length > 8) { list.classList.add("cbm-bar__ticks--wide"); wrap.classList.add("cbm-bar__group--wide"); }
+      function row(value, text) {
+        var lab = el("label", "cbm-bar__tick");
+        var c = el("input");
+        c.type = single ? "radio" : "checkbox"; c.value = value;
+        if (single) c.name = name;
+        c.checked = single ? String(v || "") === value : v.indexOf(value) >= 0;
+        c.addEventListener("change", function () {
+          if (single) m.set(f.key, value);
+          else {
+            var cur = m.get(f.key), at = cur.indexOf(value);
+            if (c.checked && at < 0) cur.push(value);
+            if (!c.checked && at >= 0) cur.splice(at, 1);
+            m.set(f.key, cur);
+          }
+          mark(wrap, f); changed(t.server ? 250 : 0, "filter");
+        });
+        lab.appendChild(c); lab.appendChild(el("span", null, text));
+        lab.setAttribute("data-text", fold(text));
+        list.appendChild(lab);
+      }
+      if (single) row("", f.any || "Any");
+      opts.forEach(function (o) { row(o.value, o.label); });
+      // A value the list does not hold (an address's own) stays a choice.
+      var extra = single ? [String(v || "")] : v;
+      extra.forEach(function (x) {
+        if (x && !opts.some(function (o) { return o.value === x; })) row(x, (f.keep && f.keep(x)) || x);
+      });
+      if (!opts.length && !extra.filter(Boolean).length) list.appendChild(el("p", "cbm-bar__nochoice", f._loading ? "Loading…" : "Nothing to choose from yet."));
+      return list;
+    }
+    function group(f) {
+      var v = m.get(f.key), wrap;
+      if (f.kind === "several" || f.kind === "long") {
+        wrap = el("fieldset", "cbm-bar__group");
+        wrap.appendChild(el("legend", "cbm-bar__flabel", f.label));
+        var list = tickList(f, wrap, !isMany(f));
+        if (f.kind === "long") {
+          var narrow = el("input", "cbm-bar__narrow");
+          narrow.type = "search"; narrow.autocomplete = "off";
+          narrow.placeholder = "Type to narrow this list";
+          narrow.setAttribute("aria-label", "Narrow the " + f.label + " list");
+          narrow.addEventListener("input", function () {
+            var w = wordsOf(narrow.value);
+            Array.prototype.forEach.call(list.children, function (lab) {
+              var c = lab.querySelector("input");
+              if (!c) return;
+              lab.hidden = !!w.length && !c.checked && !textMatches(lab.getAttribute("data-text"), w);
+            });
+          });
+          narrow.addEventListener("keydown", function (ev) { if (ev.key === "Enter") ev.preventDefault(); });
+          wrap.appendChild(narrow);
+        }
+        wrap.appendChild(list);
+      } else {
+        wrap = el("label", "cbm-bar__group");
+        wrap.appendChild(el("span", "cbm-bar__flabel", f.label));
+        var ctl;
+        if (f.kind === "typed") {
+          ctl = el("input", "cbm-bar__typed");
+          ctl.type = "text"; ctl.autocomplete = "off";
+          if (f.placeholder) ctl.placeholder = f.placeholder;
+          if (f.size) ctl.size = f.size;
+          ctl.value = v || "";
+          var timer = null;
+          var go = function () {
+            clearTimeout(timer);
+            if (m.get(f.key) === ctl.value.slice(0, 200)) return;
+            m.set(f.key, ctl.value); mark(wrap, f); changed(0, "filter");
+          };
+          ctl.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(go, t.server ? 500 : 250); });
+          ctl.addEventListener("change", go);
+          ctl.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
+        } else {
+          ctl = el("select", "cbm-bar__select");
+          var first = el("option", null, f.any || "Any"); first.value = ""; ctl.appendChild(first);
+          var opts = optionsOf(f);
+          opts.forEach(function (o) { var op = el("option", null, o.label); op.value = o.value; ctl.appendChild(op); });
+          if (v && !opts.some(function (o) { return o.value === v; })) {
+            var own = el("option", null, (f.keep && f.keep(v)) || v); own.value = v; ctl.appendChild(own);
+          }
+          ctl.value = v || "";
+          ctl.addEventListener("change", function () {
+            m.set(f.key, ctl.value); mark(wrap, f); changed(t.server ? 250 : 0, "filter");
+          });
+        }
+        wrap.appendChild(ctl);
+      }
+      wrap.setAttribute("data-filter", f.key);
+      mark(wrap, f);
+      return wrap;
+    }
+    // A filter that is on is marked inside the panel, so twelve can be read
+    // at a glance.
+    function mark(wrap, f) { wrap.classList.toggle("is-on", isActive(f, m.get(f.key))); }
+
+    function drawPanel() {
+      // Keep the keyboard where it was when the groups are drawn again.
+      var held = null, a = doc.activeElement;
+      if (a && groups.contains(a)) {
+        var g = a.closest("[data-filter]");
+        held = g ? { key: g.getAttribute("data-filter"), value: a.value, type: a.type } : null;
+      }
+      groups.textContent = "";
+      filters.forEach(function (f) { if (m.offered(f)) groups.appendChild(group(f)); });
+      if (held) {
+        var back = groups.querySelector('[data-filter="' + held.key + '"]');
+        var ctl = back && Array.prototype.filter.call(back.querySelectorAll("input, select"), function (c) {
+          return (held.type !== "checkbox" && held.type !== "radio") || c.value === held.value;
+        })[0];
+        if (ctl) ctl.focus();
+      }
+    }
+    function toggle(open) {
+      if (!filterBtn) return;
+      if (open === undefined) open = panel.hidden;
+      if (open) drawPanel();
+      panel.hidden = !open;
+      filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        var first = groups.querySelector("input, select");
+        if (first) first.focus();
+      }
+    }
+
+    // --- what the toolbar says ---------------------------------------------------
+
+    function paint() {
+      var on = m.names();
+      var line = last.shown == null ? "" : countLine({
+        shown: last.shown, total: last.total, noun: noun, names: on, searching: m.words().length > 0 });
+      label.textContent = line;
+      label.classList.toggle("is-filtered", line.indexOf("Filtered by:") === 0);
+      if (filterBtn) filterBtn.classList.toggle("is-on", on.length > 0);
+      panelCount.textContent = last.shown == null ? "" :
+        (last.total == null || last.shown >= last.total ? plural(last.shown, noun)
+          : "Showing " + num(last.shown) + " of " + plural(last.total, noun));
+    }
+    function paintNone(info) {
+      none.textContent = "";
+      var shown = info.shown;
+      if (shown > 0) { none.hidden = true; box.hidden = false; return; }
+      var on = m.names(), q = m.search().trim(), p = el("p", "cbm-bar__nonetext");
+      if (!q && !on.length) {
+        // An empty list (UI-29): what would be there, and the first action.
+        p.textContent = t.empty || ("No " + nounMany() + " yet.");
+      } else {
+        p.textContent = "No " + nounMany() + " match" + (q ? " “" + q + "”" : "") +
+          (on.length ? " with the filter" + (on.length === 1 ? " " : "s ") + names(on) : "") + ".";
+      }
+      none.appendChild(p);
+      var acts = el("div", "cbm-bar__noneacts");
+      if (q) acts.appendChild(button("Clear search", null, function () { clearSearch(); if (searchBox) searchBox.focus(); }));
+      if (on.length) {
+        // At the starting view, Clear filters would change nothing: the way
+        // out is Show everything.
+        if (m.filtersAtStart() && m.hasStart()) acts.appendChild(button("Show everything", null, function () { showEverything(); }));
+        else acts.appendChild(button("Clear filters", null, function () { m.clearFilters(); afterSet("filter"); }));
+      }
+      if (!q && !on.length && t.emptyAction) acts.appendChild(button(t.emptyAction.label, null, t.emptyAction.run));
+      if (acts.children.length) none.appendChild(acts);
+      none.hidden = false;
+      box.hidden = true;
+    }
+
+    // --- changes -------------------------------------------------------------------
+
+    var changeTimer = null;
+    function fire(why) {
+      clearTimeout(changeTimer); changeTimer = null;
+      if (t.onChange) t.onChange(api.view(), { why: why });
+    }
+    function changed(delay, why) {
+      if (readyDone) grid.saveFilters(m.toMemory());
+      paint();
+      clearTimeout(changeTimer);
+      if (delay) changeTimer = setTimeout(function () { fire(why); }, delay);
+      else fire(why);
+    }
+    function afterSet(why) {
+      if (searchBox && searchBox.value !== m.search()) searchBox.value = m.search();
+      if (!panel.hidden) drawPanel();
+      changed(0, why);
+    }
+    function clearSearch() {
+      clearTimeout(searchTimer);
+      if (searchBox) searchBox.value = "";
+      if (!m.search()) return;
+      m.search(""); changed(0, "search");
+    }
+    /* Clear (GS3): one click back to the starting view; already there, it
+     * says so in a pop-up. It never needs the panel open. */
+    function clearAll(from) {
+      clearTimeout(searchTimer);
+      if (searchBox && searchBox.value !== m.search()) m.search(searchBox.value);
+      if (m.atStart()) {
+        var on = m.names();
+        say("Clear", on.length
+          ? "This list is already at its starting view, which is filtered by " + names(on) +
+            ". To see every " + String(noun).split("|")[0] + ", choose Filter, then Show everything."
+          : "Nothing is filtered: the list already shows every " + String(noun).split("|")[0] + ".");
+        return;
+      }
+      m.clear(); afterSet("clear");
+      if (from && from.focus) from.focus();
+    }
+    function showEverything() { m.showEverything(); afterSet("everything"); if (pAll && !panel.hidden) pAll.focus(); }
+
+    // --- the member's memory and the address (GS9) -------------------------------
+
+    function readAddress() {
+      var a = typeof t.address === "function" ? t.address() : t.address;
+      if (a === false) return null;
+      if (a === undefined) a = addressValues(root.location ? root.location.search : "");
+      return a;
+    }
+    addressed = m.fromAddress(readAddress());
+    var ready = new Promise(function (resolve) { readyResolve = resolve; });
+    function becomeReady(mem) {
+      if (readyDone) return;
+      if (!addressed && mem) m.fromMemory(mem);
+      readyDone = true;
+      if (!panel.hidden) drawPanel();
+      paint();
+      readyResolve(api);
+    }
+    // A memory that never answers must not hold the page.
+    setTimeout(function () { becomeReady(null); }, 3000);
+
+    // Choices from the server.
+    filters.forEach(function (f) {
+      if (!f.load) return;
+      f._loading = true;
+      Promise.resolve().then(function () { return f.load(); }).then(function (list) {
+        f._loading = false; f._options = pairs(list || []);
+      }, function () { f._loading = false; f._options = []; }).then(function () {
+        if (!panel.hidden) drawPanel();
+        paint();
+      });
+    });
+
+    function unmark(tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll("mark.cbm-grid__hit"), function (mk) {
+        mk.replaceWith(doc.createTextNode(mk.textContent));
+      });
+      tr.normalize();
+    }
+    function rowText(tr) {
+      var out = [], walker = doc.createTreeWalker(tr, 4, null);
+      while (walker.nextNode()) {
+        var n = walker.currentNode;
+        if (n.parentElement && n.parentElement.closest("button, select, textarea")) continue;
+        out.push(n.nodeValue);
+      }
+      return out.join(" ");
+    }
+
+    var api = {
+      ready: ready,
+      el: host, panel: panel, model: m,
+      view: function () { return { filters: m.values(), search: m.search().trim(), words: m.words() }; },
+      /* Browser: does this data row pass the filters and the search? The
+       * search reads `text`, or the toolbar's text(row). */
+      test: function (row, text) {
+        if (text === undefined && t.text) text = t.text(row);
+        return m.test(row, text);
+      },
+      /* Browser, for a page that draws every filtered row and lets the search
+       * read what the grid shows: drops the rows the search does not match
+       * (never text inside a button or a list) and returns how many stay. */
+      prune: function (tbody) {
+        var w = m.words(), kept = 0;
+        Array.prototype.slice.call(tbody.rows).forEach(function (tr) {
+          if (tr.hasAttribute("data-cbm-norow")) return;
+          if (w.length && !textMatches(rowText(tr), w)) { tr.remove(); return; }
+          kept++;
+        });
+        return kept;
+      },
+      params: function () { return m.params(); },
+      active: function () { return m.active().map(function (f) { return f.key; }); },
+      get: function (key) { return m.get(key); },
+      /* Set a filter from the page (an address read late, a link on the page). */
+      set: function (key, value, quiet) {
+        m.set(key, value);
+        if (!panel.hidden) drawPanel();
+        if (quiet) { if (readyDone) grid.saveFilters(m.toMemory()); paint(); } else changed(0, "filter");
+      },
+      /* Filter values from the address, read after the page opened (a link
+       * that changes only the address). True when it named a filter. */
+      fromAddress: function (addr) {
+        var took = m.fromAddress(addr);
+        if (took) { addressed = true; if (!panel.hidden) drawPanel(); paint(); }
+        return took;
+      },
+      setOptions: function (key, list) {
+        var f = m.filter(key); if (!f) return;
+        f._options = pairs(list || []);
+        if (!panel.hidden) drawPanel();
+        paint();
+      },
+      /* A filter's `when` changed (a CRM feature came or went). */
+      refresh: function () { if (!panel.hidden) drawPanel(); paint(); },
+      /* After the rows are drawn: the label and the count, the search's
+       * words highlighted, and nothing found in the grid's place. */
+      drawn: function (info) {
+        info = info || {};
+        last = { shown: info.shown || 0, total: info.total === undefined ? (info.shown || 0) : info.total };
+        paint();
+        var w = m.words();
+        if (info.tbody && root.CBMGrid && root.CBMGrid.highlightRow) {
+          Array.prototype.forEach.call(info.tbody.rows, function (tr) {
+            unmark(tr);
+            if (w.length) root.CBMGrid.highlightRow(tr, w);
+          });
+        }
+        paintNone(last);
+      },
+      clear: function () { clearAll(null); },
+      showEverything: showEverything,
+      clearSearch: clearSearch,
+      open: function () { toggle(true); },
+      close: function () { toggle(false); },
+      /* The rows the member ticked (UI-23), said beside the count. */
+      selection: function (n, clear) {
+        selBox.textContent = "";
+        selBox.hidden = !n;
+        if (!n) return;
+        selBox.appendChild(el("span", "cbm-bar__selcount", num(n) + " selected"));
+        selBox.appendChild(button("Clear selection", null, clear));
+      },
+      /* The grid's own read of the member's memory arrived (or failed). */
+      _remembered: function (mem) { becomeReady(mem || null); },
+    };
+    return api;
+  }
+
+  /* A grid the server searches a batch at a time (UI-22): further rows load
+   * as the member nears the end of the list. more() loads the next batch and
+   * resolves true while there may be more. Returns { reset() } for a new
+   * search, which starts again from the top. */
+  function scrollLoad(table, more) {
+    var doc = root.document;
+    var box = (table.parentNode && table.parentNode.classList.contains("cbm-grid__scroll")) ? table.parentNode : table;
+    var mark = doc.createElement("div");
+    mark.className = "cbm-bar__more";
+    mark.setAttribute("aria-live", "polite");
+    box.insertAdjacentElement("afterend", mark);
+    var loading = false, finished = false, near = false;
+    function pull() {
+      if (loading || finished || !near) return;
+      loading = true;
+      mark.textContent = "Loading more…";
+      Promise.resolve().then(more).then(function (again) { finished = !again; }, function () { finished = true; })
+        .then(function () {
+          loading = false; mark.textContent = "";
+          // Still in view (a tall window): keep going until the list ends.
+          setTimeout(check, 30);
+        });
+    }
+    function check() {
+      var r = mark.getBoundingClientRect(), h = root.innerHeight || doc.documentElement.clientHeight;
+      near = r.top < h + 400 && r.bottom >= 0 && mark.getClientRects().length > 0;
+      pull();
+    }
+    if (root.IntersectionObserver) {
+      new root.IntersectionObserver(function (entries) {
+        near = entries.some(function (e) { return e.isIntersecting; });
+        pull();
+      }, { rootMargin: "400px" }).observe(mark);
+    }
+    root.addEventListener("scroll", check, true);
+    root.addEventListener("resize", check);
+    return {
+      reset: function () { finished = false; setTimeout(check, 30); },
+      done: function () { finished = true; mark.textContent = ""; },
+    };
+  }
+
+  root.CBMGridBar = {
+    attach: attach,
+    scrollLoad: scrollLoad,
+    model: model,
+    names: names,
+    countLine: countLine,
+    dateRange: dateRange,
+    localDay: localDay,
+    normalize: normalize,
+    isActive: isActive,
+    optionsOf: optionsOf,
+    addressValues: addressValues,
+    DATE_STEPS: DATE_STEPS,
+  };
+})(typeof window !== "undefined" ? window : globalThis);

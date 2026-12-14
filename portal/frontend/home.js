@@ -191,52 +191,16 @@
   // The button and the empty menu every drop-down shares: text with a small
   // arrow. The caller fills `menu`, or sets `fill`, which runs each time the
   // menu opens. Keyboard (UI-34): Enter or Space opens it, the arrow keys
-  // move through it, Escape closes it. A click outside closes it too.
+  // move through it, Escape closes it. A click outside closes it too. The
+  // code is the shared /shared/dropmenu.js (a grid's Options is the same
+  // thing, UI-38), given this page's own class names.
+  var DROP_CLASSES = {
+    wrap: "home2__dirs", btn: "home2__app home2__dirbtn", title: "home2__droptitle",
+    caret: "home2__caret", menu: "home2__dirmenu", item: "home2__app home2__optitem",
+    tick: "home2__tick", dlg: "home2__dlg", dlgClose: "home2__dlgclose",
+  };
   function dropShell(title, id, fill) {
-    var wrap = el("div", "home2__dirs");
-    var btn = el("button", "home2__app home2__dirbtn");
-    btn.type = "button";
-    btn.appendChild(el("span", "home2__droptitle", title));
-    btn.appendChild(el("span", "home2__caret", "▾")).setAttribute("aria-hidden", "true");
-    btn.setAttribute("aria-haspopup", "menu");
-    btn.setAttribute("aria-expanded", "false");
-    btn.setAttribute("aria-controls", id);
-    var menu = el("div", "home2__dirmenu");
-    menu.id = id;
-    menu.hidden = true;
-    menu.setAttribute("role", "menu");
-    var d = { wrap: wrap, btn: btn, menu: menu, fill: fill || null };
-    function stops() {
-      return Array.prototype.slice.call(menu.querySelectorAll("a, button, select"));
-    }
-    d.shut = function () { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
-    // An item was chosen: close, and leave the keyboard on the button.
-    d.pick = function () { d.shut(); btn.focus(); };
-    d.open = function (byKeyboard) {
-      if (d.fill) d.fill(menu);
-      menu.hidden = false;
-      btn.setAttribute("aria-expanded", "true");
-      var first = stops()[0];
-      if (byKeyboard && first) first.focus();
-    };
-    btn.addEventListener("click", function (ev) {
-      if (menu.hidden) d.open(ev.detail === 0); else d.shut();
-    });
-    document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) d.shut(); });
-    wrap.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && !menu.hidden) { ev.stopPropagation(); d.pick(); return; }
-      if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
-      if (ev.target.tagName === "SELECT") return;       // a list keeps its own arrow keys
-      ev.preventDefault();
-      if (menu.hidden) { d.open(true); return; }
-      var list = stops(), at = list.indexOf(document.activeElement);
-      var next = ev.key === "ArrowDown" ? (list[at + 1] || list[0])
-                                        : (list[at - 1] || list[list.length - 1]);
-      if (next) next.focus();
-    });
-    wrap.appendChild(btn);
-    wrap.appendChild(menu);
-    return d;
+    return window.CBMDropMenu.shell(title, id, fill, DROP_CLASSES);
   }
 
   // --- one row, always (Doug, option B, 12-02-26) ------------------------------
@@ -455,36 +419,11 @@
   // --- a frame ----------------------------------------------------------------
   // A pop-up message (UI-18): the shared pop-up where a switch has loaded
   // it, else the page's own <dialog>, closed only by its button.
-  function tell(title, text) {
-    if (window.CBMDialog && CBMDialog.message) { CBMDialog.message({ title: title, text: text }); return; }
-    var d = el("dialog", "home2__dlg");
-    d.appendChild(el("h2", null, title));
-    d.appendChild(el("p", null, text));
-    var close = el("button", "home2__dlgclose", "Close");
-    close.type = "button";
-    close.addEventListener("click", function () { d.close(); });
-    d.addEventListener("close", function () { if (d.parentNode) d.parentNode.removeChild(d); });
-    d.appendChild(close);
-    document.body.appendChild(d);
-    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
-  }
+  function tell(title, text) { window.CBMDropMenu.tell(title, text, DROP_CLASSES); }
 
   // One item of a menu of actions: its name and nothing under it (UI-9).
   // `ticked` makes it a choice that shows a tick while it is on.
-  function optItem(d, label, run, ticked) {
-    var b = el("button", "home2__app home2__optitem");
-    b.type = "button";
-    if (ticked === undefined) b.setAttribute("role", "menuitem");
-    else {
-      b.setAttribute("role", "menuitemcheckbox");
-      b.setAttribute("aria-checked", ticked ? "true" : "false");
-      b.appendChild(el("span", "home2__tick", ticked ? "✓" : "")).setAttribute("aria-hidden", "true");
-    }
-    b.appendChild(document.createTextNode(label));
-    b.addEventListener("click", function () { d.pick(); run(); });
-    d.menu.appendChild(b);
-    return b;
-  }
+  function optItem(d, label, run, ticked) { return window.CBMDropMenu.item(d, label, run, ticked); }
 
   function foldPanel(sec, collapsed) {
     // An item to acknowledge keeps Chapter News open (§ 4.3): say so.
