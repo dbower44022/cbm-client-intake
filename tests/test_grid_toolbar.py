@@ -553,6 +553,32 @@ CONVERTED = {
         "html": ("assignments/frontend/index.html", '<section class="assign__dash" id="dashView"', "<!-- Mentor review popup -->"),
         "js": ("assignments/frontend/app.js", "// --- the engagement list's toolbar and filter", "// --- row selection (click)"),
     },
+    # The Workspace Directories, User Administration, the email templates and
+    # My Email (tests/test_grid_directories.py names their declared filters).
+    "Directories": {
+        "html": ("directory/frontend/index.html", '<section id="mainView"', '<footer class="cbm-footer">'),
+        "js": ("directory/frontend/app.js", "// ---- grid ---", "// ---- preview pane"),
+    },
+    "Directory record tables": {
+        "html": ("directory/frontend/record.html", '<div class="cr__panel" data-crpanel="events"', "<!-- Analytics: this contact"),
+        "js": ("directory/frontend/record.js", "// ---- the shared grid", "var senderMailbox;"),
+    },
+    "User accounts": {
+        "html": ("users/frontend/index.html", '<section id="listView"', '<section id="userView"'),
+        "js": ("users/frontend/app.js", "// --- the list's toolbar and filters", "// --- one account"),
+    },
+    "Logins and their Contacts": {
+        "html": ("users/frontend/contact-links.html", '<section id="mainView"', '<footer class="cbm-footer">'),
+        "js": ("users/frontend/contact-links.js", "// --- the grid's toolbar and filter", "function load() {"),
+    },
+    "Email templates": {
+        "html": ("frontend/shared/template-editor.html", '<section id="listView"', '<section id="editView"'),
+        "js": ("frontend/shared/template-editor.js", "// --- the list's toolbar and filters", "function drawCategories(c)"),
+    },
+    "My Email": {
+        "html": ("myemail/frontend/index.html", '<section id="inboxView"', '<footer class="cbm-footer">'),
+        "js": ("myemail/frontend/app.js", "// --- the inbox's toolbar and filter", "function buildRow(r)"),
+    },
 }
 
 
