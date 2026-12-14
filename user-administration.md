@@ -1,10 +1,10 @@
 # User Administration — administrator guide
 
-Last Updated: 12-14-26 00:50 · Revision 0.4 — change log at the end.
+Last Updated: 12-14-26 01:30 · Revision 0.5 — change log at the end.
 
 **For:** the chapter's CRM administrators. Nobody else can open the page. **Status:** draft, for Doug's review before it is published to the documentation site. Design record and rulings: `prds/user-administration-plan.md` (U1 to U7).
 
-User Administration is a page in the staff applications, at `/users/`. It does what the CRM's own Users screen does — create, edit, deactivate and examine the accounts people sign in with — and adds what the CRM cannot know: the mentor profile, Contact, Google Workspace mailbox and Drive folders behind each account, what each account may do in plain words, a list of accounts with standing problems, and the link from each person's account to their own Contact.
+User Administration is a page in the staff applications, at `/users/`. It does what the CRM's own Users screen does, except making an account (§ 5) — edit, deactivate and examine the accounts people sign in with — and adds what the CRM cannot know: the mentor profile, Contact, Google Workspace mailbox and Drive folders behind each account, what each account may do in plain words, a list of accounts with standing problems, and the link from each person's account to their own Contact.
 
 **Every change is made with your own sign-in**, so the CRM's own rules apply and its history names you. Every change is also recorded in the application's action history with its old and new values; the History tab and the Activity page show it.
 
@@ -30,7 +30,6 @@ The list shows every account, with the columns **Name, User name, Email, Status,
 
 - **Show** — *All accounts*, *Active*, *Inactive*, *Administrators*, *Regular*, *Portal users*, *API users*. The page opens on *Active*.
 - **Search** — matches the user name, the name, the email address or the title.
-- **New account** — opens the form to make an account (§ 5).
 - **Other actions ▾** — *Account health* (§ 8) and *Logins and their Contacts* (§ 7).
 
 Click a row to open the account. Click a column heading to sort by it; drag a heading's edge to resize it.
@@ -46,17 +45,20 @@ At the top: the name, its Type and its Status. At the right, **Edit** and **Othe
 
 The page does not offer the CRM's *Log in as* another user (ruling U4). The Permissions tab is how you see what someone else sees.
 
-## 5. Making and editing an account
+## 5. Where accounts come from, and editing one
 
-**New account** and **Edit** open the same form: name and sign-in, email addresses and phone numbers, type and active, teams (with each team's position and the default team), and roles. **Copy access from another account** fills the teams and roles from an account you pick, for you to adjust.
+**User Administration does not make accounts.** No account is ever created by hand: not in an application screen, and not in the CRM.
+
+- **A person's sign-in** is made by Mentor Administration's provisioning when they are approved after registering. Every member, mentoring or not, joins through the chapter's public registration form, where they accept the terms and are reviewed. Provisioning also makes the mailbox and links the sign-in to the mentor profile.
+- **An account that is not a person**, such as an API user or a system account, is created only by a deployment script or an update script kept with the software, run with a dry run first. The script is the record of why the account exists. Ask the people who maintain the software; never make one in the CRM's own Users screen. It then appears in the list here, where it can be examined and edited.
+
+**Edit** opens the form: name and sign-in, email addresses and phone numbers, type and active, teams (with each team's position and the default team), and roles. **Copy access from another account** fills the teams and roles from an account you pick, for you to adjust.
 
 - **Only what you change is sent.** Save with nothing changed says *Nothing was changed*.
-- **A person's account is not made here.** Every member, mentoring or not, joins through the chapter's public registration form, where they accept the terms and are reviewed. Mentor Administration then makes their sign-in when they are approved, with the mailbox and the link to the mentor profile. The form stops on an address that belongs to a mentor profile (ruling U3).
-- **New account is for accounts that are not people**, such as an API user or an account a script signs in with. For the types Regular and Administrator, tick **Not a person: no mailbox and no member record** in the box *Teams and Access Control*. Without the tick, Save makes nothing: a message says that a person joins through the registration form, names the form and gives its address as a link. The tick is recorded in the action history. An API user needs no tick.
 - **A login on a mentor profile keeps its user name**, which is the profile's CBM email; change the CBM email in Mentor Administration.
 - **You cannot deactivate your own account or remove its Administrator type** here.
 - **While copying is on (§ 7)**, a linked account's salutation, first name, last name and phone are shown as the Contact's, with an **Edit on the Contact** button, and cannot be changed in this form.
-- **A new account's sign-in** is sent by the CRM's own email to the account's primary address when *Email the sign-in to the person* is ticked (it is, by default): the CRM makes the password and sends it. No password is ever typed into, shown by or stored in the application.
+- **No password** is ever typed into, shown by or stored in the application (§ 6).
 
 ## 6. Other actions
 
@@ -107,6 +109,7 @@ Every change made on this page — and every link and copy made by the nightly c
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-14-26 01:30 | Claude (Claude Code) | **New account** is removed (Doug's ruling 12-14-26). § 5 now says where accounts come from: a person's sign-in from Mentor Administration's provisioning after they register and are approved, an account that is not a person only from a deployment or update script, never by hand in the CRM. § 3 and the introduction follow. Replaces 0.4's tick. |
 | 0.4 | 12-14-26 00:50 | Claude (Claude Code) | § 5: a person's account is never made here; New account needs the tick *Not a person* for a Regular or Administrator account, and otherwise stops and names the registration form (Doug's decision 12-14-26). |
 | 0.3 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |
 | 0.2 | 12-04-26 23:50 | Claude (Claude Code) | § 8: the Kind column (v0.392.2). |

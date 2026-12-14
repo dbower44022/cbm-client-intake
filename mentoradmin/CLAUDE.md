@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-14-26 00:50 · Revision 1.10
+Last Updated: 12-14-26 01:30 · Revision 1.11
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -170,12 +170,26 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   What stays for members: the Type (Mentor or Member, `core/member_kinds.py`),
   the Contact's type following a change of Type (`swap_contact_member_type`),
   and the sign-in window naming a member as a member (`person_word`).
+- **No account is ever created by hand, not in an application screen and
+  not in the CRM** (Doug, 12-14-26; User Administration's *New Account* was
+  removed that day). A person's sign-in is made by Mentor Administration's
+  provisioning when they are approved after registering through the
+  registration form. An account that is not a person (an API user, a system
+  account) is created only by a deployment script or an update script kept in
+  this repository, run with a dry run first; the script is the record of why
+  the account exists (patterns: `scripts/rehearsal/apply_api_half.py`,
+  `scripts/migrate_training_help_user.py`; detail in `users/CLAUDE.md`).
+  `provision_mentor_user_steps` is therefore the only place the applications
+  create a person's sign-in (at Approved or Active, as the dedicated
+  administrator account); it uses nothing of `users/` but
+  `users.contact_link.copy_on_save`.
 - Functional reference for staff: `mentor-administration.md`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.11 | 12-14-26 01:30 | Claude (Claude Code) | Provisioning is the only place a person's sign-in is made; no account is ever created by hand, in an application or in the CRM (Doug's rulings 12-14-26). |
 | 1.10 | 12-14-26 00:50 | Claude (Claude Code) | Mentor Administration never creates a member: *Add a member* and `MEMBER_ADD` removed (Doug's decision 12-14-26). |
 | 1.9 | 12-14-26 00:05 | Claude (Claude Code) | Client preferences on the View screen, read-only (Doug's ruling 12-13-26, F3). |
 | 1.8 | 12-13-26 15:05 | Claude (Claude Code) | The designed View screen (v0.462.0, UI-25). |
