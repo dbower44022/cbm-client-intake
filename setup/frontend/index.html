@@ -64,17 +64,27 @@
 
       <!-- Settings -->
       <div class="su__panel" id="tab-settings">
-        <div class="su__controls">
-          <input type="search" id="filterBox" class="su__search" placeholder="Filter settings…" aria-label="Filter settings" />
-          <label class="su__check"><input type="checkbox" id="onlyOverridden" /> Only overridden</label>
-          <span class="su__spacer"></span>
+        <!-- The one toolbar and filter panel of the whole Settings tab (UI-31;
+             /shared/gridbar.js). The page's script declares the filters; this
+             page writes no filter control, count, search or drop-down of its
+             own. Every group of settings is a part of the ONE table below,
+             under its own heading row, so one toolbar, one count and one
+             column layout serve them all. -->
+        <div id="settingsBar"></div>
+        <div class="su__baractions" id="settingsActions">
           <span class="su__stat" id="overrideStat"></span>
           <button type="button" class="cbm-button cbm-button--secondary" id="reloadBtn">Reload</button>
         </div>
         <!-- Sub-tabs, while SETTINGS_AREAS is on (prds/settings-page-areas-plan.md). -->
         <div id="areaNotice"></div>
         <nav class="su__subtabs" id="areaTabs" role="tablist" aria-label="Settings areas" hidden></nav>
-        <div id="groups"></div>
+        <p class="su__hint su__areahow" id="areaHow" role="status" hidden></p>
+        <div id="groups">
+          <table class="su__table su__table--settings" id="settingsTable" aria-label="Settings">
+            <thead><tr><th data-col="setting" data-sortable="false">Setting</th><th data-col="value" data-sortable="false">Value</th><th data-col="source" data-sortable="false">Source</th></tr></thead>
+            <tbody id="settingsRows"></tbody>
+          </table>
+        </div>
 
         <details class="su__showall" id="showAll">
           <summary>Show all settings (read-only)</summary>
@@ -83,7 +93,8 @@
             they are set — and settings on the denylist can never be changed from this
             page at all.
           </p>
-          <table class="su__table" id="otherTable">
+          <div id="otherBar"></div>
+          <table class="su__table" id="otherTable" aria-label="All settings">
             <thead><tr><th data-col="setting">Setting</th><th data-col="value">Value</th><th data-col="note">Note</th></tr></thead>
             <tbody id="otherRows"></tbody>
           </table>
@@ -104,11 +115,17 @@
 
       <!-- Environment diff -->
       <div class="su__panel" id="tab-diff" hidden>
-        <div class="su__controls">
-          <button type="button" class="cbm-button cbm-button--secondary" id="diffBtn">Compare with the other environment</button>
+        <div id="diffBar"></div>
+        <div class="su__baractions" id="diffActions">
           <span class="su__stat" id="diffStat"></span>
+          <button type="button" class="cbm-button cbm-button--secondary" id="diffBtn">Compare with the other environment</button>
         </div>
-        <div id="diffRows"></div>
+        <div id="diffRows">
+          <table class="su__table" id="diffTable" aria-label="Differences between the two environments">
+            <thead><tr><th data-col="setting">Setting</th><th data-col="local">Here</th><th data-col="peer">The other environment</th></tr></thead>
+            <tbody id="diffBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Operations -->
@@ -120,17 +137,21 @@
         </p>
         <div id="jobRows"></div>
         <h2 class="su__h2">Recent runs</h2>
-        <div id="jobHistory"></div>
+        <div id="runsBar"></div>
+        <div id="jobHistory">
+          <table class="su__table su__table--runs" id="runsTable" aria-label="Recent runs">
+            <thead><tr><th data-col="when" data-sortable="false">When</th><th data-col="job" data-sortable="false">Job</th><th data-col="mode" data-sortable="false">Mode</th><th data-col="status" data-sortable="false">Status</th><th data-col="who" data-sortable="false">Who</th><th data-col="reason" data-sortable="false">Reason</th><th data-col="report" data-sortable="false">Report</th></tr></thead>
+            <tbody id="runsBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- History -->
       <div class="su__panel" id="tab-history" hidden>
-        <div class="su__controls">
-          <input type="search" id="historyKey" class="su__search" placeholder="Filter by setting key…" aria-label="Filter history by key" />
-          <button type="button" class="cbm-button cbm-button--secondary" id="historyBtn">Load</button>
-        </div>
-        <table class="su__table" id="historyTable">
-          <thead><tr><th data-col="when">When</th><th data-col="setting">Setting</th><th data-col="change">Change</th><th data-col="who">Who</th><th data-col="reason">Reason</th></tr></thead>
+        <div id="historyBar"></div>
+        <p class="form-error" id="historyError" role="alert" hidden></p>
+        <table class="su__table" id="historyTable" aria-label="Settings history">
+          <thead><tr><th data-col="when" data-sortable="false" title="The history is listed newest first.">When</th><th data-col="setting" data-sortable="false" title="The history is listed newest first.">Setting</th><th data-col="change" data-sortable="false" title="The history is listed newest first.">Change</th><th data-col="who" data-sortable="false" title="The history is listed newest first.">Who</th><th data-col="reason" data-sortable="false" title="The history is listed newest first.">Reason</th></tr></thead>
           <tbody id="historyRows"></tbody>
         </table>
       </div>
@@ -201,6 +222,9 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>

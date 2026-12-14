@@ -41,9 +41,24 @@
 }
 .su__tab.is-active { color: var(--color-text, #1c1c1c); font-weight: 600; border-bottom-color: var(--color-primary, #00693e); }
 
-.su__controls { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
-.su__spacer { flex: 1 1 auto; }
-.su__search { padding: 0.4rem 0.6rem; border: 1px solid var(--color-border, #d8d8d8); border-radius: 4px; min-width: 18rem; font: inherit; }
+/* The page's own buttons and figures, placed inside the shared toolbar
+   (/shared/gridbar.css) by the page's script. */
+.su__baractions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+/* Inside the toolbar the page's own buttons take the toolbar's size, with
+   the UI switches on or off, so the toolbar stays on one line where it fits. */
+.cbm-bar__actions .su__baractions .cbm-button { min-height: 36px; padding: 0 14px; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+/* How the search and the sub-tabs work together, said while a search or a
+   filter is on. */
+.su__areahow { margin: -0.4rem 0 0.7rem; }
+/* The Settings tab is one table: each group of settings sits under a heading
+   row across every column, which is never striped, hovered or counted. */
+.su__table.cbm-grid tbody tr.su__headrow > td, .su__table.cbm-grid tbody tr.su__widerow > td {
+  background-color: transparent; border-bottom: 0; }
+.su__table tr.su__headrow > td { padding: 1.1rem 0 0.2rem; }
+.su__table tr.su__headrow:first-child > td { padding-top: 0.3rem; }
+.su__table tr.su__headrow .su__h2, .su__table tr.su__headrow .su__h3 { margin: 0; }
+.su__table tr.su__headrow--heading > td { border-bottom: 1px solid var(--color-border, #d8d8d8); }
+.su__table tr.su__widerow > td { padding: 0.3rem 0 0.6rem; }
 .su__check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
 .su__stat { font-size: 0.85rem; color: var(--color-text-muted, #5c5c5c); }
 

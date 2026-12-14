@@ -38,6 +38,8 @@ from sqlalchemy import (
     Table,
     Text,
     delete,
+    func,
+    or_,
     select,
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -444,12 +446,34 @@ class SettingsStore:
         log.warning("settings: %s REVERTED (%s)", key, reason or "not confirmed")
         return True
 
-    async def history(self, key: str = "", limit: int = 50) -> list[dict[str, Any]]:
-        stmt = select(app_setting_history).order_by(
-            app_setting_history.c.created_at.desc()
-        ).limit(limit)
+    @staticmethod
+    def _history_where(key: str = "", q: str = "", since: Optional[datetime] = None) -> list[Any]:
+        """The conditions of one read of the history: one setting, every
+        word of a search somewhere in the row, and nothing older than
+        ``since``. Shared by the rows and their count, so the two agree."""
+        h = app_setting_history.c
+        conds: list[Any] = []
         if key:
-            stmt = stmt.where(app_setting_history.c.key == key)
+            conds.append(h.key == key)
+        if since is not None:
+            conds.append(h.created_at >= since)
+        for word in (q or "").split()[:8]:
+            # "!" as the escape character: a backslash is written differently
+            # by different database settings.
+            like = "%" + word.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+            conds.append(or_(*[
+                col.ilike(like, escape="!")
+                for col in (h.key, h.old_value, h.new_value, h.reason, h.actor, h.action)
+            ]))
+        return conds
+
+    async def history(self, key: str = "", limit: int = 50, *, offset: int = 0,
+                      q: str = "", since: Optional[datetime] = None) -> list[dict[str, Any]]:
+        stmt = select(app_setting_history).order_by(
+            app_setting_history.c.created_at.desc(), app_setting_history.c.id
+        ).limit(limit).offset(offset)
+        for cond in self._history_where(key, q, since):
+            stmt = stmt.where(cond)
         async with self._engine.begin() as conn:
             rows = (await conn.execute(stmt)).mappings().all()
         return [
@@ -464,6 +488,16 @@ class SettingsStore:
             }
             for r in rows
         ]
+
+    async def history_count(self, key: str = "", *, q: str = "",
+                            since: Optional[datetime] = None) -> int:
+        """How many history rows a read with these conditions holds in all:
+        the grid's "x of y changes" (UI-31)."""
+        stmt = select(func.count()).select_from(app_setting_history)
+        for cond in self._history_where(key, q, since):
+            stmt = stmt.where(cond)
+        async with self._engine.begin() as conn:
+            return int((await conn.execute(stmt)).scalar() or 0)
 
     async def dispose(self) -> None:
         await self._engine.dispose()

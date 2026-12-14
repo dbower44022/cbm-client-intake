@@ -1,6 +1,6 @@
 # setup/ — System Settings
 
-Last Updated: 11-18-26 01:39 · Revision 1.5
+Last Updated: 12-14-26 02:25 · Revision 1.6
 
 Detail for System Settings (`/setup`): the override model, the verified path, confirm-or-revert, restart-required settings, refresh, scoped rollout and the page's other panels.
 
@@ -158,6 +158,43 @@ rest A to Z by label, so the order keys are written in does not matter. The
 old `group` stays on every spec until the switch and the old layout are
 removed.
 
+## The page's grids — one toolbar each
+
+Converted to the grid standard 12-14-26 (`UI-STANDARDS.md` UI-31,
+`prds/grid-standard-plan.md`). The page declares its filters and writes no
+filter control, count or search of its own.
+
+- **The Settings tab is ONE table** (`#settingsTable`, key `setup.settings`,
+  one column layout for every group, as before). Each group of settings is a
+  heading row in it (`headRow`, marked `data-cbm-norow`), never a table of
+  its own, so one toolbar, one count and one search serve them all. A new
+  group or note goes in as a row (`wideRow`), not as a second table.
+- **Its filters** (`SETTINGS_FILTERS`): Overridden, Kind of override, Needs a
+  restart, Read by, Read-only. They and the search work in the browser and
+  **always cover every setting**; the count is of all of them.
+- **The sub-tabs are navigation and always behave the same way**: the chosen
+  one lists its own area, and the first, *All areas*, lists every area. While
+  a search or a filter is on, each label carries its count of matches. One
+  rule moves the member (`followMatches`): the chosen area has no match and
+  another has, so the page goes to All areas. Never make a sub-tab act
+  differently while a search is on; that was the confusion this replaced.
+- **The history is filtered, searched and counted by the server**
+  (`GET /setup/api/history`: `key`, `q`, `since`, `offset`, `limit` up to
+  200; `total` and `allTotal` in the answer) and loads further batches as
+  the administrator scrolls. It is listed newest first and does not sort.
+  `SettingsStore.history` and `history_count` share `_history_where`, so the
+  rows and their count cannot disagree.
+- Show all settings and the environment difference have the count, the
+  search and Options ▾; recent runs the count and Options ▾ (it lists the
+  latest 25, which its count says: "25 recent runs").
+- **The Integrations tab's tables are not on the toolbar**: each is a short
+  form in rows inside a fold, several to a sub-tab. They keep the shared
+  grid's widths under the same key and nothing else.
+- **The first load** asks for every integration's wizard screens:
+  `integrations/wizard.screens_for` parses each guide step file once per
+  change of the file (`_step_file`), not once per integration. Before
+  12-14-26 that was 198 parses inside the first request of each process.
+
 ## The Integrations tab — rules not to break
 
 Built v0.321.0 to v0.335.0, behind `INTEGRATIONS_TAB` (off by default).
@@ -216,6 +253,7 @@ Administrator guide: `SYSTEM-SETTINGS-SETUP.md` § 8. Design and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-14-26 02:25 | Claude (Claude Code) | The page's grids on the one toolbar: the Settings tab as one table, its filters, the sub-tabs as navigation with All areas, the server-filtered history; the first load's parse fixed. |
 | 1.5 | 11-18-26 01:39 | Claude (Claude Code) | The Settings tab's sub-tabs: every new setting is placed in `core/settings_areas.py` (v0.345.0). |
 | 1.4 | 11-18-26 01:38 | Claude (Claude Code) | Feature readiness reads the worker's switches; the Event hosting card. |
 | 1.3 | 11-17-26 11:20 | Claude (Claude Code) | `events_other_platform`, the Other platform switch (v0.341.0). |

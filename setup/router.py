@@ -377,14 +377,36 @@ async def _checked_reset(request: Request, user: dict[str, Any], key: str, reaso
     )
 
 
+def _since(text: str) -> Optional[datetime]:
+    """The start of a date step, as the browser sent it: the instant its
+    first local day began. Anything unreadable is no limit."""
+    try:
+        when = datetime.fromisoformat((text or "").strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+
+
 @router.get("/history")
 async def get_history(
-    request: Request, key: str = Query(default=""), limit: int = Query(default=50, le=200)
+    request: Request, key: str = Query(default="", max_length=64),
+    limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0),
+    q: str = Query(default="", max_length=200), since: str = Query(default="", max_length=40),
 ) -> dict:
+    """The change history, a batch at a time (UI-22: the grid loads further
+    rows as the administrator scrolls). ``total`` is how many rows the
+    filters and the search hold in all, ``allTotal`` the whole history, so
+    the grid can say "12 of 340 changes" (UI-31)."""
     _require_admin(request)
     store = _store(request)
-    rows = await store.history(key, limit) if store is not None else []
-    return {"history": rows}
+    if store is None:
+        return {"history": [], "total": 0, "allTotal": 0, "offset": offset}
+    start = _since(since)
+    rows = await store.history(key, limit, offset=offset, q=q, since=start)
+    narrowed = bool(key or q.strip() or start)
+    all_total = await store.history_count()
+    total = await store.history_count(key, q=q, since=start) if narrowed else all_total
+    return {"history": rows, "total": total, "allTotal": all_total, "offset": offset}
 
 
 # --- Website images (prds/chapter-website-plan.md, decision 4.3) -------------

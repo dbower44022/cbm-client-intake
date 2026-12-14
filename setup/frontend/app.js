@@ -166,13 +166,15 @@
   }
 
   /* ---------- the shared grid (prds/shared-grid-plan.md § 12) ----------
-   * A settings group is a form laid out in rows (a Change button per
-   * setting, in the group's own order), so it resizes and shades but never
-   * sorts; so does the run history, whose report opens as an extra row under
-   * its run. The read-only lists — all settings, the environment diff and
-   * the change history — sort in place. A table rebuilt by innerHTML is a new
-   * element, so it is enhanced again; its widths and sort come back from the
-   * grid's own store. */
+   * Settings are a form laid out in rows (a Change button per setting, in
+   * the group's own order), so their tables resize and shade but never sort;
+   * so does the run history, whose report opens as an extra row under its
+   * run, and the change history, which the server lists newest first. The
+   * read-only lists, all settings and the environment diff, sort in place.
+   * The Settings tab, all settings, the diff, the runs and the history each
+   * have the one toolbar of every grid (UI-31). The Integrations tab's short
+   * tables are rebuilt by innerHTML, so each is enhanced again; its widths
+   * come back from the grid's own store. */
   var SETTINGS_HEAD = '<thead><tr><th data-col="setting" data-sortable="false">Setting</th>'
     + '<th data-col="value" data-sortable="false">Value</th>'
     + '<th data-col="source" data-sortable="false">Source</th></tr></thead>';
@@ -183,18 +185,12 @@
     return table._grid;
   }
 
-  function gridRefresh(grid) { if (grid) grid.refresh(); }
-
   function busyOver(el, promise) {
     return el && window.CBMBusy && window.CBMBusy.loading ? window.CBMBusy.loading(el, promise) : promise;
   }
 
-  /* ---------- the Settings tab in sub-tabs (SETTINGS_AREAS) ----------
-   * prds/settings-page-areas-plan.md. One sub-tab per application; under
-   * each heading the server has already put the main switch first and the
-   * rest A to Z. The search matches each word on its own, in any order, and
-   * spans every sub-tab: while it holds text the page lists the matches of
-   * every area, and each sub-tab's label carries its count. */
+  // Which sub-tab was open is navigation, not a filter: kept in this browser,
+  // as before.
   var AREA_KEY = "setup.settingsArea";
 
   function rememberedArea() {
@@ -203,6 +199,56 @@
 
   function rememberArea(name) {
     try { window.localStorage.setItem(AREA_KEY, name); } catch (e) { /* private window */ }
+  }
+
+  /* ---------- the Settings tab: one toolbar, one table ----------
+   * The toolbar and the filter panel are the shared ones (UI-31;
+   * /shared/gridbar.js): this page declares the filters and writes no filter
+   * control, count, search or drop-down of its own. Every group of settings
+   * is a part of ONE table, under its own heading row, so one toolbar, one
+   * count ("12 of 184 settings") and one column layout serve them all.
+   *
+   * The sub-tabs (SETTINGS_AREAS, prds/settings-page-areas-plan.md) are
+   * navigation and always work the same way: the one that is chosen decides
+   * which area's settings are listed, and "All areas" lists every area. The
+   * search and the filters always cover EVERY setting: the count is of all of
+   * them, and while they are on each sub-tab says how many of its settings
+   * match. One rule moves the member: when the chosen area has no match and
+   * another has, the page goes to All areas, so a search never looks empty
+   * while it has found something. */
+  var ALL_AREAS = "All areas";
+  var IMAGES_AREA = "Website and branding";
+  var YES_NO = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }];
+  function yesNo(flag) {
+    return function (row, value) { return !!flag(row) === (value === "yes"); };
+  }
+  var SETTINGS_FILTERS = [
+    { key: "overridden", label: "Overridden", kind: "one", options: YES_NO,
+      test: yesNo(function (r) { return r.overridden; }) },
+    { key: "overrideKind", label: "Kind of override", kind: "several",
+      options: [{ value: "temporary", label: "Temporary" }, { value: "scoped", label: "For some teams or people only" }],
+      test: function (row, chosen) {
+        var o = row.override || {};
+        return (chosen.indexOf("temporary") >= 0 && !!o.temporary) || (chosen.indexOf("scoped") >= 0 && !!o.scoped);
+      } },
+    { key: "restart", label: "Needs a restart", kind: "one", options: YES_NO,
+      test: yesNo(function (r) { return r.restart; }) },
+    { key: "component", label: "Read by", kind: "one", field: "component",
+      options: [{ value: "web", label: "The web part" }, { value: "worker", label: "The worker" }, { value: "both", label: "Both" }] },
+    { key: "readonly", label: "Read-only", kind: "one", options: YES_NO,
+      test: yesNo(function (r) { return r.editable === false; }) },
+  ];
+  var SOURCE_WORDS = { override: "Override", overlay: "Deployment", "default": "Default" };
+
+  // What the search reads of a setting: every column the table shows, and
+  // the area and heading it sits under.
+  function settingText(row) {
+    var value = row.secret ? (row.isSet ? "set" : "not set")
+      : row.kind === "bool" ? (row.value === "true" ? "On" : "Off")
+      : row.kind === "choice" ? choiceLabel(row, row.value) : row.value;
+    return [row.label, row.key, row.help, row.area, row.heading, row.group, value,
+            SOURCE_WORDS[row.source], row.pendingRestart ? "Waiting for restart" : "",
+            row.editable === false ? "Read-only" : "", row.component].filter(Boolean).join(" ");
   }
 
   function findArea(name) {
@@ -219,16 +265,47 @@
     return found;
   }
 
-  function searchWords() {
-    return ($("filterBox").value || "").toLowerCase().split(/\s+/).filter(Boolean);
+  var settingsGrid = null;
+  function ensureSettingsGrid() {
+    if (settingsGrid) return settingsGrid;
+    settingsGrid = window.CBMGrid.enhance($("settingsTable"), {
+      // One key, as before: one column layout for every group of settings.
+      key: "setup.settings", fixedSort: true,
+      toolbar: {
+        host: $("settingsBar"), noun: "setting|settings", filters: SETTINGS_FILTERS, text: settingText,
+        search: { placeholder: "Search settings" },
+        actions: $("settingsActions"),
+        empty: "There are no settings to list.",
+        onChange: function () { followMatches(); renderSettings(); },
+      },
+    });
+    // The member's remembered filters arrive after the first draw.
+    settingsGrid.bar.ready.then(function () { if (state.page) { followMatches(); renderSettings(); } });
+    return settingsGrid;
   }
 
-  function rowMatches(row, words, onlyOverridden) {
-    if (onlyOverridden && !row.overridden) return false;
-    if (!words.length) return true;
-    var hay = (row.label + " " + row.key + " " + (row.help || "") + " "
-      + (row.area || "") + " " + (row.heading || "")).toLowerCase();
-    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  // A filter or a search is on.
+  function settingsNarrowed() {
+    var bar = ensureSettingsGrid().bar;
+    return bar.active().length > 0 || !!bar.view().search;
+  }
+
+  function areaMatches(area) {
+    var bar = ensureSettingsGrid().bar, n = 0;
+    area.headings.forEach(function (h) {
+      h.settings.forEach(function (r) { if (bar.test(r)) n++; });
+    });
+    return n;
+  }
+
+  // The one rule that moves the member: the chosen area has no match and
+  // another has, so the page goes to All areas. The member's own choice of
+  // area stays remembered for the next visit.
+  function followMatches() {
+    var areas = (state.page && state.page.areas) || [];
+    if (!areas.length || state.area === ALL_AREAS || !settingsNarrowed()) return;
+    var area = findArea(state.area);
+    if (area && !areaMatches(area) && areas.some(areaMatches)) state.area = ALL_AREAS;
   }
 
   // Every waiting restart, named and linked, above the sub-tabs (ruling Q1:
@@ -239,7 +316,7 @@
     if (r.bootOutcome === "failed") {
       html += '<p class="su__note su__note--warn"><strong>Stored settings could not be '
         + "read when this app started</strong>, so none of the restart-required ones are "
-        + "in force here \u2014 the app is running on its deployment configuration. "
+        + "in force here — the app is running on its deployment configuration. "
         + esc(r.bootDetail || "") + "</p>";
     }
     if (r.count) {
@@ -255,109 +332,127 @@
     return html;
   }
 
-  function areaSection(area, words, onlyOverridden, withTitle) {
-    var body = "";
-    area.headings.forEach(function (h) {
-      var rows = h.settings.filter(function (r) { return rowMatches(r, words, onlyOverridden); });
-      if (!rows.length) return;
-      body += '<h3 class="su__h3">' + esc(h.name) + "</h3>"
-        + '<table class="su__table su__table--settings">' + SETTINGS_HEAD + "<tbody>"
-        + rows.map(settingRow).join("") + "</tbody></table>";
+  // A heading inside the one table: a row across every column. Not a setting,
+  // so the grid never counts it.
+  function headRow(tag, cls, name) {
+    return '<tr class="su__headrow ' + cls + '" data-cbm-norow><td colspan="3"><' + tag + ' class="su__' + tag
+      + '">' + esc(name) + "</" + tag + "></td></tr>";
+  }
+  function wideRow(html) {
+    return '<tr class="su__widerow" data-cbm-norow><td colspan="3">' + html + "</td></tr>";
+  }
+  var IMAGES_ROW = '<div id="websiteImages" class="su__images"></div>';
+
+  // The sub-tabs layout. Returns the rows to draw and counts every setting.
+  function areaRows(bar, counts) {
+    var areas = state.page.areas, narrowed = settingsNarrowed();
+    if (state.area !== ALL_AREAS && !findArea(state.area)) {
+      var kept = rememberedArea();
+      state.area = kept === ALL_AREAS || findArea(kept) ? kept : (areas[0] ? areas[0].name : ALL_AREAS);
+    }
+    var matches = {}, all = 0, html = "", listed = 0;
+    areas.forEach(function (a) {
+      var showing = state.area === ALL_AREAS || state.area === a.name, body = "", n = 0;
+      a.headings.forEach(function (h) {
+        var rows = h.settings.filter(function (r) { return bar.test(r); });
+        counts.total += h.settings.length;
+        n += rows.length;
+        if (showing && rows.length) body += headRow("h3", "su__headrow--heading", h.name) + rows.map(settingRow).join("");
+      });
+      matches[a.name] = n; all += n;
+      counts.shown += n;
+      if (!showing) return;
+      listed += n;
+      if (body && state.area === ALL_AREAS) html += headRow("h2", "su__headrow--area", a.name);
+      html += body;
+      // The website's images sit with their area's settings.
+      if (a.name === IMAGES_AREA && (n || !narrowed)) html += wideRow(IMAGES_ROW);
     });
-    if (!body) return "";
-    return '<section class="su__group" data-area-section="' + esc(area.name) + '">'
-      + (withTitle ? '<h2 class="su__h2">' + esc(area.name) + "</h2>" : "")
-      + body + "</section>";
+    function tab(name, count) {
+      var active = name === state.area;
+      return '<button type="button" class="su__subtab' + (active ? " is-active" : "")
+        + (narrowed && !count ? " is-empty" : "") + '" data-area="' + esc(name) + '" role="tab"'
+        + ' aria-selected="' + (active ? "true" : "false") + '">' + esc(name)
+        + (narrowed ? ' <span class="su__count">(' + count + ")</span>" : "") + "</button>";
+    }
+    $("areaTabs").hidden = false;
+    $("areaTabs").innerHTML = tab(ALL_AREAS, all) + areas.map(function (a) { return tab(a.name, matches[a.name]); }).join("");
+    $("areaNotice").innerHTML = restartNotice();
+    // Said plainly, while it matters: the search and the filters cover every
+    // area, whichever sub-tab is open.
+    $("areaHow").hidden = !narrowed;
+    text($("areaHow"), narrowed
+      ? "The search and the filters cover every area. Each area shows how many of its settings match; All areas lists them together."
+      : "");
+    if (narrowed && all && !listed) {
+      html += wideRow('<p class="su__hint">No setting in ' + esc(state.area) + " matches. Choose All areas to see the "
+        + all + " that " + (all === 1 ? "does" : "do") + ".</p>");
+    }
+    return html;
   }
 
-  function renderAreas() {
-    var page = state.page;
-    var areas = page.areas || [];
-    var words = searchWords();
-    var onlyOverridden = $("onlyOverridden").checked;
-    var searching = words.length > 0 || onlyOverridden;
-    if (!findArea(state.area)) state.area = findArea(rememberedArea()) ? rememberedArea() : (areas[0] ? areas[0].name : "");
-
-    $("areaTabs").hidden = false;
-    $("areaTabs").innerHTML = areas.map(function (a) {
-      var count = 0;
-      if (searching) {
-        a.headings.forEach(function (h) {
-          count += h.settings.filter(function (r) { return rowMatches(r, words, onlyOverridden); }).length;
-        });
-      }
-      var active = !searching && a.name === state.area;
-      return '<button type="button" class="su__subtab' + (active ? " is-active" : "")
-        + (searching && !count ? " is-empty" : "") + '" data-area="' + esc(a.name) + '" role="tab"'
-        + ' aria-selected="' + (active ? "true" : "false") + '">' + esc(a.name)
-        + (searching ? ' <span class="su__count">(' + count + ")</span>" : "") + "</button>";
-    }).join("");
-    $("areaNotice").innerHTML = restartNotice();
-
+  // The layout without sub-tabs: every group, one after another.
+  function groupRows(bar, counts) {
     var html = "";
-    if (searching) {
-      areas.forEach(function (a) { html += areaSection(a, words, onlyOverridden, true); });
-    } else {
-      var area = findArea(state.area);
-      if (area) html = areaSection(area, [], false, false);
-    }
-    var showImages = searching ? html.indexOf('data-area-section="Website and branding"') >= 0
-                               : state.area === "Website and branding";
-    if (showImages) html += '<div id="websiteImages" class="su__images"></div>';
-    $("groups").innerHTML = html || '<p class="su__hint">Nothing matches that search.</p>';
+    $("areaTabs").hidden = true;
+    $("areaHow").hidden = true;
+    $("areaNotice").innerHTML = "";
+    state.page.groups.forEach(function (group) {
+      var rows = group.settings.filter(function (r) { return bar.test(r); });
+      counts.total += group.settings.length;
+      counts.shown += rows.length;
+      if (!rows.length) return;
+      html += headRow("h2", "su__headrow--area", group.name);
+      var note = groupNote(group.name);
+      if (note) html += wideRow(note);
+      html += rows.map(settingRow).join("");
+      if (group.name === WEBSITE_GROUP) html += wideRow(IMAGES_ROW);
+    });
+    return html;
   }
 
   function selectArea(name) {
-    if (!findArea(name)) return;
-    var words = searchWords();
-    if (words.length || $("onlyOverridden").checked) {
-      // While searching every area is listed: go to this one's matches.
-      var sec = document.querySelector('[data-area-section="' + name.replace(/"/g, '\\"') + '"]');
-      if (sec) sec.scrollIntoView({ block: "start" });
-      return;
-    }
+    if (name !== ALL_AREAS && !findArea(name)) return;
     state.area = name;
     rememberArea(name);
     renderSettings();
   }
 
-  function renderSettings() {
-    var page = state.page;
-    var filter = ($("filterBox").value || "").toLowerCase();
-    var onlyOverridden = $("onlyOverridden").checked;
-    var html = "";
-    if (page.areas) {
-      renderAreas();
-    } else {
-    $("areaTabs").hidden = true;
-    $("areaNotice").innerHTML = "";
-    page.groups.forEach(function (group) {
-      var rows = group.settings.filter(function (r) {
-        if (onlyOverridden && !r.overridden) return false;
-        if (!filter) return true;
-        return (r.label + " " + r.key + " " + (r.help || "")).toLowerCase().indexOf(filter) >= 0;
+  // What the search reads of a setting that is not curated for editing.
+  function otherText(r) {
+    return [r.label, r.key, r.secret ? (r.isSet ? "set" : "not set") : r.value,
+            r.denylisted ? "Never editable" : ""].filter(Boolean).join(" ");
+  }
+  var otherGrid = null;
+  function renderOther() {
+    var all = (state.page && state.page.other) || [];
+    if (!otherGrid) {
+      // No filter: the toolbar gives the count, the search and Options.
+      otherGrid = window.CBMGrid.enhance($("otherTable"), {
+        key: "setup.allSettings",
+        toolbar: { host: $("otherBar"), noun: "setting|settings", text: otherText,
+                   empty: "There are no other settings.", onChange: renderOther },
       });
-      if (!rows.length) return;
-      html += '<section class="su__group"><h2 class="su__h2">' + esc(group.name) + "</h2>"
-            + groupNote(group.name)
-            + '<table class="su__table su__table--settings">' + SETTINGS_HEAD + "<tbody>"
-            + rows.map(settingRow).join("") + "</tbody></table>"
-            + (group.name === WEBSITE_GROUP ? '<div id="websiteImages" class="su__images"></div>' : "")
-            + "</section>";
-    });
-    $("groups").innerHTML = html || '<p class="su__hint">Nothing matches that filter.</p>';
     }
-    renderWebsiteImages();
-    Array.prototype.forEach.call($("groups").querySelectorAll("table"), function (t) {
-      fitGrid(t, "setup.settings");
-    });
-
-    $("otherRows").innerHTML = page.other.map(function (r) {
+    var rows = all.filter(function (r) { return otherGrid.bar.test(r); });
+    $("otherRows").innerHTML = rows.map(function (r) {
       return "<tr><td>" + esc(r.label) + '<div class="su__key">' + esc(r.key) + "</div></td>"
         + "<td>" + (r.secret ? (r.isSet ? "set" : "not set") : esc(r.value || "—")) + "</td>"
         + "<td>" + (r.denylisted ? '<span class="su__chip su__chip--muted">Never editable</span>' : "") + "</td></tr>";
     }).join("");
-    gridRefresh(fitGrid($("otherTable"), "setup.allSettings"));
+    otherGrid.refresh();
+    otherGrid.bar.drawn({ shown: rows.length, total: all.length, tbody: $("otherRows") });
+  }
+
+  function renderSettings() {
+    var page = state.page;
+    var grid = ensureSettingsGrid(), bar = grid.bar;
+    var counts = { shown: 0, total: 0 };
+    $("settingsRows").innerHTML = page.areas ? areaRows(bar, counts) : groupRows(bar, counts);
+    renderWebsiteImages();
+    grid.refresh();
+    bar.drawn({ shown: counts.shown, total: counts.total, tbody: $("settingsRows") });
+    renderOther();
 
     text($("overrideStat"),
       page.overrideCount + " override" + (page.overrideCount === 1 ? "" : "s")
@@ -1035,13 +1130,12 @@
   // A "Used by" link: the setting is changed on the Settings tab, so go there,
   // make sure no filter hides it, and bring its row into view.
   function gotoSetting(key) {
-    $("filterBox").value = "";
-    $("onlyOverridden").checked = false;
+    ensureSettingsGrid().bar.clear();
     var area = areaOfKey(key);
     if (area) { state.area = area; rememberArea(area); }
     selectTab("settings");
     renderSettings();
-    var tr = document.querySelector('#groups tr[data-key="' + key + '"]');
+    var tr = document.querySelector('#settingsRows tr[data-key="' + key + '"]');
     if (!tr) return;
     tr.scrollIntoView({ block: "center" });
     tr.classList.add("is-flash");
@@ -1300,32 +1394,61 @@
 
   // --- environment diff ------------------------------------------------------
 
+  // No filter: the toolbar gives the count, the search and Options. The
+  // message in the grid's place says what there is to see (UI-29).
+  var diffGrid = null, diffData = null;
+  var DIFF_BAR = {
+    noun: "difference|differences",
+    text: function (d) { return [d.label, d.key, d.local, d.peer, d.localOverridden || d.peerOverridden ? "override" : ""].filter(function (x) { return x != null && x !== ""; }).join(" "); },
+    empty: "Choose Compare with the other environment to see where the two differ.",
+    onChange: function () { renderDiff(); },
+  };
+  function ensureDiffGrid() {
+    if (diffGrid) return diffGrid;
+    DIFF_BAR.host = $("diffBar");
+    DIFF_BAR.actions = $("diffActions");
+    diffGrid = window.CBMGrid.enhance($("diffTable"), { key: "setup.diff", toolbar: DIFF_BAR });
+    renderDiff();
+    return diffGrid;
+  }
+  // A heading's words, kept clear of the grid's own handle inside it.
+  function headText(th, value) {
+    var n = th.firstChild;
+    if (n && n.nodeType === 3) n.nodeValue = value;
+    else th.insertBefore(document.createTextNode(value), n);
+  }
+  function renderDiff() {
+    var grid = ensureDiffGrid(), all = (diffData && diffData.differences) || [];
+    var rows = all.filter(function (d) { return grid.bar.test(d); });
+    $("diffBody").innerHTML = rows.map(function (d) {
+      return "<tr><td>" + esc(d.label) + '<div class="su__key">' + esc(d.key) + "</div></td>"
+        + "<td>" + esc(d.local == null ? "—" : d.local)
+        + (d.localOverridden ? ' <span class="su__chip su__chip--override">override</span>' : "")
+        + "</td><td>" + esc(d.peer == null ? "—" : d.peer)
+        + (d.peerOverridden ? ' <span class="su__chip su__chip--override">override</span>' : "")
+        + "</td></tr>";
+    }).join("");
+    grid.refresh();
+    grid.bar.drawn({ shown: rows.length, total: all.length, tbody: $("diffBody") });
+  }
+
   async function loadDiff() {
+    ensureDiffGrid();
     var data = await busyOver($("diffRows"), api("/diff"));
     if (!data.ok) {
-      $("diffRows").innerHTML = '<p class="su__hint">' + esc(data.error) + "</p>";
+      diffData = null;
+      DIFF_BAR.empty = data.error || "The other environment could not be read.";
       text($("diffStat"), "");
+      renderDiff();
       return;
     }
-    text($("diffStat"), data.differences.length + " difference"
-      + (data.differences.length === 1 ? "" : "s") + " · " + data.sameCount + " identical");
-    if (!data.differences.length) {
-      $("diffRows").innerHTML = '<p class="su__hint">The two environments agree on every '
-        + "curated setting.</p>";
-      return;
-    }
-    $("diffRows").innerHTML = '<table class="su__table"><thead><tr><th data-col="setting">Setting</th><th data-col="local">'
-      + esc(data.localEnvironment || "here") + '</th><th data-col="peer">' + esc(data.peerEnvironment || "peer")
-      + "</th></tr></thead><tbody>"
-      + data.differences.map(function (d) {
-        return "<tr><td>" + esc(d.label) + '<div class="su__key">' + esc(d.key) + "</div></td>"
-          + "<td>" + esc(d.local == null ? "—" : d.local)
-          + (d.localOverridden ? ' <span class="su__chip su__chip--override">override</span>' : "")
-          + "</td><td>" + esc(d.peer == null ? "—" : d.peer)
-          + (d.peerOverridden ? ' <span class="su__chip su__chip--override">override</span>' : "")
-          + "</td></tr>";
-      }).join("") + "</tbody></table>";
-    fitGrid($("diffRows").querySelector("table"), "setup.diff");
+    diffData = data;
+    DIFF_BAR.empty = "The two environments agree on every curated setting.";
+    text($("diffStat"), data.sameCount + " identical");
+    var heads = $("diffTable").querySelectorAll("thead th");
+    headText(heads[1], data.localEnvironment || "here");
+    headText(heads[2], data.peerEnvironment || "peer");
+    renderDiff();
   }
 
   // --- operations ------------------------------------------------------------
@@ -1348,6 +1471,7 @@
     if (!data.available) {
       $("jobRows").innerHTML = '<p class="su__hint">No database is attached, so jobs '
         + "cannot be run or recorded here.</p>";
+      renderRuns([]);
       return;
     }
     $("jobRows").innerHTML = data.jobs.map(function (j) {
@@ -1380,25 +1504,34 @@
     // was applied from, which has to stay readable afterwards).
     jobRuns = {};
     data.recent.forEach(function (r) { jobRuns[r.id] = r; });
-    $("jobHistory").innerHTML = data.recent.length
-      ? '<table class="su__table su__table--runs"><thead><tr>'
-        + ["When", "Job", "Mode", "Status", "Who", "Reason", "Report"].map(function (h) {
-            return '<th data-col="' + h.toLowerCase() + '" data-sortable="false">' + h + "</th>";
-          }).join("") + "</tr></thead><tbody>"
-        + data.recent.map(function (r, i) {
-            var has = !!(r.output || r.error);
-            return "<tr" + (i % 2 ? ' class="su__alt"' : "") + "><td>" + esc((r.startedAt || "").replace("T", " ").slice(0, 16)) + "</td>"
-              + "<td>" + esc(r.name) + "</td><td>" + esc(r.mode) + "</td>"
-              + '<td><span class="su__chip su__chip--' + esc(r.status) + '">' + esc(r.status) + "</span></td>"
-              + "<td>" + esc(r.actor) + "</td><td>" + esc(r.reason) + "</td>"
-              + "<td>" + (has
-                  ? '<button type="button" class="su__linkbtn" data-run="' + esc(r.id) + '">Show</button>'
-                  : '<span class="su__hint">—</span>') + "</td></tr>"
-              + '<tr class="su__runrow" data-runrow="' + esc(r.id) + '" hidden>'
-              + '<td colspan="7"></td></tr>';
-          }).join("") + "</tbody></table>"
-      : '<p class="su__hint">No jobs have been run yet.</p>';
-    fitGrid($("jobHistory").querySelector("table"), "setup.runs");
+    renderRuns(data.recent);
+  }
+
+  // The run history: no filter and no search. Its toolbar gives the count
+  // and Options; it lists the most recent runs only, which the count says.
+  var runsGrid = null;
+  function renderRuns(recent) {
+    if (!runsGrid) {
+      runsGrid = window.CBMGrid.enhance($("runsTable"), {
+        key: "setup.runs", fixedSort: true,
+        toolbar: { host: $("runsBar"), noun: "recent run|recent runs", search: false,
+                   empty: "No jobs have been run yet." },
+      });
+    }
+    $("runsBody").innerHTML = recent.map(function (r, i) {
+      var has = !!(r.output || r.error);
+      return "<tr" + (i % 2 ? ' class="su__alt"' : "") + "><td>" + esc((r.startedAt || "").replace("T", " ").slice(0, 16)) + "</td>"
+        + "<td>" + esc(r.name) + "</td><td>" + esc(r.mode) + "</td>"
+        + '<td><span class="su__chip su__chip--' + esc(r.status) + '">' + esc(r.status) + "</span></td>"
+        + "<td>" + esc(r.actor) + "</td><td>" + esc(r.reason) + "</td>"
+        + "<td>" + (has
+            ? '<button type="button" class="su__linkbtn" data-run="' + esc(r.id) + '">Show</button>'
+            : '<span class="su__hint">—</span>') + "</td></tr>"
+        + '<tr class="su__runrow" data-runrow="' + esc(r.id) + '" data-cbm-norow hidden>'
+        + '<td colspan="7"></td></tr>';
+    }).join("");
+    runsGrid.refresh();
+    runsGrid.bar.drawn({ shown: recent.length, total: recent.length });
   }
 
   function resultBlock(result) {
@@ -1443,20 +1576,103 @@
 
   // --- history ---------------------------------------------------------------
 
+  // The server filters, searches and counts, a batch at a time; further
+  // changes load as the administrator scrolls (UI-22), so nothing is cut
+  // off and the count is of the whole history. Newest first, always.
+  var HISTORY_BATCH = 100;
+  var historyGrid = null, historyScroll = null, historySeq = 0;
+  var historySeen = { loaded: 0, total: 0, all: 0 };
+
+  // Every setting that can be changed here, by its name, for the Setting filter.
+  function settingChoices() {
+    var page = state.page || {}, seen = {}, out = [];
+    function take(r) {
+      if (!r || seen[r.key]) return;
+      seen[r.key] = true;
+      out.push({ value: r.key, label: r.label + " (" + r.key + ")" });
+    }
+    (page.groups || []).forEach(function (g) { g.settings.forEach(take); });
+    (page.areas || []).forEach(function (a) { a.headings.forEach(function (h) { h.settings.forEach(take); }); });
+    (page.integrations || []).forEach(function (i) {
+      (i.settings || []).forEach(take);
+      (i.sections || []).forEach(function (sec) { (sec.settings || []).forEach(take); });
+    });
+    return out.sort(function (a, b) { return a.label.localeCompare(b.label); });
+  }
+  var HISTORY_FILTERS = [
+    { key: "setting", label: "Setting", kind: "long", many: false, options: settingChoices, param: "key" },
+    { key: "when", label: "When", kind: "steps", dates: true, any: "Any time",
+      // The instant the step's first day began, in the administrator's own time.
+      param: function (value, range) { return { since: new Date(range.from + "T00:00:00").toISOString() }; } },
+  ];
+  function ensureHistoryGrid() {
+    if (historyGrid) return historyGrid;
+    historyGrid = window.CBMGrid.enhance($("historyTable"), {
+      key: "setup.history", fixedSort: true,
+      toolbar: {
+        host: $("historyBar"), noun: "change|changes", server: true, filters: HISTORY_FILTERS,
+        empty: "No setting has been changed yet.",
+        onChange: function () { loadHistory().catch(function () {}); },
+      },
+    });
+    historyScroll = window.CBMGridBar.scrollLoad($("historyTable"), moreHistory);
+    return historyGrid;
+  }
+  function historyPath(offset) {
+    var bar = historyGrid.bar, query = bar.params();
+    if (bar.view().search) query.q = bar.view().search;
+    query.limit = HISTORY_BATCH;
+    query.offset = offset;
+    return "/history?" + Object.keys(query).map(function (k) {
+      return encodeURIComponent(k) + "=" + encodeURIComponent(query[k]);
+    }).join("&");
+  }
+  function historyRow(h) {
+    var change = h.action === "clear"
+      ? "reset (was " + esc(h.oldValue) + ")"
+      : esc(h.oldValue == null ? "—" : h.oldValue) + " → " + esc(h.newValue);
+    return "<tr><td>" + esc((h.at || "").replace("T", " ").slice(0, 16)) + "</td>"
+      + "<td>" + esc(h.key) + "</td><td>" + change + "</td>"
+      + "<td>" + esc(h.actor) + "</td><td>" + esc(h.reason) + "</td></tr>";
+  }
+  function historyDrawn(data) {
+    historySeen.total = data.total == null ? historySeen.loaded : data.total;
+    historySeen.all = data.allTotal == null ? historySeen.total : data.allTotal;
+    historyGrid.refresh();
+    historyGrid.bar.drawn({ shown: historySeen.total, total: historySeen.all, tbody: $("historyRows") });
+  }
+
+  // From the top: a new visit, a new filter or a new search.
   async function loadHistory() {
-    var key = ($("historyKey").value || "").trim();
-    var data = await busyOver($("historyTable"), api("/history?limit=200" + (key ? "&key=" + encodeURIComponent(key) : "")));
-    $("historyRows").innerHTML = data.history.length
-      ? data.history.map(function (h) {
-          var change = h.action === "clear"
-            ? "reset (was " + esc(h.oldValue) + ")"
-            : esc(h.oldValue == null ? "—" : h.oldValue) + " → " + esc(h.newValue);
-          return "<tr><td>" + esc((h.at || "").replace("T", " ").slice(0, 16)) + "</td>"
-            + "<td>" + esc(h.key) + "</td><td>" + change + "</td>"
-            + "<td>" + esc(h.actor) + "</td><td>" + esc(h.reason) + "</td></tr>";
-        }).join("")
-      : '<tr><td colspan="5">Nothing recorded yet.</td></tr>';
-    gridRefresh(fitGrid($("historyTable"), "setup.history"));
+    ensureHistoryGrid();
+    await historyGrid.bar.ready;
+    var seq = ++historySeq, data;
+    $("historyError").hidden = true;
+    try {
+      data = await busyOver($("historyTable"), api(historyPath(0)));
+    } catch (e) {
+      if (seq !== historySeq) return;
+      text($("historyError"), "The history could not be read: " + e.message);
+      $("historyError").hidden = false;
+      return;
+    }
+    if (seq !== historySeq) return;          // a newer read is on its way
+    $("historyRows").innerHTML = data.history.map(historyRow).join("");
+    historySeen.loaded = data.history.length;
+    historyDrawn(data);
+    historyScroll.reset();
+  }
+
+  // The next batch, as the administrator nears the end of the list.
+  async function moreHistory() {
+    if (historySeen.loaded >= historySeen.total) return false;
+    var seq = historySeq;
+    var data = await api(historyPath(historySeen.loaded));
+    if (seq !== historySeq) return false;
+    $("historyRows").insertAdjacentHTML("beforeend", data.history.map(historyRow).join(""));
+    historySeen.loaded += data.history.length;
+    historyDrawn(data);
+    return data.history.length > 0 && historySeen.loaded < historySeen.total;
   }
 
   // --- tabs + boot -----------------------------------------------------------
@@ -1477,6 +1693,7 @@
       $("jobRows").innerHTML = '<p class="form-error">' + esc(e.message) + "</p>";
     });
     if (name === "history") loadHistory().catch(function () {});
+    if (name === "diff") ensureDiffGrid();
     if (name === "integrations") {
       renderIntegrations();
       history.replaceState(null, "", window.location.pathname + "#integrations/" + (state.subtab || ""));
@@ -1686,7 +1903,6 @@
     document.addEventListener("change", function (ev) {
       if (ev.target && ev.target.dataset && ev.target.dataset.imgFile) uploadImage(ev.target);
     });
-    $("filterBox").addEventListener("input", renderSettings);
     // Remember which Google sections were folded, so a save's re-render keeps them.
     document.addEventListener("toggle", function (ev) {
       var d = ev.target;
@@ -1701,7 +1917,6 @@
       if (open) { closeMenus(); var b = open.parentNode.querySelector("[data-menu]"); if (b) b.focus(); return; }
       if (state.dialog) closeDialog();
     });
-    $("onlyOverridden").addEventListener("change", renderSettings);
     $("reloadBtn").addEventListener("click", boot);
     $("editCancel").addEventListener("click", closeEditor);
     $("editSave").addEventListener("click", saveEdit);
@@ -1711,10 +1926,12 @@
     });
     $("diffBtn").addEventListener("click", function () {
       loadDiff().catch(function (e) {
-        $("diffRows").innerHTML = '<p class="form-error">' + esc(e.message) + "</p>";
+        diffData = null;
+        DIFF_BAR.empty = "The other environment could not be read: " + e.message;
+        text($("diffStat"), "");
+        renderDiff();
       });
     });
-    $("historyBtn").addEventListener("click", function () { loadHistory().catch(function () {}); });
     $("logoutBtn").addEventListener("click", function () {
       fetch("/api/portal/logout", { method: "POST", credentials: "same-origin" })
         .finally(function () { window.location.href = "/"; });
