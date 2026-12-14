@@ -749,11 +749,11 @@
       </div>
 
       <div class="cm__tabpanel" data-panel="links" hidden>
-        <div class="cm__controls">
-          <p class="cm__hint cm__grow">Each link is a short address of its own. The printed or posted address never changes; where it goes can be corrected, and a retired link still opens (its visits count as late).</p>
-          <div class="cm__actions"><button type="button" class="cbm-button" id="newLinkBtn">+ New link</button></div>
-        </div>
+        <p class="cm__hint">Each link is a short address of its own. The printed or posted address never changes; where it goes can be corrected, and a retired link still opens (its visits count as late).</p>
         <p class="cm__notice" id="linksNotice" hidden></p>
+        <!-- The shared toolbar (UI-31): the count, a search, the drop-down. -->
+        <div id="linksBar"></div>
+        <div class="cm__actions" id="linksActions"><button type="button" class="cbm-button" id="newLinkBtn">+ New link</button></div>
         <table class="cm__grid" id="linksGrid">
           <thead><tr>
             <th>Link</th><th>Short address</th><th>Opens</th><th>State</th>
@@ -761,7 +761,6 @@
           </tr></thead>
           <tbody id="linkRows"></tbody>
         </table>
-        <p class="cm__empty" id="linksEmpty" hidden>No links yet.</p>
       </div>
 
       <div class="cm__tabpanel" data-panel="analytics" hidden>
@@ -775,38 +774,32 @@
 
       <!-- Lists only: everyone the campaign reached, with delivery columns. -->
       <div class="cm__tabpanel" data-panel="recipients" hidden>
-        <div class="cm__controls">
-          <input type="search" id="rcSearch" placeholder="Search by name or address…" aria-label="Search recipients" autocomplete="off" />
-          <label class="cm__filter">Status <select id="rcStatus"><option value="">All</option></select></label>
-          <span class="cm__count" id="rcCount"></span>
-          <div class="cm__actions">
-            <button type="button" class="cbm-button cbm-button--secondary" id="rcReadBtn">Read the report now</button>
-            <button type="button" class="cbm-button cbm-button--secondary" id="rcExportBtn">Export</button>
-          </div>
-        </div>
         <p class="cm__hint" id="rcHint"></p>
+        <!-- The shared toolbar and filter panel (UI-31): app.js declares the
+             Status filter; this page only supplies its own actions. -->
+        <div id="rcBar"></div>
+        <div class="cm__actions" id="rcActions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="rcReadBtn">Read the report now</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="rcExportBtn">Export</button>
+        </div>
         <table class="cm__grid" id="rcGrid">
           <thead><tr><th data-col="who">Recipient</th><th data-col="reachedAt">Reached at</th><th data-col="status">Status</th><th data-col="outcome">Outcome</th><th data-col="sentAt">Sent</th><th data-col="returnedAt">Returned</th>
             <th class="num" id="rcOpensHead" data-col="opens">Opens</th><th class="num" data-col="clicks">Clicks</th><th class="num" data-col="scans">Scans</th></tr></thead>
           <tbody id="rcRows"></tbody>
         </table>
-        <p class="cm__empty" id="rcEmpty" hidden>Nobody yet. A list's people appear here when it is built; an email's, once its report is read.</p>
-        <div class="cm__controls">
-          <button type="button" class="cm__rowbtn" id="rcPrev">Previous</button>
-          <button type="button" class="cm__rowbtn" id="rcNext">Next</button>
-        </div>
       </div>
 
       <div class="cm__tabpanel" data-panel="responses" hidden>
         <div class="cm__tiles" id="responseTiles"></div>
         <h3 class="cm__h3">Latest responses</h3>
+        <div id="responsesBar"></div>
         <table class="cm__grid" id="responsesGrid">
           <thead><tr><th>Received</th><th>Form</th><th>Status</th><th>Link</th><th>Email</th><th>Record</th></tr></thead>
           <tbody id="responseRows"></tbody>
         </table>
-        <p class="cm__empty" id="responsesEmpty" hidden>No responses yet.</p>
         <div id="touchSection" hidden>
           <h3 class="cm__h3">Touches</h3>
+          <div id="touchBar"></div>
           <table class="cm__grid" id="touchGrid">
             <thead><tr><th>Target</th><th>Status</th><th>Outcome</th><th>Sent</th><th>Piece</th><th>Scans</th><th>Address as mailed</th><th data-sortable="false">Actions</th></tr></thead>
             <tbody id="touchRows"></tbody>

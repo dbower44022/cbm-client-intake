@@ -1246,11 +1246,9 @@
       aTd.appendChild(ret); tr.appendChild(aTd);
       body.appendChild(tr);
     });
-    // UI-31 (UI_GRIDS): a search and a count above the links.
-    var lu = window.CMList ? CMList.simple($("linksGrid"), "link|links", renderLinks) : null;
-    if (lu) lu.draw(body, links.length);
-    $("linksEmpty").hidden = links.length > 0;
-    gridify("linksGrid", "marketing.links");
+    // The shared toolbar (UI-31): the count, a search, the drop-down.
+    plainDrawn(plainGrid("linksGrid", "marketing.links", { host: "linksBar", noun: "link|links", actions: "linksActions",
+      empty: "No links yet.", rows: renderLinks }), body, links.length);
   }
 
   function openLinkModal(existing) {
@@ -1340,10 +1338,9 @@
       links.forEach(function (l) { var a = el("a", "cm__link", l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; recTd.appendChild(a); recTd.appendChild(document.createTextNode(" ")); });
       tr.appendChild(recTd); body.appendChild(tr);
     });
-    // UI-31 (UI_GRIDS): a search and a count above the responses.
-    var ru = window.CMList ? CMList.simple($("responsesGrid"), "response|responses", renderResponses) : null;
-    if (ru) ru.draw(body, (r.responses || []).length);
-    $("responsesEmpty").hidden = (r.responses || []).length > 0;
+    // The shared toolbar (UI-31): the count, a search, the drop-down.
+    plainDrawn(plainGrid("responsesGrid", "marketing.responses", { host: "responsesBar", noun: "response|responses",
+      empty: "No responses yet.", rows: renderResponses }), body, (r.responses || []).length);
     var touches = rec.touches || [];
     // Lists only: the Recipients tab replaces the Touches table.
     var ts = $("touchSection"); ts.hidden = !touches.length || listsOnly();
@@ -1379,8 +1376,8 @@
       }
       tr.appendChild(aTd); tb.appendChild(tr);
     });
-    gridify("responsesGrid", "marketing.responses");
-    gridify("touchGrid", "marketing.touches");
+    if (!ts.hidden) plainDrawn(plainGrid("touchGrid", "marketing.touches", { host: "touchBar", noun: "touch|touches",
+      rows: renderResponses }), tb, touches.length);
   }
 
   // --- tabs on the record page -------------------------------------------------------------------
@@ -1395,64 +1392,93 @@
       // the buttons each row offers (found on the Phase 4 pass, C4).
       if (tab === "responses") loadRecord().then(loadResponses);
       if (tab === "analytics") loadAnalytics(false);
-      if (tab === "recipients") { rc.offset = 0; loadRecipients(); }
+      if (tab === "recipients") loadRecipients();
     });
   });
 
   // --- the Recipients tab (lists only): who the campaign reached ----------------------------
-  var rc = { offset: 0, limit: 50, timer: null, grid: null };
-  function rcQuery(extra) {
-    var q = "q=" + encodeURIComponent($("rcSearch").value || "") + "&status=" + encodeURIComponent($("rcStatus").value || "");
-    if (rc.grid && rc.grid.sortParam()) q += "&sort=" + encodeURIComponent(rc.grid.sortParam());
-    return q + (extra || "");
+  // The shared toolbar and filter panel (UI-31): one declared filter, Status,
+  // whose choices are the statuses this campaign's recipients hold. The
+  // server searches, filters, sorts and counts; the list loads 100
+  // recipients, then further batches as the member scrolls (UI-22).
+  var rc = { limit: 100, grid: null, scroll: null, rows: [], total: 0, seq: 0, opens: false };
+  var RECIPIENT_FILTERS = [
+    { key: "status", label: "Status", kind: "one", any: "All", param: "status" },
+  ];
+  function rcQuery() {
+    var bar = rc.grid && rc.grid.bar, out = bar ? bar.params() : {};
+    if (bar && bar.view().search) out.q = bar.view().search;
+    if (rc.grid && rc.grid.sortParam()) out.sort = rc.grid.sortParam();
+    return out;
+  }
+  function rcPath(c, query) { return "/campaigns/" + encodeURIComponent(c.id) + "/recipients?" + qs(query); }
+  function recipientRow(r) {
+    var tr = el("tr");
+    tr.appendChild(el("td", null, r.who || "—")); tr.appendChild(el("td", null, r.reachedAt || "—"));
+    var st = el("td"); st.appendChild(el("span", "cm__badge", r.status || "—")); if (r.vendorStatus && r.status === "Returned") st.appendChild(el("span", "cm__hint", " " + r.vendorStatus)); tr.appendChild(st);
+    tr.appendChild(el("td", null, r.outcome || "—"));
+    tr.appendChild(el("td", null, r.sentAt ? fmtDate(r.sentAt) : "—")); tr.appendChild(el("td", null, r.returnedAt ? fmtDate(r.returnedAt) : "—"));
+    var op = el("td", "num", r.opens == null ? "—" : r.opens); op.hidden = !rc.opens; tr.appendChild(op);
+    tr.appendChild(el("td", "num", r.clicks || 0)); tr.appendChild(el("td", "num", r.scans || 0));
+    return tr;
+  }
+  function recipientsGrid() {
+    if (rc.grid || !window.CBMGrid) return;
+    rc.grid = CBMGrid.enhance($("rcGrid"), { key: "marketing.recipients", onSort: function () { loadRecipients(); },
+      toolbar: { host: $("rcBar"), noun: "recipient|recipients", server: true, filters: RECIPIENT_FILTERS, actions: $("rcActions"),
+                 search: { placeholder: "Search by name or address" }, address: false,
+                 empty: "Nobody yet. A list's people appear here when it is built; an email's, once its report is read.",
+                 onChange: function () { loadRecipients(); } } });
+    rc.scroll = CBMGridBar.scrollLoad($("rcGrid"), loadMoreRecipients);
   }
   async function loadRecipients() {
     var c = state.record && state.record.campaign; if (!c) return;
-    // The shared grid, sorted by the server on several columns (§ 8).
-    if (!rc.grid && window.CBMGrid) rc.grid = CBMGrid.enhance($("rcGrid"), { key: "marketing.recipients",
-      onSort: function () { rc.offset = 0; loadRecipients(); } });
+    recipientsGrid();
+    if (rc.grid) await rc.grid.bar.ready;
     var isEmail = c.campaignKind === "Email";
     $("rcReadBtn").hidden = !isEmail;
     text($("rcHint"), isEmail
       ? "Each person the email went to, from Constant Contact's report: delivered or bounced, opens and clicks. The report is read every night for 30 days after the email is picked; Read the report now reads it at once."
       : "Each person on the campaign's list as built, and what happened to each.");
+    var seq = ++rc.seq, query = rcQuery();
+    query.offset = 0; query.limit = rc.limit;
     try {
-      var res = await busyOver("rcGrid", api("/campaigns/" + encodeURIComponent(c.id) + "/recipients?" + rcQuery("&offset=" + rc.offset + "&limit=" + rc.limit)));
-      var sel = $("rcStatus"), keep = sel.value;
-      sel.innerHTML = ""; var all = el("option", null, "All"); all.value = ""; sel.appendChild(all);
-      Object.keys(res.statusCounts || {}).sort().forEach(function (k) { var o = el("option", null, k + " (" + res.statusCounts[k] + ")"); o.value = k; sel.appendChild(o); });
-      sel.value = keep;
-      $("rcOpensHead").hidden = !res.opensRecorded;
+      var res = await busyOver("rcGrid", api(rcPath(c, query)));
+      if (seq !== rc.seq) return;   // a later read has replaced this one
+      rc.rows = res.recipients || []; rc.total = res.total || 0; rc.opens = !!res.opensRecorded;
+      $("rcOpensHead").hidden = !rc.opens;
       var body = $("rcRows"); body.innerHTML = "";
-      res.recipients.forEach(function (r) {
-        var tr = el("tr");
-        tr.appendChild(el("td", null, r.who || "—")); tr.appendChild(el("td", null, r.reachedAt || "—"));
-        var st = el("td"); st.appendChild(el("span", "cm__badge", r.status || "—")); if (r.vendorStatus && r.status === "Returned") st.appendChild(el("span", "cm__hint", " " + r.vendorStatus)); tr.appendChild(st);
-        tr.appendChild(el("td", null, r.outcome || "—"));
-        tr.appendChild(el("td", null, r.sentAt ? fmtDate(r.sentAt) : "—")); tr.appendChild(el("td", null, r.returnedAt ? fmtDate(r.returnedAt) : "—"));
-        var op = el("td", "num", r.opens == null ? "—" : r.opens); op.hidden = !res.opensRecorded; tr.appendChild(op);
-        tr.appendChild(el("td", "num", r.clicks || 0)); tr.appendChild(el("td", "num", r.scans || 0));
-        body.appendChild(tr);
-      });
-      var shownTo = Math.min(res.offset + res.recipients.length, res.total);
-      text($("rcCount"), res.total ? (res.offset + 1) + "–" + shownTo + " of " + res.total + (res.total !== res.all ? " (" + res.all + " in all)" : "") : "");
-      $("rcEmpty").hidden = res.all > 0;
-      rc.total = res.total;
+      rc.rows.forEach(function (r) { body.appendChild(recipientRow(r)); });
+      if (rc.grid) {
+        rc.grid.bar.setOptions("status", Object.keys(res.statusCounts || {}).sort());
+        rc.grid.refresh();
+        rc.grid.bar.drawn({ shown: rc.total, total: res.all, tbody: body });
+        rc.all = res.all;
+        rc.scroll.reset();
+      }
     } catch (e) { notice(e.message, "error"); }
   }
-  $("rcSearch").addEventListener("input", function () { clearTimeout(rc.timer); rc.timer = setTimeout(function () { rc.offset = 0; loadRecipients(); }, 300); });
-  $("rcStatus").addEventListener("change", function () { rc.offset = 0; loadRecipients(); });
-  $("rcPrev").addEventListener("click", function () {
-    if (rc.offset === 0) { notice("This is the first page.", "ok"); return; }
-    rc.offset = Math.max(0, rc.offset - rc.limit); loadRecipients();
-  });
-  $("rcNext").addEventListener("click", function () {
-    if (rc.offset + rc.limit >= (rc.total || 0)) { notice("This is the last page.", "ok"); return; }
-    rc.offset += rc.limit; loadRecipients();
-  });
+  // Further recipients as the member nears the end of the list (UI-22).
+  async function loadMoreRecipients() {
+    var c = state.record && state.record.campaign;
+    if (!c || !rc.rows.length || rc.rows.length >= rc.total) return false;
+    var seq = rc.seq, query = rcQuery();
+    query.offset = rc.rows.length; query.limit = rc.limit;
+    try {
+      var res = await api(rcPath(c, query));
+      if (seq !== rc.seq) return false;   // the list was searched again meanwhile
+      var more = res.recipients || [], body = $("rcRows");
+      rc.rows = rc.rows.concat(more);
+      more.forEach(function (r) { body.appendChild(recipientRow(r)); });
+      rc.grid.refresh();
+      rc.grid.bar.drawn({ shown: rc.total, total: rc.all, tbody: body });
+      return more.length > 0 && rc.rows.length < rc.total;
+    } catch (e) { notice(e.message, "error"); return false; }
+  }
   $("rcExportBtn").addEventListener("click", function () {
     var c = state.record && state.record.campaign; if (!c) return;
-    window.location.href = API + "/campaigns/" + encodeURIComponent(c.id) + "/recipients.csv?" + rcQuery();
+    var query = rcQuery(); delete query.sort;
+    window.location.href = API + "/campaigns/" + encodeURIComponent(c.id) + "/recipients.csv?" + qs(query);
   });
   $("rcReadBtn").addEventListener("click", async function () {
     var c = state.record && state.record.campaign; if (!c) return;
@@ -1460,7 +1486,7 @@
     try {
       var res = await api("/campaigns/" + encodeURIComponent(c.id) + "/report", { method: "POST", timeoutMs: 70000 });
       notice(res.words, res.report && res.report.unmatched ? "warn" : "ok");
-      rc.offset = 0; await loadRecord(); loadRecipients();
+      await loadRecord(); loadRecipients();
     } catch (e) { notice(e.message, "error"); }
   });
 
