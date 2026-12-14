@@ -5,6 +5,91 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.468.1] — 2026-12-13
+
+**fix: the faults the 12-13-26 test sitting found** (`#102`, `#110`, `#111`,
+`#118`, `#121`, `#122`). Three groups of fixes, built side by side and merged
+as one release. No setting is added and no migration runs.
+
+**Every page's footer reads "All rights reserved. · v0.468.1 (Production)".**
+Central services, the home page and about thirty other pages ran the words
+into the version. The separator was a style rule copied into six stylesheets,
+and a page that loaded none of them had none. `frontend/shared/footer.js` now
+writes it for every page; the six copies are gone, and a test fails on a new
+one.
+
+**System Settings asks for its grid memory once, not once per table.** The
+page draws one table per group of settings, all under one key, and each asked
+the server for the member's column widths: 14 identical requests as the page
+opened, and more after every save. The shared grid (`frontend/shared/grid.js`)
+reads once per key per page and gives each table its own copy; a save replaces
+the answer. Why each request took about 5 seconds is not yet known: the time
+is measured in the browser, and the server's own figure is in its timing line
+for each request id.
+
+**A defect report shows a setting's name, and hides a setting's new value.**
+In *What the page sent and received*, a setting's name read
+`"key":"(hidden)"`, because any field called "key" was hidden. A field called
+key, or whose name ends in key, is now hidden unless its value is plainly a
+name, such as `REPORT_DETAIL`; the page (`frontend/shared/busy.js`) and the
+central system (`central/reports.py`) hold the same rule, and a value cut
+short stays hidden. **A leak is closed:** a setting's new value was sent under
+the ordinary field name `value`, which nothing hid, so a secret saved shortly
+before a report could reach the central system. The value sent to System
+Settings, a setup wizard's answer and a new password typed a second time are
+now hidden by the page and again by the central system. What the save received
+still shows the setting and its value, which the server never returns for a
+secret. Found by reading the code; no leaked secret was seen.
+
+**A report no longer names Help's own question box as the field last used.** A
+box in Help, About, the sign-in-again pop-up or the report form is never the
+field last used, and those pop-ups are never taken for the member's form.
+
+**Email templates: the grid sorts as it says, and a success no longer moves
+the buttons.** The grid lists its rows in the order its heading and footer
+name; it could say "Sorted by Last changed ▲" over rows in name order, because
+the page asked the server for name order whatever sort the grid had
+remembered. After a save, the Save button reads "Created ✓" or "Saved ✓" for
+two seconds; the green line that appeared and vanished, moving Save, Preview
+and Other actions ▾ under the pointer, is gone. After a delete, the Delete the
+template button reads "Deleted ✓" for two seconds before its pop-up closes;
+the old wording on the count line was rewritten by the list's own reload
+before anyone could read it. Attaching and removing a file say so on their
+buttons the same way, and a save with nothing changed says so in a pop-up. The
+shared grid gains `serverSort`, for a grid whose rows the server sorts.
+
+**The course *Writing email templates* is revision 2.0 and follows the
+screens**: nine event emails (EventCancelled is named), the same tab, the
+refusal pop-up and its Close step, Name then Subject then Category, and a
+warning never to click Send in Submission Admin, where a submission's address
+may be a real person's. Steps were renumbered, so the revision is significant:
+the course is due again for everyone who completed it.
+
+**Mentor Administration: a member is never called a mentor while their sign-in
+is set up.** For a profile whose Type is Member, the status window is headed
+"Setting up the member's login", its lines say "before approving this member",
+and the save notice reads "Saved. Setting up the member's login…". Nothing
+changes for mentors. The list shows the day a profile was created in local
+time, the same day the profile shows: a profile made at 7:42 PM on Dec 13 read
+2026-12-14, because the list cut the CRM's UTC stamp to its date.
+
+**Mentor Administration names the Google Workspace connection in use**
+(`#118`). Where a system has no connection, the sign-in window says "No Google
+Workspace connection: the member's mailbox … was not checked." instead of
+skipping the check silently. Email Setup no longer says "Not configured yet"
+while the connection from System Settings is the one in use: it says where the
+connection comes from, and Test connection tests that connection. The guard
+against a sign-in for a mailbox that does not exist is unchanged (Doug's
+ruling, option A, 12-13-26): the Business Mentors Association's system has a
+connection that cannot create mailboxes, which is what stopped *Add a member*
+there, not a missing connection as `#118` had said.
+
+**Partner and Funder Management: removing an additional manager writes
+"Additional manager removed." in History**, beside "Additional manager
+added."; it said "Co-mentor removed.", a fixed string where the add used the
+domain's own word. Client Management still says co-mentor.
+
+
 ## [0.468.0] — 2026-12-13
 
 **feat(sessions): partner and funder managers reach their own records — the
