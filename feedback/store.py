@@ -9,7 +9,7 @@ and a skip is a row too, so every skip is recorded (BE33). Outcomes:
 
 * ``pending``: claimed, being sent now;
 * ``sent``: the link was made and the email really went (ruling FS3,
-  prds/feedback-send-plan.md; before v0.472.0 a mentor's row was marked sent
+  prds/feedback-send-plan.md; before 12-14-26 a mentor's row was marked sent
   when the email was only opened in the composer);
 * ``skipped``: not sent, ``reason`` says why (the quiet period, an opted-out
   address, no address, the closing survey sent instead);

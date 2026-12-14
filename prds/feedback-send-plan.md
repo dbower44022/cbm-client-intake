@@ -45,6 +45,12 @@ Routine choices, each the smallest that fits the rulings and `UI-STANDARDS.md`. 
    - Recommendation: B. Its cost falls on few clients, and each gets a working link in the same hour.
 2. **A skipped milestone or evaluation survey is not sent later.** A client with an open survey when the moment comes is skipped for good, as with the quiet period. Sending it once the open survey is answered would need the sweep to look again, and would ask the same client twice within days. Left as built unless Doug wants it.
 
+3. **The staff course's step 7.1 now sends a real email.** `training/evaluation-staff-course/evaluation-demo.md` had the trainee open the composer, copy the survey's link and close without sending, because the training mentor's mailbox cannot send. No link is shown to copy any more, so the step now presses **Send** and the trainee takes the link from the email in their own inbox. That works only where the training mentor's mailbox can send; it has not been run on the training system.
+   - **A. Give the training mentor a mailbox that can send.** The course then teaches the real flow. Cost: one licensed mailbox on the training system.
+   - **B. Move step 7.1 to Mentor Administration**, where the shared mailbox sends. The course works wherever the intake survey's email already arrives. Cost: the trainee does not practise the mentor's own send, and the step changes sign-in.
+   - **C. A link shown to training sign-ins only.** Cost: the rule that a survey's link leaves the server only inside its email gains an exception, on the one system where habits are formed.
+   - Recommendation: A, with B as the fallback if a mailbox is not wanted.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
