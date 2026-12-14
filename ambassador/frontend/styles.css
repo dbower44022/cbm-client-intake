@@ -46,12 +46,28 @@
 .am__platforms .am__other input[type="text"] { min-height: 44px; width: 22rem; max-width: 100%;
   box-sizing: border-box; font: inherit; padding: 0 0.6rem; }
 .am__zip { min-height: 44px; width: 9rem; box-sizing: border-box; font: inherit; padding: 0 0.6rem; }
-#zipQ[hidden], #editZipField[hidden] { display: none; }
+#editZipField[hidden] { display: none; }
 .am__platformline { display: block; font-size: var(--cbm-text-sm); color: var(--cbm-text-muted, #555); }
 
 .am__contact { border-top: 1px solid var(--cbm-border); padding-top: 1rem; }
 .am__contact legend { padding: 0; }
-.am__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1rem; }
+.am__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1rem;
+  container-type: inline-size; }
+/* Title, phone and the ZIP code on one row. Without the ZIP code the wrapper
+   is not a box at all: title and phone are the grid's own cells, as before.
+   With it, the three share two of the grid's columns, the ZIP code box about
+   ten characters wide and its label wrapping above it; the boxes line up at
+   the foot. Where the grid has one column the three stack like the rest. */
+.am__tpz { display: contents; }
+/* The ZIP code's label may wrap to more lines than its neighbours': every
+   box on the row then stands on the same line, its label directly above it. */
+.am__grid--zip { align-items: end; }
+.am__zipfield[hidden] { display: none; }
+@container (min-width: 33rem) {
+  .am__tpz--zip { display: flex; align-items: flex-end; gap: 0 1rem; grid-column: span 2; min-width: 0; }
+  .am__tpz--zip > .cbm-field { flex: 1 1 0; min-width: 0; }
+  .am__tpz--zip > .am__zipfield { flex: 0 0 10rem; }
+}
 .am__grid .cbm-field input { min-height: 44px; }
 .am__filled { background: #eef6ff; border-color: var(--cbm-blue) !important; }
 .am__found { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: -0.5rem 0 1rem;

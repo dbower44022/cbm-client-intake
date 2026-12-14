@@ -152,7 +152,7 @@ sam.xx@harborbakery.example.com
 
 ### 3.3 Type the referred person's name and business
 
-- **Where:** *Who did you refer?*, the boxes **First name**, **Last name** and **Organization**, and the box *ZIP code of the person or business (optional)* below them.
+- **Where:** *Who did you refer?*, the boxes **First name**, **Last name** and **Organization**, and the box *ZIP code of the person or business (optional)* beside **Phone**.
 - **Action:** paste each value below into its box. In Last name and Organization, replace **XX** with your initials.
 
 First name:

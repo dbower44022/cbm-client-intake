@@ -103,6 +103,11 @@
   function showZip(fieldId, labelId, inputId, activity) {
     var label = zipLabel(activity, S.session.zip);
     $(fieldId).hidden = !label;
+    // In the form the box shares the title and phone row.
+    if (fieldId === "zipQ") {
+      $("titlePhoneZip").classList.toggle("am__tpz--zip", !!label);
+      $("titlePhoneZip").parentNode.classList.toggle("am__grid--zip", !!label);
+    }
     if (!label) { $(inputId).value = ""; return; }
     $(labelId).textContent = label + " (optional)";
   }

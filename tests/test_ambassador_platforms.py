@@ -814,4 +814,23 @@ def test_the_page_draws_the_crm_options_and_never_disables_a_button():
         assert ".disabled" not in text and "disabled=" not in text and "[disabled" not in text
         assert "alert(" not in text.replace("alertBox(", "") and "confirm(" not in text
     css = (ROOT / "ambassador/frontend/styles.css").read_text()
-    assert ".am__platforms[hidden]" in css and "#zipQ[hidden]" in css
+    assert ".am__platforms[hidden]" in css and ".am__zipfield[hidden]" in css
+
+
+def test_the_zip_code_shares_the_title_and_phone_row():
+    """Doug, 12-13-26: the ZIP code adds no row to the form. It sits in the
+    contact block's grid, in one wrapper with Title and Phone, and without
+    it the wrapper draws nothing, so the row is as it was."""
+    start = INDEX.index('id="titlePhoneZip"')
+    block = INDEX[start:INDEX.index('<ul class="am__suggest"')]
+    assert block.index('id="cTitle"') < block.index('id="cPhone"') < block.index('id="zipCode"')
+    assert INDEX.index('id="contactBlock"') < start
+    assert INDEX.count('id="zipQ"') == 1 and INDEX.count('id="zipCode"') == 1
+    css = (ROOT / "ambassador/frontend/styles.css").read_text()
+    assert ".am__tpz { display: contents; }" in css
+    rule = css[css.index("@container"):css.index("#editZipField[hidden]")]
+    assert "grid-column: span 2" in rule and ".am__tpz--zip > .am__zipfield { flex: 0 0 10rem; }" in rule
+    assert 'classList.toggle("am__tpz--zip", !!label)' in APP_JS
+    assert 'classList.toggle("am__grid--zip", !!label)' in APP_JS and ".am__grid--zip { align-items: end; }" in css
+    # The label is never shortened: the exact words, then the page's "(optional)".
+    assert 'label + " (optional)"' in APP_JS

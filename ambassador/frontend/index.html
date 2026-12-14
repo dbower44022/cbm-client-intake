@@ -83,13 +83,24 @@
               <label for="cOrg">Organization</label>
               <input type="text" id="cOrg" autocomplete="off" />
             </div>
-            <div class="cbm-field">
-              <label for="cTitle">Title</label>
-              <input type="text" id="cTitle" autocomplete="off" />
-            </div>
-            <div class="cbm-field">
-              <label for="cPhone">Phone</label>
-              <input type="tel" id="cPhone" autocomplete="off" />
+            <!-- Title, phone and the ZIP code share one row (Doug, 12-13-26),
+                 so the ZIP code adds no row. Without the ZIP code (the post
+                 activity never shows this block; a CRM without the field)
+                 this wrapper draws nothing and title and phone sit in the
+                 grid exactly as before. app.js sets the label and the class. -->
+            <div class="am__tpz" id="titlePhoneZip">
+              <div class="cbm-field">
+                <label for="cTitle">Title</label>
+                <input type="text" id="cTitle" autocomplete="off" />
+              </div>
+              <div class="cbm-field">
+                <label for="cPhone">Phone</label>
+                <input type="tel" id="cPhone" autocomplete="off" />
+              </div>
+              <div class="cbm-field am__zipfield" id="zipQ" hidden>
+                <label for="zipCode" id="zipLabel">ZIP code</label>
+                <input type="text" id="zipCode" inputmode="numeric" autocomplete="off" maxlength="10" />
+              </div>
             </div>
           </div>
           <ul class="am__suggest" id="peopleList" hidden></ul>
@@ -115,14 +126,6 @@
             </div>
           </div>
         </fieldset>
-
-        <!-- The ZIP code (ruling AP8): on every activity but the post
-             activity, and only when the CRM has the field. app.js sets the
-             label from the activity chosen. -->
-        <div class="am__q" id="zipQ" hidden>
-          <label class="am__qlabel" for="zipCode" id="zipLabel">ZIP code</label>
-          <input type="text" id="zipCode" class="am__zip" inputmode="numeric" autocomplete="off" maxlength="10" />
-        </div>
 
         <div class="am__q">
           <p class="am__qlabel" id="fuLabel">Does {{abbr}} need to follow up?</p>

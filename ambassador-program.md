@@ -59,8 +59,8 @@ the form appears on the same page.
    you.
 5. **Did they agree to hear from …?** (the organization's short name) Shown for a potential client, partner
    or funder. Answer **Yes** only if they agreed to receive our mail.
-   - **ZIP code** (optional). Shown for every activity except liking or
-     sharing a post. For *I represented … at an event* it is the **ZIP code
+   - **ZIP code** (optional). The last box of this block, beside **Phone**,
+     for every activity except liking or sharing a post. For *I represented … at an event* it is the **ZIP code
      of the event**, where the event was held; for the other four it is the
      **ZIP code of the person or business**. Leave it empty if you do not
      know it. Type five digits, such as 44113, or five digits, a hyphen and
