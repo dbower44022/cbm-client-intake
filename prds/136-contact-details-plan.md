@@ -1,6 +1,6 @@
 # Plan — several emails, phones, companies and postal addresses per contact (#136)
 
-Last Updated: 12-14-26 18:56 · Revision 0.5 — change log at the end. **Unfinished: a design in progress.**
+Last Updated: 12-14-26 18:59 · Revision 0.6 — change log at the end. **Unfinished: a design in progress.**
 
 ## Where we stopped
 
@@ -10,7 +10,7 @@ Last Updated: 12-14-26 18:56 · Revision 0.5 — change log at the end. **Unfini
 - **Question 3 (how many postal addresses) was overtaken by CD3:** a history of postal addresses means a contact holds more than one, so a list with dates is needed; option A (one address) is off. Not yet confirmed by Doug in those words.
 - **What CD3 forces:** the CRM's built-in lists of emails and phones hold no dates and take no custom field, so the dates (with the label and a note) need storage of our own. Still to decide: whether the built-in lists stay the authority for the values with our own record holding only label, dates and note, or one record type of our own is the authority and the application copies current values into the built-in fields (option D of the kickoff prompt).
 - **Still open:** question 5; where the values and their dates are kept; whether companies get the same history (the built-in link has an inactive mark, no dates); how several companies are shown; the bulk tool for a company's change of mail domain; the roll-out order.
-- **Facts still to verify live, read-only (a helper was started on them 12-14-26 18:5x; no result recorded yet):** the six questions listed under "Facts — to verify live". The full table of places is still to be laid out in this plan; its findings are under "Facts — from the code".
+- **Live facts are recorded** under "Facts — read live and from the CRM's source"; two remain unverified live (a filter matching a second address; what a save of the primary alone removes). The full table of places is still to be laid out in this plan; its findings are under "Facts — from the code".
 
 ## The problem, in Doug's words (12-14-26)
 
@@ -44,14 +44,21 @@ Verified by reading the code; file and line given so each can be read again.
 14. **The central chapter record holds no mail domain** (`central/store.py:45`). A chapter's mail domain is known only as that chapter's own settings.
 15. **`Contact.title` is not stored** (root `CLAUDE.md`): it mirrors the title on the contact's primary company link. The record contact form offers it as editable, and the save's read-back would not notice it dropped.
 
-## Facts — to verify live (read-only, on the Association's system)
+## Facts — read live and from the CRM's source (a read-only helper, 12-14-26 18:58)
 
-1. Does a list read of contacts return `emailAddressData` when the request did not ask for it? (Decides fact 1.)
-2. Does an `equals` filter on `emailAddress` match an address that is not the contact's primary? The same for `contains`, and for `phoneNumber`.
-3. What does a save of `emailAddress` alone do to a contact that holds several: is the old primary kept as a second address, or removed? The same for `phoneNumber`. (Needs a write, so on a training record only, with Doug's go.)
-4. May a record type of our own hold a field of type phone, and what does it store?
-5. The Company's own address fields, and whether a second field of type address can be added to the Contact.
-6. What `cPrimaryCompany` is, and what keeps it in step with the built-in company.
+The Association's CRM (EspoCRM 10.1.5), GET requests only, through the repository's own loader; the CRM's source at GitHub tag `10.1.5`.
+
+1. **A list read never returns a contact's full list of addresses or numbers, whatever it asks for.** Verified live: list reads and related-list reads with and without `emailAddressData` and `phoneNumberData` in the select returned neither; a single-record read returned both on all 66 Contacts, 36 Companies and 21 Users. The source agrees (`fieldProcessing.json` lists the loaders for a single read only). So the mail sync's record scopes (fact 1 from the code) see primary addresses only, and a second address on a record's contact is not matched today. Reading every address takes one read per contact, or a source of our own.
+2. **A filter on `emailAddress` or `phoneNumber` matches any of a record's values, primary or not.** From source, not live (no record on the Association's CRM holds two addresses or two numbers, and none was created): `FieldConverters/Email.php` lines 154-205 and `Phone.php` lines 166-216 join every address or number with no primary condition. Email compares in lower case; phone `equals` compares the stored text exactly. Inferred, not checked: that the API's `equals` and `contains` use these definitions. A match returns the record with its primary in `emailAddress`, which can differ from the value searched for (the cause of fact 7 from the code).
+3. **A save of `emailAddress` alone removes the old primary from the record; it is not kept as a second address.** From source: `FieldProcessing/EmailAddress/Saver.php` `storePrimaryNotEmpty`, lines 426-521 (unrelate at 484-494); `PhoneNumber/Saver.php` lines 471-540 the same. Other addresses are untouched. **Every edit of a contact's email or phone in the application today therefore discards the old value** (the Details save, Mentor Administration, My Profile, the Workspace Directories). To keep it, the write must send the full list.
+4. **Verified live:** `scopes.EmailAddress.customizable` and `scopes.PhoneNumber.customizable` are false. Email Address fields: `name`, `lower`, `invalid`, `optOut`, `primary`. Phone Number adds `type` and `numeric`. No label, note or date on either.
+5. **Verified live:** `Contact.links.accounts` is `hasMany` to Account with the columns `role` (100 characters) and `isInactive`, read on a contact as `accountRole` and `accountIsInactive` (both not stored on the contact, not directly writable). `Contact.title` is not stored and not directly writable; it is read from the primary company link's `role`.
+6. **Verified live: `Contact.cPrimaryCompany` is a custom one-to-one link** (`belongsTo` Account, whose side `cPrimaryContact` is `hasOne`). A company can be the primary company of one contact only, the same trap as the client profile's company link. The built-in `Contact.account` also exists. The Workspace Directories' Contact View shows the custom one.
+7. **Verified live:** the Company has two address fields, `billingAddress` and `shippingAddress`; the Contact has one, `address`. A custom field of type address can be created (`fields.address.notCreatable` false; `CProspect.mailingAddress` is one). A custom field of type email or phone cannot (`notCreatable` true); our own record types hold such values as plain text.
+8. **A date cannot be added to the contact-and-company link without custom files on the server.** From source: `LinkManager.php` `create` (lines 85-103) accepts no link columns; the existing two come from the CRM's shipped files. Inferred, not tested: that a date column would work if such a file were installed.
+9. **Verified live:** no record type of our own holds contact details today, and the Contact has no second email, phone or address field.
+
+Still not verified live: fact 2 (needs a record with two addresses), fact 3 (needs a write; a training record only, with Doug's go).
 
 ## Rulings
 
@@ -69,3 +76,4 @@ Verified by reading the code; file and line given so each can be read again.
 | 0.3 | 12-14-26 18:46 | Claude (Claude Code) | Facts from the code (two helpers' reports) and the list of facts to verify live. |
 | 0.4 | 12-14-26 18:52 | Claude (Claude Code) | Ruling CD3, a history with start and end dates; question 3 overtaken. |
 | 0.5 | 12-14-26 18:56 | Claude (Claude Code) | Ruling CD4 (taken from "continue", to be confirmed). |
+| 0.6 | 12-14-26 18:59 | Claude (Claude Code) | Facts read live from the Association's CRM and from the CRM's source. |
