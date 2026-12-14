@@ -31,6 +31,10 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #1e
 .cm__actions { margin-left: auto; display: flex; gap: .5rem; flex-wrap: wrap; }
 .cm__grow { flex: 1 1 20rem; }
 .cm__gridwrap { overflow-x: auto; }
+/* A grid wider than the window scrolls sideways inside its own box (UI-37),
+   never the page: the boxes around these grids may be narrower than a table. */
+.cm__tabpanel[data-panel="links"], .cm__tabpanel[data-panel="recipients"], .cm__tabpanel[data-panel="responses"],
+.cm__importtool, .cm__importtool > .cm__block, #cl_classicWrap, #lv_root { min-width: 0; }
 .cm__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .cm__grid th, .cm__grid td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--cbm-border, #e3e7eb); vertical-align: top; }
 .cm__grid th { font-weight: 600; color: var(--cbm-muted, #4b5a63); white-space: nowrap; position: sticky; top: 0; background: var(--cbm-surface, #fff); }
