@@ -3,14 +3,15 @@
    Served at /campaigns/lists/{id}/members. The reach summary comes from the
    list's stored counts; the grid pages the members with their reach per
    channel and the extra columns (read as the signed-in user, so the CRM's
-   own field rules decide what shows). Filters: reachable by a channel, and
-   on a dynamic list the Include group that brought each person in. *Leave
+   own field rules decide what shows). Its toolbar and filter panel are the
+   shared ones (UI-31): Reachable by, and on a dynamic list Brought in by,
+   the Include group that brought each person in. The grid loads further
+   members as the page is scrolled (UI-22), and every column is always shown. *Leave
    out…* puts a person on a static exclusion list the dynamic list leaves out
    — the list itself stays a search. Buttons are never disabled. */
 (function () {
   "use strict";
   var API = "/campaigns/api";
-  var COLS_KEY = "cbm.listMembers.columns";
   var segs = location.pathname.split("/");
   var LIST_ID = decodeURIComponent(segs[3] || "");
   var TYPE_ONE = { lead: "Lead", contact: "Contact", client: "Client", partner: "Partner", funder: "Funder" };
@@ -30,10 +31,9 @@
     { key: "broughtInBy", label: "Brought in by", dynamicOnly: true, sort: true },
     { key: "activity", label: "Last changed" }
   ];
-  var NOSORT = "Can't be sorted: this column is read one page at a time.";
-  var grid = null, headSig = "";
-  var st = { list: null, detail: null, offset: 0, limit: 50, total: 0, q: "", channel: "", group: 0, hidden: {}, lists: [] };
-  try { st.hidden = JSON.parse(localStorage.getItem(COLS_KEY) || "{}") || {}; } catch (_) { st.hidden = {}; }
+  var NOSORT = "Can't be sorted: this column is read a batch at a time.";
+  var headSig = "";
+  var st = { list: null, detail: null, limit: 100, total: 0, all: 0, rows: [], seq: 0, lists: [] };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, content) { var e = document.createElement(tag); if (cls) e.className = cls; if (content != null) e.textContent = content; return e; }
@@ -89,8 +89,8 @@
     var k = $("lm_kind"); k.textContent = isDynamic() ? "Dynamic" : "Static"; k.className = "lm__kind lm__kind--" + st.list.kind;
     $("lm_editLink").href = "/campaigns/#lists?list=" + encodeURIComponent(LIST_ID) + "&edit=1";
     renderSummary();
-    renderGroups();
-    renderColumnsMenu();
+    // Brought in by is offered once the list's groups are known.
+    grid.bar.refresh();
   }
 
   function renderSummary() {
@@ -104,53 +104,80 @@
       (isDynamic() ? " The list is a search, so it is run again before every send." : " Exactly the people added by hand.")));
   }
 
-  function renderGroups() {
-    var wrap = $("lm_groupWrap"), sel = $("lm_group");
-    var inc = (st.detail.sentences && st.detail.sentences.include) || [];
-    wrap.hidden = !isDynamic() || inc.length < 2;
-    sel.textContent = "";
-    var all = el("option", null, "Any group"); all.value = "0"; sel.appendChild(all);
-    inc.forEach(function (t, i) { var o = el("option", null, "Group " + (i + 1) + ": " + t); o.value = String(i + 1); sel.appendChild(o); });
-    sel.value = String(st.group);
-  }
-
-  // --- columns ---------------------------------------------------------------------------
-
+  // --- the members' toolbar and filters (UI-31; prds/grid-standard-plan.md) ------------------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This script
+  // declares the filters and writes no filter control of its own. The server
+  // searches (by name), filters, sorts and counts: each filter names the
+  // query parameter the members route already reads.
+  function includeGroups() { return (st.detail && st.detail.sentences && st.detail.sentences.include) || []; }
+  var MEMBER_FILTERS = [
+    { key: "channel", label: "Reachable by", kind: "one", any: "Everyone", param: "channel",
+      options: [{ value: "email", label: "Email" }, { value: "text", label: "Text" }, { value: "postcard", label: "Postcard" },
+                { value: "none", label: "None of these" }] },
+    // Which Include group brought each person in: a dynamic list with two or more.
+    { key: "group", label: "Brought in by", kind: "one", any: "Any group", param: "group",
+      when: function () { return isDynamic() && includeGroups().length > 1; },
+      options: function () { return includeGroups().map(function (t, i) { return { value: String(i + 1), label: "Group " + (i + 1) + ": " + t }; }); } },
+  ];
+  var EMPTY_WORDS = { never: "Not run yet. Press Refresh to see who it holds today.", none: "Nobody is on this list." };
+  var barSpec = {
+    host: $("lm_bar"), noun: "member|members", server: true, filters: MEMBER_FILTERS,
+    search: { placeholder: "Search by name" }, empty: EMPTY_WORDS.none,
+    onChange: function () { loadMembers(); },
+  };
+  // The shared grid (frontend/shared/grid.js): widths, the stripe, and a
+  // multi-column sort the server does.
+  var grid = CBMGrid.enhance($("lm_grid"), { key: "lists.members", onSort: function () { loadMembers(); }, toolbar: barSpec });
+  var scroll = CBMGridBar.scrollLoad($("lm_grid"), loadMoreMembers);
+  // Reachable by is the member's own choice on any list, so it is
+  // remembered. Brought in by names a group of this one list, so every visit
+  // starts without it unless the address names it.
+  var ready = grid.bar.ready.then(function () {
+    if (grid.bar.get("group") && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);
+  });
+  // The columns: every one, always (UI-37 withdrew hiding columns).
+  try { localStorage.removeItem("cbm.listMembers.columns"); } catch (_) {}
   function visibleColumns() {
-    return COLUMNS.filter(function (c) { return !st.hidden[c.key] && (!c.dynamicOnly || isDynamic()); });
-  }
-
-  function renderColumnsMenu() {
-    var menu = $("lm_cols");
-    menu.textContent = "";
-    COLUMNS.forEach(function (c) {
-      if (c.fixed || (c.dynamicOnly && !isDynamic())) return;
-      var lab = el("label", "lm__colopt");
-      var cb = el("input"); cb.type = "checkbox"; cb.checked = !st.hidden[c.key];
-      cb.addEventListener("change", function () {
-        if (cb.checked) delete st.hidden[c.key]; else st.hidden[c.key] = true;
-        try { localStorage.setItem(COLS_KEY, JSON.stringify(st.hidden)); } catch (_) {}
-        loadMembers();
-      });
-      lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + c.label));
-      menu.appendChild(lab);
-    });
+    return COLUMNS.filter(function (c) { return !c.dynamicOnly || isDynamic(); });
   }
 
   // --- members ---------------------------------------------------------------------------
 
+  function membersPath(offset) {
+    var p = grid.bar.params(), q = grid.bar.view().search, sort = grid.sortParam();
+    return listPath("/members") + "?detail=true&offset=" + offset + "&limit=" + st.limit +
+      (q ? "&q=" + encodeURIComponent(q) : "") + (sort ? "&sort=" + encodeURIComponent(sort) : "") +
+      (p.channel ? "&channel=" + encodeURIComponent(p.channel) : "") + (p.group ? "&group=" + encodeURIComponent(p.group) : "");
+  }
+  // The server reads a batch at a time; a name search or a sort by name reads
+  // every member's name first.
   async function loadMembers() {
-    // A name search reads every member's name, so it is the only time the
-    // page asks for the name order; paging otherwise reads one page alone.
-    var sort = grid ? grid.sortParam() : "";
-    var qs = "?detail=true&offset=" + st.offset + "&limit=" + st.limit +
-      (st.q ? "&q=" + encodeURIComponent(st.q) : "") + (sort ? "&sort=" + encodeURIComponent(sort) : "") +
-      (st.channel ? "&channel=" + st.channel : "") + (st.group ? "&group=" + st.group : "");
+    await ready;
+    var seq = ++st.seq, path = membersPath(0);
     try {
-      var res = await (window.CBMBusy && CBMBusy.loading ? CBMBusy.loading($("lm_gridbox"), api(listPath("/members") + qs)) : api(listPath("/members") + qs));
-      st.total = res.total;
+      var res = await (window.CBMBusy && CBMBusy.loading ? CBMBusy.loading($("lm_gridbox"), api(path)) : api(path));
+      if (seq !== st.seq) return;   // a later read has replaced this one
+      st.total = res.total; st.all = res.all == null ? res.total : res.all; st.rows = res.members || [];
+      barSpec.empty = res.neverRun ? EMPTY_WORDS.never : EMPTY_WORDS.none;
       renderMembers(res);
+      scroll.reset();
     } catch (e) { notice(e.message, "error"); }
+  }
+  // Further members as the page nears the end of the list (UI-22).
+  async function loadMoreMembers() {
+    if (!st.rows.length || st.rows.length >= st.total) return false;
+    var seq = st.seq;
+    try {
+      var res = await api(membersPath(st.rows.length));
+      if (seq !== st.seq) return false;   // the list was searched again meanwhile
+      var more = res.members || [], tb = $("lm_rows");
+      st.rows = st.rows.concat(more);
+      more.forEach(function (m) { tb.appendChild(memberRow(m)); });
+      grid.refresh();
+      grid.bar.drawn({ shown: st.total, total: st.all, tbody: tb });
+      return more.length > 0 && st.rows.length < st.total;
+    } catch (e) { notice(e.message, "error"); return false; }
   }
 
   function recordLink(m) {
@@ -163,6 +190,33 @@
   function reachCell(reach, letter) {
     if (reach == null) return el("td", "lm__muted", "?");
     return reach.indexOf(letter) >= 0 ? el("td", "lm__yes", "✓") : el("td", "lm__no", "—");
+  }
+
+  function memberRow(m) {
+    var cols = visibleColumns(), dynamic = isDynamic(), system = st.list && st.list.system;
+    var d = m.details || {}, tr = el("tr");
+    cols.forEach(function (c) {
+      if (c.key === "name") {
+        var td = el("td", m.missing ? "lm__missing" : null), link = recordLink(m);
+        if (link) { var a = el("a", null, m.name); a.href = link.href; a.target = link.target; a.rel = "noopener"; td.appendChild(a); }
+        else td.textContent = m.name;
+        tr.appendChild(td);
+      }
+      else if (c.key === "type") tr.appendChild(el("td", "lm__muted", TYPE_ONE[m.type] || m.type));
+      else if (c.key === "reachEmail") tr.appendChild(reachCell(m.reach, "e"));
+      else if (c.key === "reachText") tr.appendChild(reachCell(m.reach, "t"));
+      else if (c.key === "reachPostcard") tr.appendChild(reachCell(m.reach, "p"));
+      else if (c.key === "broughtInBy") { var bt = el("td"); if (m.broughtInBy) bt.appendChild(el("span", "lm__src", m.broughtInBy)); else bt.textContent = "—"; tr.appendChild(bt); }
+      else if (c.key === "activity") tr.appendChild(el("td", "lm__muted", d.activity ? fmtDay(d.activity) : "—"));
+      else { var v = d[c.key]; tr.appendChild(el("td", c.key === "company" ? null : "lm__muted", v == null || v === "" ? "—" : String(v))); }
+    });
+    if (dynamic && !system) {
+      var act = el("td", "lm__act");
+      var b = el("button", "lm__rowbtn", "Leave out…"); b.type = "button";
+      b.addEventListener("click", function () { openExclude(m); });
+      act.appendChild(b); tr.appendChild(act);
+    }
+    return tr;
   }
 
   function renderMembers(res) {
@@ -184,47 +238,15 @@
         var th = el("th"); th.setAttribute("data-col", "actions"); th.setAttribute("data-sortable", "false");
         th.appendChild(el("span", "lm__sr", "Actions")); head.appendChild(th);
       }
-      if (grid) grid.refresh();
     }
     var tb = $("lm_rows");
     tb.textContent = "";
-    (res.members || []).forEach(function (m) {
-      var d = m.details || {}, tr = el("tr");
-      cols.forEach(function (c) {
-        if (c.key === "name") {
-          var td = el("td", m.missing ? "lm__missing" : null), link = recordLink(m);
-          if (link) { var a = el("a", null, m.name); a.href = link.href; a.target = link.target; a.rel = "noopener"; td.appendChild(a); }
-          else td.textContent = m.name;
-          tr.appendChild(td);
-        }
-        else if (c.key === "type") tr.appendChild(el("td", "lm__muted", TYPE_ONE[m.type] || m.type));
-        else if (c.key === "reachEmail") tr.appendChild(reachCell(m.reach, "e"));
-        else if (c.key === "reachText") tr.appendChild(reachCell(m.reach, "t"));
-        else if (c.key === "reachPostcard") tr.appendChild(reachCell(m.reach, "p"));
-        else if (c.key === "broughtInBy") { var bt = el("td"); if (m.broughtInBy) bt.appendChild(el("span", "lm__src", m.broughtInBy)); else bt.textContent = "—"; tr.appendChild(bt); }
-        else if (c.key === "activity") tr.appendChild(el("td", "lm__muted", d.activity ? fmtDay(d.activity) : "—"));
-        else { var v = d[c.key]; tr.appendChild(el("td", c.key === "company" ? null : "lm__muted", v == null || v === "" ? "—" : String(v))); }
-      });
-      if (dynamic && !system) {
-        var act = el("td", "lm__act");
-        var b = el("button", "lm__rowbtn", "Leave out…"); b.type = "button";
-        b.addEventListener("click", function () { openExclude(m); });
-        act.appendChild(b); tr.appendChild(act);
-      }
-      tb.appendChild(tr);
-    });
-    var end = Math.min(st.offset + st.limit, res.total);
-    $("lm_range").textContent = res.total ? (st.offset + 1) + "–" + end + " of " + num(res.total) : "";
-    if (lmUi) { lmUiAfter(res, tb, end); return; }
-    var empty = $("lm_empty");
-    if (!res.total) {
-      empty.textContent = st.q ? "No member's name contains \"" + st.q + "\"." : (st.channel || st.group) ? "Nobody on this list matches these filters."
-        : res.neverRun ? "Not run yet — press Refresh to see who it holds today." : "Nobody is on this list.";
-      empty.hidden = false;
-    } else empty.hidden = true;
-    var un = $("lm_uncounted");
-    un.hidden = !(res.uncounted && st.channel);
-    un.textContent = res.uncounted ? plural(res.uncounted, "member has", "members have") + " not been counted since joining, so the channel filter leaves them out. Press Refresh to count them." : "";
+    st.rows.forEach(function (m) { tb.appendChild(memberRow(m)); });
+    grid.refresh();
+    grid.bar.drawn({ shown: st.total, total: st.all, tbody: tb });
+    var un = $("lm_uncounted"), channel = grid.bar.params().channel;
+    un.hidden = !(res.uncounted && channel);
+    un.textContent = res.uncounted ? plural(res.uncounted, "member has", "members have") + " not been counted since joining, so the Reachable by filter leaves them out. Press Refresh to count them." : "";
   }
 
   // --- Refresh and Export ---------------------------------------------------------------
@@ -237,13 +259,12 @@
       var c = res.counts || {};
       notice("Counted: " + plural(c.people, "person", "people") + " — email " + num(c.email) + ", text " + num(c.text) + ", postcard " + num(c.postcard) + ".", "ok");
       await loadList();
-      st.offset = 0;
       await loadMembers();
     } catch (e) { notice(e.message, "error"); }
   }
 
   function exportCsv() {
-    if (!st.total && !st.channel && !st.q && !st.group) { notice("Nobody is on this list to export.", "warn"); return; }
+    if (!st.all) { notice("Nobody is on this list to export.", "warn"); return; }
     var a = document.createElement("a"); a.href = API + listPath("/export"); a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
     notice("Exporting every member as a CSV file — your browser saves it. The filters on this page do not apply to the file.", "ok");
@@ -296,121 +317,13 @@
       .catch(function () { /* the next count catches up */ });
   }
 
-  // --- UI-31 (UI_GRIDS) --------------------------------------------------------------
-  // The server still searches and pages; the Reachable by buttons become a
-  // drop-down list placed with Brought in by before the search (Doug,
-  // 12-13-26, option A of round 3), marked when set, with one Clear filters;
-  // the search has its own Clear and its words are highlighted on the page
-  // shown; the count names the whole list; Reachable by is remembered
-  // (Brought in by is this list's own, so it is not); nothing found offers
-  // the ways out (UI-29).
-  var lmUi = !!(window.CMList && CMList.on()), lmHost = null, lmAll = null, lmRestored = false;
-  function lmUiSetup() {
-    if (!lmUi) return;
-    var tools = document.querySelector(".lm__tools"), search = tools.querySelector(".lm__search"), menu = tools.querySelector(".lm__menu");
-    var lab = el("label", "lm__groupsel"); lab.appendChild(document.createTextNode("Reachable by "));
-    var sel = el("select"); sel.id = "lm_channel";
-    [["", "Everyone"], ["email", "Email"], ["text", "Text"], ["postcard", "Postcard"], ["none", "None of these"]].forEach(function (pr) {
-      var o = el("option", null, pr[1]); o.value = pr[0]; sel.appendChild(o);
-    });
-    lab.appendChild(sel);
-    $("lm_channels").hidden = true;
-    tools.insertBefore(lab, search);
-    tools.insertBefore($("lm_groupWrap"), search);
-    var clear = CMList.button("Clear", lmClearSearch);
-    tools.insertBefore(clear, menu);
-    lmHost = el("span"); tools.insertBefore(lmHost, menu);
-    $("lm_q").placeholder = "Search by name";
-    sel.addEventListener("change", function () { st.channel = sel.value; st.offset = 0; lmSave(); loadMembers(); });
-  }
-  function lmSave() { if (grid && grid.saveFilters) grid.saveFilters({ channel: st.channel || "" }); }
-  function lmRestore(f) {
-    if (lmRestored || !f || typeof f !== "object") return;
-    lmRestored = true;
-    if (["", "email", "text", "postcard", "none"].indexOf(f.channel) < 0 || f.channel === st.channel) return;
-    st.channel = f.channel; st.offset = 0;
-    if (st.list) loadMembers();
-  }
-  function lmClearSearch() { $("lm_q").value = ""; st.q = ""; st.offset = 0; loadMembers(); $("lm_q").focus(); }
-  function lmClearFilters() { st.channel = ""; st.group = 0; $("lm_group").value = "0"; st.offset = 0; lmSave(); loadMembers(); }
-  function lmActive() {
-    var out = [];
-    if (st.channel) out.push({ key: "channel", label: CMList.labelOf($("lm_channel")), el: $("lm_channel") });
-    if (st.group && !$("lm_groupWrap").hidden) out.push({ key: "group", label: CMList.labelOf($("lm_group")), el: $("lm_group") });
-    return out;
-  }
-  function lmUiAfter(res, tb, end) {
-    $("lm_channel").value = st.channel || "";
-    var act = lmActive(), q = st.q || "", filtered = !!q || act.length > 0;
-    CBMGrid.filterChips(lmHost, act, function () {}, lmClearFilters);
-    var words = CBMGrid.queryWords(q);
-    if (words.length) Array.prototype.forEach.call(tb.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
-    if (!filtered) lmAll = res.total;
-    var all = filtered ? (lmAll != null ? lmAll : (st.list.counts && st.list.counts.people)) : res.total;
-    var line = all != null ? CBMGrid.countText(res.total, all, "member|members") : num(res.total) + " members" + (filtered ? ", filtered" : "");
-    if (res.total > st.limit) line += " · showing " + (st.offset + 1) + "–" + end;
-    $("lm_range").textContent = res.total || filtered ? line : "";
-    var empty = $("lm_empty"); empty.textContent = "";
-    if (res.total) empty.hidden = true;
-    else if (filtered) {
-      empty.appendChild(document.createTextNode("No members match" + (q ? " \u201c" + q + "\u201d" : "") +
-        (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". "));
-      if (q) empty.appendChild(CMList.button("Clear search", lmClearSearch));
-      if (act.length) empty.appendChild(CMList.button("Clear filters", lmClearFilters));
-      empty.hidden = false;
-    } else {
-      empty.textContent = res.neverRun ? "Not run yet — press Refresh to see who it holds today." : "Nobody is on this list.";
-      empty.hidden = false;
-    }
-    var un = $("lm_uncounted");
-    un.hidden = !(res.uncounted && st.channel);
-    un.textContent = res.uncounted ? plural(res.uncounted, "member has", "members have") + " not been counted since joining, so the channel filter leaves them out. Press Refresh to count them." : "";
-  }
-
   // --- wiring -------------------------------------------------------------------------
 
-  var qTimer = null;
-  $("lm_q").addEventListener("input", function () {
-    clearTimeout(qTimer);
-    qTimer = setTimeout(function () { st.q = $("lm_q").value.trim(); st.offset = 0; loadMembers(); }, 350);
-  });
-  Array.prototype.forEach.call(document.querySelectorAll("#lm_channels .lm__chip"), function (b) {
-    b.addEventListener("click", function () {
-      st.channel = b.getAttribute("data-channel"); st.offset = 0;
-      Array.prototype.forEach.call(document.querySelectorAll("#lm_channels .lm__chip"), function (x) {
-        var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      loadMembers();
-    });
-  });
-  $("lm_group").addEventListener("change", function () { st.group = Number($("lm_group").value) || 0; st.offset = 0; loadMembers(); });
-  lmUiSetup();
-  $("lm_colsBtn").addEventListener("click", function () {
-    var m = $("lm_cols"); m.hidden = !m.hidden; $("lm_colsBtn").setAttribute("aria-expanded", m.hidden ? "false" : "true");
-  });
-  document.addEventListener("click", function (e) { if (!$("lm_cols").hidden && !e.target.closest(".lm__menu")) { $("lm_cols").hidden = true; $("lm_colsBtn").setAttribute("aria-expanded", "false"); } });
-  $("lm_limit").addEventListener("change", function () { st.limit = Number($("lm_limit").value) || 50; st.offset = 0; loadMembers(); });
-  $("lm_prev").addEventListener("click", function () {
-    if (st.offset === 0) { notice("This is the first page.", "warn"); return; }
-    st.offset = Math.max(0, st.offset - st.limit); loadMembers();
-  });
-  $("lm_next").addEventListener("click", function () {
-    if (st.offset + st.limit >= st.total) { notice("This is the last page.", "warn"); return; }
-    st.offset += st.limit; loadMembers();
-  });
   $("lm_refreshBtn").addEventListener("click", refresh);
   $("lm_exportBtn").addEventListener("click", exportCsv);
   $("lm_exTarget").addEventListener("change", function () { $("lm_exNewWrap").hidden = $("lm_exTarget").value !== "__new"; });
   $("lm_exCancel").addEventListener("click", function () { $("lm_excludeDlg").close(); });
   $("lm_exOk").addEventListener("click", confirmExclude);
-
-  // The shared grid (frontend/shared/grid.js): widths, the stripe, and a
-  // multi-column sort the server does.
-  if (window.CBMGrid) grid = CBMGrid.enhance($("lm_grid"), {
-    key: "lists.members", statusAfter: $("lm_gridbox"),
-    onSort: function () { st.offset = 0; loadMembers(); },
-    onFilters: lmUi ? lmRestore : undefined
-  });
 
   (async function init() {
     if (!LIST_ID) { notice("This address names no list.", "error"); return; }
