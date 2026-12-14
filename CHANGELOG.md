@@ -5,6 +5,73 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.469.0] — 2026-12-13
+
+**feat(home): the home page's header, panels and analytics, and who opens
+Analytics** (Doug's rulings of 12-13-26; `#123`, `#124`). Built by three
+helper sessions side by side and merged as one release. No setting is added
+and no migration runs. `UI-STANDARDS.md` is revision 0.38: UI-30 amended, new
+rule UI-38.
+
+**The header bar.** There is no Applications button: a window narrower than
+720 px shows one **Applications ▾** drop-down holding everything. **System
+Admin ▾** gathers Server Administration, System Settings, User Administration
+and Central services, and Analytics joins **Marketing ▾**, each a drop-down
+only when the member has two or more of its applications. **Public pages ▾**
+replaces the Public pages panel and sits beside Directories. **Log an
+activity** moved to the menu under the member's name and is the one way to the
+Ambassador activity page; the Ambassador Activity link left the bar. The
+avatar and the name can no longer touch. Fixed on the way: with `UI_LOOK` on,
+the old Applications button showed at every width, stopped the More menu and
+wrapped the bar onto three lines.
+
+**The panels.** Every panel has one **Options ▾** drop-down holding its
+application link, Collapse or Expand, Hide, and Chapter News's Past news and
+weekly digest (UI-38); a control that acts on one item stays with the item. A
+panel with nothing to show takes one line. A hidden panel is shown again in My
+Settings, under Home page, which lists every panel with a tick; the *Hidden
+panels* row is gone, except as one drop-down where My Settings is off.
+**Today** is now **My Events**: the member's next seven days of client,
+partner and funder sessions and the chapter events they are registered for,
+grouped by day (`GET /api/portal/home/myevents`, `portal/myevents.py`).
+**Upcoming events** is now **Chapter Events**, marking "You're registered" and
+"Waiting list".
+
+**The figures are drawn by Analytics.** **At the chapter** is now **My
+Analytics**: a new dashboard location, *My home page*, holds each mentor's own
+figures — current clients; clients, sessions and hours this year with the same
+period last year; the all-time totals; and clients with no session in 30 days,
+leaving out a client assigned in the last 30 days (`GET
+/api/portal/home/mine`, `analytics/home.py`). A member typed Member, or with
+no mentor profile, has no panel. **Analytics** on the home page is now
+**Chapter Analytics**: the engine's home page, carrying the chapter's three
+figures for the year as metrics, shown to every signed-in member on the new
+home page. A list of records shows only to the Analytics team or the teams its
+panel names, and a member who cannot open Analytics gets no drill-down,
+download or refresh. *Where you're needed* is a Reminder (kind `calls`).
+*Items awaiting processing* left the starter home page, and *Oldest unassigned
+engagements* shows to the Client Administration Team only. Where Analytics is
+off, At the chapter stays as before. Fixed: the waiting-work rows read "Email
+to {{org}}". **On a system where the new home page is off, the Analytics
+team's home dashboard changes too**, because the starter page is shared: it
+loses *Items awaiting processing* and gains the three chapter figures; a
+system that customised the page keeps its own arrangement.
+
+**Analytics is opened only by the Analytics team** (Doug's ruling, option C).
+The application is opened by the teams named in *Analytics — view* and
+*Analytics — author* and by CRM administrators, and by no one else. The two
+ways in added later are removed: the Mentor Administration and Marketing Admin
+teams no longer open Analytics for the Feedback page while `FEEDBACK_SURVEYS`
+is on, and the Ambassador program team no longer opens it for the Ambassador
+Program page while `AMBASSADOR_PROGRAM` is on. Unchanged: a record's Analytics
+tab, the Feedback tabs, the follow-up alerts and where they lead, and mentors'
+own responses. **A known gap:** those teams have no chapter-wide feedback or
+ambassador totals until the figures are drawn inside the applications where
+they work (`#124`). The two demo courses' Analytics steps (evaluation demo
+8.3, ambassador demo 4.5) need a training sign-in on the Analytics Admin Team.
+A local copy of the home page for review: `scripts/dev/home_page_preview.py`.
+
+
 ## [0.468.1] — 2026-12-13
 
 **fix: the faults the 12-13-26 test sitting found** (`#102`, `#110`, `#111`,
