@@ -125,7 +125,11 @@ async def session(request: Request) -> dict:
             # The Business profile tab (Business Evaluation phase 6, BE26).
             "businessProfileEnabled": eval_intake.enabled(get_settings()),
             # The Mentor match tab (Business Evaluation phase 7, BE28).
-            "mentorMatchEnabled": bool(get_settings().mentor_match)}
+            "mentorMatchEnabled": bool(get_settings().mentor_match),
+            # The engagement list's Status filter (UI-31): every status, and
+            # the statuses the list opens on, its starting view.
+            "engagementStatuses": list(service.ENGAGEMENT_STATUSES),
+            "defaultStatuses": list(service.DEFAULT_FILTER_STATUSES)}
 
 
 def _key_client(request: Request):

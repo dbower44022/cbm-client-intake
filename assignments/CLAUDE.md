@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-13-26 15:05 · Revision 1.6
+Last Updated: 12-14-26 00:53 · Revision 1.7
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -13,7 +13,17 @@ outgrew Claude Code's size limit; edit it here from now on.
 
 Staff-only. Page title is "Client Administration"; the package and route stay
 `assignments`. Lists `CEngagement` records in a sortable, searchable,
-full-height grid with a status multi-select, and assigns each to a mentor.
+full-height grid with a Status filter, and assigns each to a mentor.
+
+- **The engagement list is on the one shared toolbar** (UI-31,
+  `prds/grid-standard-plan.md`, pilot of 12-14-26, on a branch until Doug's
+  review): `app.js` declares one filter, Status, and writes no filter
+  control, count or search of its own. It opens on the server's three
+  statuses (`service.DEFAULT_FILTER_STATUSES`, named with every status in
+  the `/session` answer); Clear returns there, Show everything lifts it, and
+  **no status ticked means every status** — the page then sends all twelve
+  `status=` values, because the endpoint reads none as its default three.
+  Available Mentors is not converted.
 
 - **Mentor dropdown** = `CMentorProfile` where `acceptingNewClients=true` AND
   `mentorStatus="Active"` AND `assignedUser` set. An empty dropdown means no
@@ -138,6 +148,7 @@ full-height grid with a status multi-select, and assigns each to a mentor.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-14-26 00:53 | Claude (Claude Code) | The engagement list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9). |
 | 1.6 | 12-13-26 15:05 | Claude (Claude Code) | The mentor pop-up shows the designed View screen with `UI_PILOT` on (v0.463.0, UI-25). |
 | 1.5 | 11-21-26 01:01 | Claude (Claude Code) | The Mentor match tab: Assign this mentor from a suggested mentor's popup (Doug, 11-20-26). |
 | 1.4 | 11-19-26 23:36 | Claude (Claude Code) | The Mentor match tab (v0.350.0). |
