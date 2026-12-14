@@ -1,6 +1,6 @@
 # Client Administration — assigning mentors to new clients
 
-Last Updated: 12-14-26 00:08 · Revision 1.1 — see change log at the end.
+Last Updated: 12-14-26 00:29 · Revision 1.2 — see change log at the end.
 
 This course teaches the daily work of the Client Administration Team. You send in a request for a mentor as a made-up client, find it in the queue, read and update it, choose a mentor, assign and reassign, and keep internal notes. It runs on the training system and takes about 40 minutes.
 
@@ -359,7 +359,7 @@ Assigning gives the client to the mentor and moves the request to *Pending Accep
 
 ## 6. Reassign to another mentor
 
-When a mentor cannot take a client, Reassign Mentor moves the client, with their records and sessions, to another mentor. The status does not change.
+When a mentor cannot take a client, Reassign Mentor moves the client, with their records and sessions, to another mentor. The status does not change, with one exception: a request at *Assignment Declined* returns to *Pending Acceptance*, so the new mentor is asked to accept.
 
 ### 6.1 Select your row
 
@@ -385,7 +385,7 @@ When a mentor cannot take a client, Reassign Mentor moves the client, with their
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new mentor. The current mentor is left out of the list.
 
-A mentor who has declined this client shows *Declined* and the date after their name, here and in **Available Mentors** opened for this request. You can still choose them. The confirmation then says that this mentor declined this client, and when.
+A mentor who has declined this client shows *Declined* and the date after their name, here and in **Available Mentors** opened for this request. You can still choose them. The confirmation then says that this mentor declined this client, and when. When the request is at *Assignment Declined*, the pop-up also says that the new mentor will be asked to accept.
 
 ### 6.4 Press Reassign
 
@@ -452,6 +452,7 @@ Reassigned to a mentor with more time this month. XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-14-26 00:29 | Claude (Claude Code) | Section 6 and the note under step 6.3 say that reassigning a request at *Assignment Declined* returns it to *Pending Acceptance*, so the new mentor is asked to accept (Doug's ruling D10, 12-14-26). No step added, changed or renumbered. Minor: the course's own reassign starts from *Pending Acceptance*, so nothing a trainee does or sees changes. |
 | 1.1 | 12-14-26 00:08 | Claude (Claude Code) | Two notes added, under steps 3.2 and 6.3: a mentor can decline a client with a reason, the request's pop-up lists the declines, and a mentor who declined is marked where mentors are offered. No step added, changed or renumbered. Minor: nothing a trainee does changes, and the notes describe what shows once declining is set up on the system. |
 | 1.0 | 12-13-26 18:20 | Claude (Claude Code) | The course is ready: send in a client, find the request in the queue, update it, choose a mentor, assign, reassign and keep notes. Checked end to end on the training system (Doug, 12-13-26, every step matched). Significant: leaving draft makes it due for the Client Administration Team. |
 | 0.2 | 12-13-26 15:58 | Claude (Claude Code) | Step 2.2 shows the Client Administration sign-in's username and password in the step itself (Doug, stop 3). Minor: the course is a draft. |

@@ -699,10 +699,41 @@ async def test_reassign_swaps_mentor_across_all_records():
     assert res["mentorName"] == "Robert Cohen"
     assert res["oldMentorName"] == "Sharon Rose"
     assert res["engagementStatus"] == "Active"  # unchanged
+    assert res["acceptanceRestarted"] is False
     assert res["contactsUpdated"] == 2
     assert res["clientProfileUpdated"] and res["accountUpdated"]
     assert res["sessionsUpdated"] == 2 and res["sessionsTotal"] == 2
     assert res["reassignmentErrors"] == []
+
+
+@pytest.mark.parametrize("status", [s for s in service.ENGAGEMENT_STATUSES
+                                    if s != "Assignment Declined"])
+async def test_reassign_leaves_every_other_status_alone(status):
+    """A replacement does not restart the acceptance flow: the status is not
+    even sent, whatever it is, except from Assignment Declined (ruling D10)."""
+    client = _reassign_client()
+    client._engagement["engagementStatus"] = status
+    res = await service.reassign_engagement(client, "eng-1", "mentor-new", actor="Jane Staff")
+    payload = [u for u in client.updates if u[0] == service.ENGAGEMENT][0][2]
+    assert "engagementStatus" not in payload
+    assert res["engagementStatus"] == status and res["acceptanceRestarted"] is False
+    assert "asked to accept" not in [p for e, p in client.creates if e == "Note"][0]["post"]
+
+
+async def test_reassign_from_assignment_declined_asks_the_new_mentor_to_accept():
+    """Ruling D10 (12-14-26): the one exception, written the way Assign writes
+    Pending Acceptance, in the same write as the mentor and the date stamp."""
+    client = _reassign_client()
+    client._engagement["engagementStatus"] = "Assignment Declined"
+    res = await service.reassign_engagement(client, "eng-1", "mentor-new", actor="Jane Staff")
+    eng_updates = [u for u in client.updates if u[0] == service.ENGAGEMENT]
+    assert len(eng_updates) == 1
+    payload = eng_updates[0][2]
+    assert payload["engagementStatus"] == "Pending Acceptance"
+    assert payload["mentorProfileId"] == "mentor-new" and payload["engagementAssignedDate"]
+    assert payload["assignedUsersIds"] == ["user-co", "user-new"]      # co-mentor kept
+    assert res["engagementStatus"] == "Pending Acceptance" and res["acceptanceRestarted"] is True
+    assert "the new mentor is asked to accept" in [p for e, p in client.creates if e == "Note"][0]["post"]
 
 
 async def test_reassign_posts_required_history_wording():

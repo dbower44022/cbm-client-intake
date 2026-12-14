@@ -2153,12 +2153,21 @@
     return d ? " " + declinedSentence(mentorNameById(mentorProfileId, d.mentorName), d) : "";
   }
 
+  // Ruling D10: a reassign from Assignment Declined asks the new mentor to
+  // accept. From every other status the reassign leaves the status alone.
+  var STATUS_ASSIGNMENT_DECLINED = "Assignment Declined";
+  function restartNote(eng) {
+    return eng && eng.status === STATUS_ASSIGNMENT_DECLINED
+      ? " The new mentor will be asked to accept this client." : "";
+  }
+
   function doReassign(tr, eng, mentorProfileId, mentorLabel) {
     showConfirmModal({
       title: "Reassign \u201c" + (eng.name || "this engagement") + "\u201d to " + mentorLabel + "?",
       body: "Current mentor: " + (eng.mentorName || "unknown") + ". The engagement, " +
         "its contacts, client records, and sessions all move to the new mentor, " +
-        "and the change is recorded in the engagement's history." + declinedNote(eng, mentorProfileId),
+        "and the change is recorded in the engagement's history." + restartNote(eng) +
+        declinedNote(eng, mentorProfileId),
       confirmLabel: "Reassign",
     }, function () { performReassign(tr, eng, mentorProfileId); });
   }
@@ -2341,7 +2350,7 @@
       ? "Current mentor: " + (eng.mentorName || "unknown") + ". Choose the new " +
         "primary mentor — the engagement, its contacts, client records, and " +
         "sessions all move to them, and the change is recorded in the " +
-        "engagement's history."
+        "engagement's history." + restartNote(eng)
       : "Choose the mentor for this engagement.";
     card.appendChild(p);
 
@@ -2426,7 +2435,9 @@
         " (" + res.contactsUpdated + " contact(s)" +
         (res.clientProfileUpdated ? ", client profile" : "") +
         (res.accountUpdated ? ", company" : "") +
-        ", " + res.sessionsUpdated + " of " + res.sessionsTotal + " session(s) moved).";
+        ", " + res.sessionsUpdated + " of " + res.sessionsTotal + " session(s) moved)." +
+        (res.acceptanceRestarted ? " The status is now " + res.engagementStatus +
+          ": the new mentor is asked to accept." : "");
       var errs = res.reassignmentErrors || [];
       if (errs.length) {
         notice(

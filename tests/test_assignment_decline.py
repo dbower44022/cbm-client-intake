@@ -64,8 +64,10 @@ class Crm:
             },
             "CMentorProfile": {
                 "mp-joe": {"id": "mp-joe", "name": "Joe Mentor", "mentorStatus": "Active",
+                           "acceptingNewClients": True, "mentorType": ["Mentor"],
                            "assignedUserId": "u-joe", "assignedUsersIds": ["u-joe"]},
                 "mp-ann": {"id": "mp-ann", "name": "Ann Advisor", "mentorStatus": "Active",
+                           "acceptingNewClients": True, "mentorType": ["Mentor"],
                            "assignedUserId": "u-ann", "assignedUsersIds": ["u-ann"]},
             },
             ad.ENTITY: {},
@@ -142,6 +144,9 @@ class Client:
             self.crm.fail_status_writes -= 1
             raise EspoError("PUT CEngagement failed: HTTP 403 forbidden")
         self.crm.data[entity][record_id].update(payload)
+        if entity == "CEngagement" and payload.get("mentorProfileId"):
+            self.crm.data[entity][record_id]["mentorProfileName"] = \
+                self.crm.data["CMentorProfile"][payload["mentorProfileId"]]["name"]
         self.crm.writes.append(("update", entity, self.who, payload))
         return dict(self.crm.data[entity][record_id])
 
@@ -259,6 +264,112 @@ async def test_every_decline_is_kept_a_second_assignment_is_a_second_record():
     assert res["status"] == "ok" and res["resumed"] is False
     assert len(crm.declines("E1")) == 3
     assert not [w for w in crm.writes if w[1] == ad.ENTITY and w[0] != "create"]   # never edited
+
+
+# --- D10: Reassign from Assignment Declined asks the new mentor to accept --------
+
+def _clock(monkeypatch):
+    """One clock for the assignment stamp and the decline stamp, a minute a tick."""
+    from assignments import service as assign
+    tick = {"n": 0}
+
+    def now():
+        tick["n"] += 1
+        return (datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)
+                + timedelta(minutes=tick["n"])).strftime("%Y-%m-%d %H:%M:%S")
+
+    monkeypatch.setattr(assign, "espo_now", now)
+    monkeypatch.setattr(ad, "now_crm", now)
+    return assign
+
+
+@pytest.mark.asyncio
+async def test_decline_reassign_decline_again_and_back_to_the_first_mentor(monkeypatch):
+    assign = _clock(monkeypatch)
+    monkeypatch.setattr(ad, "key_client", lambda settings=None: crm.client("key"))
+    crm = Crm()
+    staff, key = crm.client("u-staff"), crm.client("key")
+    crm.data["CEngagement"]["E1"]["engagementAssignedDate"] = "2026-12-14 08:00:00"
+
+    first = await _decline(crm, reason="No room.")
+    assert [r["id"] for r in await ad.waiting(staff, key)] == ["E1"]
+
+    # Staff reassign to Ann: the status restarts, the reminder row is gone.
+    res = await assign.reassign_engagement(staff, "E1", "mp-ann", actor="Sam Staff")
+    eng = crm.data["CEngagement"]["E1"]
+    assert res["acceptanceRestarted"] is True and eng["engagementStatus"] == PENDING
+    assert eng["mentorProfileId"] == "mp-ann"
+    assert await ad.waiting(staff, key) == []
+    # Ann is offered the client like any newly assigned mentor; Joe's list no
+    # longer holds it, and his earlier decline is not hers to resume.
+    rows = [dict(r) for r in crm.data["CEngagement"].values() if r["mentorProfileId"] == "mp-ann"]
+    assert [(r["id"], r["engagementStatus"]) for r in await ad.hide_declined(rows, "mp-ann")] == [("E1", PENDING)]
+    with pytest.raises(ad.DeclineError):                     # no longer Joe's to decline
+        await _decline(crm, reason="Again.")
+
+    second = await _decline(crm, profile="mp-ann", user="u-ann", reason="Not my field.")
+    assert second["status"] == "ok" and second["resumed"] is False
+    assert second["declineId"] != first["declineId"]
+    assert [r["id"] for r in await ad.waiting(staff, key)] == ["E1"]
+
+    # Back to Joe: a new assignment, so a new record, never a resume of his first.
+    res = await assign.reassign_engagement(staff, "E1", "mp-joe", actor="Sam Staff")
+    assert res["acceptanceRestarted"] is True and await ad.waiting(staff, key) == []
+    third = await _decline(crm, reason="Still no room.")
+    assert third["status"] == "ok" and third["resumed"] is False and not third.get("already")
+    assert len({first["declineId"], second["declineId"], third["declineId"]}) == 3
+
+    # Every decline is kept, newest first, and the marks stay on that engagement.
+    block = await ad.detail_block(key, "E1")
+    assert [(d["mentorName"], d["reason"]) for d in block["list"]] == [
+        ("Joe Mentor", "Still no room."), ("Ann Advisor", "Not my field."), ("Joe Mentor", "No room.")]
+    rows = [{"id": "E1"}, {"id": "E2"}]
+    await ad.mark_rows(key, rows)
+    assert {d["mentorId"] for d in rows[0]["declinedBy"]} == {"mp-joe", "mp-ann"} and rows[1]["declinedBy"] == []
+    assert not [w for w in crm.writes if w[1] == ad.ENTITY and w[0] != "create"]      # never edited
+
+
+@pytest.mark.asyncio
+async def test_the_restart_keys_on_the_status_not_on_the_record_type(monkeypatch):
+    """A CRM without the decline record type can still hold an engagement set
+    to Assignment Declined by hand; its new mentor needs asking just the same."""
+    assign = _clock(monkeypatch)
+    crm = Crm(has_entity=False)
+    crm.data["CEngagement"]["E1"]["engagementStatus"] = DECLINED
+    res = await assign.reassign_engagement(crm.client("u-staff"), "E1", "mp-ann", actor="Sam Staff")
+    assert res["acceptanceRestarted"] is True
+    assert crm.data["CEngagement"]["E1"]["engagementStatus"] == PENDING
+    # From any other status a reassign leaves it alone, with or without the type.
+    crm.data["CEngagement"]["E2"]["engagementStatus"] = "Active"
+    res = await assign.reassign_engagement(crm.client("u-staff"), "E2", "mp-ann", actor="Sam Staff")
+    assert res["acceptanceRestarted"] is False
+    assert crm.data["CEngagement"]["E2"]["engagementStatus"] == "Active"
+
+
+def test_the_reassign_endpoint_records_the_status_change_old_and_new(monkeypatch):
+    _clock(monkeypatch)
+    crm = Crm()
+    crm.data["CEngagement"]["E1"]["engagementStatus"] = DECLINED
+    staff = {"userId": "u-staff", "userName": "sam", "name": "Sam Staff", "isAdmin": False, "token": "t",
+             "teams": ["Client Administration Team"], "roles": []}
+    monkeypatch.setattr("assignments.router._require_user", lambda request: staff)
+    monkeypatch.setattr("assignments.router.client_for", lambda settings, u: crm.client("u-staff"))
+    monkeypatch.setattr(ad, "key_client", lambda settings=None: crm.client("key"))
+    monkeypatch.setattr(action_log, "_actionlog_client", lambda: crm.client("key"))
+    with TestClient(_app(monkeypatch)) as c:
+        r = c.post("/assignments/api/engagements/E1/reassign", json={"mentorProfileId": "mp-ann"})
+    assert r.status_code == 200, r.text
+    assert r.json()["engagementStatus"] == PENDING and r.json()["acceptanceRestarted"] is True
+    log = [p for p in crm.logs if p["actionType"] == action_log.ACT_MENTOR_REASSIGNED][0]
+    fields = json.loads(log["details"])["fields"]
+    assert fields["engagementStatus"] == {"from": DECLINED, "to": PENDING}
+    assert fields["mentorProfile"] == {"from": "Joe Mentor", "to": "Ann Advisor"}
+
+
+def test_the_reassign_confirmation_says_the_new_mentor_will_be_asked():
+    ca = (ROOT / "assignments/frontend/app.js").read_text()
+    assert "The new mentor will be asked to accept this client." in ca
+    assert 'eng.status === STATUS_ASSIGNMENT_DECLINED' in ca
 
 
 # --- D8: dark until the CRM has the record type --------------------------------
