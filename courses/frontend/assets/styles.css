@@ -114,10 +114,8 @@
 .tr__pick { display: grid; gap: 0.2rem; font-weight: 600; font-size: var(--cbm-text-sm); }
 .tr__pick select { min-width: 22rem; max-width: 100%; font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; }
 .tr__msg { flex: 1 1 18rem; min-width: 0; font-size: var(--cbm-text-sm); }
-.tr__counts { margin: 0 0 0.75rem; font-size: var(--cbm-text-sm); }
-.tr__count { font: inherit; background: none; border: 0; padding: 0.1rem 0.25rem; border-radius: 4px;
-  color: var(--cbm-blue-dark, #045CB4); cursor: pointer; text-decoration: underline; }
-.tr__count.is-on { background: #E8EEF6; color: var(--cbm-navy, #173B60); font-weight: 700; text-decoration: none; }
+/* The page's own actions, inside the shared toolbar (UI-31). */
+.tr__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .tr__split { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .tr__gridbox { flex: 1 1 0; min-width: 0; overflow-x: auto; }
 .tr__grid { width: 100%; border-collapse: collapse; font-size: var(--cbm-text-sm); }
@@ -198,23 +196,10 @@ body.tc-help-open .tc { padding-right: calc(27rem + 16px); }
    the toolbar, the grid and the preview pane behind the shared divider.
    Never width-capped (UI-4). */
 main.tcc.cbm-container { max-width: none; }
-.tcg__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 0 0 0.5rem; }
-.tcc__field { display: grid; gap: 0.25rem; }
-/* The filter and search labels are field labels (UI-28), in the grid's own
-   text size and ordinary capitals (Doug, 12-12-26: the shared section-label
-   style, in capitals and spaced out, read much larger than the page). */
-.tcg__bar .cbm-label { font-size: var(--cbm-text-sm, 14px); text-transform: none; letter-spacing: 0; }
-.tcc__field--grow { flex: 1 1 18rem; }
-.tcc__field select, .tcc__field input {
-  min-height: 40px; padding: 0 0.6rem; font: inherit;
-  border: 1px solid var(--cbm-panel-border, #c8d0da); border-radius: 6px; background: #fff;
-}
-.tcg__search { display: flex; gap: 0.4rem; align-items: center; }
-.tcg__search input { flex: 1 1 auto; min-width: 0; }
-.tcg__baracts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
-.tcc__shown { margin: 0 0 0.6rem; color: var(--cbm-text-muted, #555); font-size: var(--cbm-text-sm); }
-.tcc__shown[hidden] { display: none; }
-.tcg__clear { display: flex; align-items: flex-end; }
+/* The toolbar, its filter panel, the count and the search are the shared
+   ones (UI-31, frontend/shared/gridbar.css); this is the page's own actions
+   inside it. */
+.tcg__baracts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; justify-content: flex-end; }
 /* The grid's own box scrolls sideways (UI-37, frontend/shared/grid.css); the
    page's box around it does not, and the preview pane stays beside it, never
    wrapping below. */
@@ -231,8 +216,7 @@ td.tcg__acts { white-space: nowrap; }
 td.tcg__acts > * + * { margin-left: 0.4rem; }
 .tcg__muted { color: var(--cbm-text-muted, #555); }
 .tcg__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.tcg__none { padding: 1rem 0; }
-.tcg__noneacts, .tcg__msgacts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tcg__msgacts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .tcg__pane { padding: 1rem 1.1rem; }
 .tcg__paneempty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--cbm-navy, #173B60); }
 .tcg__paneempty p { margin: 0; color: var(--cbm-text-muted, #555); }
@@ -285,9 +269,9 @@ td.tcg__acts > * + * { margin-left: 0.4rem; }
 .tcc-history__date { font-variant-numeric: tabular-nums; }
 
 /* My training record (prds/training-center-plan.md decision 10; phase 3).
-   The bar reuses the report's; the count takes the room on the left. */
-.trc .tr__bar { align-items: center; }
-.trc__count { margin: 0; font-weight: 600; color: var(--cbm-navy); }
+   The count and the buttons are in the shared toolbar (UI-31). */
+.trc p.tr__msg { margin: 0 0 0.5rem; }
+.trc p.tr__msg:empty { display: none; }
 .trc__course { font-weight: 600; }
 .trc__printed { display: none; margin: 0.35rem 0 0; font-weight: 600; }
 

@@ -209,7 +209,7 @@ def test_printing_drops_the_buttons_and_keeps_the_name_and_date():
     assert ".trc__noprint" in block and ".trc__printed { display: block; }" in block
     assert ".trc__printed { display: none;" in css
     html = (ROOT / "courses/frontend/record.html").read_text()
-    assert 'class="tc__user trc__noprint"' in html and 'class="tr__bar trc__noprint"' in html
+    assert 'class="tc__user trc__noprint"' in html and '<div id="recordBar" class="trc__noprint"></div>' in html
     assert "vh)" not in css.replace("var(--cbm-vh, 1vh)", "").replace("var(--cbm-vw, 1vw)", "")
 
 

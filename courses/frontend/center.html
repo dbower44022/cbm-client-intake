@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/signin.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/splitpane.css" />
   <link rel="stylesheet" href="/courses/assets/styles.css" />
 </head>
@@ -40,51 +41,15 @@
     </section>
 
     <section id="listView" hidden>
-      <div class="tcg__bar" role="search">
-        <label class="tcc__field">
-          <span class="cbm-label">Status</span>
-          <select id="fStatus">
-            <option value="">All</option>
-            <option value="not_started">Not started</option>
-            <option value="in_progress">In progress</option>
-            <option value="completed">Completed</option>
-          </select>
-        </label>
-        <label class="tcc__field">
-          <span class="cbm-label">Reminder</span>
-          <select id="fReminder">
-            <option value="">All</option>
-            <option value="due">Due</option>
-            <option value="again">Due again</option>
-            <option value="off">Off</option>
-            <option value="none">None</option>
-          </select>
-        </label>
-        <label class="tcc__field">
-          <span class="cbm-label">Application</span>
-          <select id="fApp"><option value="">All</option></select>
-        </label>
-        <label class="tcc__field">
-          <span class="cbm-label">Team</span>
-          <select id="fTeam"><option value="">All</option></select>
-        </label>
-        <!-- Clear filters, beside the filters it clears (UI-31, round B3). -->
-        <span id="chips" class="tcg__clear"></span>
-        <label class="tcc__field tcc__field--grow">
-          <span class="cbm-label">Search</span>
-          <span class="tcg__search">
-            <input type="search" id="search" autocomplete="off" spellcheck="false" />
-            <button type="button" class="cbm-action--quiet" id="searchClear">Clear</button>
-          </span>
-        </label>
-        <span class="tcg__baracts">
-          <span id="paneToggle"></span>
-          <button type="button" class="cbm-action--second" id="showAllBtn">Show all my training</button>
-          <button type="button" class="cbm-action--second" id="recordBtn">My training record</button>
-          <a class="cbm-action--second" id="reportLink" href="/courses/report" hidden>Training report</a>
-        </span>
-      </div>
-      <p class="tcc__shown" id="shownText" aria-live="polite"></p>
+      <!-- The toolbar and the filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the four filters;
+           this page only supplies its own actions. -->
+      <div id="centerBar"></div>
+      <span class="tcg__baracts" id="centerActions">
+        <span id="paneToggle"></span>
+        <button type="button" class="cbm-action--second" id="recordBtn">My training record</button>
+        <a class="cbm-action--second" id="reportLink" href="/courses/report" hidden>Training report</a>
+      </span>
 
       <div class="tr__split tcg__split" id="split">
         <div class="tr__gridbox tcg__gridbox" id="gridBox">
@@ -104,13 +69,6 @@
             </tr></thead>
             <tbody id="rows"></tbody>
           </table>
-          <div class="tcg__none" id="noneBox" hidden>
-            <p id="noneText"></p>
-            <p class="tcg__noneacts">
-              <button type="button" class="cbm-action--second" id="noneClearSearch">Clear search</button>
-              <button type="button" class="cbm-action--second" id="noneClearFilters">Clear filters</button>
-            </p>
-          </div>
         </div>
         <aside class="tr__pane tcg__pane" id="pane" aria-label="Course preview" aria-live="polite">
           <div id="paneEmpty" class="tcg__paneempty">
@@ -145,6 +103,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/signin.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/splitpane.js"></script>
   <script src="/courses/assets/center.js"></script>

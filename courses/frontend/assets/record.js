@@ -1,6 +1,8 @@
 /* My training record (prds/training-center-plan.md decision 10, § 5.2;
    phase 3): every completion the signed-in member has, every course and
-   every attempt, newest first, in the shared grid. Print is the browser's
+   every attempt, newest first, in the shared grid, under the shared toolbar
+   (UI-31, prds/grid-standard-plan.md): no filter, so the toolbar holds the
+   count, Print, Download CSV and Options. Print is the browser's
    own print (the print rules in styles.css keep the name and the date and
    drop the buttons); Download CSV fetches /api/courses/record.csv with the
    browser's time zone, so the file's times read as the page's do. Built
@@ -77,16 +79,20 @@
       tr.appendChild(el("td", r.note ? "tr__note" : "", r.note || ""));
       body.appendChild(tr);
     });
-    var n = rows.length;
-    $("countText").textContent = n === 1 ? "1 completion" : n + " completions";
-    $("grid").hidden = !n;
-    $("noneText").hidden = n > 0;
     // The printed page names whose record it is and when it was printed.
     $("printedLine").textContent = "Training record of " + st.data.user.name + ", printed " + today() + ".";
-    if (window.CBMGrid) {
-      if (!st.grid) st.grid = CBMGrid.enhance($("grid"), { key: "courses.record", sort: [{ col: "completed", dir: "desc" }] });
-      else st.grid.refresh();
-    }
+    if (!st.grid) {
+      st.grid = CBMGrid.enhance($("grid"), {
+        key: "courses.record", sort: [{ col: "completed", dir: "desc" }],
+        // No filter, and a short list: the count, the page's actions, Options.
+        toolbar: {
+          host: $("recordBar"), noun: "completion|completions", search: false,
+          actions: $("recordActions"),
+          empty: "You have not completed a course yet. Your completions are listed here as you finish them.",
+        },
+      });
+    } else st.grid.refresh();
+    st.grid.bar.drawn({ shown: rows.length, total: rows.length });
   }
 
   function download() {
