@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-13-26 01:19 · Revision 1.21
+Last Updated: 12-14-26 00:05 · Revision 1.22
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -74,6 +74,29 @@ one shared frontend that derives its domain from the first segment of its URL.
   metadata sweep covers scalars only). Permission-aware down to per-record
   ownership. The PUT is entity-allowlisted (`cfg.details_entities` + Contact,
   else 404).
+- **A field's own help and rule come with the field** (12-13-26):
+  `details._FIELD_HELP` puts one line under a field (UI-28), and
+  `details._NOT_AFTER_TODAY` names the date fields that may not be after
+  today — refused on the page at the click and by `save_details` before any
+  write (a 400 in the message's own words). **Go To Market Date**
+  (`CClientProfile.goToMarketDate`, Doug's ruling 12-13-26) is the first:
+  placed beside Formation Date on the Client Business Profile form, shown on
+  the card when filled, absent until the CRM has the field. It is not on the
+  public intake form.
+- **A contact's Birthday** (`Contact.cBirthday`, the field My Profile edits;
+  Doug's ruling 12-13-26, no new field): a column of month and day in a
+  record's own contacts list and a date box in the contact's form, in all
+  three domains, because the Contact spec and form are one. **Never on the
+  CBM contacts card**: `details._MEMBER_CONTACT_HIDDEN` takes it out of a
+  member's section, whose birthday has one edit place, My Profile.
+- **A Details save names a field the CRM dropped** (12-13-26): a role's field
+  rule answers HTTP 200 and stores nothing, so `save_details` reads the
+  written date, yes/no and list fields before and after its write
+  (`_READ_BACK_TYPES`; text is tidied by the CRM and is not compared). A
+  field still holding what it held before, when something else was sent, is
+  left out of `saved`, listed in `dropped` and named in `warning`, which
+  the page shows in place of "saved". Best-effort: a failed read never
+  fails the save.
 - **Re-assigning a record's manager happens on the Details tab**, through those
   curated link pickers — `CPartnerProfile.partnerManager` on the Partnership
   panel and `CSponsorProfile.cBMSponsorManager` on the Funding panel (v0.197.x).
@@ -379,6 +402,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.22 | 12-14-26 00:05 | Claude (Claude Code) | Go To Market Date, a contact's Birthday, and a Details save that names a field the CRM dropped (Doug's rulings 12-13-26). |
 | 1.21 | 12-13-26 01:19 | Claude (Claude Code) | The record list's filters without chips (v0.453.0, UI-31 revision 0.34). |
 | 1.20 | 12-11-26 23:46 | Claude (Claude Code) | The record list follows UI-31 under UI_SESSIONS (v0.441.0). |
 | 1.19 | 12-11-26 20:21 | Claude (Claude Code) | More ▾ past eight tabs under UI_SESSIONS (v0.438.0). |

@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-13-26 15:05 · Revision 1.8
+Last Updated: 12-14-26 00:05 · Revision 1.9
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -135,8 +135,14 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   - **Mentoring now:** Status, Type, Accepting new clients, Clients (count
     and bar, the application's own count) — *Always shown*; the pause as one
     line, Last client assigned, Sessions as one line, Business stages they
-    prefer, Meeting provider, Zoom personal room, Status notes — *Shown when
-    filled*.
+    prefer, Client preferences, Meeting provider, Zoom personal room, Status
+    notes — *Shown when filled*. **Client preferences**
+    (`CMentorProfile.clientPreferences`, Doug's ruling 12-13-26) is what the
+    mentor wrote in My Profile for the Client Administration team: plain
+    text, its line breaks kept, read-only here (the pattern of the other
+    fields a mentor enters in My Profile and the CRM may not have yet:
+    `VIEW_EXTRAS`, feature-detected). It is not in `EDITABLE_FIELDS`. No
+    member-facing page reads it: `directory.service.STAFF_ONLY_FIELDS`.
   - **Expertise:** Areas of expertise and Industry experience *Always*; the
     rest *Shown when filled*.
   - **Joining and compliance:** Joined, Agreements (one line), Training,
@@ -160,6 +166,7 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-14-26 00:05 | Claude (Claude Code) | Client preferences on the View screen, read-only (Doug's ruling 12-13-26, F3). |
 | 1.8 | 12-13-26 15:05 | Claude (Claude Code) | The designed View screen (v0.462.0, UI-25). |
 | 1.7 | 11-20-26 02:20 | Claude (Claude Code) | The Feedback tab (feedback surveys, phases 8 and 9). |
 | 1.6 | 11-06-26 02:16 | Claude (Claude Code) | The History tab (v0.311.0). |

@@ -3671,11 +3671,12 @@
     // are excluded (DETAILS_REMOVED_FIELDS).
     CClientProfile: { noExtras: true, groups: [
       { label: "Business structure", grow: 2, basis: 46, rows: [
-        [{ name: "legalEntityType", span: 4 }, { name: "stateOfFormation", span: 4 }, { name: "formationDate", span: 4 }],
-        // The first day the business offered its products in the market (Doug,
-        // 12-13-26). Its help line and its no-later-than-today rule come with
-        // the field from the server; absent until the CRM has the field.
-        [{ name: "goToMarketDate", span: 4, label: "Go To Market Date" }],
+        // Go To Market Date: the first day the business offered its products
+        // in the market (Doug, 12-13-26), beside the formation date. Its help
+        // line and its no-later-than-today rule come with the field from the
+        // server; absent until the CRM has the field.
+        [{ name: "legalEntityType", span: 4 }, { name: "stateOfFormation", span: 4 }, { name: "formationDate", span: 4 },
+         { name: "goToMarketDate", span: 4, label: "Go To Market Date" }],
         [{ name: "industrySector", span: 6 }, { name: "numberOfEmployees", span: 3 }, { name: "fiscalYearEndMonth", span: 3 }],
         [{ checks: [{ name: "isHomeBased", label: "Home based" },
                     { name: "federalEinOnFile", label: "Federal EIN on file" },
@@ -4313,6 +4314,8 @@
     if (late.length) {
       errEl.textContent = late.length === 1 ? "1 field needs attention." : late.length + " fields need attention.";
       errEl.hidden = false;
+      // In its Edit pop-up the count shows in the foot, beside the buttons (UI-28).
+      if (uiEditDlgs[key] && uiEditDlgs[key].say) uiEditDlgs[key].say(errEl.textContent);
       late[0].scrollIntoView({ behavior: "smooth", block: "center" }); late[0].focus();
       return;
     }

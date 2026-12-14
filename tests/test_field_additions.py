@@ -147,6 +147,7 @@ def test_f1_the_card_places_the_field_and_checks_it_on_the_click():
     js = (ROOT / "sessions/frontend/app.js").read_text()
     card = js[js.index("CClientProfile: { noExtras: true"):js.index("CPartnerProfile: { noExtras: true")]
     assert '{ name: "goToMarketDate", span: 4, label: "Go To Market Date" }' in card
+    assert card.index('name: "formationDate"') < card.index('name: "goToMarketDate"') < card.index('name: "industrySector"')
     assert "function checkNotAfterToday(el)" in js and "data-not-after-today" in js
     save = js[js.index("async function savePanel("):js.index("function detailsReadField(")]
     assert save.index("checkNotAfterToday(el)") < save.index('api("/details/')     # refused before the request

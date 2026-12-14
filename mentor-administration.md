@@ -105,6 +105,13 @@ session metrics.
 - The **Data completeness** badge reads **Complete** (green) or **Incomplete**
   (red). **Click it** for a popup listing exactly what is missing or incorrect.
 
+- **Client preferences** shows under **Mentoring now** on the mentor's record,
+  where the CRM has the field and the mentor has filled it in. It is what the
+  mentor wrote in **My Profile** about the kinds of clients they prefer, for
+  the Client Administration team, as plain text with its line breaks. It is
+  read-only here: the mentor changes it in My Profile. It is never shown on
+  the website, in the Workspace Directories or to other members.
+
 **Tabbed editor (below the card).** The editable fields, grouped into tabs:
 **Profile · Contact · Status · Capacity · Expertise · Compliance · Departure ·
 Bio**. Inputs match the field type (dropdowns, checkboxes, dates, multi-select
