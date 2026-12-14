@@ -35,8 +35,10 @@ def test_available_mentors_list():
 
 def test_submission_admin_lists():
     ops = (ROOT / "ops" / "frontend" / "app.js").read_text()
-    for text in ("controls.insertBefore(search, anchor);", "CBMGrid.filterChips(", "CBMGrid.matches(", "CBMGrid.highlightRow(",
-                 "subGrid.saveFilters({ intake:", '"submission|submissions"', '"thread|threads"', 'anchor.classList.add("ui-summary")'):
+    # Since 12-14-26 the queue and Other correspondence are on the one shared
+    # toolbar (tests/test_grid_toolbar.py); the page keeps its nouns and what
+    # the search reads.
+    for text in ('noun: "submission|submissions"', 'noun: "thread|threads"', "text: queueText", "toolbar: {"):
         assert text in ops, text
 
 
@@ -57,7 +59,7 @@ def test_filters_have_no_chips():
     assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
     assert "Nothing is filtered" in grid
     for rel in ("sessions/frontend/app.js", "directory/frontend/app.js", "assignments/frontend/app.js",
-                "mentoradmin/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
+                "mentoradmin/frontend/app.js", "events/frontend/app.js"):
         src = (ROOT / rel).read_text()
         assert "CBMGrid.countText(" in src and "el: " in src, rel
 

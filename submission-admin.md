@@ -1,6 +1,6 @@
 # Submission Admin (`/ops`) — functional reference
 
-Last Updated: 12-09-26 00:15 · Revision 1.1 — see change log at the end.
+Last Updated: 12-14-26 02:25 · Revision 1.2 — see change log at the end.
 
 *For CBM staff on the Marketing Admin Team (CRM admins always have access).
 Sign in once at the portal (`/`); the Submission Admin tile appears if you're
@@ -91,18 +91,22 @@ that reconciliation on demand (safe to press any time).
     that nobody has triaged yet reads **Awaiting review** (never a reply
     direction), and a Held-Spam / Error / Discarded arrival — which has no
     conversation — reads **—**.
-- **Three filters** (Intake status / Response status / Form), each offering
-  **every** value, plus a live search. The Response-status filter also has an
-  **Open (not closed)** shortcut for the work-queue view.
-- **The page opens on the work queue, not the archive** (v0.213.1): Response
-  status starts on **Open (not closed)**, so closed requests are out of the way
-  until you ask for them. To see them, either pick another Response status or
-  click the **`total`** chip, which clears every filter — that chip is the one
-  control that reaches closed rows.
-- **The count chips are clickable filters.** Each chip at the top —
-  `Completed`, `Held-Email`, `Error`, … and `open` / `resolved` — applies the
-  filter that produced its count when you click it (click again to clear); the
-  matching filter dropdown stays in step. `total` clears all filters.
+- **One toolbar above the queue**: **Filter**, **Clear**, what is filtered and
+  the count ("Filtered by: Response status · 60 of 140 submissions"), the
+  search box, the page's buttons and **Options ▾** (Clear sort, Reset columns).
+- **Filter opens one panel with three filters**, each a list of tick boxes:
+  **Intake status**, **Response status** and **Form**. Tick as many as you
+  want; the queue follows each tick at once. A filter with no box ticked hides
+  nothing. Your filters, sort and column widths are remembered for you, on any
+  computer.
+- **The page opens on the work queue, not the archive**: every Response status
+  is ticked except **Closed**, so closed requests are out of the way until you
+  ask for them. **Clear** returns to that view. To see closed requests, open
+  **Filter** and tick **Closed**, or choose **Show everything** in the panel.
+- **The search** reads every column, and the submitter's name and company.
+  Several words must all match, in any order.
+- There is no strip of counts above the queue (removed 12-14-26): the count
+  beside **Clear** says how many submissions are shown out of how many.
 - The **Last activity** column shows **who did the last thing and when** —
   the signal that a colleague is already on an item (there's no formal
   "owner"; visibility is how the team avoids two people answering the same
@@ -284,5 +288,6 @@ they're in the queue.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-14-26 02:25 | Claude (Claude Code) | The queue's toolbar and filter panel (the grid standard, 12-14-26): three tick-box filters, Clear and Show everything, the count; the strip of clickable counts is gone. |
 | 1.1 | 12-09-26 00:15 | Claude (Claude Code) | Details: delivered records open on their pages in the applications, not in the CRM (v0.411.2, `OPEN-ITEMS.md` #110 (4)). Revision line and change log added. |
 | 1.0 | — | — | Earlier history is in git. |

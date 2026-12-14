@@ -1,6 +1,6 @@
 # ops/ — Submission Admin
 
-Last Updated: 12-07-26 01:35 · Revision 1.2
+Last Updated: 12-14-26 02:25 · Revision 1.3
 
 Detail for Submission Admin (`/ops`): the two status axes, coordination, held rows, close and discard, thread-anchored email, the info@ capture.
 
@@ -19,7 +19,18 @@ durable store. Staff reference: `submission-admin.md`.
   Discarded, the CRM receipt vocabulary) and **Response status** (where the
   reply conversation stands — New → In progress → Reply owed / Waiting on them →
   Responded → Closed). Machine words like `pending`/`needs_attention` never
-  render. Count chips are one-click filters; filtering is client-side.
+  render, in a filter's choices as anywhere else.
+- **The queue and Other correspondence are on the one grid toolbar**
+  (`UI-STANDARDS.md` UI-31, `prds/grid-standard-plan.md`; 12-14-26). The
+  queue declares three tick-box filters, `QUEUE_FILTERS` in
+  `ops/frontend/app.js`: Intake status, Response status and Form, applied in
+  the browser over the whole loaded queue. **It opens on every response
+  status but Closed** (`OPEN_RESPONSES`, a starting view, ruling GS5): Clear
+  returns there, and Show everything in the panel reaches the closed rows.
+  The "—" of an arrival with no conversation is the choice *No conversation*.
+  **There is no strip of counts** (ruling GS8); never bring one back. Other
+  correspondence has no filter: its toolbar gives the count, the search and
+  Options ▾. The page writes no filter control, count or search of its own.
 - **No owner — coordination by visibility**: an attributed comment stream, an
   automatic activity feed, and presence ("viewed 4 min ago").
 - **A Held-Company row has its own control, not Approve** (v0.238.0): the
@@ -64,6 +75,7 @@ durable store. Staff reference: `submission-admin.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-14-26 02:25 | Claude (Claude Code) | The queue and Other correspondence on the one grid toolbar; the count chips removed (grid standard, GS5 and GS8). |
 | 1.2 | 12-07-26 01:35 | Claude (Claude Code) | Only a BMA-email match may take a second profile (v0.402.1). |
 | 1.1 | 12-06-26 21:31 | Claude (Claude Code) | The held volunteer application and its Profile ▾ control (v0.401.0). |
 | 1.0 | 10-30-26 01:09 | Claude (Claude Code) | Created from the root `CLAUDE.md` section, word for word (Doug's approval 10-30-26). |

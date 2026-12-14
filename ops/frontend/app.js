@@ -3,7 +3,8 @@
 
    Rebuilt 2026-07-19 (Doug's spec): full-height grid on the shared grid
    (frontend/shared/grid.js — resizable columns, alternating rows, sorting on
-   several columns), center search; a sessions-style
+   several columns) with the one toolbar and filter panel of every grid
+   (frontend/shared/gridbar.js, UI-31); a sessions-style
    tabbed detail view (Overview with facts rail + editable staff notes +
    the email conversation with the submitter; Details with the raw
    payload/progress/error; Communications with the full thread + compose
@@ -36,18 +37,18 @@
   function statusLabel(s) { return STATUS_LABELS[s] || (s || "").replace(/_/g, " "); }
   // INTAKE STATUS — "what happened to this arrival?" — is its own grid column
   // and filter, straight from the receipt vocabulary. Each label carries a cell
-  // color class (.state-<cell>) and a count-chip class (existing .status-*).
+  // color class (.state-<cell>).
   var INTAKE = {
-    "Received":   { cell: "received",  chip: "status-pending" },
-    "Completed":  { cell: "completed", chip: "status-completed" },
-    "Held-Spam":  { cell: "heldspam",  chip: "status-held_honeypot" },
-    "Held-Email": { cell: "heldemail", chip: "status-held_review" },
-    "Held-Duplicate": { cell: "heldduplicate", chip: "status-held_duplicate" },
+    "Received":   { cell: "received" },
+    "Completed":  { cell: "completed" },
+    "Held-Spam":  { cell: "heldspam" },
+    "Held-Email": { cell: "heldemail" },
+    "Held-Duplicate": { cell: "heldduplicate" },
     // The company named exists at a different web address — staff decide
     // same / different company (company-website-hold-plan.md).
-    "Held-Company": { cell: "heldcompany", chip: "status-held_company" },
-    "Error":      { cell: "error",     chip: "status-needs_attention" },
-    "Discarded":  { cell: "discarded", chip: "status-discarded" },
+    "Held-Company": { cell: "heldcompany" },
+    "Error":      { cell: "error" },
+    "Discarded":  { cell: "discarded" },
   };
   var INTAKE_LABELS = ["Received", "Completed", "Held-Spam", "Held-Email", "Held-Duplicate", "Held-Company", "Error", "Discarded"];
   var INTAKE_RANK = { "Error": 0, "Held-Duplicate": 1, "Held-Company": 2, "Held-Email": 3, "Held-Spam": 4, "Received": 5, "Completed": 6, "Discarded": 7 };
@@ -78,17 +79,8 @@
   // Discard resolves a stuck row that can't be re-driven (e.g. a bad payload).
   var DISCARDABLE = { held_honeypot: 1, held_review: 1, held_duplicate: 1, held_company: 1, held_mentor: 1, needs_attention: 1, retry: 1 };
 
-  // Filters run client-side over the loaded rows, so the count chips can double
-  // as one-click filters.
-  //   intake   — an INTAKE_LABELS value ("Received", "Error", …)
-  //   response — a RESPONSE_LABELS value, or "open" (everything not Closed)
-  // The page opens on the WORK QUEUE, not the archive: response defaults to
-  // "open" so a closed submission is out of the way until someone asks for it.
-  // "Clear filters" still clears to "" (show everything) — that is what clear
-  // means, and it is the one control that reaches the closed rows in the grid.
-  var state = { intake: "", response: "open", form: "", search: "" };
   var rows = [];                 // the loaded submissions
-  var countsCache = {};          // last /submissions counts, so chips redraw on filter
+  var queueLoaded = false;       // the first read of the queue has answered
   var subGrid = null;            // the shared grid on the queue (CBMGrid)
   var corrGrid = null;           // the shared grid on Other correspondence
   var config = null;             // /session payload (recordPages, commsEnabled)
@@ -212,16 +204,6 @@
       notice("notice", e.message, "error");
     }
   });
-  // All three filters run client-side over the loaded rows (null-guarded so a
-  // browser holding a stale cached index.html can't die on boot).
-  bindFilter("intakeFilter", "intake");
-  bindFilter("responseFilter", "response");
-  bindFilter("formFilter", "form");
-  function bindFilter(id, key) {
-    var el = $(id);
-    if (el) el.addEventListener("change", function () { state[key] = this.value; renderTable(); });
-  }
-  $("searchBox").addEventListener("input", function () { state.search = this.value.trim().toLowerCase(); renderTable(); });
   $("backBtn").addEventListener("click", function () { stopPresencePoll(); hide($("detailView")); show($("dashView")); loadData(); });
   $("corrBtn").addEventListener("click", showCorrespondence);
   $("corrBackBtn").addEventListener("click", function () { hide($("corrView")); show($("dashView")); loadData(); });
@@ -232,12 +214,6 @@
     if (e.key === "Escape" && !$("corrModal").hidden) closeCorrModal();
   });
 
-  function fillSelect(sel, values, placeholder) {
-    sel.innerHTML = "";
-    sel.appendChild(new Option(placeholder, ""));
-    values.forEach(function (v) { sel.appendChild(new Option(v.replace(/_/g, " "), v)); });
-  }
-
   // --- list -----------------------------------------------------------------
   // The spinner over a grid while its rows load (busy.js; a page without it
   // just waits).
@@ -247,14 +223,13 @@
 
   async function loadData() {
     clearNotice("notice");
-    show($("loadingState")); hide($("subTable")); hide($("emptyState"));
     try {
-      // Load everything; intake / response / form / search all filter client-side
-      // (so the count chips can apply the same filters with one click).
+      // Load everything: the filters and the search work in the browser,
+      // over the whole queue.
       var data = await busyOver($("gridWrap"), api("/submissions"));
       rows = data.submissions || [];
-      countsCache = data.counts || {};
-      renderTable();   // renders the grid AND the count chips (renderCounts)
+      queueLoaded = true;
+      renderTable();
       loadReplyStates();
       api("/metrics").then(renderMetrics).catch(function () {
         $("metrics").textContent = "metrics unavailable";
@@ -275,109 +250,6 @@
     if (m.avgLatencySeconds != null) bits.push("avg delivery: " + Math.round(m.avgLatencySeconds) + "s");
     $("metrics").textContent = bits.join("  ·  ");
     $("metrics").className = "ops__metrics" + (open ? " is-alert" : "");
-  }
-
-  // A count chip that doubles as a filter: clicking it applies the same filter
-  // that produced the count (click again to clear). Keyboard-operable.
-  function countChip(text, cls, onClick, active) {
-    var chip = document.createElement("span");
-    chip.className = "count-chip" + (cls ? " " + cls : "") + (onClick ? " is-clickable" : "") + (active ? " is-active" : "");
-    chip.textContent = text;
-    if (onClick) {
-      chip.setAttribute("role", "button"); chip.tabIndex = 0;
-      chip.addEventListener("click", onClick);
-      chip.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); }
-      });
-    }
-    return chip;
-  }
-
-  function renderCounts(counts) {
-    counts = counts || countsCache;
-    var box = $("counts"); box.innerHTML = "";
-    var total = 0;
-    // Intake-status chips (the receipt vocabulary; pending/processing/retry all
-    // read "Received", so they merge). Clicking one filters to that status.
-    var byLabel = {};
-    STATUSES.forEach(function (s) {
-      var n = counts[s] || 0; total += n;
-      if (!n) return;
-      byLabel[statusLabel(s)] = (byLabel[statusLabel(s)] || 0) + n;
-    });
-    INTAKE_LABELS.forEach(function (lbl) {
-      if (!byLabel[lbl]) return;
-      box.appendChild(countChip(lbl + ": " + byLabel[lbl], (INTAKE[lbl] || {}).chip,
-        function () { applyFilter("intake", lbl); }, state.intake === lbl));
-    });
-    box.appendChild(countChip("total: " + total, "", clearFilters));
-    // Open vs resolved (the work-queue split), from the loaded rows. These
-    // filter on response status: open = not Closed, resolved = Closed.
-    var resolved = rows.filter(function (r) { return r.closed_at; }).length;
-    box.appendChild(countChip("open: " + (rows.length - resolved), "chip-open",
-      function () { applyFilter("response", "open"); }, state.response === "open"));
-    if (resolved) {
-      box.appendChild(countChip("resolved: " + resolved, "chip-resolved",
-        function () { applyFilter("response", "Closed"); }, state.response === "Closed"));
-    }
-  }
-
-  // Apply a chip's filter (toggle off if it's already the active one), keeping
-  // the matching <select> in sync so the two controls never disagree.
-  function applyFilter(key, value) {
-    state[key] = (state[key] === value) ? "" : value;
-    syncFilterSelects();
-    uiSave();
-    renderTable();
-  }
-  function clearFilters() {
-    state.intake = ""; state.response = ""; state.form = "";
-    syncFilterSelects();
-    uiSave();
-    renderTable();
-  }
-
-  // --- UI-31 (UI_GRIDS): filters first, then search; chips for the active
-  // filters; a forgiving search over every column shown with highlighting;
-  // a named count; memory; UI-29. The count chips stay as the queue's
-  // summary (Doug, 12-12-26, option A), styled apart from the filter chips.
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  var uiQuery = "";
-  function uiSave() { if (uiOn() && subGrid && subGrid.saveFilters) subGrid.saveFilters({ intake: state.intake, response: state.response, form: state.form }); }
-  function uiActive() {
-    var out = [];
-    if (state.intake) out.push({ key: "intake", label: "Intake: " + state.intake, el: $("intakeFilter") });
-    if (state.response) out.push({ key: "response", label: "Response: " + state.response, el: $("responseFilter") });
-    if (state.form) out.push({ key: "form", label: "Form: " + state.form.replace(/_/g, " "), el: $("formFilter") });
-    return out;
-  }
-  var uiReady = false;
-  function uiSetup() {
-    if (uiReady || !uiOn()) return;
-    uiReady = true;
-    var controls = document.querySelector(".ops__controls"), search = $("searchBox");
-    var anchor = $("counts");
-    search.value = ""; state.search = ""; uiQuery = "";
-    search.placeholder = "Search every column";
-    controls.insertBefore(search, anchor);   // filters first, then search (UI-5)
-    var clear = document.createElement("button"); clear.type = "button";
-    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
-    clear.addEventListener("click", function () { search.value = ""; state.search = ""; uiQuery = ""; renderTable(); search.focus(); });
-    controls.insertBefore(clear, anchor);
-    anchor.classList.add("ui-summary");
-    anchor.setAttribute("aria-label", "Counts");
-    // Clear filters, beside the filters (UI-31 revision 0.34: no chips).
-    var chips = document.createElement("span"); chips.id = "uiChips";
-    controls.insertBefore(chips, search);
-    var count = document.createElement("p"); count.id = "uiCount"; count.className = "ops__count";
-    controls.insertAdjacentElement("afterend", count);
-    ["intakeFilter", "responseFilter", "formFilter"].forEach(function (id) { if ($(id)) $(id).addEventListener("change", uiSave); });
-    search.addEventListener("input", function () { uiQuery = search.value; });
-  }
-  function syncFilterSelects() {
-    var i = $("intakeFilter"); if (i) i.value = INTAKE_LABELS.indexOf(state.intake) >= 0 ? state.intake : "";
-    var r = $("responseFilter"); if (r) r.value = state.response;
-    var f = $("formFilter"); if (f) f.value = state.form;
   }
 
   // Two plainly-separate columns: INTAKE STATUS (what happened to the arrival)
@@ -438,21 +310,38 @@
     s.appendChild(who); s.appendChild(t); return s;
   }
 
-  function rowMatches(r) {
-    if (state.intake && intakeInfo(r).label !== state.intake) return false;
-    if (state.response) {
-      if (state.response === "open") { if (r.closed_at) return false; }
-      else if (responseInfo(r).label !== state.response) return false;
-    }
-    if (state.form && r.form_slug !== state.form) return false;
-    if (!state.search) return true;
-    var hay = [r.id, r.form_slug, intakeInfo(r).label, responseInfo(r).label, r.close_reason,
-               r.email, r.first_name, r.last_name, r.company,
-               r.last_error, r.last_activity_by, fmtDate(r.received_at)]
-      .filter(Boolean).join(" ").toLowerCase();
-    // Forgiving (UI-31): every word somewhere, capitals and accents ignored.
-    if (uiOn()) return CBMGrid.matches(hay + " " + String(r.form_slug || "").replace(/_/g, " "), state.search);
-    return hay.indexOf(state.search) >= 0;
+  // --- the queue's toolbar and filters ------------------------------------------
+  // The toolbar and the filter panel are the shared ones (UI-31;
+  // /shared/gridbar.js): this page declares the queue's filters and writes no
+  // filter control, count, search or drop-down of its own. All three work in
+  // the browser, over the loaded rows.
+  // The queue opens on the WORK, not the archive: every response status but
+  // Closed is ticked. That is its starting view (prds/grid-standard-plan.md,
+  // GS5): Clear returns to it, and Show everything in the panel lifts it.
+  var NO_REPLY = "\u2014";       // an arrival with no reply conversation at all
+  var RESPONSE_CHOICES = RESPONSE_LABELS.filter(function (l) { return l !== "Closed"; })
+    .concat([{ value: NO_REPLY, label: "No conversation" }, "Closed"]);
+  var OPEN_RESPONSES = RESPONSE_LABELS.filter(function (l) { return l !== "Closed"; }).concat([NO_REPLY]);
+  // The forms the queue knows, and any other form a loaded row names.
+  function formChoices() {
+    var out = FORMS.slice();
+    rows.forEach(function (r) { if (r.form_slug && out.indexOf(r.form_slug) < 0) out.push(r.form_slug); });
+    return out;
+  }
+  var QUEUE_FILTERS = [
+    { key: "intake", label: "Intake status", kind: "several", options: INTAKE_LABELS, wide: true,
+      test: function (r, chosen) { return chosen.indexOf(intakeInfo(r).label) >= 0; } },
+    { key: "response", label: "Response status", kind: "several", options: RESPONSE_CHOICES, start: OPEN_RESPONSES,
+      test: function (r, chosen) { return chosen.indexOf(responseInfo(r).label) >= 0; } },
+    { key: "form", label: "Form", kind: "several", options: formChoices, wide: true, field: "form_slug" },
+  ];
+  // What the search reads of a submission: every column the queue shows, and
+  // the submitter's name, company, close reason and last error behind them.
+  function queueText(r) {
+    return [(r.id || "").slice(0, 8), r.form_slug, String(r.form_slug || "").replace(/[-_]/g, " "),
+            intakeInfo(r).label, responseInfo(r).label, r.close_reason,
+            r.email, r.first_name, r.last_name, r.company,
+            r.last_error, r.last_activity_by, fmtDate(r.received_at)].filter(Boolean).join(" ");
   }
 
   /* What a queue row sorts by in a column (the shared grid orders the rows
@@ -488,66 +377,29 @@
       htr.appendChild(th);
     });
     head.appendChild(htr);
-    if (window.CBMGrid) {
-      subGrid = CBMGrid.enhance($("subTable"), {
-        key: "ops.queue",
-        // No starting sort: the queue opens in the server's order, as before.
-        onSort: function () { renderTable(); },
-        // UI-31: the member's filters come back on the next visit (Response:
-        // open on a first visit, as before).
-        onFilters: uiOn() ? function (f) {
-          if (!f || typeof f !== "object") return;
-          ["intake", "response", "form"].forEach(function (k) { if (typeof f[k] === "string") state[k] = f[k]; });
-          syncFilterSelects(); renderTable();
-        } : undefined,
-      });
-    }
+    subGrid = CBMGrid.enhance($("subTable"), {
+      key: "ops.queue",
+      // No starting sort: the queue opens in the server's order, as before.
+      onSort: function () { renderTable(); },
+      toolbar: {
+        host: $("queueBar"), noun: "submission|submissions", filters: QUEUE_FILTERS, text: queueText,
+        actions: $("queueActions"),
+        empty: "No submissions yet.",
+        onChange: renderTable,
+      },
+    });
   }
 
   function renderTable() {
-    renderCounts();   // keep the count chips (and their active-filter highlight) in step
+    if (!queueLoaded) return;      // a remembered sort arrives before the rows do
     ensureQueueGrid();
-    if (uiOn()) uiSetup();
-    var list = rows.filter(rowMatches);
-    if (subGrid && subGrid.keys().length) list = CBMGrid.sortBy(list, subGrid.keys(), queueSortVal);
+    var bar = subGrid.bar;
+    var list = rows.filter(function (r) { return bar.test(r); });
+    if (subGrid.keys().length) list = CBMGrid.sortBy(list, subGrid.keys(), queueSortVal);
     var body = $("subBody"); body.innerHTML = "";
-    if (uiOn()) {
-      CBMGrid.filterChips($("uiChips"), uiActive(), function (k) { state[k] = ""; syncFilterSelects(); uiSave(); renderTable(); }, clearFilters);
-      var noun = "submission|submissions";
-      $("uiCount").textContent = CBMGrid.countText(list.length, rows.length, noun);
-      if (!list.length && rows.length && (state.search || uiActive().length)) {
-        // UI-29: what was searched, with the ways out.
-        var e = $("emptyState"), q = (state.search || "").trim(), act = uiActive();
-        e.textContent = "No submissions match" + (q ? " \u201c" + q + "\u201d" : "") +
-          (act.length ? (q ? " with " : " ") + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ";
-        if (q) {
-          var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
-          cs.addEventListener("click", function () { $("searchBox").value = ""; state.search = ""; uiQuery = ""; renderTable(); });
-          e.appendChild(cs);
-        }
-        if (act.length) {
-          var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
-          cf.addEventListener("click", clearFilters);
-          e.appendChild(cf);
-        }
-        hide($("subTable")); show(e);
-        return;
-      }
-    }
-    if (!list.length) {
-      hide($("subTable"));
-      $("emptyState").textContent = state.search ? "No submissions match your search." : "No submissions match.";
-      show($("emptyState"));
-      return;
-    }
-    hide($("emptyState"));
     list.forEach(function (r) { body.appendChild(buildRow(r)); });
-    show($("subTable"));
-    if (subGrid) subGrid.refresh();
-    if (uiOn() && state.search) {
-      var words = CBMGrid.queryWords(state.search);
-      Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
-    }
+    subGrid.refresh();
+    bar.drawn({ shown: list.length, total: rows.length, tbody: body });
   }
 
   function buildRow(r) {
@@ -1494,12 +1346,12 @@
   function showCorrespondence() {
     hide($("dashView")); hide($("detailView")); show($("corrView"));
     $("corrMailbox").textContent = (config && config.opsMailbox) || "the shared mailbox";
+    ensureCorrGrid();
     loadCorrespondence();
   }
 
   async function loadCorrespondence() {
     clearNotice("corrNotice");
-    show($("corrLoading")); hide($("corrTable")); hide($("corrEmpty"));
     try {
       var res = await busyOver($("corrTable").parentElement, api("/correspondence"));
       corrThreads = res.threads || [];
@@ -1514,31 +1366,24 @@
     renderCorrespondence();
   }
 
-  // UI-31 (UI_GRIDS) on Other correspondence: a search with Clear and a
-  // named count.
-  var corrQuery = "", corrUiReady = false;
-  function corrUiSetup() {
-    if (corrUiReady || !uiOn()) return;
-    corrUiReady = true;
-    var bar = document.createElement("div"); bar.className = "ops__controls"; bar.id = "corrControls";
-    var box = document.createElement("input"); box.type = "search"; box.id = "corrSearch";
-    box.placeholder = "Search every column"; box.setAttribute("aria-label", "Search correspondence"); box.autocomplete = "off";
-    var t = null;
-    box.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { corrQuery = box.value; renderCorrespondence(); }, 200); });
-    var clear = document.createElement("button"); clear.type = "button"; clear.className = "cbm-button cbm-button--secondary"; clear.textContent = "Clear";
-    clear.addEventListener("click", function () { box.value = ""; corrQuery = ""; renderCorrespondence(); box.focus(); });
-    var count = document.createElement("p"); count.id = "corrCount"; count.className = "ops__count";
-    bar.appendChild(box); bar.appendChild(clear);
-    var intro = document.querySelector(".ops__corr-intro");
-    intro.insertAdjacentElement("afterend", bar);
-    bar.insertAdjacentElement("afterend", count);
+  // Other correspondence has no filter: its toolbar (UI-31) gives the count,
+  // the search and Options. The grid orders these rows by their cells; no
+  // starting sort, so the threads open in the server's order, as before.
+  function ensureCorrGrid() {
+    if (corrGrid) return;
+    corrGrid = CBMGrid.enhance($("corrTable"), {
+      key: "ops.correspondence",
+      toolbar: {
+        host: $("corrBar"), noun: "thread|threads", actions: $("corrActions"),
+        empty: "No other correspondence right now.",
+        onChange: renderCorrespondence,
+      },
+    });
   }
 
   function renderCorrespondence() {
+    ensureCorrGrid();
     var body = $("corrBody"); body.innerHTML = "";
-    corrUiSetup();
-    if (!corrThreads.length) { show($("corrEmpty")); hide($("corrTable")); if ($("corrCount")) $("corrCount").textContent = ""; return; }
-    hide($("corrEmpty")); show($("corrTable"));
     corrThreads.forEach(function (t) {
       var tr = document.createElement("tr");
       tr.className = "ops__row"; tr.tabIndex = 0; tr.setAttribute("role", "button");
@@ -1569,27 +1414,10 @@
       });
       body.appendChild(tr);
     });
-    if (uiOn()) {
-      var words = CBMGrid.queryWords(corrQuery), seen = 0, noun = "thread|threads";
-      Array.prototype.slice.call(body.rows).forEach(function (tr) {
-        if (words.length && !CBMGrid.rowMatches(tr, words)) { tr.remove(); return; }
-        if (words.length) CBMGrid.highlightRow(tr, words);
-        seen++;
-      });
-      $("corrCount").textContent = seen < corrThreads.length ? seen + " of " + CBMGrid.plural(corrThreads.length, noun) : CBMGrid.plural(corrThreads.length, noun);
-      if (!seen) {
-        var tr0 = document.createElement("tr"), td0 = document.createElement("td");
-        td0.colSpan = 4; td0.textContent = "No threads match \u201c" + corrQuery.trim() + "\u201d. ";
-        var cs0 = document.createElement("button"); cs0.type = "button"; cs0.className = "cbm-button cbm-button--secondary"; cs0.textContent = "Clear search";
-        cs0.addEventListener("click", function () { $("corrSearch").value = ""; corrQuery = ""; renderCorrespondence(); });
-        td0.appendChild(cs0); tr0.setAttribute("data-cbm-norow", ""); tr0.appendChild(td0); body.appendChild(tr0);
-      }
-    }
-    if (!corrGrid && window.CBMGrid) {
-      // In place: the grid orders these rows by their cells. No starting
-      // sort — the threads open in the server's order, as before.
-      corrGrid = CBMGrid.enhance($("corrTable"), { key: "ops.correspondence" });
-    } else if (corrGrid) corrGrid.refresh();
+    // The search reads what each row shows; the rows it does not match go.
+    var kept = corrGrid.bar.prune(body);
+    corrGrid.refresh();
+    corrGrid.bar.drawn({ shown: kept, total: corrThreads.length, tbody: body });
   }
 
   async function openCorrThread(t) {
@@ -1640,25 +1468,6 @@
   function closeCorrModal() { hide($("corrModal")); }
 
   // --- boot -----------------------------------------------------------------
-  (function () {
-    var intake = $("intakeFilter");
-    if (intake) {
-      intake.innerHTML = "";
-      intake.appendChild(new Option("All intake statuses", ""));
-      INTAKE_LABELS.forEach(function (l) { intake.appendChild(new Option(l, l)); });
-    }
-    var resp = $("responseFilter");
-    if (resp) {
-      resp.innerHTML = "";
-      resp.appendChild(new Option("All response statuses", ""));
-      resp.appendChild(new Option("Open (not closed)", "open"));
-      RESPONSE_LABELS.forEach(function (l) { resp.appendChild(new Option(l, l)); });
-    }
-  })();
-  fillSelect($("formFilter"), FORMS, "All forms");
-  // Show the selects the state they actually boot with — the response filter
-  // starts on "Open (not closed)", so the control has to say so.
-  syncFilterSelects();
   (async function init() {
     try {
       config = await api("/session");
@@ -1667,6 +1476,9 @@
       show($("userCorner"));
       if (corrAvailable()) show($("corrBtn"));
       hide($("msgView")); show($("dashView"));
+      // The member's remembered filters are in place before the first draw.
+      ensureQueueGrid();
+      await subGrid.bar.ready;
       await loadData();
       // Deep link: alert emails (and any other pointer at one submission) link
       // to ?submission=<id>, which opens that submission's detail directly.
