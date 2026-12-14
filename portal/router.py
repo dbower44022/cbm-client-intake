@@ -1456,3 +1456,10 @@ async def _asks(request: Request, settings: Settings, user: dict[str, Any], org)
             rows.append(chapter.ask_row(c, n))
     rows.sort(key=lambda r: (-r["calls"], r["name"]))
     return rows
+
+
+# --- the new home page: My Events (Doug's ruling I, 12-13-26) ------------------
+# The read lives in portal/myevents.py; only its route is registered here.
+from . import myevents as _myevents  # noqa: E402
+
+router.add_api_route("/home/myevents", _myevents.home_myevents, methods=["GET"])

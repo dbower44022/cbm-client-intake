@@ -384,7 +384,8 @@ def test_the_pages_load_their_files_in_order():
     home = (ROOT / "portal/frontend/index.html").read_text()
     assert home.index("/shared/news.js") < home.index("/portal/home.js")
     js = (ROOT / "portal/frontend/home.js").read_text()
-    # The Hide button stays and explains itself while an item waits (§ 4.3).
+    # Hide stays in the panel's Options and explains itself in a pop-up
+    # while an item waits (§ 4.3; UI-8).
     assert "can't be hidden while an item asks you to confirm" in js
 
 

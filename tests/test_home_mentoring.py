@@ -288,4 +288,4 @@ def test_the_directories_are_one_menu_in_the_bar():
     js = (ROOT / "portal/frontend/home.js").read_text()
     # One drop-down maker serves Directories and Marketing (12-02-26).
     assert 'dropMenu("Directories", "home2Dirs", dirs)' in js
-    assert "directoriesMenu(data.directories)" in js
+    assert "directoriesMenu(dirs)" in js

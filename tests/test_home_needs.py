@@ -8,6 +8,7 @@ Email's link that opens one conversation."""
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -555,17 +556,20 @@ def test_no_script_looks_for_a_panel_title_by_the_old_label_class():
 
 def test_the_page_is_two_columns_with_today_first_on_a_narrow_screen():
     """Doug's option A, 12-02-26 (plan § 4.1): the work in a main column,
-    Today, Upcoming events and Public pages in a side column; on a narrow
-    screen the columns stack with Today first. Staff and course reminders
-    sit two to a line, and Reminders shows its count."""
+    My Events (was Today) and Chapter Events (was Upcoming events) in a side
+    column; on a narrow screen the columns stack with My Events first. The
+    public pages left the side column for the header bar (Doug, 12-13-26).
+    Staff and course reminders sit two to a line, and Reminders shows its
+    count."""
     js = (ROOT / "portal/frontend/home.js").read_text()
     css = (ROOT / "portal/frontend/home.css").read_text()
     for key, col in (("news", "main"), ("today", "today"), ("needs", "main"),
                      ("clients", "main"), ("chapter", "main"), ("events", "rail"),
-                     ("pages", "rail"), ("analytics", "main")):
+                     ("analytics", "main")):
         assert f'{{ key: "{key}", title: ' in js
         line = js[js.index(f'{{ key: "{key}", title: '):].split("\n", 1)[0]
         assert f'col: "{col}"' in line, key
+    assert '{ key: "pages"' not in js
     assert "home2__pair" not in js and "home2__pair" not in css
     assert 'grid-template-areas: "main today" "main rail";' in css
     assert 'grid-template-areas: "today" "main" "rail";' in css
@@ -573,20 +577,21 @@ def test_the_page_is_two_columns_with_today_first_on_a_narrow_screen():
 
 
 def test_the_bar_folds_the_marketing_applications_into_one_menu():
-    """Doug, 12-02-26: the six marketing applications sit under one
-    "Marketing" menu, sorted by title, when the member has two or more; the
-    Log an activity button is a second button, not the gold one; the
-    dashboard's own Analytics heading is left out of the panel; and the
-    events list's fold button honours its hidden attribute."""
+    """Doug, 12-02-26: the marketing applications sit under one "Marketing"
+    menu, sorted by title, when the member has two or more (Analytics joined
+    them 12-13-26; the rule itself is run in test_home_header_options.py);
+    Log an activity left the greeting row for the member's menu (Doug,
+    12-13-26); the dashboard's own Analytics heading is left out of the
+    panel; and the events list's fold button honours its hidden attribute."""
     js = (ROOT / "portal/frontend/home.js").read_text()
     css = (ROOT / "portal/frontend/home.css").read_text()
     styles = (ROOT / "portal/frontend/styles.css").read_text()
-    for url in ("/ambassador/", "/ambassador/review/", "/news/", "/events/",
-                "/campaigns/", "/ops/"):
-        assert f'"{url}"' in js[js.index("MARKETING_URLS = "):js.index("function dropMenu")]
-    assert 'dropMenu("Marketing", "home2Marketing", sorted)' in js
-    assert "x.title.localeCompare(y.title)" in js and "mkt.length >= 2" in js
-    assert '"cbm-action--second home2__ambassador"' in js
+    for url in ("/ambassador/review/", "/news/", "/events/",
+                "/campaigns/", "/ops/", "/analytics/"):
+        assert f'"{url}"' in js[js.index("MARKETING_URLS = "):js.index("var SYSADMIN_URLS")]
+    assert '{ title: "Marketing", id: "home2Marketing", urls: MARKETING_URLS, last: false }' in js
+    assert "x.title.localeCompare(y.title)" in js and "mine.length < 2" in js
+    assert "home2__ambassador" not in js and "home2__ambassador" not in css
     assert '#analyticsSection > .portal__anahead { display: none; }' in css
     assert ".portal__fold[hidden] { display: none; }" in styles
 
@@ -595,8 +600,7 @@ def test_the_bar_stays_on_one_row():
     """Doug, option B, 12-02-26: the applications that do not fit move into a
     More menu at the end of the row, re-measured on resize and on a new text
     size; the member's own things (CRM, documentation, text size, Sign out)
-    sit in one menu under their name; Log an activity sits at the right end
-    of the greeting row."""
+    sit in one menu under their name."""
     js = (ROOT / "portal/frontend/home.js").read_text()
     css = (ROOT / "portal/frontend/home.css").read_text()
     assert 'dropShell("More", "home2More")' in js
@@ -605,16 +609,20 @@ def test_the_bar_stays_on_one_row():
     assert "state.barObserver.disconnect()" in js
     assert 'dropShell(data.user.name || data.user.userName, "home2Account")' in js
     assert "flex: 1 1 0;" in css
-    assert ".home2__greet > .home2__ambassador { grid-column: 2;" in css
+    # The bar itself never wraps: its row of applications does the fitting.
+    assert re.search(r"\.home2__bar \{[^}]*flex-wrap: nowrap;", css)
 
 
 def test_directories_is_locked_and_client_management_moves_last():
     """Doug, 12-03-26: Directories stays at the end of the row after More and
     never moves under it; Client Management is first, so it moves last."""
     js = (ROOT / "portal/frontend/home.js").read_text()
-    fit = js.index("state.fitNav = items.length ? priorityNav(nav, items, menu)")
-    assert js.index("nav.appendChild(directoriesMenu(data.directories))") > fit
-    assert 'group: "Directories"' not in js
+    fit = js.index("state.fitNav = items.length ? priorityNav(nav, items, all.wrap)")
+    assert js.index("nav.appendChild(directoriesMenu(dirs))") > fit
+    # Directories is never one of the entries More may take; it is named as
+    # a group only in the narrow window's Applications drop-down.
+    assert js.count('group: "Directories"') == 1
+    assert 'listInto(menu, { group: "Directories", entries: dirs }, all.shut)' in js
     assert 'indexOf("/mentorsessions/")' in js and "apps.unshift(apps.splice(cmAt, 1)[0])" in js
 
 

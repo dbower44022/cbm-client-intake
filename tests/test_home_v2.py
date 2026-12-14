@@ -236,10 +236,10 @@ def test_the_header_bar_never_scrolls_away():
     css = (ROOT / "portal/frontend/home.css").read_text()
     bar = re.search(r"\.home2__bar \{([^}]*)\}", css).group(1)
     assert "position: sticky" in bar and "top: 0" in bar and "z-index" in bar
-    # An open narrow-screen menu scrolls inside the bar instead of running
-    # past the bottom of the window; written with --cbm-vh, never a bare vh.
-    opened = re.search(r"\.home2__bar--open \{([^}]*)\}", css).group(1)
-    assert "max-height: calc(100 * var(--cbm-vh, 1vh))" in opened
+    # The narrow window's Applications list scrolls inside the window instead
+    # of running past its bottom; written with --cbm-vh, never a bare vh.
+    opened = re.search(r"\.home2__allapps \.home2__dirmenu \{([^}]*)\}", css).group(1)
+    assert "max-height: calc(80 * var(--cbm-vh, 1vh))" in opened
     assert "overflow-y: auto" in opened
     js = (ROOT / "portal/frontend/home.js").read_text()
     # The bar sits directly in <body>, beside the view, so the footer below

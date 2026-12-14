@@ -312,9 +312,9 @@
     if (ev.teamLimited) marks.appendChild(mark("Team", "team", "Limited to teams you belong to"));
     var reg = ev.myRegistration;
     if (reg && reg.status === "Waitlisted") {
-      marks.appendChild(mark("Waitlisted", "waitlisted"));
+      marks.appendChild(mark("Waiting list", "waitlisted"));
     } else if (reg) {
-      marks.appendChild(mark("Registered", "registered"));
+      marks.appendChild(mark("You're registered", "registered"));
     }
     // The action: Register for an Internal event that takes it; Cancel once
     // registered. Never hidden for a permission reason — the server answers

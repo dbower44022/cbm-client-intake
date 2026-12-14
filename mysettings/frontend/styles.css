@@ -40,3 +40,5 @@
 .ms__row { display: flex; gap: .6rem; flex-wrap: wrap; align-self: stretch; }
 .ms__row .ms__field { flex: 1 1 12rem; width: auto; }
 .ms__field input[readonly] { background: #F3F7FB; }
+.ms__ticks { list-style: none; margin: 0; padding: 0; }
+.ms__after { margin: .6rem 0 0; }

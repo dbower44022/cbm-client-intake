@@ -91,9 +91,14 @@
       <section class="cbm-panel ms__panel" aria-labelledby="hHome" id="homePanel" hidden>
         <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hHome">Home page</h2></div>
         <div class="ms__body">
-          <p class="ms__lead">Shows and opens every section of your home page again, including any you hid or closed.</p>
-          <button type="button" class="cbm-button cbm-button--secondary" id="resetHomeBtn">Reset my home page</button>
-          <p class="ms__note" id="homeMsg" role="status"></p>
+          <h3 class="ms__h3" id="hHomePanels">Panels shown on your home page</h3>
+          <ul class="ms__ticks" id="homePanels" aria-labelledby="hHomePanels"></ul>
+          <p class="ms__note" id="homePanelsMsg" role="status"></p>
+          <div class="ms__reset">
+            <button type="button" class="cbm-button cbm-button--secondary" id="resetHomeBtn">Reset my home page</button>
+            <p class="ms__lead ms__after">Shows and opens every panel of your home page again, including any you hid or collapsed.</p>
+            <p class="ms__note" id="homeMsg" role="status"></p>
+          </div>
         </div>
       </section>
 
@@ -112,6 +117,9 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <!-- The home page's own list of its panels (CBMHome.panels): their titles
+       are defined there and nowhere else. -->
+  <script src="/portal/home.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

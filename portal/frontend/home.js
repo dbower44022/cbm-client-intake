@@ -8,11 +8,14 @@
    analytics panel are MOVED into At the chapter by element id, so their code
    in app.js runs unchanged. Nothing today's page offers disappears.
 
-   Sections (§ 4.1, in order): Today, Reminders, My clients, At the chapter,
-   then the public pages. The server says which ones this member is entitled
-   to (`home.sections`); each frame stands or fails on its own. A member may
-   collapse any frame from its header and hide it; the choice is the
-   preference `home.sections` = {collapsed: [...], hidden: [...]}. */
+   Panels, in order: Chapter News, My Events (was Today), Reminders, My
+   clients, At the chapter, Chapter Events (was Upcoming events), Analytics.
+   The public pages are a drop-down in the header bar. The server says which
+   panels this member is entitled to (`home.sections`); My Events is every
+   member's; each frame stands or fails on its own. A member may
+   collapse or hide any frame from its Options menu (UI-38); the choice is the
+   preference `home.sections` = {collapsed: [...], hidden: [...]}, and a
+   hidden frame is shown again in My Settings, under Home page. */
 (function () {
   "use strict";
 
@@ -24,18 +27,20 @@
     // Chapter News, first (§ 4.1; phase 5). It cannot be hidden while an
     // item to acknowledge waits (§ 4.3).
     { key: "news", title: "Chapter News", col: "main", note: "" },
-    { key: "today", title: "Today", col: "today",
-      note: "Your sessions for today will show here." },
+    // My Events (Doug, 12-13-26; was Today): every member's, since any
+    // member may be registered for a chapter event. Its key is unchanged,
+    // so a member's stored choice still applies.
+    { key: "today", title: "My Events", col: "today", everyone: true, note: "" },
     { key: "needs", title: "Reminders", col: "main",
       note: "No reminders right now." },
     { key: "clients", title: "My clients", col: "main", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
       note: "Your active clients will show here." },
     { key: "chapter", title: "At the chapter", col: "main",
       note: "The chapter's numbers are not available at the moment." },
-    { key: "events", title: "Upcoming events", col: "rail",
+    { key: "events", title: "Chapter Events", col: "rail",
       note: "There are no upcoming events to show." },
-    { key: "pages", title: "Public pages", col: "rail",
-      note: "There are no public pages on this deployment." },
+    // The public pages are a drop-down in the header bar (Doug, 12-13-26),
+    // no longer a panel; a stored choice naming "pages" is dropped by clean().
     // The Analytics dashboard, at the end (phase 4, answer 5). It self-gates:
     // the frame is left out when the dashboard does not come up.
     { key: "analytics", title: "Analytics", col: "main", note: "",
@@ -77,63 +82,165 @@
     return a;
   }
   // A drop-down menu in the bar: the directories as one "Directories" menu
-  // (Doug, 11-18-26: four links took too much room), and the marketing
-  // applications as one "Marketing" menu (Doug, 12-02-26). On a narrow
-  // screen a menu opens in place inside the Applications list.
+  // (Doug, 11-18-26: four links took too much room), the marketing
+  // applications as one "Marketing" menu (Doug, 12-02-26) and the
+  // administration applications as one "System Admin" menu (Doug, 12-13-26).
   function directoriesMenu(dirs) { return dropMenu("Directories", "home2Dirs", dirs); }
-
-  //: The marketing applications, shown as one "Marketing" menu in the bar,
-  //: sorted by title (Doug, 12-02-26). Matched by address, so a renamed
-  //: application stays in its menu.
-  var MARKETING_URLS = ["/ambassador/", "/ambassador/review/", "/news/", "/events/",
-                        "/campaigns/", "/ops/"];
-
-  function dropMenu(title, id, entries) {
-    var d = dropShell(title, id);
-    entries.forEach(function (e) {
-      var a = appLink(e);
+  // The public pages (the public forms and the workshops and webinars page)
+  // as one "Public pages" menu beside Directories (Doug, 12-13-26; they were
+  // a panel). Each opens in a new tab, as the panel's links did.
+  function pageLink(p) {
+    var a = el("a", "home2__app", p.title);
+    a.href = p.url; a.target = "_blank"; a.rel = "noopener";
+    a.setAttribute("role", "menuitem");
+    return a;
+  }
+  function pagesMenu(pages) {
+    var d = dropShell("Public pages", "home2Pages");
+    pages.forEach(function (p) {
+      var a = pageLink(p);
       a.addEventListener("click", function () { d.shut(); });
       d.menu.appendChild(a);
     });
     return d.wrap;
   }
 
-  // The button and the empty menu every drop-down shares; the caller fills
-  // `menu`. A click outside or Escape closes it.
-  function dropShell(title, id) {
+  //: The marketing applications, shown as one "Marketing" menu in the bar,
+  //: sorted by title (Doug, 12-02-26; Analytics joined 12-13-26). Matched by
+  //: address, so a renamed application stays in its menu.
+  var MARKETING_URLS = ["/ambassador/review/", "/news/", "/events/",
+                        "/campaigns/", "/ops/", "/analytics/"];
+  //: The Ambassador activity page has one way in, Log an activity in the
+  //: member's own menu, so it is never a link in the bar, in Marketing or in
+  //: Applications, and never counts toward Marketing's two (Doug, 12-13-26).
+  var MENU_ONLY_URL = "/ambassador/";
+  //: The administration applications, one "System Admin" menu (Doug,
+  //: 12-13-26). Central services has two addresses and only one ever shows:
+  //: a CRM administrator's own way in, and the hand-off every member has
+  //: where the chapter is enrolled, which replaces it. My reports is not one
+  //: of them.
+  var SYSADMIN_URLS = ["/servers/", "/setup/", "/users/", "/central/", "/reporting/open"];
+  //: A group is a menu only when the member has two or more of its
+  //: applications; a single one stays a plain link. Marketing stands where
+  //: the first of its applications stood; System Admin comes after every
+  //: other application, just before Directories.
+  var GROUPS = [
+    { title: "Marketing", id: "home2Marketing", urls: MARKETING_URLS, last: false },
+    { title: "System Admin", id: "home2SysAdmin", urls: SYSADMIN_URLS, last: true },
+  ];
+
+  // What the bar shows, in order: one entry per plain link, one per menu.
+  // Client Management comes first, so it is the last to move under More
+  // (Doug, 12-03-26); the rest keep the server's order.
+  function barItems(list) {
+    var apps = (list || []).filter(function (a) { return a.url !== MENU_ONLY_URL; });
+    var cmAt = apps.map(function (a) { return a.url; }).indexOf("/mentorsessions/");
+    if (cmAt > 0) apps.unshift(apps.splice(cmAt, 1)[0]);
+    var out = [], tail = [], made = {};
+    apps.forEach(function (a) {
+      var g = GROUPS.filter(function (x) { return x.urls.indexOf(a.url) >= 0; })[0];
+      var mine = g ? apps.filter(function (x) { return g.urls.indexOf(x.url) >= 0; }) : [];
+      if (mine.length < 2) { out.push({ group: null, id: null, entries: [a] }); return; }
+      if (made[g.id]) return;
+      made[g.id] = true;
+      (g.last ? tail : out).push({ group: g.title, id: g.id, entries: mine.slice().sort(
+        function (x, y) { return x.title.localeCompare(y.title); }) });
+    });
+    return out.concat(tail);
+  }
+
+  function dropMenu(title, id, entries) {
+    var d = dropShell(title, id);
+    entries.forEach(function (e) {
+      var a = appLink(e);
+      a.setAttribute("role", "menuitem");
+      a.addEventListener("click", function () { d.shut(); });
+      d.menu.appendChild(a);
+    });
+    return d.wrap;
+  }
+
+  // One bar entry listed inside another menu (More, or Applications on a
+  // narrow window): a plain link as itself, a menu as its name with its
+  // applications under it. A count shown on the application in the bar shows
+  // on its copy too; the copy carries no data-url, so a new count always
+  // lands on the bar's own link.
+  function listInto(menu, item, shut) {
+    if (item.group) menu.appendChild(el("span", "home2__morehead", item.group));
+    item.entries.forEach(function (e) {
+      var a = appLink(e);
+      a.setAttribute("role", "menuitem");
+      if (item.group) a.classList.add("home2__app--sub");
+      var own = document.querySelector('.home2__app[data-url="' + e.url + '"]');
+      delete a.dataset.url;
+      if (own) own.querySelectorAll(".portal__tile-badge").forEach(function (b) {
+        a.appendChild(b.cloneNode(true));
+      });
+      a.addEventListener("click", function () { shut(); });
+      menu.appendChild(a);
+    });
+  }
+
+  // The button and the empty menu every drop-down shares: text with a small
+  // arrow. The caller fills `menu`, or sets `fill`, which runs each time the
+  // menu opens. Keyboard (UI-34): Enter or Space opens it, the arrow keys
+  // move through it, Escape closes it. A click outside closes it too.
+  function dropShell(title, id, fill) {
     var wrap = el("div", "home2__dirs");
     var btn = el("button", "home2__app home2__dirbtn");
     btn.type = "button";
-    btn.appendChild(document.createTextNode(title + " "));
+    btn.appendChild(el("span", "home2__droptitle", title));
     btn.appendChild(el("span", "home2__caret", "▾")).setAttribute("aria-hidden", "true");
+    btn.setAttribute("aria-haspopup", "menu");
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", id);
     var menu = el("div", "home2__dirmenu");
     menu.id = id;
     menu.hidden = true;
-    function shut() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }
-    btn.addEventListener("click", function () {
-      var open = menu.hidden;
-      menu.hidden = !open;
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    menu.setAttribute("role", "menu");
+    var d = { wrap: wrap, btn: btn, menu: menu, fill: fill || null };
+    function stops() {
+      return Array.prototype.slice.call(menu.querySelectorAll("a, button, select"));
+    }
+    d.shut = function () { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+    // An item was chosen: close, and leave the keyboard on the button.
+    d.pick = function () { d.shut(); btn.focus(); };
+    d.open = function (byKeyboard) {
+      if (d.fill) d.fill(menu);
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      var first = stops()[0];
+      if (byKeyboard && first) first.focus();
+    };
+    btn.addEventListener("click", function (ev) {
+      if (menu.hidden) d.open(ev.detail === 0); else d.shut();
     });
-    document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) shut(); });
+    document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) d.shut(); });
     wrap.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && !menu.hidden) { shut(); btn.focus(); }
+      if (ev.key === "Escape" && !menu.hidden) { ev.stopPropagation(); d.pick(); return; }
+      if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+      if (ev.target.tagName === "SELECT") return;       // a list keeps its own arrow keys
+      ev.preventDefault();
+      if (menu.hidden) { d.open(true); return; }
+      var list = stops(), at = list.indexOf(document.activeElement);
+      var next = ev.key === "ArrowDown" ? (list[at + 1] || list[0])
+                                        : (list[at - 1] || list[list.length - 1]);
+      if (next) next.focus();
     });
     wrap.appendChild(btn);
     wrap.appendChild(menu);
-    return { wrap: wrap, btn: btn, menu: menu, shut: shut };
+    return d;
   }
 
   // --- one row, always (Doug, option B, 12-02-26) ------------------------------
   // The bar never wraps. On a wide screen the applications that do not fit
   // on the row move, from the right, into a "More" menu at its end, and come
-  // back as the row widens; a menu (Marketing, Directories) moves whole and
-  // shows its applications under its name. Below 720px the Applications
-  // menu lists everything, as before. Re-measured when the bar changes size
-  // (a window resize or a new text size) and when the fonts arrive.
-  function priorityNav(nav, items, menuBtn) {
+  // back as the row widens; a menu (Marketing, System Admin) moves whole and
+  // shows its applications under its name. Below 720px one "Applications"
+  // drop-down lists everything (Doug, 12-13-26). Re-measured when the bar
+  // changes size (a window resize or a new text size) and when the fonts
+  // arrive.
+  function priorityNav(nav, items, narrowMenu) {
     var more = dropShell("More", "home2More");
     more.wrap.classList.add("home2__more");
     more.wrap.style.display = "none";
@@ -156,7 +263,7 @@
         more.wrap.style.display = "none";
         more.shut();
         more.menu.innerHTML = "";
-        if (getComputedStyle(menuBtn).display !== "none") return;   // narrow: the Applications menu
+        if (getComputedStyle(narrowMenu).display !== "none") return;   // narrow: the Applications drop-down
         if (fits()) return;
         more.wrap.style.display = "";
         var moved = [];
@@ -164,15 +271,7 @@
           items[n].node.style.display = "none";
           moved.unshift(items[n]);
         }
-        moved.forEach(function (i) {
-          if (i.group) more.menu.appendChild(el("span", "home2__morehead", i.group));
-          i.entries.forEach(function (e) {
-            var a = appLink(e);
-            if (i.group) a.classList.add("home2__app--sub");
-            a.addEventListener("click", function () { more.shut(); });
-            more.menu.appendChild(a);
-          });
-        });
+        moved.forEach(function (i) { listInto(more.menu, i, more.shut); });
       } finally { busy = false; }
     }
     return fit;
@@ -208,53 +307,48 @@
     var bar = el("header", "home2__bar");
     bar.appendChild(el("span", "home2__org", org()));
 
-    var menu = el("button", "cbm-action--second home2__menu", "Applications");
-    menu.type = "button";
-    menu.setAttribute("aria-expanded", "false");
-    menu.setAttribute("aria-controls", "home2Nav");
-    menu.addEventListener("click", function () {
-      var open = !bar.classList.contains("home2__bar--open");
-      bar.classList.toggle("home2__bar--open", open);
-      menu.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    bar.appendChild(menu);
-
     var nav = el("nav", "home2__nav");
     nav.id = "home2Nav";
     nav.setAttribute("aria-label", "Applications");
-    // The marketing applications go into one menu, where the first of them
-    // stood, when the member has two or more; a single one stays a link.
-    // Client Management comes first, so it is the last to move under More
-    // (Doug, 12-03-26); the rest keep the server's order.
-    var apps = (data.apps || []).slice();
-    var cmAt = apps.map(function (a) { return a.url; }).indexOf("/mentorsessions/");
-    if (cmAt > 0) apps.unshift(apps.splice(cmAt, 1)[0]);
-    var mkt = apps.filter(function (a) { return MARKETING_URLS.indexOf(a.url) >= 0; });
-    var grouped = mkt.length >= 2;
-    var placed = false;
-    var items = [];      // what the bar shows, in order, for the More menu
-    apps.forEach(function (a) {
-      if (grouped && MARKETING_URLS.indexOf(a.url) >= 0) {
-        if (placed) return;
-        placed = true;
-        var sorted = mkt.slice().sort(function (x, y) { return x.title.localeCompare(y.title); });
-        var m = dropMenu("Marketing", "home2Marketing", sorted);
-        nav.appendChild(m);
-        items.push({ node: m, group: "Marketing", entries: sorted });
-        return;
-      }
-      var link = appLink(a);
-      nav.appendChild(link);
-      items.push({ node: link, group: null, entries: [a] });
+    var dirs = data.directories || [], pages = data.forms || [];
+    // What the bar shows, in order, for the More menu and for Applications.
+    var items = barItems(data.apps).map(function (it) {
+      var node = it.group ? dropMenu(it.group, it.id, it.entries) : appLink(it.entries[0]);
+      nav.appendChild(node);
+      return { node: node, group: it.group, entries: it.entries };
     });
-    if (!nav.children.length && !(data.directories || []).length) {
+    if (!items.length && !dirs.length && !pages.length) {
       nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     }
+
+    // A window narrower than 720px shows one drop-down in place of the row
+    // (Doug, 12-13-26): every application, a menu's applications under its
+    // name, the directories last. Filled each time it opens, so it carries
+    // the counts the bar's own links show.
+    var all = dropShell("Applications", "home2Apps", function (menu) {
+      menu.textContent = "";
+      items.forEach(function (i) { listInto(menu, i, all.shut); });
+      if (pages.length) {
+        menu.appendChild(el("span", "home2__morehead", "Public pages"));
+        pages.forEach(function (p) {
+          var a = pageLink(p);
+          a.classList.add("home2__app--sub");
+          a.addEventListener("click", function () { all.shut(); });
+          menu.appendChild(a);
+        });
+      }
+      if (dirs.length) listInto(menu, { group: "Directories", entries: dirs }, all.shut);
+      if (!menu.children.length) menu.appendChild(el("span", "home2__who", "No applications are open to you yet."));
+    });
+    all.wrap.classList.add("home2__allapps");
+    bar.appendChild(all.wrap);
+
     bar.appendChild(nav);
-    state.fitNav = items.length ? priorityNav(nav, items, menu) : function () {};
-    // Directories is locked at the end of the row, after More, and never
-    // moves under it (Doug, 12-03-26).
-    if ((data.directories || []).length) nav.appendChild(directoriesMenu(data.directories));
+    state.fitNav = items.length ? priorityNav(nav, items, all.wrap) : function () {};
+    // Public pages and then Directories are locked at the end of the row,
+    // after More, and never move under it (Doug, 12-03-26 and 12-13-26).
+    if (pages.length) nav.appendChild(pagesMenu(pages));
+    if (dirs.length) nav.appendChild(directoriesMenu(dirs));
 
     // The member's own things in one menu under their name (Doug, option B,
     // 12-02-26): the CRM and documentation links, the text size (or My
@@ -263,6 +357,18 @@
     var acct = dropShell(data.user.name || data.user.userName, "home2Account");
     acct.wrap.classList.add("home2__account");
     acct.menu.classList.add("home2__dirmenu--right");
+    // Log an activity (the Ambassador Program's quick way in, PRD § 3.1):
+    // the first of the menu's own items, for a member whose applications
+    // include the activity page (Doug, 12-13-26; it stood in the greeting
+    // row). The same address and named tab.
+    var amb = (data.apps || []).filter(function (a) { return a.url === MENU_ONLY_URL; })[0];
+    if (amb) {
+      var log = el("a", "home2__app", "Log an activity");
+      log.href = amb.url;
+      log.target = amb.target || "cbm-ambassador";
+      log.addEventListener("click", function () { acct.shut(); });
+      acct.menu.appendChild(log);
+    }
     function outLink(title, url) {
       var a = el("a", "home2__app", title);
       a.href = url; a.target = "_blank"; a.rel = "noopener";
@@ -295,19 +401,28 @@
     out.type = "button";
     out.addEventListener("click", function () { state.hooks.signOut(); });
     acct.menu.appendChild(out);
-    // UI-30 (with UI_HEADER on): the shared menu in UI-30's order, Help, My
-    // Settings and Sign Out, with the member's initials before their name.
+    // UI-30 (with UI_HEADER on): the shared menu in UI-30's order, the
+    // page's own item (Log an activity), Help, My Settings and Sign Out,
+    // with the member's initials before their name. The avatar and the name
+    // are apart by the button's own gap, never by a space in the text.
     if (window.CBMHeader && document.body.classList.contains("cbm-ui-header")) {
       var who = data.user.name || data.user.userName;
       var av = el("span", "cbm-hdr__avatar", window.CBMHeader.initials(who));
       av.setAttribute("aria-hidden", "true");
       acct.btn.insertBefore(av, acct.btn.firstChild);
+      var own = amb ? [{ label: "Log an activity", run: function () {
+        state.hooks.openWindow(amb.url, amb.target || "cbm-ambassador");
+      } }] : [];
       var refill = function () {
-        window.CBMHeader.fillMenu(acct.menu, { signOut: function () { state.hooks.signOut(); } });
+        window.CBMHeader.fillMenu(acct.menu, { appItems: own, signOut: function () { state.hooks.signOut(); } });
       };
       refill();
-      window.CBMHeader.load().then(refill);
-      acct.btn.addEventListener("click", refill);
+      acct.fill = refill;
+      window.CBMHeader.load().then(function (m) {
+        refill();
+        // A training sign-in's avatar is amber here, as on every other page.
+        if (m && m.training) acct.btn.classList.add("cbm-hdr__me--training");
+      });
       acct.menu.addEventListener("click", function (ev) {
         if (ev.target.closest(".cbm-hdr__item")) acct.shut();
       });
@@ -318,8 +433,8 @@
   }
 
   // The Reminders panel's Training center link (prds/training-center-plan.md
-  // decision 11, phase 3): in the panel's heading, where My clients keeps
-  // Open Client Management, so it is found without sitting among the rows.
+  // decision 11, phase 3): in the panel's Options menu, where My clients
+  // keeps Open Client Management, so it is found without sitting among the rows.
   // Only while Training courses and the Training center are both on; course
   // rows still open the course.
   function needsLink(f, home) {
@@ -331,6 +446,84 @@
   }
 
   // --- a frame ----------------------------------------------------------------
+  // A pop-up message (UI-18): the shared pop-up where a switch has loaded
+  // it, else the page's own <dialog>, closed only by its button.
+  function tell(title, text) {
+    if (window.CBMDialog && CBMDialog.message) { CBMDialog.message({ title: title, text: text }); return; }
+    var d = el("dialog", "home2__dlg");
+    d.appendChild(el("h2", null, title));
+    d.appendChild(el("p", null, text));
+    var close = el("button", "home2__dlgclose", "Close");
+    close.type = "button";
+    close.addEventListener("click", function () { d.close(); });
+    d.addEventListener("close", function () { if (d.parentNode) d.parentNode.removeChild(d); });
+    d.appendChild(close);
+    document.body.appendChild(d);
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+
+  // One item of a menu of actions: its name and nothing under it (UI-9).
+  // `ticked` makes it a choice that shows a tick while it is on.
+  function optItem(d, label, run, ticked) {
+    var b = el("button", "home2__app home2__optitem");
+    b.type = "button";
+    if (ticked === undefined) b.setAttribute("role", "menuitem");
+    else {
+      b.setAttribute("role", "menuitemcheckbox");
+      b.setAttribute("aria-checked", ticked ? "true" : "false");
+      b.appendChild(el("span", "home2__tick", ticked ? "✓" : "")).setAttribute("aria-hidden", "true");
+    }
+    b.appendChild(document.createTextNode(label));
+    b.addEventListener("click", function () { d.pick(); run(); });
+    d.menu.appendChild(b);
+    return b;
+  }
+
+  function foldPanel(sec, collapsed) {
+    // An item to acknowledge keeps Chapter News open (§ 4.3): say so.
+    if (collapsed && sec._def.key === "news" && state.newsBlocks) {
+      tell(sec._def.title + " stays open",
+           sec._def.title + " can't be collapsed while an item asks you to confirm you have read it.");
+      return;
+    }
+    toggleList("collapsed", sec._def.key, collapsed);
+    apply(); save();
+  }
+  function hidePanel(sec) {
+    var f = sec._def;
+    // The item stays in the menu (never disabled or left out); it says why not.
+    if (f.key === "news" && state.newsBlocks) {
+      tell(f.title + " stays on the page",
+           f.title + " can't be hidden while an item asks you to confirm you have read it.");
+      return;
+    }
+    toggleList("hidden", f.key, true);
+    apply(); save();
+    tell(f.title + " is hidden", state.memberSettings
+      ? "You can show it again in My Settings, under Home page."
+      : "You can show it again with Hidden panels, at the bottom of this page.");
+  }
+
+  // A panel's own controls, all in its one Options menu (UI-38; Doug,
+  // 12-13-26): the panel's link to its application, Chapter News's past news
+  // and weekly digest, Collapse or Expand, and Hide. Filled each time it
+  // opens, so every word follows the panel's state.
+  function fillOptions(sec, d) {
+    var f = sec._def;
+    d.menu.textContent = "";
+    if (f.link) optItem(d, f.link.title, function () { state.hooks.openWindow(f.link.url, f.link.target); });
+    if (f.key === "news" && sec._past) {
+      optItem(d, sec._past.hidden ? "Past news" : "Hide past news", function () { togglePast(sec); });
+      if (state.newsDigest) {
+        optItem(d, "Email me a weekly digest of unread news",
+                function () { setDigest(digestWanted === false); }, digestWanted !== false);
+      }
+    }
+    var collapsed = sec.classList.contains("cbm-panel--collapsed");
+    optItem(d, collapsed ? "Expand" : "Collapse", function () { foldPanel(sec, !collapsed); });
+    optItem(d, "Hide", function () { hidePanel(sec); });
+  }
+
   function frame(f) {
     var sec = el("section", "cbm-panel home2__frame");
     sec.dataset.section = f.key;
@@ -341,45 +534,23 @@
     var h = el("h2", "cbm-panel__title", f.title); h.id = hid;
     head.appendChild(h);
 
-    if (f.link) {
-      var go = el("a", "home2__headlink", f.link.title);
-      go.href = f.link.url;
-      go.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        state.hooks.openWindow(f.link.url, f.link.target);
-      });
-      head.appendChild(go);
-    }
+    // A panel with nothing to show takes this one line: its sentence beside
+    // its title, and no empty box below (UI-38; Doug, 12-13-26).
+    var line = el("span", "home2__emptyline");
+    line.hidden = true;
+    head.appendChild(line);
 
-    var fold = el("button", "cbm-action--quiet");
-    fold.type = "button";
-    fold.setAttribute("aria-controls", bid);
-    fold.appendChild(el("span", "home2__caret", "▾")).setAttribute("aria-hidden", "true");
-    fold.appendChild(el("span", "home2__foldword"));
-    fold.addEventListener("click", function () {
-      toggleList("collapsed", f.key, !sec.classList.contains("cbm-panel--collapsed"));
-      apply(); save();
-    });
-    head.appendChild(fold);
-
-    var hide = el("button", "cbm-action--quiet", "Hide");
-    hide.type = "button";
-    hide.setAttribute("aria-label", "Hide " + f.title);
-    hide.addEventListener("click", function () {
-      // The button stays (never disabled or hidden); it says why not.
-      if (f.key === "news" && state.newsBlocks) {
-        message("Chapter News can't be hidden while an item asks you to confirm you have read it.");
-        return;
-      }
-      toggleList("hidden", f.key, true);
-      apply(); save();
-    });
-    head.appendChild(hide);
+    var opt = dropShell("Options", "home2o-" + f.key);
+    opt.fill = function () { fillOptions(sec, opt); };
+    opt.wrap.classList.add("home2__options");
+    opt.menu.classList.add("home2__dirmenu--right");
+    opt.btn.setAttribute("aria-label", "Options for " + f.title);
+    head.appendChild(opt.wrap);
     sec.appendChild(head);
 
     var body = el("div", "cbm-panel__body"); body.id = bid;
     sec.appendChild(body);
-    sec._body = body; sec._fold = fold; sec._def = f;
+    sec._body = body; sec._def = f; sec._options = opt; sec._line = line;
     return sec;
   }
   function note(body, text) {
@@ -388,26 +559,29 @@
     p.textContent = text;
     return p;
   }
-
-  function fillPages(body, forms) {
-    if (!(forms || []).length) { note(body, "There are no public pages on this deployment."); return; }
-    // A compact list: the name on the left, the short address on the right
-    // (Doug, 12-02-26), so the side column holds it in half the height.
-    var ul = el("ul", "home2__pages");
-    forms.forEach(function (p) {
-      var li = el("li");
-      var a = el("a", null, p.title);
-      a.href = p.url; a.target = "_blank"; a.rel = "noopener";
-      li.appendChild(a);
-      if (p.url.indexOf("/") === 0) {
-        li.appendChild(el("code", "shortcut", "/" + p.url.replace(/[^a-z0-9]/gi, "").toLowerCase()));
-      }
-      ul.appendChild(li);
+  // The one sentence of a panel that has nothing to show. A line that
+  // reports a failure is a plain note(), and keeps its full panel.
+  function nothing(body, text) {
+    var p = note(body, text);
+    p.classList.add("home2__nothing");
+    return p;
+  }
+  // The sentence to put on the title line, or "" while the panel has
+  // anything else to show: a row, a table, an opened list of past news, a
+  // piece moved in that came up.
+  function nothingLine(body) {
+    var said = "", other = false;
+    Array.prototype.forEach.call(body.children, function (c) {
+      if (c.hidden) return;
+      if (c.classList.contains("home2__nothing")) { said = c.textContent; return; }
+      if (c.classList.contains("home2__chapter")
+          && Array.prototype.every.call(c.children, function (n) { return n.hidden; })) return;
+      other = true;
     });
-    body.appendChild(ul);
+    return other ? "" : said;
   }
 
-  // --- Today and My clients (phase 2) -------------------------------------------
+  // --- My clients (phase 2) ------------------------------------------------------
   // One read as the member (GET /api/portal/home/mentoring: Client
   // Management's own list). CRM stamps are UTC; "today" is the member's own
   // day in this browser, as Client Management's grid decides it.
@@ -457,63 +631,6 @@
     return "";
   }
 
-  function fillToday(body, data, now) {
-    clearBody(body);
-    var why = profileLine(data);
-    if (why) { note(body, why); return 0; }
-    var today = [], later = [];
-    var weekEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 8);
-    (data.sessions || []).forEach(function (s) {
-      var d = utc(s.dateStart);
-      if (!d) return;
-      if (dayKey(d) === dayKey(now)) today.push({ s: s, d: d });
-      else if (d > now && d < weekEnd) later.push({ s: s, d: d });
-    });
-    if (!today.length) note(body, "You have no sessions today.");
-    else {
-      var ul = el("ul", "cbm-rows home2__today");
-      var goldGiven = false;
-      today.forEach(function (t) {
-        var s = t.s;
-        var li = el("li", "cbm-row");
-        li.appendChild(el("span", "home2__time", timeText(t.d)));
-        var what = el("div", "home2__what");
-        what.appendChild(el("div", "cbm-row__name", s.client));
-        var sub = [s.name, s.sessionType].filter(function (x) { return x; });
-        if (sub.length) what.appendChild(el("div", "home2__sub", sub.join(" · ")));
-        li.appendChild(what);
-        var acts = el("div", "home2__acts");
-        if (s.videoMeetingLink) {
-          // The next session to start gets the main button (phase 2 question 3).
-          var main = !goldGiven && t.d.getTime() > now.getTime() - 3600 * 1000;
-          if (main) goldGiven = true;
-          var join = el("a", main ? "cbm-action" : "cbm-action--second", "Join");
-          join.href = s.videoMeetingLink; join.target = "_blank"; join.rel = "noopener";
-          join.setAttribute("aria-label", "Join the session with " + s.client);
-          acts.appendChild(join);
-        }
-        var open = recordLink("Open", s.recordId, "sessions", "cbm-action--second");
-        open.setAttribute("aria-label", "Open " + s.client + " in Client Management");
-        acts.appendChild(open);
-        li.appendChild(acts);
-        ul.appendChild(li);
-      });
-      body.appendChild(ul);
-    }
-    if (later.length) {
-      var p = el("p", "cbm-panel__note home2__later");
-      p.appendChild(document.createTextNode("Coming up: "));
-      later.forEach(function (t, i) {
-        if (i) p.appendChild(document.createTextNode(" · "));
-        p.appendChild(document.createTextNode(
-          t.d.toLocaleDateString(undefined, { weekday: "short" }) + " " + timeText(t.d) + " "));
-        p.appendChild(recordLink(t.s.client, t.s.recordId, "sessions"));
-      });
-      body.appendChild(p);
-    }
-    return today.length;
-  }
-
   function nextSession(c, now) {
     var best = null;
     (c.sessions || []).forEach(function (stamp) {
@@ -536,7 +653,7 @@
     var why = profileLine(data);
     if (why) { note(body, why); return; }
     var clients = data.clients || [];
-    if (!clients.length) { note(body, "You have no active clients."); return; }
+    if (!clients.length) { nothing(body, "You have no active clients."); return; }
     var wrap = el("div", "home2__tablewrap");
     var table = el("table", "home2__clients");
     var thead = el("thead"), hr = el("tr");
@@ -566,30 +683,154 @@
   }
 
   function loadMentoring(frames, greetLine, now) {
-    var bodies = ["today", "clients"].filter(function (k) { return frames[k]; })
-      .map(function (k) { return frames[k]._body; });
-    if (!bodies.length) return;
+    if (!frames.clients) return;
+    var body = frames.clients._body;
     var read = fetch(MENTORING_URL, { credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (!r.ok) throw new Error((d && d.detail) || ("the server answered " + r.status));
         return d;
       });
     });
-    bodies.forEach(function (b) { if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(b, read); });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) {
-      if (frames.today) {
-        var n = fillToday(frames.today._body, data, now);
-        if (data.profile === "found") { state.greet.sessions = n; greetText(); }
-      }
-      if (frames.clients) fillClients(frames.clients._body, data, now);
+      fillClients(body, data, now);
+      apply();
     }).catch(function (e) {
-      // A failed read empties only these two sections, with a line; the
-      // rest of the page stands (§ 4.1).
-      bodies.forEach(function (b) {
-        clearBody(b);
-        note(b, "Your clients and sessions could not be read: " + e.message
-          + ". Reload the page to try again.");
+      // A failed read empties only this panel, with a line; the rest of
+      // the page stands (§ 4.1).
+      clearBody(body);
+      note(body, "Your clients could not be read: " + e.message + ". Reload the page to try again.");
+      apply();
+    });
+  }
+
+  // --- My Events (Doug, 12-13-26; was Today) ------------------------------------
+  // One read (GET /api/portal/home/myevents): the member's own coming
+  // sessions (client, partner and funder) and the chapter events they are
+  // registered for, in their next seven days. The window is the member's
+  // own: local midnight today to local midnight seven days on, sent as UTC
+  // stamps, and the rows are grouped by the member's own day.
+  var MYEVENTS_URL = "/api/portal/home/myevents";
+  var WEEK_DAYS = 7;
+  function stampUtc(d) { return d.toISOString().slice(0, 19).replace("T", " "); }
+  function weekWindow(now) {
+    return { from: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+             to: new Date(now.getFullYear(), now.getMonth(), now.getDate() + WEEK_DAYS) };
+  }
+  // "Today", "Tomorrow", then the weekday and date through the shared
+  // formatter (UI-32), which follows the member's date format.
+  function dayHeading(d, now) {
+    if (window.CBMFormat && CBMFormat.day) return CBMFormat.day(d, { weekday: true });
+    var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate())
+      - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Tomorrow";
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  var SESSION_WORD = { client: "Client session", partner: "Partner meeting", funder: "Funder meeting" };
+
+  // Every row of the week, in time order, each with the member's own day.
+  function weekRows(data, now) {
+    var win = weekWindow(now), rows = [];
+    (data.sessions || []).forEach(function (s) {
+      var d = utc(s.dateStart);
+      if (d && d >= win.from && d < win.to) rows.push({ d: d, session: s });
+    });
+    (data.events || []).forEach(function (e) {
+      var d = e.startsAtUtc ? new Date(e.startsAtUtc) : null;
+      if (d && !isNaN(d.getTime()) && d >= win.from && d < win.to) rows.push({ d: d, event: e });
+    });
+    rows.sort(function (a, b) { return a.d - b.d; });
+    return rows;
+  }
+
+  function eventRowOf(r) {
+    var li = el("li", "cbm-row");
+    li.appendChild(el("span", "home2__time", timeText(r.d)));
+    var what = el("div", "home2__what"), acts = el("div", "home2__acts");
+    if (r.session) {
+      var s = r.session;
+      what.appendChild(el("div", "cbm-row__name", s["with"]));
+      var sub = [SESSION_WORD[s.kind] || "Session", s.name, s.sessionType].filter(function (x) { return x; });
+      what.appendChild(el("div", "home2__sub", sub.join(" · ")));
+      if (s.videoMeetingLink) {
+        // Real navigation to the meeting, in a new tab: a link drawn as a
+        // button (UI-9, UI-20). Never gold: a panel has no main action.
+        var join = el("a", "cbm-action--second", "Join");
+        join.href = s.videoMeetingLink; join.target = "_blank"; join.rel = "noopener";
+        join.setAttribute("aria-label", "Join the session with " + s["with"]);
+        acts.appendChild(join);
+      }
+      var open = el("a", "cbm-action--second", "Open");
+      open.href = s.url;
+      open.setAttribute("aria-label", "Open " + s["with"]);
+      open.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        state.hooks.openWindow(s.url, s.target);
       });
+      acts.appendChild(open);
+    } else {
+      var e = r.event;
+      // The event's own member page, in its own named tab, as the events
+      // list opens it.
+      var a = el("a", "cbm-row__name home2__eventname", e.title);
+      a.href = e.url; a.target = e.target;
+      what.appendChild(a);
+      var words = el("div", "home2__sub", "Chapter event");
+      if (e.status === "Waitlisted") {
+        words.appendChild(document.createTextNode(" · "));
+        words.appendChild(el("span", "home2__waiting", "Waiting list"));
+      }
+      what.appendChild(words);
+    }
+    li.appendChild(what);
+    li.appendChild(acts);
+    return li;
+  }
+
+  function fillMyEvents(body, data, now) {
+    clearBody(body);
+    var rows = weekRows(data, now), today = 0;
+    if (!rows.length) nothing(body, "Nothing scheduled in the next 7 days.");
+    var ul = null, last = null;
+    rows.forEach(function (r) {
+      var key = dayKey(r.d);
+      if (key === dayKey(now)) today += 1;
+      if (key !== last) {
+        last = key;
+        body.appendChild(el("h3", "cbm-label home2__sublabel home2__day", dayHeading(r.d, now)));
+        ul = el("ul", "cbm-rows home2__today");
+        body.appendChild(ul);
+      }
+      ul.appendChild(eventRowOf(r));
+    });
+    var missing = data.unavailable || [];
+    if (missing.indexOf("events") >= 0) {
+      body.appendChild(el("p", "cbm-panel__note home2__partial",
+        "The events you are registered for could not be read. Reload the page to try again."));
+    }
+    if (missing.indexOf("sessions") >= 0) {
+      body.appendChild(el("p", "cbm-panel__note home2__partial",
+        "Some of your sessions could not be read. Reload the page to try again."));
+    }
+    return today;
+  }
+
+  function loadMyEvents(frames, now) {
+    if (!frames.today) return;
+    var body = frames.today._body, win = weekWindow(now);
+    var read = fetch(MYEVENTS_URL + "?start=" + encodeURIComponent(stampUtc(win.from))
+                     + "&end=" + encodeURIComponent(stampUtc(win.to)), { credentials: "same-origin" })
+      .then(readJson);
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
+    read.then(function (data) {
+      state.greet.sessions = fillMyEvents(body, data, now);
+      greetText();
+      apply();
+    }).catch(function (e) {
+      clearBody(body);
+      note(body, "Your events could not be read: " + e.message + ". Reload the page to try again.");
+      apply();
     });
   }
 
@@ -599,7 +840,7 @@
     var g = state.greet;
     if (!g.line) return;
     var parts = [today(g.now)];
-    if (g.sessions !== null) parts.push(g.sessions + (g.sessions === 1 ? " session" : " sessions") + " today");
+    if (g.sessions !== null) parts.push(g.sessions + (g.sessions === 1 ? " event" : " events") + " today");
     if (g.needs) parts.push(g.needs + (g.needs === 1 ? " reminder" : " reminders"));
     g.line.textContent = parts.join(" · ");
   }
@@ -726,7 +967,7 @@
   function fillNeeds(body, data) {
     clearBody(body);
     var items = data.items || [];
-    if (!items.length) note(body, "No reminders right now.");
+    if (!items.length) nothing(body, "No reminders right now.");
     else {
       // A member's own rows one to a line; the short staff-queue and course
       // rows two to a line on a wide panel (Doug, 12-02-26).
@@ -776,6 +1017,7 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) {
       state.greet.needs = fillNeeds(body, data);
+      apply();
       greetText();
       // My Email's unread count came from the same inbox run.
       var n = data.unreadTotal;
@@ -785,6 +1027,7 @@
       // counts go back on the applications in the bar, so none is lost.
       clearBody(body);
       note(body, "Your reminders could not be read: " + e.message + ". Reload the page to try again.");
+      apply();
       if (state.hooks.badgesFallback) state.hooks.badgesFallback();
     });
   }
@@ -828,7 +1071,7 @@
         ? "Part of this panel could not be read. Reload the page to try again."
         : "The chapter's numbers could not be read. Reload the page to try again.");
     } else if (!shown) {
-      note(body, "The chapter's numbers are not available at the moment.");
+      nothing(body, "The chapter's numbers are not available at the moment.");
     }
   }
 
@@ -842,9 +1085,10 @@
       });
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
-    read.then(function (data) { fillChapter(body, data); }).catch(function (e) {
+    read.then(function (data) { fillChapter(body, data); apply(); }).catch(function (e) {
       clearBody(body);
       note(body, "The chapter's numbers could not be read: " + e.message + ". Reload the page to try again.");
+      apply();
     });
   }
 
@@ -855,7 +1099,7 @@
     var node = document.getElementById(id);
     if (node) box.appendChild(node);
     body.appendChild(box);
-    note(body, def.note);
+    if (def.note) nothing(body, def.note);
   }
 
   // --- Chapter News (phase 5) -------------------------------------------------------
@@ -887,21 +1131,20 @@
     });
   }
 
-  function pastBlock(sec) {
-    var wrap = el("div", "home2__past");
-    wrap.hidden = true;
-    var toggle = el("button", "cbm-action--quiet home2__pastbtn", "Past news");
-    toggle.type = "button";
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.addEventListener("click", function () {
-      var open = wrap.hidden;
-      wrap.hidden = !open;
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      toggle.textContent = open ? "Hide past news" : "Past news";
-      if (open) loadPast(wrap);
-    });
-    sec._pastToggle = toggle;
-    return { toggle: toggle, wrap: wrap };
+  // Past news opens below the list; its switch is in the panel's Options.
+  function togglePast(sec) {
+    var wrap = sec._past;
+    if (!wrap) return;
+    var open = wrap.hidden;
+    wrap.hidden = !open;
+    apply();
+    if (!open) return;
+    // A collapsed panel opens, so the past news asked for can be seen.
+    if (sec.classList.contains("cbm-panel--collapsed")) {
+      toggleList("collapsed", sec._def.key, false);
+      apply(); save();
+    }
+    loadPast(wrap);
   }
 
   function loadPast(wrap) {
@@ -936,47 +1179,37 @@
       });
       body.appendChild(ul);
     }
-    var past = pastBlock(sec);
-    var line = el("p", "cbm-panel__note home2__newsline");
-    if (!items.length) line.appendChild(document.createTextNode("No unread news. "));
-    line.appendChild(past.toggle);
-    if (state.newsDigest) line.appendChild(digestChoice());
-    body.appendChild(line);
-    body.appendChild(past.wrap);
+    if (!items.length) nothing(body, "No unread news.");
+    var past = el("div", "home2__past");
+    past.hidden = true;
+    body.appendChild(past);
+    sec._past = past;
+    if (state.newsDigest) loadDigest();
     var count = sec.querySelector(".home2__newscount");
     if (count) { count.textContent = items.length ? items.length + " unread" : ""; count.hidden = !items.length; }
     apply();
   }
 
   // The weekly digest's opt-out (phase 7): the preference news.digest,
-  // {weekly: false} to stop it. Shown only while the digest is on.
+  // {weekly: false} to stop it. Offered only while the digest is on, as an
+  // item of Chapter News's Options that shows a tick while it is on.
   var DIGEST_PREF = "/api/portal/preferences/news.digest";
   var digestWanted = null;
-  function digestChoice() {
-    var lab = el("label", "home2__digest");
-    var cb = el("input"); cb.type = "checkbox";
-    cb.checked = digestWanted !== false;
-    lab.appendChild(cb);
-    lab.appendChild(document.createTextNode(" Email me a weekly digest of unread news"));
-    if (digestWanted === null) {
-      fetch(DIGEST_PREF, { credentials: "same-origin" }).then(readJson).then(function (d) {
-        digestWanted = !(d && d.value && d.value.weekly === false);
-        cb.checked = digestWanted;
-      }).catch(function () { /* the box shows ticked: the default */ });
-    }
-    cb.addEventListener("change", function () {
-      var want = cb.checked;
-      message("");
-      fetch(DIGEST_PREF, {
-        method: "PUT", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ value: { weekly: want } }),
-      }).then(readJson).then(function () { digestWanted = want; }).catch(function (e) {
-        cb.checked = !want;
-        message("Your digest choice was not saved: " + e.message + ".");
-      });
+  function loadDigest() {
+    if (digestWanted !== null) return;
+    fetch(DIGEST_PREF, { credentials: "same-origin" }).then(readJson).then(function (d) {
+      digestWanted = !(d && d.value && d.value.weekly === false);
+    }).catch(function () { /* the item shows ticked: the default */ });
+  }
+  function setDigest(want) {
+    message("");
+    fetch(DIGEST_PREF, {
+      method: "PUT", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value: { weekly: want } }),
+    }).then(readJson).then(function () { digestWanted = want; }).catch(function (e) {
+      message("Your digest choice was not saved: " + e.message + ".");
     });
-    return lab;
   }
 
   function loadNews(sec, quiet) {
@@ -991,6 +1224,7 @@
     }).catch(function (e) {
       clearBody(sec._body);
       note(sec._body, "The news could not be read: " + e.message + ". Reload the page to try again.");
+      apply();
     });
   }
 
@@ -1019,26 +1253,37 @@
       var collapsed = !forced && state.prefs.collapsed.indexOf(key) >= 0;
       var hidden = !forced && state.prefs.hidden.indexOf(key) >= 0;
       sec.classList.toggle("cbm-panel--collapsed", collapsed);
-      sec._fold.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      sec._fold.querySelector(".home2__foldword").textContent = collapsed ? "Expand" : "Collapse";
-      sec._fold.setAttribute("aria-label", (collapsed ? "Expand " : "Collapse ") + sec._def.title);
+      // Nothing to show: the sentence moves up beside the title and the box
+      // below goes. A collapsed panel is the member's own choice and shows
+      // its title alone, so the two are never mistaken for each other.
+      var said = nothingLine(sec._body);
+      sec.classList.toggle("home2__frame--empty", !!said);
+      sec._line.textContent = said;
+      sec._line.hidden = !said || collapsed;
       sec.hidden = hidden || !!sec._absent;
       if (hidden && !sec._absent) hiddenNames.push(sec._def);
     });
+    // A hidden panel is shown again in My Settings, under Home page. Only
+    // where My Settings is switched off does the page keep its own way back:
+    // one "Hidden panels" drop-down at the bottom, while something is hidden.
+    state.hiddenNames = hiddenNames;
     var bar = view.querySelector(".home2__hidden");
-    bar.innerHTML = "";
-    if (!hiddenNames.length) { bar.hidden = true; return; }
-    bar.appendChild(el("span", null, "Hidden panels:"));
-    hiddenNames.forEach(function (f) {
-      var b = el("button", "cbm-action--second", "Show " + f.title);
-      b.type = "button";
-      b.addEventListener("click", function () {
-        toggleList("hidden", f.key, false);
-        apply(); save();
+    bar.hidden = state.memberSettings || !hiddenNames.length;
+    if (bar.hidden && state.hiddenMenu) state.hiddenMenu.shut();
+  }
+  function hiddenPanelsMenu() {
+    var d = dropShell("Hidden panels", "home2Hidden");
+    d.wrap.classList.add("home2__hiddenmenu");
+    d.fill = function () {
+      d.menu.textContent = "";
+      (state.hiddenNames || []).forEach(function (f) {
+        optItem(d, "Show " + f.title, function () {
+          toggleList("hidden", f.key, false);
+          apply(); save();
+        });
       });
-      bar.appendChild(b);
-    });
-    bar.hidden = false;
+    };
+    return d;
   }
   function message(text) {
     var m = state.view && state.view.querySelector(".home2__msg");
@@ -1068,6 +1313,12 @@
       .then(function (d) { if (d && d.value) state.prefs = clean(d.value); apply(); })
       .catch(function () { /* the frames show expanded; nothing is lost */ });
   }
+  // Back on this tab after My Settings (or another computer) changed which
+  // panels show: read the choice again, so the page follows it and a later
+  // save here never puts back what was undone there.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && state.view) loadPrefs();
+  });
 
   // --- render -------------------------------------------------------------------
   function render(data, hooks) {
@@ -1091,17 +1342,6 @@
     var greetLine = el("p", null, today(now));
     greet.appendChild(greetLine);
     state.greet = { line: greetLine, now: now, sessions: null, needs: null };
-    // The Ambassador Program's quick way in (PRD § 3.1): shown when the
-    // member's applications include the activity page.
-    var amb = (data.apps || []).filter(function (a) { return a.url === "/ambassador/"; })[0];
-    if (amb) {
-      // A second button, not the gold one: it is one quick way in, not the
-      // page's main action (Doug, 12-02-26).
-      var ambLink = el("a", "cbm-action--second home2__ambassador", "Log an activity");
-      ambLink.href = amb.url;
-      ambLink.target = amb.target || "cbm-ambassador";
-      greet.appendChild(ambLink);
-    }
     main.appendChild(greet);
 
     // Two columns (§ 4.1, Doug's option A, 12-02-26): the work in a wide
@@ -1117,18 +1357,20 @@
     main.appendChild(cols);
     var frames = {};
     FRAMES.forEach(function (f) {
-      if (allowed.indexOf(f.key) < 0) return;
+      if (allowed.indexOf(f.key) < 0 && !f.everyone) return;
       var sec = frame(needsLink(f, home));
       frames[f.key] = sec;
       colBox[f.col || "main"].appendChild(sec);
     });
     if (frames.analytics) moveIn(frames.analytics._body, "analyticsSection", frames.analytics._def);
     if (frames.events) moveIn(frames.events._body, "eventsRail", frames.events._def);
-    if (frames.pages) fillPages(frames.pages._body, data.forms);
 
     var msg = el("p", "home2__msg"); msg.setAttribute("role", "status"); msg.hidden = true;
     main.appendChild(msg);
-    var hiddenBar = el("p", "home2__hidden"); hiddenBar.hidden = true;
+    var hiddenBar = el("div", "home2__hidden"); hiddenBar.hidden = true;
+    state.memberSettings = !!home.memberSettings;
+    state.hiddenMenu = hiddenPanelsMenu();
+    hiddenBar.appendChild(state.hiddenMenu.wrap);
     main.appendChild(hiddenBar);
     view.appendChild(main);
 
@@ -1161,6 +1403,7 @@
       frames.needs.querySelector(".cbm-panel__title").appendChild(rc);
     }
     loadMentoring(frames, greetLine, now);
+    loadMyEvents(frames, now);
     loadNeeds(frames);
     loadChapter(frames);
     return { analyticsBody: frames.analytics ? frames.analytics._body : null,
@@ -1180,8 +1423,9 @@
       if (p) p.hidden = shown;
       // The Analytics frame has no line of its own: a member the dashboard
       // does not come up for never sees the frame.
-      if (pair[0] === "analytics") { sec._absent = !shown; apply(); }
+      if (pair[0] === "analytics") sec._absent = !shown;
     });
+    apply();
   }
 
   // Back to the signed-out page: the moved pieces return to today's page, so
@@ -1203,5 +1447,11 @@
     state.view = null;
   }
 
-  window.CBMHome = { render: render, chapterSettled: chapterSettled, leave: leave };
+  // The panels by key and title, from the one list that defines them, for
+  // My Settings' list of what the home page shows.
+  function panels() {
+    return FRAMES.map(function (f) { return { key: f.key, title: f.title, everyone: !!f.everyone }; });
+  }
+
+  window.CBMHome = { render: render, chapterSettled: chapterSettled, leave: leave, panels: panels };
 })();

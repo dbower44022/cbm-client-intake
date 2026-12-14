@@ -29,6 +29,11 @@
   border: 0; border-radius: 20px; background: transparent; color: var(--cbm-c-blue-750-173b60, #173b60); font: inherit; font-weight: 600; cursor: pointer;
 }
 .cbm-hdr__me:hover { background: var(--cbm-c-blue-50-eef3f9, #eef3f9); }
+/* The avatar and the name never touch (UI-30; Doug, 12-13-26): the button's
+   gap is the fixed space, the avatar keeps its size, and a name too long for
+   the room ends in "…". */
+.cbm-hdr__me .cbm-hdr__avatar, .cbm-hdr__me .cbm-hdr__caret { flex: none; }
+.cbm-hdr__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cbm-hdr__avatar {
   display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 50%; background: var(--cbm-c-blue-750-173b60, #173b60); color: var(--cbm-c-white, #ffffff); font-size: 13px; font-weight: 700;

@@ -72,7 +72,7 @@ async def me(request: Request) -> dict:
     except Exception as exc:  # noqa: BLE001 — the cached membership still answers
         log.warning("my settings: membership refresh failed for %s: %s", user.get("userName"), exc)
 
-    from portal.router import _apps_for, _directories_for
+    from portal.router import _apps_for, _directories_for, _home_sections
 
     store = getattr(request.app.state, "submission_store", None)
     return {
@@ -91,6 +91,10 @@ async def me(request: Request) -> dict:
             "newsDigest": bool(settings.chapter_news and settings.news_digest),
             "trainingReminders": bool(settings.training_courses),
         },
+        # The keys of the home page panels this member is entitled to, by the
+        # home page's own rule, for the Home page panel's list of what is
+        # shown. Their titles are the home page's own (CBMHome.panels).
+        "homePanels": _home_sections(user, settings) if settings.home_v2 else [],
     }
 
 

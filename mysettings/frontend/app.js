@@ -7,6 +7,7 @@
  *   text size     CBMTextSize.set            (/api/portal/preferences/ui.textSize)
  *   digest        /api/portal/preferences/news.digest   {weekly: false} = off
  *   home page     /api/portal/preferences/home.sections {collapsed: [], hidden: []}
+ *                 (which panels show, one tick each, and Reset my home page)
  *   reminders     /api/courses/mine, then POST /api/courses/{id}/remind
  *   password      PUT /mysettings/api/password (phase 2, MS5), or
  *                 POST /mysettings/api/password/reset-link
@@ -406,14 +407,91 @@
   }
 
   // --- home page --------------------------------------------------------------
-  function wireHomeReset() {
+  // Which panels the home page shows (Doug, 12-13-26): one tick per panel
+  // this member has, saved in the home page's own preference, home.sections
+  // {collapsed, hidden}, through the endpoint that owns it. The server names
+  // the panels the member is entitled to, by key; their titles are the home
+  // page's own list (CBMHome.panels). Chapter News and Analytics also
+  // stay off the home page where they have nothing to show, so this asks
+  // what the home page asks before listing them.
+  function homeChoice(v) {
+    function strings(a) { return Array.isArray(a) ? a.filter(function (k) { return typeof k === "string"; }) : []; }
+    return { collapsed: strings(v && v.collapsed), hidden: strings(v && v.hidden) };
+  }
+  function explain(title, text) {
+    if (window.CBMDialog && CBMDialog.message) CBMDialog.message({ title: title, text: text });
+    else say($("homePanelsMsg"), text, true);
+  }
+  function drawHomePanels(keys) {
+    var box = $("homePanels"), msg = $("homePanelsMsg");
+    var has = {}, absent = {}, newsWaits = false, boxes = {};
+    keys.forEach(function (k) { has[k] = true; });
+    // In the home page's order, each under the home page's title.
+    var panels = (window.CBMHome && CBMHome.panels ? CBMHome.panels() : [])
+      .filter(function (p) { return has[p.key] || p.everyone; });
+    var checks = [];
+    if (has.news) checks.push(request("/api/portal/home/news").then(function (d) {
+      if (!d || !d.available) absent.news = true;
+      newsWaits = !!(d && d.blocksHiding);
+    }, function () { /* the home page shows the panel with a line saying so */ }));
+    if (has.analytics) checks.push(request("/analytics/api/portal").then(function (d) {
+      if (!d || !d.available || !(d.panels || []).length) absent.analytics = true;
+    }, function () { absent.analytics = true; }));
+    var read = Promise.all(checks).then(function () { return request(PREFS + "home.sections"); })
+      .then(function (d) {
+        var hidden = homeChoice(d && d.value).hidden;
+        box.replaceChildren();
+        panels.filter(function (p) { return !absent[p.key]; }).forEach(function (p) {
+          var li = el("li"), lab = el("label", "ms__check");
+          var cb = el("input"); cb.type = "checkbox";
+          cb.checked = hidden.indexOf(p.key) < 0;
+          boxes[p.key] = cb;
+          lab.appendChild(cb);
+          lab.appendChild(document.createTextNode(p.title));
+          li.appendChild(lab);
+          box.appendChild(li);
+          cb.addEventListener("change", function () {
+            var shown = cb.checked;
+            say(msg, "");
+            // The box stays live (never disabled); it says why not.
+            if (!shown && p.key === "news" && newsWaits) {
+              cb.checked = true;
+              explain(p.title + " stays on the page",
+                p.title + " can't be hidden while an item asks you to confirm you have read it.");
+              return;
+            }
+            // Read the choice again first, so a panel collapsed on the home
+            // page since this page opened stays collapsed.
+            request(PREFS + "home.sections").then(function (now) {
+              var v = homeChoice(now && now.value);
+              v.hidden = v.hidden.filter(function (k) { return k !== p.key; });
+              if (!shown) v.hidden.push(p.key);
+              return request(PREFS + "home.sections", { method: "PUT", body: { value: v } });
+            }).then(function () {
+              say(msg, "Saved. " + p.title + (shown ? " is shown on your home page." : " is hidden on your home page."));
+            }, function (e) {
+              cb.checked = !shown;
+              say(msg, "Your choice was not saved: " + e.message + ".", true);
+            });
+          });
+        });
+      }).catch(function (e) {
+        say(msg, "Your home page panels could not be read: " + e.message + ". Reload the page to try again.", true);
+      });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(box, read);
+    return boxes;
+  }
+
+  function wireHomeReset(boxes) {
     var btn = $("resetHomeBtn");
     btn.addEventListener("click", function () {
       var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
       say($("homeMsg"), "");
+      say($("homePanelsMsg"), "");
       request(PREFS + "home.sections", { method: "PUT", body: { value: { collapsed: [], hidden: [] } } })
         .then(function () {
-          say($("homeMsg"), "Done. Every section of your home page is shown and open again.");
+          Object.keys(boxes).forEach(function (k) { boxes[k].checked = true; });
+          say($("homeMsg"), "Done. Every panel of your home page is shown and open again.");
         }, function (e) {
           say($("homeMsg"), "Your home page was not reset: " + e.message + ".", true);
         }).then(done);
@@ -483,7 +561,10 @@
       drawPassword(data.user);
       drawDetails();
       drawNotifications(data.sections);
-      if (data.sections.homePage) { $("homePanel").hidden = false; wireHomeReset(); }
+      if (data.sections.homePage) {
+        $("homePanel").hidden = false;
+        wireHomeReset(drawHomePanels(data.homePanels || []));
+      }
       drawAccess(data);
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }

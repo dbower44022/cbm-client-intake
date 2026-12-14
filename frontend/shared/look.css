@@ -144,12 +144,6 @@ body.cbm-ui-look :is(.cbm-button, .cbm-action, .cbm-dlg__btn, .cbm-grid__link, .
   outline: 2px solid var(--cbm-button-close-border);
   outline-offset: 2px;
 }
-/* The home page's Past news sat flush as a text link; filled, it needs its
-   padding back (the home page's own rule set it to 0). */
-body.cbm-ui-look .home2__pastbtn {
-  padding: 0 14px;
-}
-
 /* --- UI-24: labels above strong values (Client Management's details) ------ */
 body.cbm-ui-look .sx__facts {
   display: grid;

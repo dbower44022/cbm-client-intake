@@ -16,7 +16,7 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 /* --- The header bar -------------------------------------------------------- */
 .home2__bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px 20px;
   padding: 8px 2.5rem;
@@ -29,6 +29,10 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   z-index: 30;
 }
 .home2__org {
+  flex: 0 6 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 700;
   font-size: 15px;
   color: var(--cbm-navy);
@@ -66,40 +70,32 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 }
 .home2__me {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
   font-size: 14px;
   color: var(--cbm-text-muted);
 }
 .home2__me a { color: var(--cbm-navy); }
 .home2__who { color: var(--cbm-text-muted); }
-/* The "Applications" button exists only on a narrow screen (ruling at
-   phase 1's stopping point (a), option C: wrap on wide screens, one menu
-   below 720px). */
-.home2__menu { display: none; }
+/* A window narrower than 720px shows one "Applications" drop-down in place
+   of the row of applications (Doug, 12-13-26); there is no Applications
+   button at any width. Its list opens under the whole bar and scrolls
+   inside the window, so its last application can still be reached. */
+.home2__dirs.home2__allapps { display: none; }
 
 @media (max-width: 719px) {
-  .home2__bar { padding: 8px 16px; }
-  .home2__menu { display: inline-flex; margin-left: auto; }
-  .home2__nav {
-    display: none;
-    order: 5;
-    flex-basis: 100%;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .home2__bar--open .home2__nav { display: flex; }
-  /* An open menu taller than the window scrolls inside the bar, so its
-     last application and Sign out can still be reached. */
-  .home2__bar--open {
+  .home2__bar { padding: 8px 16px; gap: 8px 12px; }
+  .home2__nav { display: none; }
+  .home2__dirs.home2__allapps { display: flex; flex: none; position: static; }
+  .home2__allapps .home2__dirmenu {
+    left: 16px;
+    right: 16px;
     box-sizing: border-box;
-    max-height: calc(100 * var(--cbm-vh, 1vh));
+    max-height: calc(80 * var(--cbm-vh, 1vh));
     overflow-y: auto;
   }
-  .home2__sep { width: auto; height: 1px; margin: 4px 0; }
-  .home2__me { order: 3; }
-  .home2__more { display: none !important; }
 }
 
 /* --- The page body --------------------------------------------------------- */
@@ -119,11 +115,6 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   color: var(--cbm-navy);
 }
 .home2__greet p { margin: 2px 0 0; font-size: 14px; color: var(--cbm-text-muted); }
-/* Log an activity at the right end of the greeting row, level with the
-   greeting (Doug, 12-02-26). */
-.home2__greet { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
-.home2__greet > h1, .home2__greet > p { grid-column: 1; }
-.home2__greet > .home2__ambassador { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
 
 /* Today and Needs you side by side on a wide screen, stacked on a narrow one. */
 /* Two columns (§ 4.1; Doug's option A, 12-02-26): the work in a wide main
@@ -158,8 +149,14 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 
 .home2__frame[hidden] { display: none; }
 .home2__frame .cbm-panel__title { flex: 1 1 auto; }
-.home2__caret { display: inline-block; transition: transform .15s ease; }
-.cbm-panel--collapsed .home2__caret { transform: rotate(-90deg); }
+/* A panel with nothing to show is one line (UI-38; Doug, 12-13-26): its
+   title, its one sentence and Options, with no empty box below. */
+.home2__emptyline { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--cbm-text-muted); }
+.home2__emptyline[hidden] { display: none; }
+.home2__frame--empty .cbm-panel__title { flex: 0 0 auto; }
+.home2__frame--empty .cbm-panel__head { border-bottom: 0; }
+.home2__frame--empty .cbm-panel__body { display: none; }
+.home2__caret { display: inline-block; }
 
 /* At the chapter (the analytics panel, main column) and Upcoming events
    (the events rail, side column), moved in from today's page. */
@@ -182,15 +179,21 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* The public pages: a compact list, the name on the left and its short
-   address on the right (Doug, 12-02-26). */
-.home2__pages { list-style: none; margin: 0; padding: 6px 0; }
-.home2__pages li {
-  display: flex; justify-content: space-between; align-items: baseline;
-  gap: 12px; padding: 6px 16px; font-size: 14px;
+/* Chapter Events: the member's own registration is a status word, green
+   for registered and amber for the waiting list, never a filled shape
+   (UI-6, UI-20; Doug, 12-13-26). */
+.home2__chapter .portal__mark--registered,
+.home2__chapter .portal__mark--waitlisted {
+  padding: 0; border: 0; border-radius: 0; background: transparent;
+  font-size: 13px; font-weight: 600;
 }
-.home2__pages a { color: var(--cbm-navy); min-width: 0; }
-.home2__pages .shortcut { flex: none; font-size: 13px; color: var(--cbm-text-muted); }
+.home2__chapter .portal__mark--registered { color: var(--cbm-c-green-750-1d6b34, #1d6b34); }
+.home2__chapter .portal__mark--waitlisted, .home2__waiting { color: var(--cbm-c-amber-750-7a4a00, #7a4a00); font-weight: 600; }
+/* My Events: a heading per day that has something on it. */
+.home2__day { border-top: 1px solid var(--cbm-panel-border); }
+.home2__day:first-child { border-top: 0; }
+.home2__eventname { color: var(--cbm-text-strong); text-decoration: none; }
+.home2__eventname:hover { text-decoration: underline; }
 
 /* Reminders: the staff-queue and course rows two to a line on a wide
    panel (Doug, 12-02-26); one to a line on a narrow one. */
@@ -203,22 +206,16 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
   .home2__needs--two > .cbm-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 }
 
-/* Hidden sections, and the way back to each. */
-.home2__hidden {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--cbm-text-muted);
-}
+/* Hidden panels are shown again in My Settings. Where My Settings is
+   switched off, one "Hidden panels" drop-down at the bottom of the page is
+   the way back; at the foot of the page its list opens upward. */
+.home2__hidden { display: flex; margin: 0; }
 .home2__hidden[hidden] { display: none; }
+.home2__hiddenmenu .home2__dirmenu { top: auto; bottom: 100%; }
 .home2__msg { margin: 0; font-size: 14px; color: #9B1C1C; }
 .home2__msg[hidden] { display: none; }
 
 /* --- Today and My clients (phase 2) ---------------------------------------- */
-.home2__headlink { font-size: 13px; color: var(--cbm-navy); white-space: nowrap; }
 .home2__today .cbm-row { gap: 14px; padding: 10px 16px; }
 .home2__time {
   flex: 0 0 72px;
@@ -261,7 +258,9 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__need[hidden] { display: none; }
 /* A report Reminder's Dismiss, rightmost on its row (UI-19). */
 .home2__need .home2__dismiss { margin-left: auto; flex: none; }
-.home2__more { padding: 8px 16px; }
+/* Scoped to the list: the bar's More menu carries the same class name, and
+   this padding once made it taller than the row it measures. */
+.home2__needs > .home2__more { padding: 8px 16px; }
 .home2__partial { border-top: 1px solid var(--cbm-panel-border); font-size: 13px; }
 
 .home2__tablewrap { overflow-x: auto; }
@@ -285,8 +284,21 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__co { margin-left: 8px; font-size: 12px; color: var(--cbm-text-muted); }
 
 /* --- The Directories menu and the text size (11-18-26) --------------------- */
-.home2__dirs { position: relative; }
-.home2__dirbtn { border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 14px; }
+/* A flex box, so the button is laid out as an item and never sits on a text
+   line of its own (a line would add height under it). */
+.home2__dirs { position: relative; display: flex; align-items: center; }
+/* A drop-down is text with a small arrow. The arrow, and the avatar in the
+   member's own menu, stand apart from the text by a real gap, never by a
+   space typed into the text. */
+.home2__dirbtn { gap: 6px; max-width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 14px; }
+.home2__dirbtn:focus-visible, .home2__dirmenu .home2__app:focus-visible { outline: 2px solid var(--cbm-navy); outline-offset: -2px; }
+.home2__droptitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home2__dirbtn .home2__caret { flex: none; }
+/* The member's avatar and name never touch (Doug, 12-13-26): a fixed gap,
+   and a name too long for the room ends in "…". */
+.home2__account { min-width: 0; max-width: 100%; }
+.home2__account .home2__dirbtn { gap: 10px; }
+.home2__account .home2__dirbtn .cbm-hdr__avatar { flex: none; }
 .home2__dirmenu {
   position: absolute;
   top: 100%;
@@ -313,8 +325,40 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 .home2__account .home2__dirmenu { min-width: 220px; gap: 4px; padding: 8px; }
 .home2__account .home2__textsize { padding: 4px 10px; font-size: 14px; color: var(--cbm-text-muted); }
 .home2__signout { margin: 4px 10px 2px; }
-@media (max-width: 719px) {
-  .home2__nav .home2__dirmenu { position: static; border: 0; padding: 0 0 0 16px; }
+
+/* --- A panel's Options menu (UI-38; Doug, 12-13-26) ------------------------ */
+/* Every control of the panel as a whole is in this one drop-down at the
+   right end of its title line, in the look of the header's drop-downs. */
+.home2__options { flex: none; }
+.home2__options .home2__dirbtn { color: var(--cbm-navy); font-weight: 500; }
+.home2__optitem { width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+.home2__tick { display: inline-block; flex: none; width: 18px; font-weight: 700; color: var(--cbm-navy); }
+/* The page's own message pop-up, where the shared one is not loaded (UI-18):
+   closed only by its button. */
+.home2__dlg {
+  box-sizing: border-box;
+  min-width: 280px;
+  padding: 20px;
+  border: 1px solid var(--cbm-panel-border);
+  border-radius: var(--cbm-panel-radius);
+  background: var(--cbm-panel);
+  color: var(--cbm-text);
+}
+.home2__dlg h2 { margin: 0 0 8px; font-family: var(--cbm-font-heading); font-size: 18px; color: var(--cbm-navy); }
+.home2__dlg p { margin: 0 0 16px; font-size: 14px; }
+.home2__dlgclose {
+  display: block;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1px solid var(--cbm-navy);
+  border-radius: 6px;
+  background: var(--cbm-panel);
+  color: var(--cbm-navy);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
 .home2__textsize { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .home2__textsize select {
@@ -330,10 +374,5 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 /* --- Chapter News (phase 5) ------------------------------------------------ */
 .home2__newscount { margin-left: 8px; }
 .home2__newscount[hidden] { display: none; }
-.home2__newsline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.home2__news + .home2__newsline { border-top: 1px solid var(--cbm-panel-border); }
-.home2__pastbtn { padding-left: 0; padding-right: 0; color: var(--cbm-navy); }
 .home2__past[hidden] { display: none; }
 .home2__past { border-top: 1px solid var(--cbm-panel-border); }
-.home2__digest { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-height: 40px; font-size: 13px; color: var(--cbm-text-muted); }
-.home2__ambassador { text-decoration: none; white-space: nowrap; }

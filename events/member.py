@@ -171,14 +171,15 @@ def detail_entry(
 
 
 async def _my_registrations(
-    client: EspoApi, email: str, event_ids: list[str],
+    client: EspoApi, email: str, event_ids: list[str], *, strict: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """The member's registrations for these events, keyed by event id.
 
     One list read per hundred events (the ``in`` clause), paged at 200 — never
     one read per row. Best-effort: a failure returns what was read and logs,
     and the rail then offers Register, which the one-registration rule turns
-    into an update rather than a duplicate.
+    into an update rather than a duplicate. ``strict`` raises instead, for a
+    caller that must say the read failed (the home page's My Events).
     """
     found: dict[str, dict[str, Any]] = {}
     if not email or not event_ids:
@@ -206,6 +207,8 @@ async def _my_registrations(
                 offset += 200
         except EspoError as exc:
             log.warning("member registrations read failed: %s", exc)
+            if strict:
+                raise
             break
     return found
 
