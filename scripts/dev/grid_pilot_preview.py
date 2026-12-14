@@ -311,6 +311,10 @@ def _engagements() -> list[dict]:
             "lastContactDate": _day(created + rnd.randint(7, 60)) if status in ("Active", "On-Hold", "Completed", "Dormant") else None,
             "notes": rnd.choice(["", "", "Asked for an evening mentor.", "Prefers email.", "Second request; first mentor moved away."]),
         })
+    # A declined assignment (rulings D5 to D7): who declined, and when.
+    for e in out:
+        if e["status"] == "Assignment Declined":
+            e["declinedBy"] = [{"mentorId": "m02", "mentorName": "Bob Castellano", "declinedAt": _stamp(-3, 11)}]
     out.sort(key=lambda e: e["createdAt"], reverse=True)
     return out
 
@@ -511,7 +515,18 @@ def build() -> FastAPI:
         asked = [x for x in request.query_params.getlist("status") if x in assign_service.ENGAGEMENT_STATUSES]
         statuses = asked or list(assign_service.DEFAULT_FILTER_STATUSES)
         return {"allTotal": len(ENGAGEMENTS), "engagements": [e for e in ENGAGEMENTS if e["status"] in statuses],
-                "allStatuses": assign_service.ENGAGEMENT_STATUSES, "selectedStatuses": statuses, "notesRich": False}
+                "allStatuses": assign_service.ENGAGEMENT_STATUSES, "selectedStatuses": statuses, "notesRich": False,
+                "declinesAvailable": True}
+
+    @app.get("/assignments/api/engagements/{engagement_id}")
+    def assignments_engagement(engagement_id: str):
+        e = next((x for x in ENGAGEMENTS if x["id"] == engagement_id), None)
+        if e is None:
+            return JSONResponse({"detail": "This record does not exist or you do not have access to it."}, status_code=404)
+        declines = [d | {"reason": "My schedule is full until spring.", "declinedByName": d["mentorName"]}
+                    for d in e.get("declinedBy", [])]
+        return e | {"contact": {"name": e["contactName"], "company": e["companyName"]}, "contacts": [],
+                    "declines": {"available": True, "list": declines}}
 
     # --- the real files ------------------------------------------------------------
     app.mount("/shared", StaticFiles(directory=str(ROOT / "frontend/shared")), name="shared")
