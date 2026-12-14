@@ -1,8 +1,8 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-14-26 01:22 · Revision 1.3 — see the change log at the end.
+Last Updated: 12-14-26 02:46 · Revision 1.4 — see the change log at the end.
 
-**Status: the pilot is built and accepted by Doug on a local copy (12-14-26: "the pilot is good"), merged for the next release, not yet pushed.** The shared piece exists and three grids are converted; no other grid is converted yet.
+**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The release after it converts the grids marked Done in § 6; the rest are still to convert.**
 
 This plan records Doug's rulings GS1 to GS11 of 12-14-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
@@ -36,9 +36,9 @@ Two reviews on 12-13-26 listed every grid in the product, 99 of them. Every page
 
 **Also settled.** A control that switches what a grid is, such as a mode switch, is not a filter and stays where it is. A grid with no filter gets the same toolbar without Filter and Clear: the count, the search where the list is long, Options ▾.
 
-## 3. Decisions made while building, for Doug to confirm or change
+## 3. Decisions made while building, accepted by Doug
 
-Each is small, follows the rulings, and is in the local copy to try.
+Each is small and follows the rulings. Doug accepted them with the pilot (12-14-26); they stand as built.
 
 - **The panel is part of the page, not a pop-up.** It sits directly under the toolbar and is as wide as the toolbar. GS6 asks that the grid update as choices change; a pop-up at UI-18's size would cover the grid it filters. The panel is at most about 60% of the window's height and scrolls inside itself, so with twelve filters the grid is still in view under it. Cost: opening it pushes the grid down the page.
 - **No Apply button, on any grid.** A browser-filtered grid follows each choice at once. A server-filtered grid waits a quarter of a second after a tick or a list choice, and half a second after typing, then asks once; a later answer never replaces a newer one.
@@ -157,7 +157,7 @@ Dozens of choices: a long list, with its narrowing box. `many: false` makes it o
   load: function () { return api("/imports").then(function (r) { return r.batches.map(function (b) { return b.name; }); }); } }
 ```
 
-Where the choices come from: `options` as a fixed list; `options` as a function, called each time the panel is drawn, for choices worked out from the rows; `load`, a function returning a promise, for choices from the server; or `grid.bar.setOptions(key, list)` when the page already has them. A filter that only some chapters' CRMs can answer gives `when: function () { return fitOn; }` and calls `grid.bar.refresh()` when that changes.
+Where the choices come from: `options` as a fixed list; `options` as a function, called each time the panel is drawn, for choices worked out from the rows; `load`, a function returning a promise, for choices from the server; or `grid.bar.setOptions(key, list)` when the page already has them. A short tick-box filter may ask for the wide layout, a row of its own with its boxes in columns, with `wide: true`; a filter with more than eight boxes takes that layout anyway (added for Submission Admin's queue). A filter that only some chapters' CRMs can answer gives `when: function () { return fitOn; }` and calls `grid.bar.refresh()` when that changes.
 
 ### 5.3 A browser-filtered grid
 
@@ -224,9 +224,9 @@ Add to the page, before `grid.js`: `/shared/gridbar.css`, `/shared/dropmenu.js`,
 - Add the page to `scripts/dev/grid_pilot_preview.py`, or to its own preview, with enough canned rows to make filtering mean something, and check in a real browser at 1600, 1120 and 600 pixels: the toolbar's order; each control; the label in each state; Clear at the starting view (silent); the one drop-down at the right end; the memory across a reload; the address; the keyboard alone; nothing overflowing sideways; nothing below the grid.
 - Run `uv run pytest -q -n auto tests/test_grid_toolbar.py tests/test_shared_grid.py tests/test_ui_grids.py` and the page's own test files.
 
-## 6. The grids still to convert
+## 6. The grids: converted, and still to convert
 
-Each is marked easy, medium or hard, with its main obstacle. Taken from the two reviews of 12-13-26.
+Each was marked easy, medium or hard, with its main obstacle, from the two reviews of 12-13-26. **Done** marks a grid converted in the release after v0.471.0, with what was decided while building where it differs from this plan; the detail is in that application's own `CLAUDE.md`. A line with no mark is still to convert. The three pilot grids of § 4.2 (Chapter News, Leads, Client Administration's engagements) are converted and not listed here.
 
 ### Marketing Management
 
@@ -244,8 +244,8 @@ Each is marked easy, medium or hard, with its main obstacle. Taken from the two 
 
 ### Submission Admin
 
-- The submission queue: medium. Three lists with no visible label; a strip of clickable counts that sets the same two filters a second way (removed, GS8); it opens narrowed on "Open (not closed)" (GS5).
-- Other correspondence: easy. Search only.
+- The submission queue: **Done.** Three tick-box filters (Intake status, Response status, Form), applied in the browser; the strip of counts is removed (GS8); it opens on every response status but Closed (GS5), and Show everything reaches the closed rows.
+- Other correspondence: **Done.** No filter: the count, the search and Options ▾.
 
 ### Event Administration
 
@@ -256,24 +256,25 @@ Each is marked easy, medium or hard, with its main obstacle. Taken from the two 
 
 ### The History panel and the activity page
 
-- The shared History panel (`frontend/shared/history.js`; Mentor Administration, Client Administration, Partner and Funder Management, Event Administration): medium. Typed dates, a Person list, a Kind of change list, its own Clear filters, no search, no memory. Converted once, it is fixed everywhere.
-- The activity page: medium. The same panel across records; check its filters against the panel's.
+- The shared History panel (`frontend/shared/history.js`; Mentor Administration, Client Administration, Partner and Funder Management, Event Administration): **Done,** on every host at once. When (steps, never typed dates), Person and Kind of change, with a search, remembered under each host's own key; a record page's address never sets its filters.
+- The activity page: **Done.** One toolbar and no form; the server answers its filters, and Kind of change is tested in the browser. **It opens on the last 7 days for everyone**, a starting view (GS5), decided while building: the whole history across records is too long to open on.
 
 ### System Settings
 
-- The settings tables: hard. Many tables under one search labelled "Filter settings…"; an Only overridden tick box; sub-tabs that act as a filter while the search holds text.
-- Show all settings, the environment difference, recent runs, the Integrations tables: easy.
-- Settings history: medium. A typed box applied only by a Load button; capped at 200 rows with no count.
+- The settings tables: **Done.** Decided while building: **the Settings tab became one table** under one toolbar, each group of settings a heading row in it, never a table of its own. Five filters (Overridden, Kind of override, Needs a restart, Read by, Read-only), which with the search always cover every setting. The sub-tabs are navigation and always behave the same way, with a new first one, *All areas*; each carries its count of matches while a search or a filter is on.
+- Show all settings, the environment difference, recent runs: **Done.** No filter: the count, the search (recent runs has none) and Options ▾.
+- The Integrations tables: **left as they are, by decision.** Each is a short form in rows inside a fold, several to a sub-tab, not a list of records; they keep the shared grid's widths and nothing else.
+- Settings history: **Done.** Decided while building: **the server filters, searches and counts it** (`GET /setup/api/history`), and it loads further batches as the administrator scrolls; it is listed newest first and does not sort.
 
 ### Workspace Directories
 
-- Companies, Contacts, Mentors, Partners: medium. The columns and the filters come from the CRM's own list layout, so the declaration is built at run time; one drop-down list per filter today.
-- A company's contacts, and a record's tables: easy.
+- Companies, Contacts, Mentors, Partners: **Done.** The declaration is built at run time from the CRM's fields; the CRM searches, filters, sorts and counts; the list scrolls and never pages. Decided while building: **the page needed a full-height layout**, the list scrolling inside its own box so the toolbar, the headings and the preview stay in place; and the server applies only a filter the grid declares, with a staff-only field never among them.
+- A company's contacts, and a record's tables: **Done.** No filter: the count and Options ▾.
 
 ### Client Administration
 
-- Available Mentors: medium. Inside a pop-up; four single-choice lists with no visible label, a Has capacity tick box, and a filter that is on by default (Status: Active, GS5).
-- An engagement's History: with the shared History panel.
+- Available Mentors: **Done.** Five filters; it opens on Status: Active (GS5). Members who do not mentor are left out when it is opened from an engagement: a rule of the context, never a filter, said in one line above the grid.
+- An engagement's History: **Done,** with the shared History panel.
 
 ### Client, Partner and Funder Management
 
@@ -286,22 +287,23 @@ Each is marked easy, medium or hard, with its main obstacle. Taken from the two 
 
 ### Mentor Administration
 
-- The roster: easy. Three single-choice lists with no visible label and a search.
-- Verify, Documents, Ambassador, Feedback, Faults: easy. No filter.
+- The roster: **Done.** Status (several values), Record and Type.
+- Update Mentor Status results (Verify), Documents, Ambassador, Login faults: **Done.** Documents' Include archived is an Options ▾ item (GS7). Decided while building: **Login faults gained one filter, Acknowledged** (Yes or No).
+- Feedback (`frontend/shared/feedback.js`): easy. No filter; with Client, Partner and Funder Management's Feedback tab.
 
 ### My Email
 
-- The inbox: easy. One list, Show (All, Unread, Awaiting a reply).
+- The inbox: **Done.** One filter, Show, in one version.
 
 ### User Administration
 
-- Accounts: medium. The server filters and pages; one list, Show, mixes status and type and opens on Active; split it into Status and Type.
-- Logins and their Contacts: easy. One list, Show, which opens narrowed (GS5).
-- Permissions, Compare, Account health: easy. No filter.
+- Accounts: **Done.** Status (one choice, opening on Active) and Type (tick boxes), filtered by the server; the list scrolls; its Other Actions ▾ is declared to the toolbar.
+- Logins and their Contacts: **Done.** One browser filter, Show, opening on the logins that differ (GS5).
+- Permissions (its Compare tables included), Account health: **Done.** No filter.
 
 ### Email templates
 
-- The templates grid: medium. The server filters and pages; a Category list; a scope from the address.
+- The templates grid: **Done.** Two filters, answered by the server; the list scrolls and its count is of the whole list.
 
 ### Training
 
@@ -327,33 +329,26 @@ Each is marked easy, medium or hard, with its main obstacle. Taken from the two 
 
 ### Suggested order
 
-Worst first, so the hardest shapes test the shared piece early:
+Worst first. Steps 2 to 7 of the first order, and Mentor Administration's roster, are done; what is left:
 
 1. Review, in Marketing Management.
-2. The shared History panel and the activity page.
-3. Submission Admin's queue.
-4. System Settings.
-5. The Workspace Directories.
-6. Available Mentors.
-7. User Administration's accounts, and the email templates grid.
-8. The record list of Client, Partner and Funder Management, and Mentor Administration's roster.
-9. The rest of Marketing Management, then Event Administration, the Training center and report, Analytics, Central services and reporting.
-10. Every grid with no filter, in one pass.
+2. The record list of Client, Partner and Funder Management, with their tabs and the Feedback tab.
+3. The rest of Marketing Management, then Event Administration, the Training center and report, Analytics, Central services and reporting.
+4. Every remaining grid with no filter, in one pass: Server Administration, the Ambassador pages, My clients on the home page.
 
 When the last grid is converted: remove `filterChips`, `countText`, `multiFilter`, the `search` option, the status line and the `UI_GRIDS` test on the memory from `grid.js`; remove `campaigns/frontend/uilist.js`; and correct UI-31's Built paragraph.
 
 ## 7. What remains
 
-- Doug's review of the three grids on the local copy, and his changes.
-- `CHANGELOG.md`, the version and `OPEN-ITEMS.md`, by the coordinating session.
-- A live check on the Association's system after the push: the three grids as a real non-administrator, with `UI_GRIDS` on and off.
-- The conversions of § 6.
-- The staff guides and courses that describe the old controls on these three pages (`submission-admin.md` is not affected; check the Client Administration course, the Chapter News section of the home page guide, and the Marketing Management guide).
+- A live check on the Association's system: the three pilot grids and the grids marked Done in § 6, as a real non-administrator, with `UI_GRIDS` on and off.
+- The conversions of § 6 that carry no mark.
+- The staff guides and courses that describe the old controls on a converted page, where the session that converted it did not already correct them.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-14-26 02:46 | Claude (Claude Code) | § 6 marks the grids converted in the release after v0.471.0 as Done, with the decisions made while building: System Settings' Settings tab became one table with an All areas sub-tab; the Integrations tables are left as they are; Settings history is filtered by the server; the Directories needed a full-height layout; Login faults gained an Acknowledged filter; the activity page opens on the last 7 days. § 3 retitled: Doug accepted its decisions. § 5.2: `wide: true`. The status line, the suggested order and § 7 follow. |
 | 1.3 | 12-14-26 01:22 | Claude (Claude Code) | Doug accepted the pilot; § 3's decisions stand as built. § 4.3 names ruling 138 of the prospect marketing arc. |
 | 1.2 | 12-14-26 01:16 | Claude (Claude Code) | Ruling GS11 (Doug, 12-14-26 01:14): Clear, Clear sort, Reset columns, the search's Clear and Show everything act silently when there is nothing to change; the pop-ups are removed. GS3 and GS7 amended. |
 | 1.1 | 12-14-26 01:13 | Claude (Claude Code) | Ruling GS10 (Doug, 12-14-26 01:08): one drop-down at the toolbar's right end; the grid's choices as a group in Other Actions ▾ where a grid has one, else Options ▾. Built; Chapter News's menu renamed Other Actions ▾ and declared to the toolbar. The recipe and the right end of each pilot toolbar. |
