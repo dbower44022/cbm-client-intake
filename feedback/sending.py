@@ -18,9 +18,11 @@ from the shared one, is ``feedback/flow.py`` (rulings FS1 to FS5,
 ``skip_reason`` and its link maker, so the three paths apply the same checks.
 
 **One open survey per client at a time** (ruling FS4): ``send`` takes
-``when_open``. An automatic moment passes ``skip``: a client who still has an
-unanswered survey for the engagement is not sent another, and the skip is
-recorded. What the closing survey passes is ``flow.CLOSING_WHEN_OPEN``.
+``when_open``. The session milestone and the evaluation survey pass ``skip``:
+a client who still has an unanswered survey for the engagement is not sent
+another, and the skip is recorded. The closing survey passes ``replace``
+(ruling FS9): it is sent, and then the open survey's link is closed, so the
+client has one open survey and it is the closing one.
 
 Nothing here raises to a caller that must not fail: ``send`` returns one
 word saying what happened.
@@ -214,14 +216,17 @@ async def send(settings: Any, *, store: Any, survey_store: Any, surveys: dict[st
                who: dict[str, Any], data: dict[str, Any], display_name: str,
                context: dict[str, Any], quiet: bool, created_by: str = CREATED_BY_SWEEP,
                sender: Optional[Sender] = None, now: Optional[datetime] = None,
-               when_open: str = "send") -> str:
+               when_open: str = "") -> str:
     """One survey to one person for one moment, from the shared mailbox.
     Returns ``sent``, ``already`` (claimed before), ``skipped:<why>`` or
     ``failed``. Never raises.
 
-    ``when_open`` (ruling FS4) says what happens when the person still has an
-    unanswered feedback survey for the same record: ``send`` sends anyway,
-    ``skip`` records a skip, ``replace`` cancels the open one and sends."""
+    ``when_open`` (rulings FS4 and FS9) says what happens when the person
+    still has an unanswered feedback survey for the same record: ``skip``
+    records a skip; ``replace`` sends this one and then closes the open one,
+    in that order, so a failed email leaves the open survey as it was. Left
+    empty, open surveys are not looked at (event feedback, which is about an
+    event and not an engagement)."""
     now = now or utcnow()
     try:
         claimed = await store.claim(
@@ -234,16 +239,14 @@ async def send(settings: Any, *, store: Any, survey_store: Any, surveys: dict[st
     if not claimed:
         return "already"
     reason = await skip_reason(settings, store, who, quiet=quiet, now=now)
-    if not reason and when_open != "send":
+    waiting: list[dict[str, Any]] = []
+    if not reason and when_open:
         try:
             from . import flow
 
             waiting = await flow.open_links(survey_store, entity_type, record_id, who, now)
             if waiting and when_open == "skip":
                 reason = OPEN_SURVEY
-            for old in (waiting if when_open == "replace" else []):
-                await survey_store.end_link(old["id"], now)
-                log.info("feedback %s: open survey %s cancelled for this one", send_key, old["id"])
         except Exception as exc:  # noqa: BLE001 — recorded; the next pass tries again
             await store.finish(send_key, FAILED, reason=str(exc)[:500], now=now)
             log.warning("feedback %s: open surveys not read: %s", send_key, exc)
@@ -272,7 +275,60 @@ async def send(settings: Any, *, store: Any, survey_store: Any, surveys: dict[st
         return "failed"
     await store.finish(send_key, SENT, link_id=link["id"], now=now)
     log.info("feedback %s: %s sent (%s, link %s)", send_key, survey_key, moment, link["id"])
+    if when_open == "replace":
+        await replace_open(survey_store, waiting, by=link, who=who, entity_type=entity_type,
+                           record_id=record_id, moment=moment, now=now)
     return "sent"
+
+
+#: Who the action log names for what the sweep does by itself: the
+#: project's form for a background job (``action_log.SYSTEM_ACTOR_PREFIX``).
+AUTOMATIC_ACTOR = "System: feedback surveys"
+#: What a replaced link's data says replaced it (``replaced_by``), and the
+#: words the Feedback tab shows beside Cancelled (ruling FS9).
+REPLACED_BY_CLOSING = "closing"
+REPLACED_WORDS = {REPLACED_BY_CLOSING: "replaced by the closing survey"}
+
+
+async def replace_open(survey_store: Any, waiting: list[dict[str, Any]], *, by: dict[str, Any],
+                       who: dict[str, Any], entity_type: str, record_id: str, moment: str,
+                       now: datetime) -> None:
+    """The closing survey has gone: close each survey the client still had
+    open (ruling FS9). Only ever called after the new email was sent, so a
+    failed send closes nothing. Each closed link is marked with what replaced
+    it, and the action log records it under the automatic send, with the old
+    and the new as values. Answers typed into the old survey and never
+    submitted stay unsubmitted: nothing of them is passed on. Best-effort per
+    link: a link that could not be closed stays open and is logged."""
+    from core import action_log
+
+    for old in waiting:
+        try:
+            if not await survey_store.end_link(old["id"], now):
+                continue
+            await survey_store.extend_link(old["id"], {
+                **(old.get("data") or {}), "replaced_by": REPLACED_BY_CLOSING,
+                "replaced_by_link": by["id"]})
+        except Exception as exc:  # noqa: BLE001
+            log.warning("feedback: open survey %s not closed for the closing survey: %s",
+                        old.get("id"), exc)
+            continue
+        log.info("feedback: open survey %s replaced by the closing survey %s", old["id"], by["id"])
+        name = who.get("name") or who.get("email") or "the client"
+        old_data = old.get("data") or {}
+        sent_on = old["created_at"].strftime("%Y-%m-%d")
+        await action_log.log_action(
+            app=action_log.APP_SYSTEM, category=action_log.CAT_COMMUNICATION,
+            action=action_log.ACT_FEEDBACK_REPLACED, parent_type=entity_type,
+            parent_id=record_id,
+            summary=f"The feedback survey sent to {name} on {sent_on} was replaced by the "
+                    "closing survey. Its link no longer works.",
+            actor_name=AUTOMATIC_ACTOR,
+            details={"contactId": who.get("contactId") or "", "fields": {
+                "openFeedbackSurvey": {
+                    "from": f"{old_data.get('moment') or 'Survey'}, sent {sent_on}",
+                    "to": f"{moment}, sent {now.strftime('%Y-%m-%d')}"},
+                "feedbackSurveyState": {"from": "Waiting", "to": "Cancelled"}}})
 
 
 #: The recorded reason an automatic survey was not sent because the person

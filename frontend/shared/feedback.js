@@ -147,7 +147,10 @@
     var word = STATE_WORDS[row.state] || "";
     if (row.state === "waiting" && row.until) return [word, "open until " + fmtDate(row.until)];
     if (row.state === "answered" && row.answeredAt) return [word, fmtDate(row.answeredAt)];
-    if (row.state === "cancelled" && row.cancelledAt) return [word, fmtDate(row.cancelledAt)];
+    // A survey the closing survey replaced (FS9) is Cancelled, with the reason.
+    if (row.state === "cancelled" && row.cancelledAt) {
+      return [word, (row.cancelReason ? row.cancelReason + " on " : "") + fmtDate(row.cancelledAt)];
+    }
     if (row.state === "expired" && row.until) return [word, fmtDate(row.until)];
     return [word, ""];
   }

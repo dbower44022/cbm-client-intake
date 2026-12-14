@@ -1,6 +1,6 @@
 # feedback/ — feedback surveys
 
-Last Updated: 12-14-26 02:45 · Revision 2.0
+Last Updated: 12-14-26 02:55 · Revision 2.1
 
 Feedback surveys are the second survey purpose on the survey engine. The
 rulings are BE29 to BE33 in `prds/business-evaluation-plan.md`. This package
@@ -118,10 +118,17 @@ The rulings and the choices made in building them are in
   means a feedback link to that contact for that engagement that is not
   answered, not ended and not expired, whoever sent it. A send by hand is
   refused while one is open. An automatic send passes `when_open="skip"` to
-  `sending.send` and records the skip as "a survey is still open". **The
-  closing survey follows `flow.CLOSING_WHEN_OPEN`, which is `send`**: ruling
-  BE33 says it always goes. That is open question 1 of the plan; do not
-  change the word without Doug's ruling.
+  `sending.send` and records the skip as "a survey is still open"; it is
+  not sent later.
+- **The closing survey replaces an open survey** (FS9): it passes
+  `when_open="replace"`. The closing email is sent first and the earlier
+  link is closed after (`sending.replace_open`), never the other way round,
+  so a failed email leaves the earlier survey open. The closed link is
+  marked `replaced_by: closing`; the list shows it as Cancelled, "replaced
+  by the closing survey on <date>"; the action log records it as *Feedback
+  Survey Replaced* under "System: feedback surveys". Unsubmitted answers on
+  the earlier link are not carried over: never use `replace_link` here,
+  which moves them. There is no "send as well" mode.
 - **A reminder** is a `feedback_send` row with the moment `Reminder` and the
   survey's `link_id`. It makes no link, and `recently_sent` leaves it out, so
   a reminder never extends the quiet period.
@@ -192,3 +199,4 @@ A local copy for review: `scripts/dev/feedback_send_preview.py`.
 | 1.3 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you list is now Reminders. |
 | 1.4 | 12-13-26 21:14 | Claude (Claude Code) | Decision 8: the Mentor Administration and Marketing Admin teams no longer open Analytics for the Feedback page (Doug's ruling of 12-13-26 (option C)). |
 | 2.0 | 12-14-26 02:45 | Claude (Claude Code) | Asking for feedback by hand rebuilt under rulings FS1 to FS8 (`prds/feedback-send-plan.md`): the new section; decision 3's two screens; the quiet period's lines on a send by hand and a reminder. |
+| 2.1 | 12-14-26 02:55 | Claude (Claude Code) | Ruling FS9: the closing survey replaces an open survey, sent first and closed after. |

@@ -1,6 +1,6 @@
 # Asking a client for feedback — the send flow rebuilt
 
-Last Updated: 12-14-26 02:45 · Revision 1.0 — see change log at the end.
+Last Updated: 12-14-26 02:55 · Revision 1.1 — see change log at the end.
 
 How a mentor, or a staff member, asks a client for feedback by hand, and what the Feedback tab shows afterwards. It replaces the flow of Business Evaluation phases 8 and 9 (`prds/business-evaluation-plan.md`, rulings BE29 to BE33), which a review on 12-14-26 found made a working link and a "sent" record before any email was sent, showed the mentor neither the address nor the questions, and left no trace on the tab. Ruled by Doug on 12-14-26, between 01:39 and 01:53, and built the same day. Rulings BE29 to BE33 stand; where a ruling here changes how one of them is applied, it says so. Operating mode: DETAIL.
 
@@ -14,6 +14,8 @@ How a mentor, or a staff member, asks a client for feedback by hand, and what th
 - **FS6 — The mentor's tab shows no figures.** No average and no net promoter score on the mentor's own Feedback tab. Staff keep both. One shared piece; the host says whether figures show.
 - **FS7 — The mentor is told when a client answers** (option A): a row in the home page's Reminders, "New feedback from <contact>, <company>", which opens that answer. It goes once the answer is opened, and can be dismissed. No email to the mentor. No score and none of the client's words on the home page.
 - **FS8 — The four faults are fixed.** The mentor's path applies the opted-out and training-address checks. A survey is never recorded as sent, and never counts towards the quiet period, unless it was sent. The client's thanks page reads correctly for every survey title. An expired or cancelled feedback link's page is titled for feedback.
+
+- **FS9 — The closing survey replaces an open survey** (Doug, 12-14-26 02:52, option B of this plan's first question). When an engagement closes and the client already has an open feedback survey, the earlier survey's link is closed and the closing survey is sent in its place. The client then has one open survey, and it is the closing one. Ruling BE33 (the closing survey always goes) and FS4 (one open at a time) both hold. The cost Doug accepted: a client part-way through the earlier survey starts again from the new email, and their unfinished answers are not carried over.
 
 Ruled with them: Mentor Administration's send goes through the same pop-up and the same rules, under the same button name; the wording stays in `feedback/email.py`; the automatic moments respect FS4.
 
@@ -31,28 +33,21 @@ Routine choices, each the smallest that fits the rulings and `UI-STANDARDS.md`. 
 - **Who may do what.** A mentor's route first reads the engagement as the signed-in mentor. Whoever may open the engagement, its mentor or a co-mentor, may send, remind and cancel on it, an automatic survey included. This is the rule the old send already followed.
 - **The list is drawn from the links themselves.** A row written by the old flow shows its true state: waiting, answered or expired. An old waiting row is open under FS4, and a reminder repeats its link. Whether its email ever went is not known, so the list does not claim to know.
 - **Why a survey went**, in the list's words: *Sent by you*, *Sent by <mentor's name>*, *Sent by staff*, *Sent by hand* (an old row), *After the third session* (the count follows the setting), *When the engagement closed*, *After the evaluation*.
+- **The closing survey, as built for FS9.** The closing email is sent first, and only then is the earlier link closed, so an email that fails leaves the earlier survey open and working; the next pass tries again. The earlier link then opens the "no longer valid" page. On the Feedback tab its row reads **Cancelled**, "replaced by the closing survey on <date>": the state a mentor already knows, with the reason beside it, because for the client and for the mentor a replaced link behaves exactly as a cancelled one. The action log records it for the engagement under the automatic send (actor "System: feedback surveys", action *Feedback Survey Replaced*), with the old and the new survey as values. Answers typed into the earlier survey and never submitted are not passed on. The mentor's Reminders are about answers, so they do not change. Only the closing survey replaces; the code has two behaviours for an automatic moment, skip and replace, and no third.
 - **Staff get no note box.** The staff message is the organization's, from the shared mailbox.
 - **The Reminders row** covers every engagement the member has, closed ones included, because the closing survey is answered after the engagement leaves My clients. A row not opened stops being listed after 30 days. It reads the same for an answer flagged for follow-up: staff's alert is unchanged and goes at once, and nothing in rulings BE29 to BE33 gives staff the first word.
 - **The page's title** follows the link's purpose only for a real link that has expired or been closed. An unknown link has no purpose and keeps the shared title, as ruled on 11-13-26 (option A).
 - **Data.** One migration, `0070_feedback_seen`: one table, one row per member per answer they have opened or dismissed. No other column was added. No CRM change.
 
-## 3. Open questions for Doug
+## 3. Questions settled (Doug, 12-14-26 02:52)
 
-1. **The closing survey against one open survey at a time.** Ruling BE33 says the closing survey always goes; FS4 says one open survey per client. They conflict when an engagement closes while the client still has an unanswered survey. As built, the closing survey still goes and the earlier one stays open, so that client has two open surveys until one is answered or expires. The code holds the choice in one word (`feedback.flow.CLOSING_WHEN_OPEN`), and all three behaviours are tested.
-   - **A. The closing survey goes as well** (as built). Keeps BE33 to the letter. Costs: two open surveys for one client, which FS4 set out to end, and two emails close together.
-   - **B. The closing survey replaces the open one.** The earlier link is cancelled and the closing survey is sent. Keeps both rulings: the closing survey always goes, and only one is open. Cost: a client part-way through the earlier survey finds its link no longer valid and starts again from the new email.
-   - **C. The closing survey is skipped while one is open.** Simplest, and FS4 to the letter. Cost: the closing survey, which BE33 calls the one that matters most, is lost for that client, because a skipped moment is not tried again.
-   - Recommendation: B. Its cost falls on few clients, and each gets a working link in the same hour.
-2. **A skipped milestone or evaluation survey is not sent later.** A client with an open survey when the moment comes is skipped for good, as with the quiet period. Sending it once the open survey is answered would need the sweep to look again, and would ask the same client twice within days. Left as built unless Doug wants it.
-
-3. **The staff course's step 7.1 now sends a real email.** `training/evaluation-staff-course/evaluation-demo.md` had the trainee open the composer, copy the survey's link and close without sending, because the training mentor's mailbox cannot send. No link is shown to copy any more, so the step now presses **Send** and the trainee takes the link from the email in their own inbox. That works only where the training mentor's mailbox can send; it has not been run on the training system.
-   - **A. Give the training mentor a mailbox that can send.** The course then teaches the real flow. Cost: one licensed mailbox on the training system.
-   - **B. Move step 7.1 to Mentor Administration**, where the shared mailbox sends. The course works wherever the intake survey's email already arrives. Cost: the trainee does not practise the mentor's own send, and the step changes sign-in.
-   - **C. A link shown to training sign-ins only.** Cost: the rule that a survey's link leaves the server only inside its email gains an exception, on the one system where habits are formed.
-   - Recommendation: A, with B as the fallback if a mailbox is not wanted.
+1. **The closing survey against one open survey at a time.** Settled as ruling FS9: the closing survey replaces the open one. The other two choices offered were that it goes as well, leaving two open surveys, or that it is skipped.
+2. **A skipped milestone or evaluation survey is not sent later.** Settled as built. A client with an open survey when the moment comes is skipped, with the reason recorded, and that survey is not sent afterwards.
+3. **The staff course's steps 7.1 and 7.2 stay as corrected.** Step 7.1 presses **Send**, and the trainee takes the link from the email in their own inbox. This needs a training mentor whose mailbox can really send, which the training system does not have yet; that is carried in the open items.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 1.0 | 12-14-26 02:45 | Claude (Claude Code) | Created from Doug's rulings FS1 to FS8 of 12-14-26 and built the same day. |
+| 1.1 | 12-14-26 02:55 | Claude (Claude Code) | Ruling FS9 added (Doug, 12-14-26 02:52): the closing survey replaces an open survey. How it was built. The three open questions settled: 1 as FS9, 2 and 3 as built. |

@@ -47,6 +47,14 @@ def run(coro):
     return asyncio.new_event_loop().run_until_complete(coro)
 
 
+node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+
+
+def _node(script: str) -> str:
+    return subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                          check=True).stdout
+
+
 def _world():
     crm = FakeCrm()
     crm.add("CEngagement", {"id": ENG, "name": "Brightline — mentoring",
@@ -617,24 +625,127 @@ def test_the_sweep_passes_the_rule_to_each_moment(monkeypatch):
                                moment=cfg.MOMENT_EVALUATION, quiet=True))
     run(sweep._send_engagement(ENG, key="c", survey_key=cfg.SURVEY_MENTORING,
                                moment=cfg.MOMENT_CLOSED, quiet=False))
+    # Ruling FS9: the closing survey replaces an open one; the others skip.
     assert seen == [(cfg.MOMENT_SESSIONS, "skip"), (cfg.MOMENT_EVALUATION, "skip"),
-                    (cfg.MOMENT_CLOSED, flow.CLOSING_WHEN_OPEN)]
-    # Ruling BE33 stands until Doug rules otherwise: the closing survey goes.
-    assert flow.CLOSING_WHEN_OPEN == "send"
+                    (cfg.MOMENT_CLOSED, "replace")]
+    assert (flow.CLOSING_WHEN_OPEN, flow.AUTOMATIC_WHEN_OPEN) == ("replace", "skip")
 
 
-def test_the_closing_survey_can_send_skip_or_replace():
-    """The three behaviours open question 1 offers, each one word away."""
+@pytest.fixture
+def _logged(monkeypatch):
+    rows: list[dict] = []
+
+    async def log_action(**kw):
+        rows.append(kw)
+        return True
+
+    monkeypatch.setattr("core.action_log.log_action", log_action)
+    return rows
+
+
+def _closing(w, **kw):
+    return w.automatic(key="closed:" + ENG, moment=cfg.MOMENT_CLOSED, when_open="replace", **kw)
+
+
+def test_the_closing_survey_replaces_the_open_one(_logged):
+    """Ruling FS9 (Doug, 12-14-26): the closing survey always goes (BE33) and
+    the client has one open survey (FS4), the closing one."""
     w = World()
-    first = w.send()
-    assert w.automatic(key="closed:a", moment=cfg.MOMENT_CLOSED, when_open="send") == "sent"
-    assert len([l for l in w.links.links.values() if not l["replaced_at"]]) == 2
+    first = w.send(now=NOW - timedelta(days=4))
+    # The client had started the earlier survey and not submitted it.
+    run(w.links.save_answers(first["linkId"], cfg.SURVEY_MENTORING, {"recommend": 7},
+                             NOW - timedelta(days=1)))
+    out = Outbox()
+    assert _closing(w, out=out) == "sent"
+    assert len(out.sent) == 1 and "has come to an end" in out.sent[0]["body"]
+    old = w.links.links[first["linkId"]]
+    new = next(l for l in w.links.links.values() if l["id"] != first["linkId"])
+    # The earlier link is closed, so the client's old address shows the
+    # engine's "no longer valid" page; the closing one is open.
+    from surveys.service import link_is_open
+    assert not link_is_open(old, NOW) and link_is_open(new, NOW)
+    assert old["replaced_at"] == NOW and old["data"]["replaced_by"] == "closing"
+    assert old["data"]["replaced_by_link"] == new["id"]
+    who = run(sending.contact_recipient(w.crm, "c-dana"))
+    assert [l["id"] for l in run(flow.open_links(w.links, "CEngagement", ENG, who, NOW))] == [new["id"]]
+    # Nothing of the half-answered survey is submitted or carried over.
+    old_rows = run(w.links.answers_for(first["linkId"]))
+    assert [r["submitted_at"] for r in old_rows] == [None]
+    assert run(w.links.answers_for(new["id"]))[0]["answers"] == {}
+    assert w.crm.created == []                                    # no Survey Response
+    # The tab: Cancelled, with the reason and the date; the new one Waiting.
+    rows = {r["linkId"]: r for r in w.sent()}
+    assert rows[first["linkId"]]["state"] == "cancelled"
+    assert rows[first["linkId"]]["cancelReason"] == "replaced by the closing survey"
+    assert rows[first["linkId"]]["cancelledAt"].startswith("2026-12-14")
+    assert rows[new["id"]]["state"] == "waiting" and rows[new["id"]]["why"] == "When the engagement closed"
+    assert rows[new["id"]]["cancelReason"] == ""
+    # The action log: the automatic send's own entry, old and new as values.
+    [entry] = _logged
+    assert entry["action"] == "Feedback Survey Replaced" and entry["app"] == "System"
+    assert entry["actor_name"] == "System: feedback surveys"
+    assert entry["parent_type"] == "CEngagement" and entry["parent_id"] == ENG
+    assert entry["summary"] == ("The feedback survey sent to Dana Whitcomb on 2026-12-10 was "
+                                "replaced by the closing survey. Its link no longer works.")
+    assert entry["details"]["fields"] == {
+        "openFeedbackSurvey": {"from": "On Demand, sent 2026-12-10",
+                               "to": "Engagement Closed, sent 2026-12-14"},
+        "feedbackSurveyState": {"from": "Waiting", "to": "Cancelled"}}
+
+
+def test_a_closing_email_that_fails_leaves_the_open_survey_open(_logged):
+    """Send, then close: the earlier link is never closed for an email that
+    did not go."""
     w = World()
-    first = w.send()
-    assert w.automatic(key="closed:a", moment=cfg.MOMENT_CLOSED, when_open="replace") == "sent"
-    assert w.links.links[first["linkId"]]["replaced_at"] is not None
-    assert [r["state"] for r in w.sent()] == ["waiting", "cancelled"] or \
-        sorted(r["state"] for r in w.sent()) == ["cancelled", "waiting"]
+    first = w.send(now=NOW - timedelta(days=4))
+    assert _closing(w, out=Outbox(fail=True)) == "failed"
+    old = w.links.links[first["linkId"]]
+    assert old["replaced_at"] is None and "replaced_by" not in old["data"]
+    assert [(r["linkId"], r["state"]) for r in w.sent()] == [(first["linkId"], "waiting")]
+    assert _logged == []
+    # The next pass sends it, and only then is the earlier one replaced.
+    assert _closing(w, now=NOW + timedelta(hours=1)) == "sent"
+    assert w.links.links[first["linkId"]]["replaced_at"] == NOW + timedelta(hours=1)
+    assert sorted(r["state"] for r in w.sent(now=NOW + timedelta(hours=2))) == ["cancelled", "waiting"]
+    assert len(_logged) == 1
+
+
+def test_the_closing_survey_with_nothing_open_replaces_nothing(_logged):
+    w = World()
+    assert _closing(w) == "sent"
+    assert _logged == [] and [r["state"] for r in w.sent()] == ["waiting"]
+    # An answered or a cancelled survey is not open, so it is left as it is.
+    w = World()
+    first = w.send(now=NOW - timedelta(days=4))
+    run(w.links.submit(first["linkId"], cfg.SURVEY_MENTORING, {"recommend": 9}, "t",
+                       NOW - timedelta(days=1)))
+    assert _closing(w) == "sent"
+    assert w.links.links[first["linkId"]]["replaced_at"] is None and _logged == []
+
+
+def test_a_replaced_survey_leaves_the_mentors_reminders_alone():
+    """Reminders are about answers. A replaced survey has none."""
+    from portal import needs
+
+    w = World()
+    w.send(now=NOW - timedelta(days=4))
+    _closing(w)
+    assert needs.feedback_items([], {ENG: "Brightline Bakehouse"}, NOW) == []
+    assert w.store.seen_rows == {}
+
+
+@node
+def test_a_replaced_survey_reads_cancelled_with_its_reason():
+    out = json.loads(_node("""
+      const f = require('./frontend/shared/feedback.js').CBMFeedback;
+      console.log(JSON.stringify([
+        f.stateText({state: 'cancelled', cancelledAt: '2026-12-14T15:00:00+00:00',
+                     cancelReason: 'replaced by the closing survey'}),
+        f.stateText({state: 'cancelled', cancelledAt: '2026-12-14T15:00:00+00:00', cancelReason: ''}),
+      ]));
+    """))
+    assert out == [["Cancelled", "replaced by the closing survey on Dec 14, 2026"],
+                   ["Cancelled", "Dec 14, 2026"]]
 
 
 # --- the routes: Client Management (the mentor) -----------------------------------------
@@ -902,14 +1013,6 @@ def test_the_two_hosts_use_one_button_name_and_the_old_dialogs_are_gone():
 
 
 # --- the shared script, under node --------------------------------------------------------
-
-node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-
-
-def _node(script: str) -> str:
-    return subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
-                          check=True).stdout
-
 
 @node
 def test_a_mentor_sees_the_count_and_no_figures():

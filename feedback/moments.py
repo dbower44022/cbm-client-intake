@@ -28,9 +28,10 @@ pass, only the closing survey goes; the milestone is recorded as skipped.
 milestone and the evaluation survey are skipped, with the reason "a survey is
 still open", while the client still has an unanswered feedback survey for the
 engagement, whoever sent it. A moment skipped this way is not tried again,
-as with the quiet period. The closing survey follows
-``flow.CLOSING_WHEN_OPEN`` (ruling BE33 says it always goes). Event feedback
-is about the event, not an engagement, and is unchanged.
+as with the quiet period. **The closing survey replaces the open one**
+(ruling FS9, 12-14-26): it is sent, and then the earlier survey's link is
+closed, so ruling BE33 (it always goes) and FS4 both hold. Event feedback is
+about the event, not an engagement, and is unchanged.
 
 The sweep also retries follow-up alerts that failed. It never raises.
 """
@@ -136,7 +137,7 @@ class Sweep:
             sender=self.sender, now=self.now,
             # One open survey per client at a time (ruling FS4): a client who
             # still has one to answer is skipped, with the reason recorded.
-            # The closing survey follows ``flow.CLOSING_WHEN_OPEN``.
+            # The closing survey is sent and replaces the open one (FS9).
             when_open=(flow.CLOSING_WHEN_OPEN if moment == cfg.MOMENT_CLOSED
                        else flow.AUTOMATIC_WHEN_OPEN))
         self._count(outcome)

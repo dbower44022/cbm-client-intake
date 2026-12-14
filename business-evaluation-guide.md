@@ -1,6 +1,6 @@
 # Business Evaluation — user guide
 
-Last Updated: 12-14-26 02:45 · Revision 0.3 — see change log at the end.
+Last Updated: 12-14-26 02:55 · Revision 0.4 — see change log at the end.
 
 This guide is for staff of the organization. It covers the whole evaluation journey, from a new client's first intake to the feedback afterwards, including the parts mentors and clients do. The step-by-step demo that trains new staff on this journey is `training/evaluation-staff-course/evaluation-demo.md`.
 
@@ -75,7 +75,7 @@ A mentor asks from the engagement's **Feedback** tab in Client Management. Staff
 
 - **Waiting**, with the date it stays open until. A waiting survey has two buttons, **Send a reminder** and **Cancel the survey**. Each asks first.
 - **Answered**, with **Open the answer**.
-- **Cancelled**. The link no longer works: the client sees a page saying so. A new survey can be sent.
+- **Cancelled**. The link no longer works: the client sees a page saying so. A new survey can be sent. A survey the closing survey took the place of reads *replaced by the closing survey*.
 - **Expired**. The link was not answered in time (30 days by default).
 
 A mentor and a co-mentor can send, remind and cancel on the engagements they can open, including a survey the application sent.
@@ -91,6 +91,7 @@ A mentor and a co-mentor can send, remind and cancel on the engagements they can
 - **Mentors see the feedback about their own work, and no figures.** A mentor's Feedback tab shows each answer in full, with its own score, and the number of answers. It shows no average and no net promoter score. Staff see every response on the Feedback tabs, with both figures. The totals are on the **Feedback** page in Analytics, which only the Analytics team and administrators open (since 12-13-26; before that, Mentor Administration and Marketing staff opened it too). A mentor's own score is still on the mentor's **Analytics** tab in Mentor Administration.
 - **The quiet period.** A person sent any feedback survey in the last 30 days is not sent another automatic one. The closing survey always goes. A survey sent by hand is not stopped by the quiet period; it is stopped only while the client still has an unanswered survey. A survey counts towards the quiet period only once its email has gone, and a reminder never counts.
 - **An automatic survey waits its turn.** The session and evaluation surveys are not sent to a client who still has an unanswered survey for that engagement. The skip is recorded, and that survey is not sent later.
+- **The closing survey replaces an open survey.** When an engagement closes and the client still has an unanswered survey, the closing survey is sent and the earlier survey's link stops working. The client has one survey to answer, the closing one. On the Feedback tab the earlier survey reads **Cancelled**, *replaced by the closing survey*, with the date. A client who had started the earlier survey starts again from the new email; what they had typed is not carried over.
 
 ## The switches
 
@@ -115,3 +116,4 @@ The AI service needs the Anthropic integration set up on the **Integrations** ta
 | 0.1 | 11-21-26 02:29 | Claude (Claude Code) | Drafted on Doug's decisions of 11-21-26: the whole journey, for staff (A); written here, then published to the documentation site (A). |
 | 0.2 | 12-13-26 21:14 | Claude (Claude Code) | Rules worth knowing and The switches: the Feedback page in Analytics is opened only by the Analytics team and administrators (Doug's ruling of 12-13-26 (option C)). |
 | 0.3 | 12-14-26 02:45 | Claude (Claude Code) | New section *Asking a client for feedback by hand*, for mentors and staff, and three rules reworded (figures, the quiet period, an automatic survey waiting its turn), from Doug's rulings FS1 to FS8 of 12-14-26 (`prds/feedback-send-plan.md`). |
+| 0.4 | 12-14-26 02:55 | Claude (Claude Code) | The closing survey replaces an open survey (Doug's ruling FS9 of 12-14-26). |

@@ -33,8 +33,9 @@ the shared mailbox, in the organization's words). The host hands in a
   true state: waiting, answered, cancelled or expired.
 
 The automatic moments keep the same rule through ``sending.send``'s
-``when_open``. ``CLOSING_WHEN_OPEN`` is the closing survey's, which ruling
-BE33 says always goes; see the plan's open question 1.
+``when_open``: the session milestone and the evaluation survey are skipped,
+and the closing survey replaces the open one (ruling FS9). A replaced survey
+reads Cancelled on the list, "replaced by the closing survey".
 
 Who may do what is decided by the CRM read each route makes as the signed-in
 user before calling here: a mentor or a co-mentor who can open the engagement
@@ -60,12 +61,12 @@ log = logging.getLogger("cbm_intake.feedback")
 
 MENTOR, STAFF = "mentor", "staff"
 
-#: What the closing survey does when the client still has an open survey
-#: (``sending.send``'s ``when_open``): ``send`` (it goes as well, ruling BE33
-#: as written), ``skip`` or ``replace`` (the open one is cancelled). One
-#: word to change once Doug rules (plan, open question 1).
-CLOSING_WHEN_OPEN = "send"
-#: Every other automatic moment: a client with an open survey is skipped.
+#: What an automatic moment does when the client still has an open survey
+#: (``sending.send``'s ``when_open``). The closing survey replaces it (Doug's
+#: ruling FS9, 12-14-26): it is sent, then the open one's link is closed, so
+#: both BE33 (the closing survey always goes) and FS4 (one open at a time)
+#: hold. Every other engagement moment is skipped, and not sent later.
+CLOSING_WHEN_OPEN = "replace"
 AUTOMATIC_WHEN_OPEN = "skip"
 
 WAITING, ANSWERED, CANCELLED, EXPIRED = "waiting", "answered", "cancelled", "expired"
@@ -232,6 +233,8 @@ async def sent_list(settings: Any, *, store: Any, survey_store: Any, engagement_
             "until": _iso(link["expires_at"]),
             "answeredAt": _iso(submitted),
             "cancelledAt": _iso(link.get("replaced_at")) if state == CANCELLED else None,
+            "cancelReason": (sending.REPLACED_WORDS.get(data.get("replaced_by") or "", "")
+                             if state == CANCELLED else ""),
             "responseId": (response or {}).get("id") or "",
             "reminders": [_iso(at) for at in sorted(reminders.get(link["id"], []))],
         })

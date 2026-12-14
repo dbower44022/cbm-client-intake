@@ -23,6 +23,8 @@ Client Management:
 - **Brightline Bakehouse**: answered surveys, one flagged for follow-up and
   not opened yet (the home page's Reminders row), an expired survey and a
   cancelled one.
+- **Cedar Lane Books**: a closed engagement whose open survey was replaced
+  by the closing survey (ruling FS9).
 
 Mentor Administration, as Sam Staff, has the same pop-up for Joe Mentor from
 the shared mailbox. The home page, as Joe Mentor, has the Reminders row.
@@ -113,6 +115,7 @@ ENGAGEMENTS = (
     ("E3", "Harbor Street Coffee", "Active", "c-nora", "Nora Kim"),
     ("E4", "Northside Print Shop", "Active", "c-sam", "Sam Reed"),
     ("E5", "Brightline Bakehouse", "Active", "c-dana", "Dana Whitcomb"),
+    ("E6", "Cedar Lane Books", "Completed", "c-ruth", "Ruth Adler"),
 )
 CONTACTS = (
     ("c-maria", "Maria Lopez", "maria@riversidebakery.example", "E1", {}),
@@ -125,6 +128,7 @@ CONTACTS = (
     ("c-nora", "Nora Kim", "nora@harborstreet.example", "E3", {}),
     ("c-sam", "Sam Reed", "sam@northsideprint.example", "E4", {}),
     ("c-dana", "Dana Whitcomb", "dana@brightline.example", "E5", {}),
+    ("c-ruth", "Ruth Adler", "ruth@cedarlanebooks.example", "E6", {}),
 )
 
 
@@ -374,6 +378,14 @@ async def _seed(store: Any, links: Any) -> None:
     gone = await link("E5", "c-dana", days_ago=12, moment=cfg.MOMENT_ON_DEMAND, by="staff",
                       created_by="sam.staff")
     await links.end_link(gone["id"], _now() - timedelta(days=11))
+    # Cedar Lane Books: the engagement closed while the mentor's survey was
+    # still open, so the closing survey replaced it (ruling FS9).
+    earlier = await link("E6", "c-ruth", days_ago=5, moment=cfg.MOMENT_ON_DEMAND, by="mentor",
+                         created_by="joe.mentor")
+    closing = await link("E6", "c-ruth", days_ago=1, moment=cfg.MOMENT_CLOSED, key="closed:E6")
+    await links.end_link(earlier["id"], _now() - timedelta(days=1))
+    await links.extend_link(earlier["id"], {**earlier["data"], "replaced_by": "closing",
+                                            "replaced_by_link": closing["id"]})
     low = await link("E5", "c-dana", days_ago=9, moment=cfg.MOMENT_ON_DEMAND, by="mentor",
                      created_by="joe.mentor")
     await answer(low, days_ago=1, rid="r-low", answers={
@@ -573,6 +585,8 @@ def links(port: int = PORT, base: str = "") -> list[tuple[str, str]]:
         ("Northside Print Shop (an automatic survey waiting)", f"{cm}/E4?tab=feedback&email=on"),
         ("Brightline Bakehouse (answered, one flagged; expired; cancelled)",
          f"{cm}/E5?tab=feedback&email=on"),
+        ("Cedar Lane Books (closed: the mentor's survey replaced by the closing survey)",
+         f"{cm}/E6?tab=feedback&email=on"),
         ("Riverside Bakery on a system that cannot send email", f"{cm}/E1?tab=feedback&email=off"),
         ("Mentor Administration as Sam Staff: Joe Mentor's Feedback tab (the staff send)",
          f"{base}/mentoradmin/?mentor=mp-joe&tab=feedback&email=on"),
