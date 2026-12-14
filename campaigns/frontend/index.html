@@ -134,22 +134,13 @@
            listScreensOn. View is its own page, list-members.html. -->
       <div class="lv" id="lv_root" hidden>
         <div id="lv_index">
-          <div class="lv__bar">
-            <label class="lv__search">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-              <input type="search" id="lv_q" placeholder="Search lists by name or notes" aria-label="Search lists by name or notes" autocomplete="off" />
-              <span class="lv__matches" id="lv_matches"></span>
-            </label>
-            <div class="lv__chips" role="group" aria-label="Type">
-              <button type="button" class="lv__chip is-on" data-kind="" aria-pressed="true">All</button>
-              <button type="button" class="lv__chip" data-kind="dynamic" aria-pressed="false">Dynamic</button>
-              <button type="button" class="lv__chip" data-kind="static" aria-pressed="false">Static</button>
-            </div>
-            <div class="lv__chips" role="group" aria-label="More filters">
-              <button type="button" class="lv__chip" id="lv_ccChip" aria-pressed="false">In Constant Contact</button>
-              <button type="button" class="lv__chip" id="lv_retiredChip" aria-pressed="false">Retired</button>
-            </div>
-            <button type="button" class="lv__switch" id="lv_previewSwitch" role="switch" aria-checked="false"><span class="lv__track"><span class="lv__knob"></span></span>Preview</button>
+          <!-- The list of lists' toolbar and filter panel are the shared
+               ones (UI-31, /shared/gridbar.js): listview.js declares the
+               filters; this page only supplies its own actions. The preview
+               toggle is one of them (UI-37). -->
+          <div id="lv_bar"></div>
+          <div class="cm__actions" id="lv_actions">
+            <button type="button" class="cbm-button cbm-button--secondary" id="lv_previewSwitch" aria-pressed="false">Show preview</button>
             <button type="button" class="cbm-button" id="lv_newBtn">+ New list</button>
           </div>
           <div class="lv__body">
@@ -171,8 +162,6 @@
                   <tbody id="lv_rows"></tbody>
                 </table>
               </div>
-              <p class="cm__empty" id="lv_empty" hidden></p>
-              <div class="lv__foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> edit</span><span><kbd>V</kbd> view members</span><span><kbd>/</kbd> search</span><span class="lv__grow"></span><span>Click a column heading to sort</span></div>
             </section>
             <aside class="lv__preview" id="lv_preview" hidden aria-label="Preview of the selected list"></aside>
           </div>
@@ -230,13 +219,11 @@
                 </div>
               </section>
               <section class="cm__card" id="lv_eMembers" aria-labelledby="lv_memH" hidden>
-                <div class="lv__cardhead">
-                  <h3 id="lv_memH">Who is on it</h3>
-                  <span class="lv__muted" id="lv_eMemCount"></span>
-                  <span class="lv__grow"></span>
-                  <input type="search" class="lv__smallsearch" id="lv_eMemQ" placeholder="Search members by name" aria-label="Search members by name" />
-                  <button type="button" class="cbm-button" id="lv_addBtn">+ Add people</button>
-                </div>
+                <h3 id="lv_memH">Who is on it</h3>
+                <!-- The shared toolbar (UI-31): the count, the search, the
+                     drop-down; listview.js supplies + Add people. -->
+                <div id="lv_eMemBar"></div>
+                <div class="cm__actions" id="lv_eMemActions"><button type="button" class="cbm-button" id="lv_addBtn">+ Add people</button></div>
                 <div class="lv__bulk" id="lv_eBulk" hidden>
                   <strong id="lv_eBulkCount"></strong>
                   <button type="button" class="cm__rowbtn lv__danger" id="lv_removeBtn">Remove from this list</button>
@@ -244,12 +231,10 @@
                 </div>
                 <div class="lv__tablebox">
                   <table class="lv__grid lv__grid--members" id="lv_eMemGrid">
-                    <thead><tr><th data-col="tick" data-sortable="false" data-label="Select"><input type="checkbox" id="lv_eAll" aria-label="Select every member on this page" /></th><th data-col="name">Name</th><th data-col="type">Type</th><th data-col="reachEmail" data-label="Email">Email</th><th data-col="reachText" data-label="Text">Text</th><th data-col="reachPostcard" data-label="Post">Post</th></tr></thead>
+                    <thead><tr><th data-col="tick" data-sortable="false" data-label="Select"><input type="checkbox" id="lv_eAll" aria-label="Select every member shown" /></th><th data-col="name">Name</th><th data-col="type">Type</th><th data-col="reachEmail" data-label="Email">Email</th><th data-col="reachText" data-label="Text">Text</th><th data-col="reachPostcard" data-label="Post">Post</th></tr></thead>
                     <tbody id="lv_eMemRows"></tbody>
                   </table>
                 </div>
-                <p class="cm__empty" id="lv_eMemEmpty" hidden></p>
-                <div class="lv__pager"><span id="lv_eMemRange"></span><span class="lv__grow"></span><button type="button" class="cm__rowbtn" id="lv_eMemPrev">Previous</button><button type="button" class="cm__rowbtn" id="lv_eMemNext">Next</button></div>
               </section>
             </div>
             <div class="lv__side">
@@ -420,26 +405,23 @@
       <p class="cm__hint">Every call on the running call campaigns you call for. Ring the number, then record what happened.</p>
       <p class="cm__warning" id="cl_callWarning"></p>
       <p class="cm__notice" id="cl_callMessage" hidden></p>
-      <div class="cm__controls">
-        <label class="cm__filter">Campaign <select id="cl_campaignFilter"><option value="">All</option></select></label>
-        <input type="search" id="cl_callSearch" placeholder="Search…" aria-label="Search the call list" autocomplete="off" />
-        <span class="cm__count" id="cl_callCount"></span>
-        <div class="cm__actions"><button type="button" class="cbm-button cbm-button--secondary" id="cl_callRefreshBtn">Refresh</button></div>
-      </div>
       <!-- The side panel layout, while CALLS_PANEL is on; the
-           classic list below otherwise. calls.js shows one or the other. -->
+           classic list below otherwise. calls.js shows one or the other.
+           Each has the shared toolbar and filter panel (UI-31,
+           /shared/gridbar.js): calls.js declares the one filter, Campaign. -->
       <div class="cm__callpanel" id="cl_panelWrap" hidden>
         <details class="cm__card cm__callbrief" id="cl_briefTop" open hidden>
           <summary>The brief</summary>
           <div id="cl_briefTopList"></div>
         </details>
+        <div id="cl_panelBar"></div>
+        <div class="cm__actions" id="cl_panelActions"><button type="button" class="cbm-button cbm-button--secondary" id="cl_panelRefreshBtn">Refresh</button></div>
         <div class="cm__callsplit">
           <div class="cm__gridwrap">
             <table class="cm__grid" id="cl_panelGrid">
               <thead><tr><th>Business</th><th>Person</th><th>Number</th><th>Level</th><th>Last attempt</th><th>Attempts</th><th>Campaign</th></tr></thead>
               <tbody id="cl_panelRows"></tbody>
             </table>
-            <p class="cm__empty" id="cl_panelEmpty" hidden>Nobody left to call.</p>
           </div>
           <aside class="cm__card cm__callside" id="cl_side" aria-live="polite">
             <p class="cm__hint">Choose a row to see what we know and record the call.</p>
@@ -447,19 +429,24 @@
         </div>
         <details class="cm__card" id="cl_doneToday">
           <summary id="cl_doneSummary">Done today</summary>
-          <table class="cm__grid" id="cl_doneGrid">
-            <thead><tr><th>Business</th><th>Person</th><th>Outcome</th><th>When</th><th>Campaign</th></tr></thead>
-            <tbody id="cl_doneRows"></tbody>
-          </table>
-          <p class="cm__empty" id="cl_doneEmpty" hidden>No call recorded today yet.</p>
+          <div id="cl_doneBar"></div>
+          <div class="cm__gridwrap">
+            <table class="cm__grid" id="cl_doneGrid">
+              <thead><tr><th>Business</th><th>Person</th><th>Outcome</th><th>When</th><th>Campaign</th></tr></thead>
+              <tbody id="cl_doneRows"></tbody>
+            </table>
+          </div>
         </details>
       </div>
-      <div class="cm__gridwrap" id="cl_classicWrap">
-        <table class="cm__grid" id="cl_callGrid">
-          <thead><tr><th>Business</th><th>Person</th><th>Number</th><th>Status or stage</th><th>Campaign</th><th>Planned</th><th data-sortable="false">Actions</th></tr></thead>
-          <tbody id="cl_callRows"></tbody>
-        </table>
-        <p class="cm__empty" id="cl_callsEmpty" hidden>Nobody left to call.</p>
+      <div id="cl_classicWrap">
+        <div id="cl_callBar"></div>
+        <div class="cm__actions" id="cl_callActions"><button type="button" class="cbm-button cbm-button--secondary" id="cl_callRefreshBtn">Refresh</button></div>
+        <div class="cm__gridwrap">
+          <table class="cm__grid" id="cl_callGrid">
+            <thead><tr><th>Business</th><th>Person</th><th>Number</th><th>Status or stage</th><th>Campaign</th><th>Planned</th><th data-sortable="false">Actions</th></tr></thead>
+            <tbody id="cl_callRows"></tbody>
+          </table>
+        </div>
       </div>
       <section class="cm__card" id="cl_briefs" hidden>
         <h3>The brief</h3>
@@ -469,32 +456,13 @@
 
     <!-- ========================== CAMPAIGNS ========================== -->
     <section class="cm__panel" id="campaignsPanel" hidden>
-      <div class="cm__controls">
-        <label class="cm__filter" id="statusFilterWrap">Status
-          <select id="statusFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter"><span id="kindFilterText">Kind</span>
-          <select id="kindFilter"><option value="">All</option></select>
-        </label>
-        <!-- Lists only: the grid filters by stage, event, partner and funder too. -->
-        <label class="cm__filter" id="stageFilterWrap" hidden>Stage
-          <select id="stageFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter" id="eventFilterWrap" hidden>Event
-          <select id="eventFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter" id="partnerFilterWrap" hidden>Partner
-          <select id="partnerFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter" id="funderFilterWrap" hidden>Funder
-          <select id="funderFilter"><option value="">All</option></select>
-        </label>
-        <input type="search" id="campaignSearch" placeholder="Search campaigns…" aria-label="Search campaigns" autocomplete="off" />
-        <span class="cm__count" id="campaignCount"></span>
-        <div class="cm__actions">
-          <button type="button" class="cbm-button" id="newCampaignBtn">+ New campaign</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
-        </div>
+      <!-- The Campaigns list's toolbar and filter panel are the shared ones
+           (UI-31, /shared/gridbar.js): app.js declares the filters; this page
+           only supplies its own actions. -->
+      <div id="campaignBar"></div>
+      <div class="cm__actions" id="campaignActions">
+        <button type="button" class="cbm-button" id="newCampaignBtn">+ New campaign</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
       </div>
       <div class="cm__gridwrap">
         <table class="cm__grid" id="campaignGrid">
@@ -511,7 +479,6 @@
           </tr></thead>
           <tbody id="campaignRows"></tbody>
         </table>
-        <p class="cm__empty" id="campaignsEmpty" hidden>No campaigns yet. Make the first one with + New campaign.</p>
       </div>
     </section>
 
@@ -554,22 +521,14 @@
           <button type="button" class="cm__modebtn" id="rf_mode_contacts" hidden>Find contacts for Identified leads</button>
         </div>
         <p class="cm__hint cm__grow" id="rf_hint">Leads waiting at Unqualified, oldest first. A lead needs a website or an email before it can be Qualified: <strong>Look it up</strong>, type what you find into the row and press <strong>Enter</strong> to Qualify — the cursor moves to the next lead. Disqualify the obvious no's many at once by ticking them. Two reviewers can split the queue with the filters (one batch or ZIP each); a lead someone else has already decided is refused, naming who.</p>
-        <div class="cm__actions"><button type="button" class="cbm-button cbm-button--secondary" id="reviewRefreshBtn">Refresh</button></div>
       </div>
-      <div class="cm__controls cm__filters" id="rf_filters">
-        <input type="search" id="rf_q" placeholder="Search name, person, email, phone, website, street, city, ZIP, filing number…" aria-label="Search leads" autocomplete="off" class="cm__bigsearch" />
-        <label class="cm__filter">Lead Source <select id="rf_source"><option value="">All</option></select></label>
-        <label class="cm__filter">Batch <input type="text" id="rf_batch" list="rf_batches" placeholder="Any" autocomplete="off" /></label>
-        <datalist id="rf_batches"></datalist>
-        <label class="cm__filter">ZIP or city <input type="text" id="rf_place" placeholder="44102 or Lakewood" autocomplete="off" size="12" /></label>
-        <label class="cm__filter">Arrived from <input type="date" id="rf_from" /></label>
-        <label class="cm__filter">to <input type="date" id="rf_to" /></label>
-        <label class="cm__filter">In a campaign
-          <select id="rf_camp"><option value="">Any</option><option value="yes">Yes, any campaign</option><option value="no">No campaign yet</option></select>
-        </label>
-        <label class="cm__filter cm__fitonly" hidden>Service area <select id="rf_gate"><option value="">All</option><option value="Passed">Passed</option><option value="Location unknown">Location unknown</option><option value="Out of area">Out of area</option></select></label>
-        <label class="cm__filter cm__fitonly" hidden>Fit at least <input type="number" id="rf_fit" min="0" max="100" step="1" placeholder="0–100" size="5" /></label>
-        <button type="button" class="cm__rowbtn" id="rf_clear">Clear filters</button>
+      <!-- The queue's toolbar and filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): app.js declares the filters; this page only
+           supplies its own actions. The mode switch above is not a filter:
+           it changes which queue this is, and its columns. -->
+      <div id="rf_bar"></div>
+      <div class="cm__actions" id="rf_actions">
+        <button type="button" class="cbm-button cbm-button--secondary" id="reviewRefreshBtn">Refresh</button>
       </div>
       <div class="cm__bulkbar" id="rf_bulk" hidden>
         <span id="rf_bulkcount"></span>
@@ -578,64 +537,58 @@
         <button type="button" class="cbm-button cbm-button--secondary" id="rf_bulkdnc">Do Not Contact…</button>
         <button type="button" class="cm__linkbtn" id="rf_bulkclear">Clear selection</button>
       </div>
-      <div class="cm__pager" id="rf_pager">
-        <span class="cm__count" id="rf_count"></span>
-        <button type="button" class="cm__rowbtn" id="rf_prev">‹ Previous</button>
-        <button type="button" class="cm__rowbtn" id="rf_next">Next ›</button>
-      </div>
       <div class="cm__gridwrap">
         <table class="cm__grid" id="reviewGrid">
           <!-- The columns after the tick are drawn by app.js from the mode (judge / contacts). -->
           <thead id="reviewHead"><tr>
-            <th class="cm__tick"><input type="checkbox" id="rf_page" aria-label="Select this page" /></th>
+            <th class="cm__tick"><input type="checkbox" id="rf_page" aria-label="Select the leads shown" /></th>
           </tr></thead>
           <tbody id="reviewRows"></tbody>
         </table>
-        <p class="cm__empty" id="reviewEmpty" hidden>Nothing waiting for review.</p>
       </div>
     </section>
 
     <!-- =========================== IMPORTS =========================== -->
     <section class="cm__panel" id="importsPanel" hidden>
-      <div class="cm__controls">
-        <span class="cm__count" id="importsCount"></span>
-        <div class="cm__actions">
-          <button type="button" class="cbm-button" id="importBtn2">Import…</button>
-        </div>
+      <!-- Every grid on this tab has the shared toolbar (UI-31,
+           /shared/gridbar.js): the count, a search and the drop-down. With
+           the import tool on, Import… stays here above its two grids. -->
+      <div id="importsBar"></div>
+      <div class="cm__actions" id="importsActions">
+        <button type="button" class="cbm-button" id="importBtn2">Import…</button>
       </div>
-      <table class="cm__grid" id="importsGrid">
-        <thead><tr><th>Batch</th><th>Lead Source</th><th>Rows</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th></tr></thead>
-        <tbody id="importRows"></tbody>
-      </table>
-      <p class="cm__empty" id="importsEmpty" hidden>No imports yet.</p>
+      <div class="cm__gridwrap" id="importsClassic">
+        <table class="cm__grid" id="importsGrid">
+          <thead><tr><th>Batch</th><th>Lead Source</th><th>Rows</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th></tr></thead>
+          <tbody id="importRows"></tbody>
+        </table>
+      </div>
       <!-- The import tool (imports.js): templates and history, shown in place of
            the table above when the deployment's Import templates switch is on. -->
       <div class="cm__importtool" id="im_tool">
         <section class="cm__block">
-          <div class="cm__controls">
-            <h2 class="cm__h2">Templates</h2>
-            <span class="cm__count" id="im_templateCount"></span>
-            <div class="cm__actions">
-              <button type="button" class="cbm-button cbm-button--secondary" id="im_newTemplateBtn">New template</button>
-            </div>
-          </div>
+          <h2 class="cm__h2">Templates</h2>
           <p class="cm__hint">A template remembers how one recurring spreadsheet maps onto a lead: its Lead Source, where its rows enter, who qualifies them, the referrer partner, and which column becomes which field. Templates are shared by the whole team.</p>
-          <table class="cm__grid" id="im_templates">
-            <thead><tr><th>Template</th><th>Lead Source</th><th>Enters at</th><th>List source</th><th>Referrer</th><th>Mapping</th><th>Last changed</th><th></th></tr></thead>
-            <tbody id="im_templateRows"></tbody>
-          </table>
-          <p class="cm__empty" id="im_templateEmpty" hidden>No templates yet. Import… maps a file's columns and can save the result as the first one.</p>
+          <div id="im_templateBar"></div>
+          <div class="cm__actions" id="im_templateActions">
+            <button type="button" class="cbm-button cbm-button--secondary" id="im_newTemplateBtn">New template</button>
+          </div>
+          <div class="cm__gridwrap">
+            <table class="cm__grid" id="im_templates">
+              <thead><tr><th>Template</th><th>Lead Source</th><th>Enters at</th><th>List source</th><th>Referrer</th><th>Mapping</th><th>Last changed</th><th></th></tr></thead>
+              <tbody id="im_templateRows"></tbody>
+            </table>
+          </div>
         </section>
         <section class="cm__block">
-          <div class="cm__controls">
-            <h2 class="cm__h2">History</h2>
-            <span class="cm__count" id="im_historyCount"></span>
+          <h2 class="cm__h2">History</h2>
+          <div id="im_historyBar"></div>
+          <div class="cm__gridwrap">
+            <table class="cm__grid" id="im_history">
+              <thead><tr><th>Batch</th><th>Lead Source</th><th>File</th><th>Rows</th><th>Preview</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th><th></th></tr></thead>
+              <tbody id="im_historyRows"></tbody>
+            </table>
           </div>
-          <table class="cm__grid" id="im_history">
-            <thead><tr><th>Batch</th><th>Lead Source</th><th>File</th><th>Rows</th><th>Preview</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th><th></th></tr></thead>
-            <tbody id="im_historyRows"></tbody>
-          </table>
-          <p class="cm__empty" id="im_historyEmpty" hidden>No imports yet.</p>
         </section>
       </div>
     </section>
@@ -783,19 +736,20 @@
       </div>
 
       <div class="cm__tabpanel" data-panel="links" hidden>
-        <div class="cm__controls">
-          <p class="cm__hint cm__grow">Each link is a short address of its own. The printed or posted address never changes; where it goes can be corrected, and a retired link still opens (its visits count as late).</p>
-          <div class="cm__actions"><button type="button" class="cbm-button" id="newLinkBtn">+ New link</button></div>
-        </div>
+        <p class="cm__hint">Each link is a short address of its own. The printed or posted address never changes; where it goes can be corrected, and a retired link still opens (its visits count as late).</p>
         <p class="cm__notice" id="linksNotice" hidden></p>
-        <table class="cm__grid" id="linksGrid">
-          <thead><tr>
-            <th>Link</th><th>Short address</th><th>Opens</th><th>State</th>
-            <th class="num">Visits</th><th class="num">Late</th><th class="num">Scans</th><th>Submissions</th><th>QR</th><th>Actions</th>
-          </tr></thead>
-          <tbody id="linkRows"></tbody>
-        </table>
-        <p class="cm__empty" id="linksEmpty" hidden>No links yet.</p>
+        <!-- The shared toolbar (UI-31): the count, a search, the drop-down. -->
+        <div id="linksBar"></div>
+        <div class="cm__actions" id="linksActions"><button type="button" class="cbm-button" id="newLinkBtn">+ New link</button></div>
+        <div class="cm__gridwrap">
+          <table class="cm__grid" id="linksGrid">
+            <thead><tr>
+              <th>Link</th><th>Short address</th><th>Opens</th><th>State</th>
+              <th class="num">Visits</th><th class="num">Late</th><th class="num">Scans</th><th>Submissions</th><th>QR</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="linkRows"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="cm__tabpanel" data-panel="analytics" hidden>
@@ -809,42 +763,42 @@
 
       <!-- Lists only: everyone the campaign reached, with delivery columns. -->
       <div class="cm__tabpanel" data-panel="recipients" hidden>
-        <div class="cm__controls">
-          <input type="search" id="rcSearch" placeholder="Search by name or address…" aria-label="Search recipients" autocomplete="off" />
-          <label class="cm__filter">Status <select id="rcStatus"><option value="">All</option></select></label>
-          <span class="cm__count" id="rcCount"></span>
-          <div class="cm__actions">
-            <button type="button" class="cbm-button cbm-button--secondary" id="rcReadBtn">Read the report now</button>
-            <button type="button" class="cbm-button cbm-button--secondary" id="rcExportBtn">Export</button>
-          </div>
-        </div>
         <p class="cm__hint" id="rcHint"></p>
-        <table class="cm__grid" id="rcGrid">
-          <thead><tr><th data-col="who">Recipient</th><th data-col="reachedAt">Reached at</th><th data-col="status">Status</th><th data-col="outcome">Outcome</th><th data-col="sentAt">Sent</th><th data-col="returnedAt">Returned</th>
-            <th class="num" id="rcOpensHead" data-col="opens">Opens</th><th class="num" data-col="clicks">Clicks</th><th class="num" data-col="scans">Scans</th></tr></thead>
-          <tbody id="rcRows"></tbody>
-        </table>
-        <p class="cm__empty" id="rcEmpty" hidden>Nobody yet. A list's people appear here when it is built; an email's, once its report is read.</p>
-        <div class="cm__controls">
-          <button type="button" class="cm__rowbtn" id="rcPrev">Previous</button>
-          <button type="button" class="cm__rowbtn" id="rcNext">Next</button>
+        <!-- The shared toolbar and filter panel (UI-31): app.js declares the
+             Status filter; this page only supplies its own actions. -->
+        <div id="rcBar"></div>
+        <div class="cm__actions" id="rcActions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="rcReadBtn">Read the report now</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="rcExportBtn">Export</button>
+        </div>
+        <div class="cm__gridwrap">
+          <table class="cm__grid" id="rcGrid">
+            <thead><tr><th data-col="who">Recipient</th><th data-col="reachedAt">Reached at</th><th data-col="status">Status</th><th data-col="outcome">Outcome</th><th data-col="sentAt">Sent</th><th data-col="returnedAt">Returned</th>
+              <th class="num" id="rcOpensHead" data-col="opens">Opens</th><th class="num" data-col="clicks">Clicks</th><th class="num" data-col="scans">Scans</th></tr></thead>
+            <tbody id="rcRows"></tbody>
+          </table>
         </div>
       </div>
 
       <div class="cm__tabpanel" data-panel="responses" hidden>
         <div class="cm__tiles" id="responseTiles"></div>
         <h3 class="cm__h3">Latest responses</h3>
-        <table class="cm__grid" id="responsesGrid">
-          <thead><tr><th>Received</th><th>Form</th><th>Status</th><th>Link</th><th>Email</th><th>Record</th></tr></thead>
-          <tbody id="responseRows"></tbody>
-        </table>
-        <p class="cm__empty" id="responsesEmpty" hidden>No responses yet.</p>
+        <div id="responsesBar"></div>
+        <div class="cm__gridwrap">
+          <table class="cm__grid" id="responsesGrid">
+            <thead><tr><th>Received</th><th>Form</th><th>Status</th><th>Link</th><th>Email</th><th>Record</th></tr></thead>
+            <tbody id="responseRows"></tbody>
+          </table>
+        </div>
         <div id="touchSection" hidden>
           <h3 class="cm__h3">Touches</h3>
-          <table class="cm__grid" id="touchGrid">
-            <thead><tr><th>Target</th><th>Status</th><th>Outcome</th><th>Sent</th><th>Piece</th><th>Scans</th><th>Address as mailed</th><th data-sortable="false">Actions</th></tr></thead>
-            <tbody id="touchRows"></tbody>
-          </table>
+          <div id="touchBar"></div>
+          <div class="cm__gridwrap">
+            <table class="cm__grid" id="touchGrid">
+              <thead><tr><th>Target</th><th>Status</th><th>Outcome</th><th>Sent</th><th>Piece</th><th>Scans</th><th>Address as mailed</th><th data-sortable="false">Actions</th></tr></thead>
+              <tbody id="touchRows"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -882,7 +836,6 @@
   <script src="/shared/grid.js"></script>
   <!-- The shared date-and-time control: the Calls tab's Call again time. -->
   <script src="/shared/datetime.js"></script>
-  <script src="uilist.js"></script>
   <script src="app.js"></script>
   <script src="/shared/template-door.js"></script>
   <!-- The Lists and Calls tabs keep their own scripts; both load after app.js

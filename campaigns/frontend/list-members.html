@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="list-members.css" />
   <!-- busy.js must load FIRST: it wraps fetch/XHR to give every button press
        immediate feedback (product-wide convention). -->
@@ -34,40 +35,18 @@
 
   <section class="lm__sum" id="lm_sum" aria-label="Who it reaches"></section>
 
-  <div class="lm__tools">
-    <label class="lm__search">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-      <input type="search" id="lm_q" placeholder="Search by name" aria-label="Search members by name" autocomplete="off" />
-    </label>
-    <div class="lm__chips" role="group" aria-label="Reachable by" id="lm_channels">
-      <button type="button" class="lm__chip is-on" data-channel="" aria-pressed="true">Everyone</button>
-      <button type="button" class="lm__chip" data-channel="email" aria-pressed="false">Email</button>
-      <button type="button" class="lm__chip" data-channel="text" aria-pressed="false">Text</button>
-      <button type="button" class="lm__chip" data-channel="postcard" aria-pressed="false">Postcard</button>
-      <button type="button" class="lm__chip" data-channel="none" aria-pressed="false">None of these</button>
-    </div>
-    <label class="lm__groupsel" id="lm_groupWrap" hidden>Brought in by <select id="lm_group" aria-label="Brought in by"></select></label>
-    <div class="lm__menu">
-      <button type="button" class="lm__btn lm__btn--light" id="lm_colsBtn" aria-haspopup="true" aria-expanded="false">Columns ▾</button>
-      <div class="lm__menulist" id="lm_cols" hidden></div>
-    </div>
-  </div>
   <p class="lm__hint" id="lm_uncounted" hidden></p>
 
+  <!-- The members' toolbar and filter panel are the shared ones (UI-31,
+       /shared/gridbar.js): list-members.js declares the filters. Every
+       column is always shown; the grid scrolls sideways when they do not
+       fit, and loads further members as the page is scrolled. -->
+  <div class="lm__barbox"><div id="lm_bar"></div></div>
   <div class="lm__gridbox" id="lm_gridbox">
     <table class="lm__grid" id="lm_grid">
       <thead><tr id="lm_head"></tr></thead>
       <tbody id="lm_rows"></tbody>
     </table>
-    <p class="lm__empty" id="lm_empty" hidden></p>
-  </div>
-
-  <div class="lm__pager">
-    <span id="lm_range"></span>
-    <label>Rows <select id="lm_limit" aria-label="Rows per page"><option>20</option><option selected>50</option><option>100</option><option>200</option></select></label>
-    <span class="lm__grow"></span>
-    <button type="button" class="lm__btn lm__btn--light" id="lm_prev">Previous</button>
-    <button type="button" class="lm__btn lm__btn--light" id="lm_next">Next</button>
   </div>
 
   <dialog class="lm__dialog" id="lm_excludeDlg" aria-labelledby="lm_exH">
@@ -88,8 +67,9 @@
     <p>&copy; <span data-cbm-year></span> {{org}}. All rights reserved. <span data-cbm-version></span></p>
   </footer>
   <script src="/shared/footer.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
-  <script src="uilist.js"></script>
   <script src="list-members.js"></script>
 </body>
 </html>

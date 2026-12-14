@@ -12,15 +12,12 @@
 .lv__pad { padding: 1.2rem; }
 .lv__hint { display: block; margin: .3rem 0 0; font-size: .86rem; color: var(--lv-muted); font-weight: 400; }
 .lv__error { color: var(--lv-out); font-weight: 600; }
-.lv kbd { font: inherit; font-size: .78rem; border: 1px solid #C3CDD8; border-bottom-width: 2px; border-radius: 4px; padding: 0 .3rem; background: #fff; }
 
 /* --- the toolbar -------------------------------------------------------------- */
-.lv__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; margin-bottom: .8rem; }
 .lv__search { display: flex; align-items: center; gap: .5rem; flex: 1 1 26rem; min-height: 2.75rem; padding: 0 .8rem;
   border: 1px solid #9FB3C8; border-radius: 8px; background: #fff; color: var(--lv-muted); }
 .lv__search:focus-within { border-color: var(--cbm-navy, #173B60); box-shadow: 0 0 0 3px rgba(23, 59, 96, .15); }
 .lv__search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 1rem; background: transparent; color: var(--lv-ink); }
-.lv__matches { font-size: .86rem; white-space: nowrap; }
 .lv__chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .lv__chip { font: inherit; font-size: .88rem; border: 1px solid #C3CDD8; background: #fff; color: #374151;
   border-radius: 999px; padding: .3rem .8rem; cursor: pointer; min-height: 2rem; }
@@ -63,8 +60,6 @@
 .lv__kind--static { background: #ECEEF1; color: #374151; }
 .lv__cc { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .lv__ccdot { width: .5rem; height: .5rem; border-radius: 50%; background: #2E7D4F; }
-.lv__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem; padding: .55rem .9rem; border-top: 1px solid var(--lv-soft);
-  font-size: .82rem; color: var(--lv-muted); }
 
 /* --- Preview ------------------------------------------------------------------ */
 .lv__preview { flex: 1 1 24rem; min-width: 0; max-width: 34rem; background: #fff; border: 1px solid var(--lv-line); border-radius: 10px;
@@ -139,14 +134,10 @@
 .lv__btnlight:hover { background: #F4F8FC; border-color: var(--cbm-navy, #173B60); }
 .lv__plus { color: var(--lv-ok); font-weight: 600; white-space: nowrap; }
 .lv__minus { color: var(--lv-out); font-weight: 600; white-space: nowrap; }
-.lv__cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-bottom: .6rem; }
-.lv__cardhead h3 { margin: 0 !important; }
-.lv__smallsearch { font: inherit; border: 1px solid #C3CDD8; border-radius: 6px; padding: .4rem .6rem; flex: 0 1 16rem; min-width: 0; }
 .lv__bulk { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; background: #FFF7E8; border: 1px solid #EBD3A6; border-radius: 8px; padding: .45rem .75rem; margin-bottom: .6rem; }
 .lv__grid--members tbody tr.is-ticked > td { background: #FFFBF2; }
 .lv__yes { color: var(--lv-ok); font-weight: 600; }
 .lv__no { color: #9CA3AF; }
-.lv__pager { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; font-size: .88rem; color: var(--lv-muted); }
 .lv__savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
   background: #fff; border-top: 1px solid #D1D5DB; box-shadow: 0 -4px 16px rgba(23, 59, 96, .1); padding: .7rem 1.5rem; }
 .lv__unsaved { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; color: #7A4A06; }
@@ -181,8 +172,3 @@
   .lv__and { position: static; width: auto; }
   .lv__preview, .lv__side { position: static; max-height: none; }
 }
-
-/* UI-31 (UI_GRIDS): the list of lists' drop-down filters. */
-.lv__uifilters { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; }
-.lv__uifilter { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--cbm-muted, #4b5a63); }
-.lv__uifilter select { font: inherit; padding: .4rem .5rem; border: 1px solid var(--cbm-border, #c9d1d8); border-radius: 8px; }

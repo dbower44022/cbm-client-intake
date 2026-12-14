@@ -280,19 +280,10 @@
   }
 
   // --- campaigns grid -------------------------------------------------------------------
-  function fillSelect(sel, options, keepFirst) {
-    var first = keepFirst ? Array.prototype.slice.call(sel.options, 0, keepFirst) : [];
-    sel.innerHTML = ""; first.forEach(function (o) { sel.appendChild(o); });
-    (options || []).forEach(function (o) { var opt = el("option", null, o); opt.value = o; sel.appendChild(opt); });
-  }
-
   async function loadCampaigns() {
     try {
       var res = await busyOver("campaignGrid", api("/campaigns"));
       state.campaigns = res.campaigns || [];
-      if (gridListsOnly()) {
-        fillRelationFilter($("eventFilter"), "events"); fillRelationFilter($("partnerFilter"), "partners"); fillRelationFilter($("funderFilter"), "funders");
-      }
       renderCampaigns();
     } catch (e) { notice(e.message, "error"); }
   }
@@ -303,10 +294,47 @@
     ["Reached", "reached", "num"], ["Responses", "submissions", "num"]];
   var GRID_STAGES = ["Draft", "Ready", "Signed off", "Sent", "Results"];
   function gridListsOnly() { return !!(state.session && state.session.listsOnlyOn); }
+  function busyOver(id, promise) { return window.CBMBusy && CBMBusy.loading && $(id) ? CBMBusy.loading($(id), promise) : promise; }
+  function names(items) { return (items || []).map(function (p) { return p.name; }).join(", "); }
+  function stageWord(c) { return c.stage || (c.campaignKind === "Social media" ? (c.campaignStatus || "Draft") : "Cancelled"); }
+  function windowWords(c) { return (c.startDate || c.endDate) ? (fmtDate(c.startDate) + " – " + fmtDate(c.endDate)) : "—"; }
 
+  // --- the Campaigns list's toolbar and filters (UI-31; prds/grid-standard-plan.md) ------------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares the filters and writes no filter control of its own. Every
+  // campaign is read at once, so the filters and the search work here, in
+  // the browser. The grid has two sets of columns: with lists only on it
+  // shows Channel, Stage, Event, Partners and Funders, and its filters follow.
+  function fieldChoices(name) { return function () { return ((state.fields || {}).options || {})[name] || []; }; }
+  function relationChoices(key) {
+    return function () {
+      var seen = {}, out = [];
+      state.campaigns.forEach(function (c) { (c[key] || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push({ value: r.id, label: r.name }); } }); });
+      return out.sort(function (x, y) { return x.label.localeCompare(y.label); });
+    };
+  }
+  function relationTest(key) { return function (c, chosen) { return (c[key] || []).some(function (r) { return chosen.indexOf(r.id) >= 0; }); }; }
+  function classicGrid() { return !gridListsOnly(); }
+  var CAMPAIGN_FILTERS = [
+    { key: "status", label: "Status", kind: "several", options: fieldChoices("campaignStatus"), when: classicGrid,
+      test: function (c, chosen) { return chosen.indexOf(c.campaignStatus || "Draft") >= 0; } },
+    { key: "kind", label: "Kind", kind: "several", options: fieldChoices("campaignKind"), when: classicGrid, field: "campaignKind" },
+    { key: "channel", label: "Channel", kind: "several", options: fieldChoices("campaignKind"), when: gridListsOnly, field: "campaignKind" },
+    { key: "stage", label: "Stage", kind: "several", options: GRID_STAGES.concat(["Cancelled"]), when: gridListsOnly,
+      test: function (c, chosen) { return chosen.indexOf(stageWord(c)) >= 0; } },
+    { key: "event", label: "Event", kind: "long", options: relationChoices("events"), when: gridListsOnly, test: relationTest("events") },
+    { key: "partner", label: "Partner", kind: "long", options: relationChoices("partners"), when: gridListsOnly, test: relationTest("partners") },
+    { key: "funder", label: "Funder", kind: "long", options: relationChoices("funders"), when: gridListsOnly, test: relationTest("funders") },
+  ];
+  // What the search reads: every column the grid shows.
+  function campaignText(c) {
+    return [c.name, c.campaignKind, gridListsOnly() ? stageWord(c) : (c.campaignStatus || "Draft"), c.assignedUserName,
+            names(c.events), names(c.partners), names(c.funders), windowWords(c)].join(" ");
+  }
   // The shared grid (frontend/shared/grid.js; prds/shared-grid-plan.md § 8):
   // the Campaigns grid sorts here, on several columns, newest first by default.
-  var campaignGrid = null;
+  var campaignGrid = null, campaignsReady = false;
   function sortCampaignRows(rows) {
     var keys = campaignGrid ? campaignGrid.keys() : [];
     if (!keys.length) keys = [{ col: "createdAt", dir: "desc" }];
@@ -317,38 +345,48 @@
       var k = th.getAttribute("data-sort");
       if (k) th.setAttribute("data-col", k); else th.setAttribute("data-sortable", "false");
     });
-    if (!window.CBMGrid) return;
-    if (!campaignGrid) campaignGrid = CBMGrid.enhance($("campaignGrid"), { key: "marketing.campaigns", onSort: function () { renderCampaigns(); },
-      onFilters: window.CMList && CMList.on() ? function (f) { if (campUi) campUi.restore(f); else campUiPending = f; } : undefined });
-    else campaignGrid.refresh();
+    if (!window.CBMGrid) { campaignsReady = true; return; }
+    if (campaignGrid) { campaignGrid.refresh(); return; }
+    campaignGrid = CBMGrid.enhance($("campaignGrid"), { key: "marketing.campaigns",
+      sort: [{ col: "createdAt", dir: "desc" }], labels: { createdAt: "Newest first" }, onSort: function () { renderCampaigns(); },
+      toolbar: { host: $("campaignBar"), noun: "campaign|campaigns", filters: CAMPAIGN_FILTERS, text: campaignText,
+                 actions: $("campaignActions"), address: false,
+                 empty: "No campaigns yet. Make the first one with + New campaign.", onChange: function () { renderCampaigns(); } } });
+    // The member's remembered filters are in place before the first drawing.
+    campaignGrid.bar.ready.then(function () { campaignsReady = true; renderCampaigns(); });
   }
-  // A grid whose rows are drawn whole: the shared grid sorts the drawn rows.
-  function gridify(id, key) {
+  // A grid whose rows are drawn whole and which has no filter: the same
+  // toolbar without Filter and Clear — the count, the search, the drop-down
+  // at the right end. The shared grid sorts the drawn rows; the search drops
+  // the rows that do not match. `rows` is the page's function that draws
+  // every row again.
+  var plainGrids = {};
+  function plainGrid(id, key, o) {
     var t = $(id);
-    if (!t || !window.CBMGrid) return;
-    if (!t._cbmGrid) t._cbmGrid = CBMGrid.enhance(t, { key: key }); else t._cbmGrid.refresh();
+    if (!t || !window.CBMGrid) return null;
+    var g = plainGrids[id];
+    if (!g) {
+      g = plainGrids[id] = { grid: null };
+      g.grid = CBMGrid.enhance(t, { key: key, toolbar: { host: $(o.host), noun: o.noun, actions: o.actions ? $(o.actions) : null,
+        search: o.search !== false, address: false, empty: o.empty, onChange: function () { o.rows(); } } });
+    }
+    return g.grid;
   }
-  function busyOver(id, promise) { return window.CBMBusy && CBMBusy.loading && $(id) ? CBMBusy.loading($(id), promise) : promise; }
+  // After such a grid's rows are drawn: sort them, drop what the search does
+  // not match, and say the count.
+  function plainDrawn(grid, body, total) {
+    if (!grid) return;
+    var shown = grid.bar.prune(body);
+    grid.refresh();
+    grid.bar.drawn({ shown: shown, total: total, tbody: body });
+  }
   function setupListsOnlyGrid() {
     var tr = el("tr");
     GRID_COLUMNS.forEach(function (c) { var th = el("th", c[2] || null, c[0]); th.setAttribute("data-sort", c[1]); tr.appendChild(th); });
     var head = $("campaignHead"); head.innerHTML = ""; head.appendChild(tr);
     ensureCampaignGrid();
-    hide($("statusFilterWrap")); text($("kindFilterText"), "Channel");
-    ["stageFilterWrap", "eventFilterWrap", "partnerFilterWrap", "funderFilterWrap"].forEach(function (id) { show($(id)); });
-    fillSelect($("stageFilter"), GRID_STAGES.concat(["Cancelled"]), 1);
-    ["stageFilter", "eventFilter", "partnerFilter", "funderFilter"].forEach(function (id) { $(id).addEventListener("change", renderCampaigns); });
+    if (campaignGrid && campaignGrid.bar) campaignGrid.bar.refresh();
   }
-  function names(items) { return (items || []).map(function (p) { return p.name; }).join(", "); }
-  function fillRelationFilter(sel, key) {
-    var keep = sel.value, seen = {}, opts = [];
-    state.campaigns.forEach(function (c) { (c[key] || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; opts.push(r); } }); });
-    opts.sort(function (a, b) { return a.name.localeCompare(b.name); });
-    sel.innerHTML = ""; var all = el("option", null, "All"); all.value = ""; sel.appendChild(all);
-    opts.forEach(function (r) { var o = el("option", null, r.name); o.value = r.id; sel.appendChild(o); });
-    sel.value = keep && seen[keep] ? keep : "";
-  }
-  function hasRelation(c, key, id) { return !id || (c[key] || []).some(function (r) { return r.id === id; }); }
   function relationCell(items, link) {
     var td = el("td");
     if (items === null || items === undefined) { td.textContent = "—"; return td; }
@@ -360,98 +398,67 @@
     });
     return td;
   }
-  // UI-31 (UI_GRIDS): the Campaigns list through the page's shared list
-  // piece (uilist.js) — the filters shown, then the search, Clear and Clear
-  // filters; the count and the nothing-found line are the piece's.
-  var campUi = null, campUiPending = null, campUiTried = false;
-  function campaignsUi() {
-    if (campUiTried) return campUi;
-    campUiTried = true;
-    if (!window.CMList || !CMList.on()) return null;
-    var sels = ["statusFilter", "kindFilter", "stageFilter", "eventFilter", "partnerFilter", "funderFilter"]
-      .map(function (id) { return $(id); }).filter(function (s) { var w = s && s.closest("label"); return s && !(w && w.hidden); });
-    campUi = CMList.setup({ search: $("campaignSearch"), anchor: $("campaignCount"), selects: sels, count: $("campaignCount"),
-      noun: "campaign|campaigns", grid: function () { return campaignGrid; }, onChange: renderCampaigns });
-    if (campUi && campUiPending) { var f = campUiPending; campUiPending = null; setTimeout(function () { campUi.restore(f); }, 0); }
-    return campUi;
+  function campaignLink(c) {
+    var nameTd = el("td"); var a = el("a", "cm__link", c.name || "(unnamed)");
+    a.href = "/campaigns/record/" + encodeURIComponent(c.id);
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault(); window.open(a.href, "cbm-rec-campaigns-" + c.id);
+    });
+    nameTd.appendChild(a); return nameTd;
+  }
+  // The rows the filters and the search leave, in the grid's order.
+  function campaignRows() {
+    var bar = campaignGrid && campaignGrid.bar;
+    return sortCampaignRows(state.campaigns.filter(function (c) { return !bar || bar.test(c); }));
+  }
+  function campaignsDrawn(rows, body) {
+    if (!campaignGrid) return;
+    campaignGrid.refresh();
+    campaignGrid.bar.drawn({ shown: rows.length, total: state.campaigns.length, tbody: body });
   }
   function renderCampaignsListsOnly() {
-    var ui = campaignsUi();
-    var q = ui ? "" : ($("campaignSearch").value || "").toLowerCase();
-    var kind = $("kindFilter").value, stage = $("stageFilter").value;
-    var ev = $("eventFilter").value, pa = $("partnerFilter").value, fu = $("funderFilter").value;
     state.campaigns.forEach(function (c) {
-      c.stageWord = c.stage || (c.campaignKind === "Social media" ? (c.campaignStatus || "Draft") : "Cancelled");
+      c.stageWord = stageWord(c);
       c.stageOrder = GRID_STAGES.indexOf(c.stage) >= 0 ? GRID_STAGES.indexOf(c.stage) : 9;
       c.eventNames = names(c.events); c.partnerNames = names(c.partners); c.funderNames = names(c.funders);
     });
-    var rows = state.campaigns.filter(function (c) {
-      if (kind && c.campaignKind !== kind) return false;
-      if (stage && c.stageWord !== stage) return false;
-      if (!hasRelation(c, "events", ev) || !hasRelation(c, "partners", pa) || !hasRelation(c, "funders", fu)) return false;
-      if (!q) return true;
-      return [c.name, c.campaignKind, c.stageWord, c.assignedUserName, c.eventNames, c.partnerNames, c.funderNames].join(" ").toLowerCase().indexOf(q) >= 0;
-    });
-    rows = sortCampaignRows(rows);
+    var rows = campaignRows();
     var body = $("campaignRows"); body.innerHTML = "";
     rows.forEach(function (c) {
       var tr = el("tr");
-      var nameTd = el("td"); var a = el("a", "cm__link", c.name || "(unnamed)");
-      a.href = "/campaigns/record/" + encodeURIComponent(c.id);
-      a.addEventListener("click", function (e) {
-        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
-        e.preventDefault(); window.open(a.href, "cbm-rec-campaigns-" + c.id);
-      });
-      nameTd.appendChild(a); tr.appendChild(nameTd);
+      tr.appendChild(campaignLink(c));
       tr.appendChild(el("td", null, c.campaignKind || "—"));
       var stTd = el("td"); stTd.appendChild(el("span", statusClass(c.campaignStatus), c.stageWord)); tr.appendChild(stTd);
       // The event's own page; its campaigns roll-up arrives later.
       tr.appendChild(relationCell(c.events, function (r) { return "/events/?event=" + encodeURIComponent(r.id); }));
       tr.appendChild(relationCell(c.partners)); tr.appendChild(relationCell(c.funders));
       tr.appendChild(el("td", null, c.assignedUserName || "—"));
-      tr.appendChild(el("td", null, (c.startDate || c.endDate) ? (fmtDate(c.startDate) + " – " + fmtDate(c.endDate)) : "—"));
+      tr.appendChild(el("td", null, windowWords(c)));
       tr.appendChild(el("td", "num", c.reached == null ? "—" : c.reached)); tr.appendChild(el("td", "num", c.submissions));
       body.appendChild(tr);
     });
-    if (ui) ui.draw(body, state.campaigns.length);
-    else text($("campaignCount"), rows.length + " of " + state.campaigns.length);
-    $("campaignsEmpty").hidden = state.campaigns.length > 0;
+    campaignsDrawn(rows, body);
   }
 
   function renderCampaigns() {
+    ensureCampaignGrid();
+    if (!campaignsReady) return;
     if (gridListsOnly()) { renderCampaignsListsOnly(); return; }
-    var ui = campaignsUi();
-    var q = ui ? "" : ($("campaignSearch").value || "").toLowerCase();
-    var st = $("statusFilter").value, kind = $("kindFilter").value;
-    var rows = state.campaigns.filter(function (c) {
-      if (st && c.campaignStatus !== st) return false;
-      if (kind && c.campaignKind !== kind) return false;
-      if (!q) return true;
-      var hay = [c.name, c.campaignKind, c.campaignStatus, c.assignedUserName, (c.partners || []).map(function (p) { return p.name; }).join(" ")].join(" ").toLowerCase();
-      return hay.indexOf(q) >= 0;
-    });
-    rows = sortCampaignRows(rows);
+    var rows = campaignRows();
     var body = $("campaignRows"); body.innerHTML = "";
     rows.forEach(function (c) {
       var tr = el("tr");
-      var nameTd = el("td"); var a = el("a", "cm__link", c.name || "(unnamed)");
-      a.href = "/campaigns/record/" + encodeURIComponent(c.id);
-      a.addEventListener("click", function (ev) {
-        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;
-        ev.preventDefault(); window.open(a.href, "cbm-rec-campaigns-" + c.id);
-      });
-      nameTd.appendChild(a); tr.appendChild(nameTd);
+      tr.appendChild(campaignLink(c));
       tr.appendChild(el("td", null, c.campaignKind || "—"));
       var stTd = el("td"); stTd.appendChild(el("span", statusClass(c.campaignStatus), c.campaignStatus || "Draft")); tr.appendChild(stTd);
       tr.appendChild(el("td", null, c.assignedUserName || "—"));
       tr.appendChild(el("td", null, c.partners === null || c.partners === undefined ? "—" : (c.partners.length ? c.partners.map(function (p) { return p.name; }).join(", ") : "none")));
-      tr.appendChild(el("td", null, (c.startDate || c.endDate) ? (fmtDate(c.startDate) + " – " + fmtDate(c.endDate)) : "—"));
+      tr.appendChild(el("td", null, windowWords(c)));
       tr.appendChild(el("td", "num", c.links)); tr.appendChild(el("td", "num", c.visits)); tr.appendChild(el("td", "num", c.submissions));
       body.appendChild(tr);
     });
-    if (ui) ui.draw(body, state.campaigns.length);
-    else text($("campaignCount"), rows.length + " of " + state.campaigns.length);
-    $("campaignsEmpty").hidden = state.campaigns.length > 0;
+    campaignsDrawn(rows, body);
   }
 
   // --- new / edit campaign ----------------------------------------------------------------
@@ -1239,11 +1246,9 @@
       aTd.appendChild(ret); tr.appendChild(aTd);
       body.appendChild(tr);
     });
-    // UI-31 (UI_GRIDS): a search and a count above the links.
-    var lu = window.CMList ? CMList.simple($("linksGrid"), "link|links", renderLinks) : null;
-    if (lu) lu.draw(body, links.length);
-    $("linksEmpty").hidden = links.length > 0;
-    gridify("linksGrid", "marketing.links");
+    // The shared toolbar (UI-31): the count, a search, the drop-down.
+    plainDrawn(plainGrid("linksGrid", "marketing.links", { host: "linksBar", noun: "link|links", actions: "linksActions",
+      empty: "No links yet.", rows: renderLinks }), body, links.length);
   }
 
   function openLinkModal(existing) {
@@ -1333,10 +1338,9 @@
       links.forEach(function (l) { var a = el("a", "cm__link", l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; recTd.appendChild(a); recTd.appendChild(document.createTextNode(" ")); });
       tr.appendChild(recTd); body.appendChild(tr);
     });
-    // UI-31 (UI_GRIDS): a search and a count above the responses.
-    var ru = window.CMList ? CMList.simple($("responsesGrid"), "response|responses", renderResponses) : null;
-    if (ru) ru.draw(body, (r.responses || []).length);
-    $("responsesEmpty").hidden = (r.responses || []).length > 0;
+    // The shared toolbar (UI-31): the count, a search, the drop-down.
+    plainDrawn(plainGrid("responsesGrid", "marketing.responses", { host: "responsesBar", noun: "response|responses",
+      empty: "No responses yet.", rows: renderResponses }), body, (r.responses || []).length);
     var touches = rec.touches || [];
     // Lists only: the Recipients tab replaces the Touches table.
     var ts = $("touchSection"); ts.hidden = !touches.length || listsOnly();
@@ -1372,8 +1376,8 @@
       }
       tr.appendChild(aTd); tb.appendChild(tr);
     });
-    gridify("responsesGrid", "marketing.responses");
-    gridify("touchGrid", "marketing.touches");
+    if (!ts.hidden) plainDrawn(plainGrid("touchGrid", "marketing.touches", { host: "touchBar", noun: "touch|touches",
+      rows: renderResponses }), tb, touches.length);
   }
 
   // --- tabs on the record page -------------------------------------------------------------------
@@ -1388,64 +1392,93 @@
       // the buttons each row offers (found on the Phase 4 pass, C4).
       if (tab === "responses") loadRecord().then(loadResponses);
       if (tab === "analytics") loadAnalytics(false);
-      if (tab === "recipients") { rc.offset = 0; loadRecipients(); }
+      if (tab === "recipients") loadRecipients();
     });
   });
 
   // --- the Recipients tab (lists only): who the campaign reached ----------------------------
-  var rc = { offset: 0, limit: 50, timer: null, grid: null };
-  function rcQuery(extra) {
-    var q = "q=" + encodeURIComponent($("rcSearch").value || "") + "&status=" + encodeURIComponent($("rcStatus").value || "");
-    if (rc.grid && rc.grid.sortParam()) q += "&sort=" + encodeURIComponent(rc.grid.sortParam());
-    return q + (extra || "");
+  // The shared toolbar and filter panel (UI-31): one declared filter, Status,
+  // whose choices are the statuses this campaign's recipients hold. The
+  // server searches, filters, sorts and counts; the list loads 100
+  // recipients, then further batches as the member scrolls (UI-22).
+  var rc = { limit: 100, grid: null, scroll: null, rows: [], total: 0, seq: 0, opens: false };
+  var RECIPIENT_FILTERS = [
+    { key: "status", label: "Status", kind: "one", any: "All", param: "status" },
+  ];
+  function rcQuery() {
+    var bar = rc.grid && rc.grid.bar, out = bar ? bar.params() : {};
+    if (bar && bar.view().search) out.q = bar.view().search;
+    if (rc.grid && rc.grid.sortParam()) out.sort = rc.grid.sortParam();
+    return out;
+  }
+  function rcPath(c, query) { return "/campaigns/" + encodeURIComponent(c.id) + "/recipients?" + qs(query); }
+  function recipientRow(r) {
+    var tr = el("tr");
+    tr.appendChild(el("td", null, r.who || "—")); tr.appendChild(el("td", null, r.reachedAt || "—"));
+    var st = el("td"); st.appendChild(el("span", "cm__badge", r.status || "—")); if (r.vendorStatus && r.status === "Returned") st.appendChild(el("span", "cm__hint", " " + r.vendorStatus)); tr.appendChild(st);
+    tr.appendChild(el("td", null, r.outcome || "—"));
+    tr.appendChild(el("td", null, r.sentAt ? fmtDate(r.sentAt) : "—")); tr.appendChild(el("td", null, r.returnedAt ? fmtDate(r.returnedAt) : "—"));
+    var op = el("td", "num", r.opens == null ? "—" : r.opens); op.hidden = !rc.opens; tr.appendChild(op);
+    tr.appendChild(el("td", "num", r.clicks || 0)); tr.appendChild(el("td", "num", r.scans || 0));
+    return tr;
+  }
+  function recipientsGrid() {
+    if (rc.grid || !window.CBMGrid) return;
+    rc.grid = CBMGrid.enhance($("rcGrid"), { key: "marketing.recipients", onSort: function () { loadRecipients(); },
+      toolbar: { host: $("rcBar"), noun: "recipient|recipients", server: true, filters: RECIPIENT_FILTERS, actions: $("rcActions"),
+                 search: { placeholder: "Search by name or address" }, address: false,
+                 empty: "Nobody yet. A list's people appear here when it is built; an email's, once its report is read.",
+                 onChange: function () { loadRecipients(); } } });
+    rc.scroll = CBMGridBar.scrollLoad($("rcGrid"), loadMoreRecipients);
   }
   async function loadRecipients() {
     var c = state.record && state.record.campaign; if (!c) return;
-    // The shared grid, sorted by the server on several columns (§ 8).
-    if (!rc.grid && window.CBMGrid) rc.grid = CBMGrid.enhance($("rcGrid"), { key: "marketing.recipients",
-      onSort: function () { rc.offset = 0; loadRecipients(); } });
+    recipientsGrid();
+    if (rc.grid) await rc.grid.bar.ready;
     var isEmail = c.campaignKind === "Email";
     $("rcReadBtn").hidden = !isEmail;
     text($("rcHint"), isEmail
       ? "Each person the email went to, from Constant Contact's report: delivered or bounced, opens and clicks. The report is read every night for 30 days after the email is picked; Read the report now reads it at once."
       : "Each person on the campaign's list as built, and what happened to each.");
+    var seq = ++rc.seq, query = rcQuery();
+    query.offset = 0; query.limit = rc.limit;
     try {
-      var res = await busyOver("rcGrid", api("/campaigns/" + encodeURIComponent(c.id) + "/recipients?" + rcQuery("&offset=" + rc.offset + "&limit=" + rc.limit)));
-      var sel = $("rcStatus"), keep = sel.value;
-      sel.innerHTML = ""; var all = el("option", null, "All"); all.value = ""; sel.appendChild(all);
-      Object.keys(res.statusCounts || {}).sort().forEach(function (k) { var o = el("option", null, k + " (" + res.statusCounts[k] + ")"); o.value = k; sel.appendChild(o); });
-      sel.value = keep;
-      $("rcOpensHead").hidden = !res.opensRecorded;
+      var res = await busyOver("rcGrid", api(rcPath(c, query)));
+      if (seq !== rc.seq) return;   // a later read has replaced this one
+      rc.rows = res.recipients || []; rc.total = res.total || 0; rc.opens = !!res.opensRecorded;
+      $("rcOpensHead").hidden = !rc.opens;
       var body = $("rcRows"); body.innerHTML = "";
-      res.recipients.forEach(function (r) {
-        var tr = el("tr");
-        tr.appendChild(el("td", null, r.who || "—")); tr.appendChild(el("td", null, r.reachedAt || "—"));
-        var st = el("td"); st.appendChild(el("span", "cm__badge", r.status || "—")); if (r.vendorStatus && r.status === "Returned") st.appendChild(el("span", "cm__hint", " " + r.vendorStatus)); tr.appendChild(st);
-        tr.appendChild(el("td", null, r.outcome || "—"));
-        tr.appendChild(el("td", null, r.sentAt ? fmtDate(r.sentAt) : "—")); tr.appendChild(el("td", null, r.returnedAt ? fmtDate(r.returnedAt) : "—"));
-        var op = el("td", "num", r.opens == null ? "—" : r.opens); op.hidden = !res.opensRecorded; tr.appendChild(op);
-        tr.appendChild(el("td", "num", r.clicks || 0)); tr.appendChild(el("td", "num", r.scans || 0));
-        body.appendChild(tr);
-      });
-      var shownTo = Math.min(res.offset + res.recipients.length, res.total);
-      text($("rcCount"), res.total ? (res.offset + 1) + "–" + shownTo + " of " + res.total + (res.total !== res.all ? " (" + res.all + " in all)" : "") : "");
-      $("rcEmpty").hidden = res.all > 0;
-      rc.total = res.total;
+      rc.rows.forEach(function (r) { body.appendChild(recipientRow(r)); });
+      if (rc.grid) {
+        rc.grid.bar.setOptions("status", Object.keys(res.statusCounts || {}).sort());
+        rc.grid.refresh();
+        rc.grid.bar.drawn({ shown: rc.total, total: res.all, tbody: body });
+        rc.all = res.all;
+        rc.scroll.reset();
+      }
     } catch (e) { notice(e.message, "error"); }
   }
-  $("rcSearch").addEventListener("input", function () { clearTimeout(rc.timer); rc.timer = setTimeout(function () { rc.offset = 0; loadRecipients(); }, 300); });
-  $("rcStatus").addEventListener("change", function () { rc.offset = 0; loadRecipients(); });
-  $("rcPrev").addEventListener("click", function () {
-    if (rc.offset === 0) { notice("This is the first page.", "ok"); return; }
-    rc.offset = Math.max(0, rc.offset - rc.limit); loadRecipients();
-  });
-  $("rcNext").addEventListener("click", function () {
-    if (rc.offset + rc.limit >= (rc.total || 0)) { notice("This is the last page.", "ok"); return; }
-    rc.offset += rc.limit; loadRecipients();
-  });
+  // Further recipients as the member nears the end of the list (UI-22).
+  async function loadMoreRecipients() {
+    var c = state.record && state.record.campaign;
+    if (!c || !rc.rows.length || rc.rows.length >= rc.total) return false;
+    var seq = rc.seq, query = rcQuery();
+    query.offset = rc.rows.length; query.limit = rc.limit;
+    try {
+      var res = await api(rcPath(c, query));
+      if (seq !== rc.seq) return false;   // the list was searched again meanwhile
+      var more = res.recipients || [], body = $("rcRows");
+      rc.rows = rc.rows.concat(more);
+      more.forEach(function (r) { body.appendChild(recipientRow(r)); });
+      rc.grid.refresh();
+      rc.grid.bar.drawn({ shown: rc.total, total: rc.all, tbody: body });
+      return more.length > 0 && rc.rows.length < rc.total;
+    } catch (e) { notice(e.message, "error"); return false; }
+  }
   $("rcExportBtn").addEventListener("click", function () {
     var c = state.record && state.record.campaign; if (!c) return;
-    window.location.href = API + "/campaigns/" + encodeURIComponent(c.id) + "/recipients.csv?" + rcQuery();
+    var query = rcQuery(); delete query.sort;
+    window.location.href = API + "/campaigns/" + encodeURIComponent(c.id) + "/recipients.csv?" + qs(query);
   });
   $("rcReadBtn").addEventListener("click", async function () {
     var c = state.record && state.record.campaign; if (!c) return;
@@ -1453,7 +1486,7 @@
     try {
       var res = await api("/campaigns/" + encodeURIComponent(c.id) + "/report", { method: "POST", timeoutMs: 70000 });
       notice(res.words, res.report && res.report.unmatched ? "warn" : "ok");
-      rc.offset = 0; await loadRecord(); loadRecipients();
+      await loadRecord(); loadRecipients();
     } catch (e) { notice(e.message, "error"); }
   });
 
@@ -1488,15 +1521,11 @@
   // --- leads (rulings 41-53) ---------------------------------------------------------------------
   // --- the Leads and Review grids at volume (build plan § 7b) ---------------------------------
   // The CRM searches, sorts and counts; the grid asks for a batch at a time.
-  // Leads is one list that loads further leads as the member scrolls; Review
-  // still shows a page at a time. The filters ride the address
-  // (#prospects?status=… / #review?…), so a view can be bookmarked. Selection
-  // holds what the reviewer saw of each lead (status and reason), which the
-  // server's guard compares before any write.
-  // Review's own filter row (the Leads list declares its filters instead:
-  // LEAD_FILTERS, below).
-  var GRID_FILTERS = ["q", "status", "exit", "source", "batch", "place", "from", "to", "camp", "gate", "fit", "level", "replied", "assigned"];
-  var GRID_PARAM = { q: "q", status: "status", exit: "exit", source: "source", batch: "batch", place: "place", from: "arrivedFrom", to: "arrivedTo", camp: "inCampaign", gate: "gate", fit: "minFit", level: "level", replied: "replied", assigned: "assigned" };
+  // Each is one list that loads further leads as the member scrolls. The
+  // filters ride the address (#prospects?status=… / #review?…), so a view
+  // can be bookmarked. Selection holds what the reviewer saw of each lead
+  // (status and reason), which the server's guard compares before any write.
+  // Both lists declare their filters (LEAD_FILTERS and REVIEW_FILTERS, below).
   var grids = {
     pf: { section: "prospects", review: false, offset: 0, limit: 100, total: 0, rows: [], sort: "createdAt:desc", dir: "", selected: {}, all: null, table: "prospectGrid", grid: null, seq: 0 },
     rf: { section: "review", review: true, mode: "judge", offset: 0, limit: 50, total: 0, rows: [], sort: "createdAt:asc", dir: "", selected: {}, all: null, table: "reviewGrid", grid: null },
@@ -1506,7 +1535,7 @@
   function gridQuery(px) {
     var g = grids[px], out = {};
     if (px === "pf") out = leadsQuery();
-    else GRID_FILTERS.forEach(function (f) { var e = $(px + "_" + f); if (e && e.value.trim()) out[GRID_PARAM[f]] = e.value.trim(); });
+    else out = reviewQuery();
     // The Review tab's mode rides the address like a filter (#review?mode=contacts).
     if (g.review && g.mode && g.mode !== "judge") out.mode = g.mode;
     out.sort = g.sort; if (g.dir) out.dir = g.dir;
@@ -1535,7 +1564,10 @@
           sort: [{ col: "createdAt", dir: "desc" }], onSort: onSort, toolbar: leadsToolbar() });
         g.scroll = CBMGridBar.scrollLoad($(g.table), loadMoreLeads);
       } else {
-        g.grid = CBMGrid.enhance($(g.table), { key: "marketing." + g.section, labels: { createdAt: "Arrived" }, onSort: onSort });
+        // The Review queue: the same toolbar, with its own filters.
+        g.grid = CBMGrid.enhance($(g.table), { key: "marketing." + g.section, labels: { createdAt: "Arrived" },
+          sort: [{ col: "createdAt", dir: "asc" }], onSort: onSort, toolbar: reviewToolbar() });
+        g.scroll = CBMGridBar.scrollLoad($(g.table), loadMoreReview);
       }
     } else g.grid.refresh();
     g.grid.setSort(sortKeys(g.sort, g.dir), true);
@@ -1545,8 +1577,7 @@
 
   function writeHash(px) {
     var g = grids[px], q = gridQuery(px);
-    if (px === "pf") delete q.q;   // every visit starts with an empty search
-    if (g.offset && px !== "pf") q.offset = g.offset;
+    delete q.q;   // every visit starts with an empty search
     var s = qs(q);
     try { history.replaceState(null, "", "#" + g.section + (s ? "?" + s : "")); } catch (_) {}
   }
@@ -1557,14 +1588,13 @@
       // visit (UI-31); an address that names none leaves the list as it is.
       leadGridOn("pf");
       if (g.grid && g.grid.bar) g.grid.bar.fromAddress(leadsAddress(params));
-    } else GRID_FILTERS.forEach(function (f) {
-      var e = $(px + "_" + f), v = params[GRID_PARAM[f]];
-      if (!e || v == null) return;
-      e.value = v;
-    });
+    } else {
+      leadGridOn("rf");
+      if (g.grid && g.grid.bar) g.grid.bar.fromAddress(leadsAddress(params));
+    }
     if (g.review) g.mode = REVIEW_MODES.indexOf(params.mode) >= 0 ? params.mode : "judge";
     if (params.sort) { g.sort = params.sort; g.dir = params.dir || ""; }
-    g.offset = px === "pf" ? 0 : Math.max(0, parseInt(params.offset || "0", 10) || 0);
+    g.offset = 0;
   }
   function hashParams() {
     var h = (location.hash || "").replace(/^#/, ""), i = h.indexOf("?"), out = {};
@@ -1575,14 +1605,11 @@
 
   async function loadGrid(px) {
     var g = grids[px];
-    if (px === "pf") {
-      // The member's remembered filters are in place before the first read,
-      // and the list always starts again from the top.
-      leadGridOn("pf");
-      if (g.grid && g.grid.bar) await g.grid.bar.ready;
-      g.offset = 0;
-    }
-    g.lastKey = qs(gridQuery(px));
+    // The member's remembered filters are in place before the first read,
+    // and the list always starts again from the top.
+    leadGridOn(px);
+    if (g.grid && g.grid.bar) await g.grid.bar.ready;
+    g.offset = 0;
     var q = gridQuery(px); q.offset = g.offset; q.limit = g.limit; if (g.review) q.review = 1;
     writeHash(px);
     var seq = g.seq = (g.seq || 0) + 1;
@@ -1606,10 +1633,9 @@
       // fields (the server says so on every page).
       g.ladder = !!res.ladder;
       if (!g.review) applyLadderLayout(); else applyReviewLayout();
-      if (g.offset && !g.rows.length && g.total) { g.offset = Math.max(0, Math.floor((g.total - 1) / g.limit) * g.limit); return loadGrid(px); }
       (g.review ? renderReview : renderProspects)();
-      renderPager(px); renderBulk(px);
-      if (px === "pf") leadsAfter();
+      renderBulk(px);
+      if (px === "pf") leadsAfter(); else reviewAfter();
     } catch (e) {
       // A contacts-mode address on a CRM without the ladder: say so, then
       // show the judge queue rather than an empty tab.
@@ -1801,18 +1827,96 @@
     } catch (e) { notice(e.message, "error"); return false; }
   }
 
-  function renderPager(px) {
-    var g = grids[px];
-    if (px === "pf") return;   // one list that scrolls; its count is in the toolbar
-    var from = g.total ? g.offset + 1 : 0, to = Math.min(g.offset + g.rows.length, g.total);
-    text($(px + "_count"), g.total ? (from.toLocaleString() + "–" + to.toLocaleString() + " of " + g.total.toLocaleString() + (g.review ? " waiting" : " leads")) : (g.review ? "0 waiting" : "0 leads"));
-    $("reviewEmpty").hidden = g.total > 0;
+  // --- the Review queue's toolbar and filters (UI-31; prds/grid-standard-plan.md) -------------
+  // The same shared toolbar and filter panel as the Leads list. The mode
+  // switch (Judge / Find contacts) is not a filter: it changes which queue
+  // this is and its columns, so it stays above the toolbar. Each filter names
+  // the query parameter the server already reads; the two typed dates and
+  // the typed number of the old filter row are steps. The queue loads 50
+  // leads, then further batches as the member scrolls.
+  var reviewBatches = [];
+  function reviewFitKnown() { return grids.rf.fit !== false; }   // until the first answer says otherwise
+  var REVIEW_EMPTY = { judge: "Nothing is waiting for review.", contacts: "No Identified lead is waiting for a contact." };
+  var REVIEW_FILTERS = [
+    { key: "source", label: "Lead Source", kind: "one", any: "All", param: "source",
+      options: function () { return ((state.fields || {}).prospectOptions || {}).leadSource || []; } },
+    { key: "batch", label: "Batch", kind: "long", many: false, param: "batch",
+      options: function () { return reviewBatches; } },
+    { key: "place", label: "ZIP or city", kind: "typed", placeholder: "44102 or Lakewood", param: "place" },
+    { key: "arrived", label: "Arrived", kind: "steps", dates: true, any: "Any time", keep: arrivedCustom,
+      param: function (v, range) {
+        if (range) return { arrivedFrom: range.from };
+        var m = /^(\d{4}-\d{2}-\d{2})?:(\d{4}-\d{2}-\d{2})?$/.exec(v) || [];
+        return { arrivedFrom: m[1] || "", arrivedTo: m[2] || "" };
+      } },
+    { key: "camp", label: "In a campaign", kind: "long", many: false, param: "inCampaign",
+      options: function () {
+        return [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }]
+          .concat((state.campaigns || []).map(function (c) { return { value: c.id, label: "In " + c.name }; }));
+      } },
+    { key: "gate", label: "Service area", kind: "one", any: "All", param: "gate", when: reviewFitKnown,
+      options: ["Passed", "Location unknown", "Out of area"] },
+    { key: "fit", label: "Fit at least", kind: "steps", param: "minFit", when: reviewFitKnown,
+      options: FIT_STEPS.map(function (v) { return { value: v, label: v + " or more" }; }),
+      keep: function (v) { return /^\d{1,3}$/.test(v) ? v + " or more" : ""; } },
+  ];
+  var reviewBarSpec = null;
+  function reviewToolbar() {
+    var h = hashParams();
+    reviewBarSpec = {
+      host: $("rf_bar"), noun: "lead waiting|leads waiting", server: true, filters: REVIEW_FILTERS, actions: $("rf_actions"),
+      search: { placeholder: "Search every column" },
+      address: h.section === "review" ? leadsAddress(h.params) : {},
+      empty: REVIEW_EMPTY.judge,
+      onChange: function () { clearSelection("rf"); loadGrid("rf"); },
+    };
+    return reviewBarSpec;
   }
-  function page(px, step) {
-    var g = grids[px];
-    var next = g.offset + step * g.limit;
-    if (next < 0 || next >= g.total) { notice(step < 0 ? "This is the first page." : "This is the last page.", "warn"); return; }
-    g.offset = next; loadGrid(px);
+  // The queue's query: the filters that are on, and the search.
+  function reviewQuery() {
+    var g = grids.rf, bar = g.grid && g.grid.bar;
+    if (!bar) return {};
+    var out = bar.params(), q = bar.view().search;
+    if (q) out.q = q;
+    return out;
+  }
+  // The whole queue's size, per mode, for "12 of 184 leads waiting".
+  var reviewAll = {};
+  function reviewPaint() {
+    var g = grids.rf;
+    g.grid.bar.drawn({ shown: g.total, total: reviewAll[g.mode] == null ? null : reviewAll[g.mode], tbody: $("reviewRows") });
+  }
+  // After a read: the count against the whole queue, the search's words
+  // highlighted, nothing waiting said in the grid's place.
+  function reviewAfter() {
+    var g = grids.rf, bar = g.grid.bar, mode = g.mode;
+    var narrowed = bar.active().length > 0 || !!bar.view().search;
+    if (!narrowed) reviewAll[mode] = g.total;
+    reviewPaint();
+    if (narrowed && reviewAll[mode] == null) {
+      api("/prospects?" + qs({ review: 1, mode: mode === "judge" ? "" : mode, limit: 1, offset: 0, sort: "createdAt:asc" }))
+        .then(function (res) { reviewAll[mode] = res.total || 0; if (grids.rf.mode === mode) reviewPaint(); }).catch(function () {});
+    }
+    if (g.scroll) g.scroll.reset();
+  }
+  // Further leads as the member nears the end of the queue (UI-22).
+  async function loadMoreReview() {
+    var g = grids.rf;
+    if (!g.rows.length || g.rows.length >= g.total) return false;
+    var seq = g.seq, q = gridQuery("rf");
+    q.offset = g.rows.length; q.limit = g.limit; q.review = 1;
+    try {
+      var res = await api("/prospects?" + qs(q));
+      if (seq !== g.seq) return false;   // the queue was searched again meanwhile
+      var more = res.prospects || [], at = g.rows.length;
+      g.rows = g.rows.concat(more); g.total = res.total || g.total;
+      var body = $("reviewRows");
+      more.forEach(function (p, i) { body.appendChild(g.mode === "contacts" ? renderContactsRow(p, at + i) : renderJudgeRow(p, at + i)); });
+      if (g.grid) g.grid.refresh();
+      renderBulk("rf");
+      reviewPaint();
+      return more.length > 0 && g.rows.length < g.total;
+    } catch (e) { notice(e.message, "error"); return false; }
   }
 
   function tickCell(px, p) {
@@ -2007,8 +2111,10 @@
     if (!g.ladder) g.mode = "judge";
     REVIEW_MODES.forEach(function (m) { var b = $("rf_mode_" + m); if (b) b.classList.toggle("is-active", g.mode === m); });
     text($("rf_hint"), REVIEW_HINTS[g.mode] || REVIEW_HINTS.judge);
-    $("reviewEmpty").textContent = g.mode === "contacts" ? "No Identified lead is waiting for a contact." : "Nothing waiting for review.";
+    if (reviewBarSpec) reviewBarSpec.empty = REVIEW_EMPTY[g.mode] || REVIEW_EMPTY.judge;
     renderReviewHead();
+    // The filters this CRM cannot answer (the fit's) leave the panel.
+    if (g.grid && g.grid.bar) g.grid.bar.refresh();
   }
   function setReviewMode(mode) {
     var g = grids.rf;
@@ -2030,7 +2136,8 @@
     g.rows = g.rows.filter(function (r) { return r.id !== p.id; });
     delete g.selected[p.id];
     g.total = Math.max(0, g.total - 1);
-    renderReview(); renderPager("rf"); renderBulk("rf");
+    if (reviewAll[g.mode]) reviewAll[g.mode] -= 1;
+    renderReview(); renderBulk("rf"); reviewPaint();
     if (!g.rows.length && g.total) loadGrid("rf"); else focusRow(i);
   }
   function rowBox(cls, type, id, placeholder, value, label, short) {
@@ -2228,33 +2335,8 @@
   }
 
   function wireGrid(px) {
-    var g = grids[px], timer = null;
-    // A typed filter applies half a second after the last key, and at once on
-    // Enter or on leaving the box (Tab). The same query is never asked twice.
-    var go = function () {
-      clearTimeout(timer);
-      var key = qs(gridQuery(px));
-      if (key === g.lastKey) return;
-      g.offset = 0; clearSelection(px); loadGrid(px);
-    };
-    // Review keeps its own filter row and its pages; the Leads list's
-    // filters, search and count are the shared toolbar's.
-    if (px !== "pf") {
-      GRID_FILTERS.forEach(function (f) {
-        var e = $(px + "_" + f); if (!e) return;
-        if (f === "q" || f === "place" || f === "batch" || f === "fit") {
-          e.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(go, 500); });
-          e.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
-        }
-        e.addEventListener("change", go);
-      });
-      $(px + "_clear").addEventListener("click", function () {
-        GRID_FILTERS.forEach(function (f) { var e = $(px + "_" + f); if (e) e.value = ""; });
-        g.offset = 0; clearSelection(px); loadGrid(px);
-      });
-      $(px + "_prev").addEventListener("click", function () { page(px, -1); });
-      $(px + "_next").addEventListener("click", function () { page(px, 1); });
-    }
+    // Both lists' filters, search and count are the shared toolbar's; what is
+    // wired here is the selection and the bulk actions.
     $(px + "_page").addEventListener("change", function () { selectPage(px, $(px + "_page").checked); });
     $(px + "_all").addEventListener("click", function () { selectAllMatching(px); });
     $(px + "_bulkclear").addEventListener("click", function () { clearSelection(px); });
@@ -2278,6 +2360,7 @@
   wireGrid("pf"); wireGrid("rf");
   if ($("pf_bulkassign")) $("pf_bulkassign").addEventListener("click", function () { openAssign("pf"); });
   $("prospectRefreshBtn").addEventListener("click", function () { leadsAllTotal = null; });
+  $("reviewRefreshBtn").addEventListener("click", function () { reviewAll = {}; });
   $("pf_export").addEventListener("click", function () {
     var s = qs(gridQuery("pf"));
     var a = document.createElement("a"); a.href = API + "/prospects/export" + (s ? "?" + s : ""); a.rel = "noopener";
@@ -2285,14 +2368,13 @@
     notice("Exporting the " + grids.pf.total.toLocaleString() + " matching leads as a CSV file — your browser saves it.", "ok");
   });
 
-  // The choices the CRM gives: Review's own lists, and the Leads list's
-  // declared filters through its toolbar.
+  // The choices the CRM gives, for the Leads list's declared filters. The
+  // Review queue's filters read theirs when the panel is drawn.
   function leadsBar() { leadGridOn("pf"); return grids.pf.grid && grids.pf.grid.bar; }
+  function reviewBarRefresh() { var g = grids.rf; if (g.grid && g.grid.bar) g.grid.bar.refresh(); }
   function fillGridOptions() {
     var po = state.fields.prospectOptions;
-    if ($("rf_status")) fillSelect($("rf_status"), po.leadStatus, 1);
-    if ($("rf_exit")) fillSelect($("rf_exit"), po.sideExit, 2);
-    if ($("rf_source")) fillSelect($("rf_source"), po.leadSource, 1);
+    reviewBarRefresh();
     var bar = leadsBar();
     if (!bar) return;
     bar.setOptions("status", po.leadStatus || []);
@@ -2300,23 +2382,14 @@
     bar.setOptions("source", po.leadSource || []);
   }
   function fillCampaignOptions() {
-    var sel = $("rf_camp");
-    if (sel) {
-      var keep = sel.value;
-      Array.prototype.slice.call(sel.options, 3).forEach(function (o) { o.remove(); });
-      (state.campaigns || []).forEach(function (c) { var o = el("option", null, "In " + c.name); o.value = c.id; sel.appendChild(o); });
-      sel.value = keep;
-    }
+    reviewBarRefresh();
     var bar = leadsBar();
     if (bar) bar.setOptions("camp", [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }]
       .concat((state.campaigns || []).map(function (c) { return { value: c.id, label: "In " + c.name }; })));
   }
   function fillBatchOptions(batches) {
-    var dl = $("rf_batches");
-    if (dl) {
-      dl.innerHTML = "";
-      (batches || []).forEach(function (b) { var o = el("option"); o.value = b.name; dl.appendChild(o); });
-    }
+    reviewBatches = (batches || []).map(function (b) { return b.name; });
+    reviewBarRefresh();
     var bar = leadsBar();
     if (bar) bar.setOptions("batch", (batches || []).map(function (b) { return b.name; }));
   }
@@ -2799,16 +2872,10 @@
       fillBatchOptions(res.batches);
     } catch (e) { notice(e.message, "error"); }
   }
-  // UI-31 (UI_GRIDS): the search and count through the page's shared list
-  // piece, set up once; a search redraws from the rows already read.
-  var importsUi = null, importsUiTried = false;
+  // The shared toolbar (UI-31): the count, a search, the drop-down; a search
+  // redraws from the rows already read.
   function drawImports() {
     var batches = state.importBatches || [];
-    if (!importsUiTried) {
-      importsUiTried = true;
-      if (window.CMList && CMList.on()) importsUi = CMList.setup({ search: null, anchor: $("importsCount"), selects: [],
-        count: $("importsCount"), noun: "import|imports", onChange: drawImports });
-    }
     var body = $("importRows"); body.innerHTML = "";
     batches.forEach(function (b) {
       var tr = el("tr");
@@ -2818,10 +2885,8 @@
       tr.appendChild(el("td", null, Object.keys(c).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) { return k + " " + c[k]; }).join(", ") || "—"));
       body.appendChild(tr);
     });
-    if (importsUi) importsUi.draw(body, batches.length);
-    else text($("importsCount"), batches.length + " recent");
-    gridify("importsGrid", "marketing.imports");
-    $("importsEmpty").hidden = batches.length > 0;
+    plainDrawn(plainGrid("importsGrid", "marketing.imports", { host: "importsBar", noun: "import|imports", actions: "importsActions",
+      empty: "No imports yet.", rows: drawImports }), body, batches.length);
   }
 
 
@@ -2928,6 +2993,7 @@
     openModal: openModal, closeModal: closeModal, modalMsg: modalMsg, ask: ask,
     onModalCancel: function (fn) { modal.onCancel = fn; },
     batchOptions: fillBatchOptions,
+    plainGrid: plainGrid, plainDrawn: plainDrawn,
     register: function (name, hooks) { sections[name] = hooks || {}; },
     showSection: showSection,
     session: function () { return state.session; },
@@ -2948,9 +3014,6 @@
 
   $("newCampaignBtn").addEventListener("click", openNewCampaign);
   $("refreshBtn").addEventListener("click", loadCampaigns);
-  $("campaignSearch").addEventListener("input", function () { if (!(window.CMList && CMList.on())) renderCampaigns(); });
-  $("statusFilter").addEventListener("change", renderCampaigns);
-  $("kindFilter").addEventListener("change", renderCampaigns);
   $("prospectRefreshBtn").addEventListener("click", loadProspects);
   $("reviewRefreshBtn").addEventListener("click", loadReview);
   REVIEW_MODES.forEach(function (m) { if ($("rf_mode_" + m)) $("rf_mode_" + m).addEventListener("click", function () { setReviewMode(m); }); });
@@ -2963,7 +3026,6 @@
     hide($("blockedView"));
     if (LEAD_ID) await loadLead(); else await loadRecord();
   });
-  ensureCampaignGrid();
 
   (async function init() {
     try {
@@ -2990,7 +3052,6 @@
     if (!state.session.storeAvailable) notice("The application database is not configured here, so links and imports are unavailable; campaigns themselves still work.", "warn");
     try {
       await ensureFields();
-      fillSelect($("statusFilter"), state.fields.options.campaignStatus, 1); fillSelect($("kindFilter"), state.fields.options.campaignKind, 1);
       fillGridOptions();
     } catch (e) { notice(e.message, "error"); }
     if (RECORD_ID) {

@@ -536,7 +536,8 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
     ``type`` or ``broughtInBy``. The View page (§ 7e.14) adds ``channel``
     (email, text, postcard or none — from the stored reach), ``group`` (the
     Include group that brought each in) and ``detail`` (the extra columns,
-    read as the user)."""
+    read as the user). ``total`` counts what the filters and the search
+    leave; ``all`` counts every member, for the grid's "x of y"."""
     _user, user_client = _actor(request)
     settings = get_settings()
     _require_lists(settings)
@@ -544,6 +545,8 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
     row = await _list_or_404(store, list_id)
     member_rows = await store.member_rows(list_id)
     keyed = _member_keys(row, member_rows)
+    # Every member, before any filter or search: the grid's "12 of 184 members".
+    whole = len(keyed)
     reach = {r["target_key"]: r.get("reach") for r in member_rows}
     uncounted = sum(1 for k in keyed if reach.get(k) is None)
     if channel:
@@ -614,7 +617,7 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
         m["reach"] = reach.get(m["key"])
         if detail:
             m["details"] = details.get(m["key"]) or {}
-    return {"members": page, "total": total, "offset": offset, "limit": limit,
+    return {"members": page, "total": total, "all": whole, "offset": offset, "limit": limit,
             "neverRun": row["kind"] == KIND_DYNAMIC and row.get("last_run_at") is None,
             "changedSinceRun": stale and row.get("last_run_at") is not None,
             # Members whose reach has not been counted since they were written:

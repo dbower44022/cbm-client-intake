@@ -24,7 +24,6 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #1e
 .cm__panel { background: var(--cbm-surface, #fff); border: 1px solid var(--cbm-border, #d9dee3); border-radius: 8px; padding: 1rem; display: grid; gap: .9rem; }
 .cm__blocked { text-align: center; }
 .cm__controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-.cm__filter { display: inline-flex; gap: .4rem; align-items: center; font-size: .9rem; color: var(--cbm-muted, #4b5a63); }
 .cm__controls select, .cm__controls input[type="search"], .cm__field select, .cm__field input, .cm__field textarea {
   font: inherit; padding: .45rem .6rem; border: 1px solid var(--cbm-border, #c9d1d8); border-radius: 6px; background: var(--cbm-input-bg, #fff); color: inherit; }
 .cm__controls input[type="search"] { min-width: 16rem; }
@@ -32,6 +31,10 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #1e
 .cm__actions { margin-left: auto; display: flex; gap: .5rem; flex-wrap: wrap; }
 .cm__grow { flex: 1 1 20rem; }
 .cm__gridwrap { overflow-x: auto; }
+/* A grid wider than the window scrolls sideways inside its own box (UI-37),
+   never the page: the boxes around these grids may be narrower than a table. */
+.cm__tabpanel[data-panel="links"], .cm__tabpanel[data-panel="recipients"], .cm__tabpanel[data-panel="responses"],
+.cm__importtool, .cm__importtool > .cm__block, #cl_classicWrap, #lv_root { min-width: 0; }
 .cm__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .cm__grid th, .cm__grid td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--cbm-border, #e3e7eb); vertical-align: top; }
 .cm__grid th { font-weight: 600; color: var(--cbm-muted, #4b5a63); white-space: nowrap; position: sticky; top: 0; background: var(--cbm-surface, #fff); }
@@ -125,9 +128,6 @@ a.cm__navbtn { text-decoration: none; color: inherit; display: inline-block; }
 .cm__field textarea[data-field="smsMessage"] { width: 100%; box-sizing: border-box; min-height: 6rem; font: inherit; }
 
 /* The Leads and Review grids at volume (build plan § 7b). */
-.cm__filters { margin-top: .5rem; }
-.cm__filters input[type="text"], .cm__filters input[type="date"] { font: inherit; padding: .3rem .45rem; border: 1px solid var(--cbm-border, #c9d1d8); border-radius: 4px; }
-.cm__controls input.cm__bigsearch { flex: 1 1 28rem; min-width: 16rem; }
 .cm__bulkbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .5rem; padding: .5rem .75rem; border-radius: 6px; background: var(--cbm-hover, #f2f5f7); border: 1px solid var(--cbm-border, #e3e7eb); }
 .cm__pager { display: flex; gap: .5rem; align-items: center; justify-content: flex-end; margin: .5rem 0; }
 .cm__pager .cm__count { margin-right: auto; font-variant-numeric: tabular-nums; }
@@ -184,7 +184,9 @@ a.cm__navbtn { text-decoration: none; color: inherit; display: inline-block; }
    mapping grid with a fix picker beside each column, the preview's walk-through. */
 .cm__importtool { display: none; gap: 1.25rem; }
 body.cm--import-tool .cm__importtool { display: grid; }
-body.cm--import-tool #importsGrid, body.cm--import-tool #importsEmpty, body.cm--import-tool #importsCount { display: none; }
+body.cm--import-tool #importsClassic, body.cm--import-tool #importsBar { display: none; }
+/* Import… above the import tool's two grids, where no toolbar holds it. */
+.cm__panel > #importsActions { justify-content: flex-end; }
 .cm__block { display: grid; gap: .6rem; }
 .cm__h2 { margin: 0; font-size: 1.05rem; font-family: "Roboto Slab", Georgia, serif; }
 .cm__rowactions { display: flex; gap: .35rem; flex-wrap: wrap; white-space: nowrap; }
@@ -245,6 +247,3 @@ body.cm--import-tool #importsGrid, body.cm--import-tool #importsEmpty, body.cm--
 #cl_panelRows tr.is-open td { background: var(--cbm-surface-alt, #e9f0f7); }
 #cl_panelRows tr.is-later td { color: var(--cbm-muted, #5f6b76); }
 
-/* UI-31 (UI_GRIDS): the nothing-found row's buttons and a list's own bar. */
-.cm__nomatch .cbm-button { margin-left: .5rem; }
-.cm__uibar { margin: .25rem 0 .5rem; }

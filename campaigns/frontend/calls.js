@@ -28,6 +28,25 @@
     return isNaN(d.getTime()) ? v : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
   }
 
+  // --- the call list's toolbar and filter (UI-31; prds/grid-standard-plan.md) ----------------
+  // The toolbar, the filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js), in either
+  // layout. This script declares the one filter, Campaign, and writes no
+  // filter control of its own. Every call is read at once, so the filter and
+  // the search work here, in the browser.
+  var CALL_FILTERS = [
+    { key: "campaign", label: "Campaign", kind: "one", any: "All", field: "campaignId" },
+  ];
+  // What the search reads: every column either layout shows, and the city.
+  function callText(r) {
+    var last = r.lastAttempt;
+    return [r.name, r.person, r.phone, r.stage, r.level, r.campaignName, r.city, fmtDate(r.plannedAt),
+            last ? fmtDate(last.at) + " " + (last.outcome || "") : ""].join(" ");
+  }
+  function callToolbar(host, actions, redraw) {
+    return { host: $(host), noun: "person to call|people to call", filters: CALL_FILTERS, text: callText, actions: $(actions),
+             address: false, empty: "Nobody left to call.", onChange: function () { redraw(); } };
+  }
   // The shared grid (frontend/shared/grid.js; prds/shared-grid-plan.md § 8).
   // The call list sorts its data, not its drawn rows: an open call's form
   // row must stay under its call.
@@ -37,26 +56,13 @@
     if (callGrid || !window.CBMGrid) return;
     var ths = document.querySelectorAll("#cl_callGrid thead th");
     CALL_COLS.forEach(function (c, i) { if (ths[i]) ths[i].setAttribute("data-col", c); });
-    callGrid = CBMGrid.enhance(document.getElementById("cl_callGrid"), { key: "marketing.calls", onSort: function () { render(); }, onFilters: uiRestore });
+    callGrid = CBMGrid.enhance(document.getElementById("cl_callGrid"), { key: "marketing.calls", onSort: function () { render(); },
+      toolbar: callToolbar("cl_callBar", "cl_callActions", render) });
   }
-  // UI-31 (UI_GRIDS): the call list through the page's shared list piece
-  // (uilist.js), in either layout. The Campaign filter comes back on the next
-  // visit once the list has filled its choices.
-  var ui = null, uiTried = false, uiPending = null;
-  function callsUi() {
-    if (uiTried) return ui;
-    uiTried = true;
-    if (!window.CMList || !CMList.on()) return null;
-    ui = CMList.setup({ search: $("cl_callSearch"), anchor: $("cl_callCount"), selects: [$("cl_campaignFilter")],
-      count: $("cl_callCount"), noun: "person to call|people to call",
-      grid: function () { return (state.data || {}).panel ? panelGrid : callGrid; },
-      onChange: function () { (state.data || {}).panel ? renderPanel() : render(); } });
-    return ui;
-  }
-  function uiRestore(f) {
-    if (!window.CMList || !CMList.on()) return;
-    if (!state.data || !ui) { uiPending = f; return; }
-    ui.restore(f);
+  // The rows the filter and the search leave.
+  function passing(grid) {
+    var rows = (state.data || {}).rows || [];
+    return grid ? rows.filter(function (r) { return grid.bar.test(r); }) : rows.slice();
   }
   function busy(promise) {
     var grid = document.getElementById("cl_callGrid");
@@ -64,7 +70,6 @@
   }
 
   async function load() {
-    callGridOn();
     try {
       state.data = await busy(api("/calls"));
     } catch (e) { notice(e.message, "error"); return; }
@@ -72,11 +77,16 @@
     text($("cl_callWarning"), d.warning);
     var msg = $("cl_callMessage");
     if (d.message) { msg.textContent = d.message; show(msg); } else hide(msg);
-    var sel = $("cl_campaignFilter"), keep = sel.value;
-    sel.innerHTML = "<option value=\"\">All</option>";
-    (d.campaigns || []).forEach(function (c) { var o = el("option", null, c.name); o.value = c.id; sel.appendChild(o); });
-    sel.value = keep;
-    if (callsUi() && uiPending) { var pf = uiPending; uiPending = null; setTimeout(function () { ui.restore(pf); }, 0); }
+    // The side panel layout while the server says CALLS_PANEL is on. Only
+    // the layout shown takes its grid and toolbar, and the member's
+    // remembered filter is in place before the first drawing.
+    var panel = !!d.panel;
+    if (panel) panelGridOn(); else callGridOn();
+    var grid = panel ? panelGrid : callGrid;
+    if (grid) {
+      await grid.bar.ready;
+      grid.bar.setOptions("campaign", (d.campaigns || []).map(function (c) { return { value: c.id, label: c.name }; }));
+    }
     var briefs = $("cl_briefList"); briefs.innerHTML = "";
     (d.campaigns || []).forEach(function (c) {
       if (!c.brief) return;
@@ -87,8 +97,6 @@
       briefs.appendChild(div);
     });
     $("cl_briefs").hidden = !briefs.childNodes.length;
-    // The side panel layout while the server says CALLS_PANEL is on.
-    var panel = !!d.panel;
     $("cl_panelWrap").hidden = !panel;
     $("cl_classicWrap").hidden = panel;
     if (panel) {
@@ -104,12 +112,7 @@
 
   function render() {
     var d = state.data || { rows: [] };
-    var u = callsUi();
-    var q = u ? "" : ($("cl_callSearch").value || "").toLowerCase(), camp = $("cl_campaignFilter").value;
-    var rows = (d.rows || []).filter(function (r) {
-      if (camp && r.campaignId !== camp) return false;
-      return !q || [r.name, r.person, r.phone, r.campaignName, r.city].join(" ").toLowerCase().indexOf(q) >= 0;
-    });
+    var rows = passing(callGrid);
     if (callGrid && callGrid.keys().length) rows = CBMGrid.sortBy(rows, callGrid.keys(), function (r, col) { return r[col]; });
     var body = $("cl_callRows"); body.innerHTML = "";
     rows.forEach(function (r) {
@@ -123,11 +126,12 @@
       b.addEventListener("click", function () { state.open = state.open === r.touchId ? null : r.touchId; render(); });
       aTd.appendChild(b); tr.appendChild(aTd);
       body.appendChild(tr);
-      if (state.open === r.touchId) { var fr = recordRow(r); fr.setAttribute("data-cm-follow", ""); body.appendChild(fr); }
+      if (state.open === r.touchId) body.appendChild(recordRow(r));
     });
-    if (u) { u.draw(body, (d.rows || []).length); $("cl_callsEmpty").hidden = (d.rows || []).length > 0; return; }
-    text($("cl_callCount"), rows.length + " to call");
-    $("cl_callsEmpty").hidden = rows.length > 0;
+    if (callGrid) {
+      callGrid.refresh();
+      callGrid.bar.drawn({ shown: rows.length, total: (d.rows || []).length, tbody: body });
+    }
   }
 
   function recordRow(r) {
@@ -195,16 +199,12 @@
     if (panelGrid || !window.CBMGrid) return;
     var ths = document.querySelectorAll("#cl_panelGrid thead th");
     PANEL_COLS.forEach(function (c, i) { if (ths[i]) ths[i].setAttribute("data-col", c); });
-    panelGrid = CBMGrid.enhance(document.getElementById("cl_panelGrid"), { key: "marketing.calls.panel", onSort: function () { renderPanel(); }, onFilters: uiRestore });
+    panelGrid = CBMGrid.enhance(document.getElementById("cl_panelGrid"), { key: "marketing.calls.panel", onSort: function () { renderPanel(); },
+      toolbar: callToolbar("cl_panelBar", "cl_panelActions", renderPanel) });
   }
 
   function panelRows() {
-    var d = state.data || { rows: [] };
-    var q = callsUi() ? "" : ($("cl_callSearch").value || "").toLowerCase(), camp = $("cl_campaignFilter").value;
-    var rows = (d.rows || []).filter(function (r) {
-      if (camp && r.campaignId !== camp) return false;
-      return !q || [r.name, r.person, r.phone, r.campaignName, r.city].join(" ").toLowerCase().indexOf(q) >= 0;
-    });
+    var rows = passing(panelGrid);
     if (panelGrid && panelGrid.keys().length) {
       rows = CBMGrid.sortBy(rows, panelGrid.keys(), function (r, col) {
         return col === "lastAt" ? (r.lastAttempt || {}).at || "" : r[col];
@@ -237,14 +237,10 @@
       tr.addEventListener("click", function () { openSide(r.touchId); });
       body.appendChild(tr);
     });
-    $("cl_panelEmpty").hidden = rows.length > 0;
-    var c = d.counts || { left: rows.length, calledToday: 0 };
-    var u = callsUi();
-    if (u) {
-      $("cl_panelEmpty").hidden = (d.rows || []).length > 0;
-      u.draw(body, (d.rows || []).length, { suffix: " · " + c.calledToday + " called today" });
-      if (state.open && !Array.prototype.some.call(body.rows, function (tr) { return tr._touchId === state.open; })) state.open = null;
-    } else text($("cl_callCount"), c.left + " left to call · " + c.calledToday + " called today");
+    if (panelGrid) {
+      panelGrid.refresh();
+      panelGrid.bar.drawn({ shown: rows.length, total: (d.rows || []).length, tbody: body });
+    }
     renderDoneToday();
     if (state.open && !rows.some(function (r) { return r.touchId === state.open; })) state.open = null;
     drawSide();
@@ -258,8 +254,10 @@
       [x.name || "—", x.person || "—", x.outcome || "—", fmtDate(x.doneAt), x.campaignName || "—"].forEach(function (v) { tr.appendChild(el("td", null, v)); });
       body.appendChild(tr);
     });
-    $("cl_doneEmpty").hidden = done.length > 0;
-    $("cl_doneGrid").hidden = !done.length;
+    // Done today takes the shared grid and toolbar too: the count and the
+    // drop-down, with no filter and no search (a day's calls are few).
+    M.plainDrawn(M.plainGrid("cl_doneGrid", "marketing.calls.done", { host: "cl_doneBar", noun: "call|calls", search: false,
+      empty: "No call recorded today yet.", rows: renderDoneToday }), body, done.length);
     text($("cl_doneSummary"), "Done today (" + done.length + ")");
   }
 
@@ -377,8 +375,7 @@
   }
 
   $("cl_callRefreshBtn").addEventListener("click", load);
-  $("cl_callSearch").addEventListener("input", function () { if (window.CMList && CMList.on()) return; (state.data || {}).panel ? renderPanel() : render(); });
-  $("cl_campaignFilter").addEventListener("change", function () { (state.data || {}).panel ? renderPanel() : render(); });
+  $("cl_panelRefreshBtn").addEventListener("click", load);
 
   // Shown by app.js when the Calls tab opens (it refused the tab when calls
   // are switched off). The list is re-read each time: another caller may have

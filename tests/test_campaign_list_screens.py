@@ -177,6 +177,12 @@ def test_members_carry_their_reach_and_filter_by_channel(monkeypatch):
         == sorted([keys[0], keys[1]])
     assert [m["key"] for m in client.get(f"{API}/{sid}/members?channel=none").json()["members"]] == [keys[2]]
     assert client.get(f"{API}/{sid}/members?channel=fax").status_code == 400
+    # The grid's "1 of 3 members": the whole list beside what a filter or a
+    # search leaves, and a further batch by offset (the grid scrolls, UI-22).
+    narrowed = client.get(f"{API}/{sid}/members?channel=none").json()
+    assert (narrowed["total"], narrowed["all"]) == (1, 3) and (after["total"], after["all"]) == (3, 3)
+    batch = client.get(f"{API}/{sid}/members?offset=2&limit=2").json()
+    assert len(batch["members"]) == 1 and (batch["total"], batch["all"], batch["offset"]) == (3, 3, 2)
 
 
 def test_members_filter_by_the_group_that_brought_them_in(monkeypatch):

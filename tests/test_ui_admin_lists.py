@@ -91,42 +91,16 @@ def test_my_email_inbox():
         assert gone not in src, gone
 
 
-def test_marketing_lists_part_one():
-    """UI-31 on Marketing Management: Campaigns, Calls, Imports, Links and Responses."""
-    piece = (ROOT / "campaigns" / "frontend" / "uilist.js").read_text()
-    for text in ("CBMGrid.filterChips(host, act,", "CBMGrid.countText(seen, total, cfg.noun)", "CBMGrid.highlightRow(tr, words)",
-                 "g.saveFilters(f)", 'tr.hasAttribute("data-cm-follow")', '"Clear search"', "setTimeout(cfg.onChange, 200)",
-                 "closest(\"button, select, textarea\")", "window.CMList = { on: on, setup: setup, simple: simple, labelOf: labelOf, button: button };"):
-        assert text in piece, text
-    page = (ROOT / "campaigns" / "frontend" / "index.html").read_text()
-    assert page.index('src="uilist.js"') < page.index('src="app.js"')
-    app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
-    for text in ('noun: "campaign|campaigns"', "if (ui) ui.draw(body, state.campaigns.length);", 'noun: "import|imports"',
-                 'CMList.simple($("linksGrid"), "link|links", renderLinks)',
-                 'CMList.simple($("responsesGrid"), "response|responses", renderResponses)'):
-        assert text in app, text
-    calls = (ROOT / "campaigns" / "frontend" / "calls.js").read_text()
-    for text in ('noun: "person to call|people to call"', 'fr.setAttribute("data-cm-follow", "")', "onFilters: uiRestore"):
-        assert text in calls, text
-    imports = (ROOT / "campaigns" / "frontend" / "imports.js").read_text()
-    assert "historyUi.draw(body, state.batches.length)" in imports
-
-
-def test_marketing_lists_part_two():
-    """UI-31 on Marketing Management: Leads, the list of lists and a list's members."""
-    # Leads is on the one shared toolbar since the grid standard's pilot
-    # (12-14-26; tests/test_grid_toolbar.py): its filters are declared.
-    app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
-    for text in ("var LEAD_FILTERS = [", 'kind: "steps", dates: true, any: "Any time"', "toolbar: leadsToolbar()",
-                 'noun: "lead|leads", server: true'):
-        assert text in app, text
-    lists = (ROOT / "campaigns" / "frontend" / "listview.js").read_text()
-    for text in ('lvSelect("lv_type", "Type"', 'lvSelect("lv_show", "Show"', "CBMGrid.rowMatches(tr, words)",
-                 'CBMGrid.countText(seen, whole, "list|lists")', "onFilters: lvUi ? lvRestore : undefined"):
-        assert text in lists, text
-    members = (ROOT / "campaigns" / "frontend" / "list-members.js").read_text()
-    for text in ('sel.id = "lm_channel"', '$("lm_channels").hidden = true;', 'grid.saveFilters({ channel: st.channel || "" })',
-                 'CBMGrid.countText(res.total, all, "member|members")', "onFilters: lmUi ? lmRestore : undefined"):
-        assert text in members, text
-    page = (ROOT / "campaigns" / "frontend" / "list-members.html").read_text()
-    assert page.index('src="uilist.js"') < page.index('src="list-members.js"')
+def test_marketing_management_left_the_switched_list_piece():
+    """Marketing Management's grids are on the one shared toolbar (the grid
+    standard, 12-14-26; tests/test_grid_toolbar.py and
+    tests/test_grid_marketing.py). The piece that gave them the 12-12-26
+    controls behind UI_GRIDS, ``uilist.js``, is gone with its last user."""
+    front = ROOT / "campaigns" / "frontend"
+    assert not (front / "uilist.js").exists()
+    for path in sorted(front.glob("*.js")) + sorted(front.glob("*.html")):
+        src = path.read_text()
+        assert "uilist.js" not in src and "CMList" not in src, path.name
+        if path.name != "lists.js":      # the old Lists screens are not converted
+            for gone in ("CBMGrid.filterChips(", "CBMGrid.countText(", "saveFilters(", "onFilters"):
+                assert gone not in src, f"{path.name}: {gone}"
