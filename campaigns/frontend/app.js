@@ -280,19 +280,10 @@
   }
 
   // --- campaigns grid -------------------------------------------------------------------
-  function fillSelect(sel, options, keepFirst) {
-    var first = keepFirst ? Array.prototype.slice.call(sel.options, 0, keepFirst) : [];
-    sel.innerHTML = ""; first.forEach(function (o) { sel.appendChild(o); });
-    (options || []).forEach(function (o) { var opt = el("option", null, o); opt.value = o; sel.appendChild(opt); });
-  }
-
   async function loadCampaigns() {
     try {
       var res = await busyOver("campaignGrid", api("/campaigns"));
       state.campaigns = res.campaigns || [];
-      if (gridListsOnly()) {
-        fillRelationFilter($("eventFilter"), "events"); fillRelationFilter($("partnerFilter"), "partners"); fillRelationFilter($("funderFilter"), "funders");
-      }
       renderCampaigns();
     } catch (e) { notice(e.message, "error"); }
   }
@@ -303,10 +294,47 @@
     ["Reached", "reached", "num"], ["Responses", "submissions", "num"]];
   var GRID_STAGES = ["Draft", "Ready", "Signed off", "Sent", "Results"];
   function gridListsOnly() { return !!(state.session && state.session.listsOnlyOn); }
+  function busyOver(id, promise) { return window.CBMBusy && CBMBusy.loading && $(id) ? CBMBusy.loading($(id), promise) : promise; }
+  function names(items) { return (items || []).map(function (p) { return p.name; }).join(", "); }
+  function stageWord(c) { return c.stage || (c.campaignKind === "Social media" ? (c.campaignStatus || "Draft") : "Cancelled"); }
+  function windowWords(c) { return (c.startDate || c.endDate) ? (fmtDate(c.startDate) + " – " + fmtDate(c.endDate)) : "—"; }
 
+  // --- the Campaigns list's toolbar and filters (UI-31; prds/grid-standard-plan.md) ------------
+  // The toolbar, the one filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares the filters and writes no filter control of its own. Every
+  // campaign is read at once, so the filters and the search work here, in
+  // the browser. The grid has two sets of columns: with lists only on it
+  // shows Channel, Stage, Event, Partners and Funders, and its filters follow.
+  function fieldChoices(name) { return function () { return ((state.fields || {}).options || {})[name] || []; }; }
+  function relationChoices(key) {
+    return function () {
+      var seen = {}, out = [];
+      state.campaigns.forEach(function (c) { (c[key] || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; out.push({ value: r.id, label: r.name }); } }); });
+      return out.sort(function (x, y) { return x.label.localeCompare(y.label); });
+    };
+  }
+  function relationTest(key) { return function (c, chosen) { return (c[key] || []).some(function (r) { return chosen.indexOf(r.id) >= 0; }); }; }
+  function classicGrid() { return !gridListsOnly(); }
+  var CAMPAIGN_FILTERS = [
+    { key: "status", label: "Status", kind: "several", options: fieldChoices("campaignStatus"), when: classicGrid,
+      test: function (c, chosen) { return chosen.indexOf(c.campaignStatus || "Draft") >= 0; } },
+    { key: "kind", label: "Kind", kind: "several", options: fieldChoices("campaignKind"), when: classicGrid, field: "campaignKind" },
+    { key: "channel", label: "Channel", kind: "several", options: fieldChoices("campaignKind"), when: gridListsOnly, field: "campaignKind" },
+    { key: "stage", label: "Stage", kind: "several", options: GRID_STAGES.concat(["Cancelled"]), when: gridListsOnly,
+      test: function (c, chosen) { return chosen.indexOf(stageWord(c)) >= 0; } },
+    { key: "event", label: "Event", kind: "long", options: relationChoices("events"), when: gridListsOnly, test: relationTest("events") },
+    { key: "partner", label: "Partner", kind: "long", options: relationChoices("partners"), when: gridListsOnly, test: relationTest("partners") },
+    { key: "funder", label: "Funder", kind: "long", options: relationChoices("funders"), when: gridListsOnly, test: relationTest("funders") },
+  ];
+  // What the search reads: every column the grid shows.
+  function campaignText(c) {
+    return [c.name, c.campaignKind, gridListsOnly() ? stageWord(c) : (c.campaignStatus || "Draft"), c.assignedUserName,
+            names(c.events), names(c.partners), names(c.funders), windowWords(c)].join(" ");
+  }
   // The shared grid (frontend/shared/grid.js; prds/shared-grid-plan.md § 8):
   // the Campaigns grid sorts here, on several columns, newest first by default.
-  var campaignGrid = null;
+  var campaignGrid = null, campaignsReady = false;
   function sortCampaignRows(rows) {
     var keys = campaignGrid ? campaignGrid.keys() : [];
     if (!keys.length) keys = [{ col: "createdAt", dir: "desc" }];
@@ -317,38 +345,48 @@
       var k = th.getAttribute("data-sort");
       if (k) th.setAttribute("data-col", k); else th.setAttribute("data-sortable", "false");
     });
-    if (!window.CBMGrid) return;
-    if (!campaignGrid) campaignGrid = CBMGrid.enhance($("campaignGrid"), { key: "marketing.campaigns", onSort: function () { renderCampaigns(); },
-      onFilters: window.CMList && CMList.on() ? function (f) { if (campUi) campUi.restore(f); else campUiPending = f; } : undefined });
-    else campaignGrid.refresh();
+    if (!window.CBMGrid) { campaignsReady = true; return; }
+    if (campaignGrid) { campaignGrid.refresh(); return; }
+    campaignGrid = CBMGrid.enhance($("campaignGrid"), { key: "marketing.campaigns",
+      sort: [{ col: "createdAt", dir: "desc" }], labels: { createdAt: "Newest first" }, onSort: function () { renderCampaigns(); },
+      toolbar: { host: $("campaignBar"), noun: "campaign|campaigns", filters: CAMPAIGN_FILTERS, text: campaignText,
+                 actions: $("campaignActions"), address: false,
+                 empty: "No campaigns yet. Make the first one with + New campaign.", onChange: function () { renderCampaigns(); } } });
+    // The member's remembered filters are in place before the first drawing.
+    campaignGrid.bar.ready.then(function () { campaignsReady = true; renderCampaigns(); });
   }
-  // A grid whose rows are drawn whole: the shared grid sorts the drawn rows.
-  function gridify(id, key) {
+  // A grid whose rows are drawn whole and which has no filter: the same
+  // toolbar without Filter and Clear — the count, the search, the drop-down
+  // at the right end. The shared grid sorts the drawn rows; the search drops
+  // the rows that do not match. `rows` is the page's function that draws
+  // every row again.
+  var plainGrids = {};
+  function plainGrid(id, key, o) {
     var t = $(id);
-    if (!t || !window.CBMGrid) return;
-    if (!t._cbmGrid) t._cbmGrid = CBMGrid.enhance(t, { key: key }); else t._cbmGrid.refresh();
+    if (!t || !window.CBMGrid) return null;
+    var g = plainGrids[id];
+    if (!g) {
+      g = plainGrids[id] = { grid: null };
+      g.grid = CBMGrid.enhance(t, { key: key, toolbar: { host: $(o.host), noun: o.noun, actions: o.actions ? $(o.actions) : null,
+        search: o.search !== false, address: false, empty: o.empty, onChange: function () { o.rows(); } } });
+    }
+    return g.grid;
   }
-  function busyOver(id, promise) { return window.CBMBusy && CBMBusy.loading && $(id) ? CBMBusy.loading($(id), promise) : promise; }
+  // After such a grid's rows are drawn: sort them, drop what the search does
+  // not match, and say the count.
+  function plainDrawn(grid, body, total) {
+    if (!grid) return;
+    var shown = grid.bar.prune(body);
+    grid.refresh();
+    grid.bar.drawn({ shown: shown, total: total, tbody: body });
+  }
   function setupListsOnlyGrid() {
     var tr = el("tr");
     GRID_COLUMNS.forEach(function (c) { var th = el("th", c[2] || null, c[0]); th.setAttribute("data-sort", c[1]); tr.appendChild(th); });
     var head = $("campaignHead"); head.innerHTML = ""; head.appendChild(tr);
     ensureCampaignGrid();
-    hide($("statusFilterWrap")); text($("kindFilterText"), "Channel");
-    ["stageFilterWrap", "eventFilterWrap", "partnerFilterWrap", "funderFilterWrap"].forEach(function (id) { show($(id)); });
-    fillSelect($("stageFilter"), GRID_STAGES.concat(["Cancelled"]), 1);
-    ["stageFilter", "eventFilter", "partnerFilter", "funderFilter"].forEach(function (id) { $(id).addEventListener("change", renderCampaigns); });
+    if (campaignGrid && campaignGrid.bar) campaignGrid.bar.refresh();
   }
-  function names(items) { return (items || []).map(function (p) { return p.name; }).join(", "); }
-  function fillRelationFilter(sel, key) {
-    var keep = sel.value, seen = {}, opts = [];
-    state.campaigns.forEach(function (c) { (c[key] || []).forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; opts.push(r); } }); });
-    opts.sort(function (a, b) { return a.name.localeCompare(b.name); });
-    sel.innerHTML = ""; var all = el("option", null, "All"); all.value = ""; sel.appendChild(all);
-    opts.forEach(function (r) { var o = el("option", null, r.name); o.value = r.id; sel.appendChild(o); });
-    sel.value = keep && seen[keep] ? keep : "";
-  }
-  function hasRelation(c, key, id) { return !id || (c[key] || []).some(function (r) { return r.id === id; }); }
   function relationCell(items, link) {
     var td = el("td");
     if (items === null || items === undefined) { td.textContent = "—"; return td; }
@@ -360,98 +398,67 @@
     });
     return td;
   }
-  // UI-31 (UI_GRIDS): the Campaigns list through the page's shared list
-  // piece (uilist.js) — the filters shown, then the search, Clear and Clear
-  // filters; the count and the nothing-found line are the piece's.
-  var campUi = null, campUiPending = null, campUiTried = false;
-  function campaignsUi() {
-    if (campUiTried) return campUi;
-    campUiTried = true;
-    if (!window.CMList || !CMList.on()) return null;
-    var sels = ["statusFilter", "kindFilter", "stageFilter", "eventFilter", "partnerFilter", "funderFilter"]
-      .map(function (id) { return $(id); }).filter(function (s) { var w = s && s.closest("label"); return s && !(w && w.hidden); });
-    campUi = CMList.setup({ search: $("campaignSearch"), anchor: $("campaignCount"), selects: sels, count: $("campaignCount"),
-      noun: "campaign|campaigns", grid: function () { return campaignGrid; }, onChange: renderCampaigns });
-    if (campUi && campUiPending) { var f = campUiPending; campUiPending = null; setTimeout(function () { campUi.restore(f); }, 0); }
-    return campUi;
+  function campaignLink(c) {
+    var nameTd = el("td"); var a = el("a", "cm__link", c.name || "(unnamed)");
+    a.href = "/campaigns/record/" + encodeURIComponent(c.id);
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault(); window.open(a.href, "cbm-rec-campaigns-" + c.id);
+    });
+    nameTd.appendChild(a); return nameTd;
+  }
+  // The rows the filters and the search leave, in the grid's order.
+  function campaignRows() {
+    var bar = campaignGrid && campaignGrid.bar;
+    return sortCampaignRows(state.campaigns.filter(function (c) { return !bar || bar.test(c); }));
+  }
+  function campaignsDrawn(rows, body) {
+    if (!campaignGrid) return;
+    campaignGrid.refresh();
+    campaignGrid.bar.drawn({ shown: rows.length, total: state.campaigns.length, tbody: body });
   }
   function renderCampaignsListsOnly() {
-    var ui = campaignsUi();
-    var q = ui ? "" : ($("campaignSearch").value || "").toLowerCase();
-    var kind = $("kindFilter").value, stage = $("stageFilter").value;
-    var ev = $("eventFilter").value, pa = $("partnerFilter").value, fu = $("funderFilter").value;
     state.campaigns.forEach(function (c) {
-      c.stageWord = c.stage || (c.campaignKind === "Social media" ? (c.campaignStatus || "Draft") : "Cancelled");
+      c.stageWord = stageWord(c);
       c.stageOrder = GRID_STAGES.indexOf(c.stage) >= 0 ? GRID_STAGES.indexOf(c.stage) : 9;
       c.eventNames = names(c.events); c.partnerNames = names(c.partners); c.funderNames = names(c.funders);
     });
-    var rows = state.campaigns.filter(function (c) {
-      if (kind && c.campaignKind !== kind) return false;
-      if (stage && c.stageWord !== stage) return false;
-      if (!hasRelation(c, "events", ev) || !hasRelation(c, "partners", pa) || !hasRelation(c, "funders", fu)) return false;
-      if (!q) return true;
-      return [c.name, c.campaignKind, c.stageWord, c.assignedUserName, c.eventNames, c.partnerNames, c.funderNames].join(" ").toLowerCase().indexOf(q) >= 0;
-    });
-    rows = sortCampaignRows(rows);
+    var rows = campaignRows();
     var body = $("campaignRows"); body.innerHTML = "";
     rows.forEach(function (c) {
       var tr = el("tr");
-      var nameTd = el("td"); var a = el("a", "cm__link", c.name || "(unnamed)");
-      a.href = "/campaigns/record/" + encodeURIComponent(c.id);
-      a.addEventListener("click", function (e) {
-        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
-        e.preventDefault(); window.open(a.href, "cbm-rec-campaigns-" + c.id);
-      });
-      nameTd.appendChild(a); tr.appendChild(nameTd);
+      tr.appendChild(campaignLink(c));
       tr.appendChild(el("td", null, c.campaignKind || "—"));
       var stTd = el("td"); stTd.appendChild(el("span", statusClass(c.campaignStatus), c.stageWord)); tr.appendChild(stTd);
       // The event's own page; its campaigns roll-up arrives later.
       tr.appendChild(relationCell(c.events, function (r) { return "/events/?event=" + encodeURIComponent(r.id); }));
       tr.appendChild(relationCell(c.partners)); tr.appendChild(relationCell(c.funders));
       tr.appendChild(el("td", null, c.assignedUserName || "—"));
-      tr.appendChild(el("td", null, (c.startDate || c.endDate) ? (fmtDate(c.startDate) + " – " + fmtDate(c.endDate)) : "—"));
+      tr.appendChild(el("td", null, windowWords(c)));
       tr.appendChild(el("td", "num", c.reached == null ? "—" : c.reached)); tr.appendChild(el("td", "num", c.submissions));
       body.appendChild(tr);
     });
-    if (ui) ui.draw(body, state.campaigns.length);
-    else text($("campaignCount"), rows.length + " of " + state.campaigns.length);
-    $("campaignsEmpty").hidden = state.campaigns.length > 0;
+    campaignsDrawn(rows, body);
   }
 
   function renderCampaigns() {
+    ensureCampaignGrid();
+    if (!campaignsReady) return;
     if (gridListsOnly()) { renderCampaignsListsOnly(); return; }
-    var ui = campaignsUi();
-    var q = ui ? "" : ($("campaignSearch").value || "").toLowerCase();
-    var st = $("statusFilter").value, kind = $("kindFilter").value;
-    var rows = state.campaigns.filter(function (c) {
-      if (st && c.campaignStatus !== st) return false;
-      if (kind && c.campaignKind !== kind) return false;
-      if (!q) return true;
-      var hay = [c.name, c.campaignKind, c.campaignStatus, c.assignedUserName, (c.partners || []).map(function (p) { return p.name; }).join(" ")].join(" ").toLowerCase();
-      return hay.indexOf(q) >= 0;
-    });
-    rows = sortCampaignRows(rows);
+    var rows = campaignRows();
     var body = $("campaignRows"); body.innerHTML = "";
     rows.forEach(function (c) {
       var tr = el("tr");
-      var nameTd = el("td"); var a = el("a", "cm__link", c.name || "(unnamed)");
-      a.href = "/campaigns/record/" + encodeURIComponent(c.id);
-      a.addEventListener("click", function (ev) {
-        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;
-        ev.preventDefault(); window.open(a.href, "cbm-rec-campaigns-" + c.id);
-      });
-      nameTd.appendChild(a); tr.appendChild(nameTd);
+      tr.appendChild(campaignLink(c));
       tr.appendChild(el("td", null, c.campaignKind || "—"));
       var stTd = el("td"); stTd.appendChild(el("span", statusClass(c.campaignStatus), c.campaignStatus || "Draft")); tr.appendChild(stTd);
       tr.appendChild(el("td", null, c.assignedUserName || "—"));
       tr.appendChild(el("td", null, c.partners === null || c.partners === undefined ? "—" : (c.partners.length ? c.partners.map(function (p) { return p.name; }).join(", ") : "none")));
-      tr.appendChild(el("td", null, (c.startDate || c.endDate) ? (fmtDate(c.startDate) + " – " + fmtDate(c.endDate)) : "—"));
+      tr.appendChild(el("td", null, windowWords(c)));
       tr.appendChild(el("td", "num", c.links)); tr.appendChild(el("td", "num", c.visits)); tr.appendChild(el("td", "num", c.submissions));
       body.appendChild(tr);
     });
-    if (ui) ui.draw(body, state.campaigns.length);
-    else text($("campaignCount"), rows.length + " of " + state.campaigns.length);
-    $("campaignsEmpty").hidden = state.campaigns.length > 0;
+    campaignsDrawn(rows, body);
   }
 
   // --- new / edit campaign ----------------------------------------------------------------
@@ -2968,6 +2975,7 @@
     openModal: openModal, closeModal: closeModal, modalMsg: modalMsg, ask: ask,
     onModalCancel: function (fn) { modal.onCancel = fn; },
     batchOptions: fillBatchOptions,
+    plainGrid: plainGrid, plainDrawn: plainDrawn,
     register: function (name, hooks) { sections[name] = hooks || {}; },
     showSection: showSection,
     session: function () { return state.session; },
@@ -2988,9 +2996,6 @@
 
   $("newCampaignBtn").addEventListener("click", openNewCampaign);
   $("refreshBtn").addEventListener("click", loadCampaigns);
-  $("campaignSearch").addEventListener("input", function () { if (!(window.CMList && CMList.on())) renderCampaigns(); });
-  $("statusFilter").addEventListener("change", renderCampaigns);
-  $("kindFilter").addEventListener("change", renderCampaigns);
   $("prospectRefreshBtn").addEventListener("click", loadProspects);
   $("reviewRefreshBtn").addEventListener("click", loadReview);
   REVIEW_MODES.forEach(function (m) { if ($("rf_mode_" + m)) $("rf_mode_" + m).addEventListener("click", function () { setReviewMode(m); }); });
@@ -3003,7 +3008,6 @@
     hide($("blockedView"));
     if (LEAD_ID) await loadLead(); else await loadRecord();
   });
-  ensureCampaignGrid();
 
   (async function init() {
     try {
@@ -3030,7 +3034,6 @@
     if (!state.session.storeAvailable) notice("The application database is not configured here, so links and imports are unavailable; campaigns themselves still work.", "warn");
     try {
       await ensureFields();
-      fillSelect($("statusFilter"), state.fields.options.campaignStatus, 1); fillSelect($("kindFilter"), state.fields.options.campaignKind, 1);
       fillGridOptions();
     } catch (e) { notice(e.message, "error"); }
     if (RECORD_ID) {

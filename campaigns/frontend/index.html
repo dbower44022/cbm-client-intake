@@ -469,32 +469,13 @@
 
     <!-- ========================== CAMPAIGNS ========================== -->
     <section class="cm__panel" id="campaignsPanel" hidden>
-      <div class="cm__controls">
-        <label class="cm__filter" id="statusFilterWrap">Status
-          <select id="statusFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter"><span id="kindFilterText">Kind</span>
-          <select id="kindFilter"><option value="">All</option></select>
-        </label>
-        <!-- Lists only: the grid filters by stage, event, partner and funder too. -->
-        <label class="cm__filter" id="stageFilterWrap" hidden>Stage
-          <select id="stageFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter" id="eventFilterWrap" hidden>Event
-          <select id="eventFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter" id="partnerFilterWrap" hidden>Partner
-          <select id="partnerFilter"><option value="">All</option></select>
-        </label>
-        <label class="cm__filter" id="funderFilterWrap" hidden>Funder
-          <select id="funderFilter"><option value="">All</option></select>
-        </label>
-        <input type="search" id="campaignSearch" placeholder="Search campaigns…" aria-label="Search campaigns" autocomplete="off" />
-        <span class="cm__count" id="campaignCount"></span>
-        <div class="cm__actions">
-          <button type="button" class="cbm-button" id="newCampaignBtn">+ New campaign</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
-        </div>
+      <!-- The Campaigns list's toolbar and filter panel are the shared ones
+           (UI-31, /shared/gridbar.js): app.js declares the filters; this page
+           only supplies its own actions. -->
+      <div id="campaignBar"></div>
+      <div class="cm__actions" id="campaignActions">
+        <button type="button" class="cbm-button" id="newCampaignBtn">+ New campaign</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
       </div>
       <div class="cm__gridwrap">
         <table class="cm__grid" id="campaignGrid">
@@ -511,7 +492,6 @@
           </tr></thead>
           <tbody id="campaignRows"></tbody>
         </table>
-        <p class="cm__empty" id="campaignsEmpty" hidden>No campaigns yet. Make the first one with + New campaign.</p>
       </div>
     </section>
 
