@@ -1,6 +1,6 @@
 # My settings — user guide
 
-Last Updated: 12-13-26 22:04 · Revision 0.3 (draft for Doug's review) — see change log at the end.
+Last Updated: 12-13-26 22:52 · Revision 0.4 (draft for Doug's review) — see change log at the end.
 
 My settings is where any signed-in member changes their own choices in the
 applications. Part 1 is for members. Part 2 is for administrators. The
@@ -36,14 +36,9 @@ choose a new password. If the CRM cannot send email, the page says so.
 
 ### My details
 
-If you have a mentor profile, your name, phone and photo are kept in **My
-Mentor Profile**, where clients, fellow members and the website read them.
-My settings says so and offers a button that opens it.
-
-Otherwise you can change your first name, last name, phone and picture
-here, and click **Save my details**. Type the phone with its area code. If
-the CRM does not let your sign-in change its own details, the boxes are
-greyed and a sentence says to ask an administrator.
+Your name, phone, photo and other personal details are kept in **My
+Profile**, the one place they are changed. Click **Open My Profile**, or
+choose **My Profile** in the menu under your name.
 
 ### Notifications
 
@@ -73,14 +68,13 @@ its team. A CRM administrator is told that every application is open.
 - **The switch.** System Settings, Settings tab, *Staff and mentor tools*,
   **My settings** (`MEMBER_SETTINGS`). Off by default; off, the page and
   its link answer Not found, and the name menu keeps Text size.
-- **Who may change their own details** is the CRM's decision, read each
-  time from the member's own permissions: a role's *User* permission,
-  *edit*. A role that leaves it unset allows it on a CRM that does not run
-  strict access mode. To stop a team renaming its own sign-ins, set that
+- **A member's own details** are changed in My Profile, not here. A
+  sign-in with no member record and no Contact changes its own name, phone
+  and picture there, when the CRM allows it: a role's *User* permission,
+  *edit*, read each time. To stop a team renaming its own sign-ins, set that
   role's User edit to *no*.
-- **What is recorded.** A password change, a details change (old and new
-  values) and a picture change each write an action log row under *My
-  settings*. A password itself is never recorded.
+- **What is recorded.** A password change writes an action log row under
+  *My settings*. A password itself is never recorded.
 - **Not in My settings, by ruling**: two-step verification (`OPEN-ITEMS.md`
   #98 — our sign-in cannot complete it, so do not turn it on for anyone who
   uses the applications), a time zone, a theme, and the CRM's own email
@@ -90,6 +84,7 @@ its team. A CRM administrator is told that every application is open.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-13-26 22:52 | Claude (Claude Code) | My details is a link to My Profile, the one place a member's name, phone and photo are changed (Doug, 12-13-26; `prds/my-profile-plan.md`, MP4). |
 | 0.3 | 12-13-26 22:04 | Claude (Claude Code) | Home page: the list of panels with a tick for shown (Doug, 12-13-26). |
 | 0.2 | 12-08-26 02:09 | Claude (Claude Code) | *More settings in the CRM* removed with its button, and the password line no longer says "and in the CRM": users never sign in to the CRM (Doug, 12-08-26; `OPEN-ITEMS.md` #110). |
 | 0.1 | 12-04-26 01:23 | Claude (Claude Code) | First version, with phases 1 to 3 (v0.378.0 to v0.381.0). Draft for Doug's review; to be published to the docs site with his OK. |

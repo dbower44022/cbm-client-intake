@@ -130,7 +130,7 @@ Staff learn the system on invented records before they touch real ones. Training
    - Open the first client in the list and land on its Overview tab.
    - Open the Sessions tab, open a completed session, and have each trainee read its notes and next steps.
    - Open the Communications tab and show that the email history lives on the record.
-   - Open My Mentor Profile (the address ending /mentorprofile/) and show the live preview.
+   - Open My Profile (the address ending /mentorprofile/) and show the live preview.
 3. Client administrators, signed in as the training user Kitty Cat:
    - Open Client Administration (the address ending /assignments/).
    - Filter the status to Submitted.

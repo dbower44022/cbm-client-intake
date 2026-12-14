@@ -1,6 +1,6 @@
 # The Communications Tab — how it works
 
-Last Updated: 12-09-26 01:40 · Revision 1.2 — see change log at the end.
+Last Updated: 12-13-26 22:53 · Revision 1.3 — see change log at the end.
 
 A plain-language functional reference for the **Communications** tab in the
 session tools (`/mentorsessions`, `/partnersessions`, `/sponsorsessions`),
@@ -163,9 +163,8 @@ get a plain-text version of the same message.
 **Your email signature is added automatically.** Every new message (and
 reply) opens with your signature already at the bottom of the body — from
 there it's ordinary text you can edit or delete for that one message. The
-signature is your **EspoCRM signature**: set it up either in **My Mentor
-Profile** (the "Email signature" panel) or in EspoCRM under your avatar
-menu → Preferences → Email Signature — both edit the same signature. No
+signature is set up in **My Profile** (the "Email signature" panel), opened
+from the menu under your name. No
 signature set = messages open with an empty body, exactly as before.
 Choosing a template keeps the signature: the template text loads and your
 signature is re-added below it (so templates themselves shouldn't include a
@@ -337,6 +336,7 @@ tab appears immediately.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-13-26 22:53 | Claude (Claude Code) | The signature is set up in My Profile, once named My Mentor Profile; the CRM's own Preferences are no longer named as a second place (Doug, 12-13-26, `prds/my-profile-plan.md` MP1; users never sign in to the CRM, 12-08-26). |
 | 1.2 | 12-09-26 01:40 | Claude (Claude Code) | A placeholder the CRM cannot fill may come back blank (EspoCRM 10); the notice names it too (v0.422.2). |
 | 1.1 | 12-08-26 02:09 | Claude (Claude Code) | *Who sees what*: conversations are read here, never in the CRM (Doug, 12-08-26: users never sign in to the CRM; `OPEN-ITEMS.md` #110). Revision line and change log added. |
 | 1.0 | — | — | Earlier history is in git. |
