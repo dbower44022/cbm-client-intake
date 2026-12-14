@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="lists.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/splitpane.css" />
   <link rel="stylesheet" href="listview.css" />
   <link rel="stylesheet" href="/shared/datetime.css" />
@@ -516,38 +517,14 @@
 
     <!-- ============================ LEADS ============================= -->
     <section class="cm__panel" id="prospectsPanel" hidden>
-      <div class="cm__controls">
-        <p class="cm__hint cm__grow" id="pf_hint">Every lead, searched and counted by the CRM a page at a time. Tick rows, or select everything the filters match, to Disqualify or mark Do Not Contact many at once. <strong>Export</strong> downloads what the filters match as a CSV file.</p>
-        <div class="cm__actions">
-          <button type="button" class="cbm-button cbm-button--secondary" id="pf_export">Export</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="prospectRefreshBtn">Refresh</button>
-        </div>
-      </div>
-      <!-- The counts across the top (the ladder): each one is a filter. Drawn by app.js. -->
-      <div class="cm__counts" id="pf_counts" hidden></div>
-      <div class="cm__controls cm__filters" id="pf_filters">
-        <input type="search" id="pf_q" placeholder="Search name, person, email, phone, website, street, city, ZIP, filing number…" aria-label="Search leads" autocomplete="off" class="cm__bigsearch" />
-        <label class="cm__filter cm__ladderonly" hidden>Assigned to
-          <select id="pf_assigned"><option value="">Anyone</option><option value="me">Mine</option><option value="none">Nobody yet</option></select>
-        </label>
-        <label class="cm__filter">Lead Source <select id="pf_source"><option value="">All</option></select></label>
-        <label class="cm__filter">Batch <input type="text" id="pf_batch" list="pf_batches" placeholder="Any" autocomplete="off" /></label>
-        <datalist id="pf_batches"></datalist>
-        <label class="cm__filter">ZIP or city <input type="text" id="pf_place" placeholder="44102 or Lakewood" autocomplete="off" size="12" /></label>
-        <button type="button" class="cm__rowbtn cm__ladderonly" id="pf_more" hidden aria-expanded="false">More filters</button>
-        <label class="cm__filter cm__morefilter">Lead status <select id="pf_status"><option value="">All</option></select></label>
-        <label class="cm__filter cm__morefilter">Stopped because
-          <select id="pf_exit"><option value="">All</option><option value="none">Still being worked</option></select>
-        </label>
-        <label class="cm__filter cm__morefilter">Arrived from <input type="date" id="pf_from" /></label>
-        <label class="cm__filter cm__morefilter">to <input type="date" id="pf_to" /></label>
-        <label class="cm__filter cm__morefilter">In a campaign
-          <select id="pf_camp"><option value="">Any</option><option value="yes">Yes, any campaign</option><option value="no">No campaign yet</option></select>
-        </label>
-        <label class="cm__filter cm__fitonly cm__morefilter" hidden>Service area <select id="pf_gate"><option value="">All</option><option value="Passed">Passed</option><option value="Location unknown">Location unknown</option><option value="Out of area">Out of area</option></select></label>
-        <label class="cm__filter cm__fitonly cm__morefilter" hidden>Fit at least <input type="number" id="pf_fit" min="0" max="100" step="1" placeholder="0–100" size="5" /></label>
-        <input type="hidden" id="pf_level" /><input type="hidden" id="pf_replied" />
-        <button type="button" class="cm__rowbtn" id="pf_clear">Clear filters</button>
+      <p class="cm__hint" id="pf_hint">Tick rows, or select everything the filters match, to Disqualify or mark Do Not Contact many at once. <strong>Export</strong> downloads what the filters match as a CSV file.</p>
+      <!-- The Leads list's toolbar and filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): app.js declares the filters; this page only
+           supplies its own actions. -->
+      <div id="pf_bar"></div>
+      <div class="cm__actions" id="pf_actions">
+        <button type="button" class="cbm-button cbm-button--secondary" id="pf_export">Export</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="prospectRefreshBtn">Refresh</button>
       </div>
       <div class="cm__bulkbar" id="pf_bulk" hidden>
         <span id="pf_bulkcount"></span>
@@ -558,20 +535,14 @@
         <button type="button" class="cbm-button cbm-button--secondary" id="pf_bulkai" hidden>AI research…</button>
         <button type="button" class="cm__linkbtn" id="pf_bulkclear">Clear selection</button>
       </div>
-      <div class="cm__pager" id="pf_pager">
-        <span class="cm__count" id="pf_count"></span>
-        <button type="button" class="cm__rowbtn" id="pf_prev">‹ Previous</button>
-        <button type="button" class="cm__rowbtn" id="pf_next">Next ›</button>
-      </div>
       <div class="cm__gridwrap">
         <table class="cm__grid" id="prospectGrid">
           <!-- The columns depend on whether this CRM carries the ladder; app.js draws the head. -->
           <thead id="prospectHead"><tr>
-            <th class="cm__tick"><input type="checkbox" id="pf_page" aria-label="Select this page" /></th>
+            <th class="cm__tick"><input type="checkbox" id="pf_page" aria-label="Select the leads shown" /></th>
           </tr></thead>
           <tbody id="prospectRows"></tbody>
         </table>
-        <p class="cm__empty" id="prospectsEmpty" hidden>No leads match.</p>
       </div>
     </section>
 
@@ -906,6 +877,8 @@
   <script src="/shared/charts.js"></script>
   <script src="/shared/enrichment.js"></script>
   <!-- The shared grid loads before every script that draws a grid. -->
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <!-- The shared date-and-time control: the Calls tab's Call again time. -->
   <script src="/shared/datetime.js"></script>
