@@ -563,45 +563,41 @@
 
     <!-- =========================== IMPORTS =========================== -->
     <section class="cm__panel" id="importsPanel" hidden>
-      <div class="cm__controls">
-        <span class="cm__count" id="importsCount"></span>
-        <div class="cm__actions">
-          <button type="button" class="cbm-button" id="importBtn2">Import…</button>
-        </div>
+      <!-- Every grid on this tab has the shared toolbar (UI-31,
+           /shared/gridbar.js): the count, a search and the drop-down. With
+           the import tool on, Import… stays here above its two grids. -->
+      <div id="importsBar"></div>
+      <div class="cm__actions" id="importsActions">
+        <button type="button" class="cbm-button" id="importBtn2">Import…</button>
       </div>
-      <table class="cm__grid" id="importsGrid">
-        <thead><tr><th>Batch</th><th>Lead Source</th><th>Rows</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th></tr></thead>
-        <tbody id="importRows"></tbody>
-      </table>
-      <p class="cm__empty" id="importsEmpty" hidden>No imports yet.</p>
+      <div id="importsClassic">
+        <table class="cm__grid" id="importsGrid">
+          <thead><tr><th>Batch</th><th>Lead Source</th><th>Rows</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th></tr></thead>
+          <tbody id="importRows"></tbody>
+        </table>
+      </div>
       <!-- The import tool (imports.js): templates and history, shown in place of
            the table above when the deployment's Import templates switch is on. -->
       <div class="cm__importtool" id="im_tool">
         <section class="cm__block">
-          <div class="cm__controls">
-            <h2 class="cm__h2">Templates</h2>
-            <span class="cm__count" id="im_templateCount"></span>
-            <div class="cm__actions">
-              <button type="button" class="cbm-button cbm-button--secondary" id="im_newTemplateBtn">New template</button>
-            </div>
-          </div>
+          <h2 class="cm__h2">Templates</h2>
           <p class="cm__hint">A template remembers how one recurring spreadsheet maps onto a lead: its Lead Source, where its rows enter, who qualifies them, the referrer partner, and which column becomes which field. Templates are shared by the whole team.</p>
+          <div id="im_templateBar"></div>
+          <div class="cm__actions" id="im_templateActions">
+            <button type="button" class="cbm-button cbm-button--secondary" id="im_newTemplateBtn">New template</button>
+          </div>
           <table class="cm__grid" id="im_templates">
             <thead><tr><th>Template</th><th>Lead Source</th><th>Enters at</th><th>List source</th><th>Referrer</th><th>Mapping</th><th>Last changed</th><th></th></tr></thead>
             <tbody id="im_templateRows"></tbody>
           </table>
-          <p class="cm__empty" id="im_templateEmpty" hidden>No templates yet. Import… maps a file's columns and can save the result as the first one.</p>
         </section>
         <section class="cm__block">
-          <div class="cm__controls">
-            <h2 class="cm__h2">History</h2>
-            <span class="cm__count" id="im_historyCount"></span>
-          </div>
+          <h2 class="cm__h2">History</h2>
+          <div id="im_historyBar"></div>
           <table class="cm__grid" id="im_history">
             <thead><tr><th>Batch</th><th>Lead Source</th><th>File</th><th>Rows</th><th>Preview</th><th>Status</th><th>Planned</th><th>Applied</th><th>Result</th><th></th></tr></thead>
             <tbody id="im_historyRows"></tbody>
           </table>
-          <p class="cm__empty" id="im_historyEmpty" hidden>No imports yet.</p>
         </section>
       </div>
     </section>

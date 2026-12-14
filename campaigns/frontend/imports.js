@@ -37,12 +37,8 @@
   function option(sel, value, label) { var o = el("option", null, label); o.value = value; sel.appendChild(o); return o; }
   function field(host, label, input, wide) { var f = el("div", "cm__field" + (wide ? " cm__field--wide" : "")); var l = el("label", null, label); if (input.id) l.htmlFor = input.id; f.appendChild(l); f.appendChild(input); host.appendChild(f); return input; }
 
-  // The shared grid and spinner (prds/shared-grid-plan.md § 8).
-  function gridify(id, key) {
-    var t = document.getElementById(id);
-    if (!t || !window.CBMGrid) return;
-    if (!t._cbmGrid) t._cbmGrid = CBMGrid.enhance(t, { key: key }); else t._cbmGrid.refresh();
-  }
+  // The spinner over a grid while it waits. Each grid here takes the shared
+  // grid with the shared toolbar (UI-31) through the page's own helper.
   function busy(id, promise) {
     var t = document.getElementById(id);
     return window.CBMBusy && CBMBusy.loading && t ? CBMBusy.loading(t, promise) : promise;
@@ -59,8 +55,6 @@
       state.batches = h.batches || [];
     } catch (e) { notice(e.message, "error"); return; }
     renderTemplates(); renderHistory();
-    gridify("im_templates", "marketing.importTemplates");
-    gridify("im_history", "marketing.importHistory");
     if (M.batchOptions) M.batchOptions(state.batches);
   }
 
@@ -85,8 +79,9 @@
       tr.appendChild(act);
       body.appendChild(tr);
     });
-    text($("im_templateCount"), state.templates.length + (state.templates.length === 1 ? " template" : " templates"));
-    $("im_templateEmpty").hidden = state.templates.length > 0;
+    M.plainDrawn(M.plainGrid("im_templates", "marketing.importTemplates", { host: "im_templateBar", noun: "template|templates",
+      actions: "im_templateActions", rows: renderTemplates,
+      empty: "No templates yet. Import… maps a file's columns and can save the result as the first one." }), body, state.templates.length);
   }
 
   function resultWords(b) {
@@ -102,7 +97,6 @@
     return parts.join(", ") || "—";
   }
 
-  var historyUi = null, historyUiTried = false;
   function renderHistory() {
     var body = $("im_historyRows"); if (!body) return; body.innerHTML = "";
     state.batches.forEach(function (b) {
@@ -133,16 +127,8 @@
       tr.appendChild(act);
       body.appendChild(tr);
     });
-    // UI-31 (UI_GRIDS): the search and count through the page's shared
-    // list piece (uilist.js), set up once.
-    if (!historyUiTried) {
-      historyUiTried = true;
-      if (window.CMList && CMList.on()) historyUi = CMList.setup({ search: null, anchor: $("im_historyCount"), selects: [],
-        count: $("im_historyCount"), noun: "import|imports", onChange: renderHistory });
-    }
-    if (historyUi) historyUi.draw(body, state.batches.length);
-    else text($("im_historyCount"), state.batches.length + " recent");
-    $("im_historyEmpty").hidden = state.batches.length > 0;
+    M.plainDrawn(M.plainGrid("im_history", "marketing.importHistory", { host: "im_historyBar", noun: "import|imports",
+      rows: renderHistory, empty: "No imports yet." }), body, state.batches.length);
   }
 
   function showLeads(batchName) {

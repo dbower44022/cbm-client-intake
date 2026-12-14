@@ -2872,16 +2872,10 @@
       fillBatchOptions(res.batches);
     } catch (e) { notice(e.message, "error"); }
   }
-  // UI-31 (UI_GRIDS): the search and count through the page's shared list
-  // piece, set up once; a search redraws from the rows already read.
-  var importsUi = null, importsUiTried = false;
+  // The shared toolbar (UI-31): the count, a search, the drop-down; a search
+  // redraws from the rows already read.
   function drawImports() {
     var batches = state.importBatches || [];
-    if (!importsUiTried) {
-      importsUiTried = true;
-      if (window.CMList && CMList.on()) importsUi = CMList.setup({ search: null, anchor: $("importsCount"), selects: [],
-        count: $("importsCount"), noun: "import|imports", onChange: drawImports });
-    }
     var body = $("importRows"); body.innerHTML = "";
     batches.forEach(function (b) {
       var tr = el("tr");
@@ -2891,10 +2885,8 @@
       tr.appendChild(el("td", null, Object.keys(c).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) { return k + " " + c[k]; }).join(", ") || "—"));
       body.appendChild(tr);
     });
-    if (importsUi) importsUi.draw(body, batches.length);
-    else text($("importsCount"), batches.length + " recent");
-    gridify("importsGrid", "marketing.imports");
-    $("importsEmpty").hidden = batches.length > 0;
+    plainDrawn(plainGrid("importsGrid", "marketing.imports", { host: "importsBar", noun: "import|imports", actions: "importsActions",
+      empty: "No imports yet.", rows: drawImports }), body, batches.length);
   }
 
 
