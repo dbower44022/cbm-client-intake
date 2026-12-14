@@ -21,16 +21,21 @@ def test_client_administration_list():
 
 
 def test_mentor_administration_roster():
-    for text in ("controls.appendChild(search);", "CBMGrid.filterChips(", "CBMGrid.rowMatches(", "CBMGrid.highlightRow(",
-                 "rosterGrid.saveFilters({ status:", '"mentor|mentors"', '"Clear search"', '"Clear filters"'):
-        assert text in MA, text
+    # Converted to the grid standard (tests/test_grid_history_group.py): the
+    # roster declares its filters to the shared toolbar and keeps none of the
+    # controls this test once pinned.
+    for gone in ("controls.appendChild(search);", "CBMGrid.filterChips(", "CBMGrid.rowMatches(", "rosterGrid.saveFilters(",
+                 '"Clear search"', '"Clear filters"'):
+        assert gone not in MA, gone
+    assert 'noun: "mentor|mentors", filters: rosterFilters()' in MA
 
 
 def test_available_mentors_list():
-    for text in ('cap.appendChild(new Option("Capacity: Any", ""))', "controls.appendChild(search);",
-                 "mentorGrid.saveFilters(f)", "CBMGrid.rowMatches(tr, words)", 'label: "Capacity: Has capacity"',
-                 "if (uiOn()) mfAfterRows(pool.length);"):
-        assert text in ASSIGN, text
+    # Converted to the grid standard (tests/test_grid_history_group.py).
+    for gone in ('"Capacity: Any"', "controls.appendChild(search);", "mentorGrid.saveFilters(", "CBMGrid.rowMatches(",
+                 "Capacity: Has capacity", "mfAfterRows"):
+        assert gone not in ASSIGN, gone
+    assert 'noun: "mentor|mentors", filters: mentorFilters()' in ASSIGN
 
 
 def test_submission_admin_lists():
@@ -56,8 +61,7 @@ def test_filters_have_no_chips():
     assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
     assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
     assert "Nothing is filtered" in grid
-    for rel in ("sessions/frontend/app.js", "directory/frontend/app.js", "assignments/frontend/app.js",
-                "mentoradmin/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
+    for rel in ("sessions/frontend/app.js", "directory/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
         src = (ROOT / rel).read_text()
         assert "CBMGrid.countText(" in src and "el: " in src, rel
 

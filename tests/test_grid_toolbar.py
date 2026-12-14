@@ -553,6 +553,28 @@ CONVERTED = {
         "html": ("assignments/frontend/index.html", '<section class="assign__dash" id="dashView"', "<!-- Mentor review popup -->"),
         "js": ("assignments/frontend/app.js", "// --- the engagement list's toolbar and filter", "// --- row selection (click)"),
     },
+    # The History panel, the activity page, Mentor Administration and Available
+    # Mentors (tests/test_grid_history_group.py holds their own tests).
+    "Activity page": {
+        "html": ("activity/frontend/index.html", '<section id="pageView"', "<footer"),
+        "js": ("activity/frontend/app.js", "// --- the filters the server answers", "async function boot()"),
+    },
+    "History panel": {
+        "html": ("activity/frontend/index.html", '<section id="pageView"', "<footer"),
+        "js": ("frontend/shared/history.js", "function mount(panel, opts)", "root.CBMHistory ="),
+    },
+    "Mentor roster": {
+        "html": ("mentoradmin/frontend/index.html", '<section class="ma__list" id="listView"', "<!-- Detail / edit -->"),
+        "js": ("mentoradmin/frontend/app.js", "// --- the roster's toolbar and filters", "function cell(content, cls)"),
+    },
+    "Login faults": {
+        "html": ("mentoradmin/frontend/index.html", '<section class="ma__faults" id="faultsView"', "<!-- Email Setup"),
+        "js": ("mentoradmin/frontend/app.js", "// --- login faults", "function renderAck(cell, f)"),
+    },
+    "Available Mentors": {
+        "html": ("assignments/frontend/index.html", '<div class="modal" id="mentorModal"', "<!-- Mentor detail popup"),
+        "js": ("assignments/frontend/app.js", "// --- Available Mentors' toolbar and filters", "function renderMentorRows(rows)"),
+    },
 }
 
 
@@ -659,7 +681,7 @@ def test_engagements_open_on_three_statuses_and_ask_the_server():
     html = (ROOT / "assignments/frontend/index.html").read_text()
     for gone in ('id="statusFilter"', 'id="engSearch"', 'id="emptyState"'):
         assert gone not in html, gone
-    assert 'id="mentorStatusFilter"' in html, "Available Mentors is not converted in the pilot"
+    assert 'id="mentorStatusFilter"' not in html, "Available Mentors is converted too (tests/test_grid_history_group.py)"
     router = (ROOT / "assignments/router.py").read_text()
     assert '"engagementStatuses": list(service.ENGAGEMENT_STATUSES)' in router
     assert '"defaultStatuses": list(service.DEFAULT_FILTER_STATUSES)' in router
