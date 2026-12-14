@@ -65,7 +65,10 @@ def _app(title: str, url: str, target: str) -> dict:
 
 
 CM = _app("Client Management", "/mentorsessions/", "cbm-mentorsessions")
-PROFILE = _app("My Mentor Profile", "/mentorprofile/", "cbm-mentorprofile")
+#: My Profile: every member's own page, in the menu under their name and
+#: never among the applications (prds/my-profile-plan.md, MP7). The page
+#: itself is served by ``scripts/dev/my_profile_preview.py``.
+MY_PROFILE = _app("My Profile", "/mentorprofile/", "cbm-mentorprofile")
 EMAIL = _app("My Email", "/myemail/", "cbm-myemail")
 AMBASSADOR = _app("Ambassador Activity", "/ambassador/", "cbm-ambassador")
 CALLS = _app("Campaign calls", "/campaigns/#calls", "cbm-campaigns")
@@ -94,7 +97,7 @@ MEMBERS = {
         "apps": [
             _app("Client Administration", "/assignments/", "cbm-assignments"),
             _app("Mentor Administration", "/mentoradmin/", "cbm-mentoradmin"),
-            OPS, EVENTS, CAMPAIGNS, PROFILE, CM,
+            OPS, EVENTS, CAMPAIGNS, CM,
             _app("Partner Management", "/partnersessions/", "cbm-partnersessions"),
             _app("Funder Management", "/sponsorsessions/", "cbm-sponsorsessions"),
             EMAIL, ANALYTICS,
@@ -114,7 +117,7 @@ MEMBERS = {
     "mentor": {
         "name": "Joe Mentor", "userName": "joe", "email": "joe@example.com",
         "isAdmin": False, "teams": ["Mentor Team"],
-        "apps": [PROFILE, CM, EMAIL, AMBASSADOR, CALLS, CENTRAL_HANDOFF, REPORTS],
+        "apps": [CM, EMAIL, AMBASSADOR, CALLS, CENTRAL_HANDOFF, REPORTS],
         "directories": DIRECTORIES,
         "sections": ["news", "today", "needs", "clients", "mine", "events", "pages", "analytics"],
         "mentor": True, "profile": True, "analytics": False, "manager": False, "assigns": False,
@@ -130,7 +133,7 @@ MEMBERS = {
     "member": {
         "name": "Morgan Member", "userName": "morgan", "email": "morgan@example.com",
         "isAdmin": False, "teams": ["Mentor Team"],
-        "apps": [PROFILE, EMAIL, AMBASSADOR, REPORTS],
+        "apps": [EMAIL, AMBASSADOR, REPORTS],
         "directories": DIRECTORIES,
         "sections": ["news", "today", "needs", "clients", "mine", "events", "pages", "analytics"],
         "mentor": False, "profile": False, "analytics": False, "manager": False, "assigns": False,
@@ -320,7 +323,7 @@ def build() -> FastAPI:
         m = c["member"]
         return {
             "user": {"userName": m["userName"], "name": m["name"], "isAdmin": m["isAdmin"]},
-            "directories": m["directories"], "apps": m["apps"],
+            "directories": m["directories"], "apps": m["apps"], "myProfile": MY_PROFILE,
             "docsUrl": "https://docs.example.com/",
             "analyticsEnabled": "analytics-off" not in c["flags"], "eventsCalendar": True,
             "forms": [{"title": "Workshops and Webinars", "url": "/webinars/"},
@@ -341,6 +344,7 @@ def build() -> FastAPI:
                 "isAdmin": m["isAdmin"], "teams": m["teams"], "training": "training" in c["flags"],
                 "chapter": "Riverside Business Mentors",
                 "links": {"docs": "https://docs.example.com/", "trainingCenter": "/courses/",
+                          "myProfile": MY_PROFILE["url"],
                           "mySettings": None if "settings-off" in c["flags"] else "/mysettings/"}}
 
     @app.get("/api/portal/preferences/{key}")
@@ -578,11 +582,6 @@ def build() -> FastAPI:
     @app.get("/mysettings/api/password/rules")
     def password_rules():
         return {"known": True, "rules": ["at least 8 characters"]}
-
-    @app.get("/mysettings/api/details")
-    def details():
-        return {"mode": "mentor", "link": "/mentorprofile/",
-                "message": "Your name, phone and photo are kept in My Mentor Profile."}
 
     @app.get("/api/courses/mine")
     def courses_mine():
