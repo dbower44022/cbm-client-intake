@@ -1,8 +1,11 @@
-"""Mentor Administration's Add a member (#102 decision C, plan phase 2),
-the Contact type that follows a profile's type, and ruling 137."""
+"""Members in Mentor Administration: the Contact type that follows a
+profile's type, the sign-in window's words for a member, Email Setup's
+messages, and the removal of Add a member (Doug, 12-14-26: every member joins
+through the registration form; no staff screen creates one)."""
 from __future__ import annotations
 
 import itertools
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -52,87 +55,6 @@ class Crm:
         return dict(self.rows[entity][record_id])
 
 
-def _raw(**kw):
-    base = {"firstName": "Angela", "lastName": "Fournier",
-            "emailAddress": "Angela@Home.example", "phoneNumber": "216 555 0100"}
-    base.update(kw)
-    return base
-
-
-@pytest.mark.asyncio
-async def test_a_new_person_gets_a_member_contact_and_a_member_profile():
-    crm = Crm()
-    out = await service.add_member(crm, _raw())
-    assert out["contact"] == "created"
-    contact = crm.rows["Contact"][out["contactId"]]
-    assert contact["cContactType"] == ["Member"]
-    assert contact["emailAddress"] == "angela@home.example"
-    assert contact["phoneNumber"] == "+12165550100"
-    profile = crm.rows["CMentorProfile"][out["id"]]
-    assert profile["mentorType"] == "Member"
-    assert profile["mentorStatus"] == "Accepted-Provisional"
-    assert profile["contactRecordId"] == out["contactId"]
-    assert profile["name"] == "Angela Fournier"
-    assert out["fields"]["mentorType"] == {"from": None, "to": "Member"}
-
-
-@pytest.mark.asyncio
-async def test_a_known_contact_is_reused_filled_and_gains_member():
-    crm = Crm()
-    c = crm.add("Contact", emailAddress="angela@home.example", firstName="Angela",
-                lastName="", cContactType=["Prospect", "Client"])
-    out = await service.add_member(crm, _raw(mentorStatus="Active"))
-    assert out["contact"] == "matched" and out["contactId"] == c["id"]
-    row = crm.rows["Contact"][c["id"]]
-    # Member appended, Prospect removed (ruling 137), Client kept.
-    assert row["cContactType"] == ["Client", "Member"]
-    assert row["lastName"] == "Fournier"          # blank filled
-    assert crm.rows["CMentorProfile"][out["id"]]["mentorStatus"] == "Active"
-
-
-@pytest.mark.asyncio
-async def test_an_address_with_a_profile_is_stopped_before_any_write():
-    crm = Crm()
-    c = crm.add("Contact", emailAddress="angela@home.example")
-    crm.add("CMentorProfile", id="mp9", name="Angela Fournier", contactRecordId=c["id"])
-    with pytest.raises(service.MemberExists) as exc:
-        await service.add_member(crm, _raw())
-    assert exc.value.profile_id == "mp9"
-    assert crm.created == [] and crm.updated == []
-
-
-@pytest.mark.asyncio
-async def test_a_cbm_email_of_a_profile_is_stopped():
-    crm = Crm()
-    crm.add("CMentorProfile", id="mp8", name="Someone", cbmEmail="someone@home.example")
-    with pytest.raises(service.MemberExists):
-        await service.add_member(crm, _raw(emailAddress="someone@home.example"))
-
-
-@pytest.mark.parametrize("raw, words", [
-    (_raw(firstName=""), "a first name"),
-    (_raw(lastName="", emailAddress=""), "a last name and a personal email address"),
-    (_raw(emailAddress="not-an-address"), "is not an email address"),
-    (_raw(emailAddress="angela@cbmentors.org"), "own email address"),
-    (_raw(mentorStatus="Approved"), "starts at"),
-])
-@pytest.mark.asyncio
-async def test_inputs_are_refused_in_words(raw, words):
-    crm = Crm()
-    with pytest.raises(service.MentorAdminError) as exc:
-        await service.add_member(crm, raw)
-    assert words in str(exc.value)
-    assert crm.created == []
-
-
-@pytest.mark.asyncio
-async def test_an_unusable_phone_is_left_out_with_a_warning():
-    crm = Crm()
-    out = await service.add_member(crm, _raw(phoneNumber="12"))
-    assert "phoneNumber" not in crm.rows["Contact"][out["contactId"]]
-    assert out["warnings"] and "12" in out["warnings"][0]
-
-
 # --- the Contact's type follows the profile's type ------------------------------------
 
 @pytest.mark.parametrize("before, after, stored, expected", [
@@ -159,66 +81,85 @@ async def test_a_change_between_mentoring_types_leaves_the_contact_alone():
     assert crm.updated == []
 
 
-# --- the endpoint ---------------------------------------------------------------------
+# --- Add a member is gone (Doug, 12-14-26) --------------------------------------------
 
 _USER = {"userId": "u1", "userName": "staff", "name": "Staff Member", "isAdmin": False,
          "teamsNames": {"t1": "Mentor Administration Team"}}
+_ROOT = Path(__file__).resolve().parent.parent
+_PERSON = {"firstName": "Angela", "lastName": "Fournier",
+           "emailAddress": "angela@home.example", "mentorStatus": "Active"}
 
 
-def _app(monkeypatch, *, on: bool):
+def _app(monkeypatch):
     from forms import info_request
     from core.app import create_app
 
     monkeypatch.setenv("SESSION_SECRET", "test-secret")
-    monkeypatch.setenv("MEMBER_ADD", "true" if on else "false")
+    # A deployment that still sets the retired variable starts as before.
+    monkeypatch.setenv("MEMBER_ADD", "true")
     get_settings.cache_clear()
     monkeypatch.setattr("mentoradmin.router.current_user", lambda request, key=None: _USER)
     monkeypatch.setattr("mentoradmin.router.is_member", lambda user, teams: True)
     return create_app([info_request.SPEC])
 
 
-def test_the_switch_off_answers_404(monkeypatch):
-    with TestClient(_app(monkeypatch, on=False)) as c:
-        assert c.post("/mentoradmin/api/mentors", json=_raw()).status_code == 404
-        assert c.get("/mentoradmin/api/session").json()["memberAdd"] is False
-
-
-def test_the_endpoint_adds_and_records(monkeypatch):
+def test_no_route_creates_a_member(monkeypatch):
+    """The address that made a Contact and a profile answers 405 (its GET, the
+    list, stays), whatever the retired variable says, and writes nothing."""
     crm = Crm()
-    recorded = []
-
-    async def fake_record(client, user, mentor_id, **kw):
-        recorded.append((mentor_id, kw))
-
     monkeypatch.setattr("mentoradmin.router.client_for", lambda settings, user: crm)
-    monkeypatch.setattr("mentoradmin.router._record", fake_record)
-    with TestClient(_app(monkeypatch, on=True)) as c:
-        assert c.get("/mentoradmin/api/session").json()["memberAdd"] is True
-        r = c.post("/mentoradmin/api/mentors", json=_raw())
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["contact"] == "created" and body["id"] in crm.rows["CMentorProfile"]
-    assert recorded[0][0] == body["id"]
-    assert recorded[0][1]["details"]["fields"]["mentorType"]["to"] == "Member"
+    with TestClient(_app(monkeypatch)) as c:
+        r = c.post("/mentoradmin/api/mentors", json=_PERSON)
+        session = c.get("/mentoradmin/api/session").json()
+    assert r.status_code in (404, 405)
+    assert crm.created == [] and crm.updated == []
+    assert "memberAdd" not in session
 
 
-def test_the_endpoint_names_the_existing_profile(monkeypatch):
-    crm = Crm()
-    c0 = crm.add("Contact", emailAddress="angela@home.example")
-    crm.add("CMentorProfile", id="mp9", name="Angela Fournier", contactRecordId=c0["id"])
-    monkeypatch.setattr("mentoradmin.router.client_for", lambda settings, user: crm)
-    with TestClient(_app(monkeypatch, on=True)) as c:
-        r = c.post("/mentoradmin/api/mentors", json=_raw())
-    assert r.status_code == 409
-    assert r.json()["detail"]["mentorId"] == "mp9"
-    assert "Angela Fournier" in r.json()["detail"]["message"]
+def test_the_service_and_router_hold_no_member_create():
+    from mentoradmin import router
+
+    for name in ("add_member", "MemberExists", "_member_fields", "MEMBER_START_STATUSES"):
+        assert not hasattr(service, name), name
+    assert not hasattr(router, "add_member") and not hasattr(router, "MemberIn")
+    # Mentor Administration creates no mentor profile and no Contact anywhere.
+    for module in ("service.py", "router.py"):
+        text = (_ROOT / "mentoradmin" / module).read_text()
+        assert "create(MENTOR_PROFILE" not in text and "create(CONTACT_ENTITY" not in text
+        assert "find_create_or_fill" not in text
 
 
-def test_a_missing_name_is_a_400_in_words(monkeypatch):
-    monkeypatch.setattr("mentoradmin.router.client_for", lambda settings, user: Crm())
-    with TestClient(_app(monkeypatch, on=True)) as c:
-        r = c.post("/mentoradmin/api/mentors", json=_raw(firstName=""))
-    assert r.status_code == 400 and "a first name" in r.json()["detail"]
+def test_the_page_offers_no_add_a_member():
+    for name in ("index.html", "app.js", "styles.css"):
+        text = (_ROOT / "mentoradmin" / "frontend" / name).read_text()
+        low = text.lower()
+        assert "add a member" not in low and "add the member" not in low, name
+        assert "addmember" not in low and "memberadd" not in low, name
+    # The page never posts to the list's address.
+    assert not [line for line in _page_script().splitlines()
+                if 'api("/mentors"' in line and "POST" in line]
+
+
+def test_the_switch_is_retired():
+    from core import config, settings_areas, settings_registry
+    from core.config import Settings
+
+    assert not hasattr(Settings(_env_file=None), "member_add")
+    assert "member_add" not in {s.key for s in settings_registry.SETTINGS}
+    assert "member_add" not in Path(settings_areas.__file__).read_text()
+    fixture = (_ROOT / "tests/fixtures/setup_payload_before_integrations.json").read_text()
+    assert "member_add" not in fixture and "Add members in Mentor Administration" not in fixture
+    # A deployment that still sets the variable starts as before ...
+    assert Settings(_env_file=None, member_add=True) is not None
+    # ... and a stored override row for it changes nothing and breaks nothing.
+    get_settings.cache_clear()
+    before = get_settings().model_dump()
+    try:
+        config.apply_overrides({"member_add": True})
+        assert get_settings().model_dump() == before
+        assert not hasattr(get_settings(), "member_add")
+    finally:
+        config.apply_overrides({})
 
 
 # --- a member is never called a mentor in the sign-in window (#102, 12-13-26) --
@@ -291,9 +232,7 @@ def _node(script):
 
 
 def _page_script():
-    from pathlib import Path
-
-    return (Path(__file__).resolve().parent.parent / "mentoradmin/frontend/app.js").read_text()
+    return (_ROOT / "mentoradmin/frontend/app.js").read_text()
 
 
 def test_the_list_shows_the_local_day_a_profile_was_created():

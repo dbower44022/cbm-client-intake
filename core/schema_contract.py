@@ -89,7 +89,9 @@ EXPECTED_ENUMS: dict[tuple[str, str], list[str]] = {
     # "Sponsor" added 2026-07-18 (P2, reliability review): the sponsor
     # orchestrator has written cContactType=["Sponsor"] since the CRM gained
     # the option 2026-06-22, but the drift check never pre-warned on it.
-    # "Member" added 12-09-26 (#102): Mentor Administration's Add a member
-    # writes it; read on all four live CRMs that day.
+    # "Member" added 12-09-26 (#102), read on all four live CRMs that day:
+    # Mentor Administration writes it when a profile's type becomes Member
+    # (swap_contact_member_type). Add a member, which also wrote it, was
+    # removed 12-14-26.
     ("Contact", "cContactType"): ["Client", "Mentor", "Partner", "Donor", "Sponsor", "Prospect", "Member"],
 }
