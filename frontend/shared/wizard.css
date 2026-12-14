@@ -79,8 +79,6 @@ body { margin: 0; padding: 2rem 0 4rem; }
 .cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
   text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
 .cbm-footer p { margin: 0; }
-/* Show the separator only once JS has filled in the version. */
-.cbm-footer__version:not(:empty)::before { content: " · "; }
 /* Policy links inside the consent checkbox (set by /shared/legal-links.js) */
 .cbm-policy-link { color: var(--cbm-blue); text-decoration: underline; }
 .cbm-policy-link:hover { color: var(--cbm-blue-dark); }

@@ -58,3 +58,23 @@ def test_every_page_has_the_standard_footer():
 def test_exempt_pages_still_exist():
     gone = [p for p in EXEMPT if not (ROOT / p).exists()]
     assert not gone, f"Remove these from EXEMPT: {gone}"
+
+
+def test_the_footer_separator_is_written_once_by_the_shared_script():
+    """The footer read "All rights reserved.v0.468.0" on every page whose own
+    stylesheet lacked a ``::before`` separator (seen 12-13-26 on Central
+    services). ``footer.js`` writes the separator; a stylesheet adding its own
+    would show it twice."""
+    js = (ROOT / "frontend/shared/footer.js").read_text(encoding="utf-8")
+    assert '" \u00b7 v" + d.version' in js
+    out = subprocess.run(
+        ["git", "ls-files", "-z", "*.css"], cwd=ROOT, capture_output=True, check=True
+    ).stdout.decode()
+    doubled = []
+    for p in out.split("\0"):
+        if not p or p.startswith(SKIP_PREFIXES):
+            continue
+        for line in (ROOT / p).read_text(encoding="utf-8").splitlines():
+            if "cbm-footer__version" in line and "::before" in line:
+                doubled.append(p)
+    assert not doubled, f"These stylesheets add a second footer separator: {doubled}"

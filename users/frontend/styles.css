@@ -99,4 +99,3 @@
 .cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
   text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
 .cbm-footer p { margin: 0; }
-.cbm-footer__version:not(:empty)::before { content: " · "; }

@@ -22,7 +22,11 @@
     .then(function (d) {
       if (!d || !d.version) return;
       var name = envName(d.environment);
-      verEl.textContent = "v" + d.version + (name ? " (" + name + ")" : "");
+      // The separator is written here, once, for every page. It used to be a
+      // CSS ::before in six stylesheets, so a page that loaded none of them
+      // (Central services, the home page, ...) ran "All rights reserved."
+      // into the version. No stylesheet may add one of its own.
+      verEl.textContent = " · v" + d.version + (name ? " (" + name + ")" : "");
     })
     .catch(function () { /* leave version blank if /healthz is unavailable */ });
 })();

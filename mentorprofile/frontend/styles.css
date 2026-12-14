@@ -308,4 +308,3 @@ span.mp__hint { align-self: center; margin: 0 0 0 0.75rem; }
 .cbm-footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--cbm-border);
   color: var(--cbm-text); font-size: var(--cbm-text-sm); }
 .cbm-footer p { margin: 0; }
-.cbm-footer__version:not(:empty)::before { content: " · "; }
