@@ -718,17 +718,46 @@ def _guard_self(actor_id: str, user_id: str, payload: dict[str, Any]) -> None:
                       "Ask another administrator.")
 
 
-async def create_user(client: Any, raw: dict[str, Any], *, send_access: bool) -> dict[str, Any]:
-    """Create an account (ruling U3: an address on a mentor profile is sent to
-    Mentor Administration). With ``send_access`` the CRM emails the person
-    their sign-in, with a password it makes; no password passes through here."""
+#: The account types a person signs in with, which New Account makes only
+#: for an account that is not a person (Doug, 12-14-26). An API user is never
+#: a person; a portal user is left as it was.
+PERSON_TYPES = ("regular", "admin")
+#: The tick on New Account, in the words the page shows.
+NOT_A_PERSON = "Not a person: no mailbox and no member record"
+
+
+def person_refusal(registration: Optional[dict[str, str]]) -> Refused:
+    """New Account never makes a person (Doug, 12-14-26: every member joins
+    through the registration form, where they accept the terms and are
+    reviewed; no staff screen creates one). ``registration`` is the form's
+    registered title and address, or None where the form is not served."""
+    form = (f"the registration form, {registration['title']}," if registration
+            else "the registration form")
+    return Refused(
+        f"The account was not created. A person joins through {form} where they accept "
+        "the terms and are reviewed. Their sign-in is then made in Mentor Administration "
+        "when they are approved. For an account that is not a person, tick "
+        f"{NOT_A_PERSON}.",
+        status=409, registrationForm=registration or {})
+
+
+async def create_user(client: Any, raw: dict[str, Any], *, send_access: bool,
+                      not_a_person: bool = False,
+                      registration: Optional[dict[str, str]] = None) -> dict[str, Any]:
+    """Create an account that is not a person. A Regular or Administrator
+    account is refused unless ``not_a_person`` is ticked (:func:`person_refusal`),
+    and an address on a mentor profile is sent to Mentor Administration
+    (ruling U3). With ``send_access`` the CRM emails the sign-in, with a
+    password it makes; no password passes through here."""
     payload = clean_payload(raw)
+    if not payload.get("type"):
+        payload["type"] = "regular"
+    if payload["type"] in PERSON_TYPES and not not_a_person:
+        raise person_refusal(registration)
     if not payload.get("userName"):
         raise Refused("A user name is needed.")
     if not payload.get("lastName"):
         raise Refused("A last name is needed.")
-    if not payload.get("type"):
-        payload["type"] = "regular"
     payload.setdefault("isActive", True)
     emails = [r["emailAddress"] for r in payload.get("emailAddressData") or []]
     found = await mentor_profile_for(client, [payload["userName"], *emails])

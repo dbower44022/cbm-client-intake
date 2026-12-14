@@ -2,7 +2,9 @@
  * (prds/user-administration-plan.md). One form for both. Save sends only
  * what changed. Buttons are never disabled: a missing input is named in
  * words on Save. A user name on a mentor profile is refused with a link to
- * Mentor Administration (ruling U3).
+ * Mentor Administration (ruling U3). A new Regular or Administrator account
+ * is made only with the Not a person tick; without it the server refuses and
+ * names the registration form, with its address (Doug, 12-14-26).
  *
  *   UAEdit.open(user | null, done)   // done(id, savedPayload) or done(null)
  */
@@ -281,6 +283,13 @@
 
     var acc = box("Teams and Access Control");
     acc.appendChild(field("Type", select("type", options.types, v.type || "regular")));
+    var notPerson = null;
+    if (creating) {
+      var np = el("input"); np.type = "checkbox"; np.id = "notAPerson";
+      notPerson = field("Not a person: no mailbox and no member record", np,
+        "Tick this for a system account, such as one a script signs in with. A person joins through the registration form.");
+      acc.appendChild(notPerson);
+    }
     var act = el("input"); act.type = "checkbox"; act.name = "isActive"; act.checked = v.isActive !== false;
     acc.appendChild(field("Active", act, "An inactive account cannot sign in. Its records and history stay."));
     acc.appendChild(copyAccess());
@@ -317,7 +326,12 @@
         "The CRM makes a password and emails the user name and password to the primary email address. This page never sees the password."));
       form.appendChild(send);
     }
-    function showApi() { api_.hidden = form.querySelector('[name="type"]').value !== "api"; }
+    function showApi() {
+      var type = form.querySelector('[name="type"]').value;
+      api_.hidden = type !== "api";
+      // The tick is asked only of the types a person signs in with.
+      if (notPerson) notPerson.hidden = type !== "regular" && type !== "admin";
+    }
     form.querySelector('[name="type"]').addEventListener("change", showApi);
     showApi();
   }
@@ -389,6 +403,14 @@
       a.href = "/mentoradmin/?mentor=" + encodeURIComponent(mp.id); a.target = "cbm-mentoradmin";
       box_.appendChild(a);
     }
+    // A person is not made here: the registration form's address, as a link.
+    var reg = err.extra && err.extra.registrationForm;
+    if (reg && reg.url) {
+      box_.appendChild(document.createTextNode(" The registration form is at "));
+      var r = el("a", null, new URL(reg.url, location.origin).href);
+      r.href = reg.url; r.target = "_blank"; r.rel = "noopener";
+      box_.appendChild(r);
+    }
     box_.hidden = false;
   }
 
@@ -400,7 +422,8 @@
     if (why) { showError(new Error(why)); return; }
     try {
       if (creating) {
-        var made = await api("/users", { method: "POST", body: { fields: now, sendAccess: $("sendAccess").checked } });
+        var made = await api("/users", { method: "POST", body: { fields: now, sendAccess: $("sendAccess").checked,
+                                                                 notAPerson: $("notAPerson").checked } });
         close(made.id, null);
       } else {
         var changed = diff(now);
@@ -427,7 +450,7 @@
     $("editTitle").textContent = user ? "Edit " + (user.name || user.userName) : "New account";
     $("editHint").textContent = user
       ? "Only what you change is sent to the CRM, and every change is recorded with its old and new value."
-      : "A mentor's login is not made here: Mentor Administration makes it, with the mailbox and the link to the profile.";
+      : "This page makes accounts that are not people, such as an API user. A person joins through the registration form, and Mentor Administration makes their sign-in, with the mailbox and the link to the profile, when they are approved.";
     $("editForm").innerHTML = "";
     $("editView").hidden = false;
     try {
