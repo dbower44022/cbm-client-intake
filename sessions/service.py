@@ -33,7 +33,7 @@ from assignments.service import (
     assigned_user_id,
     is_assigned_to,
 )
-from core import inline_images, login_guard
+from core import assignment_declines, inline_images, login_guard
 from core.config import get_settings
 from core.crm_upsert import (
     COMPANY_SELECT, conflicting_website, create_dropping_invalid, fill_company_website,
@@ -590,6 +590,9 @@ async def list_records(
                     rows.append(r)
     if cfg.status_attr and cfg.status_values:
         rows = [r for r in rows if r.get(cfg.status_attr) in cfg.status_values]
+    if not cfg.list_all and cfg.parent_entity == ENGAGEMENT:
+        # An assignment this mentor declined is no longer theirs to act on.
+        rows = await assignment_declines.hide_declined(rows, profile_id)
     await fill_company_fallback(cfg, client, rows)
     records = [_grid_row(cfg, r) for r in rows]
     records.sort(key=lambda x: (x.get("createdAt") or ""), reverse=True)

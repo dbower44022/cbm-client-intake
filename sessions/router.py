@@ -21,7 +21,8 @@ from pydantic import BaseModel
 
 from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
-from core import action_log, history
+from core import action_log, assignment_declines, history
+from core.stream import post_stream_note
 from core.admin_client import admin_client_factory
 from comms import service as comms_service
 from comms import templates as comms_templates
@@ -441,6 +442,9 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 if cfg.list_status_accept
                 else None
             ),
+            # Decline, Accept's sibling (rulings D1, D8): offered only where
+            # Accept is and only on a CRM that has the decline record type.
+            "statusDecline": await _decline_offer(),
             # Overview status picker: click the Status badge to change it to any
             # value (mentor domain). None => the badge is read-only.
             "statusEdit": ({"attr": cfg.status_edit_attr} if cfg.status_edit_attr else None),
@@ -1027,6 +1031,79 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             )
             return result
 
+    async def _decline_offer() -> Optional[dict]:
+        """What the page needs to offer Decline, or None: the mentor domain
+        only (where Accept is), and only once the CRM has the record type."""
+        if not cfg.list_status_accept or cfg.parent_entity != assignment_declines.ENGAGEMENT:
+            return None
+        if not await assignment_declines.available(_decline_key()):
+            return None
+        return {"from": assignment_declines.STATUS_PENDING,
+                "to": assignment_declines.STATUS_DECLINED,
+                "reasonMax": assignment_declines.REASON_MAX,
+                "reasonRequired": assignment_declines.REASON_REQUIRED}
+
+    def _decline_key():
+        return assignment_declines.key_client(get_settings())
+
+    if cfg.list_status_accept and cfg.parent_entity == assignment_declines.ENGAGEMENT:
+
+        @router.post("/records/{parent_id}/decline")
+        async def decline_record(parent_id: str, request: Request) -> dict:
+            """Decline an assignment with a reason (rulings D1 to D4): the
+            mentor it was assigned to, at Pending Acceptance. One decline
+            record under the org-wide key, then the status as the mentor. 400
+            (nothing written) for a refusal; 502 when the record was written
+            and the status was not, and the next press resumes."""
+            user = _require_user(request)
+            settings = get_settings()
+            client = client_for(settings, user)
+            try:
+                body = await request.json()
+            except Exception:  # noqa: BLE001 — no body is an empty reason
+                body = {}
+            reason = (body or {}).get("reason") if isinstance(body, dict) else None
+            try:
+                # Refused before any CRM read, in the page's own words.
+                assignment_declines.clean_reason(reason)
+                profile_id = await service.resolve_manager_profile(client, user["userId"])
+                result = await assignment_declines.decline(
+                    client, _decline_key(), engagement_id=parent_id,
+                    profile_id=profile_id, user_id=user["userId"], reason=reason,
+                )
+            except assignment_declines.DeclineError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            except EspoError as exc:
+                raise _crm_failure(request, exc, "Could not decline the assignment")
+            if result.get("status") == "partial":
+                raise HTTPException(status_code=502, detail=result["message"])
+            if result.get("already"):
+                return {k: result[k] for k in ("status", "from", "to", "declineId", "already")}
+            actor = user.get("name") or user.get("userName")
+            # Value-free (ruling Q5.4): the reason is on the decline record
+            # and in the action history, never in the stream a mentor reads.
+            await post_stream_note(
+                client, cfg.parent_entity, parent_id,
+                f"Assignment declined via the session tools{service._by(actor)}. "
+                "The reason is kept with the decline.",
+            )
+            await action_log.log_action(
+                app=cfg.title, category=action_log.CAT_ASSIGNMENT,
+                action=action_log.ACT_ASSIGNMENT_DECLINED,
+                parent_type=cfg.parent_entity, parent_id=parent_id,
+                summary=f"Assignment declined: {result['from']} → {result['to']}.",
+                actor_id=user["userId"], actor_name=user["name"],
+                details={
+                    "from": result["from"], "to": result["to"],
+                    "declineId": result.get("declineId"), "resumed": bool(result.get("resumed")),
+                    "fields": {
+                        "engagementStatus": {"from": result["from"], "to": result["to"]},
+                        "declineReason": {"from": None, "to": result.get("reason")},
+                    },
+                },
+            )
+            return {k: result.get(k) for k in ("status", "from", "to", "declineId", "resumed")}
+
     if cfg.status_edit_attr:
         # The Overview status picker (mentor domain): the accept-endpoint
         # precedent — registered ONLY on a domain with an editable status.
@@ -1052,6 +1129,13 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             new_status = (body or {}).get("status")
             if not new_status:
                 raise HTTPException(status_code=400, detail="No status was chosen.")
+            if (new_status == assignment_declines.STATUS_DECLINED
+                    and await _decline_offer() is not None):
+                # A decline always carries its reason (ruling D2): the picker
+                # would set the status with none.
+                raise HTTPException(status_code=400, detail=(
+                    "To decline an assignment, use Decline in the list of your "
+                    "clients. It asks for your reason, which staff need."))
             try:
                 result = await service.set_status(
                     cfg, client, parent_id, new_status,
