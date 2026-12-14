@@ -1,6 +1,6 @@
 # Chapter News — the training demo
 
-Last Updated: 12-10-26 03:55 · Revision 0.3 — see change log at the end.
+Last Updated: 12-13-26 22:53 · Revision 0.4 — see change log at the end.
 
 A step-by-step demo of every key Chapter News feature. You play two parts in turn: a **publisher**, who writes the news, and a **member**, who reads it. It runs on the Business Mentors Association's training system and takes about 40 minutes. Every screen is explained in *Chapter News — user guide*.
 
@@ -189,7 +189,7 @@ Button address:
 
 - **Where:** the pop-up, the section *Button*.
 - **Action:** click **Open this address**, look at the tab it opens, then close that tab and return to the Chapter News tab.
-- **You should see:** a new tab opens on *My Mentor Profile*, or a message that the publisher's login may not open it. Either proves the address goes to the right page.
+- **You should see:** a new tab opens on *My Profile*. That proves the address goes to the right page.
 - **If not:** if the pop-up says "The address must start with https://, http:// or /.", paste the address again. Anything else: stop and tell the trainer.
 - **What it does:** a check before members click it.
 
@@ -497,6 +497,7 @@ Demo XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-13-26 22:53 | Claude (Claude Code) | Step 3.5's *You should see* names the page My Profile, which now opens for every member, so the words about a login that may not open it are gone (Doug, 12-13-26; `prds/my-profile-plan.md`). A minor revision: no step added, removed or renumbered. |
 | 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.2 | 12-09-26 15:50 | Claude (Claude Code) | Brought to the served-course format (stop 1 of the Training center grid plan, Doug's approval 12-09-26; `OPEN-ITEMS.md` #89 (13)(b)): a `course.yaml`; the training system's address and both sign-ins as tokens; the course page in a normal window and both parts taking turns in one private window, so sign-ins added at 5.1, 6.1, 7.7 and 8.1; the member's two checks after an edit and a withdrawal joined as 7.8; every checkpoint typed; one line per paragraph. |
 | 0.1 | 11-21-26 02:55 | Claude (Claude Code) | Drafted in the manner of the Business Evaluation course (Doug, 11-21-26): written in the repository first, then run once on the Association, then published to the documentation site with Doug's yes. Mark Marketing as the publisher (Marketing Admin Team, v0.359.4), Joe Mentor as the member. |

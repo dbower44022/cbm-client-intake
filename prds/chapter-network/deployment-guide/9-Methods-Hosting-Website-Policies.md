@@ -750,8 +750,8 @@ exist and are linked from every public form and from event sign-up. The only ris
 forgetting to change them from Cleveland's defaults. The information check in the
 plan covers this.
 
-**5. Mentors will see Cleveland's website in their profile preview.** The My Mentor
-Profile page shows a preview copied exactly from Cleveland's public website, so a
+**5. Mentors will see Cleveland's website in their profile preview.** The My Profile
+page shows a preview copied exactly from Cleveland's public website, so a
 chapter's mentors see Cleveland's page design, not their own. This is outside these
 three stages. The public pages phase is what retires the copy. The chapter should be
 told during training (stage 16).

@@ -40,7 +40,7 @@ by hand.
 
 - **Client, Partner and Funder Management** — the Details tab, on the contact
   address and on the company's billing and shipping addresses
-- **Mentor Administration** and **My Mentor Profile**
+- **Mentor Administration** and **My Profile**
 - **Workspace Directories** — the edit window
 - **The volunteer and client intake forms** on the public site
 

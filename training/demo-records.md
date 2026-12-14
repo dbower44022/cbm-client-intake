@@ -1,6 +1,6 @@
 # Demo records — what to open, for each kind of user
 
-Last Updated: 12-09-26 17:20 · Revision 1.4 — change log at the end.
+Last Updated: 12-13-26 22:53 · Revision 1.5 — change log at the end.
 
 The training sandbox is **crm-test**: the app at
 `https://cbm-client-intake-svxs3.ondigitalocean.app` over the CRM at
@@ -29,7 +29,7 @@ mailboxes, so "forgot password" and any emailed credentials will not arrive.
 
 | User type | Login | Lands on |
 |---|---|---|
-| Mentor | `joe.mentor@cbmentors.org` | Client Management, My Mentor Profile, Directories, My Email |
+| Mentor | `joe.mentor@cbmentors.org` | Client Management, My Profile, Directories, My Email |
 | Client Administration | `kitty.cat@cbmentors.org` | Client Administration |
 | Mentor Administration | `mentoradmin@cbmentors.org` | Mentor Administration |
 | Partner Management | `partner.manager@cbmentors.org` | Partner Management |
@@ -74,7 +74,7 @@ Administration), so Brightline also shows the internal-note pattern —
 `Owner is expanding to a second site. Mentor asked for a finance-side
 co-mentor.`
 
-Also worth showing on this login: **My Mentor Profile**, which is filled in
+Also worth showing on this login: **My Profile**, which is filled in
 completely for Joe — bio, summary, skills, languages, industry experience,
 dues, training and background-check dates, a Zoom link, a profile photo, and a
 Contact carrying his phone, address and birthday. The live preview renders as a
@@ -319,6 +319,7 @@ can be seeded before the next baseline is captured.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |
 | 1.4 | 12-09-26 17:20 | Claude (Claude Code) | Halstead Print Works is Active, not Assigned: it has a Completed session (Doug's choice B, 12-09-26). |
 | 1.3 | 11-17-26 02:10 | Claude (Claude Code) | The Association's sign-ins on `bma.test` and its twelve finished mentor profiles. |
 | 1.2 | 10-22-26 21:21 | Claude (Claude Code) | The section renamed Marketing Management, the app's new name (v0.278.0). |

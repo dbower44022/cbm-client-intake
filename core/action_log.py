@@ -42,6 +42,8 @@ ACTION_LOG_ENTITY = "CActionLog"
 # --- app identities (the `app` enum) ---------------------------------------
 APP_CLIENT_ADMIN = "Client Administration"
 APP_MENTOR_ADMIN = "Mentor Administration"
+# My Profile's value keeps the page's first name: `app` is a list in the CRM,
+# and a value outside it is refused (prds/my-profile-plan.md, MP1).
 APP_MENTOR_PROFILE = "My Mentor Profile"
 APP_CLIENT_MGMT = "Client Management"
 APP_PARTNER_MGMT = "Partner Management"

@@ -1,6 +1,6 @@
 # Email Management — how CBM's email works, end to end
 
-Last Updated: 12-08-26 02:30 · Revision 1.1 — change log at the end.
+Last Updated: 12-13-26 22:53 · Revision 1.2 — change log at the end.
 
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
@@ -281,8 +281,8 @@ saved template for a contact you choose, and **Other actions ▾** holds
 - **Every create, save and delete is recorded** in the action history, with
   the old and new name, subject and category.
 
-**Signatures** are per-person: mentors edit theirs in **My Mentor Profile →
-Email signature**; other staff use EspoCRM → Preferences → Email Signature.
+**Signatures** are per-person: every member edits theirs in **My Profile →
+Email signature**, opened from the menu under their name.
 The signature seeds into every new personal-identity compose. Submission
 Admin's shared info@ identity never adds one.
 
@@ -432,7 +432,7 @@ compose link falling back to your desktop mail program).
 | Attach from documents / forward attachments | `GDRIVE_DOCS` on for documents; forward attachments need only Gmail on |
 | Templates | Kept in the CRM; the user's role can read EmailTemplate |
 | Writing templates in the application | `EMAIL_TEMPLATE_EDITOR=true` (web); the member is in a team of Event Administration, Marketing Management, Submission Admin, Client Administration or Mentor Administration; their role may create and edit EmailTemplate, and read EmailTemplateCategory to choose a category |
-| Signatures | The user's EspoCRM Preferences signature (mentors: My Mentor Profile) |
+| Signatures | The user's EspoCRM Preferences signature, edited in My Profile |
 | Submission Admin shared identity | info@cbmentors.org as a real licensed Workspace mailbox + `OPS_MAILBOX=info@cbmentors.org` (web + worker); `OPS_MAILBOX_NAME` overrides the display name |
 | Inbound info@ capture | The shared mailbox above; `OPS_INBOUND_SECONDS` tunes the poll (default 5 min) |
 | Canned info-request reply | An EspoCRM template named `InfoRequestReply` (`OPS_REPLY_TEMPLATE` overrides) |
@@ -479,5 +479,6 @@ that submission.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-13-26 22:53 | Claude (Claude Code) | Every member edits their signature in My Profile, once named My Mentor Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). |
 | 1.1 | 12-08-26 02:30 | Claude (Claude Code) | § 5: templates are written and changed in the application's template editor, not the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0); its requirement row added. Revision block added. |
 | 1.0 | — | — | The guide as it stood before this change log. |

@@ -623,7 +623,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "fault."),
     _s("manager_profile_strict", GROUP_FEATURES, "Strict mentor profile choice", kind="bool",
        help="A login on several mentor profiles opens only the one Active profile whose "
-            "CBM email matches the login. Otherwise Client Management and My Mentor "
+            "CBM email matches the login. Otherwise Client Management and My "
             "Profile show no records and say why."),
     _s("cbm_email_lock", GROUP_FEATURES, "Lock the mentor CBM email", kind="bool",
        help="In Mentor Administration the CBM email can't be edited once the mentor "
@@ -656,8 +656,8 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Management) and an event (Event Administration). It lists the "
             "applications' recorded actions and the CRM's own record changes, newest "
             "first, with old and new values. Never shown in Client Management."),
-    _s("mentor_preview_shared", GROUP_FEATURES, "My Mentor Profile — website profile preview", kind="bool",
-       help="My Mentor Profile previews the mentor's page exactly as the chapter "
+    _s("mentor_preview_shared", GROUP_FEATURES, "My Profile — website profile preview", kind="bool",
+       help="My Profile previews the mentor's page exactly as the chapter "
             "website's Find a Mentor draws it, in the website's colours. Off: the "
             "preview copies Cleveland's former website page."),
     _s("activity_page", GROUP_FEATURES, "Activity page", kind="bool",
@@ -682,7 +682,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "linked and the list answers Not found."),
     _s("user_contact_copy", GROUP_FEATURES, "User Administration — copy the Contact's name and phone to its login",
        kind="bool", component="both",
-       help="The Contact's salutation, first name, last name and primary phone are copied to the login linked to it: each night, by Run the check now, and at once when My Mentor Profile or Mentor Administration saves one. The login's own values for them are overwritten, and User Administration shows them as the Contact's. Needs the setting above and the administrator sign-in. Off, nothing is copied."),
+       help="The Contact's salutation, first name, last name and primary phone are copied to the login linked to it: each night, by Run the check now, and at once when My Profile or Mentor Administration saves one. The login's own values for them are overwritten, and User Administration shows them as the Contact's. Needs the setting above and the administrator sign-in. Off, nothing is copied."),
     _s("server_admin", GROUP_FEATURES, "Server Administration", kind="bool",
        component="both",
        help="A page for the System Management Team showing this chapter's CRM server, "
@@ -768,7 +768,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "the login fault list and the integrity digest."),
     _s("integrity_signin_alert", GROUP_FEATURES, "Alert when a login has no mentor profile",
        kind="bool",
-       help="When a login with no mentor profile opens Client Management or My Mentor "
+       help="When a login with no mentor profile opens Client Management or My "
             "Profile, record it and (with the integrity digest on) email at once, at "
             "most once per login per day."),
     _s("portal_calendar", GROUP_FEATURES, "Events on the portal home page", kind="bool",
@@ -1285,7 +1285,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
        kind="csv",
        help="The team that receives follow-up requests and works the review list. "
             "Copy the team's name exactly."),
-    _s("mentor_profile_allowed_teams", GROUP_GATES, "My Mentor Profile", kind="csv"),
+    # mentor_profile_allowed_teams was retired with ruling MP7 of
+    # prds/my-profile-plan.md (12-13-26): every signed-in member opens My
+    # Profile, so the setting had nothing left to decide.
     _s("ops_allowed_teams", GROUP_GATES, "Submission Admin", kind="csv"),
     _s("session_mentor_allowed_teams", GROUP_GATES, "Client Management", kind="csv"),
     _s("session_partner_allowed_teams", GROUP_GATES, "Partner Management", kind="csv"),

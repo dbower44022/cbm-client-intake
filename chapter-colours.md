@@ -1,6 +1,6 @@
 # Changing a chapter's colours
 
-Last Updated: 11-18-26 01:10 · Revision 1.3 — see the change log at the end.
+Last Updated: 12-13-26 22:53 · Revision 1.4 — see the change log at the end.
 
 A deployment's colours come from one small stylesheet, called **the colour
 file**, that the chapter hosts on the web. The setting `CHAPTER_TOKENS_URL`
@@ -40,7 +40,7 @@ original gold remains as `--cbm-gold-light`, for decoration only).
 - Every main action button, such as Next and Submit Request on the intake
   forms and Save in the edit dialogs.
 - A few accents in the portal, Workspace Directories, Submission Admin,
-  My Email, My Mentor Profile, the session tools and Events.
+  My Email, My Profile, the session tools and Events.
 - The strapline band and the menu underline on the public webinar page.
 
 **Button hover colour** — design token `--cbm-btn-bg-hover`, Cleveland's value
@@ -53,7 +53,7 @@ original gold remains as `--cbm-gold-light`, for decoration only).
 
 - The default text colour of every page.
 - Secondary text in Client Administration, Mentor Administration, Workspace
-  Directories, My Mentor Profile, Submission Admin and the address paste
+  Directories, My Profile, Submission Admin and the address paste
   helper.
 
 **Check the button colour's contrast.** White text sits on the button colour,
@@ -264,6 +264,7 @@ makes every browser fetch the new colours at once.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |
 | 1.3 | 11-18-26 01:10 | Claude (Claude Code) | The six panel colour tokens of the new home page (v0.343.0), and why the status colours are fixed. |
 | 1.2 | 11-17-26 01:30 | Claude (Cowork) | Cleveland's button, button hover and body text values darkened for contrast (v0.340.3, `prds/home-page-plan.md` ruling 8); the contrast check added. |
 | 1.1 | 11-07-26 11:41 | Claude (Claude Code) | The setting is now in the Website group of System Settings, not Presentation (v0.314.0, plan decision 4.2). |

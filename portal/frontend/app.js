@@ -183,7 +183,11 @@
     hide($("loginView"));
     $("whoName").textContent = data.user.name || data.user.userName;
     fillTiles("directoriesSection", "directoriesList", data.directories || []);
-    fillTiles("appsSection", "appsList", data.apps || []);
+    // My Profile is every member's own page, not one of the applications
+    // (ruling MP7). This first portal has no menu under the member's name, so
+    // it keeps a tile for it, after the applications.
+    fillTiles("appsSection", "appsList",
+      (data.apps || []).concat(data.myProfile ? [data.myProfile] : []));
     badgeMyEmailTile();
     badgeAttentionTiles();
     fillList("docsSection", "docsList",
@@ -498,6 +502,8 @@
     // /mentoradmin/?mentor=<id>); the path is what is checked.
     var path = next.split("?")[0];
     var ok = (data.apps || []).some(function (a) { return a.url === path; })
+      // My Profile is every member's own page, in the menu, not the list.
+      || (!!data.myProfile && data.myProfile.url === path)
       || (data.directories || []).some(function (d) { return d.url === next; })
       || (data.forms || []).some(function (f) { return f.url === next; })
       // A member page for one event (F5-1): this app's own same-origin path,

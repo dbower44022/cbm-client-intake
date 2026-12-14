@@ -35,7 +35,7 @@ normally.
 ## Where the birthday comes from
 
 The **member's own Contact record**, field **Birthday** (`cBirthday`) — the same
-field members edit themselves in **My Mentor Profile → Personal details**. There
+field members edit themselves in **My Profile → Personal details**. There
 is no separate birthday field and nothing to maintain twice.
 
 "CBM member" here means anyone with a **mentor profile** (`CMentorProfile`)
@@ -100,7 +100,7 @@ The script only reads from the CRM.
 
 ### The production-like way: set a real birthday
 
-Set a member's **Birthday** to today — in **My Mentor Profile → Personal
+Set a member's **Birthday** to today — in **My Profile → Personal
 details** for your own, or on the Contact in the CRM — then sign in at the
 portal. This is the check to run after deploying.
 
@@ -122,7 +122,7 @@ So in production the greeting will fire on roughly **five days a year** — real
 but rare enough that you should not read "I haven't seen it" as a fault.
 
 Two things raise that number, both outside the app: members filling in
-**My Mentor Profile → Personal details → Birthday**, or the CRM team
+**My Profile → Personal details → Birthday**, or the CRM team
 backfilling `Contact.cBirthday` for people whose date is already known.
 
 A member with **no linked Contact** can't be greeted at all until that link

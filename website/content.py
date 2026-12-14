@@ -138,7 +138,7 @@ def _link(value: Any) -> str:
 
 def mentor_record(rec: dict[str, Any], contact: dict[str, Any], has_summary: bool) -> Optional[dict[str, Any]]:
     """One mentor as the pages draw them, from a profile record and its
-    contact. Used for the website's roster and for My Mentor Profile's preview,
+    contact. Used for the website's roster and for My Profile's preview,
     so both read a mentor the same way (Doug, 11-16-26, ruling 4.5 option B)."""
     name = " ".join(x for x in (str(contact.get("firstName") or "").strip(),
                                 str(contact.get("lastName") or "").strip()) if x)
@@ -282,7 +282,7 @@ def _expertise(items: list[str]) -> str:
 
 def profile_html(m: dict[str, Any], src: str) -> str:
     """The mentor profile. The ONE drawing of it: the website's profile page and
-    My Mentor Profile's preview both come from here (Doug, 11-16-26, ruling 4.5
+    My Profile's preview both come from here (Doug, 11-16-26, ruling 4.5
     option B, replacing option A), laid out as the My Profile page was: a top
     band, a side column, the expertise and About, and a closing panel."""
     first = m["firstName"]

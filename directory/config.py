@@ -4,7 +4,7 @@ Each :class:`DirectoryConfig` describes ONE browsable directory (companies /
 contacts / mentors). The engine (:mod:`directory.service`) and router are
 otherwise identical across kinds — everything that differs is data here: which
 EspoCRM entity it lists, whether records are edited inline (Contacts/Companies)
-or by handing off to another tool (Mentors → My Mentor Profile), and which
+or by handing off to another tool (Mentors → My Profile), and which
 fields are offered as grid filters.
 
 Columns and the detail arrangement are NOT configured here — they are read LIVE
@@ -32,7 +32,7 @@ class DirectoryConfig:
     search_all_fields: bool = False
     default_order: str = "name"
     # Inline edit (in the detail pop-up) is offered for records the user owns.
-    # Mentors edit through My Mentor Profile instead (edit_handoff), so their
+    # Mentors edit through My Profile instead (edit_handoff), so their
     # directory is inline-read-only.
     editable: bool = True
     # When set, the Edit button opens this tool (named-tab) instead of an inline

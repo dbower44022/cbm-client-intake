@@ -51,7 +51,7 @@
 
 /* The directory cards and the shared mentor profile (cbm-client-intake
    v0.340.0, Doug 11-16-26). The profile is the ONE drawing used by the
-   website page and by My Mentor Profile's preview. */
+   website page and by My Profile's preview. */
 .cmw-root { --cmw-on-accent: var(--wp--preset--color--base, #fff); --cmw-line: color-mix(in srgb, var(--cmw-muted) 30%, transparent); }
 .cmw-search__input::placeholder { color: var(--cmw-muted); }
 .cmw-search__none { color: var(--cmw-muted); margin: 0 0 1rem; }

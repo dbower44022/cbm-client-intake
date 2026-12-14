@@ -61,7 +61,7 @@ def test_me_says_who_is_signed_in_and_marks_a_training_sign_in(monkeypatch):
         _login(monkeypatch, c)
         d = c.get("/api/portal/me").json()
         assert d["name"] == "Jane Doe" and d["userName"] == "jdoe"
-        assert set(d["links"]) == {"docs", "trainingCenter", "mySettings"}
+        assert set(d["links"]) == {"docs", "trainingCenter", "myProfile", "mySettings"}
         assert isinstance(d["training"], bool)
 
 

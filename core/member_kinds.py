@@ -3,7 +3,7 @@
 The mentor profile (``CMentorProfile``) is every chapter member's record, not
 only every mentor's. A member who does not mentor is a profile typed
 **Member** (``mentorType``). A member uses the applications like anyone else,
-so member-facing places keep them: Mentor Administration, My Mentor Profile,
+so member-facing places keep them: Mentor Administration, My Profile,
 the directory's people pages, birthdays, events, courses, email, documents,
 Partner and Funder managers. **A member is never offered or counted as a
 mentor**: the screens that do mentoring go through this module.

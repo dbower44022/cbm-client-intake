@@ -219,7 +219,7 @@ When you press **Save**:
    - **EspoCRM login.** The app creates an EspoCRM **User**, places it in the
      **Mentor Team**, assigns it to the mentor record **and to the mentor's
      linked Contact record** (v0.121.0 — without the Contact assignment, the
-     mentor's own "My Mentor Profile" contact-field saves would be rejected by
+     mentor's own "My Profile" contact-field saves would be rejected by
      their role's permissions), and emails the welcome / set-password link to
      the new CBM mailbox.
    - This stage **never changes the status** — approving a mentor does not move

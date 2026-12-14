@@ -1,6 +1,6 @@
 # mysettings/ — My settings
 
-Last Updated: 12-13-26 22:04 · Revision 1.2
+Last Updated: 12-13-26 22:53 · Revision 1.3
 
 Every signed-in member's own settings page (`/mysettings/`). Plan and
 rulings MS1 to MS7: `prds/member-settings-plan.md`. Member guide:
@@ -15,14 +15,14 @@ session works in this folder.
   text size, the digest and the home page through
   `/api/portal/preferences`, *Remind me again* through
   `POST /api/courses/{id}/remind`. Nothing is stored by this package.
-- **One edit place for name, phone and photo (MS2).** A member with a
-  mentor profile who may open My Mentor Profile is sent there, and the
-  details endpoints refuse them (409). A failed profile read is an error,
-  never "no profile".
-- **The CRM decides who may edit their own sign-in**: `App/user`'s
-  `acl.table.User.edit`, read each time. Never recompute it from roles.
-  Unset allows it on a CRM without strict access mode (Mark Marketing,
-  stop 3).
+- **Name, phone and photo are not edited here.** Ruling MS2 was replaced
+  on 12-13-26 by ruling MP4 of `prds/my-profile-plan.md`: My Profile
+  (`/mentorprofile/`) is the one edit place for every signed-in member. The
+  *My details* panel is a plain link to it, and the details endpoints are
+  removed; never add a second edit place here. The save of a sign-in's own
+  name, phone and picture lives in `mentorprofile/service.py`, where the CRM
+  still decides who may edit their own sign-in (`App/user`'s
+  `acl.table.User.edit`, read each time, never recomputed from roles).
 - **Passwords**: changed through the CRM's own `PUT UserSecurity/password`
   as the member; never logged, stored or echoed. The request model has no
   length rules on purpose (FastAPI's 422 returns the input); lengths are
@@ -34,8 +34,6 @@ session works in this folder.
   **With `APP_PASSWORD_MAIL` on it is the application's own link**
   (`passwords.service.send_link`, as the provisioning administrator, the
   member's own account only; `prds/crm-email-elimination-plan.md`).
-- **Details saves** send only what changed, read back, name a field the CRM
-  dropped, and log old and new values (ruling Q5.4) under app *My settings*.
 - **Text size leaves the name menu while the switch is on** (Doug, after
   stop 1): `portal/frontend/home.js`.
 - **The Home page panel is where a hidden home page panel is shown again**
@@ -54,6 +52,7 @@ session works in this folder.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-13-26 22:53 | Claude (Claude Code) | MS2 replaced by MP4 (Doug, 12-13-26): My details is a link to My Profile; the details endpoints are removed. |
 | 1.2 | 12-13-26 22:04 | Claude (Claude Code) | The Home page panel lists the member's home page panels, each with a tick for shown (Doug, 12-13-26). |
 | 1.1 | 12-07-26 23:17 | Claude (Claude Code) | The reset link is the application's own with `APP_PASSWORD_MAIL` on. |
 | 1.0 | 12-04-26 01:23 | Claude (Claude Code) | Created with phase 4, after stops 1 to 3 passed. |

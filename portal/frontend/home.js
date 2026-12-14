@@ -396,6 +396,14 @@
       tc.addEventListener("click", function () { acct.shut(); });
       acct.menu.appendChild(tc);
     }
+    // My Profile (prds/my-profile-plan.md, MP7): every member's own page,
+    // above My settings, in its own named tab. Never a link in the bar.
+    if (data.myProfile) {
+      var prof = el("a", "home2__app", data.myProfile.title);
+      prof.href = data.myProfile.url; prof.target = data.myProfile.target;
+      prof.addEventListener("click", function () { acct.shut(); });
+      acct.menu.appendChild(prof);
+    }
     // My settings (prds/member-settings-plan.md), above Sign out, only while
     // MEMBER_SETTINGS is on. Opened in its own named tab, as every app is.
     if (data.home && data.home.memberSettings) {
@@ -409,7 +417,7 @@
     out.addEventListener("click", function () { state.hooks.signOut(); });
     acct.menu.appendChild(out);
     // UI-30 (with UI_HEADER on): the shared menu in UI-30's order, the
-    // page's own item (Log an activity), Help, My Settings and Sign Out,
+    // page's own item (Log an activity), Help, My Profile, My Settings and Sign Out,
     // with the member's initials before their name. The avatar and the name
     // are apart by the button's own gap, never by a space in the text.
     if (window.CBMHeader && document.body.classList.contains("cbm-ui-header")) {

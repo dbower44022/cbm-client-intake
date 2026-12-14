@@ -209,7 +209,7 @@ This stage proves the chapter's system works end to end before any real client u
 
 1. In a new private browser window, sign in at APP-ADDRESS/ as the Mentor Team test user and open Client Management at APP-ADDRESS/mentorsessions/.
    *You should see:* Test Bakery DELETE-ME in the list, and it opens.
-2. Open My Mentor Profile at APP-ADDRESS/mentorprofile/.
+2. Open My Profile at APP-ADDRESS/mentorprofile/.
    *You should see:* Test Mentor SHORT-LABEL's own details.
 
 **Done when:** The mentor test user finds the assignment and can open their own profile.

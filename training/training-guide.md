@@ -102,7 +102,7 @@ agreements badge showing all three consents accepted.
 **6. Details tab.** Every field is filled in, so this is a fair picture of what
 a complete client record looks like.
 
-**7. My Mentor Profile.** Joe's own record: bio, expertise, availability,
+**7. My Profile.** Joe's own record: bio, expertise, availability,
 photo. The live preview on the right is exactly what the public website shows,
 which usually lands well.
 

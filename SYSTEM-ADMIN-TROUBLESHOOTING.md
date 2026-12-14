@@ -1,6 +1,6 @@
 # System Admin Troubleshooting & Verification Guide
 
-Last Updated: 12-07-26 23:05 · Revision 1.3 — change log at the end.
+Last Updated: 12-13-26 22:53 · Revision 1.4 — change log at the end.
 
 **For:** a CBM System Administrator with **EspoCRM Admin rights** and a
 **DigitalOcean console login**, who needs to confirm the CRM and the custom apps
@@ -394,7 +394,7 @@ them.
 |---|---|---|
 | Client Administration | `/assignments/` | A grid of engagements; the mentor dropdown on a row has names in it |
 | Mentor Administration | `/mentoradmin/` | The mentor roster with completeness badges |
-| My Mentor Profile | `/mentorprofile/` | *(mentors only — admins may see an error here; that's expected)* |
+| My Profile | `/mentorprofile/` | The signed-in person's own details. It opens for every signed-in member, from the menu under their name; a mentor also sees the website preview |
 | Client Management | `/mentorsessions/` | The signed-in person's own engagements |
 | Partner Management | `/partnersessions/` | All partner records |
 | Funder Management | `/sponsorsessions/` | All funder records |
@@ -860,7 +860,7 @@ Someone who can't open an app almost always needs one of these teams.
 |---|---|---|
 | Client Administration | `/assignments/` | Client Administration Team |
 | Mentor Administration | `/mentoradmin/` | Mentor Administration Team |
-| My Mentor Profile | `/mentorprofile/` | Mentor Team |
+| My Profile | `/mentorprofile/` | None: every signed-in member |
 | Client Management | `/mentorsessions/` | Mentor Team |
 | Partner Management | `/partnersessions/` | Partner Management Team |
 | Funder Management | `/sponsorsessions/` | Sponsor Management Team |
@@ -946,6 +946,7 @@ receipt — it will tell you the status.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-13-26 22:53 | Claude (Claude Code) | My Mentor Profile is My Profile, opened by every signed-in member from the menu under their name; it has no team (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1 and MP7). |
 | 1.3 | 12-07-26 23:05 | Claude (Claude Code) | Symptom D6: the "can't view this" card and the One sign-in per page pop-up (v0.403.0). |
 | 1.2 | 12-04-26 00:58 | Claude (Claude Code) | Step 3a: Server Administration's new layout (a row per server, the Details tab). |
 | 1.1 | 12-02-26 18:26 | Claude (Claude Code) | Server Administration: health-check step 3a, toolkit § 5.12, two alert rows, the related-documents row. Revision header and this log added. |

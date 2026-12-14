@@ -710,7 +710,7 @@ profile.
 **First:** step 17.4.
 
 **How to do it today:** open Client Management and find the engagement. Then open My
-Mentor Profile.
+Profile.
 
 **How it will be done later:** unchanged.
 

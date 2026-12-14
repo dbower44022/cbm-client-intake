@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-13-26 22:48 · Revision 0.39 — see the change log at the end.
+Last Updated: 12-14-26 00:22 · Revision 0.40 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -568,7 +568,8 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - At the top, who is signed in: full name and email address, with a "Training sign-in" tag when it is one. This is information, not an item.
 - The application's own items, if it has any. On the home page that is **Log an activity**, for a member who has the Ambassador activity page (Doug, 12-13-26).
 - A line, then **Help**.
-- A line, then **My Settings** and **Sign Out**. Sign Out signs the member out of every application at once.
+- A line, then **My Profile**, **My Settings** and **Sign Out**. Sign Out signs the member out of every application at once.
+- **My Profile** is there for every signed-in member, on every page, and it is the one way to the member's own profile page: the page is never a link in the home page's row of applications, in one of its drop-downs or under **More ▾** or **Applications ▾** (Doug, 12-13-26; `prds/my-profile-plan.md`, ruling MP7). From the home page it opens in its own tab, as an application does; inside an application it opens in the same tab.
 
 **Help** opens as a large pop-up over the current page (UI-18), so asking a question never loses the member's place. It holds:
 - a chat with the one help agent, which knows the documentation and the page the member came from, reads but never changes anything, and works within the monthly budget
@@ -577,7 +578,9 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - **What's new**: a plain-language list of recent changes members will notice, written to UI-27
 - **About**: a detailed screen for troubleshooting, showing who is signed in (name, email, teams, training sign-in or not), the software's version and release, the system it is connected to, and the browser, all copyable for support
 
-**My Settings** holds every setting a member has, and their own user profile: their user information, text size (UI-2), date format, and all other personal settings. The mentor profile stays its own application, My Mentor Profile. A field that appears in both keeps one place to edit, as the My Settings plan rules. A chosen date format changes how dates are shown on screen; the copied format of UI-21 stays fixed.
+**My Settings** holds every setting a member has: text size (UI-2), date format, password, notifications and all other personal settings. A member's own details are not among them: name, phone, photo and the rest of what a member says about themselves have one place to edit, **My Profile**, and My Settings carries a link to it (Doug, 12-13-26; `prds/my-profile-plan.md`, ruling MP4, replacing ruling MS2 of the My Settings plan).
+
+**My Profile** is one page for every signed-in member (Doug, 12-13-26; rulings MP1 to MP7). Every member sees the sections about the person; a mentor also sees the mentoring sections and the preview of their website page; a sign-in with no member record sees the details kept on its Contact. A field that fellow members can see says so in one line under the field (UI-28), never under a panel's title (UI-7). A chosen date format changes how dates are shown on screen; the copied format of UI-21 stays fixed.
 
 **Moving around** (Doug, 12-10-26).
 - **The home page opens each application in its own tab,** so the home page is always there. Clicking an application again switches to its tab rather than opening a second one.
@@ -588,7 +591,7 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - **Unsaved typing is never lost on Back or Close:** it is kept as a draft or asked about first (UI-28).
 - **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
 
-Test: `tests/test_home_header_options.py` (the groups and the two-or-more rule, no Applications button, the narrow drop-down, Log an activity, the avatar's gap, Public pages); `tests/test_ui_header.py` for the menu's order.
+Test: `tests/test_home_header_options.py` (the groups and the two-or-more rule, no Applications button, the narrow drop-down, Log an activity, the avatar's gap, Public pages); `tests/test_ui_header.py` for the menu's order; `tests/test_my_profile.py` for My Profile's place in both menus and its absence from the row.
 
 ### UI-31 · Search and filters
 
@@ -779,6 +782,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.40 | 12-14-26 00:22 | Claude (Claude Code) | Doug's rulings of 12-13-26 on My Profile (`prds/my-profile-plan.md`, MP1 to MP7). UI-30: the menu's fixed order gains **My Profile** above **My Settings**, for every signed-in member on every page; the page is never in the home page's row of applications or its drop-downs; My Settings no longer holds a member's own details and links to My Profile; the page once named My Mentor Profile is My Profile, one page for every member. Written on its branch as revision 0.39 on 12-13-26 22:47; renumbered 0.40 when merged after the home page review's 0.39. |
 | 0.39 | 12-13-26 22:48 | Claude (Claude Code) | Doug's review of the home page, 12-13-26. UI-20: a row's own action inside a home page panel is quiet; an action the member must take keeps its button. UI-38 and UI-31: a filter of a panel's whole list is a tick item of its Options ▾, marked there and said in words on the panel while it is off (Chapter Events). |
 | 0.38 | 12-13-26 22:04 | Claude (Claude Code) | Doug's rulings of 12-13-26 on the home page. UI-30: the home page's header (one row; text drop-downs; the two-or-more rule; Marketing ▾ with Analytics and without the Ambassador activity page; System Admin ▾; Public pages ▾ and Directories ▾ locked at the end; no Applications button, one Applications ▾ drop-down below 720 pixels; Log an activity in the member's menu as the one way to that page); a fixed space between the avatar and the name. New rule UI-38: a panel's own controls are in one Options ▾ menu, item controls stay with the item, a hidden panel is shown again in My Settings, and a panel with nothing to show takes one line. |
 | 0.37 | 12-13-26 15:10 | Claude (Claude Code) | UI-25's Built and Test lines: the mentor profile's View screen (v0.462.0, v0.463.0). No rule changed. |

@@ -1,10 +1,14 @@
-"""FastAPI routes for My Mentor Profile (``/mentorprofile/api``).
+"""FastAPI routes for My Profile (``/mentorprofile/api``; the package and
+the address keep the page's first name, My Mentor Profile).
 
-Uses the shared staff session (sign in once at the portal ``/``), gated per
-request to the **Mentor Team** (admins always pass). Every endpoint operates on
-the caller's OWN profile — no record id is ever taken from the request; the
-profile is resolved server-side from the session's user id. All reads/writes
-run as the logged-in user (their token), so EspoCRM enforces their ACL.
+Uses the shared staff session (sign in once at the portal ``/``). **Every
+signed-in member may open it** (ruling MP7 of prds/my-profile-plan.md): there
+is no team gate, because everything on the page is the member's own. Every
+endpoint operates on the caller's OWN record — no record id is ever taken from
+the request; the record is resolved server-side from the session's user id,
+and what it may show and save follows the member's own type
+(``service.fields_for``). All reads/writes run as the logged-in user (their
+token), so EspoCRM enforces their ACL.
 """
 
 from __future__ import annotations
@@ -15,8 +19,9 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
+from assignments.auth import clear_session, current_user, session_expired
 from assignments.espo_user import client_for
+from core import action_log
 from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, validation_message
 
@@ -48,21 +53,12 @@ class SignatureIn(BaseModel):
 
 
 def _require_user(request: Request) -> dict:
-    """The shared staff session + THIS app's team gate, per request (401 = not
-    signed in — the frontend sends the user to the portal; 403 = signed in but
-    not on the Mentor Team; admins always pass)."""
+    """The shared staff session, per request (401 = not signed in — the
+    frontend sends the user to the portal). No team gate: every signed-in
+    member has a profile page of their own (MP7)."""
     user = current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
-    settings = get_settings()
-    if not is_member(user, settings.mentor_profile_allowed_teams_list):
-        raise HTTPException(
-            status_code=403,
-            detail=(
-                "Your account is not authorized to use My Mentor Profile "
-                f"(requires {team_requirement(settings.mentor_profile_allowed_teams_list)})."
-            ),
-        )
     return user
 
 
@@ -80,8 +76,10 @@ def _crm_failure(request: Request, exc: EspoError, message: str) -> HTTPExceptio
     if friendly:
         return HTTPException(status_code=400, detail=friendly)
     # A CRM 403 is a permission gap (e.g. the mentor role lacking Attachment
-    # create for the photo — found live 2026-07-14): tell the mentor plainly
-    # instead of a raw 502 (which the DO edge even turns into a blank 504).
+    # create for the photo — found live 2026-07-14): tell the member plainly,
+    # naming the grant, instead of a raw 502 (which the DO edge even turns
+    # into a blank 504). Nothing is escalated: a member's or a staff
+    # sign-in's role that cannot edit its own Contact is a CRM grant to make.
     if "HTTP 403" in str(exc):
         hint = forbidden_hint(exc)
         return HTTPException(
@@ -112,15 +110,20 @@ async def logout(request: Request) -> dict:
 
 @router.get("/fields")
 async def fields(request: Request) -> dict:
-    """The editable-field spec + live enum options + required flags."""
+    """The caller's own editable-field spec + live enum options + required
+    flags. The spec follows the member's own type, resolved here."""
     user = _require_user(request)
     client = client_for(get_settings(), user)
     try:
+        spec = await service.own_fields(client, user["userId"])
         return {
-            "fields": await service.field_spec_live(client),
-            "options": await service.field_options(client),
-            "required": await service.field_required(client),
+            "fields": spec,
+            "options": await service.field_options(client, spec),
+            "required": await service.field_required(client, spec),
         }
+    except service.MentorProfileError:
+        # A sign-in on several profiles: /profile says so in the page's words.
+        return {"fields": [], "options": {}, "required": []}
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load field options")
 
@@ -134,11 +137,28 @@ async def profile(request: Request, background: BackgroundTasks) -> dict:
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load your profile")
     if result.get("profileFound") is False and not result.get("ambiguous"):
-        # Condition 7 (mentor login integrity § 4.2): after the response.
+        # Condition 7 (mentor login integrity § 4.2): after the response. It
+        # reports only a sign-in on a mentor team; any other sign-in with no
+        # member record opens the page freely (MP5).
         from integrity.signin import APP_MY_MENTOR_PROFILE, report_no_profile
 
         background.add_task(report_no_profile, dict(user), APP_MY_MENTOR_PROFILE)
     return result
+
+
+async def _log_own(user: dict, action: str, did: str, details: dict) -> None:
+    """A change to the sign-in's own User record, in the action log (the row
+    My Settings wrote until ruling MP4; old and new values as from and to,
+    ruling Q5.4). Best-effort inside ``log_action``. The app is the CRM's
+    own list value for this page, which still reads My Mentor Profile until
+    the CRM's list is changed."""
+    uid = user.get("userId") or ""
+    who = user.get("name") or user.get("userName") or ""
+    await action_log.log_action(
+        app=action_log.APP_MENTOR_PROFILE, category="Users", action=action,
+        parent_type="", parent_id="",
+        summary=f"{who} {did} in My Profile",
+        actor_id=uid, actor_name=who, details={"userId": uid, **details})
 
 
 @router.put("/profile")
@@ -147,7 +167,7 @@ async def profile_update(body: UpdateIn, request: Request) -> dict:
     client = client_for(get_settings(), user)
     try:
         result = await service.update_own_profile(
-            client, user["userId"], body.changes, get_settings()
+            client, user["userId"], body.changes, get_settings(), user=user
         )
     except service.MentorProfileError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -158,6 +178,9 @@ async def profile_update(body: UpdateIn, request: Request) -> dict:
         "own profile saved by %s (fields: %s)",
         user["userName"], ", ".join(sorted(body.changes)) or "-",
     )
+    changed = result.pop("userChanges", None)
+    if changed:
+        await _log_own(user, "Own details changed", "changed their own details", {"fields": changed})
     return result
 
 
@@ -204,17 +227,21 @@ async def photo_upload(body: PhotoIn, request: Request) -> dict:
     user = _require_user(request)
     client = client_for(get_settings(), user)
     try:
-        return await service.set_own_photo(
+        result = await service.set_own_photo(
             client,
             user["userId"],
             filename=body.filename,
             content_type=body.contentType,
             data_base64=body.dataBase64,
+            user=user,
         )
     except service.MentorProfileError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not save your photo")
+    if result.pop("signin", False):
+        await _log_own(user, "Own picture changed", "changed their own picture", {})
+    return result
 
 
 @router.get("/photo")
@@ -226,6 +253,8 @@ async def photo(request: Request) -> Response:
     client = client_for(get_settings(), user)
     try:
         result = await service.get_own_photo(client, user["userId"])
+    except service.MentorProfileError:
+        result = None
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load your photo")
     if result is None:
@@ -295,11 +324,13 @@ async def photo_delete(request: Request) -> dict:
     user = _require_user(request)
     client = client_for(get_settings(), user)
     try:
-        await service.clear_own_photo(client, user["userId"])
+        signin = await service.clear_own_photo(client, user["userId"], user=user)
     except service.MentorProfileError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not remove your photo")
+    if signin:
+        await _log_own(user, "Own picture removed", "removed their own picture", {})
     return {"status": "ok"}
 
 
@@ -308,6 +339,8 @@ async def photo_delete(request: Request) -> dict:
 # mentor sees here is what Find a Mentor shows (Doug, 11-16-26, chapter
 # website plan § 4.5 option B). Nothing is read from or written to the CRM:
 # the values are the mentor's own unsaved form, and the photo is their own.
+# The page draws it only for a mentor (MP2); the endpoint itself reads no
+# record, so it needs no check of its own.
 
 _PREVIEW_MAX_CHARS = 262144
 
@@ -317,6 +350,7 @@ def _require_preview(request: Request) -> dict:
     if not get_settings().mentor_preview_shared:
         raise HTTPException(status_code=404, detail="Not Found")
     return user
+
 
 
 @router.post("/preview")
