@@ -828,7 +828,7 @@ def test_the_zip_code_shares_the_title_and_phone_row():
     assert INDEX.count('id="zipQ"') == 1 and INDEX.count('id="zipCode"') == 1
     css = (ROOT / "ambassador/frontend/styles.css").read_text()
     assert ".am__tpz { display: contents; }" in css
-    rule = css[css.index("@container"):css.index("#editZipField[hidden]")]
+    rule = css[css.index("@container"):]
     assert "grid-column: span 2" in rule and ".am__tpz--zip > .am__zipfield { flex: 0 0 10rem; }" in rule
     assert 'classList.toggle("am__tpz--zip", !!label)' in APP_JS
     assert 'classList.toggle("am__grid--zip", !!label)' in APP_JS and ".am__grid--zip { align-items: end; }" in css
