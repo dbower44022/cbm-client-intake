@@ -11,8 +11,8 @@
 
   var API = "/assignments/api";
   var mentors = [];
-  var selectedStatuses = [];   // engagementStatus values currently filtered to
-  var statusFilterBuilt = false;
+  var allStatuses = [];        // every engagementStatus value, from the session
+  var startStatuses = [];      // the statuses the engagement list opens on
   // Whether CEngagement.description is a wysiwyg field on the live CRM — the
   // server feature-detects it per load (see live_wysiwyg_fields). Off = the
   // Notes column keeps its plain textarea, exactly as before.
@@ -127,7 +127,11 @@
     $("whoName").textContent = user.name || user.userName;
     show($("userChip"));
     show($("dashView"));
-    loadData();
+    allStatuses = user.engagementStatuses || [];
+    startStatuses = user.defaultStatuses || [];
+    ensureEngGrid();
+    // The member's remembered statuses are in place before the first load.
+    if (engGrid && engGrid.bar) engGrid.bar.ready.then(loadData); else loadData();
   }
 
   function notice(text, kind) {
@@ -148,15 +152,6 @@
 
   $("refreshBtn").addEventListener("click", loadData);
 
-  // Close the status dropdown when clicking outside it (the selection is already
-  // applied live on each change, so closing just dismisses the panel). Escape
-  // closes it too.
-  document.addEventListener("click", function (ev) {
-    var details = $("statusFilter");
-    if (details && details.open && !details.contains(ev.target)) {
-      details.open = false;
-    }
-  });
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     // The TOPMOST open modal — the mentor detail popup stacks above the
@@ -165,85 +160,26 @@
     var openModal = openModals.length ? openModals[openModals.length - 1] : null;
     if (openModal) {
       if (openModal.id === "engModal") closeModal(); else hide(openModal);
-      return;
     }
-    var details = $("statusFilter");
-    if (details && details.open) details.open = false;
   });
 
-  // --- status filter ---
+  // --- the engagement list's toolbar and filter (UI-31) ---
+  // The toolbar, the filter panel, the label, the count, the search and
+  // nothing-found are the shared ones (/shared/gridbar.js): this page
+  // declares one filter, Status, and writes no control of its own. The list
+  // opens on the statuses that need staff action (the server's default set):
+  // that is its starting view, which Clear returns to and Show everything
+  // lifts. The server filters by status; the search reads the rows loaded.
+  function engFilters() {
+    return [{ key: "status", label: "Status", kind: "several", options: allStatuses, start: startStatuses }];
+  }
+  // No status ticked means no status filter, so every status is asked for
+  // (the server reads an empty list as its default three).
   function statusQuery() {
-    return selectedStatuses
+    var chosen = engGrid && engGrid.bar ? engGrid.bar.get("status") : [];
+    return (chosen.length ? chosen : allStatuses)
       .map(function (s) { return "status=" + encodeURIComponent(s); })
       .join("&");
-  }
-
-  function statusOptionBoxes() {
-    return $("statusPanel").querySelectorAll("input[type=checkbox][data-status]");
-  }
-
-  function updateStatusSummary() {
-    var s = $("statusSummary");
-    var total = statusOptionBoxes().length;
-    if (!selectedStatuses.length) s.textContent = "Status: none selected";
-    else if (total && selectedStatuses.length === total) s.textContent = "Status: All";
-    else if (selectedStatuses.length <= 2) s.textContent = "Status: " + selectedStatuses.join(", ");
-    else s.textContent = "Status: " + selectedStatuses.length + " selected";
-  }
-
-  function syncStatusAllToggle() {
-    var all = $("statusAllToggle");
-    if (!all) return;
-    var total = statusOptionBoxes().length;
-    all.checked = total > 0 && selectedStatuses.length === total;
-    all.indeterminate = selectedStatuses.length > 0 && selectedStatuses.length < total;
-  }
-
-  function buildStatusFilter(allStatuses) {
-    var panel = $("statusPanel");
-    panel.innerHTML = "";
-    // "All" master toggle — one click to see engagements in every status.
-    var allLabel = document.createElement("label");
-    allLabel.className = "statusfilter__opt statusfilter__opt--all";
-    var allCb = document.createElement("input");
-    allCb.type = "checkbox";
-    allCb.id = "statusAllToggle";
-    allCb.addEventListener("change", onStatusAllChange);
-    allLabel.appendChild(allCb);
-    allLabel.appendChild(document.createTextNode(" All"));
-    panel.appendChild(allLabel);
-    allStatuses.forEach(function (st) {
-      var label = document.createElement("label");
-      label.className = "statusfilter__opt";
-      var cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.value = st;
-      cb.dataset.status = st;
-      cb.checked = selectedStatuses.indexOf(st) >= 0;
-      cb.addEventListener("change", onStatusChange);
-      label.appendChild(cb);
-      label.appendChild(document.createTextNode(" " + st));
-      panel.appendChild(label);
-    });
-    statusFilterBuilt = true;
-    syncStatusAllToggle();
-    updateStatusSummary();
-  }
-
-  function onStatusAllChange() {
-    var check = this.checked;
-    Array.prototype.forEach.call(statusOptionBoxes(), function (c) { c.checked = check; });
-    onStatusChange();
-  }
-
-  function onStatusChange() {
-    var cbs = statusOptionBoxes();
-    selectedStatuses = Array.prototype.filter.call(cbs, function (c) { return c.checked; })
-      .map(function (c) { return c.value; });
-    syncStatusAllToggle();
-    updateStatusSummary();
-    if (uiOn()) uiSaveStatuses();
-    reloadEngagements();
   }
 
   // --- data + rendering ---
@@ -256,50 +192,14 @@
   }
   var engAllTotal = null;
 
-  // --- UI-31 (UI_GRIDS): chips, a forgiving search over every column shown
-  // with highlighting, a named count, memory, UI-29. ------------------------
+  // Client Administration's other list (Available Mentors) still follows the
+  // UI_GRIDS switch.
   function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  function uiAllStatuses() { return Array.prototype.map.call(statusOptionBoxes(), function (c) { return c.value; }); }
-  function uiStatusesFiltered() { var all = uiAllStatuses(); return all.length && selectedStatuses.length < all.length; }
-  function uiSaveStatuses() { if (engGrid && engGrid.saveFilters) engGrid.saveFilters({ statuses: selectedStatuses.slice() }); }
-  function uiSetStatuses(list) {
-    selectedStatuses = list.slice();
-    Array.prototype.forEach.call(statusOptionBoxes(), function (c) { c.checked = selectedStatuses.indexOf(c.value) >= 0; });
-    syncStatusAllToggle(); updateStatusSummary(); uiSaveStatuses(); reloadEngagements();
-  }
-  var uiReady = false;
-  function uiSetup() {
-    if (uiReady || !uiOn()) return;
-    uiReady = true;
-    var search = $("engSearch");
-    search.value = ""; engQuery = "";
-    search.placeholder = "Search every column";
-    var clear = document.createElement("button"); clear.type = "button";
-    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
-    clear.addEventListener("click", function () { search.value = ""; engQuery = ""; repaintEngagements(); search.focus(); });
-    search.insertAdjacentElement("afterend", clear);
-    // Clear filters, beside the status filter (UI-31 revision 0.34: no chips).
-    var chips = document.createElement("span"); chips.id = "uiChips";
-    $("statusFilter").insertAdjacentElement("afterend", chips);
-    var count = document.createElement("p"); count.id = "uiCount"; count.className = "assign__count";
-    document.querySelector(".assign__controls").insertAdjacentElement("afterend", count);
-  }
-  function uiChips() {
-    var items = uiStatusesFiltered() ? [{ key: "status", label: "Status: " + selectedStatuses.join(", "), el: $("statusSummary") }] : [];
-    CBMGrid.filterChips($("uiChips"), items, function () { uiSetStatuses(uiAllStatuses()); },
-      function () { uiSetStatuses(uiAllStatuses()); });
-  }
-  function uiCount(seen) {
-    var noun = "engagement|engagements";
-    var all = typeof engAllTotal === "number" ? engAllTotal : engRows.length;
-    $("uiCount").textContent = CBMGrid.countText(seen, all, noun);
-  }
 
   async function loadData() {
     clearNotice();
     show($("loadingState"));
     hide($("engTable"));
-    hide($("emptyState"));
     // Load each independently with a labeled error, so a failure tells the user
     // which part broke (mentors vs. engagements) instead of one generic message.
     try {
@@ -309,8 +209,6 @@
       try { eng = await fetchEngagements(); }
       catch (e) { if (e.status === 401) { showLogin(); return; } notice("Couldn't load engagements: " + e.message, "error"); return; }
       mentors = mres.mentors || [];
-      selectedStatuses = eng.selectedStatuses || selectedStatuses;
-      buildStatusFilter(eng.allStatuses || []);
       renderTable(eng.engagements || []);
     } finally {
       hide($("loadingState"));
@@ -319,28 +217,17 @@
 
   async function reloadEngagements() {
     clearNotice();
-    if (!selectedStatuses.length) {
-      renderTable([]);
-      notice("Select at least one status to view engagements.", "error");
-      return;
-    }
-    show($("loadingState"));
-    hide($("engTable"));
-    hide($("emptyState"));
     try {
       var eng = await fetchEngagements();
       renderTable(eng.engagements || []);
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice(e.message, "error");
-    } finally {
-      hide($("loadingState"));
     }
   }
 
   // --- engagement grid sorting + search (client-side, like the mentors grid) ---
   var engRows = [];                     // last-loaded rows, in server order (newest first)
-  var engQuery = "";                    // full-text search over the loaded rows
 
   // --- Declined assignments (Doug's ruling D5, 12-13-26) ---------------------
   // Who has declined each engagement, newest first: from the grid's rows
@@ -380,13 +267,8 @@
       e.name, e.status, e.clientName, e.companyName, e.contactName, e.mentorName, e.notes,
       (e.createdAt || "").slice(0, 10), (e.assignedDate || "").slice(0, 10),
       (e.lastContactDate || "").slice(0, 10),
-    ].join(" ").toLowerCase();
+    ].join(" ");
   }
-
-  $("engSearch").addEventListener("input", function () {
-    engQuery = this.value;
-    repaintEngagements();
-  });
 
   // The value an engagement column sorts by — read from the row's data, never
   // from the cell, because two cells hold controls (the mentor picker and the
@@ -407,13 +289,13 @@
   function ensureEngGrid() {
     if (engGrid || !window.CBMGrid) return;
     engGrid = CBMGrid.enhance($("engTable"), { key: "assignments.engagements", onSort: function () { repaintEngagements(); },
-      // UI-31: the member's statuses come back on the next visit.
-      onFilters: uiOn() ? function (f) {
-        if (!f || !Array.isArray(f.statuses) || !f.statuses.length) return;
-        selectedStatuses = f.statuses.slice();
-        Array.prototype.forEach.call(statusOptionBoxes(), function (c) { c.checked = selectedStatuses.indexOf(c.value) >= 0; });
-        syncStatusAllToggle(); updateStatusSummary(); reloadEngagements();
-      } : undefined });
+      toolbar: {
+        host: $("engBar"), noun: "engagement|engagements", filters: engFilters(), text: engHaystack,
+        actions: $("engActions"), empty: "No engagements yet.",
+        // A new choice of statuses is asked of the server; the search reads
+        // the rows already here.
+        onChange: function (view, info) { if (info.why === "search") repaintEngagements(); else reloadEngagements(); },
+      } });
   }
   // A spinner over a grid or panel while it waits on the server.
   function busyOver(el, promise) { return window.CBMBusy && CBMBusy.loading ? CBMBusy.loading(el, promise) : promise; }
@@ -422,52 +304,16 @@
     var body = $("engBody");
     body.innerHTML = "";
     ensureEngGrid();
-    var rows = engRows.slice();
-    var q = engQuery.trim().toLowerCase();
-    if (uiOn()) {
-      uiSetup(); uiChips();
-      // Forgiving: any part of a word, capitals and accents ignored, every
-      // word somewhere in the row's columns.
-      if (q) rows = rows.filter(function (e) { return CBMGrid.matches(engHaystack(e), engQuery); });
-      uiCount(rows.length);
-      if (!rows.length && engRows.length) {
-        var e = $("emptyState"), act = uiStatusesFiltered();
-        e.textContent = "No engagements match" + (q ? " \u201c" + engQuery.trim() + "\u201d" : "") +
-          (act ? (q ? " with " : " ") + "Status: " + selectedStatuses.join(", ") : "") + ". ";
-        if (q) {
-          var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
-          cs.addEventListener("click", function () { $("engSearch").value = ""; engQuery = ""; repaintEngagements(); });
-          e.appendChild(cs);
-        }
-        if (act) {
-          var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
-          cf.addEventListener("click", function () { uiSetStatuses(uiAllStatuses()); });
-          e.appendChild(cf);
-        }
-        hide($("engTable")); show(e);
-        return;
-      }
-    } else if (q) {
-      rows = rows.filter(function (e) { return engHaystack(e).indexOf(q) >= 0; });
-    }
-    if (!rows.length) {
-      $("emptyState").textContent = engRows.length
-        ? "No engagements match your search."
-        : "No submitted engagements awaiting assignment. 🎉";
-      hide($("engTable"));
-      show($("emptyState"));
-      return;
-    }
-    hide($("emptyState"));
+    var bar = engGrid && engGrid.bar;
+    var rows = engRows.filter(function (e) { return !bar || bar.test(e); });
     var keys = engGrid ? engGrid.keys() : [];
     if (keys.length) rows = CBMGrid.sortBy(rows, keys, engSortVal);
     rows.forEach(function (eng) { body.appendChild(buildRow(eng)); });
     show($("engTable"));
     if (engGrid) engGrid.refresh();
-    if (uiOn() && q) {
-      var words = CBMGrid.queryWords(engQuery);
-      Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
-    }
+    // The count is against every engagement, whatever its status; without
+    // that figure the toolbar says how many are shown and no more.
+    if (bar) bar.drawn({ shown: rows.length, total: typeof engAllTotal === "number" ? engAllTotal : null, tbody: body });
   }
 
   // --- row selection (click) + context menu (right-click) ---

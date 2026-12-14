@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/datetime.css" />
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="/shared/news.css" />
@@ -35,36 +36,16 @@
     </section>
 
     <section id="pageView" class="nw__page" hidden>
-      <!-- The grid (plan prds/news-publisher-redesign-plan.md, stop 1).
-           Toolbar: Filter (left) · Search (centre) · Create, Edit, Actions (right). -->
+      <!-- The grid (plan prds/news-publisher-redesign-plan.md, stop 1). Its
+           toolbar and filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the filters; this
+           page only supplies its own actions. -->
       <div id="gridView" class="nw__gridview">
-        <div class="nw__toolbar">
-          <div class="nw__tb nw__tb--left">
-            <button type="button" class="cbm-action--second" id="filterBtn" aria-expanded="false" aria-controls="filterPanel">Filter</button>
-            <div class="nw__chips" id="filterChips"></div>
-          </div>
-          <div class="nw__tb nw__tb--center">
-            <input type="search" id="search" class="nw__search" placeholder="Search titles and summaries…" autocomplete="off" aria-label="Search news" />
-          </div>
-          <div class="nw__tb nw__tb--right">
-            <button type="button" class="cbm-action" id="createBtn">Create</button>
-            <button type="button" class="cbm-action--second" id="editBtn">Edit</button>
-            <div class="nw__menuwrap">
-              <button type="button" class="cbm-action--second" id="actionsBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="actionsMenu">Actions ▾</button>
-              <ul class="nw__menu" id="actionsMenu" role="menu" hidden>
-                <li role="none"><button type="button" role="menuitem" data-act="view">View</button></li>
-                <li role="none"><button type="button" role="menuitem" data-act="publish">Publish</button></li>
-                <li role="none"><button type="button" role="menuitem" data-act="draft">Move back to draft</button></li>
-                <li role="none"><button type="button" role="menuitem" data-act="duplicate">Duplicate as a new draft</button></li>
-                <li role="none"><button type="button" role="menuitem" data-act="withdraw" class="nw__menu--danger">Withdraw…</button></li>
-                <li role="separator" class="nw__menusep"></li>
-                <li role="none"><button type="button" role="menuitem" data-act="digest">Send me a test digest</button></li>
-              </ul>
-            </div>
-          </div>
+        <div id="newsBar"></div>
+        <div class="nw__tb" id="newsActions">
+          <button type="button" class="cbm-action" id="createBtn">Create</button>
+          <button type="button" class="cbm-action--second" id="editBtn">Edit</button>
         </div>
-
-        <div class="nw__filterpanel" id="filterPanel" hidden></div>
 
         <div id="gridMsgSlot">
         <div class="nw__msgbox" id="msgBox">
@@ -78,7 +59,6 @@
         </div>
 
         <div class="nw__gridscroll" id="listBody"></div>
-        <p class="nw__count" id="listCount"></p>
       </div>
 
       <!-- View (stop 3): a reading screen, not a form. The header with its
@@ -222,6 +202,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/datetime.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>

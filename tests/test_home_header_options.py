@@ -23,6 +23,8 @@ from forms import info_request
 ROOT = Path(__file__).resolve().parent.parent
 HOME_JS = ROOT / "portal/frontend/home.js"
 HOME_CSS = ROOT / "portal/frontend/home.css"
+#: The drop-down every menu on the page is built by (shared with a grid's Options).
+DROPMENU_JS = ROOT / "frontend/shared/dropmenu.js"
 
 #: A stand-in for the document: enough for home.js to build its page.
 DOM = r"""
@@ -223,7 +225,7 @@ def _page(data, steps, body_class="", answers=None, setup=""):
     statement sets ``out``). ``setup`` runs before the page's script loads."""
     script = (DOM + "ANSWERS = " + json.dumps(answers or {}) + ";\n"
               + ("document.body.className = " + json.dumps(body_class) + ";\n") + setup + "\n"
-              + HOME_JS.read_text()
+              + DROPMENU_JS.read_text() + "\n" + HOME_JS.read_text()
               + "\n(async function () { var out = null; CBMHome.render(" + json.dumps(data)
               + ", HOOKS); await settle();\n" + steps + "\nconsole.log(JSON.stringify(out)); })();")
     return _node(script)

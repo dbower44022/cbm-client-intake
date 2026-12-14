@@ -1,5 +1,5 @@
-"""Client Administration's engagement list and Mentor Administration's roster
-follow UI-31 under UI_GRIDS (v0.443.0): filters first, chips with Clear
+"""Mentor Administration's roster and the other lists not yet on the shared
+toolbar follow the earlier UI-31 under UI_GRIDS (v0.443.0): filters first, chips with Clear
 filters, a forgiving search with highlighting and Clear, a named count, the
 member's memory, and UI-29's nothing-found line."""
 
@@ -12,8 +12,10 @@ ROUTER = (ROOT / "assignments" / "router.py").read_text()
 
 
 def test_client_administration_list():
-    for text in ("CBMGrid.filterChips(", "CBMGrid.matches(engHaystack(e), engQuery)", "CBMGrid.highlightRow(",
-                 "engGrid.saveFilters({ statuses:", '"engagement|engagements"', '"Clear search"', '"Clear filters"'):
+    # Since the grid standard's pilot (12-14-26) the engagement list is on the
+    # one shared toolbar (tests/test_grid_toolbar.py); the page keeps what the
+    # search reads, its noun and the count of every engagement.
+    for text in ("text: engHaystack", '"engagement|engagements"', "toolbar: {", "engGrid.bar.ready.then(loadData)"):
         assert text in ASSIGN, text
     assert '"allTotal": all_total' in ROUTER
 
@@ -105,11 +107,11 @@ def test_marketing_lists_part_one():
 
 def test_marketing_lists_part_two():
     """UI-31 on Marketing Management: Leads, the list of lists and a list's members."""
+    # Leads is on the one shared toolbar since the grid standard's pilot
+    # (12-14-26; tests/test_grid_toolbar.py): its filters are declared.
     app = (ROOT / "campaigns" / "frontend" / "app.js").read_text()
-    for text in ('leadsSelect("pf_batch"', 'leadsSelect("pf_fit"', 'leadsSelect("pf_arrived", ARRIVED)',
-                 '["7", "Last 7 days"]', '["year", "This year"]', "CBMGrid.filterChips(leadsHost, act,",
-                 'CBMGrid.countText(g.total, all, "lead|leads")', "if (leadsHashFilters) return;",
-                 "onFilters: px === \"pf\" && leadsUi ? leadsUiRestore : undefined", "leadsUiPrepare();\n  wireGrid(\"pf\");"):
+    for text in ("var LEAD_FILTERS = [", 'kind: "steps", dates: true, any: "Any time"', "toolbar: leadsToolbar()",
+                 'noun: "lead|leads", server: true'):
         assert text in app, text
     lists = (ROOT / "campaigns" / "frontend" / "listview.js").read_text()
     for text in ('lvSelect("lv_type", "Type"', 'lvSelect("lv_show", "Show"', "CBMGrid.rowMatches(tr, words)",

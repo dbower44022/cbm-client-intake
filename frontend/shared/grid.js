@@ -38,7 +38,14 @@
  * text as a tooltip when cut; the first column and the actions column are
  * pinned; widths are kept separately for each kind of screen (mobile,
  * laptop, desktop: bandOf), and opts.widths gives a column a fixed starting
- * width. */
+ * width.
+ *
+ * The toolbar (opts.toolbar; UI-31, prds/grid-standard-plan.md): a grid that
+ * declares one gets the one toolbar and filter panel of /shared/gridbar.js
+ * as grid.bar, draws no status line below itself (Clear sort and Reset
+ * columns are in the toolbar's Options), and remembers the member's sort,
+ * widths and filters on the server whatever the UI_GRIDS switch says. A
+ * grid without opts.toolbar is unchanged. */
 (function (root) {
   "use strict";
   var STORE = "cbm.grid.";
@@ -217,6 +224,11 @@
       widths: stored.widths || {},
     };
     table.classList.add("cbm-grid");
+    // The one toolbar (opts.toolbar): opt-in per grid. Its memory does not
+    // wait for the UI_GRIDS switch.
+    var barOn = !!opts.toolbar && !!root.CBMGridBar;
+    var memoryOn = function () { return barOn || uiGrids(); };
+    var bar = null;
 
     // UI-37: fitting the window, for a grid that asks (opts.fit) while the UI
     // standards are on. Widths are kept per kind of screen; a set saved before
@@ -247,7 +259,9 @@
     status.appendChild(statusText); status.appendChild(clearBtn); status.appendChild(resetBtn);
     var host = opts.statusAfter || (table.parentElement && /overflow|tablebox|gridbox/.test(table.parentElement.className) ? table.parentElement : table);
     if (scroller && (host === table || host === scroller)) host = scroller;
-    host.insertAdjacentElement("afterend", status);
+    // Nothing sits below a grid that has the toolbar (GS1): its status line
+    // is built, for the code that paints it, and never placed.
+    if (!barOn) host.insertAdjacentElement("afterend", status);
 
     function heads() { return Array.prototype.slice.call(table.querySelectorAll("thead th")); }
     function colOf(th, i) { return th.getAttribute("data-col") || String(i); }
@@ -269,7 +283,7 @@
       if (fitOn) state.bands[state.band] = copyOf(state.widths);
       var bands = fitOn ? state.bands : undefined;
       save(opts.key, { sort: state.keys, widths: state.widths, bands: bands });
-      if (uiGrids()) saveForMember(opts.key, { sort: state.keys, widths: state.widths, filters: state.filters || null, bands: bands });
+      if (memoryOn()) saveForMember(opts.key, { sort: state.keys, widths: state.widths, filters: state.filters || null, bands: bands });
     }
 
     function paintStatus() {
@@ -287,6 +301,7 @@
       selClear.hidden = !sel;
       if (sel) selText.textContent = sel + " selected";
       status.hidden = !state.keys.length && !hasWidths && !counted && !sel;
+      if (bar) bar.selection(sel, function () { extra.clearSelection(); });
     }
 
     function paintHeads() {
@@ -593,8 +608,8 @@
       e.preventDefault();
       onHeadClick({ target: th, shiftKey: e.shiftKey });
     });
-    clearBtn.addEventListener("click", function () { applySort(opts.sort ? opts.sort.slice() : []); });
-    resetBtn.addEventListener("click", function () { state.widths = {}; persist(); applyStoredWidths(); paintStatus(); });
+    clearBtn.addEventListener("click", function () { api.clearSort(); });
+    resetBtn.addEventListener("click", function () { api.resetColumns(); });
 
     function refresh() {
       if (extra) extra.refresh();
@@ -626,9 +641,9 @@
     if (fitOn) fitLayout();
 
     // UI-31: the member's own widths, sort and filters, on any computer.
-    if (uiGrids() && opts.key) {
+    if (memoryOn() && opts.key) {
       loadForMember(opts.key).then(function (v) {
-        if (!v) return;
+        if (!v) { if (bar) bar._remembered(null); return; }
         if (fitOn) {
           state.bands = v.bands || (v.widths && Object.keys(v.widths).length ? { desktop: v.widths } : state.bands);
           state.widths = copyOf(state.bands[state.band]);
@@ -640,7 +655,8 @@
         // in, so the heading and the rows never disagree.
         if (v.sort && !opts.fixedSort) applySort(v.sort, !(opts.serverSort && sortParam(v.sort) !== sortParam(state.keys)));
         else { paintHeads(); paintStatus(); }
-        if (v.filters && opts.onFilters) opts.onFilters(v.filters);
+        if (bar) bar._remembered(v.filters || null);
+        else if (v.filters && opts.onFilters) opts.onFilters(v.filters);
       });
     }
 
@@ -656,8 +672,18 @@
       sortParam: function () { return sortParam(state.keys); },
       band: function () { return state.band || bandOf(viewWidth()); },
       fit: function () { fitLayout(); },
+      // For the toolbar's Options (GS7): Clear sort and Reset columns.
+      hasSort: function () { return sortParam(state.keys) !== sortParam(opts.sort || []); },
+      clearSort: function () { applySort(opts.sort ? opts.sort.slice() : []); },
+      hasWidths: function () { return Object.keys(state.widths).length > 0; },
+      resetColumns: function () { state.widths = {}; persist(); applyStoredWidths(); paintStatus(); },
+      bar: null,
       status: status
     };
+    if (barOn) {
+      bar = api.bar = root.CBMGridBar.attach(table, opts, api);
+      if (!opts.key) bar._remembered(null);
+    }
     return api;
   }
 

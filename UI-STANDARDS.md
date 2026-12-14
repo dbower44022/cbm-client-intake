@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-14-26 00:22 · Revision 0.40 — see the change log at the end.
+Last Updated: 12-14-26 01:21 · Revision 0.41 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -73,17 +73,18 @@ Test: none.
 
 ### UI-5 · Every grid uses the shared grid
 
-Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's ruling 10-27-26): `CBMGrid.enhance(table, {key, onSort})` gives resizable columns, alternating rows and sorting on several columns. A server-paged grid sorts through `onSort`; its unsortable columns carry `data-sortable="false"` and say why. A grid with a preview pane puts `frontend/shared/splitpane.js` between them. A long free-text column, such as a reason or a note, goes last, so the short fields read first. Plan: `prds/shared-grid-plan.md`.
+Every grid is enhanced with `frontend/shared/grid.js` and `grid.css` (Doug's ruling 10-27-26): `CBMGrid.enhance(table, {key, onSort, toolbar})` gives resizable columns, alternating rows, sorting on several columns and, through `toolbar`, the one toolbar and filter panel of UI-31 (`frontend/shared/gridbar.js`). A server-paged grid sorts through `onSort`; its unsortable columns carry `data-sortable="false"` and say why. A grid with a preview pane puts `frontend/shared/splitpane.js` between them. A long free-text column, such as a reason or a note, goes last, so the short fields read first. Plan: `prds/shared-grid-plan.md`.
 
 **What the member sees.**
 - **How a grid fits the window** (row height, minimum widths, sideways scrolling, the preview pane's toggle, widths per kind of screen) is UI-37.
-- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths for the member, on any computer, for each kind of screen (UI-31, UI-37), and the **Reset columns** button in the grid's footer restores them.
+- **Resizable columns.** Every column has a handle on its right edge. Dragging it changes the column's width, and a double-click fits the column to its widest cell. A keyboard user tabs to the handle and uses the left and right arrow keys. Each grid remembers its widths for the member, on any computer, for each kind of screen (UI-31, UI-37), and **Reset columns**, in the drop-down at the right end of the grid's toolbar (UI-31), restores them.
 - **Alternating rows.** Every second row is shaded. The selected row and a hovered row stay distinct from the shading.
-- **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. The footer says in words what the grid is sorted by, with a **Clear sort** button. Numbers sort as numbers and dates as dates.
+- **Sorting on several columns.** A click on a heading sorts by that column alone, and a second click reverses it. Shift-click adds the column as the next sort key, and the heading shows its position: ▲1, ▼2. A plain click starts again from one column. **Clear sort**, in the same drop-down, returns the grid to its starting order. Numbers sort as numbers and dates as dates.
 - **A grid too large to load whole** (UI-22) sorts only by the columns the server can sort; a heading that cannot sort says so in its tooltip.
 - **The preview divider.** On a screen with a preview pane, a bar between the grid and the pane drags to resize both. With focus, the arrow keys move it; a double-click restores the default. Its position is remembered in that browser.
 - **Column order.** A long free-text column, such as a reason or a note, comes last, so the short fields read first.
-- **The toolbar** (Doug, 12-06-26, ruled for the Workspace Directories, as in Client Administration's Available Mentors): first the filters, one drop-down list each, then Search, then the View or Edit button.
+- **The toolbar** (Doug, 12-14-26, ruling GS1, replacing the order ruled for the Workspace Directories on 12-06-26): one toolbar above every grid, in one order, left to right: **Filter**, **Clear**, the label and the count, the search box with its own **Clear**, the page's own actions, and one drop-down at the right end: the grid's **Other Actions ▾** where it has one, else **Options ▾** (ruling GS10). The whole of it is UI-31.
+- **Nothing sits below a grid** (Doug, 12-14-26: "You are spreading stuff all over the place! Users hate that."). The status line that held the sort in words, **Clear sort** and **Reset columns** is gone; both are in the toolbar's drop-down. A grid not yet converted to the toolbar keeps that line until it is; UI-31 says which grids are converted.
 - **While it loads,** the grid shows the spinner of UI-1.
 
 Test: `tests/test_shared_grid.py` and the `tests/test_grid_*.py` files.
@@ -129,7 +130,7 @@ Test: none.
 
 ### UI-8 · Buttons are never disabled and never hidden
 
-An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message pop-up (UI-18) naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
+An action button is always visible and always active, including when the member lacks the permission or has not filled in a required input. On click, the page checks and shows a message pop-up (UI-18) naming the missing input or the missing permission, then does nothing else (Doug, 07-17-26 and 07-19-26: a hidden button "reads as a bug" and causes support calls). Menu items follow the same rule. A button that resets something to a standard setting, such as a grid's **Clear**, acts silently every time, also when the setting is already there: the press does act, and its result is on the screen to see (Doug, 12-14-26, ruling GS11, UI-31). Two things stay allowed: a short disable while a request is in flight ("Sending…"), and an action left out by design because it belongs to another application, which no permission would ever make appear.
 
 Also left out by design (Doug, 12-10-26): an action whose feature is switched off for the chapter, or whose CRM field does not exist; a menu with no item the member may use; and a wizard's Back, Next and Submit, shown only on the steps where they can act.
 
@@ -151,6 +152,7 @@ Action buttons and menus sit on the right of the screen, on list pages as well a
 - A screen's main action is one primary button. Every other action is in the drop-down list of the **Other Actions ▾** button beside it.
 - The action buttons are on the right of the screen.
 - A drop-down list shows only the actions' names.
+- **On a grid, Other Actions ▾ also holds the grid's own choices** (Doug, 12-14-26, ruling GS10): the record's actions first, then a ruled line, then the choices about the grid itself, such as *Include archived*, **Clear sort** and **Reset columns** (UI-31). The group has no heading; the line keeps the two apart. A grid whose page has no Other Actions ▾ has **Options ▾** in its place, holding only those choices. A toolbar never has two drop-downs.
 
 Test: `tests/test_analytics_manage_actions.py::test_no_browser_dialogs_or_link_buttons`, for the Analytics Manage view only.
 
@@ -316,7 +318,7 @@ Build: one shared button style, its colours from the tokens (UI-6). A guard test
   - white with a navy border, navy text: Cancel or Close (UI-18)
 - **One action, one look:** an action that appears in two places, such as *Start* in a grid row and in the preview pane, looks the same in both. A preview pane is content, never a page of its own, so it has no gold.
 - **Nothing else looks like a button:** a status, a marker or a count, such as *Completed*, *Draft*, *New* or "Sessions 12", is a coloured word in UI-6's meaning colours, with no box and no fill. A filled shape always means "click me".
-- **Every action is a button,** including the grid footer's **Clear sort**, **Reset columns** and **Clear selection**, never an underlined link (UI-9). A link drawn as a button, such as **Home** or **Training report**, takes the same size and colours.
+- **Every action is a button,** including a grid's **Clear** and **Clear selection**, never an underlined link (UI-9). **Other Actions ▾** is a button; **Options ▾** is a text drop-down (UI-38). A link drawn as a button, such as **Home** or **Training report**, takes the same size and colours.
 - **Every button's fill is visibly different from its background,** and its text reaches a contrast of 4.5 to 1 with the fill.
 
 Built 12-12-26 (v0.450.0 and v0.451.0, rounds B1b and B2), behind `UI_LOOK`: the `--cbm-button-*` tokens; one size for every button; a gold button in a grid row, a panel, a preview pane or the facts takes the pale navy; no red button (Doug, 12-12-26: every delete asks first, UI-10); markers as coloured words; a clicked chip as a pale navy button, the one that is on with a navy border and bold text; an attachment's × as a **Remove** button. Client Administration shows no gold (Doug, 12-12-26).
@@ -365,7 +367,7 @@ Build: the CRM hands over at most 200 rows a request and refuses a larger reques
 **What the member sees.**
 - **The column headings and the toolbar stay in place while the rows scroll.** The grid fills the rest of the window and scrolls inside it.
 - **The first 200 rows appear at once;** the rest of the list arrives within a second or two, with the spinner of UI-1 at the foot of the list until it has.
-- **A count in the footer,** such as "184 mentors", always names the whole list, never only the rows loaded so far.
+- **The count in the toolbar** (UI-31), such as "184 mentors", always names the whole list, never only the rows loaded so far.
 - **Search, filters, sorting, double-click copying (UI-21) and any select-all cover the whole list.**
 - **Coming back from a record returns to the same place in the list,** not to the top.
 - **A grid larger than about 2,000 rows** loads more as the member nears the bottom, with the spinner at the foot; each sort or search starts again from the top.
@@ -390,7 +392,7 @@ Build: selection is part of the shared grid (UI-5); a page never writes its own.
 - **Shift-click selects rows, not text:** the browser's text highlighting is suppressed inside the grid.
 - **Selected rows are tinted,** distinct from the alternating shading and the hover (UI-5).
 - **The heading checkbox** is empty when nothing is selected, shows a dash when some rows are, and is ticked when all are. A click when it is empty or shows a dash selects every row; a click when it is ticked clears them all. "Every row" is the whole list as filtered (UI-22), not only the rows on screen.
-- **The footer** says how many rows are selected, such as "12 selected", with *Clear selection*.
+- **The toolbar** says how many rows are selected, beside the count, such as "12 selected", with *Clear selection* (UI-31).
 - **A filter or a search unselects the rows it hides,** so an action never touches a row the member cannot see. Sorting and scrolling keep the selection.
 - **An action with nothing selected** stays clickable (UI-8) and opens a pop-up: "Select at least one row first."
 - **The warning pop-up** (UI-18) names the action and the count, such as "Change the status of 12 engagements to Closed?", and lists the rows' names: the first ten, then "and 2 more". It names, before anything is done, the rows the member may not change: "3 you do not have permission to change will be skipped." Its main button repeats the count, *Close 12 engagements*, with Cancel on the right.
@@ -531,7 +533,7 @@ A grid, panel or page that has nothing to show, finds nothing, or fails to load 
 
 **What the member sees.**
 - **An empty list** says what would be there, with the first action when the member may take it: "No partners yet." with **Add a partner**; "No clients are assigned to you yet. They appear here when staff assign one."
-- **A search or filter that finds nothing** names what was searched and offers the way back: "No mentors match "Smith" with Industry: Retail." with **Clear search** and **Clear filters**.
+- **A search or filter that finds nothing** names what was searched and which filters are on, never their values (UI-31), and offers the way back: "No mentors match "Smith" with the filter Industry." with **Clear search** and **Clear filters**.
 - **One panel that fails** says "This panel could not load." with **Try again**, and the rest of the page keeps working.
 - **A whole page that fails** shows, in place of the page, what happened, **Try again**, **Home**, and a reference to copy for support (UI-18); never technical detail.
 - **A page the member may not open** names the team it is for and who can grant it: "Mentor Administration is for the Mentor Administration Team. Ask a staff administrator if you need it."
@@ -595,31 +597,48 @@ Test: `tests/test_home_header_options.py` (the groups and the two-or-more rule, 
 
 ### UI-31 · Search and filters
 
-Every grid's search and filters behave the same way, cover the whole list (UI-22), and make plain how much of the list is hidden. A grid remembers each member's filters, sort and column widths between visits, on any computer, and starts every visit with an empty search (Doug, 12-10-26).
+Every grid has one toolbar, one way to filter, and one memory, and makes plain how much of the list is hidden. Rewritten 12-14-26 from Doug's rulings GS1 to GS9 (`prds/grid-standard-plan.md`), made after a review of all 99 grids in the product. It replaces the rule of 12-12-26, "filters are drop-down lists, one per filter, marked in place": Doug reversed that on purpose, because a toolbar cannot hold a grid's filters (Leads has twelve). A grid remembers each member's filters, sort and column widths between visits, on any computer, and starts every visit with an empty search (Doug, 12-10-26).
 
-Build: search, filters and the per-member memory are part of the shared grid (UI-5); a page never writes its own. The memory is kept in the application's own database, one entry per member per grid.
+Build: **a page declares its filters; it never writes its own.** It declares its Other Actions ▾ menu the same way, and never builds the drop-down itself. The toolbar, the filter panel, the label, the count, the search, Clear, the drop-down and the nothing-found message are one shared piece, `frontend/shared/gridbar.js` with `gridbar.css`, asked for through the shared grid (UI-5): `CBMGrid.enhance(table, {key, toolbar})`. One declaration per filter gives its key, its label, its kind, where its choices come from (fixed, from the rows, from the server), its starting value, and how it is applied: in the browser by a test of each row, or on the server as query parameters. The memory is kept in the application's own database, one entry per member per grid; for a grid on the toolbar it does not wait for a switch. The declaration's format and the recipe for converting a grid are in `prds/grid-standard-plan.md`.
 
 A grid, here and in UI-5 and UI-22, is a table of records that can be sorted. A short list is not a grid and keeps its simple search (Doug, 12-10-26). The Training center is a grid (Doug, 12-12-26, confirming ruling TCG2 of `prds/training-center-grid-plan.md`).
 
-A page opened with filter values in its address, as each application's Training button opens the Training center filtered to that application, starts that visit with those values in place of the remembered filters; the remembered sort and column widths still apply, and the remembered filters return on the next visit without them (Doug, 12-12-26).
+A page opened with filter values in its address, as each application's Training button opens the Training center filtered to that application, starts that visit with those values in place of the remembered filters; a filter the address does not name is at its start; the remembered sort and column widths still apply, and the remembered filters return on the next visit without them (Doug, 12-12-26).
 
 **What the member sees.**
+- **One toolbar above every grid, in one order,** left to right: **Filter**, **Clear**, the label and the count, the search box with its own **Clear**, the page's own actions, and one drop-down at the right end. Nothing sits below a grid (UI-5).
+- **One drop-down at the right end, never two** (Doug, 12-14-26, ruling GS10: a second drop-down on every toolbar for two rarely used items is clutter). Where the grid has an **Other Actions ▾** menu (UI-9), the grid's own choices are inside it, as a group at the bottom under a ruled line: the record's actions first, then the line, then the grid's choices, ending with **Clear sort** and **Reset columns**. Where the page's actions are plain buttons with no menu, **Options ▾** stands at the right end and holds only those choices. The group has no visible heading; a screen reader hears it named "Grid".
+- **Filter opens one panel** that holds every filter of that grid. The panel is part of the page, directly under the toolbar and as wide as it, so the grid stays in view beneath it and changes as the member chooses. It is not a pop-up: a pop-up would cover the grid it filters.
+- **There is exactly one way to filter a grid.** No drop-down lists in the toolbar, no chips, and no strip of small clickable counts above a grid (Doug, 12-14-26: "Counts do not matter for this operation.").
+- **The grid follows each choice at once.** There is no Apply button. The panel says how many rows are shown as the choices change. A grid the server filters waits a quarter of a second for further choices, then asks once.
+- **One kind of control for each kind of question, and no others:**
+  - tick boxes, where several values may be chosen
+  - a single-choice list, where only one value makes sense, a Yes or No question included
+  - a list of steps for a date or a number, such as *Last 30 days*, *This year* or *70 or more*; never two typed dates, never a typed number
+  - a typed box, only for a value no list could hold, such as a ZIP code or a city
+  - where the choices run into dozens, a list that scrolls inside the panel, with a small box that narrows it as the member types
+- **Each filter has a visible label in plain words.** A filter that is on is marked inside the panel, with a navy bar and a bold label.
+- **No box ticked means no filter.** A tick-box filter with nothing ticked, or with every box ticked, hides nothing; it never asks the member to tick one first.
+- **The panel's own buttons** are at its foot: **Clear**, **Show everything** where the grid opens narrowed, and **Close**, the rightmost (UI-18). Escape closes the panel and returns the keyboard to **Filter** (UI-34). In a narrow window the filters stack in one column (UI-35).
+- **Clear returns the grid to its starting view in one click:** its starting filters, and an empty search. It is always present beside **Filter** (UI-8) and never needs the panel open.
+- **Clear never shows a message** (Doug, 12-14-26, ruling GS11: a pop-up saying the grid was already there "is not helpful and costs extra clicks"). Pressed when the grid is already at its starting view, it leaves the grid there and says nothing. The same holds for the search's own **Clear**, the panel's **Clear** and **Show everything**, and **Clear sort** and **Reset columns**: each acts silently when there is nothing to change, because its result is on the grid to see.
+- **The label names what is filtered and never the values:** "Filtered by: Status, Audience". With more than three names it gives the first three, then "and 2 more": "Filtered by: Status, Audience, Date and 2 more". The count follows it: "Filtered by: Status, Audience · 12 of 184 items". With nothing hidden there is no "Filtered by", only the count: "184 items". The noun follows the grid. A search alone is said in the count: "12 of 184 items, filtered".
+- **Filter is marked while any filter is on,** with a navy border and bold text, the mark a panel's Options ▾ takes (UI-38).
+- **A grid may open already narrowed,** as Client Administration's engagements open on three statuses. Then **Clear** returns to that starting view; the label shows whenever rows are hidden, the starting view included; and the panel has one more button, **Show everything**, which removes every filter, the starting ones included.
 - **One search box per grid,** searching every column the grid shows.
 - **Results narrow as the member types,** after a pause of a fraction of a second.
 - **Forgiving matching:** any part of a word, capitals or not, accents ignored. Several words must all match, in any columns: "retail lakewood" finds retail clients in Lakewood.
 - **The matched text is highlighted** in the rows.
-- **The search box has a Clear button.**
-- **Filters are drop-down lists, one per filter** (UI-5); a filter may allow several choices, such as Industry: Retail and Food service. A value no list could hold, such as a ZIP code or city, stays a typed box, marked in place like the lists; a number or a date becomes a few steps or ranges, such as Fit at least 70 or more, or Arrived in the last 30 days (Doug, 12-13-26, the Leads list).
-- **A filter kept in a panel's Options ▾ (UI-38) is marked there too:** its item shows a tick while it is on, Options ▾ takes the navy border and bold text while any is off, and the panel says in words what is hidden, such as "Filtered: internal events are hidden." (Doug, 12-13-26, Chapter Events).
-- **A filtered drop-down list is marked where it is:** a navy border and its value in bold, so a member sees at a glance which filters are on, in the place they would change them. There are no filter chips (Doug, 12-12-26: the chips repeated the lists above them, and looked like buttons; UI-20).
-- **One Clear filters button,** always present beside the filters (UI-8); with nothing filtered, it says so in a pop-up.
-- **The count says how much is hidden:** "12 of 184 mentors, filtered" while a search or filter is on, "184 mentors" when nothing is.
-- **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the marked lists and the count, with the search box empty.
-- **Nothing found** follows UI-29: what was searched, with **Clear search** and **Clear filters**.
+- **The search box has its own Clear button.**
+- **Coming back to a grid** brings back the member's filters, sort and column widths, shown by the label and the count, with the search box empty.
+- **Nothing found** follows UI-29, in the grid's place: what was searched and which filters are on, with **Clear search** and **Clear filters**; where the starting view itself hides every row, **Show everything**.
+- **A grid with no filter** has the same toolbar without **Filter** and **Clear**: the count, the search where the list is long, and the drop-down at the right end.
+- **A control that changes what the grid is,** such as a switch between two queues or a choice of which course's people to list, is not a filter and stays where it is. A choice about the grid itself that is not a filter, such as *Include archived*, is in the drop-down at the right end (UI-9, UI-38).
+- **A filter kept in a home page panel's Options ▾ (UI-38) is marked there:** its item shows a tick while it is on, Options ▾ takes the navy border and bold text while any is off, and the panel says in words what is hidden, such as "Filtered: internal events are hidden." (Doug, 12-13-26, Chapter Events). A home page panel is not a grid and has no filter panel.
 
-Built 12-12-26 (v0.441.0 to v0.453.0) behind `UI_GRIDS`: the shared grid's `queryWords`, `rowMatches`, `highlightRow`, `multiFilter`, `filterChips` (the Clear filters button and the marked controls, no chips) and `countText`, in Client, Partner and Funder Management, the four Workspace Directories, Client Administration (engagements and Available Mentors), Mentor Administration, Submission Admin and Event Administration; the Training center by its own session. Built 12-13-26 (v0.456.0 to v0.459.0): Analytics' Manage view (the metric library and the pages list), My Email's inbox (its All / Unread / Awaiting buttons become one Show list), and Marketing Management's main lists — Leads, Campaigns, Calls, Imports, Links, Responses, the list of lists and a list's members page — through the page's own wiring piece, `campaigns/frontend/uilist.js`. A list the server searches a page at a time (Leads, a list's members) highlights the page shown and counts against the whole list. Marketing Management's tables inside pop-ups keep their own search until ruled on (`OPEN-ITEMS.md` #114).
+Built 12-14-26, the pilot: the shared piece, and three grids converted to it, shown whatever the `UI_GRIDS` and `UI_LOOK` switches say: Chapter News (the publishers' list), Leads in Marketing Management, and Client Administration's engagements. Chapter News has Other Actions ▾, with the grid's group in it; Leads and the engagements, whose actions are plain buttons, have Options ▾. Leads no longer pages: it loads further leads as the member scrolls (UI-22), and its count comes from the server. **Every other grid is not yet converted.** Until it is, it keeps the controls of the rule of 12-12-26, built v0.441.0 to v0.459.0 behind `UI_GRIDS` (drop-down lists marked in place with a navy border, one Clear filters button, the count ending ", filtered"), and its status line below the grid; Submission Admin's queue and the Training report keep their strips of counts. The rest follow in the order of `prds/grid-standard-plan.md`.
 
-Test: `tests/test_ui_admin_lists.py` (including `test_analytics_manage_lists`, `test_my_email_inbox`, `test_marketing_lists_part_one` and `test_marketing_lists_part_two`), `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py::test_the_record_list_follows_ui_31`.
+Test: `tests/test_grid_toolbar.py` (the shared piece under node, the three converted pages, and the guard that fails when a converted page writes a filter control or a footer button of its own). For the grids not yet converted: `tests/test_ui_admin_lists.py`, `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py::test_the_record_list_follows_ui_31`.
 
 ### UI-32 · Dates, times and numbers on screen
 
@@ -738,7 +757,9 @@ Test: none yet.
 
 Every panel on a page of panels has one text drop-down, **Options ▾**, at the right end of its title line, and every control that belongs to the panel as a whole is in it; none sits loose on the panel (Doug, 12-13-26: each panel had grown its own scatter of buttons and links). The home page is the first page built to this rule. It is a new rule, not part of UI-6, because UI-6 governs how a panel looks and this governs how it behaves.
 
-Build: the menu is filled each time it opens, so its words follow the panel's state. A hidden panel is one preference, kept by the endpoint that owns it; My Settings reads and writes the same one.
+Build: the menu is filled each time it opens, so its words follow the panel's state. A hidden panel is one preference, kept by the endpoint that owns it; My Settings reads and writes the same one. The drop-down is one shared script, `frontend/shared/dropmenu.js`, used by the home page's panels and by every grid's toolbar.
+
+**A grid uses the same drop-down** (Doug, 12-14-26, rulings GS7 and GS10): the same script, keyboard and tick for a choice that is on. A grid's own choices are those about the grid itself that are not filters: first the grid's own, such as *Include archived* or *Show names*, then **Clear sort** and **Reset columns** (UI-5). Where the grid has an **Other Actions ▾** menu they are a group at its foot, under a ruled line (UI-9); only a grid with no such menu has **Options ▾**, at the right end of its toolbar (UI-31). **Clear sort** or **Reset columns** pressed with nothing to change acts silently (UI-31, ruling GS11). A grid has no Collapse and no Hide. A panel's Options ▾ is unchanged.
 
 **What the member sees.**
 - **Options ▾ is text with a small arrow,** in the look of the header's drop-downs (UI-30), never a filled button. Enter or Space opens it, the arrow keys move through it, Escape closes it (UI-34).
@@ -750,7 +771,7 @@ Build: the menu is filled each time it opens, so its words follow the panel's st
 - **A panel that may not be hidden or collapsed just now keeps both items** (UI-8); choosing one says why in a pop-up.
 - **A panel with nothing to show takes one line:** its title, its one sentence, such as "No reminders right now.", and Options ▾, with no empty box below. It becomes a full panel again as soon as it has something to show. It is not a collapsed panel: a collapsed panel shows its title alone, and Collapse and Expand stay the member's own choice. A panel that failed to load keeps its full box and its message (UI-29).
 
-Test: `tests/test_home_header_options.py`.
+Test: `tests/test_home_header_options.py`; for a grid's drop-down, `tests/test_grid_toolbar.py`.
 
 ## Public pages
 
@@ -782,6 +803,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.41 | 12-14-26 01:21 | Claude (Claude Code) | Doug's rulings GS1 to GS9 of 12-14-26, after a review of every grid (`prds/grid-standard-plan.md`). UI-31 rewritten: one toolbar in one order; one Filter button opening one panel in the page, replacing "drop-down lists, one per filter, marked in place" (12-12-26); Clear to the starting view; the label "Filtered by: …" that names filters and never values; a grid may open narrowed, with Show everything; one kind of control per kind of question; no strips of counts; a page declares its filters and never writes its own; the memory no longer waits for a switch. UI-5: the toolbar's order; nothing below a grid. Ruling GS10 (01:08): one drop-down at the toolbar's right end, never two; a grid's own choices, Clear sort and Reset columns among them, are a group under a ruled line in its Other Actions ▾ (UI-9), and only a grid with no such menu has Options ▾ (UI-38, which is unchanged for panels). Ruling GS11 (01:14): Clear, Clear sort, Reset columns and Show everything never show a message when there is nothing to change (UI-31, UI-8). UI-20, UI-22, UI-23 and UI-29 follow. Built for three grids, the pilot; UI-31 says the rest are not yet converted. Written on its branch as 0.40 and renumbered at the merge, where 0.40 was already taken. |
 | 0.40 | 12-14-26 00:22 | Claude (Claude Code) | Doug's rulings of 12-13-26 on My Profile (`prds/my-profile-plan.md`, MP1 to MP7). UI-30: the menu's fixed order gains **My Profile** above **My Settings**, for every signed-in member on every page; the page is never in the home page's row of applications or its drop-downs; My Settings no longer holds a member's own details and links to My Profile; the page once named My Mentor Profile is My Profile, one page for every member. Written on its branch as revision 0.39 on 12-13-26 22:47; renumbered 0.40 when merged after the home page review's 0.39. |
 | 0.39 | 12-13-26 22:48 | Claude (Claude Code) | Doug's review of the home page, 12-13-26. UI-20: a row's own action inside a home page panel is quiet; an action the member must take keeps its button. UI-38 and UI-31: a filter of a panel's whole list is a tick item of its Options ▾, marked there and said in words on the panel while it is off (Chapter Events). |
 | 0.38 | 12-13-26 22:04 | Claude (Claude Code) | Doug's rulings of 12-13-26 on the home page. UI-30: the home page's header (one row; text drop-downs; the two-or-more rule; Marketing ▾ with Analytics and without the Ambassador activity page; System Admin ▾; Public pages ▾ and Directories ▾ locked at the end; no Applications button, one Applications ▾ drop-down below 720 pixels; Log an activity in the member's menu as the one way to that page); a fixed space between the avatar and the name. New rule UI-38: a panel's own controls are in one Options ▾ menu, item controls stay with the item, a hidden panel is shown again in My Settings, and a panel with nothing to show takes one line. |

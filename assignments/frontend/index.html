@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="/shared/enrichment.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/history.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -38,21 +39,15 @@
 
     <!-- Dashboard -->
     <section class="assign__dash" id="dashView" hidden>
-      <!-- One control line: status filter · full-text search · action buttons -->
-      <div class="assign__controls">
-        <details class="statusfilter" id="statusFilter">
-          <summary id="statusSummary">Status: 3 selected</summary>
-          <div class="statusfilter__panel" id="statusPanel" role="group" aria-label="Filter by engagement status"></div>
-        </details>
-        <input type="search" id="engSearch" class="eng-search"
-               placeholder="Search engagements — name, client, contact, mentor, notes…"
-               autocomplete="off" aria-label="Search engagements" />
-        <span class="assign__actions">
-          <button type="button" class="cbm-button" id="reassignBtn">Reassign Mentor</button>
-          <button type="button" class="cbm-button" id="reviewMentorsBtn">Review Mentors</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
-        </span>
-      </div>
+      <!-- The engagement list's toolbar and filter panel are the shared ones
+           (UI-31, /shared/gridbar.js): app.js declares the Status filter; this
+           page only supplies its own actions. -->
+      <div id="engBar"></div>
+      <span class="assign__actions" id="engActions">
+        <button type="button" class="cbm-button" id="reassignBtn">Reassign Mentor</button>
+        <button type="button" class="cbm-button" id="reviewMentorsBtn">Review Mentors</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
+      </span>
 
       <p class="assign__notice" id="notice" role="status" hidden></p>
 
@@ -72,7 +67,6 @@
           </thead>
           <tbody id="engBody"></tbody>
         </table>
-        <p class="assign__empty" id="emptyState" hidden>No submitted engagements awaiting assignment. 🎉</p>
         <p class="assign__loading" id="loadingState">Loading…</p>
       </div>
     </section>
@@ -236,6 +230,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/history.js"></script>
   <script src="/shared/phone-format.js"></script>
