@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test sitting 12-13-26: every owed check, in order</title>
+<meta name="claude:search" content="A step-by-step test sitting with one tick box per step. It lists eight checks of a web application in order, each with a link to its own runbook, and asks for one report at the end. Ticks are saved in the browser, with a progress count and a reset button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain working checklist, calm and exact.
+   IDEA: a printed runbook card with tick boxes, steps grouped by place.
+   PICTURE: the checklist itself, first screen.
+   COLOUR and TYPE: stone ground, black ink, brick accent for warnings; Schibsted Grotesk.
+   LAYOUT: one column of sections, full width, progress bar sticky on top. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5b5650,#a59f97);--line:light-dark(#cfcac2,#3a3530);--brick:#c8371e;--ok:light-dark(#2f6b3a,#7fc08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{padding:28px max(4vw,16px) 12px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0;max-width:70ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.meter{flex:1 1 200px;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.count{font-weight:700;white-space:nowrap}
+button{font:inherit;cursor:pointer}
+.reset{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:4px;padding:8px 14px;min-height:44px}
+main{padding:8px max(4vw,16px) 64px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:18px 0;padding:18px clamp(14px,2.5vw,28px)}
+h2{font-size:24px;margin:0 0 6px}
+.why{color:var(--mute);margin:0 0 12px}
+.before li{margin:6px 0}
+ol.steps{list-style:none;margin:0;padding:0}
+.step{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.step input[type=checkbox]{width:28px;height:28px;margin:4px 0 0;accent-color:var(--ink);cursor:pointer}
+.n{font-weight:700;margin-right:6px}
+.step.done .body>*:not(.head){display:none}
+.step.done .head{color:var(--mute);text-decoration:line-through}
+.body p{margin:6px 0}
+.see{border-left:3px solid var(--ok);padding-left:10px}
+.fail{border-left:3px solid var(--brick);padding-left:10px}
+.warn{background:color-mix(in srgb,var(--brick) 12%,transparent);border-left:3px solid var(--brick);padding:8px 10px}
+.what{color:var(--mute);font-size:15px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:8px 0;flex-wrap:wrap}
+.copy code{flex:1 1 260px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.copy button{background:var(--ink);color:var(--bg);border:0;border-radius:4px;padding:0 16px;min-height:44px}
+.report{border:2px solid var(--ink);border-radius:6px;padding:12px 16px;margin-top:14px}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Test sitting: every owed check, in order</h1>
+  <p class="sub">Eight checks left by thirteen sessions, done in one sitting with one report at the end. Last updated 12-13-26 19:02 · revision 1.0. Read 12-13-26 18:59: the Business Mentors Association's system and Cleveland's production both run version 0.468.0, with their workers running.</p>
+</header>
+<div class="bar"><div class="meter"><i id="fill"></i></div><span class="count" id="count">0 of 0 done</span><button class="reset" id="reset" type="button">Reset all ticks</button></div>
+<main>
+  <section>
+    <h2>Before you start</h2>
+    <ul class="before">
+      <li>Use Google Chrome on your desktop computer.</li>
+      <li>Have ready, from your password manager: the Association application's built-in <strong>admin</strong> sign-in, your own sign-in <strong>doug.bower@mentorsassociation.org</strong>, and the training passwords for <strong>Joe Mentor</strong> and <strong>Mark Marketing</strong>.</li>
+      <li>Have the Gmail mailbox for <strong>doug.bower@mentorsassociation.org</strong> open in a tab of your ordinary (not Incognito) Chrome window. Section F needs it.</li>
+      <li>Keep this page open in your ordinary Chrome window for the whole sitting.</li>
+    </ul>
+    <p class="what"><strong>How this page works.</strong> Each section below is one check. Sections B to H each open a runbook that an earlier session wrote; this page tells you which runbook, where to start in it, and what to write down. A runbook is a page of numbered steps with a tick box for each.</p>
+    <p class="what"><strong>The one rule that differs from the runbooks.</strong> Each runbook tells you to stop and report at its checkpoints, or when a step does not show what it says. In this sitting, do not report then. Write the answer in your notes file, leave that section if a step failed, and go on to the next section. You report everything once, at the end.</p>
+    <p class="what"><strong>Time.</strong> The sitting is long: several hours if you do every section. You may stop after any section and continue later; your ticks are kept in this browser. Section F is the longest. Section G changes production and section H is optional.</p>
+  </section>
+  <div id="sections"></div>
+  <section><h2>When you have finished</h2><div class="report"><strong>Report back, once: copy everything in your notes file and paste it into the Claude Code session named “Project cleanup and subagent coordination”. Say which sections you skipped. That session collects every fault, fixes them in one round, and tells you what was fixed.</strong></div></section>
+</main>
+<script>
+{
+const KEY = "test-sitting-2026-12-13-v1";
+const S = [
+ {
+  "id": "A",
+  "title": "A. Two training-data fixes — an Incognito window, signed in as Joe Mentor (open item 87)",
+  "why": "On 12-09-26 two faults in the Association's training data were fixed: Joe Mentor could not read Verdigris Ceramics' client profile, and Halstead Print Works showed Assigned after a completed session. This proves both as Joe Mentor, a real mentor sign-in with no administrator rights.",
+  "steps": [
+   {
+    "h": "Open your notes file",
+    "where": "Your desktop computer, any plain text editor",
+    "act": "Open a new empty file and leave it open.",
+    "see": "An empty file ready for typing.",
+    "what": "You write every result here and send it to me once, at the end."
+   },
+   {
+    "h": "Close every Incognito window",
+    "where": "Chrome, every Incognito window",
+    "act": "Close each Incognito window that is open.",
+    "see": "No Incognito window is open. Your ordinary window stays open.",
+    "what": "Ends any sign-in left in an Incognito window, so this section starts clean."
+   },
+   {
+    "h": "Open a fresh Incognito window",
+    "where": "Chrome, your ordinary window",
+    "act": "Press Ctrl+Shift+N.",
+    "see": "A dark window that says “You've gone Incognito”.",
+    "what": "A browser with no sign-in, for Joe Mentor. The Association's system keeps one sign-in per browser."
+   },
+   {
+    "h": "Open the portal",
+    "where": "The Incognito window from step A3, its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "The sign-in box of the Business Mentors Association: Username, Password, Sign in.",
+    "what": "The page members sign in on.",
+    "copy": "https://apps.businessmentorsassociation.org/"
+   },
+   {
+    "h": "Type the user name",
+    "where": "The Incognito window from step A3, the sign-in box, the Username box",
+    "act": "Paste the value below.",
+    "see": "Username shows joe.mentor@bma.test.",
+    "what": "Joe Mentor's training sign-in.",
+    "copy": "joe.mentor@bma.test"
+   },
+   {
+    "h": "Type the password and sign in",
+    "where": "The Incognito window from step A3, the sign-in box, the Password box",
+    "act": "Type Joe Mentor's training password, then click Sign in.",
+    "see": "The home page, with the name Joe Mentor at the top right.",
+    "what": "Signs in as a real non-administrator; an administrator bypasses the CRM's access rules."
+   },
+   {
+    "h": "Open Client Management",
+    "where": "The Incognito window, the home page",
+    "act": "Click the Client Management tile.",
+    "see": "Client Management opens in its own tab, with a grid of Joe Mentor's clients and a Search box above it.",
+    "what": "The application a mentor works his clients in."
+   },
+   {
+    "h": "Search for Verdigris",
+    "where": "The Client Management tab, the Search box above the grid",
+    "act": "Paste the value below.",
+    "see": "The grid shows the row Verdigris Ceramics — Mentoring.",
+    "what": "Finds the first record.",
+    "copy": "Verdigris"
+   },
+   {
+    "h": "Open the record",
+    "where": "The Client Management tab, the grid",
+    "act": "Click the row Verdigris Ceramics — Mentoring.",
+    "see": "The record opens in its own tab.",
+    "what": "Opens the engagement."
+   },
+   {
+    "h": "Read the Details tab",
+    "where": "The record's tab, the row of tabs",
+    "act": "Click the Details tab.",
+    "see": "A card titled Client Business Profile showing its fields. It does NOT say “Your CRM role can't view this … ask BMA staff if you need it.”",
+    "what": "Proves Joe Mentor's sign-in can now read the client profile.",
+    "fail": "Write “A10: refused” and the words shown in your notes file, then continue with step A11."
+   },
+   {
+    "h": "Search for Halstead",
+    "where": "The Client Management tab (the one with the grid), the Search box",
+    "act": "Select everything in the Search box and paste the value below over it.",
+    "see": "The row Halstead Print Works — Mentoring shows Active in the Status column.",
+    "what": "Confirms the status fix.",
+    "copy": "Halstead",
+    "fail": "Write “A11:” and the status shown in your notes file, then continue."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then: for step A10, whether the Client Business Profile card showed its fields; for step A11, the status shown.",
+    "see": "Your notes file holds a line for section A.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section A (open item 87):"
+   }
+  ]
+ },
+ {
+  "id": "B",
+  "title": "B. A course the member may not take says why — as Joe Mentor (open item 119)",
+  "why": "Version 0.467.0 changed what a member sees when they open a course meant for another team: the page now names the application, its team and who is signed in, where it used to say only “That course was not found.” Six steps.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 119, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/XKBvC3QKdbWzmi2UnM63oL",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step B1",
+    "act": "Start at its first step. Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section B (open item 119):"
+   }
+  ]
+ },
+ {
+  "id": "C",
+  "title": "C. More detail in a defect report — stop 2 (open item 121)",
+  "why": "Version 0.466.0 lets a defect report carry what the page sent and received, what the member did, the form and the console, behind the switch REPORT_DETAIL. This runbook switches it on at the Association, files a defect after a save, and reads the report on the central system.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 121, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/1TX1V7Rg176SMeZTvYqhuD",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step C1",
+    "act": "Start at its first step. Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "warn": "The runbook switches REPORT_DETAIL on at the Association's System Settings. Undo: switch it off there, as the runbook says.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section C (open item 121):"
+   }
+  ]
+ },
+ {
+  "id": "D",
+  "title": "D. Add a member — stop 2 (open item 102)",
+  "why": "Members who do not mentor get a sign-in and a profile typed Member, from Add a member in Mentor Administration. Steps before 2.4 were done earlier; the rest waited for version 0.462.1, which is live.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 102, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/LCWj2pbJvSacNyjVjmKijy",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step D1",
+    "act": "Start at step 2.4 (the steps before it are already done; tick them if they are not ticked). Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "warn": "The runbook creates test records on the Association's system. It says which, and they are removed before the next baseline capture.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section D (open item 102):"
+   }
+  ]
+ },
+ {
+  "id": "E",
+  "title": "E. Writing email templates — the course rehearsal, stop 3 (open item 110)",
+  "why": "The course Writing email templates was rewritten so every exercise happens in the application, never in the CRM. This is your rehearsal of it as Mark Marketing; course sections 5 and 6 are the ones still owed.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 110, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/U98KhXy3aKeQV16QNmPsbm",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step E1",
+    "act": "Start at its first step. Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "warn": "The course's exercises create and delete a practice email template on the Association's system, as the course says.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section E (open item 110):"
+   }
+  ]
+ },
+ {
+  "id": "F",
+  "title": "F. The three other password places — stop 2 (open item 107)",
+  "why": "The application, and no longer the CRM, sends password emails. This runbook checks the minimum length setting, Forgot your password, the reset link in My settings, and an administrator stopping a password. It is the longest section: about 75 steps.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 107, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/QmWXsgTgxboZPy2ApVcGt2",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step F1",
+    "act": "Start at its first step. Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "warn": "The runbook's sections B and C change the real password of your own sign-in on the Association's system, twice. This cannot be undone, only changed again. Save each new password in your password manager first, as the runbook says.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section F (open item 107):"
+   }
+  ]
+ },
+ {
+  "id": "G",
+  "title": "G. Analytics upgrade — switching it on in Cleveland's production, stop 4 (open item 112)",
+  "why": "The Analytics upgrade passed its test on the Association on 12-09-26. This runbook switches it on in Cleveland's production, with the fiscal year starting in January.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 112, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/5rHdGXubbWXy1zDQgaNEtM",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step G1",
+    "act": "Start at its first step. Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "warn": "This section changes Cleveland's PRODUCTION system: it switches the Analytics upgrade on for real users. Undo: switch the same settings off at production's System Settings, as the runbook says. Skip this section if you do not want to change production today, and write “Section G: skipped” in your notes file.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section G (open item 112):"
+   }
+  ]
+ },
+ {
+  "id": "H",
+  "title": "H. OPTIONAL — partner manager access, phase 2 (open item 111)",
+  "why": "Version 0.468.0 added the part that gives a partner's or funder's managers access to their own records, behind the switch MANAGER_OWN_ACCESS, which is off. The plan sets its real check after phase 3, so this section is optional. It is 54 steps and proves one thing nobody has seen live: that the CRM accepts the access changes when a manager is added and removed.",
+  "steps": [
+   {
+    "h": "Open the runbook",
+    "where": "Google Chrome, your ordinary (not Incognito) window, a new tab (Ctrl+T), its address bar",
+    "act": "Paste the address below and press Enter.",
+    "see": "A runbook page for open item 111, with a progress count at the top and one tick box per step.",
+    "what": "Opens the steps for this check. The runbook says which window and which sign-in each of its sections uses.",
+    "copy": "https://claude.ai/artifact/Hpsur4u2jdc5FJCY3mFCzj",
+    "fail": "If the page does not open, write the section letter and what you saw in your notes file, and go on to the next section."
+   },
+   {
+    "h": "Do every step of that runbook",
+    "where": "The runbook tab from step H1",
+    "act": "Start at its first step. Do each step and tick its box. Do NOT stop to report at the runbook's checkpoints: write each checkpoint's answer in your notes file instead.",
+    "see": "Every step from the starting step to the end is ticked.",
+    "what": "This is the check itself.",
+    "warn": "The runbook switches MANAGER_OWN_ACCESS on at the Association's System Settings and adds and removes two managers. The records end as they began; its last section says how to switch it off.",
+    "fail": "Write the section letter, the runbook's step number and exactly what you saw in your notes file. Leave the rest of this section, and go on to the next section. Do not report yet."
+   },
+   {
+    "h": "Write this section's result in your notes file",
+    "where": "Your notes file: any plain text editor on your desktop computer, one file kept open for the whole sitting",
+    "act": "Add a line that starts with the heading below, then the answers the runbook's checkpoints asked for. If every step showed what it said, the words “all as written” are enough.",
+    "see": "Your notes file holds a line for this section.",
+    "what": "Collects the result so you report once, at the end.",
+    "copy": "Section H (open item 111):"
+   }
+  ]
+ }
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+const total = S.reduce((n, s) => n + s.steps.length, 0);
+const REPORT = {
+ "A": "No report yet. Leave the Incognito window open, signed in as Joe Mentor, and go on to section B.",
+ "B": "No report yet. Go on to section C.",
+ "C": "No report yet. Go on to section D.",
+ "D": "No report yet. Go on to section E.",
+ "E": "No report yet. Go on to section F.",
+ "F": "No report yet. Go on to section G.",
+ "G": "No report yet. Section H is optional; if you skip it, go to “When you have finished”.",
+ "H": "This is the last section. Go to “When you have finished”."
+};
+document.getElementById("sections").innerHTML = S.map(s => `
+ <section id="sec-${s.id}"><h2>${esc(s.title)}</h2><p class="why">${esc(s.why)}</p>
+ <ol class="steps">${s.steps.map((t, i) => { const id = s.id + (i + 1); return `
+  <li class="step" id="st-${id}"><input type="checkbox" data-id="${id}" aria-label="Step ${id} done">
+   <div class="body"><p class="head"><span class="n">${id}.</span><strong>${esc(t.h)}</strong></p>
+    <p><strong>Where:</strong> ${esc(t.where)}</p>
+    <p><strong>Do:</strong> ${esc(t.act)}</p>
+    ${t.copy ? `<div class="copy"><code>${esc(t.copy)}</code><button type="button" data-copy="${esc(t.copy)}">Copy</button></div>` : ""}
+    ${t.warn ? `<p class="warn"><strong>Changes something:</strong> ${esc(t.warn)}</p>` : ""}
+    <p class="see"><strong>You should see:</strong> ${esc(t.see)}</p>
+    <p class="fail"><strong>If not:</strong> ${esc(t.fail || "stop and tell me exactly what you see.")}</p>
+    <p class="what">What it does: ${esc(t.what)}</p></div></li>`; }).join("")}</ol>
+ <div class="report"><strong>${esc(REPORT[s.id])}</strong></div>
+ </section>`).join("");
+function paint() {
+  let n = 0;
+  document.querySelectorAll(".step input").forEach(b => { const on = !!done[b.dataset.id]; b.checked = on; b.closest(".step").classList.toggle("done", on); if (on) n++; });
+  document.getElementById("count").textContent = `${n} of ${total} done`;
+  document.getElementById("fill").style.width = (100 * n / total) + "%";
+}
+document.addEventListener("change", e => {
+  const b = e.target.closest(".step input"); if (!b) return;
+  done[b.dataset.id] = b.checked; if (!b.checked) delete done[b.dataset.id]; save(); paint();
+  if (b.checked) {
+    const next = [...document.querySelectorAll(".step")].find(li => !li.classList.contains("done"));
+    if (next) requestAnimationFrame(() => { const top = next.getBoundingClientRect().top + scrollY - document.querySelector(".bar").offsetHeight - 8; scrollTo({ top, behavior: "auto" }); });
+  }
+});
+document.addEventListener("click", e => {
+  const c = e.target.closest("button[data-copy]");
+  if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = "Copied"; setTimeout(() => c.textContent = "Copy", 1500); }, () => { c.textContent = "Select and copy"; }); }
+  if (e.target.id === "reset") { done = {}; save(); paint(); scrollTo({ top: 0 }); }
+});
+paint();
+}
+</script>
+</body>
+</html>
