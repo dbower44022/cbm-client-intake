@@ -733,8 +733,20 @@
   }
 
   var saveTimers = {};
+  /* One read of a grid's memory per key per page. A page that draws many
+   * tables under one key (System Settings: one per group of settings, and
+   * again after every save) used to ask the server once per table: 14
+   * identical requests at page load (12-13-26). Every grid of that key now
+   * shares the one answer, each with its own copy; a save replaces it, so a
+   * table drawn later starts from what the member last set. A read that
+   * failed is forgotten, so the next grid asks again. */
+  var memberMemory = {};
+  function ownCopy(v) {
+    try { return v == null ? v : JSON.parse(JSON.stringify(v)); } catch (e) { return null; }
+  }
   function saveForMember(key, value) {
     if (!key || !root.fetch) return;
+    memberMemory[key] = Promise.resolve(ownCopy(value));
     clearTimeout(saveTimers[key]);
     saveTimers[key] = setTimeout(function () {
       root.fetch("/api/portal/preferences/grid." + encodeURIComponent(key), {
@@ -746,11 +758,17 @@
   }
   function loadForMember(key) {
     if (!root.fetch) return Promise.resolve(null);
-    return root.fetch("/api/portal/preferences/grid." + encodeURIComponent(key), {
-      headers: { Accept: "application/json" }, credentials: "same-origin",
-    }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { return d && d.value; })
-      .catch(function () { return null; });
+    if (!memberMemory[key]) {
+      var read = root.fetch("/api/portal/preferences/grid." + encodeURIComponent(key), {
+        headers: { Accept: "application/json" }, credentials: "same-origin",
+      }).then(function (r) {
+        if (!r.ok) throw new Error("not read");
+        return r.json();
+      }).then(function (d) { return d && d.value; });
+      memberMemory[key] = read;
+      read.catch(function () { if (memberMemory[key] === read) delete memberMemory[key]; });
+    }
+    return memberMemory[key].then(ownCopy, function () { return null; });
   }
 
   /* Forgiving matching (UI-31): any part of a word, capitals or not, accents
@@ -1198,6 +1216,8 @@
     viewWidth: viewWidth,
     KINDS: KINDS,
     loadAll: loadAll,
+    loadForMember: loadForMember,
+    saveForMember: saveForMember,
     matches: function (text, q) { return matches(text, fold(q).split(/\s+/).filter(Boolean)); },
     queryWords: queryWords,
     rowMatches: function (tr, words) { return matches(tr.textContent, words); },

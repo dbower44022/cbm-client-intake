@@ -109,6 +109,47 @@ def test_a_whole_list_loads_in_batches_of_200_and_stops_at_the_ceiling():
     assert out["capped"][-1] is True
 
 
+def test_many_grids_under_one_key_read_the_members_memory_once():
+    """System Settings draws one table per group of settings, all under the
+    key setup.settings: 14 identical preference requests at page load
+    (12-13-26, #122). One read per key per page; each grid gets its own copy;
+    a save replaces the answer; a failed read is asked again."""
+    out = _node("grid.js", """
+      const G = globalThis.CBMGrid;
+      const calls = [];
+      let fail = false;
+      globalThis.fetch = (url, o) => { calls.push(((o && o.method) || "GET") + " " + url);
+        if (fail) return Promise.resolve({ ok: false });
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ value: { widths: { a: 100 } } }) }); };
+      (async () => {
+        const many = await Promise.all(Array.from({ length: 14 }, () => G.loadForMember("setup.settings")));
+        many[0].widths.a = 1;                       // one grid changing its copy
+        const later = await G.loadForMember("setup.settings");
+        const gets = calls.length;
+        G.saveForMember("setup.settings", { widths: { a: 222 } });
+        const afterSave = await G.loadForMember("setup.settings");
+        const other = await G.loadForMember("setup.usedBy");
+        fail = true;
+        const failed = await G.loadForMember("x.fails");
+        fail = false;
+        const retried = await G.loadForMember("x.fails");
+        console.log(JSON.stringify({ gets, later, afterSave, other, failed, retried,
+          calls: calls.filter(c => c.startsWith("GET")) }));
+        process.exit(0);
+      })();
+    """)
+    assert out["gets"] == 1
+    assert out["later"] == {"widths": {"a": 100}}
+    assert out["afterSave"] == {"widths": {"a": 222}}
+    assert out["failed"] is None and out["retried"] == {"widths": {"a": 100}}
+    assert out["calls"] == [
+        "GET /api/portal/preferences/grid.setup.settings",
+        "GET /api/portal/preferences/grid.setup.usedBy",
+        "GET /api/portal/preferences/grid.x.fails",
+        "GET /api/portal/preferences/grid.x.fails",
+    ]
+
+
 def test_preferences_keep_a_grid_and_the_date_format_and_nothing_else(monkeypatch):
     with TestClient(_app(monkeypatch)) as c:
         _login(monkeypatch, c)
