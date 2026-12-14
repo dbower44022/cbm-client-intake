@@ -185,7 +185,7 @@ def test_the_endpoint_reads_as_the_viewer_and_admins_get_full_lists(monkeypatch)
         out = r.json()
         assert out["readAs"] == "viewer" and out["total"] == 0 and out["outside"] == 2
         assert out["heading"] == "2 records; none are within your access"
-        cannot = c.post("/analytics/api/drill", json=dict(body, panel="attention_queue")).json()
+        cannot = c.post("/analytics/api/drill", json=dict(body, panel="chapter_clients")).json()
         assert cannot["available"] is False and "cannot" in cannot["reason"]
         assert c.post("/analytics/api/drill", json=dict(body, panel="nope")).status_code == 404
     with TestClient(_app(monkeypatch, user=_ADMIN, org=org, viewer=viewer)) as c:

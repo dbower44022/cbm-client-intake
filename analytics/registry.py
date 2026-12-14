@@ -31,6 +31,25 @@ SRC_CRM = "crm"               # EspoCRM entities
 SRC_STORE = "store"           # the app's own Postgres operational data (Phase D)
 SRC_COMPUTED = "computed"     # cross-source blend (Phase D)
 
+# --- page locations ----------------------------------------------------------
+# A page's ``scope`` is where it appears: "system", a record type (its record
+# tab), or the member's own home page (Doug's rulings R1 and R2, 12-13-26).
+# The home location's record is the signed-in member's own CMentorProfile,
+# resolved on the server, never named by the browser.
+HOME_SCOPE = "MyHomePage"
+HOME_SCOPE_LABEL = "My home page"
+HOME_RECORD_ENTITY = "CMentorProfile"
+
+
+def metric_fits_scope(applies_to, scope: str) -> bool:
+    """Whether a metric may be placed on a page of this scope. The home
+    location takes its own metrics and a mentor record's, since its record is
+    a mentor profile."""
+    if scope == HOME_SCOPE:
+        return HOME_SCOPE in applies_to or HOME_RECORD_ENTITY in applies_to
+    return scope in applies_to
+
+
 # --- visualization types (a panel's chosen renderer) -------------------------
 VIZ_STAT = "stat"
 VIZ_LINE = "line"
@@ -108,6 +127,11 @@ class MetricContext:
     # built from other metrics (AU8).
     filters: list = field(default_factory=list)
     lookup: Any = None
+    # One page render's shared reads: every panel of a render gets the SAME
+    # dict, so metrics that need the same rows read them once (the home
+    # page's My Analytics and the chapter's three figures). Never kept past
+    # the render, so it is not a cache.
+    shared: dict = field(default_factory=dict)
 
 
 # --- results -----------------------------------------------------------------

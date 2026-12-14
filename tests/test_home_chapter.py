@@ -212,27 +212,32 @@ def test_the_chapters_figures_are_read_once_for_everyone(monkeypatch):
     assert org.session_reads == 1
 
 
-def test_the_asks_are_the_running_call_campaigns_naming_the_members_team(monkeypatch):
+def test_the_asks_moved_to_reminders_and_the_old_field_answers_null(monkeypatch):
+    # Doug's ruling R6 (12-13-26): "Where you're needed" is a Reminder. The
+    # old field still answers, always null, so the page released before the
+    # change shows no empty heading (tests/test_home_analytics.py has the rows).
     org = OrgClient(campaigns=[
-        {"id": "c1", "name": "Fall follow-up calls", "teamsNames": {"t1": MENTOR_TEAM}},
-        {"id": "c2", "name": "Staff only calls", "teamsNames": {"t2": "Marketing Admin Team"}},
-        {"id": "c3", "name": "Nothing left", "teamsNames": {"t1": MENTOR_TEAM}},
-    ])
-    member = MemberClient(touches={
-        "c1": [{"touchStatus": "Planned"}] * 3,
-        "c2": [{"touchStatus": "Planned"}],
-        "c3": [],
-    })
+        {"id": "c1", "name": "Fall follow-up calls", "teamsNames": {"t1": MENTOR_TEAM}}])
+    member = MemberClient(touches={"c1": [{"touchStatus": "Planned"}] * 3})
     data = _chapter(monkeypatch, member=member, org=org,
                     CAMPAIGNS_ENABLED="true", CAMPAIGNS_CALLS="true")
-    assert [(a["name"], a["reason"]) for a in data["asks"]] == [
-        ("Fall follow-up calls", "3 calls to make")]
-    assert data["asks"][0]["target"] == "cbm-campaigns"
+    assert data["asks"] is None and data["unavailable"] == []
+    assert data["chapter"]["sessions"] == 4
 
 
-def test_without_call_campaigns_there_are_no_asks(monkeypatch):
-    data = _chapter(monkeypatch)
-    assert data["asks"] is None
+def test_the_fallback_figures_leave_ambassador_contacts_out(monkeypatch):
+    class WithAmbassador(OrgClient):
+        async def list(self, entity, **kw):
+            data = await super().list(entity, **kw)
+            if entity == "CSession":
+                assert any(w.get("type") == "or" for w in kw["where"])  # where_mentoring
+                data = {"list": data["list"] + [{
+                    "engagementId": "e1", "sessionType": "Ambassador Contact",
+                    "dateStart": "2026-03-05 14:00:00", "dateEnd": "2026-03-05 15:00:00"}]}
+            return data
+
+    data = _chapter(monkeypatch, org=WithAmbassador())
+    assert data["chapter"] == {"clients": 4, "sessions": 4, "hours": 5}
 
 
 # --- the page -------------------------------------------------------------------

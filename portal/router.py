@@ -39,6 +39,7 @@ from assignments.auth import (
 )
 from assignments.espo_user import client_for
 from core import attention as attn
+from core.session_kinds import mentoring_only, where_mentoring
 from core.config import Settings, get_settings
 
 from . import birthday as birthday_check
@@ -341,7 +342,11 @@ def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
         sections.append("news")
     if mentoring:
         sections.append("today")
-    if mentoring or queues:
+    # Reminders also holds the call campaigns that name a member's team
+    # (ruling R6, 12-13-26: "Where you're needed" is a to-do), so every
+    # member has the panel where campaign calls are on.
+    calls = settings.campaigns_active and settings.campaigns_calls
+    if mentoring or queues or calls:
         sections.append("needs")
     if mentoring:
         sections.append("clients")
@@ -1017,8 +1022,22 @@ async def home_needs(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("reports", exc)
 
-    _, unread, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
-                                                 overdue(), reports())
+    async def calls() -> None:
+        # Ruling R6 (12-13-26): "Where you're needed" is a to-do, so its rows
+        # are Reminders. The same rows, links and counting the At the chapter
+        # panel had (:func:`_asks`, ``campaigns.calls``).
+        if not (settings.campaigns_active and settings.campaigns_calls):
+            return
+        org = _org_client(settings)
+        if org is None:
+            return
+        try:
+            items.extend(needs.call_items(await _asks(request, settings, user, org)))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("calls", exc)
+
+    _, unread, _, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
+                                                    overdue(), reports(), calls())
     return {"items": needs.ordered(items), "unreadTotal": unread,
             "unavailable": sorted(unavailable)}
 
@@ -1335,14 +1354,17 @@ async def _year_sessions(client, since: str) -> list[dict[str, Any]]:
     while True:
         data = await client.list(
             "CSession",
-            select="dateStart,dateEnd,engagementId",
+            select="dateStart,dateEnd,engagementId,sessionType",
             where=[{"type": "equals", "attribute": "status", "value": "Completed"},
-                   {"type": "after", "attribute": "dateStart", "value": since}],
+                   {"type": "after", "attribute": "dateStart", "value": since},
+                   # An Ambassador Contact is never mentoring (the engine's
+                   # chapter metrics leave it out the same way).
+                   where_mentoring()],
             order_by="dateStart", order="asc", max_size=200, offset=offset,
         )
-        page = data.get("list") or []
+        page = mentoring_only(data.get("list") or [])
         rows.extend(page)
-        if len(page) < 200 or len(rows) >= 20000:
+        if len(data.get("list") or []) < 200 or len(rows) >= 20000:
             return rows
         offset += 200
 
@@ -1350,11 +1372,17 @@ async def _year_sessions(client, since: str) -> list[dict[str, Any]]:
 @router.get("/home/chapter")
 async def home_chapter(request: Request) -> dict:
     """At the chapter for the new home page (prds/home-page-plan.md § 4.1;
-    phase 4). Three parts, each failing on its own and named in
+    phase 4). Two parts, each failing on its own and named in
     ``unavailable``: the chapter's figures for the calendar year (every
-    member, the chapter-wide key, kept 15 minutes for everyone), the
-    member's own (mentors, from Client Management's list shared with Today),
-    and the asks (Running call campaigns naming the member's team)."""
+    member, the chapter-wide key, kept 15 minutes for everyone) and the
+    member's own (mentors, from Client Management's list shared with Today).
+
+    Since Doug's rulings of 12-13-26 this is the home page's FALLBACK: where
+    Analytics is on, the engine draws both (My Analytics, ``/home/mine``, and
+    Chapter Analytics, ``/analytics/api/portal``); where it is off, this
+    hand-written read keeps the chapter's and the member's figures on the
+    page. ``asks`` is always null now: the call campaigns naming the member's
+    team are Reminders (``/home/needs``, kind ``calls``; ruling R6)."""
     from datetime import datetime, timezone
 
     from portal import chapter
@@ -1391,12 +1419,40 @@ async def home_chapter(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001
             failed("own", exc)
 
-    if org is not None and settings.campaigns_active and settings.campaigns_calls:
-        try:
-            out["asks"] = await _asks(request, settings, user, org)
-        except Exception as exc:  # noqa: BLE001
-            failed("asks", exc)
     return out
+
+
+@router.get("/home/mine")
+async def home_mine(request: Request) -> dict:
+    """My Analytics for the new home page (Doug's rulings R1 to R3 and R7,
+    12-13-26): the member's own figures, drawn by the Analytics engine from
+    the "My home page" dashboard. Sign-in is the only gate.
+
+    Always answers ``available`` and, when false, a ``reason``; never an
+    error page for a member who simply has nothing to show: ``off``
+    (Analytics is not on here: the page keeps the hand-written figures of
+    ``/home/chapter``), ``no-profile``, ``member``, ``no-dashboard`` or
+    ``error`` (see ``analytics.router.home_mine``). The member's profile and
+    engagements come from Client Management's own list, shared with Today
+    and Reminders for ``HOME_SHARED_READ_SECONDS``."""
+    settings = get_settings()
+    if not settings.home_v2:
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    if not settings.analytics_active:
+        return {"available": False, "reason": "off"}
+    try:
+        records = await _member_records(request, settings, user)
+        from analytics.router import home_mine as render
+
+        return await render(request, user, records)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 — the panel is left out, the page stands
+        log.warning("my analytics failed for %s: %s", user.get("userName"), exc)
+        return {"available": False, "reason": "error"}
 
 
 async def _facts(client, since: str) -> list[tuple[str, float]]:

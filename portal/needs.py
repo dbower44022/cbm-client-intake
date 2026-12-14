@@ -39,7 +39,15 @@ The kinds, most urgent first (answer 7):
    follow that answers "when do I get it?" (navy, *Report*). Worked out by
    ``reporting.members.reminders``; each is **dismissible** (UI-19), the only
    kind here that is, because nothing else resolves it.
-9. **Course** (green): a training course due for the member (TR6,
+9. **Calls** (navy; Doug's ruling R6, 12-13-26): each Running call
+   campaign that names one of the member's teams, with the calls still to
+   make. It was *Where you're needed* on the At the chapter panel; it is a
+   to-do, so it is a Reminder. The same rows, links and counting
+   (``portal.chapter.calls_to_make`` and ``ask_row``, the Calls tab's own
+   count); :func:`call_items` only makes them Reminders. After every
+   mentoring and report row, before the staff queues; the campaign with the
+   most calls first.
+10. **Course** (green): a training course due for the member (TR6,
    prds/training-app-plan.md § 5.3), last of all: training waits, clients
    do not. Whether a course is due is ``courses.service.due`` alone, never
    re-decided here; :func:`course_items` only words the rows.
@@ -57,7 +65,7 @@ from typing import Any, Iterable, Optional
 
 #: Urgency, most urgent first (answer 7).
 RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
-        "new": 5, "report": 5.5, "staff": 6, "course": 7}
+        "new": 5, "report": 5.5, "calls": 5.8, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
@@ -69,6 +77,7 @@ CHIP = {
     "new": ("navy", "New"),
     "reportq": ("amber", "Question"),
     "report": ("navy", "Report"),
+    "calls": ("navy", "Calls"),
     "staff": ("purple", "Staff"),
     "course": ("green", "Course"),
 }
@@ -323,6 +332,16 @@ def course_items(due: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         out.append(_item("course", f"Course due: {c['title']}", reason,
                          {"url": c["url"], "target": f"cbm-course-{c['id']}"}))
     return out
+
+
+def call_items(asks: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``asks``: the call campaigns naming one of the member's teams, as
+    ``portal.chapter.ask_row`` words them (``name``, ``reason``, ``calls``,
+    ``url``, ``target``). One Reminder each; the age slot carries the count,
+    so the campaign with the most calls comes first."""
+    return [_item("calls", a["name"], a["reason"], {"url": a["url"], "target": a["target"]},
+                  age=float(a.get("calls") or 0))
+            for a in asks]
 
 
 def report_items(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:

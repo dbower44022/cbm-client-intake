@@ -15,7 +15,10 @@ Builder metrics (Phase B) execute the same CRM primitives via
 
 from __future__ import annotations
 
+import asyncio
+
 from core import member_kinds
+from core.session_kinds import mentoring_only, where_mentoring
 
 from . import crm
 from .registry import (
@@ -185,24 +188,126 @@ async def _oldest_unassigned(ctx: MetricContext):
     return rows(columns, out)
 
 
+# --- the chapter's three figures (Doug's ruling R5, 12-13-26) ------------------
+# Clients served, sessions held and hours mentored, counted by the home
+# page's own rules (``portal.chapter.figures``: an engagement with at least
+# one Completed session, the sessions, their total length) over the page's
+# date range, so nothing is counted in two places by two sets of rules.
+# Ambassador Contacts never count (core/session_kinds). One read of the
+# range's Completed sessions serves all three in a render; each is cached
+# for everyone for fifteen minutes, as the hand-written panel kept them.
+CHAPTER_FIGURES_SECONDS = 15 * 60
+#: 20,000 sessions, the hand-written panel's own ceiling.
+CHAPTER_MAX_PAGES = 100
+
+
+def _range_where(tr) -> list[dict]:
+    fmt = "%Y-%m-%d %H:%M:%S"
+    out = []
+    if tr is not None and tr.start is not None:
+        out.append({"type": "greaterThanOrEquals", "attribute": "dateStart",
+                    "value": tr.start.strftime(fmt)})
+    if tr is not None and tr.end is not None:
+        out.append({"type": "lessThanOrEquals", "attribute": "dateStart",
+                    "value": tr.end.strftime(fmt)})
+    return out
+
+
+async def _read_chapter_figures(ctx: MetricContext) -> dict:
+    from portal import chapter
+
+    recs = await crm.sweep(
+        ctx.espo, "CSession", "dateStart,dateEnd,engagementId,sessionType",
+        where=[{"type": "equals", "attribute": "status", "value": "Completed"},
+               where_mentoring(), *_range_where(ctx.time_range)],
+        order_by="dateStart", order="asc", max_pages=CHAPTER_MAX_PAGES)
+    return chapter.figures(chapter.session_facts(mentoring_only(recs)))
+
+
+async def chapter_figures(ctx: MetricContext) -> dict:
+    """The three figures for the context's date range, read once a render."""
+    tr = ctx.time_range
+    key = ("chapter.figures", tr.store_key if tr is not None else "all")
+    task = ctx.shared.get(key)
+    if task is None:
+        task = ctx.shared[key] = asyncio.ensure_future(_read_chapter_figures(ctx))
+    return await asyncio.shield(task)
+
+
+@metric(
+    key="chapter_clients_served",
+    name="Clients served",
+    shape=SHAPE_SCALAR, default_viz=VIZ_STAT,
+    cache_mode="cached", refresh_seconds=CHAPTER_FIGURES_SECONDS, time_aware=True,
+    description="Client engagements with at least one Completed session in the date range "
+                "(a client with two engagements counts twice).",
+)
+async def _chapter_clients_served(ctx: MetricContext):
+    return scalar((await chapter_figures(ctx))["clients"], unit="clients")
+
+
+@metric(
+    key="chapter_sessions_held",
+    name="Sessions held",
+    shape=SHAPE_SCALAR, default_viz=VIZ_STAT,
+    cache_mode="cached", refresh_seconds=CHAPTER_FIGURES_SECONDS, time_aware=True,
+    description="Completed sessions in the date range (an Ambassador Contact never counts).",
+)
+async def _chapter_sessions_held(ctx: MetricContext):
+    return scalar((await chapter_figures(ctx))["sessions"], unit="sessions")
+
+
+@metric(
+    key="chapter_hours_mentored",
+    name="Hours mentored",
+    shape=SHAPE_SCALAR, default_viz=VIZ_STAT,
+    cache_mode="cached", refresh_seconds=CHAPTER_FIGURES_SECONDS, time_aware=True,
+    description="The total length of the Completed sessions in the date range.",
+)
+async def _chapter_hours_mentored(ctx: MetricContext):
+    return scalar((await chapter_figures(ctx))["hours"], unit="hours")
+
+
 # --- the seeded system page --------------------------------------------------
+#: The default of ASSIGN_ALLOWED_TEAMS (the Client Administration gate).
+ASSIGN_TEAM_DEFAULT = "Client Administration Team"
+
+#: The words a member reads above this page on their home page (ruling R4).
+PORTAL_HEADING = "Chapter Analytics"
+
+# The home page's Chapter Analytics (ruling R4): every signed-in member sees
+# the page flagged ``portal_dashboard`` on their home page, whether or not
+# they may open the application. The year to date is the fiscal year while
+# the analytics upgrade is on, the calendar year otherwise (ruling R3).
 register_page(
     PageSpec(
         key="system-overview",
-        title="System Analytics",
+        title=PORTAL_HEADING,
         subtitle="Organization-wide activity across mentors, clients, and engagements.",
         scope="system",
         portal_dashboard=True,
-        default_range="last12mo",
+        default_range="ytd",
         panels=[
+            # The chapter's three figures for the year (ruling R5).
+            PanelSpec("chapter_clients", "Clients served this year", "chapter_clients_served", VIZ_STAT, width=4),
+            PanelSpec("chapter_sessions", "Sessions held this year", "chapter_sessions_held", VIZ_STAT, width=4),
+            PanelSpec("chapter_hours", "Hours mentored this year", "chapter_hours_mentored", VIZ_STAT, width=4),
             PanelSpec("active_mentors", "Total Active Mentors", "active_mentors", VIZ_STAT, width=3),
             PanelSpec("active_engagements", "Active Client Engagements", "active_engagements", VIZ_STAT, width=3),
             PanelSpec("engagements_per_month", "New client engagements per month", "engagements_per_month", VIZ_LINE, width=6),
             PanelSpec("engagements_by_status", "Engagements by status", "engagements_by_status", VIZ_BAR, width=6),
-            PanelSpec("oldest_unassigned", "Oldest unassigned engagements", "oldest_unassigned_engagements", VIZ_TABLE, width=6),
-            # The cross-app work queue (metric registered in analytics.computed;
-            # seeded here out of the box — Doug's ruling 2026-07-26).
-            PanelSpec("attention_queue", "Items awaiting processing", "attention_queue", VIZ_TABLE, width=6),
+            # Every member sees this page, so nothing on it names a client to
+            # everyone (ruling R9, 12-13-26): the one table of engagements by
+            # name is limited to the team that assigns mentors. Panel
+            # visibility holds team NAMES, so this is the default name of
+            # ASSIGN_ALLOWED_TEAMS; a chapter that renamed the team edits the
+            # panel's Visible to box. Every other panel is a count or a chart.
+            PanelSpec("oldest_unassigned", "Oldest unassigned engagements", "oldest_unassigned_engagements",
+                      VIZ_TABLE, width=6, visibility=(ASSIGN_TEAM_DEFAULT,)),
+            # "Items awaiting processing" is no longer here (ruling R8,
+            # 12-13-26): the Reminders panel carries each queue's count for
+            # the staff who work it, the home page's one place for waiting
+            # work. The metric ``attention_queue`` stays in the library.
         ],
     )
 )

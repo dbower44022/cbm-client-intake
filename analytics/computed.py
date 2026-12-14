@@ -13,6 +13,8 @@ how a submission links to its engagement/sessions — a documented follow-up.
 
 from __future__ import annotations
 
+from core.branding import render_text
+
 import logging
 from datetime import datetime, timezone
 
@@ -170,7 +172,10 @@ async def _attention_queue(ctx: MetricContext):
 
         for s in subs:
             spec = SPECS_BY_SLUG.get(s.get("form_slug"))
-            title = spec.title if spec else (s.get("form_slug") or "Submission")
+            # A form's title may hold the organisation token ("Email to
+            # {{org}}"), which only a served page fills: an API answer fills
+            # it here.
+            title = render_text(spec.title, ctx.settings) if spec else (s.get("form_slug") or "Submission")
             email = s.get("email")
             out.append({
                 "type": _SUBMISSION_ROW_LABELS.get(s.get("status"), attention.OPS_ROW_LABEL),
