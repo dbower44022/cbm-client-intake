@@ -99,8 +99,10 @@
   }
 
   // --- the grid (stop 1 of prds/news-publisher-redesign-plan.md) ---------------
-  // Filter (left) · Search (centre) · Create, Edit, Actions (right), as in the
-  // Workspace Directories. A click selects a row; a double-click views it.
+  // The toolbar and the filter panel are the shared ones (UI-31;
+  // /shared/gridbar.js): this page declares its filters in NEWS_FILTERS and
+  // writes no filter control, count, label or Options menu of its own. A
+  // click selects a row; a double-click views it.
   var STATUS_TONE = { "Draft": "navy", "Scheduled": "amber", "Published": "green",
                       "Expired": "purple", "Withdrawn": "red" };
   var SHOWN_STATUSES = ["Draft", "Scheduled", "Published", "Expired", "Withdrawn"];
@@ -118,17 +120,27 @@
     return "Published";
   }
 
-  var filters = { status: ["Draft", "Scheduled", "Published", "Expired"], importance: [],
-                  audience: [], from: "", to: "" };
-  var FILTERS_DEFAULT = JSON.stringify(filters);
-  var FILTER_KEY = "cbm.news.filters";
-  try {
-    var kept = JSON.parse(window.localStorage.getItem(FILTER_KEY) || "null");
-    if (kept && Array.isArray(kept.status)) filters = kept;
-  } catch (e) { /* no storage: the defaults stand */ }
-  function keepFilters() {
-    try { window.localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch (e) { /* fine */ }
-  }
+  // The filters, declared (prds/grid-standard-plan.md). The list opens on
+  // four of the five statuses, so Withdrawn items are out of the way: that
+  // is its starting view, which Clear returns to and Show everything lifts.
+  var NEWS_FILTERS = [
+    { key: "status", label: "Status", kind: "several", options: SHOWN_STATUSES,
+      start: ["Draft", "Scheduled", "Published", "Expired"],
+      test: function (it, chosen) { return chosen.indexOf(shownStatus(it)) >= 0; } },
+    { key: "importance", label: "Importance", kind: "several",
+      options: ["Normal", "Pinned", "Must acknowledge"],
+      test: function (it, chosen) { return chosen.indexOf(it.importance || "Normal") >= 0; } },
+    { key: "audience", label: "Audience", kind: "several",
+      options: function () { return [EVERY].concat(state.teams); },
+      test: function (it, chosen) {
+        var teams = (it.audienceTeams || []).length ? it.audienceTeams : [EVERY];
+        return teams.some(function (t) { return chosen.indexOf(t) >= 0; });
+      } },
+    { key: "published", label: "Publish date", kind: "steps", dates: true, any: "Any time", field: "publishAt" },
+  ];
+  // The filters this page kept in the browser before 12-14-26 are not read:
+  // the member's filters are remembered on the server with the grid.
+  try { window.localStorage.removeItem("cbm.news.filters"); } catch (e) { /* no storage */ }
 
   function when(stamp) {
     var d = CBMNews.utc(stamp);
@@ -151,21 +163,19 @@
     return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
   }
 
-  function matches(it, q, now) {
-    if (filters.status.length && filters.status.indexOf(shownStatus(it, now)) < 0) return false;
-    if (filters.importance.length && filters.importance.indexOf(it.importance || "Normal") < 0) return false;
-    if (filters.audience.length) {
-      var teams = (it.audienceTeams || []).length ? it.audienceTeams : [EVERY];
-      if (!teams.some(function (t) { return filters.audience.indexOf(t) >= 0; })) return false;
-    }
-    var day = localDay(it.publishAt);
-    if (filters.from && (!day || day < filters.from)) return false;
-    if (filters.to && (!day || day > filters.to)) return false;
-    if (q) {
-      var hay = ((it.title || "") + " " + (it.summary || "")).toLowerCase();
-      if (q.split(/\s+/).some(function (w) { return w && hay.indexOf(w) < 0; })) return false;
-    }
-    return true;
+  // Whether the Status filter is hiding withdrawn items just now.
+  function withdrawnHidden() {
+    var st = state.grid ? state.grid.bar.get("status") : [];
+    return st.length > 0 && st.indexOf("Withdrawn") < 0;
+  }
+
+  // What the search reads of an item: every column the grid shows.
+  function rowText(it) {
+    var rc = it.readCount;
+    return [it.title, it.summary, shownStatus(it), it.importance || "Normal",
+            (it.audienceTeams || []).length ? it.audienceTeams.join(" ") : EVERY,
+            when(it.publishAt), it.expiresAt ? when(it.expiresAt) : "",
+            rc ? rc.read + " of " + rc.of : "", when(it.modifiedAt || it.createdAt)].join(" ");
   }
 
   function selected() {
@@ -202,34 +212,39 @@
     return box;
   }
 
-  function drawList() {
+  // The table is built once; the shared grid gives it the toolbar.
+  function buildGrid() {
     var body = $("listBody");
     body.innerHTML = "";
-    drawChips();
-    var now = new Date();
-    var q = ($("search").value || "").trim().toLowerCase();
-    var rows = state.items.filter(function (it) { return matches(it, q, now); });
-    var total = state.items.length;
-    $("listCount").textContent = total
-      ? (rows.length === total ? total + (total === 1 ? " item" : " items")
-                               : rows.length + " of " + total + " items shown — the filters or the search hide the rest")
-      : "";
-    if (!total) {
-      body.appendChild(el("p", "nw__empty", "No news yet. Choose Create to write the first item."));
-      return;
-    }
-    if (!rows.length) {
-      body.appendChild(el("p", "nw__empty", "No item matches the filters and the search. Clear a filter chip, or the search, to see more."));
-      return;
-    }
     var table = el("table", "nw__table");
+    table.id = "newsTable";
     table.setAttribute("aria-label", "News items");
     var hr = el("tr");
     COLUMNS.forEach(function (h) {
       var th = el("th", null, h[1]); th.dataset.col = h[0]; th.scope = "col"; hr.appendChild(th);
     });
     var thead = el("thead"); thead.appendChild(hr); table.appendChild(thead);
-    var tbody = el("tbody");
+    table.appendChild(el("tbody"));
+    body.appendChild(table);
+    var err = el("p", "nw__empty"); err.id = "listError"; err.hidden = true;
+    body.appendChild(err);
+    state.grid = CBMGrid.enhance(table, {
+      key: "news.items", sort: [{ col: "publish", dir: "desc" }],
+      toolbar: {
+        host: $("newsBar"), noun: "item|items", filters: NEWS_FILTERS, text: rowText,
+        actions: $("newsActions"),
+        empty: "No news yet. Choose Create to write the first item.",
+        onChange: drawList,
+      },
+    });
+  }
+
+  function drawList() {
+    var table = $("newsTable"), tbody = table.tBodies[0], bar = state.grid.bar;
+    tbody.innerHTML = "";
+    $("listError").hidden = true;
+    var now = new Date();
+    var rows = state.items.filter(function (it) { return bar.test(it); });
     rows.forEach(function (it) {
       var tr = el("tr");
       tr.dataset.id = it.id;
@@ -250,6 +265,7 @@
       tr.addEventListener("click", function () { select(it.id); });
       tr.addEventListener("dblclick", function () { select(it.id); viewItem(it.id); });
       tr.addEventListener("keydown", function (ev) {
+        if (ev.target !== tr) return;
         if (ev.key === "Enter") { select(it.id); viewItem(it.id); }
         else if (ev.key === " ") { ev.preventDefault(); select(it.id); }
         else if (ev.key === "ArrowDown" && tr.nextElementSibling) { tr.nextElementSibling.focus(); select(tr.nextElementSibling.dataset.id); ev.preventDefault(); }
@@ -257,11 +273,8 @@
       });
       tbody.appendChild(tr);
     });
-    table.appendChild(tbody);
-    body.appendChild(table);
-    if (window.CBMGrid && CBMGrid.enhance) {
-      CBMGrid.enhance(table, { key: "news.items", sort: [{ col: "publish", dir: "desc" }] });
-    }
+    state.grid.refresh();
+    bar.drawn({ shown: rows.length, total: state.items.length, tbody: tbody });
     if (state.selectedId && !rows.some(function (r) { return r.id === state.selectedId; })) state.selectedId = null;
     select(state.selectedId);
   }
@@ -274,98 +287,10 @@
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("listBody"), read);
     return read.catch(function (e) {
-      $("listBody").innerHTML = "";
-      $("listBody").appendChild(el("p", "nw__empty", "The news could not be read: " + e.message + "."));
+      $("newsTable").hidden = true;
+      $("listError").textContent = "The news could not be read: " + e.message + ".";
+      $("listError").hidden = false;
     });
-  }
-
-  // --- the filters ------------------------------------------------------------------
-  function optionGroup(title, key, values) {
-    var g = el("fieldset", "nw__filtergroup");
-    g.appendChild(el("legend", null, title));
-    values.forEach(function (v) {
-      var lab = el("label", "nw__filteropt");
-      var cb = el("input"); cb.type = "checkbox"; cb.value = v;
-      cb.checked = filters[key].indexOf(v) >= 0;
-      cb.addEventListener("change", function () {
-        var at = filters[key].indexOf(v);
-        if (cb.checked && at < 0) filters[key].push(v);
-        if (!cb.checked && at >= 0) filters[key].splice(at, 1);
-        keepFilters(); drawList();
-      });
-      lab.appendChild(cb);
-      lab.appendChild(document.createTextNode(" " + v));
-      g.appendChild(lab);
-    });
-    return g;
-  }
-  function dateGroup() {
-    var g = el("fieldset", "nw__filtergroup");
-    g.appendChild(el("legend", null, "Publish date"));
-    [["from", "From"], ["to", "To"]].forEach(function (p) {
-      var lab = el("label", "nw__filterdate");
-      lab.appendChild(el("span", null, p[1]));
-      var inp = el("input"); inp.type = "date"; inp.value = filters[p[0]] || "";
-      inp.addEventListener("change", function () { filters[p[0]] = inp.value; keepFilters(); drawList(); });
-      lab.appendChild(inp);
-      g.appendChild(lab);
-    });
-    return g;
-  }
-  function drawFilterPanel() {
-    var p = $("filterPanel");
-    p.innerHTML = "";
-    p.appendChild(optionGroup("Status", "status", SHOWN_STATUSES));
-    p.appendChild(optionGroup("Importance", "importance", ["Normal", "Pinned", "Must acknowledge"]));
-    p.appendChild(optionGroup("Audience", "audience", [EVERY].concat(state.teams)));
-    p.appendChild(dateGroup());
-    var acts = el("div", "nw__filteractions");
-    var reset = el("button", "cbm-action--quiet", "Reset filters");
-    reset.type = "button";
-    reset.addEventListener("click", function () {
-      filters = JSON.parse(FILTERS_DEFAULT); keepFilters(); drawFilterPanel(); drawList();
-    });
-    var close = el("button", "cbm-action--second", "Done");
-    close.type = "button";
-    close.addEventListener("click", function () { toggleFilters(false); });
-    acts.appendChild(reset); acts.appendChild(close);
-    p.appendChild(acts);
-  }
-  function toggleFilters(open) {
-    var p = $("filterPanel");
-    if (open === undefined) open = p.hidden;
-    if (open) drawFilterPanel();
-    p.hidden = !open;
-    $("filterBtn").setAttribute("aria-expanded", open ? "true" : "false");
-  }
-  function chip(text, clear) {
-    var c = el("span", "nw__chip", text + " ");
-    var x = el("button", null, "×");
-    x.type = "button";
-    x.setAttribute("aria-label", "Remove the filter: " + text);
-    x.addEventListener("click", function () {
-      clear(); keepFilters(); if (!$("filterPanel").hidden) drawFilterPanel(); drawList();
-    });
-    c.appendChild(x);
-    return c;
-  }
-  function drawChips() {
-    var box = $("filterChips");
-    box.innerHTML = "";
-    var allButWithdrawn = JSON.stringify(filters.status.slice().sort()) ===
-      JSON.stringify(["Draft", "Expired", "Published", "Scheduled"]);
-    if (filters.status.length && !allButWithdrawn && filters.status.length < SHOWN_STATUSES.length) {
-      box.appendChild(chip("Status: " + filters.status.join(", "), function () { filters.status = []; }));
-    } else if (allButWithdrawn) {
-      box.appendChild(chip("Withdrawn hidden", function () { filters.status = []; }));
-    }
-    if (filters.importance.length) box.appendChild(chip("Importance: " + filters.importance.join(", "), function () { filters.importance = []; }));
-    if (filters.audience.length) box.appendChild(chip("Audience: " + filters.audience.join(", "), function () { filters.audience = []; }));
-    if (filters.from || filters.to) {
-      box.appendChild(chip("Published " + (filters.from ? "from " + filters.from : "") +
-        (filters.from && filters.to ? " " : "") + (filters.to ? "to " + filters.to : ""),
-        function () { filters.from = ""; filters.to = ""; }));
-    }
   }
 
   // --- the Actions menu -------------------------------------------------------------
@@ -443,7 +368,7 @@
         done(); $("confirmBar").hidden = true;
         return afterAction(saved).then(function () {
           listSay("“" + saved.title + "” is withdrawn. It has gone from every member's home page and past news."
-            + ($("workView").hidden && filters.status.indexOf("Withdrawn") < 0 ? " The Status filter hides withdrawn items." : ""));
+            + ($("workView").hidden && withdrawnHidden() ? " The Status filter hides withdrawn items." : ""));
         });
       }).catch(function (e) { done(); listSay("Not withdrawn: " + e.message, true); });
     };
@@ -935,11 +860,6 @@
         var row = $("listBody").querySelector("tr.is-selected");
         if (row) row.focus();
       });
-      $("filterBtn").addEventListener("click", function () { toggleFilters(); });
-      var searchTimer = null;
-      $("search").addEventListener("input", function () {
-        clearTimeout(searchTimer); searchTimer = setTimeout(drawList, 150);
-      });
       wireMenu("");
       wireMenu("view");
       document.addEventListener("click", function (ev) {
@@ -957,7 +877,9 @@
       $("draftBtn").addEventListener("click", function () { save("Draft", $("draftBtn")); });
       $("publishBtn").addEventListener("click", function () { save("Published", $("publishBtn")); });
       $("reportRefresh").addEventListener("click", loadReport);
-      loadList().then(function () {
+      buildGrid();
+      // The member's remembered filters are in place before the first draw.
+      state.grid.bar.ready.then(loadList).then(function () {
         var id = (window.location.hash || "").slice(1);
         if (id) { select(id); viewItem(id); }
       });
