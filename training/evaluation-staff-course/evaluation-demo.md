@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-10-26 03:55 · Revision 0.7 — see change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 0.8 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -10,7 +10,7 @@ Every value to type is in its own box with a copy button: copy it and paste it r
 
 ## For the trainer
 
-**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that these read On or a number above 0: Business Evaluation, Intake survey, Evaluation analysis interval, Mentor match, Feedback surveys. Check also that **Analyze evaluations before a mentor is assigned** reads Off, so the trainee sees the draft written after Assign.
+**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that these read On or a number above 0: Business Evaluation, Intake survey, Evaluation analysis interval, Mentor match, Feedback surveys. Check also that **Analyze evaluations before a mentor is assigned** reads Off, so the trainee sees the draft written after Assign. **For step 8.3**, check in **User Administration** that the *Mentor Administration* sign-in (Mentor Admin) is a member of the **Analytics Admin Team**: since 12-13-26 only that team opens Analytics, and without it step 8.3 and the section 8 checkpoint cannot be done.
 
 ## Before you start
 
@@ -387,7 +387,8 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 - **Where:** the same window. Open **Analytics** from the home page and click the **Feedback** tab at the top.
 - **You should see:** responses received, the net promoter score with the average, the monthly charts, *By mentor* and *Open follow-ups*.
-- **What it does:** the totals staff use. Mentors never see these figures.
+- **If not:** if the home page has no **Analytics**, or the page says the account is not authorized to use Analytics, the sign-in is not on the Analytics team: stop and tell the trainer that.
+- **What it does:** the totals, read in Analytics, which only the Analytics team opens. Mentors never see these figures.
 
 **Checkpoint:** type the net promoter score the Feedback page shows.
 
@@ -401,6 +402,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-13-26 21:14 | Claude (Claude Code) | Step 8.3 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
 | 0.7 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 11-21-26 02:29 | Claude (Claude Code) | Drafted on Doug's decisions of 11-21-26: the whole journey for staff (A), on the documentation site (A), each trainee starting a new client from the intake form (A). |
 | 0.2 | 11-21-26 10:51 | Claude (Claude Code) | One line per paragraph (Doug saw hard breaks); the step-by-step page built from this file by `scripts/build_runbook.py` (Doug's choice A). |

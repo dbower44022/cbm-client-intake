@@ -1,8 +1,15 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-09-26 01:22 · Revision 1.0 — see the change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 1.1 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
+
+## Who opens the application
+
+- **Only the teams named in `ANALYTICS_VIEW_ALLOWED_TEAMS` and `ANALYTICS_ADMIN_ALLOWED_TEAMS`, and CRM administrators** (Doug's ruling 12-13-26, option C). `router._require_user` is the one gate; the portal's entry (`portal/router._apps_for`) follows the view setting. Access is given by putting a person on the team.
+- **No other team opens it for one page.** The two ways in added later were removed (`feedback_viewer`, `ambassador_viewer`): a new built-in page never brings its own audience into the application. A page's `team_gate` only narrows; the Feedback and Ambassador Program pages have none.
+- **Untouched by that gate:** a record's Analytics tab (`/record/{entity}/{id}`, gated by the record's own access), the home page's panel (`/portal`, which answers `available: false`), and a drill-down opened from a record tab. `tests/test_analytics_access.py` pins all of it.
+- **Owed, not built:** the Feedback figures inside Mentor Administration and Submission Admin, and the Ambassador Program figures inside the Ambassador review page.
 
 ## The modules
 
@@ -38,4 +45,5 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-13-26 21:14 | Claude (Claude Code) | Who opens the application: only the Analytics team and CRM administrators; the Feedback and Ambassador ways in removed (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 12-09-26 01:22 | Claude (Claude Code) | Written with the analytics upgrade (v0.413.0 to v0.421.0). |

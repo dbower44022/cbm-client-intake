@@ -1,6 +1,6 @@
 # ambassador/ — the Ambassador Program
 
-Last Updated: 11-21-26 11:47 · Revision 1.1
+Last Updated: 12-13-26 21:14 · Revision 1.2
 
 Members log how they spread the word; each report is recorded on the right
 partner, funder or client, and referrals are credited. Decisions AM1 to AM7
@@ -28,7 +28,10 @@ Claude Code loads this file only when a session works in this folder.
 - `service.py` — My activity, corrections, the review list and its actions.
 - `notify.py` + `email.py` — every email, from `OPS_MAILBOX`, wording
   versioned `ambassador.v1`.
-- `analytics/ambassador.py` — the Ambassador Program analytics page.
+- `analytics/ambassador.py` — the Ambassador Program analytics page, for
+  the teams that open Analytics. **The program team no longer opens
+  Analytics for it** (Doug's ruling 12-13-26, option C): its figures are to
+  be drawn inside the review page; not built yet.
 
 ## Rules kept here
 
@@ -67,5 +70,6 @@ Tests: `tests/test_ambassador.py`; fakes in `tests/ambassador_fakes.py`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-13-26 21:14 | Claude (Claude Code) | The program team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |
 | 1.1 | 11-21-26 11:47 | Claude (Claude Code) | The review list writes under the key (v0.360.2). |
 | 1.0 | 11-21-26 03:01 | Claude (Claude Code) | Created with the build (v0.360.0). |

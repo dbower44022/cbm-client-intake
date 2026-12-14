@@ -1,6 +1,6 @@
 # Business Evaluation — plan
 
-Last Updated: 11-21-26 00:55 · Revision 0.20 — see change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 0.21 — see change log at the end.
 
 This is the design record for the **Business Evaluation** offering. It holds
 the terms, the flow, the rulings, the CRM data model, and the build phases with
@@ -167,6 +167,11 @@ released to the client; and on demand, sent by a mentor or a staff member. A
 mentor sees the responses about their own work; staff see every response
 and the totals in Analytics, by mentor, by event and over time. A low score
 alerts staff at once.
+
+*Superseded in part 12-13-26 (Doug's ruling, option C): only the Analytics
+team and CRM administrators open Analytics. The Mentor Administration and
+Marketing Admin teams no longer open it for the Feedback page; their totals
+are to be drawn inside their own applications, not built yet.*
 
 *Example.* Brightline Bakehouse's third session is logged. The owner gets
 the mentoring feedback survey and answers 9, "yes" to "Is your mentor
@@ -404,3 +409,4 @@ surveys staff can edit without a release.
 | 0.18 | 11-20-26 00:59 | Claude (Claude Code) | Phase 7 checked by Doug on the Business Mentors Association's system 11-20-26 ("worked great"). Added at his request during the check: each suggestion shows the mentor's last new client date, and *Assign this mentor* in the mentor popup assigns. |
 | 0.19 | 11-20-26 02:20 | Claude (Claude Code) | Phases 8 and 9 built together, v0.354.0: feedback surveys. Doug's eight decisions at stopping point (a) 11-20-26, all as recommended, with one addition (the session count a setting). § 5 records what was settled. The combined check on the Association is owed. |
 | 0.20 | 11-21-26 00:55 | Claude (Claude Code) | Phases 8 and 9 checked by Doug on the Business Mentors Association's system 11-21-26 (runbook https://claude.ai/artifact/3RsLLq4KxuMm8dcQcJ4nhw): every moment, the quiet period, the low score, a non-admin closing the follow-up, the Feedback page. Three faults fixed during it: v0.358.1, v0.359.1, v0.359.2. |
+| 0.21 | 12-13-26 21:14 | Claude (Claude Code) | Use 3: a dated line; staff outside the Analytics team no longer open Analytics for the Feedback page (Doug's ruling of 12-13-26 (option C)). No ruling changed. |

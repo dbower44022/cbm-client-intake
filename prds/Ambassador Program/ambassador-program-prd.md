@@ -1,6 +1,6 @@
 # Ambassador Program — product requirements (build document)
 
-Last Updated: 11-21-26 03:01 · Revision 0.2 · Status: approved 11-21-26; built as v0.360.0
+Last Updated: 12-13-26 21:14 · Revision 0.3 · Status: approved 11-21-26; built as v0.360.0
 
 This is an implementation document for the cbm-client-intake applications,
 so it names the CRM (EspoCRM) and its record types. The decisions behind it
@@ -340,6 +340,11 @@ listing that mentor's activities — **Proposed**, § 14 item 6.
 A built-in Analytics system page, visible to the Analytics Admin Team and
 the review team. Mentors see no figures. By month:
 
+*Superseded in part 12-13-26 (Doug's ruling, option C): only the Analytics
+team and CRM administrators open Analytics; the review team no longer opens
+it for this page. Its figures are to be drawn inside the review page, not
+built yet.*
+
 1. Active ambassadors — mentors with at least one activity.
 2. Activities by type.
 3. Open follow-ups.
@@ -626,3 +631,4 @@ not used. Where the build differs from this document, and why:
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 11-21-26 02:24 | Claude (Claude Code) | First draft, from decisions AM1 to AM7 of 11-21-26. |
+| 0.3 | 12-13-26 21:14 | Claude (Claude Code) | § 6: a dated line; the review team no longer opens Analytics for the page (Doug's ruling of 12-13-26 (option C)). |

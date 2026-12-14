@@ -1,6 +1,6 @@
 # The Ambassador Program — demo
 
-Last Updated: 12-10-26 03:55 · Revision 0.2 — see change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 0.3 — see change log at the end.
 
 A hands-on tour of the Ambassador Program for test users. You play both parts: first a member logging three activities, then the program team answering one of them. It runs on the Business Mentors Association's training system and takes about 25 minutes. What the program is for is in *The Ambassador Program — how it works*; the screens are explained in *The Ambassador Program — user guide*.
 
@@ -10,7 +10,7 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 
 ## For the trainer
 
-**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Ambassador Program** and **Training courses** read On, and that **Training sign-ins** holds an entry for the role *Ambassador program team*.
+**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Ambassador Program** and **Training courses** read On, and that **Training sign-ins** holds an entry for the role *Ambassador program team*. **For step 4.5**, check in **User Administration** that the *Ambassador program team* sign-in (Mark Marketing) is a member of the **Analytics Admin Team**: since 12-13-26 only that team opens Analytics, and without it step 4.5 and the section 4 checkpoint cannot be done.
 
 ## Before you start
 
@@ -286,8 +286,8 @@ Called Sam; a lease review with a mentor is booked.
 ```
 
 - **You should see:** *Active ambassadors* at 1 or more, *Activities reported* counting every test user's reports, and *Activities by type* with a bar for *Referred someone*.
-- **If not:** stop and tell the trainer what the panels say.
-- **What it does:** this is how the program team sees the program's reach. Figures are kept for an hour; **Refresh** works them out again.
+- **If not:** stop and tell the trainer what the panels say. If the page says the account is not authorized to use Analytics, the sign-in is not on the Analytics team: tell the trainer that.
+- **What it does:** these figures show the program's reach. They are read in Analytics, which only the Analytics team opens. Figures are kept for an hour; **Refresh** works them out again.
 
 ### 4.6 Sign the program team out
 
@@ -336,5 +336,6 @@ Called Sam; a lease review with a mentor is booked.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-13-26 21:14 | Claude (Claude Code) | Step 4.5 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
 | 0.2 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 11-21-26 22:59 | Claude (Claude Code) | Created (decisions AM8 and AM10, Doug 11-21-26): a member's three reports and a correction, the program team's follow-up and figures, and the member reading the answer. Draft. |

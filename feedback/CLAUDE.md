@@ -1,6 +1,6 @@
 # feedback/ — feedback surveys
 
-Last Updated: 12-02-26 18:14 · Revision 1.3
+Last Updated: 12-13-26 21:14 · Revision 1.4
 
 Feedback surveys are the second survey purpose on the survey engine. The
 rulings are BE29 to BE33 in `prds/business-evaluation-plan.md`. This package
@@ -71,9 +71,16 @@ Claude Code loads this file only when a session works in this folder.
    - Automatic sends come from the shared mailbox, with the wording in
      `email.py` (version `feedback.v1`).
 8. **Analytics** (`analytics/feedback.py`):
-   - A Feedback system page for the Analytics Admin, Mentor Administration and
-     Marketing Admin teams.
-   - Two panels on the mentor's record tab, for staff only.
+   - A Feedback system page, for the teams that open Analytics.
+     **Superseded in part 12-13-26** (Doug's ruling, option C): as decided
+     on 11-20-26 the Mentor Administration and Marketing Admin teams also
+     opened Analytics for this page. They no longer do. Only the Analytics
+     team and CRM administrators open Analytics. Those teams' figures are to
+     be drawn inside Mentor Administration and Submission Admin; not built
+     yet. Until then they keep the Feedback tabs, the follow-up alerts, the
+     Reminders row and the two panels below.
+   - Two panels on the mentor's record tab (Mentor Administration's
+     Analytics tab), for staff only. Unchanged by the 12-13-26 ruling.
    - Survey Responses in the metric builder.
    - **Mentors see no figures.**
 
@@ -126,3 +133,4 @@ Tests: `tests/test_feedback.py`, `tests/test_feedback_store_pg.py`; fakes in
 | 1.1 | 11-21-26 00:55 | Claude (Claude Code) | The combined check on the Association and its three fixes. |
 | 1.2 | 11-21-26 00:56 | Claude (Claude Code) | No possessive of the organization's name (version 2 of the surveys). |
 | 1.3 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you list is now Reminders. |
+| 1.4 | 12-13-26 21:14 | Claude (Claude Code) | Decision 8: the Mentor Administration and Marketing Admin teams no longer open Analytics for the Feedback page (Doug's ruling of 12-13-26 (option C)). |

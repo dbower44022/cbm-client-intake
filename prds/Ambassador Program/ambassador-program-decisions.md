@@ -1,6 +1,6 @@
 # Ambassador Program — decision record
 
-Last Updated: 11-21-26 23:02 · Revision 0.12
+Last Updated: 12-13-26 21:14 · Revision 0.13
 
 The planning record for building the Ambassador Activity Log into the
 applications, in place of the Google Form proposed in
@@ -214,6 +214,10 @@ Analytics for the Analytics Admin Team and the review team — active
 ambassadors, activities by type, open follow-ups, contacts awaiting review,
 referrals made and applied by client, partner and funder.
 
+*Superseded in part 12-13-26 (Doug's ruling, option C): only the Analytics
+team and CRM administrators open Analytics; the review team no longer opens
+it for this page.*
+
 Settled later: the edit window (lean: 14 days); a read-only view on
 Mentor Administration's mentor record (lean: yes).
 
@@ -280,6 +284,7 @@ applied half is described in the overview, not walked through.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 12-13-26 21:14 | Claude (Claude Code) | AM7: a dated line; the review team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). No decision changed. |
 | 0.12 | 11-21-26 23:02 | Claude (Claude Code) | AM10 recorded as approved, and the three deliverables built. |
 | 0.11 | 11-21-26 22:57 | Claude (Claude Code) | AM9 (overview and guide, published) recorded as approved. |
 | 0.10 | 11-21-26 22:39 | Claude (Claude Code) | AM8 (the demo script is a training course) recorded as approved. |

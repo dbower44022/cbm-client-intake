@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-09-26 14:08 · Revision 1.9 — see the change log at the end.
+Last Updated: 12-13-26 21:14 · Revision 1.10 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -13,6 +13,12 @@ and the record-level analytics that appear on a mentor's record.
 > both *view* and *build* analytics. Viewing can be opened to more teams per
 > deployment; building is always limited to the Analytics Admin Team. Individual
 > panels can also be restricted to specific teams.
+>
+> **No other team opens Analytics.** Since 12-13-26 the Mentor Administration,
+> Marketing Admin and Ambassador program teams no longer open it for the
+> **Feedback** and **Ambassador Program** pages. To give someone Analytics, an
+> administrator adds them to the Analytics team. The Analytics tab on a record
+> and the dashboard on the home page are unchanged.
 
 ---
 
@@ -111,7 +117,8 @@ A client business profile has no screen of its own, so its dashboard (*Client An
 
 - **A whole page** can be limited to specific **teams** (the "Who can view" field
   when composing a page). Left blank, it uses the deployment's default analytics
-  view team.
+  view team. A team named there must also be able to open Analytics: the field
+  narrows who sees a page, it never lets another team in.
 - **A single panel** can be limited to specific teams too ("Visible to" on the
   panel). Someone who lacks a panel's team simply doesn't see that panel — the rest
   of the page renders normally.
@@ -421,6 +428,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.10 | 12-13-26 21:14 | Claude (Claude Code) | Who can use it and §4: only the Analytics team and CRM administrators open Analytics; the Feedback and Ambassador Program pages no longer bring other teams in (Doug's ruling of 12-13-26 (option C)). |
 | 1.9 | 12-09-26 14:08 | Claude (Claude Code) | §3: the Company dashboard (opened from the Companies directory) and the Client dashboard (a second section on the engagement's tab) added; the sentence saying neither had a tab removed. |
 | 1.8 | 12-09-26 14:05 | Claude (Claude Code) | §1 rewritten from Doug's description of the three layers, corrected against the application: the result shapes and display types each allows, filters belonging to the metric and the page, a panel belonging to one page, and what a metric cannot do (it is not an SQL query). |
 | 1.7 | 12-09-26 01:18 | Claude (Claude Code) | §9, the analytics upgrade, for viewers and authors: fiscal periods, comparison, baselines, the records behind a figure, Excel downloads, dashboard filters, the richer builder and the Analytics agent (v0.413.0 to v0.421.0, `prds/analytics-upgrade-plan.md`). §7's limits updated. |
