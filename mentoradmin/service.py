@@ -1067,7 +1067,13 @@ async def provision_mentor_mailbox_steps(
     if directory is None:
         # No Workspace connection: the login flow carries on (it always has —
         # the check is a gate, not a requirement), and the email-only flow's
-        # caller reports that there is nothing it can create.
+        # caller reports that there is nothing it can create. Said in the
+        # window, never skipped silently (#118, Doug's option A 12-13-26).
+        if for_login:
+            yield _step(
+                "mailbox", "done",
+                f"No Google Workspace connection: the {who}'s mailbox {cbm} was not checked.",
+            )
         return
 
     yield _step("mailbox", "running", f"Checking for the {who} email account — {cbm}")

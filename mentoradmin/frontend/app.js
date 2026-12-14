@@ -2197,7 +2197,9 @@
       $("su_group").value = s.membersGroup || "";
       $("setupStatus").textContent = s.configured
         ? ("Configured ✓" + (s.updatedAt ? " — last updated " + String(s.updatedAt).slice(0, 10) : ""))
-        : "Not configured yet.";
+        : (s.fromSystemSettings
+          ? "The Google Workspace connection in use comes from System Settings. Nothing is stored on this screen. Test connection tests that connection."
+          : "Not configured yet.");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       $("setupStatus").textContent = ""; notice("setupNotice", e.message, "error");

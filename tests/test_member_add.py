@@ -325,3 +325,75 @@ console.log(JSON.stringify([personWord({mentorType: "Member"}), personWord({ment
     assert "Setting up the mentor's" not in js and "The mentor's mailbox" not in js
     assert '"Saved. Setting up the " + personWord(current)' in js
     assert 'h.textContent = "Setting up the " + who' in js
+
+
+# --- the connection in use is named, never skipped or hidden (#118, option A) --
+
+@pytest.mark.asyncio
+async def test_no_workspace_connection_is_said_in_the_window():
+    for mentor_type, word in (("Member", "member"), ("Mentor", "mentor")):
+        c = _active_profile_client(mentor_type)
+        events = await _events(service.provision_mentor_user_steps(
+            c, c, "m1", team_name="Mentor Team", directory=None))
+        assert events[0] == {
+            "step": "mailbox", "status": "done",
+            "message": f"No Google Workspace connection: the {word}'s mailbox "
+                       "pat.example@cbmentors.org was not checked."}
+        assert [e for e, _ in c.created] == ["User"]     # the sign-in is still made
+
+
+class _EmptyStore:
+    async def get_google_config(self):
+        return None
+
+    async def get_meta(self, key):
+        return None
+
+    async def dispose(self):
+        pass
+
+
+class _Dir:
+    def __init__(self):
+        self.asked = []
+
+    async def mailbox_status(self, email):
+        from core.google_directory import MailboxStatus
+
+        self.asked.append(email)
+        return MailboxStatus.EXISTS
+
+
+def _setup_client(monkeypatch, directory):
+    from tests import test_mentoradmin as tm
+
+    tm._authed(monkeypatch)
+    monkeypatch.setenv("GOOGLE_DELEGATED_ADMIN", "admin@example.org")
+    monkeypatch.setattr("mentoradmin.router.make_app_config_store", lambda s: _EmptyStore())
+    monkeypatch.setattr("mentoradmin.router._settings_directory", lambda s: directory)
+    return TestClient(tm._app(monkeypatch))
+
+
+def test_email_setup_says_the_connection_comes_from_system_settings(monkeypatch):
+    with _setup_client(monkeypatch, _Dir()) as c:
+        data = c.get("/mentoradmin/api/setup/google").json()
+    assert data["configured"] is False and data["fromSystemSettings"] is True
+    assert "comes from System Settings" in _page_script()
+
+
+def test_email_setup_with_no_connection_anywhere_still_says_not_configured(monkeypatch):
+    with _setup_client(monkeypatch, None) as c:
+        data = c.get("/mentoradmin/api/setup/google").json()
+        r = c.post("/mentoradmin/api/setup/google/test", json={"delegated_admin": ""})
+    assert data["configured"] is False and data["fromSystemSettings"] is False
+    assert r.status_code == 400 and "Provide (or save)" in r.json()["detail"]
+
+
+def test_test_connection_tests_the_connection_in_use(monkeypatch):
+    d = _Dir()
+    with _setup_client(monkeypatch, d) as c:
+        r = c.post("/mentoradmin/api/setup/google/test", json={"delegated_admin": ""})
+    assert r.status_code == 200, r.text
+    assert d.asked == ["admin@example.org"]
+    assert r.json() == {"ok": True, "message": "The connection from System Settings works: "
+                        "connected to Google Workspace and found admin@example.org."}
