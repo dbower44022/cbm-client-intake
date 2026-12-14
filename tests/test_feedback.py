@@ -600,7 +600,9 @@ def test_switch_on_the_tab_follows_evaluations_and_the_mentor_reads_its_response
         assert tabs.index("feedback") == tabs.index("evaluations") + 1
         body = c.get(f"/mentorsessions/api/records/{ENG}/feedback").json()
         assert [r["id"] for r in body["responses"]] == ["rj"]
-        assert body["contacts"][0]["id"] == "c-dana"
+        # The surveys sent are listed with the answers (ruling FS5); the
+        # contacts are read only when the Send pop-up opens (FS1).
+        assert body["sent"] == [] and "contacts" not in body
         # A response that is not on this engagement is refused.
         assert c.get(f"/mentorsessions/api/records/{ENG}/feedback/rx").status_code == 404
 
@@ -628,7 +630,7 @@ def test_the_stamp_reconciliation_includes_survey_responses():
 def test_the_new_tables_are_reset_on_the_sandbox():
     from core.sandbox_reset import RESET_TABLES
 
-    assert {"feedback_send", "feedback_alert"} <= set(RESET_TABLES)
+    assert {"feedback_send", "feedback_alert", "feedback_seen"} <= set(RESET_TABLES)
 
 
 def test_the_feedback_teams_no_longer_open_analytics_for_the_feedback_page():

@@ -24,6 +24,14 @@ before. Every moment is claimed in ``feedback_send`` first: never twice.
 When an engagement's closing and its session milestone land in the same
 pass, only the closing survey goes; the milestone is recorded as skipped.
 
+**One open survey per client at a time** (ruling FS4, 12-14-26): the session
+milestone and the evaluation survey are skipped, with the reason "a survey is
+still open", while the client still has an unanswered feedback survey for the
+engagement, whoever sent it. A moment skipped this way is not tried again,
+as with the quiet period. The closing survey follows
+``flow.CLOSING_WHEN_OPEN`` (ruling BE33 says it always goes). Event feedback
+is about the event, not an engagement, and is unchanged.
+
 The sweep also retries follow-up alerts that failed. It never raises.
 """
 
@@ -38,6 +46,7 @@ from zoneinfo import ZoneInfo
 from core.espo import EspoError
 
 from . import config as cfg
+from . import flow
 from .sending import (CREATED_BY_SWEEP, Sender, contact_recipient, engagement_recipient,
                       mentor_first_name, send, utcnow)
 from .store import SKIPPED
@@ -124,7 +133,12 @@ class Sweep:
             data=_engagement_data(eng_id, eng, **(extra or {})),
             display_name=eng.get("clientOrganizationName") or eng.get("name") or "",
             context=_engagement_context(eng), quiet=quiet, created_by=CREATED_BY_SWEEP,
-            sender=self.sender, now=self.now)
+            sender=self.sender, now=self.now,
+            # One open survey per client at a time (ruling FS4): a client who
+            # still has one to answer is skipped, with the reason recorded.
+            # The closing survey follows ``flow.CLOSING_WHEN_OPEN``.
+            when_open=(flow.CLOSING_WHEN_OPEN if moment == cfg.MOMENT_CLOSED
+                       else flow.AUTOMATIC_WHEN_OPEN))
         self._count(outcome)
         return outcome
 

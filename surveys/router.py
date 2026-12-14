@@ -11,7 +11,9 @@ The page's own CSS and JS are at ``/survey-assets/``. While no survey
 purpose's switch is on, every one of these addresses answers 404
 (``core/app.py``). A link whose purpose is switched off answers exactly as an
 unknown one. A token that is malformed, unknown, expired or replaced gets the
-same answer, and that check never calls the CRM. No CRM id appears in the
+same answer, and that check never calls the CRM. The one difference: the
+"no longer valid" page of a real link that has expired or been closed is
+titled with its own purpose's words. No CRM id appears in the
 page or in any answer here.
 """
 
@@ -46,9 +48,33 @@ _SLOTS = ("title", "consent_intro", "consent_label", "list_intro", "all_done")
 router = APIRouter(tags=["survey-public"])
 
 
-def _invalid_page() -> HTMLResponse:
+#: The "no longer valid" page's title for a link no purpose owns (an unknown
+#: or malformed token, or a purpose that is switched off): phase 1's words.
+INVALID_TITLE = "Business Evaluation"
+
+
+def _invalid_page(title: str = INVALID_TITLE) -> HTMLResponse:
     page = (FRONTEND_DIR / "invalid.html").read_text(encoding="utf-8")
-    return HTMLResponse(render_page(page, get_settings()), status_code=404)
+    return HTMLResponse(render_page(page.replace("[[title]]", title), get_settings()),
+                        status_code=404)
+
+
+async def _closed_title(request: Request, token: str) -> str:
+    """The title of the "no longer valid" page for this token: the words of
+    the link's own purpose when the token is a real link that has expired or
+    been closed, so one purpose's link is never titled with another's words. An unknown token, or a purpose that is switched off, keeps the
+    shared title: it answers exactly as before. Never calls the CRM."""
+    store = getattr(request.app.state, "survey_store", None)
+    if store is None or not _TOKEN.match(token or ""):
+        return INVALID_TITLE
+    try:
+        link = await store.link_by_token(token)
+    except Exception:  # noqa: BLE001 — the page still serves
+        return INVALID_TITLE
+    purpose = registry.get((link or {}).get("purpose") or "")
+    if purpose is None or not registry.is_on(purpose, get_settings()):
+        return INVALID_TITLE
+    return registry.page_text(purpose, link).title
 
 
 def _gone() -> HTTPException:
@@ -128,7 +154,7 @@ async def page(token: str, request: Request) -> HTMLResponse:
     try:
         _store, purpose, link, _loaded = await _open_link(request, token)
     except HTTPException:
-        return _invalid_page()
+        return _invalid_page(await _closed_title(request, token))
     return HTMLResponse(render_page(page_html(purpose, link), get_settings()))
 
 

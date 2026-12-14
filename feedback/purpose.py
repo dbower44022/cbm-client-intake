@@ -36,13 +36,17 @@ def _check(raw: dict, where: str) -> None:
 
 RULES = LoaderRules(check=_check, required_keys=cfg.SURVEY_KEYS)
 
+#: The line the client is shown about who reads the answers. The send pop-up
+#: shows the mentor this same line (ruling FS1): one text, never a copy.
+WHO_READS = ("Your answers are kept with your record at {{org}} and are read by our staff. "
+             "Answers about your mentoring are also read by your mentor.")
+
 PAGE = registry.PageText(
     title="Your feedback",
     consent_intro=(
         "<p>Thank you for taking a moment to tell {{org}} how we did. It takes about two\n"
         "        minutes, and only the first question is needed.</p>\n"
-        "      <p>Your answers are kept with your record at {{org}} and are read by our staff.\n"
-        "        Answers about your mentoring are also read by your mentor.</p>"
+        f"      <p>{WHO_READS}</p>"
     ),
     consent_label="I agree that my answers may be kept with my record at {{org}}, as described above.",
     list_intro="Your survey is below. Your answers are saved as you go.",

@@ -152,6 +152,20 @@ class SurveyStore:
                 .order_by(survey_link.c.created_at))).mappings().all()
         return [dict(r) for r in rows]
 
+    async def links_for_records(self, purpose: str, entity_type: str,
+                                record_ids: list[str]) -> list[dict[str, Any]]:
+        """Every link one survey purpose made for any of these CRM records,
+        oldest first, in one read."""
+        ids = [r for r in record_ids if r]
+        if not ids:
+            return []
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(survey_link).where(and_(
+                survey_link.c.purpose == purpose, survey_link.c.entity_type == entity_type,
+                survey_link.c.record_id.in_(ids)))
+                .order_by(survey_link.c.created_at))).mappings().all()
+        return [dict(r) for r in rows]
+
     async def end_link(self, link_id: str, at: datetime) -> bool:
         """End a link: it opens nothing from now on. True when it was still
         open-ended; an ended link stays ended."""
@@ -219,6 +233,16 @@ class SurveyStore:
         async with self._engine.begin() as conn:
             rows = (await conn.execute(select(survey_answer).where(
                 survey_answer.c.link_id == link_id))).mappings().all()
+        return [dict(r) for r in rows]
+
+    async def answers_for_links(self, link_ids: list[str]) -> list[dict[str, Any]]:
+        """The answer rows of several links, in one read."""
+        ids = [i for i in link_ids if i]
+        if not ids:
+            return []
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(survey_answer).where(
+                survey_answer.c.link_id.in_(ids)))).mappings().all()
         return [dict(r) for r in rows]
 
     async def save_answers(self, link_id: str, survey_key: str, answers: dict[str, Any],

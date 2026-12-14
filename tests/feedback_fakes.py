@@ -18,6 +18,7 @@ class MemoryFeedbackStore:
     def __init__(self):
         self.sends: dict[str, dict] = {}
         self.alerts: dict[str, dict] = {}
+        self.seen_rows: dict[tuple[str, str], dict] = {}
 
     async def claim(self, send_key, *, moment, survey_key, entity_type, record_id, email,
                     contact_id=None, created_by="", now=None):
@@ -29,7 +30,7 @@ class MemoryFeedbackStore:
                                     "record_id": record_id, "email": norm_email(email),
                                     "contact_id": contact_id, "outcome": PENDING, "attempts": 1,
                                     "reason": None, "link_id": None, "created_at": now,
-                                    "updated_at": now}
+                                    "updated_at": now, "created_by": created_by or None}
             return True
         if (row["outcome"] == FAILED and row["attempts"] < MAX_ATTEMPTS) or (
                 row["outcome"] == PENDING and row["updated_at"] < now - STALE_PENDING):
@@ -47,7 +48,20 @@ class MemoryFeedbackStore:
     async def recently_sent(self, email, since):
         address = norm_email(email)
         return any(r["email"] == address and r["outcome"] == SENT and r["updated_at"] >= since
-                   for r in self.sends.values())
+                   and r["moment"] != "Reminder" for r in self.sends.values())
+
+    async def sends_for_records(self, entity_type, record_ids):
+        rows = [copy.deepcopy(r) for r in self.sends.values()
+                if r["entity_type"] == entity_type and r["record_id"] in set(record_ids)]
+        return sorted(rows, key=lambda r: r["created_at"])
+
+    async def mark_seen(self, user_id, response_id, how="opened", now=None):
+        if user_id and response_id:
+            self.seen_rows.setdefault((user_id, response_id),
+                                      {"how": how, "at": now or datetime.now(timezone.utc)})
+
+    async def seen(self, user_id, response_ids):
+        return {r for r in response_ids if (user_id, r) in self.seen_rows}
 
     async def get(self, send_key):
         row = self.sends.get(send_key)

@@ -8,14 +8,24 @@ when two worker passes overlap. The row's ``email`` serves the quiet period,
 and a skip is a row too, so every skip is recorded (BE33). Outcomes:
 
 * ``pending``: claimed, being sent now;
-* ``sent``: the link was made and sent (or handed to the mentor's composer);
+* ``sent``: the link was made and the email really went (ruling FS3,
+  prds/feedback-send-plan.md; before v0.472.0 a mentor's row was marked sent
+  when the email was only opened in the composer);
 * ``skipped``: not sent, ``reason`` says why (the quiet period, an opted-out
   address, no address, the closing survey sent instead);
 * ``failed``: the send failed; the next sweep tries again, up to
   ``MAX_ATTEMPTS`` in all, then the row stays failed and is logged.
 
+A **reminder** (ruling FS4) is a row too, with the moment ``Reminder`` and the
+``link_id`` of the survey it repeats. It makes no link and is left out of the
+quiet period (``recently_sent``).
+
 ``feedback_alert`` holds one row per Survey Response whose follow-up alert was
 sent, so a retried submit never alerts twice (decision 4).
+
+``feedback_seen`` (migration 0070, ruling FS7) holds one row per member per
+Survey Response the member has opened, or whose Reminder they dismissed: it
+is what takes "New feedback from …" off the mentor's home page.
 
 Training data on the sandbox (``core/sandbox_reset.RESET_TABLES``). One store
 per process; it borrows the shared pool. In tests the in-memory twin is
@@ -30,6 +40,7 @@ from typing import Any, Optional
 
 from sqlalchemy import (Column, DateTime, Integer, String, Table, Text, UniqueConstraint, and_,
                         or_, select, update)
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from core.config import Settings
@@ -74,6 +85,19 @@ feedback_alert = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
 )
+
+feedback_seen = Table(
+    "feedback_seen",
+    metadata,
+    Column("user_id", String(64), primary_key=True),
+    Column("response_id", String(32), primary_key=True),
+    Column("how", String(16), nullable=False, server_default="opened"),
+    Column("at", DateTime(timezone=True), nullable=False),
+)
+
+#: The reminder's moment (``feedback.config.MOMENT_REMINDER``), kept here too
+#: so the store imports nothing from the package.
+REMINDER = "Reminder"
 
 
 def _now() -> datetime:
@@ -141,8 +165,50 @@ class FeedbackStore:
         async with self._engine.begin() as conn:
             got = (await conn.execute(select(feedback_send.c.id).where(and_(
                 feedback_send.c.email == address, feedback_send.c.outcome == SENT,
+                feedback_send.c.moment != REMINDER,
                 feedback_send.c.updated_at >= since)).limit(1))).first()
         return got is not None
+
+    async def sends_for_records(self, entity_type: str,
+                                record_ids: list[str]) -> list[dict[str, Any]]:
+        """Every ``feedback_send`` row about these records, oldest first: the
+        surveys sent, the reminders and the failures (rulings FS4, FS5)."""
+        ids = [r for r in record_ids if r]
+        if not ids:
+            return []
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(feedback_send).where(and_(
+                feedback_send.c.entity_type == entity_type,
+                feedback_send.c.record_id.in_(ids)))
+                .order_by(feedback_send.c.created_at))).mappings().all()
+        return [dict(r) for r in rows]
+
+    async def mark_seen(self, user_id: str, response_id: str, how: str = "opened",
+                        now: Optional[datetime] = None) -> None:
+        """This member has opened this response, or dismissed its Reminder
+        (ruling FS7). The first record stands."""
+        if not user_id or not response_id:
+            return
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                pg_insert(feedback_seen).values(user_id=user_id[:64], response_id=response_id[:32],
+                                                how=how[:16], at=now or _now())
+                .on_conflict_do_nothing(index_elements=["user_id", "response_id"]))
+
+    async def seen(self, user_id: str, response_ids: list[str]) -> set[str]:
+        """Which of these responses the member has opened or dismissed. A
+        database from before migration 0070 answers none."""
+        ids = [r for r in response_ids if r]
+        if not user_id or not ids:
+            return set()
+        try:
+            async with self._engine.begin() as conn:
+                rows = (await conn.execute(select(feedback_seen.c.response_id).where(and_(
+                    feedback_seen.c.user_id == user_id,
+                    feedback_seen.c.response_id.in_(ids))))).all()
+        except ProgrammingError:
+            return set()
+        return {r[0] for r in rows}
 
     async def get(self, send_key: str) -> Optional[dict[str, Any]]:
         async with self._engine.begin() as conn:

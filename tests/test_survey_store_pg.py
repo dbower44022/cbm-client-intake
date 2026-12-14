@@ -143,3 +143,19 @@ async def test_expire_ends_a_link_once(store):
     assert await store.end_link(link["id"], T0) is True
     assert await store.end_link(link["id"], T0 + timedelta(hours=1)) is False
     assert (await store.link_by_id(link["id"]))["replaced_at"] == T0
+
+
+@needs_pg
+async def test_several_records_links_and_answers_in_one_read(store):
+    """Added 12-14-26 for the list of feedback surveys sent."""
+    a = await _link(store)
+    b = await store.create_link(
+        purpose="business-evaluation", entity_type="CEngagement", record_id="E2", data={},
+        display_name="X", created_by="t", days=30, surveys=[("finance", "finance.v1", None)],
+        now=T0 + timedelta(minutes=1))
+    got = await store.links_for_records("business-evaluation", "CEngagement", ["E1", "E2", "E9"])
+    assert [l["id"] for l in got] == [a["id"], b["id"]]
+    assert await store.links_for_records("business-evaluation", "CEngagement", []) == []
+    rows = await store.answers_for_links([a["id"], b["id"]])
+    assert sorted(r["link_id"] for r in rows) == sorted([a["id"], a["id"], b["id"]])
+    assert await store.answers_for_links([]) == []

@@ -56,6 +56,15 @@ The kinds, most urgent first (answer 7):
    alone), so nothing is counted twice. Which engagements they are is
    ``core.assignment_declines.waiting`` alone; :func:`declined_items` only
    words the rows. Nothing on a CRM without the decline record type.
+12. **Feedback** (navy; ruling FS7, 12-14-26, prds/feedback-send-plan.md):
+   a client's answer to a feedback survey about one of the member's own
+   engagements that the member has not opened yet, "New feedback from
+   <contact>, <company>". It opens that answer on the engagement's Feedback
+   tab. It goes once the member has opened the answer, can be dismissed
+   (UI-19), and stops being listed after 30 days. **It never carries the
+   score or the client's words**, and reads the same for an answer flagged
+   for follow-up: staff's own alert is unchanged. Ranked after New.
+   :func:`feedback_items` only words the rows.
 10. **Course** (green): a training course due for the member (TR6,
    prds/training-app-plan.md § 5.3), last of all: training waits, clients
    do not. Whether a course is due is ``courses.service.due`` alone, never
@@ -74,7 +83,7 @@ from typing import Any, Iterable, Optional
 
 #: Urgency, most urgent first (answer 7).
 RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
-        "new": 5, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
+        "new": 5, "feedback": 5.2, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
@@ -84,6 +93,7 @@ CHIP = {
     "email": ("navy", "Email"),
     "summary": ("navy", "Summary"),
     "new": ("navy", "New"),
+    "feedback": ("navy", "Feedback"),
     "reportq": ("amber", "Question"),
     "report": ("navy", "Report"),
     "calls": ("navy", "Calls"),
@@ -337,6 +347,37 @@ def declined_items(rows: Iterable[dict[str, Any]], now: datetime) -> list[dict[s
         out.append(_item("declined", r["name"], reason,
                          {"url": f"/assignments/?engagement={r['id']}", "target": "cbm-assignments"},
                          age=_days(now, when) if when else 0.0))
+    return out
+
+
+#: Where a Feedback row's Dismiss is recorded (``portal.router``).
+FEEDBACK_DISMISS_URL = "/api/portal/home/feedback/dismiss"
+
+
+def feedback_items(responses: Iterable[dict[str, Any]], names: dict[str, str],
+                   now: datetime) -> list[dict[str, Any]]:
+    """``responses``: the answers about the member's own engagements that
+    they have not opened (``id``, ``engagementId``, ``contactName``,
+    ``surveyKey``, ``submittedAt``). ``names``: engagement id → the name the
+    page shows. One row each, with no score and none of the client's words
+    (ruling FS7), opening the answer on the engagement's Feedback tab."""
+    out = []
+    for r in responses:
+        eid, rid = r.get("engagementId") or "", r.get("id") or ""
+        if not rid or eid not in names:
+            continue
+        when = parse_stamp(r.get("submittedAt"))
+        who = (r.get("contactName") or "").strip() or "your client"
+        day = (when.strftime("%b %-d") + (f", {when.year}" if when.year != now.year else "")) if when else ""
+        kind = "Evaluation feedback" if r.get("surveyKey") == "evaluation-feedback" else "Mentoring feedback"
+        item = _item("feedback", f"New feedback from {who}, {names[eid]}",
+                     kind + (f", received {day}" if day else ""),
+                     {"url": f"{CM}record/{eid}?tab=feedback&response={rid}",
+                      "target": f"cbm-rec-mentorsessions-{eid}"},
+                     age=_days(now, when) if when else 0.0)
+        item["dismiss"] = f"feedback:{rid}"
+        item["dismissUrl"] = FEEDBACK_DISMISS_URL
+        out.append(item)
     return out
 
 

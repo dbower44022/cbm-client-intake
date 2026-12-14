@@ -32,6 +32,14 @@ MOMENT_EVENT = "Event"
 MOMENT_EVALUATION = "Evaluation Released"
 MOMENT_ON_DEMAND = "On Demand"
 MOMENTS = (MOMENT_CLOSED, MOMENT_SESSIONS, MOMENT_EVENT, MOMENT_EVALUATION, MOMENT_ON_DEMAND)
+#: Not a CRM moment: the ``feedback_send`` row of a reminder (ruling FS4,
+#: prds/feedback-send-plan.md). It names the link it repeats, never makes
+#: one, and never counts towards the quiet period.
+MOMENT_REMINDER = "Reminder"
+#: The longest personal note a mentor may add to their survey email (FS2).
+NOTE_MAX = 600
+#: How long an unopened answer stays on the mentor's Reminders list (FS7).
+NEW_FEEDBACK_DAYS = 30
 
 #: The recommendation score's question id in every feedback survey.
 SCORE_QUESTION = "recommend"
