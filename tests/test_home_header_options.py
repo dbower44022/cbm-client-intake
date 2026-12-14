@@ -306,7 +306,7 @@ def test_the_avatar_and_the_name_are_apart_by_a_real_gap():
 
 # --- B: one Options menu per panel ---------------------------------------------------
 
-ALL = ["news", "today", "needs", "clients", "chapter", "events", "pages", "analytics"]
+ALL = ["news", "today", "needs", "clients", "mine", "chapter", "events", "pages", "analytics"]
 CHAPTER = {"/api/portal/home/chapter": {"year": 2026, "chapter": {"clients": 1, "sessions": 2, "hours": 3}}}
 NEWS = {"/api/portal/home/news": {"available": True, "items": [{"id": "n1", "title": "One"}],
                                   "blocksHiding": False},
@@ -325,19 +325,26 @@ def test_every_panel_has_one_options_menu_and_no_loose_control():
       });
       out.newsBody = frame("news")._body.querySelectorAll("button, input").length;
       out.titles = CBMHome.panels().map(function (p) { return p.title; });
+      // The Chapter Analytics read says this member can open the application.
+      CBMHome.dashboard({ available: true, canOpen: true });
+      out.opener = options("analytics").words;
     """, answers=NEWS)
-    # Ruling K: the panel titles, defined once.
-    assert out["titles"] == ["Chapter News", "My Events", "Reminders", "My clients", "At the chapter",
-                             "Chapter Events", "Analytics"]
+    # Ruling K: the panel titles, defined once. My Analytics where Analytics
+    # is on, At the chapter where it is off: the server sends one of the two.
+    assert out["titles"] == ["Chapter News", "My Events", "Reminders", "My clients", "My Analytics",
+                             "At the chapter", "Chapter Events", "Chapter Analytics"]
     assert out["menus"] == {
         "news": ["Past news", "[x] Email me a weekly digest of unread news", "Collapse", "Hide"],
         "today": ["Collapse", "Hide"],
         "needs": ["Training center", "Collapse", "Hide"],
         "clients": ["Open Client Management", "Collapse", "Hide"],
+        "mine": ["Collapse", "Hide"],
         "chapter": ["Collapse", "Hide"],
         "events": ["Collapse", "Hide"],
-        "analytics": ["Open Analytics", "Collapse", "Hide"],
+        # Open Analytics only for a member who can open the application.
+        "analytics": ["Collapse", "Hide"],
     }
+    assert out["opener"] == ["Open Analytics", "Collapse", "Hide"]
     assert out["loose"] == [] and out["newsBody"] == 0
     # The title, the one-line sentence, then Options at the right end.
     assert out["clients"] == ["cbm-panel__title", "home2__emptyline", "home2__dirs home2__options"]
@@ -555,7 +562,7 @@ def _my_events(sessions, events, unavailable=(), extra=""):
         });
       });
     """ + extra
-    script_data = _data([CM], [])
+    script_data = _data([CM], ["today"])
     # The stamps are written in the script, from the runner's own local days.
     return _page(script_data, "await settle();" + steps, answers=answers,
                  setup=setup + "ANSWERS.MYEVENTS.sessions = " + sessions + "; ANSWERS.MYEVENTS.events = " + events + ";")
@@ -605,9 +612,15 @@ def test_an_empty_week_takes_one_line_and_a_failed_part_says_so():
 
 
 def test_my_events_is_every_members_and_keeps_its_place():
+    # The server says so, with every other panel (one rule, one place): a
+    # member on no team at all still has the panel.
+    from portal.router import _home_sections
+
+    get_settings.cache_clear()
+    assert "today" in _home_sections({"teams": [], "isAdmin": False}, get_settings())
     js = HOME_JS.read_text()
-    assert '{ key: "today", title: "My Events", col: "today", everyone: true, note: "" }' in js
-    assert "allowed.indexOf(f.key) < 0 && !f.everyone" in js
+    assert '{ key: "today", title: "My Events", col: "today", note: "" }' in js
+    assert "everyone" not in js and "everyone" not in (ROOT / "mysettings/frontend/app.js").read_text()
     # Join is real navigation, a link drawn as a button, and never gold.
     row = js[js.index("function eventRowOf("):js.index("function fillMyEvents(")]
     assert 'el("a", "cbm-action--second", "Join")' in row and '"cbm-action"' not in row
@@ -722,7 +735,7 @@ def test_my_settings_lists_the_panels_and_writes_the_home_pages_own_preference()
                                                                    "hidden": ["chapter", "pages"]}},
                "/api/portal/home/news": {"available": True, "blocksHiding": False},
                "/analytics/api/portal": {"available": False, "panels": []}}
-    out = _settings_panel(["news", "needs", "chapter", "pages", "analytics"], answers, """
+    out = _settings_panel(["news", "today", "needs", "chapter", "pages", "analytics"], answers, """
       out = { rows: rows() };
       tick(1, false); await settle();
       out.hide = PUTS[PUTS.length - 1]; out.said = $("homePanelsMsg").textContent;
@@ -748,7 +761,7 @@ def test_my_settings_lists_the_panels_and_writes_the_home_pages_own_preference()
 
 def test_my_settings_keeps_chapter_news_ticked_while_an_item_waits():
     answers = {"/api/portal/home/news": {"available": True, "blocksHiding": True}}
-    out = _settings_panel(["news"], answers, """
+    out = _settings_panel(["news", "today"], answers, """
       tick(0, false); await settle();
       out = { rows: rows(), puts: PUTS.length, told: TOLD.map(function (t) { return t.text; }) };
     """)
@@ -757,7 +770,7 @@ def test_my_settings_keeps_chapter_news_ticked_while_an_item_waits():
 
 
 def test_my_settings_leaves_out_chapter_news_where_the_crm_has_none():
-    out = _settings_panel(["news", "chapter"], {"/api/portal/home/news": {"available": False}}, "out = rows();")
+    out = _settings_panel(["news", "today", "chapter"], {"/api/portal/home/news": {"available": False}}, "out = rows();")
     assert out == ["[x] My Events", "[x] At the chapter"]
 
 
@@ -779,7 +792,7 @@ def test_the_preview_serves_the_three_members_and_my_settings():
     spec = importlib.util.spec_from_file_location("home_page_preview", ROOT / "scripts/dev/home_page_preview.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert set(mod.MEMBERS) == {"admin", "mentor", "marketing"} and mod.PORT > 8900
+    assert set(mod.MEMBERS) == {"admin", "mentor", "marketing", "member"} and mod.PORT > 8900
     with TestClient(mod.build()) as c:
         for who in mod.MEMBERS:
             page = c.get(f"/?as={who}")

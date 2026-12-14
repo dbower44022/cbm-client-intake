@@ -1,0 +1,2279 @@
+{
+ "admin-1600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 1140,
+    "y": 156,
+    "w": 420,
+    "h": 693,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 480
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 1076,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders11",
+    "x": 40,
+    "y": 358,
+    "w": 1076,
+    "h": 629,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 597
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 1011,
+    "w": 1076,
+    "h": 260,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 1294,
+    "w": 1076,
+    "h": 788,
+    "empty": false,
+    "collapsed": false,
+    "panels": 8,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 1,
+    "text": 710
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 1140,
+    "y": 873,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Open Analytics",
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-1600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 1140,
+    "y": 156,
+    "w": 420,
+    "h": 460,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 1076,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 40,
+    "y": 358,
+    "w": 1076,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 944,
+    "w": 1076,
+    "h": 260,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "mine": {
+    "title": "My Analytics",
+    "x": 40,
+    "y": 1228,
+    "w": 1076,
+    "h": 513,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 0,
+    "stats": [
+     "7",
+     "11",
+     "41",
+     "52",
+     "38",
+     "214",
+     "2"
+    ],
+    "cmps": [
+     "Same period last year: 9 \u25b2 2 (+22.2%)",
+     "Same period last year: 36 \u25b2 5 (+13.9%)",
+     "Same period last year: 55 \u25bc 3 (-5.5%)"
+    ],
+    "tables": 0,
+    "text": 560
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 1765,
+    "w": 1076,
+    "h": 788,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 1140,
+    "y": 640,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "mine": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   },
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "marketing-1600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 1140,
+    "y": 156,
+    "w": 420,
+    "h": 375,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 235
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 1076,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders4",
+    "x": 40,
+    "y": 358,
+    "w": 1076,
+    "h": 245,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 242
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 627,
+    "w": 1076,
+    "h": 788,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 1140,
+    "y": 555,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Open Analytics",
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "member-1600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 1140,
+    "y": 156,
+    "w": 420,
+    "h": 142,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 59
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 1076,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders5",
+    "x": 40,
+    "y": 358,
+    "w": 1076,
+    "h": 311,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 297
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 693,
+    "w": 1076,
+    "h": 93,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 158
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 810,
+    "w": 1076,
+    "h": 788,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 1140,
+    "y": 322,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-fallback-1600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 1140,
+    "y": 156,
+    "w": 420,
+    "h": 460,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 1076,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 40,
+    "y": 358,
+    "w": 1076,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 944,
+    "w": 1076,
+    "h": 260,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "chapter": {
+    "title": "At the chapter",
+    "x": 40,
+    "y": 1228,
+    "w": 1076,
+    "h": 132,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 109
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 1140,
+    "y": 640,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "chapter": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-minefail-1600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 1140,
+    "y": 156,
+    "w": 420,
+    "h": 460,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 1076,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 40,
+    "y": 358,
+    "w": 1076,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 944,
+    "w": 1076,
+    "h": 260,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "mine": {
+    "title": "My Analytics",
+    "x": 40,
+    "y": 1228,
+    "w": 1076,
+    "h": 107,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 36
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 1359,
+    "w": 1076,
+    "h": 788,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 1140,
+    "y": 640,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "mine": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   },
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "admin-1120": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 660,
+    "y": 156,
+    "w": 420,
+    "h": 693,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 480
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 596,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders11",
+    "x": 40,
+    "y": 358,
+    "w": 596,
+    "h": 629,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 597
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 1011,
+    "w": 596,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 1352,
+    "w": 596,
+    "h": 1537,
+    "empty": false,
+    "collapsed": false,
+    "panels": 8,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 1,
+    "text": 710
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 660,
+    "y": 873,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Open Analytics",
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-1120": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 660,
+    "y": 156,
+    "w": 420,
+    "h": 460,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 596,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 40,
+    "y": 358,
+    "w": 596,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 944,
+    "w": 596,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "mine": {
+    "title": "My Analytics",
+    "x": 40,
+    "y": 1286,
+    "w": 596,
+    "h": 919,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 0,
+    "stats": [
+     "7",
+     "11",
+     "41",
+     "52",
+     "38",
+     "214",
+     "2"
+    ],
+    "cmps": [
+     "Same period last year: 9 \u25b2 2 (+22.2%)",
+     "Same period last year: 36 \u25b2 5 (+13.9%)",
+     "Same period last year: 55 \u25bc 3 (-5.5%)"
+    ],
+    "tables": 0,
+    "text": 560
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 2229,
+    "w": 596,
+    "h": 1284,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 660,
+    "y": 640,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "mine": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   },
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "marketing-1120": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 660,
+    "y": 156,
+    "w": 420,
+    "h": 375,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 235
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 596,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders4",
+    "x": 40,
+    "y": 358,
+    "w": 596,
+    "h": 245,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 242
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 627,
+    "w": 596,
+    "h": 1284,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 660,
+    "y": 555,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Open Analytics",
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "member-1120": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 660,
+    "y": 156,
+    "w": 420,
+    "h": 142,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 59
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 596,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders5",
+    "x": 40,
+    "y": 358,
+    "w": 596,
+    "h": 311,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 297
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 693,
+    "w": 596,
+    "h": 116,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 158
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 833,
+    "w": 596,
+    "h": 1284,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 660,
+    "y": 322,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-fallback-1120": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 660,
+    "y": 156,
+    "w": 420,
+    "h": 460,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 596,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 40,
+    "y": 358,
+    "w": 596,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 944,
+    "w": 596,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "chapter": {
+    "title": "At the chapter",
+    "x": 40,
+    "y": 1286,
+    "w": 596,
+    "h": 132,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 109
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 660,
+    "y": 640,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "chapter": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-minefail-1120": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 660,
+    "y": 156,
+    "w": 420,
+    "h": 460,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 40,
+    "y": 156,
+    "w": 596,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 40,
+    "y": 358,
+    "w": 596,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 40,
+    "y": 944,
+    "w": 596,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "mine": {
+    "title": "My Analytics",
+    "x": 40,
+    "y": 1286,
+    "w": 596,
+    "h": 107,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 36
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 40,
+    "y": 1417,
+    "w": 596,
+    "h": 1284,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 660,
+    "y": 640,
+    "w": 420,
+    "h": 619,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 340
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "mine": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   },
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "admin-600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 16,
+    "y": 148,
+    "w": 568,
+    "h": 589,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 480
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 16,
+    "y": 761,
+    "w": 568,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders11",
+    "x": 16,
+    "y": 963,
+    "w": 568,
+    "h": 695,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 597
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 16,
+    "y": 1682,
+    "w": 568,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 16,
+    "y": 2023,
+    "w": 568,
+    "h": 1561,
+    "empty": false,
+    "collapsed": false,
+    "panels": 8,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 1,
+    "text": 710
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 16,
+    "y": 3608,
+    "w": 568,
+    "h": 125,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 48
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Open Analytics",
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 16,
+    "y": 148,
+    "w": 568,
+    "h": 398,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 16,
+    "y": 569,
+    "w": 568,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 16,
+    "y": 772,
+    "w": 568,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 16,
+    "y": 1358,
+    "w": 568,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "mine": {
+    "title": "My Analytics",
+    "x": 16,
+    "y": 1700,
+    "w": 568,
+    "h": 919,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 0,
+    "stats": [
+     "7",
+     "11",
+     "41",
+     "52",
+     "38",
+     "214",
+     "2"
+    ],
+    "cmps": [
+     "Same period last year: 9 \u25b2 2 (+22.2%)",
+     "Same period last year: 36 \u25b2 5 (+13.9%)",
+     "Same period last year: 55 \u25bc 3 (-5.5%)"
+    ],
+    "tables": 0,
+    "text": 560
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 16,
+    "y": 2643,
+    "w": 568,
+    "h": 1308,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 16,
+    "y": 3974,
+    "w": 568,
+    "h": 125,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 48
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "mine": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   },
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "marketing-600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 16,
+    "y": 148,
+    "w": 568,
+    "h": 333,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 235
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 16,
+    "y": 505,
+    "w": 568,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders4",
+    "x": 16,
+    "y": 708,
+    "w": 568,
+    "h": 311,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 242
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 16,
+    "y": 1042,
+    "w": 568,
+    "h": 1308,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 16,
+    "y": 2374,
+    "w": 568,
+    "h": 125,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 48
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Open Analytics",
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "member-600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 16,
+    "y": 148,
+    "w": 568,
+    "h": 142,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 59
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 16,
+    "y": 314,
+    "w": 568,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders5",
+    "x": 16,
+    "y": 516,
+    "w": 568,
+    "h": 377,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 297
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 16,
+    "y": 917,
+    "w": 568,
+    "h": 116,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 158
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 16,
+    "y": 1057,
+    "w": 568,
+    "h": 1308,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 16,
+    "y": 2388,
+    "w": 568,
+    "h": 125,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 48
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-fallback-600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 16,
+    "y": 148,
+    "w": 568,
+    "h": 398,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 16,
+    "y": 569,
+    "w": 568,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 16,
+    "y": 772,
+    "w": 568,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 16,
+    "y": 1358,
+    "w": 568,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "chapter": {
+    "title": "At the chapter",
+    "x": 16,
+    "y": 1700,
+    "w": 568,
+    "h": 132,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 109
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 16,
+    "y": 1855,
+    "w": 568,
+    "h": 125,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 48
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "chapter": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ },
+ "mentor-minefail-600": {
+  "frames": {
+   "today": {
+    "title": "My Events",
+    "x": 16,
+    "y": 148,
+    "w": 568,
+    "h": 398,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 304
+   },
+   "news": {
+    "title": "Chapter News2 unread",
+    "x": 16,
+    "y": 569,
+    "w": 568,
+    "h": 178,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 182
+   },
+   "needs": {
+    "title": "Reminders9",
+    "x": 16,
+    "y": 772,
+    "w": 568,
+    "h": 562,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 492
+   },
+   "clients": {
+    "title": "My clients",
+    "x": 16,
+    "y": 1358,
+    "w": 568,
+    "h": 318,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 1,
+    "text": 239
+   },
+   "mine": {
+    "title": "My Analytics",
+    "x": 16,
+    "y": 1700,
+    "w": 568,
+    "h": 107,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 36
+   },
+   "analytics": {
+    "title": "Chapter Analytics",
+    "x": 16,
+    "y": 1831,
+    "w": 568,
+    "h": 1308,
+    "empty": false,
+    "collapsed": false,
+    "panels": 7,
+    "svgs": 1,
+    "stats": [
+     "184",
+     "1,260",
+     "1,433",
+     "62",
+     "97"
+    ],
+    "cmps": [],
+    "tables": 0,
+    "text": 475
+   },
+   "events": {
+    "title": "Chapter Events",
+    "x": 16,
+    "y": 3162,
+    "w": 568,
+    "h": 125,
+    "empty": false,
+    "collapsed": false,
+    "panels": 0,
+    "svgs": 0,
+    "stats": [],
+    "cmps": [],
+    "tables": 0,
+    "text": 48
+   }
+  },
+  "overlaps": [],
+  "overflow": [],
+  "blank": [],
+  "docOverflow": 0,
+  "oldHead": 0,
+  "errors": [],
+  "menus": {
+   "mine": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   },
+   "analytics": {
+    "open": true,
+    "words": [
+     "Collapse",
+     "Hide"
+    ],
+    "inside": true,
+    "z": "20",
+    "topmost": true,
+    "closes": true
+   }
+  }
+ }
+}

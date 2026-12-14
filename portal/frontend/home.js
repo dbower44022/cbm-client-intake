@@ -9,10 +9,10 @@
    in app.js runs unchanged. Nothing today's page offers disappears.
 
    Panels, in order: Chapter News, My Events (was Today), Reminders, My
-   clients, At the chapter, Chapter Events (was Upcoming events), Analytics.
-   The public pages are a drop-down in the header bar. The server says which
-   panels this member is entitled to (`home.sections`); My Events is every
-   member's; each frame stands or fails on its own. A member may
+   clients, My Analytics (or At the chapter where Analytics is off), Chapter
+   Events (was Upcoming events), Chapter Analytics. The public pages are a
+   drop-down in the header bar. The server says which panels this member is
+   entitled to (`home.sections`); each frame stands or fails on its own. A member may
    collapse or hide any frame from its Options menu (UI-38); the choice is the
    preference `home.sections` = {collapsed: [...], hidden: [...]}, and a
    hidden frame is shown again in My Settings, under Home page. */
@@ -27,24 +27,31 @@
     // Chapter News, first (§ 4.1; phase 5). It cannot be hidden while an
     // item to acknowledge waits (§ 4.3).
     { key: "news", title: "Chapter News", col: "main", note: "" },
-    // My Events (Doug, 12-13-26; was Today): every member's, since any
-    // member may be registered for a chapter event. Its key is unchanged,
-    // so a member's stored choice still applies.
-    { key: "today", title: "My Events", col: "today", everyone: true, note: "" },
+    // My Events (Doug, 12-13-26; was Today): every member's, which the
+    // server says (`home.sections`). Its key is unchanged, so a member's
+    // stored choice still applies.
+    { key: "today", title: "My Events", col: "today", note: "" },
     { key: "needs", title: "Reminders", col: "main",
       note: "No reminders right now." },
     { key: "clients", title: "My clients", col: "main", link: { title: "Open Client Management", url: "/mentorsessions/", target: "cbm-mentorsessions" },
       note: "Your active clients will show here." },
+    // My Analytics (Doug, 12-13-26): the member's own figures, drawn by the
+    // Analytics engine. The frame leaves the page when the member has none.
+    { key: "mine", title: "My Analytics", col: "main", note: "" },
+    // At the chapter: the hand-written figures, kept where Analytics is
+    // switched off. The server sends this key or "mine", never both.
     { key: "chapter", title: "At the chapter", col: "main",
       note: "The chapter's numbers are not available at the moment." },
     { key: "events", title: "Chapter Events", col: "rail",
       note: "There are no upcoming events to show." },
     // The public pages are a drop-down in the header bar (Doug, 12-13-26),
     // no longer a panel; a stored choice naming "pages" is dropped by clean().
-    // The Analytics dashboard, at the end (phase 4, answer 5). It self-gates:
-    // the frame is left out when the dashboard does not come up.
-    { key: "analytics", title: "Analytics", col: "main", note: "",
-      link: { title: "Open Analytics", url: "/analytics/", target: "cbm-analytics" } },
+    // Chapter Analytics, at the end (Doug, 12-13-26): the Analytics engine's
+    // page for the home page, which every member sees. It self-gates: the
+    // frame is left out when the dashboard does not come up. Open Analytics
+    // is offered only to a member who can open the application (`canOpen`).
+    { key: "analytics", title: "Chapter Analytics", col: "main", note: "",
+      link: { title: "Open Analytics", url: "/analytics/", target: "cbm-analytics", when: "canOpen" } },
   ];
 
   var state = { prefs: { collapsed: [], hidden: [] }, view: null, hooks: {}, newsBlocks: false,
@@ -511,7 +518,11 @@
   function fillOptions(sec, d) {
     var f = sec._def;
     d.menu.textContent = "";
-    if (f.link) optItem(d, f.link.title, function () { state.hooks.openWindow(f.link.url, f.link.target); });
+    // A link to an application the member cannot open is left out (UI-8:
+    // no permission of theirs would make it work from here).
+    if (f.link && (!f.link.when || state[f.link.when])) {
+      optItem(d, f.link.title, function () { state.hooks.openWindow(f.link.url, f.link.target); });
+    }
     if (f.key === "news" && sec._past) {
       optItem(d, sec._past.hidden ? "Past news" : "Hide past news", function () { togglePast(sec); });
       if (state.newsDigest) {
@@ -940,6 +951,7 @@
     "new": "newly assigned clients",
     reportq: "questions about your reports",
     report: "report updates",
+    calls: "call campaigns",
   };
 
   // The row under a kind's third row: a real button, never a link, that
@@ -1032,9 +1044,90 @@
     });
   }
 
+  // --- My Analytics (Doug, 12-13-26) -------------------------------------------------
+  // One read (GET /api/portal/home/mine): the member's own dashboard, drawn
+  // by the Analytics engine with the shared chart renderer. No drill-down,
+  // download or refresh is offered here. A member with no figures of their
+  // own (no mentor profile, a profile typed Member, no dashboard) has no
+  // panel; a read that failed says so and offers Try again (UI-29).
+  var MINE_URL = "/api/portal/home/mine";
+
+  function asOf(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  // The engine's panels in the engine's own grid, as the Analytics
+  // application lays them out.
+  function drawPanels(grid, panels) {
+    panels.forEach(function (p) {
+      var span = Math.max(3, Math.min(12, p.width || 4));
+      var art = el("article", "an-panel"); art.style.setProperty("--span", span);
+      var head = el("header", "an-panel__head");
+      head.appendChild(el("h3", null, p.title));
+      var res = p.result || {};
+      head.appendChild(el("span", "an-panel__meta",
+        res.error ? "" : (res.cached ? "as of " + asOf(res.computedAt) : "live")));
+      var bd = el("div", "an-panel__body");
+      art.appendChild(head); art.appendChild(bd); grid.appendChild(art);
+      // A figure that has no earlier period to compare with says nothing
+      // here; the application's own page gives the reason on hover.
+      var shown = p;
+      if (p.comparison && !p.comparison.available) {
+        shown = {};
+        Object.keys(p).forEach(function (k) { if (k !== "comparison") shown[k] = p[k]; });
+      }
+      try { CBMCharts.renderPanel(bd, shown, {}); }
+      catch (e) { bd.appendChild(el("p", "anc-err", "Could not render this panel.")); }
+    });
+  }
+
+  function mineFailed(frames) {
+    var sec = frames.mine, body = sec._body;
+    clearBody(body);
+    var p = note(body, "This panel could not load. ");
+    var again = el("button", "cbm-action--second home2__again", "Try again");
+    again.type = "button";
+    again.addEventListener("click", function () { loadMine(frames); });
+    p.appendChild(again);
+    sec._absent = false;
+    apply();
+  }
+
+  function loadMine(frames) {
+    if (!frames.mine) return;
+    var sec = frames.mine, body = sec._body;
+    clearBody(body);
+    var read = fetch(MINE_URL, { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) throw new Error("the server answered " + r.status);
+      return r.json();
+    });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
+    read.then(function (data) {
+      if (data && !data.available && data.reason === "error") { mineFailed(frames); return; }
+      if (!data || !data.available || !(data.panels || []).length || typeof CBMCharts === "undefined") {
+        // Nothing of the member's own to show: no panel at all, never a
+        // panel of zeros or an empty box.
+        sec._absent = true;
+        apply();
+        return;
+      }
+      var box = el("div", "home2__chapter home2__mine");
+      var grid = el("div", "an__grid");
+      box.appendChild(grid);
+      body.appendChild(box);
+      drawPanels(grid, data.panels);
+      sec._absent = false;
+      apply();
+    }).catch(function () { mineFailed(frames); });
+  }
+
   // --- At the chapter (phase 4) ----------------------------------------------------
   // One read (GET /api/portal/home/chapter): the chapter's numbers for the
-  // calendar year beside the member's own, and where the member is needed.
+  // calendar year beside the member's own. Since Doug's rulings of 12-13-26
+  // this is the page's fallback where Analytics is switched off; the call
+  // campaigns that name the member's team are Reminders.
   var CHAPTER_URL = "/api/portal/home/chapter";
   var STATS = [["clients", "Clients served"], ["sessions", "Sessions held"], ["hours", "Hours mentored"]];
 
@@ -1055,15 +1148,6 @@
         grid.appendChild(box);
       });
       body.appendChild(grid);
-      shown = true;
-    }
-    if ((data.asks || []).length) {
-      body.appendChild(el("h3", "cbm-label home2__sublabel", "Where you're needed"));
-      var ul = el("ul", "cbm-rows home2__asks");
-      data.asks.forEach(function (it) { ul.appendChild(needRow({
-        tone: "navy", chip: "Calls", name: it.name, reason: it.reason,
-        url: it.url, target: it.target, urgent: false })); });
-      body.appendChild(ul);
       shown = true;
     }
     if ((data.unavailable || []).length) {
@@ -1323,6 +1407,7 @@
   // --- render -------------------------------------------------------------------
   function render(data, hooks) {
     state.hooks = hooks || {};
+    state.canOpen = false;   // until the Chapter Analytics read says otherwise
     // A second sign-in in the same tab: put the moved pieces back first, so
     // the rebuild can move them in again.
     leave();
@@ -1357,7 +1442,7 @@
     main.appendChild(cols);
     var frames = {};
     FRAMES.forEach(function (f) {
-      if (allowed.indexOf(f.key) < 0 && !f.everyone) return;
+      if (allowed.indexOf(f.key) < 0) return;
       var sec = frame(needsLink(f, home));
       frames[f.key] = sec;
       colBox[f.col || "main"].appendChild(sec);
@@ -1405,6 +1490,7 @@
     loadMentoring(frames, greetLine, now);
     loadMyEvents(frames, now);
     loadNeeds(frames);
+    loadMine(frames);
     loadChapter(frames);
     return { analyticsBody: frames.analytics ? frames.analytics._body : null,
              eventsBody: frames.events ? frames.events._body : null };
@@ -1450,8 +1536,16 @@
   // The panels by key and title, from the one list that defines them, for
   // My Settings' list of what the home page shows.
   function panels() {
-    return FRAMES.map(function (f) { return { key: f.key, title: f.title, everyone: !!f.everyone }; });
+    return FRAMES.map(function (f) { return { key: f.key, title: f.title }; });
   }
 
-  window.CBMHome = { render: render, chapterSettled: chapterSettled, leave: leave, panels: panels };
+  // What the Chapter Analytics read said (app.js makes the read): whether
+  // this member can open the Analytics application, which decides whether
+  // the panel's Options menu offers Open Analytics.
+  function dashboard(body) {
+    state.canOpen = !!(body && body.available && body.canOpen);
+  }
+
+  window.CBMHome = { render: render, chapterSettled: chapterSettled, leave: leave, panels: panels,
+                     dashboard: dashboard };
 })();

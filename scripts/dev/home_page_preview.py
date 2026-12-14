@@ -13,11 +13,17 @@ Start it (from the repository root)::
 
     uv run python scripts/dev/home_page_preview.py
 
-It prints its links. Three canned members, chosen by ``?as=``:
+It prints its links. Four canned members, chosen by ``?as=``:
 
-- ``admin``      an administrator with every application
-- ``mentor``     a mentor
-- ``marketing``  marketing staff on the Analytics team
+- ``admin``      an administrator with every application: Chapter Analytics
+                 with every panel, the table of unassigned engagements included
+- ``mentor``     a mentor: My Analytics (their own figures, with last year's
+                 same period) and Chapter Analytics without the table or the
+                 way into the application
+- ``marketing``  marketing staff on the Analytics team: Chapter Analytics and
+                 Open Analytics, no My Analytics
+- ``member``     a member of the mentor team with no mentor profile: My
+                 Analytics leaves the page
 
 Extra choices, added to a home page link:
 
@@ -27,6 +33,9 @@ Extra choices, added to a home page link:
 - ``&ack=1``         a Chapter News item that must be confirmed (Hide refuses)
 - ``&empty=1``       nothing to show in any panel, an empty week in My Events
                      included (each takes one line)
+- ``&analytics=off`` Analytics switched off: the earlier At the chapter panel
+                     stands in for both analytics panels (the fallback)
+- ``&minefail=1``    the My Analytics read fails (its line and Try again)
 
 What a member hides or collapses is kept in memory until the server stops.
 """
@@ -98,26 +107,133 @@ MEMBERS = {
             REPORTS,
         ],
         "directories": DIRECTORIES,
-        "sections": ["news", "today", "needs", "clients", "chapter", "events", "pages", "analytics"],
-        "mentor": True, "analytics": True, "manager": True,
+        "sections": ["news", "today", "needs", "clients", "mine", "events", "pages", "analytics"],
+        # An administrator passes every team gate, but has no mentor profile.
+        "mentor": True, "profile": False, "analytics": True, "manager": True, "assigns": True,
     },
     "mentor": {
         "name": "Joe Mentor", "userName": "joe", "email": "joe@example.com",
         "isAdmin": False, "teams": ["Mentor Team"],
         "apps": [PROFILE, CM, EMAIL, AMBASSADOR, CALLS, CENTRAL_HANDOFF, REPORTS],
         "directories": DIRECTORIES,
-        "sections": ["news", "today", "needs", "clients", "chapter", "events", "pages", "analytics"],
-        "mentor": True, "analytics": False, "manager": False,
+        "sections": ["news", "today", "needs", "clients", "mine", "events", "pages", "analytics"],
+        "mentor": True, "profile": True, "analytics": False, "manager": False, "assigns": False,
     },
     "marketing": {
         "name": "Mark Marketing-Longername", "userName": "mark", "email": "mark@example.com",
         "isAdmin": False, "teams": ["Marketing Admin Team", "Analytics Admin Team"],
         "apps": [OPS, EVENTS, CAMPAIGNS, ANALYTICS, REVIEW, NEWS, CENTRAL_HANDOFF, REPORTS],
         "directories": [],
-        "sections": ["news", "needs", "chapter", "events", "pages", "analytics"],
-        "mentor": False, "analytics": True, "manager": True,
+        "sections": ["news", "today", "needs", "events", "pages", "analytics"],
+        "mentor": False, "profile": False, "analytics": True, "manager": True, "assigns": False,
+    },
+    "member": {
+        "name": "Morgan Member", "userName": "morgan", "email": "morgan@example.com",
+        "isAdmin": False, "teams": ["Mentor Team"],
+        "apps": [PROFILE, EMAIL, AMBASSADOR, REPORTS],
+        "directories": DIRECTORIES,
+        "sections": ["news", "today", "needs", "clients", "mine", "events", "pages", "analytics"],
+        "mentor": False, "profile": False, "analytics": False, "manager": False, "assigns": False,
     },
 }
+
+
+def _sections(member: dict, flags: set[str]) -> list[str]:
+    """The member's panels, by the server's own rule (``_home_sections``):
+    with Analytics off, At the chapter stands in for both analytics panels."""
+    if "analytics-off" not in flags:
+        return member["sections"]
+    out = [k for k in member["sections"] if k not in ("mine", "analytics")]
+    out.insert(out.index("events"), "chapter")
+    return out
+
+
+def _stat(key: str, title: str, value: int, unit: str, *, width: int = 3, earlier: int | None = None,
+          ranged: bool = False, cached: bool = False) -> dict:
+    """One figure as the engine answers it; ``earlier`` adds last year's same
+    period, as the analytics upgrade does for a figure that follows the range."""
+    panel = {"key": key, "title": title, "viz": "stat", "width": width, "config": {},
+             "result": {"shape": "scalar", "data": {"value": value, "prior": None, "unit": unit,
+                                                    "format": "number"},
+                        "computedAt": datetime.now(timezone.utc).isoformat(), "cached": cached,
+                        "error": None}}
+    if earlier is not None:
+        year = datetime.now().year
+        today = datetime.now().strftime("%b %-d")
+        diff = value - earlier
+        panel["comparison"] = {
+            "available": True, "mode": "year", "modeLabel": "Same period last year",
+            "label": f"Compared with Jan 1 to {today}, {year - 1}",
+            "currentSpan": f"Jan 1 to {today}, {year}", "earlierSpan": f"Jan 1 to {today}, {year - 1}",
+            "partial": True, "fullTotal": round(earlier * 1.04), "fullSpan": f"Jan 1 to Dec 31, {year - 1}",
+            "summary": {"current": value, "earlier": earlier, "diff": diff,
+                        "pct": round(100.0 * diff / earlier, 1) if earlier else None}}
+    elif not ranged:
+        panel["comparison"] = {"available": False, "reason": "This figure does not follow the date range, "
+                               "so it has no earlier period to compare with."}
+    return panel
+
+
+def _my_analytics() -> list[dict]:
+    """The starter My home page dashboard (``analytics/home.py``)."""
+    return [
+        _stat("current_clients", "Current clients", 7, "clients"),
+        _stat("clients_year", "Clients this year", 11, "clients", earlier=9),
+        _stat("sessions_year", "Sessions held this year", 41, "sessions", earlier=36),
+        _stat("hours_year", "Hours mentored this year", 52, "hours", earlier=55),
+        _stat("clients_all", "Total clients served", 38, "clients"),
+        _stat("hours_all", "Hours mentored, all time", 214, "hours"),
+        _stat("no_recent", "Clients with no session in the last 30 days", 2, "clients"),
+    ]
+
+
+def _chapter_analytics(member: dict) -> list[dict]:
+    """The starter Chapter Analytics page (``analytics/dashboard.py``), as
+    this member sees it: counts and charts for everyone, the one table of
+    engagements by name only for the team that assigns mentors."""
+    now = datetime.now()
+    months = []
+    for back in range(11, -1, -1):
+        y, m = now.year, now.month - back
+        while m < 1:
+            y, m = y - 1, m + 12
+        if y == now.year:
+            months.append((y, m))
+    counts = [9, 12, 8, 14, 11, 16, 13, 10, 15, 12, 17, 6]
+    points = [{"bucket": f"{y:04d}-{m:02d}", "label": datetime(y, m, 1).strftime("%b %Y"),
+               "value": counts[m - 1]} for y, m in months]
+    panels = [
+        _stat("chapter_clients", "Clients served this year", 184, "clients", width=4, ranged=True, cached=True),
+        _stat("chapter_sessions", "Sessions held this year", 1260, "sessions", width=4, ranged=True, cached=True),
+        _stat("chapter_hours", "Hours mentored this year", 1433, "hours", width=4, ranged=True, cached=True),
+        _stat("active_mentors", "Total Active Mentors", 62, "mentors", ranged=True),
+        _stat("active_engagements", "Active Client Engagements", 97, "engagements", ranged=True),
+        {"key": "engagements_per_month", "title": "New client engagements per month", "viz": "line",
+         "width": 6, "config": {},
+         "result": {"shape": "series", "data": {"points": points, "unit": None, "format": "number"},
+                    "computedAt": datetime.now(timezone.utc).isoformat(), "cached": True, "error": None}},
+        {"key": "engagements_by_status", "title": "Engagements by status", "viz": "bar", "width": 6,
+         "config": {},
+         "result": {"shape": "breakdown", "format": "number", "data": {"format": "number", "items": [
+             {"label": "Active", "value": 71}, {"label": "Completed", "value": 58},
+             {"label": "Assigned", "value": 14}, {"label": "On-Hold", "value": 8},
+             {"label": "Submitted", "value": 5}, {"label": "Pending Acceptance", "value": 4}]},
+             "computedAt": datetime.now(timezone.utc).isoformat(), "cached": True, "error": None}},
+    ]
+    if member["assigns"]:
+        panels.append({
+            "key": "oldest_unassigned", "title": "Oldest unassigned engagements", "viz": "table",
+            "width": 6, "config": {},
+            "result": {"shape": "rows", "data": {
+                "columns": [{"key": "name", "label": "Engagement", "link": "record"},
+                            {"key": "created", "label": "Created"},
+                            {"key": "days", "label": "Days waiting", "align": "right"}],
+                "rows": [{"name": n, "created": (now - timedelta(days=d)).strftime("%b %-d, %Y"), "days": d,
+                          "entity": "CEngagement", "recordId": f"e{d}", "href": f"/assignments/?engagement=e{d}"}
+                         for n, d in (("Harbor Street Coffee — Mentoring", 19), ("Tidewater Framing — Mentoring", 12),
+                                      ("Juniper Bookkeeping — Mentoring", 6))]},
+                "computedAt": datetime.now(timezone.utc).isoformat(), "cached": True, "error": None}})
+    return panels
 
 #: Preferences per member, in memory.
 PREFS: dict[tuple[str, str], object] = {}
@@ -172,6 +288,10 @@ def build() -> FastAPI:
                 flags.append("ack")
             if q.get("empty"):
                 flags.append("empty")
+            if q.get("analytics") == "off":
+                flags.append("analytics-off")
+            if q.get("minefail"):
+                flags.append("minefail")
             cookie = "|".join([who] + flags)
         else:
             c = _choice(request)
@@ -202,13 +322,13 @@ def build() -> FastAPI:
             "user": {"userName": m["userName"], "name": m["name"], "isAdmin": m["isAdmin"]},
             "directories": m["directories"], "apps": m["apps"],
             "docsUrl": "https://docs.example.com/",
-            "analyticsEnabled": True, "eventsCalendar": True,
+            "analyticsEnabled": "analytics-off" not in c["flags"], "eventsCalendar": True,
             "forms": [{"title": "Workshops and Webinars", "url": "/webinars/"},
                       {"title": "Request a Mentor", "url": "/client-intake/"},
                       {"title": "Become a Mentor", "url": "/volunteer/"},
                       {"title": "Request Information", "url": "/info-request/"}],
             "homeV2": True,
-            "home": {"firstName": m["name"].split()[0], "sections": m["sections"],
+            "home": {"firstName": m["name"].split()[0], "sections": _sections(m, c["flags"]),
                      "newsDigest": True, "memberSettings": "settings-off" not in c["flags"],
                      "trainingCenter": True},
         }
@@ -309,6 +429,12 @@ def build() -> FastAPI:
             items.append({"kind": "notes", "tone": "amber", "chip": "Notes", "name": "Riverside Bakery",
                           "reason": "The session on Dec 5 has no notes.", "url": "/mentorsessions/record/e1",
                           "target": "cbm-rec-mentorsessions-e1", "urgent": False})
+        if m["mentor"] or m["teams"] == ["Mentor Team"]:
+            # The call campaigns that name the member's team (was "Where
+            # you're needed" on At the chapter).
+            items.append({"kind": "calls", "tone": "navy", "chip": "Calls",
+                          "name": "Spring postcard follow-up calls", "reason": "38 calls to make",
+                          "url": "/campaigns/#calls", "target": "cbm-campaigns", "urgent": False})
         items.append({"kind": "report", "tone": "navy", "chip": "Report", "name": "Your report was answered",
                       "reason": "The page is slow to open — fixed in the next release.",
                       "url": "/reporting/reports/", "target": "cbm-reporting", "urgent": False,
@@ -334,10 +460,24 @@ def build() -> FastAPI:
         m = _choice(request)["member"]
         return {"year": datetime.now().year,
                 "chapter": {"clients": 184, "sessions": 1260, "hours": 1433},
-                "own": {"clients": 7, "sessions": 41, "hours": 52} if m["mentor"] else None,
-                "asks": [{"name": "Spring postcard follow-up calls", "reason": "38 calls left; your team is asked.",
-                          "url": "/campaigns/#calls", "target": "cbm-campaigns"}],
+                "own": {"clients": 7, "sessions": 41, "hours": 52} if m["profile"] else None,
+                # Always null since 12-13-26: the call campaigns are Reminders.
+                "asks": None,
                 "unavailable": []}
+
+    @app.get("/api/portal/home/mine")
+    def mine(request: Request):
+        c = _choice(request)
+        if "analytics-off" in c["flags"]:
+            return {"available": False, "reason": "off"}
+        if "minefail" in c["flags"]:
+            return {"available": False, "reason": "error"}
+        if not c["member"]["profile"]:
+            return {"available": False, "reason": "no-profile"}
+        return {"available": True, "heading": "My Analytics",
+                "page": {"key": "my-home", "title": "My Analytics", "scope": "MyHomePage",
+                         "subtitle": "Your own mentoring figures.", "defaultRange": "ytd"},
+                "panels": _my_analytics()}
 
     def _news(n: int, importance: str, title: str) -> dict:
         return {"id": f"n{n}", "title": title, "summary": "A short summary of the item.",
@@ -384,14 +524,11 @@ def build() -> FastAPI:
 
     @app.get("/analytics/api/portal")
     def analytics(request: Request):
-        if not _choice(request)["member"]["analytics"]:
-            return {"available": False, "panels": []}
-        return {"available": True, "crmUrl": "", "panels": [
-            {"title": "Active clients", "width": 4, "viz": "stat",
-             "result": {"shape": "scalar", "data": {"value": 184}, "cached": False}},
-            {"title": "Sessions this month", "width": 4, "viz": "stat",
-             "result": {"shape": "scalar", "data": {"value": 96}, "cached": False}},
-        ]}
+        # Every signed-in member sees Chapter Analytics (ruling R4); only a
+        # member who can open the application is offered the way in.
+        m = _choice(request)["member"]
+        return {"available": True, "crmUrl": "", "heading": "Chapter Analytics",
+                "canOpen": bool(m["analytics"] or m["isAdmin"]), "panels": _chapter_analytics(m)}
 
     @app.get("/api/portal/attention")
     def attention():
@@ -435,7 +572,7 @@ def build() -> FastAPI:
                        "directories": [d["title"] for d in m["directories"]]},
             "sections": {"preferencesSaved": True, "homePage": True, "newsDigest": True,
                          "trainingReminders": True},
-            "homePanels": m["sections"],
+            "homePanels": _sections(m, c["flags"]),
         }
 
     @app.get("/mysettings/api/password/rules")
@@ -472,12 +609,15 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     base = f"http://localhost:{args.port}"
-    print("The home page, as three canned members:")
+    print("The home page, as four canned members:")
     for who in MEMBERS:
         print(f"  {base}/?as={who}")
     print("My Settings (its Home page panel), as the mentor:")
     print(f"  {base}/mysettings/?as=mentor")
+    print("Analytics switched off (the earlier At the chapter panel), as the mentor:")
+    print(f"  {base}/?as=mentor&analytics=off")
     print("Extras on a home page link: &settings=off  &header=off  &training=1  &ack=1  &empty=1")
+    print("  &analytics=off  &minefail=1")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(build(), host="127.0.0.1", port=args.port, log_level="warning")
 

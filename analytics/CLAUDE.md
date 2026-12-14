@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-13-26 21:53 · Revision 1.2 — see the change log at the end.
+Last Updated: 12-13-26 22:18 · Revision 1.3 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -23,6 +23,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 ## The home page's two panels (Doug's rulings R1 to R10, 12-13-26)
 
 - **My Analytics is a location of its own**, `registry.HOME_SCOPE` ("My home page"), with one dashboard, enforced at save like a record type. It is not the mentor record tab's dashboard. Its record is the signed-in member's own `CMentorProfile`, taken from Client Management's own list (`sessions.service.list_records`, shared with the home page's other reads for 20 seconds). Never take a profile id from the browser for it.
+- **The page's panels** (`portal/frontend/home.js`, the `FRAMES` list; the server's `_home_sections` says which a member has): `mine` (My Analytics, only for the mentor team while Analytics is on; the frame leaves the page when the read says the member has none), `analytics` (Chapter Analytics; its Options menu offers Open Analytics only when the read says `canOpen`), and `chapter` (At the chapter, only while Analytics is off). The home page offers no drill-down, download or refresh.
 - **Its endpoint is `GET /api/portal/home/mine`** (in `portal/router.py`, so it answers while Analytics is off), which calls `router.home_mine`. It answers `available: false` with a reason (`off`, `no-profile`, `member`, `no-dashboard`, `error`), never an error page. A profile typed Member has no panel (`core/member_kinds`).
 - **`home.py` holds its metrics** (`my_*`) and starter page. They count with `portal.chapter.figures`, `ACTIVE_CLIENT_STATUSES` and `core/session_kinds`; never write a second rule. They run live as the member and are never cached. A metric that applies to a mentor record may also be placed there (`registry.metric_fits_scope`).
 - **`MetricContext.shared` is one dict per page render.** Metrics that need the same rows read them once through it (the member's sessions; the chapter's sessions for the range). It is not a cache: it ends with the render.
@@ -56,6 +57,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-13-26 22:18 | Claude (Claude Code) | The page side: the `mine`, `analytics` and `chapter` panels and who has each. |
 | 1.2 | 12-13-26 21:53 | Claude (Claude Code) | The home page's two panels: the My home page location, `home.py`, `MetricContext.shared`, Chapter Analytics for every member, the chapter's three figures, the organisation token in API answers (Doug's rulings of 12-13-26). |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | Who opens the application: only the Analytics team and CRM administrators; the Feedback and Ambassador ways in removed (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 12-09-26 01:22 | Claude (Claude Code) | Written with the analytics upgrade (v0.413.0 to v0.421.0). |

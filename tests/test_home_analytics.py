@@ -183,6 +183,13 @@ def test_clients_with_no_session_in_the_last_thirty_days():
     sessions = [_s("a", "e1", "2026-06-01"), _s("b", "e2", "2026-04-01"), _s("c", "e3", "2026-01-01")]
     # e2 (last session in April) and e4 (none); e3 is not a current client.
     assert home.without_recent_session(engagements, sessions, NOW) == 2
+    # A client the mentor got in the last 30 days is not a neglected one: by
+    # the assignment date, else the day the engagement was created.
+    new = [{"id": "n1", "status": "Assigned", "assigned": "2026-06-01"},            # 14 days ago
+           {"id": "n2", "status": "Active", "assigned": "2026-05-20 09:00:00"},     # 26 days ago
+           {"id": "o1", "status": "Active", "assigned": "2026-05-10"},              # 36 days ago
+           {"id": "o2", "status": "Active", "assigned": None}]                      # no date: counted
+    assert home.without_recent_session(new, [], NOW) == 2
 
 
 @pytest.mark.asyncio
@@ -203,9 +210,11 @@ def test_the_seed_names_no_profile_when_none_is_chosen():
     assert home.seed_from_records({"records": [], "profileFound": False}) is None
     assert home.seed_from_records({"records": [], "profileFound": True,
                                    "profileChoice": {"blocked": True, "chosenId": None}}) is None
-    assert home.seed_from_records({"profileFound": True, "profileId": "p1",
-                                   "records": [{"id": "e1", "status": "Active"}]}) == (
-        "p1", [{"id": "e1", "status": "Active"}])
+    assert home.seed_from_records({"profileFound": True, "profileId": "p1", "records": [
+        {"id": "e1", "status": "Active", "engagementAssignedDate": "2026-05-01", "createdAt": "2026-04-01 10:00:00"},
+        {"id": "e2", "status": "Assigned", "engagementAssignedDate": None, "createdAt": "2026-04-02 10:00:00"},
+    ]}) == ("p1", [{"id": "e1", "status": "Active", "assigned": "2026-05-01"},
+                   {"id": "e2", "status": "Assigned", "assigned": "2026-04-02 10:00:00"}])
 
 
 # --- the chapter's three figures (R5) ---------------------------------------------
@@ -643,3 +652,143 @@ def test_no_home_page_answer_carries_a_raw_token(monkeypatch):
     # The words the Reminders' staff rows and the waiting-work table are made from.
     words = json.dumps([vars(t) for t in attention.CRM_TYPES], default=str)
     assert "{{" not in words + attention.OPS_LABEL + attention.OPS_ROW_LABEL
+
+
+# --- the page (phase 2): home.js run under node, real menus and reads ----------------
+
+from tests.test_home_header_options import CM as _CM  # noqa: E402
+from tests.test_home_header_options import HOME_JS, _data, _page, _settings_panel  # noqa: E402
+
+CHARTS = """
+  // The stand-in document's style has no setProperty; a browser's has.
+  var plainElement = document.createElement;
+  document.createElement = function (t) {
+    var n = plainElement(t); n.style.setProperty = function (k, v) { n.style[k] = v; }; return n; };
+  window.CBMCharts = { renderPanel: function (host, p) {
+    host.textContent = String(p.result.data.value) + (p.comparison ? " was " + p.comparison.summary.earlier : ""); } };
+"""
+MINE = {"available": True, "heading": "My Analytics", "panels": [
+    {"key": "current_clients", "title": "Current clients", "viz": "stat", "width": 3,
+     "result": {"shape": "scalar", "data": {"value": 7}, "cached": False, "error": None}},
+    {"key": "sessions_year", "title": "Sessions held this year", "viz": "stat", "width": 3,
+     "result": {"shape": "scalar", "data": {"value": 41}, "cached": False, "error": None},
+     "comparison": {"available": True, "summary": {"current": 41, "earlier": 36}}},
+]}
+READ_MINE = """
+  var sec = frame("mine");
+  function shown() { return { title: sec.querySelector(".cbm-panel__title").textContent, hidden: sec.hidden,
+    panels: sec._body.querySelectorAll("article").map(function (a) {
+      return a.children[0].children[0].textContent + ": " + a.children[1].textContent; }),
+    grid: sec._body.querySelectorAll("div.an__grid").length,
+    note: sec._body.querySelectorAll("p.cbm-panel__note").map(function (p) { return p.textContent; }),
+    line: sec._line.hidden ? null : sec._line.textContent,
+    menu: options("mine").words }; }
+"""
+
+
+def test_my_analytics_draws_the_engines_panels_with_one_options_menu():
+    out = _page(_data([_CM], ["today", "mine"]), READ_MINE + "out = shown();",
+                answers={"/api/portal/home/mine": MINE}, setup=CHARTS)
+    assert out["title"] == "My Analytics" and out["hidden"] is False and out["grid"] == 1
+    assert out["panels"] == ["Current clients: 7", "Sessions held this year: 41 was 36"]
+    # One Options menu, and nothing that opens the application, a list of
+    # records, a download or a refresh.
+    assert out["menu"] == ["Collapse", "Hide"] and out["note"] == [] and out["line"] is None
+
+
+@pytest.mark.parametrize("answer", [
+    {"available": False, "reason": "member"}, {"available": False, "reason": "no-profile"},
+    {"available": False, "reason": "no-dashboard"}, {"available": False, "reason": "off"},
+    {"available": True, "panels": []},
+], ids=["member", "no-profile", "no-dashboard", "off", "no panels"])
+def test_a_member_with_no_figures_of_their_own_has_no_my_analytics_panel(answer):
+    out = _page(_data([_CM], ["today", "mine"]), READ_MINE + "out = shown();",
+                answers={"/api/portal/home/mine": answer}, setup=CHARTS)
+    assert out["hidden"] is True and out["panels"] == [] and out["note"] == []
+
+
+def test_a_member_outside_the_mentor_team_never_has_the_frame_drawn():
+    out = _page(_data([_CM], ["today", "analytics"]), 'out = { mine: frame("mine") === null };',
+                answers={"/api/portal/home/mine": MINE}, setup=CHARTS)
+    assert out == {"mine": True}
+
+
+@pytest.mark.parametrize("answer", [{"available": False, "reason": "error"}, {"__fail": True}],
+                         ids=["the CRM could not be read", "the server did not answer"])
+def test_a_failed_read_keeps_the_panel_says_so_and_offers_try_again(answer):
+    out = _page(_data([_CM], ["today", "mine"]), READ_MINE + """
+      out = { first: shown() };
+      ANSWERS["/api/portal/home/mine"] = """ + json.dumps(MINE) + """;
+      var again = sec._body.querySelectorAll("button")[0];
+      out.button = again.textContent + " " + again.className;
+      again.click(); await settle();
+      out.second = shown();
+    """, answers={"/api/portal/home/mine": answer}, setup=CHARTS)
+    assert out["first"]["hidden"] is False and out["first"]["panels"] == []
+    assert out["first"]["note"] == ["This panel could not load. Try again"]
+    # A failure keeps its full panel (UI-38), never the one-line empty state.
+    assert out["first"]["line"] is None
+    assert out["button"] == "Try again cbm-action--second home2__again"
+    assert out["second"]["panels"][0] == "Current clients: 7" and out["second"]["note"] == []
+
+
+def test_chapter_analytics_offers_open_analytics_only_to_a_member_who_can_open_it():
+    steps = """
+      CBMHome.dashboard(%s);
+      out = { title: frame("analytics").querySelector(".cbm-panel__title").textContent,
+              menu: options("analytics").words };
+    """
+    data = _data([_CM], ["today", "analytics"])
+    member = _page(data, steps % '{ available: true, canOpen: false, panels: [{}] }')
+    assert member == {"title": "Chapter Analytics", "menu": ["Collapse", "Hide"]}
+    team = _page(data, steps % '{ available: true, canOpen: true, panels: [{}] }')
+    assert team["menu"] == ["Open Analytics", "Collapse", "Hide"]
+    # The page hands the read's answer over, and draws with no drill-down.
+    app = (HOME_JS.parent / "app.js").read_text()
+    assert "CBMHome.dashboard(body)" in app
+    js = HOME_JS.read_text()
+    assert "onDrill" not in js and "/analytics/api/drill" not in js and "/export/" not in js
+    assert "refresh" not in js.lower().replace("no drill-down,\n  // download or refresh", "")
+
+
+def test_the_fallback_panel_draws_the_figures_without_where_youre_needed():
+    out = _page(_data([_CM], ["today", "chapter"]), """
+      var sec = frame("chapter");
+      out = { title: sec.querySelector(".cbm-panel__title").textContent, mine: frame("mine") === null,
+              text: sec._body.textContent, lists: sec._body.querySelectorAll("ul").length };
+    """, answers={"/api/portal/home/chapter": {
+        "year": 2026, "chapter": {"clients": 184, "sessions": 1260, "hours": 1433},
+        "own": {"clients": 7, "sessions": 41, "hours": 52},
+        "asks": [{"name": "Spring calls", "reason": "38 calls to make", "url": "/campaigns/#calls",
+                  "target": "cbm-campaigns"}], "unavailable": []}})
+    assert out["title"] == "At the chapter" and out["mine"] is True
+    assert "Clients served in 2026" in out["text"] and "yours 7" in out["text"]
+    assert out["lists"] == 0 and "Spring calls" not in out["text"]
+
+
+def test_the_calls_reminders_have_their_own_words_for_the_row_limit():
+    rows = [{"kind": "calls", "tone": "navy", "chip": "Calls", "name": f"Campaign {n}",
+             "reason": f"{9 - n} calls to make", "url": "/campaigns/#calls", "target": "cbm-campaigns",
+             "urgent": False} for n in range(5)]
+    out = _page(_data([_CM], ["today", "needs"]), """
+      var sec = frame("needs");
+      out = sec._body.querySelectorAll("button").map(function (b) { return b.textContent; });
+    """, answers={"/api/portal/home/needs": {"items": rows, "unreadTotal": None, "unavailable": []}})
+    assert "Show 2 more call campaigns" in out
+
+
+def test_my_settings_lists_my_analytics_only_for_a_member_who_has_it():
+    keys = ["today", "mine", "analytics"]
+    portal = {"/analytics/api/portal": {"available": True, "canOpen": False, "panels": [{}]}}
+    has = _settings_panel(keys, {**portal, "/api/portal/home/mine": MINE}, "out = rows();")
+    assert has == ["[x] My Events", "[x] My Analytics", "[x] Chapter Analytics"]
+    for answer in ({"available": False, "reason": "member"}, {"available": False, "reason": "no-profile"}):
+        none = _settings_panel(keys, {**portal, "/api/portal/home/mine": answer}, "out = rows();")
+        assert none == ["[x] My Events", "[x] Chapter Analytics"]
+    # A read that failed keeps the panel listed, as the home page keeps it.
+    kept = _settings_panel(keys, {**portal, "/api/portal/home/mine": {"available": False, "reason": "error"}},
+                           "out = rows();")
+    assert "[x] My Analytics" in kept
+    # A member outside the mentor team is never told of the panel.
+    assert _settings_panel(["today", "analytics"], portal, "out = rows();") == [
+        "[x] My Events", "[x] Chapter Analytics"]

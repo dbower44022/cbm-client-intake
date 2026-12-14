@@ -86,7 +86,7 @@ def test_off_nothing_new_applies_until_the_script_says_so():
     for sel in re.findall(r"([^{}]+)\{", body):
         for part in sel.split(","):
             part = part.strip()
-            if not part or part.startswith("@media"):
+            if not part or part.startswith(("@media", "@container")):
                 continue
             assert part.startswith(("body.home2-on", ".home2", ".cbm-panel--collapsed .home2")), part
 
@@ -95,16 +95,17 @@ def test_on_the_payload_carries_the_sections(monkeypatch):
     with TestClient(_app(monkeypatch, HOME_V2="true")) as c:
         data = _login(monkeypatch, c, name="Kim Sarver")
     assert data["homeV2"] is True
-    assert data["home"] == {"firstName": "Kim", "sections": ["chapter", "pages"],
+    assert data["home"] == {"firstName": "Kim", "sections": ["today", "chapter", "pages"],
                             "newsDigest": False, "memberSettings": False,
                             "trainingCenter": False}
 
 
 @pytest.mark.parametrize("teams, sections", [
     (["Mentor Team"], ["today", "needs", "clients", "chapter", "pages"]),
-    (["Client Administration Team"], ["needs", "chapter", "pages"]),
-    (["Marketing Admin Team"], ["needs", "chapter", "pages"]),
-    ([], ["chapter", "pages"]),
+    # My Events (key "today") is every member's, by the server's own rule.
+    (["Client Administration Team"], ["today", "needs", "chapter", "pages"]),
+    (["Marketing Admin Team"], ["today", "needs", "chapter", "pages"]),
+    ([], ["today", "chapter", "pages"]),
 ])
 def test_the_sections_follow_the_members_teams(monkeypatch, teams, sections):
     with TestClient(_app(monkeypatch, HOME_V2="true")) as c:

@@ -66,7 +66,7 @@ IDS_PER_READ = 40
 NO_SESSION_DAYS = 30
 
 #: ``MetricContext.shared`` key the home page seeds with the engagements it
-#: has already read: ``{profile id: [{"id", "status"}, …]}``.
+#: has already read: ``{profile id: [{"id", "status", "assigned"}, …]}``.
 SEED = "home.engagements"
 
 
@@ -80,7 +80,9 @@ def _no_record(shape: str):
 
 async def read_engagements(espo, profile_id: str) -> list[dict[str, Any]]:
     """The profile's engagements, owned and co-mentored, every status, as
-    ``{"id", "status"}``: Client Management's two links, read as the viewer."""
+    ``{"id", "status", "assigned"}``: Client Management's two links, read as
+    the viewer. ``assigned`` is when the mentor got the client: the
+    engagement's assignment date, else the day the engagement was created."""
     from sessions.config import MENTOR
 
     out: dict[str, dict[str, Any]] = {}
@@ -88,10 +90,13 @@ async def read_engagements(espo, profile_id: str) -> list[dict[str, Any]]:
         if not link:
             continue
         data = await espo.list_related(HOME_RECORD_ENTITY, profile_id, link,
-                                       select="engagementStatus", max_size=crm.SWEEP_PAGE)
+                                       select="engagementStatus,engagementAssignedDate,createdAt",
+                                       max_size=crm.SWEEP_PAGE)
         for r in data.get("list") or []:
             if r.get("id"):
-                out.setdefault(r["id"], {"id": r["id"], "status": r.get("engagementStatus")})
+                out.setdefault(r["id"], {
+                    "id": r["id"], "status": r.get("engagementStatus"),
+                    "assigned": r.get("engagementAssignedDate") or r.get("createdAt")})
     return list(out.values())
 
 
@@ -164,12 +169,23 @@ def active_statuses() -> set[str]:
 
 def without_recent_session(engagements: list[dict[str, Any]], sessions: list[dict[str, Any]],
                            now: datetime, days: int = NO_SESSION_DAYS) -> int:
-    """Current clients with no Completed session in the last ``days`` days."""
+    """Current clients with no Completed session in the last ``days`` days.
+
+    A client the mentor got within those days is left out (the coordinator's
+    decision, 12-13-26): a new client is not a neglected one. "Got" is the
+    engagement's assignment date (``engagementAssignedDate``), else the day
+    the engagement was created; a client with neither date is counted."""
     since = now - timedelta(days=days)
     recent = {s.get("engagementId") for s in sessions
               if (crm.parse_crm_dt(s.get("dateStart")) or since) > since}
     active = active_statuses()
-    return sum(1 for e in engagements if e.get("status") in active and e["id"] not in recent)
+
+    def new(e: dict[str, Any]) -> bool:
+        got = crm.parse_crm_dt(e.get("assigned"))
+        return got is not None and got > since
+
+    return sum(1 for e in engagements
+               if e.get("status") in active and e["id"] not in recent and not new(e))
 
 
 def _figure(name: str, *, ranged: bool, unit: str):
@@ -231,7 +247,8 @@ _register("my_sessions_held", "My sessions held",
           "counts for both mentors; an Ambassador Contact never counts).",
           _figure("sessions", ranged=True, unit="sessions"), time_aware=True)
 _register("my_clients_without_recent_session", "My clients with no recent session",
-          f"The member's current clients with no Completed session in the last {NO_SESSION_DAYS} days.",
+          f"The member's current clients with no Completed session in the last {NO_SESSION_DAYS} days. "
+          f"A client assigned in the last {NO_SESSION_DAYS} days is left out.",
           _no_recent_session)
 
 
@@ -268,5 +285,6 @@ def seed_from_records(result: dict[str, Any]) -> Optional[tuple[str, list[dict[s
     pid = result.get("profileId")
     if not pid:
         return None
-    return pid, [{"id": r["id"], "status": r.get("status")}
+    return pid, [{"id": r["id"], "status": r.get("status"),
+                  "assigned": r.get("engagementAssignedDate") or r.get("createdAt")}
                  for r in result.get("records") or [] if r.get("id")]

@@ -248,17 +248,25 @@ def test_analytics_has_its_own_frame_at_the_end(monkeypatch):
     monkeypatch.setenv("HOME_V2", "true")
     get_settings.cache_clear()
     user = {"teams": [MENTOR_TEAM], "isAdmin": False}
-    assert "analytics" not in _home_sections(user, get_settings())
+    off = _home_sections(user, get_settings())
+    assert "analytics" not in off and "mine" not in off and "chapter" in off
     monkeypatch.setattr(type(get_settings()), "analytics_active", property(lambda s: True))
     sections = _home_sections(user, get_settings())
     assert sections[-1] == "analytics"
+    # With Analytics on the engine draws the figures: My Analytics for a
+    # mentor, and no hand-written At the chapter (Doug, 12-13-26).
+    assert "mine" in sections and "chapter" not in sections
+    assert "mine" not in _home_sections({"teams": ["Marketing Admin Team"], "isAdmin": False},
+                                        get_settings())
 
 
 def test_the_page_fills_at_the_chapter():
     js = (ROOT / "portal/frontend/home.js").read_text()
     assert "/api/portal/home/chapter" in js
     assert "CBMBusy.loading(body, read)" in js
-    assert '"Where you\'re needed"' in js and '"yours "' in js
+    # The fallback where Analytics is off. "Where you're needed" is a
+    # Reminder now (ruling R6), so the panel no longer draws it.
+    assert "Where you're needed" not in js and "data.asks" not in js and '"yours "' in js
     assert 'moveIn(frames.analytics._body, "analyticsSection"' in js
     # The dashboard no longer sits in At the chapter.
     assert 'moveIn(frames.chapter._body' not in js

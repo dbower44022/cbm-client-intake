@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-13-26 21:53 · Revision 1.11 — see the change log at the end.
+Last Updated: 12-13-26 22:18 · Revision 1.12 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -89,7 +89,7 @@ The starter page holds the chapter's three figures for the year (clients served,
 - Hours mentored this year
 - Total clients served
 - Hours mentored, all time
-- Clients with no session in the last 30 days
+- Clients with no session in the last 30 days. A client assigned to the mentor in the last 30 days is left out, so a new client is not shown as neglected. Where an engagement has no assignment date, the day it was created is used.
 
 The three *this year* figures also show the same period last year while the analytics upgrade is on (§9.2). The figures count the member's own and co-mentored engagements, Completed sessions only, and never an Ambassador Contact. They are computed for the member as the member, live, on each page load. A member whose mentor profile has the type Member, or who has no mentor profile, has no My Analytics panel.
 
@@ -448,6 +448,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.12 | 12-13-26 22:18 | Claude (Claude Code) | §2: *Clients with no session in the last 30 days* leaves out a client assigned in the last 30 days. |
 | 1.11 | 12-13-26 21:53 | Claude (Claude Code) | §2, §5.2 and §8: the home page's two panels, Chapter Analytics (every member) and My Analytics (each member's own figures, a location of its own), who sees what on each, and the starter pages (Doug's rulings of 12-13-26). |
 | 1.10 | 12-13-26 21:14 | Claude (Claude Code) | Who can use it and §4: only the Analytics team and CRM administrators open Analytics; the Feedback and Ambassador Program pages no longer bring other teams in (Doug's ruling of 12-13-26 (option C)). |
 | 1.9 | 12-09-26 14:08 | Claude (Claude Code) | §3: the Company dashboard (opened from the Companies directory) and the Client dashboard (a second section on the engagement's tab) added; the sentence saying neither had a tab removed. |

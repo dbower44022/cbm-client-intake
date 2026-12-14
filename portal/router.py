@@ -319,10 +319,16 @@ async def _my_reports_tile(settings: Settings) -> dict[str, str] | None:
 def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
     """The new home page's section frames this member is entitled to, in the
     plan's order (prds/home-page-plan.md § 4.1, ruling 2: one page that adapts
-    by role). Chapter News is everyone's (phase 5, behind CHAPTER_NEWS); Today
-    and My clients are a mentor's; Needs you is a mentor's or a staff queue's;
-    At the chapter is everyone's; the public pages frame shows when there are
-    pages."""
+    by role). Chapter News is everyone's (phase 5, behind CHAPTER_NEWS); My
+    Events (key ``today``) is everyone's, since any member may be registered
+    for a chapter event; My clients is a mentor's; Reminders is a mentor's or
+    a staff queue's.
+
+    The figures (Doug's rulings of 12-13-26): where Analytics is on, the
+    engine draws them, My Analytics (``mine``) for a member of the mentor
+    team and Chapter Analytics (``analytics``) for everyone; each leaves the
+    page when its read says the member has none. Where Analytics is off, the
+    hand-written At the chapter (``chapter``) stays, for everyone."""
     mentoring = is_member(user, settings.session_mentor_allowed_teams_list)
     queues = any(
         is_member(user, teams)
@@ -340,8 +346,7 @@ def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
     # Chapter News yet.
     if settings.chapter_news:
         sections.append("news")
-    if mentoring:
-        sections.append("today")
+    sections.append("today")
     # Reminders also holds the call campaigns that name a member's team
     # (ruling R6, 12-13-26: "Where you're needed" is a to-do), so every
     # member has the panel where campaign calls are on.
@@ -350,7 +355,12 @@ def _home_sections(user: dict[str, Any], settings: Settings) -> list[str]:
         sections.append("needs")
     if mentoring:
         sections.append("clients")
-    sections.append("chapter")
+    if not settings.analytics_active:
+        sections.append("chapter")
+    elif mentoring:
+        # Only a mentor can have figures of their own (ruling R7), so the
+        # panel is never drawn, even empty, for anyone else.
+        sections.append("mine")
     # The events rail has its own frame (Doug, 11-18-26), shown where the
     # portal calendar is on.
     if settings.portal_calendar_active:

@@ -261,6 +261,24 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 /* Scoped to the list: the bar's More menu carries the same class name, and
    this padding once made it taller than the row it measures. */
 .home2__needs > .home2__more { padding: 8px 16px; }
+/* My Analytics: the engine's panels in its own grid, with room above. */
+.home2__mine { padding-top: 12px; }
+.home2__chapter > #analyticsSection { padding-top: 12px; }
+/* The engine's grid follows the width of its panel here, not the window's:
+   the main column is narrower than the window, so the shared sheet's
+   window-width steps came too late and a three-column figure overflowed. */
+.home2__chapter { container-type: inline-size; }
+.home2__chapter .an__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.home2__chapter .an-panel { min-width: 0; }
+@container (max-width: 860px) {
+  .home2__chapter .an__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .home2__chapter .an-panel { grid-column: span min(var(--span, 4), 6); }
+}
+@container (max-width: 480px) {
+  .home2__chapter .an__grid { grid-template-columns: minmax(0, 1fr); }
+  .home2__chapter .an-panel { grid-column: 1 / -1; }
+}
+.home2__again { margin-left: 8px; }
 .home2__partial { border-top: 1px solid var(--cbm-panel-border); font-size: 13px; }
 
 .home2__tablewrap { overflow-x: auto; }

@@ -411,9 +411,9 @@
   // this member has, saved in the home page's own preference, home.sections
   // {collapsed, hidden}, through the endpoint that owns it. The server names
   // the panels the member is entitled to, by key; their titles are the home
-  // page's own list (CBMHome.panels). Chapter News and Analytics also
-  // stay off the home page where they have nothing to show, so this asks
-  // what the home page asks before listing them.
+  // page's own list (CBMHome.panels). Chapter News, My Analytics and Chapter
+  // Analytics also stay off the home page where they have nothing to show,
+  // so this asks what the home page asks before listing them.
   function homeChoice(v) {
     function strings(a) { return Array.isArray(a) ? a.filter(function (k) { return typeof k === "string"; }) : []; }
     return { collapsed: strings(v && v.collapsed), hidden: strings(v && v.hidden) };
@@ -428,11 +428,16 @@
     keys.forEach(function (k) { has[k] = true; });
     // In the home page's order, each under the home page's title.
     var panels = (window.CBMHome && CBMHome.panels ? CBMHome.panels() : [])
-      .filter(function (p) { return has[p.key] || p.everyone; });
+      .filter(function (p) { return has[p.key]; });
     var checks = [];
     if (has.news) checks.push(request("/api/portal/home/news").then(function (d) {
       if (!d || !d.available) absent.news = true;
       newsWaits = !!(d && d.blocksHiding);
+    }, function () { /* the home page shows the panel with a line saying so */ }));
+    // My Analytics is a member's only when they have figures of their own;
+    // a read that failed keeps the panel, as the home page does.
+    if (has.mine) checks.push(request("/api/portal/home/mine").then(function (d) {
+      if (!d || (!d.available && d.reason !== "error") || (d.available && !(d.panels || []).length)) absent.mine = true;
     }, function () { /* the home page shows the panel with a line saying so */ }));
     if (has.analytics) checks.push(request("/analytics/api/portal").then(function (d) {
       if (!d || !d.available || !(d.panels || []).length) absent.analytics = true;

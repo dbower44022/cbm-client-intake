@@ -163,7 +163,12 @@
       badgesFallback: function () { badgeMyEmailTile(); badgeAttentionTiles(); },
     });
     var waits = [];
-    if (data.analyticsEnabled) waits.push(loadPortalDashboard());
+    // Chapter Analytics: the read also says whether this member can open
+    // the Analytics application (canOpen), which home.js needs for the
+    // panel's Options menu.
+    if (data.analyticsEnabled) waits.push(loadPortalDashboard().then(function (body) {
+      if (CBMHome.dashboard) CBMHome.dashboard(body);
+    }));
     if (data.eventsCalendar) waits.push(loadEventsRail());
     var settled = Promise.all(waits).then(function () { CBMHome.chapterSettled(); },
                                           function () { CBMHome.chapterSettled(); });
@@ -461,7 +466,7 @@
     return fetch("/analytics/api/portal")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (body) {
-        if (!body || !body.available || !(body.panels || []).length) return;
+        if (!body || !body.available || !(body.panels || []).length) return body;
         grid.innerHTML = "";
         body.panels.forEach(function (p) {
           var span = Math.max(3, Math.min(12, p.width || 4));
@@ -478,6 +483,7 @@
           catch (e) { bd.innerHTML = '<p class="anc-err">Could not render this panel.</p>'; }
         });
         show(sec);
+        return body;
       })
       .catch(function () { /* home renders fine without the dashboard */ });
   }
