@@ -5,6 +5,95 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.470.0] — 2026-12-14
+
+**feat: My Profile, Ambassador platforms and Zipcode, three field additions,
+and Decline an assignment** (Doug's rulings of 12-13-26 and 12-14-26; `#125`
+to `#128`). Four pieces built side by side and merged as one release. The
+three that need a new CRM field or record type are dark until a CRM has it,
+with no setting; their CRM changes are authored, not applied.
+
+**My Profile: one profile page for every member** (rulings MP1 to MP7;
+`prds/my-profile-plan.md`). The page named My Mentor Profile is now My
+Profile, at the same address, and every signed-in member opens it from the
+menu under their name, above My Settings; it is no longer in the home page's
+row of applications, and the Mentor Team gate and its setting,
+`MENTOR_PROFILE_ALLOWED_TEAMS`, are retired. What the page shows follows the
+member's own record, decided on the server: a mentor sees every section and
+the website preview; a member typed Member sees Contact information, Personal
+details, Personal interests and the photo, and a mentoring field in their save
+is dropped; a sign-in with no member record sees the details kept on its own
+Contact, or its own name, phone and picture when it has none. Each field
+fellow members can see says so under the field. My Settings no longer edits
+name, phone or photo: its My details panel links to My Profile (MP4 replaces
+MS2), and its details endpoints are removed. On the older home page, which has
+no menu under the name, My Profile is a tile after the applications. `UI-
+STANDARDS.md` 0.40 amends UI-30's menu order. No CRM change.
+
+**Ambassador activity: social media platforms and a Zipcode** (rulings AP1 to
+AP8). Choosing *I liked or shared a … post* asks which social media platform,
+as tick boxes drawn from the CRM's own list, with *Which one?* beside Other;
+at least one is needed. The five other activities gain an optional **Zipcode**
+box on the title and phone row: of the event for *I represented … at an
+event*, of the person or business for the rest. Doug: "A lot of our analytics
+and funding are driven by geography." Both show in My activity, the Correct
+window and the review page, and are cleared when a report's activity no longer
+holds them. A Zipcode is also put in the postal code of a Contact or Company
+the report creates or matches, only where that is empty, and never for an
+event. Dark until a CRM has the three new fields on Ambassador Activity
+(`socialPlatforms`, `socialPlatformOther`, `zipCode`; `ambassador-activity-
+crm-handoff.md` § 5).
+
+**Three field additions.** **Go To Market Date**
+(`CClientProfile.goToMarketDate`): the first day the business offered its
+products in the market, on Client Management's Client Business Profile card
+beside Formation Date, with that definition under the box; a date after today
+is refused on the page and by the server. Not on the public intake form. **A
+contact's birthday**: the Contact's own Birthday field (`cBirthday`, no new
+field) as a month-and-day column in a record's contacts list and a date box in
+the contact's form, in Client, Partner and Funder Management alike; never on
+the CBM contacts card. **A Details save now names a field the CRM dropped**: a
+role's field rule answers 200 and stores nothing, so the save reads its date,
+yes/no and list fields before and after the write and says "The CRM did not
+keep Birthday…" in place of "saved". **Client Preferences**
+(`CMentorProfile.clientPreferences`, plain text): a mentor writes it in My
+Profile's Mentoring preferences, with a line saying only the Client
+Administration team reads it; the team reads it in the pop-up a mentor's name
+opens in Available Mentors, and Mentor Administration's record shows it read-
+only. It is never on the website, its preview, the member profile page or the
+Workspace Directories, which no longer list, draw or search it
+(`directory.service.STAFF_ONLY_FIELDS`). CRM change: `crm-plans/field-
+additions.json`, `field-additions-crm-handoff.md`.
+
+**Decline an assignment, with a reason** (rulings D1 to D10). A mentor offered
+a client can decline it in Client Management: a client at Pending Acceptance
+shows its status as a word with **Accept** and **Decline** as two buttons, and
+Decline opens a pop-up that names the client and asks for the reason, in the
+mentor's own words, required, up to 2,000 characters. Each decline is one
+`CAssignmentDecline` record (the engagement, the mentor profile, when, the
+reason, who pressed), written under the org-wide key after the server has
+proved the caller is the engagement's mentor and its status is Pending
+Acceptance; the status is then written as the mentor, the stream note carries
+no value, and the action history records the old and new status and the
+reason. A retry, a second click or a press after a failed status write resumes
+the same decline, never a second record (`core/assignment_declines.py`). The
+mentor and the assigned users are not touched: the engagement leaves the
+mentor's list and home page by its status. Client Administration lists an
+engagement's declines under **Declined by**, marks a mentor who declined it
+wherever mentors are offered for that engagement, and adds one sentence to the
+confirmation; its team gets a **Declined** reminder for each client declined
+and not yet reassigned. **Reassigning an engagement at *Assignment Declined*
+returns it to *Pending Acceptance*** (D10), so the new mentor is offered
+Accept and Decline; a reassign from any other status leaves the status alone.
+Dark until the CRM has the record type: plan `crm-plans/assignment-
+decline.json`, grants `scripts/migrate_assignment_decline_roles.py`, handoff
+`cassignmentdecline-entity-crm-handoff.md`.
+
+Local copies for review: `scripts/dev/my_profile_preview.py`,
+`ambassador_preview.py`, `field_additions_preview.py`,
+`assignment_decline_preview.py`.
+
+
 ## [0.469.0] — 2026-12-13
 
 **feat(home): the home page's header, panels and analytics, and who opens
