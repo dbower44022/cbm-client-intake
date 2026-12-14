@@ -214,8 +214,7 @@ async def _create_mentor_profile(
     return created["id"]
 
 
-# The repeat-profile check is shared with Mentor Administration's Add a member
-# (#102, 12-09-26): one copy, in core/crm_upsert.
+# The repeat-profile check lives in core/crm_upsert (moved there 12-09-26, #102).
 _existing_mentor_profile = existing_mentor_profile
 
 

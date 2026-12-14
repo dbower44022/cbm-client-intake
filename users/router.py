@@ -7,15 +7,16 @@ with that administrator's own sign-in, so the CRM's own checks apply and its
 Action History names the real person. A non-administrator is told so in
 words.
 
-Phase 1 reads, phase 2 creates and edits, phase 3 adds the account actions
-and Preferences. A new API key is shown once and never stored or logged
+Phase 1 reads, phase 2 edits, phase 3 adds the account actions and
+Preferences. No route creates an account (Doug, 12-14-26: New Account was
+removed; a person's sign-in is made by Mentor Administration's provisioning). A new API key is shown once and never stored or logged
 (Doug's ruling 12-03-26, option A).
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -152,7 +153,7 @@ async def user_person(user_id: str, request: Request) -> dict:
         raise _crm_failure(request, exc, "Could not read who this account belongs to")
 
 
-# --- phase 2: create and edit ---------------------------------------------------------
+# --- phase 2: edit (the create was removed 12-14-26) ----------------------------------
 
 
 def _refused(exc: service.Refused) -> HTTPException:
@@ -167,7 +168,7 @@ def _actor(user: dict) -> str:
 
 
 async def _log(user: dict, action: str, user_id: str, summary: str,
-               fields: dict[str, Any], **more: Any) -> None:
+               fields: dict[str, Any]) -> None:
     """One CActionLog row with the old and new values (ruling Q5.4). No stream
     note: a user's own stream is what that person reads.
 
@@ -180,7 +181,7 @@ async def _log(user: dict, action: str, user_id: str, summary: str,
     await log_action(app=service.APP, category="Users", action=action,
                      parent_type="", parent_id="", summary=summary,
                      actor_id=user.get("userId") or "", actor_name=_actor(user),
-                     details={"userId": user_id, "fields": fields, **more})
+                     details={"userId": user_id, "fields": fields})
 
 
 @router.get("/options")
@@ -190,44 +191,6 @@ async def options(request: Request) -> dict:
         return await service.form_options(client_for(get_settings(), user))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load the teams and roles")
-
-
-def _registration_form(request: Request) -> Optional[dict[str, str]]:
-    """The public registration form's title and address, from the registered
-    form specs, as the home page's Public pages list reads them; None where
-    this deployment does not serve the form."""
-    from forms.volunteer import SPEC as registration
-
-    for spec in getattr(request.app.state, "form_specs", []) or []:
-        if spec.slug == registration.slug and spec.frontend_dir is not None:
-            return {"title": spec.title, "url": f"/{spec.slug}/"}
-    return None
-
-
-@router.post("/users")
-async def create(request: Request) -> dict:
-    user = _require_admin(request)
-    body = await request.json()
-    client = client_for(get_settings(), user)
-    not_a_person = bool(body.get("notAPerson", False))
-    try:
-        out = await service.create_user(client, body.get("fields") or {},
-                                        send_access=bool(body.get("sendAccess", True)),
-                                        not_a_person=not_a_person,
-                                        registration=_registration_form(request))
-    except service.Refused as exc:
-        raise _refused(exc)
-    except EspoError as exc:
-        raise _crm_failure(request, exc, "Could not create the account")
-    after = out["after"]
-    # The administrator's answer is part of the record (a Regular or
-    # Administrator account is made only with the tick).
-    ticked = not_a_person and after.get("type") in service.PERSON_TYPES
-    await _log(user, "Create user", out["id"],
-               f"Created the account {after.get('userName')} ({after.get('name') or ''})"
-               + (f", ticked {service.NOT_A_PERSON}" if ticked else ""),
-               service.changes({}, after), **({"notAPerson": True} if ticked else {}))
-    return {"id": out["id"], "sentAccess": bool(body.get("sendAccess", True))}
 
 
 @router.put("/users/{user_id}")

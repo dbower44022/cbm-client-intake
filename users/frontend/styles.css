@@ -51,7 +51,7 @@
 #editForm { display: grid; grid-template-columns: repeat(auto-fill, minmax(34rem, 1fr)); gap: 1rem; align-items: start; }
 .ua__fs { margin: 0; }
 .ua__fs legend { font-weight: 600; padding: 0 .3rem; }
-.ua__fs[hidden], .ua__ef[hidden] { display: none; }
+.ua__fs[hidden] { display: none; }
 .ua__ef { display: flex; flex-direction: column; gap: .2rem; margin: 0 0 .6rem; }
 .ua__ef input[type=text], .ua__ef input[type=search], .ua__ef select, .ua__crow input[type=email], .ua__crow input[type=tel], .ua__crow select, .ua__tpos {
   font: inherit; font-size: .92rem; padding: .35rem .5rem; border: 1px solid #C9D3DE; border-radius: 4px; background: #fff; }

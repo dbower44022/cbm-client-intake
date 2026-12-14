@@ -1,6 +1,6 @@
 # User Administration — plan
 
-Last Updated: 12-14-26 00:50 · Revision 0.26 — change log at the end.
+Last Updated: 12-14-26 01:30 · Revision 0.27 — change log at the end.
 
 **Status: decisions U1 to U5 (§ 3) ruled by Doug 12-03-26, each as
 recommended; U6 and U7 ruled 12-04-26. Plan approved by Doug 12-03-26 ("go").
@@ -113,6 +113,24 @@ they accept the terms and are reviewed, and Mentor Administration makes
 their sign-in. *New Account* makes a Regular or Administrator account only
 with the tick *Not a person: no mailbox and no member record*; an API
 account as before. The stop on a mentor profile's address stays.
+
+**Removed 12-14-26 01:25 (Doug): New Account is removed from User
+Administration altogether** — "The New Account button on user administration
+should be removed, not simply refuse to create a user." His reason: every
+person joins through the registration form, so that they accept the terms
+and are reviewed in a standard way. No account is ever created by hand, not
+in an application screen and not in the CRM (Doug, 01:27: "If we need to
+create system accounts, they should be part of a deployment script, or
+update process. It should NEVER be done by hand in the CRM."). A person's
+sign-in is made by Mentor Administration's provisioning when they are
+approved after registering through the registration form. An account that
+is not a person (an API user, a system account) is created only by a
+deployment script or an update script kept in the repository, run with a
+dry run first; the script is the record of why the account exists
+(`scripts/rehearsal/apply_api_half.py`,
+`scripts/migrate_training_help_user.py`). The button, the create form, the create route and
+`service.create_user` are gone; the *Not a person* tick of the note above
+lasted under an hour and was never released. Editing an account stays.
 
 ### U4. "Log in as" another user
 
@@ -358,6 +376,9 @@ non-administrator.
 team and position, roles, type, active, copy access (§ 6.3), the mentor
 check (U3), action-log rows with old and new values. **Stop 2.**
 
+*12-14-26: the create half of this phase was removed by Doug's ruling (see
+the note under U3). The edit half stays as built.*
+
 Built 12-03-26 with two choices announced, not ruled: a login on a mentor
 profile keeps its user name (U3 applied to edits), and an administrator
 cannot deactivate their own account or drop its Admin type here. Each
@@ -486,6 +507,7 @@ in Cleveland's production); then the guide is published.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.27 | 12-14-26 01:30 | Claude (Claude Code) | New Account removed from User Administration altogether (Doug's ruling 12-14-26 01:25): dated notes under U3 and phase 2. No earlier text rewritten. |
 | 0.26 | 12-14-26 00:50 | Claude (Claude Code) | U3 narrowed by Doug's decision of 12-14-26: New Account never makes a person's account; the *Not a person* tick. |
 | 0.25 | 12-05-26 01:10 | Claude (Claude Code) | Status: all three switches on in production and at Boston. |
 | 0.24 | 12-04-26 23:45 | Claude (Claude Code) | Stop 5 closed by Doug without the course run; the arc closed; what is owed is #101. |

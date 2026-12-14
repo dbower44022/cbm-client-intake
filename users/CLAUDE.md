@@ -1,9 +1,9 @@
 # users/ — User Administration
 
-Last Updated: 12-14-26 00:50 · Revision 2.1
+Last Updated: 12-14-26 01:30 · Revision 2.2
 
-Detail for User Administration (`/users/`): CRM user accounts created,
-edited and examined from the application. Plan and rulings:
+Detail for User Administration (`/users/`): CRM user accounts edited and
+examined from the application (never created: see below). Plan and rulings:
 `prds/user-administration-plan.md` (U1 to U7 are binding).
 
 - **CRM administrators only, with their own sign-in** (U1). Every endpoint
@@ -29,33 +29,39 @@ edited and examined from the application. Plan and rulings:
   layout sets, dashboard templates) appear only where the account or the
   CRM has one (`service.OPTIONAL_KINDS`); a failed count shows them.
 - **No "Log in as"** (U4). **Deactivate, not delete** (U2, phase 3).
-  **A mentor's login is created in Mentor Administration** (U3, phase 2):
-  the create here stops on an address that belongs to a mentor profile.
-- **New Account never makes a person** (Doug, 12-14-26: every member joins
-  through the registration form, where they accept the terms and are
-  reviewed; no staff screen creates one). A Regular or Administrator account
-  is made only with the tick *Not a person: no mailbox and no member record*
-  (`notAPerson`, checked on the server in `service.create_user`, recorded in
-  the action-log row). Without it the create is refused (409,
-  `service.person_refusal`) with the registration form's title and address,
-  read from the registered form specs as the home page's Public pages list
-  reads them (`router._registration_form`), never written in the page. An
-  API account needs no tick; a portal account is as it was. Not behind a
-  switch.
+  **A mentor's login is created in Mentor Administration** (U3).
+- **No account is ever created by hand, not in an application screen and
+  not in the CRM** (Doug, 12-14-26). A person's sign-in is made by Mentor
+  Administration's provisioning when they are approved after registering
+  through the registration form. An account that is not a person (an API
+  user, a system account) is created only by a deployment script or an update
+  script kept in this repository, run with a dry run first; the script is the
+  record of why the account exists (Doug: "It should NEVER be done by hand in
+  the CRM"). The pattern to follow: `scripts/rehearsal/apply_api_half.py`
+  (when a chapter's CRM is built: the chapter's API user, type *api*, with
+  its role, and the provisioning administrator account; dry run unless
+  `--apply`) and `scripts/migrate_training_help_user.py` (the read-only API
+  user `traininghelp` and its role; dry run unless `--apply`, proved with
+  `--verify`). *New Account* was removed from this application 12-14-26
+  (Doug: "The New Account button on user administration should be removed,
+  not simply refuse to create a user"; every person joins through the
+  registration form, so that they accept the terms and are reviewed in a
+  standard way). There is no create route, form or service function:
+  `tests/test_users.py` fails on one, and on any `.create(` in this package.
+  The edit form (`edit.js`, `PUT /users/{id}`) stays.
 - **Every change is recorded** through `core/action_log.log_action` with
   old and new values (ruling Q5.4, `service.changes`), the account named in
   `details.userId`, never as the row's record: `CActionLog.record` does not
   list User, and a row naming an unlisted type is refused whole. No stream
   note — a user's stream is what that person reads.
-- **`service.WRITABLE` is the whitelist** of create and edit
+- **`service.WRITABLE` is the whitelist** of edit
   (`clean_payload`); the form is drawn from `form_options`. Save sends only
   what changed (`edit.js`'s `diff`, key order ignored).
 - **A login on a mentor profile keeps its user name**, and an administrator
   cannot deactivate their own account or drop its Admin type here
   (`service._guard_self`).
-- **No password passes through.** A new account's sign-in is the CRM's own
-  `sendAccessInfo` email; for an existing account the CRM has no such
-  email, so *Email a new password* (`UserSecurity/password/generate`) and
+- **No password passes through.** For an existing account the CRM has no
+  sign-in email, so *Email a new password* (`UserSecurity/password/generate`) and
   *Email a password-change link* (`…/password/recovery`) stand in.
   **With `APP_PASSWORD_MAIL` on, *Send password link* is the application's
   own** (`passwords/`, v0.404.0, `prds/crm-email-elimination-plan.md`): the
@@ -122,6 +128,7 @@ edited and examined from the application. Plan and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 12-14-26 01:30 | Claude (Claude Code) | New Account removed altogether (Doug's ruling 12-14-26 01:25); no account is ever created by hand, in an application or in the CRM; system accounts come from scripts. Replaces 2.1's tick. |
 | 2.1 | 12-14-26 00:50 | Claude (Claude Code) | New Account never makes a person; the Not a person tick (Doug's decision 12-14-26). |
 | 2.0 | 12-07-26 23:17 | Claude (Claude Code) | Generate password is the application's link with `APP_PASSWORD_MAIL` on. |
 | 1.9 | 12-07-26 22:14 | Claude (Claude Code) | v0.404.0: Send password link is the application's own with `APP_PASSWORD_MAIL` on. |
