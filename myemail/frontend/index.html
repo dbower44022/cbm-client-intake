@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/conversation.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -31,19 +32,17 @@
     </section>
 
     <section id="inboxView" hidden>
-      <div class="me__controls">
-        <div class="me__filters" role="group" aria-label="Filter conversations">
-          <button type="button" class="me__filter is-active" data-filter="all">All</button>
-          <button type="button" class="me__filter" data-filter="unread">Unread <span id="unreadCount" class="me__count" hidden></span></button>
-          <button type="button" class="me__filter" data-filter="awaiting">Awaiting your reply <span id="awaitingCount" class="me__count" hidden></span></button>
-        </div>
-        <input type="text" id="search" class="me__search" placeholder="Search subject, people, records…" />
+      <!-- The toolbar and the filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the Show filter; this page
+           only supplies its own actions. -->
+      <div id="inboxBar"></div>
+      <span class="me__actions" id="inboxActions">
         <button type="button" class="cbm-button cbm-button--secondary me__sm" id="markAllBtn">Mark all as read</button>
         <button type="button" class="cbm-button cbm-button--secondary me__sm" id="refreshBtn">Refresh</button>
-      </div>
+      </span>
       <p class="me__notice" id="notice" hidden></p>
       <p class="me__muted" id="loadingState">Loading your email…</p>
-      <p class="me__muted" id="emptyState" hidden>No conversations found on your records yet.</p>
+      <p class="me__muted" id="emptyState" hidden></p>
       <div class="me__tablewrap">
         <table class="me__table" id="inboxTable" hidden>
           <thead>
@@ -85,6 +84,8 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/conversation.js"></script>
   <script src="app.js"></script>

@@ -9,14 +9,9 @@
 .me__who { color: var(--cbm-slate-700, #667); font-size: 0.9rem; }
 .me__sm { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 
-.me__controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 1rem 0 0.6rem; }
-.me__filters { display: inline-flex; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; overflow: hidden; }
-.me__filter { background: none; border: none; border-right: 1px solid var(--cbm-border, #d7dce2); padding: 0.45rem 0.9rem; font: inherit; cursor: pointer; color: var(--cbm-navy, #223); }
-.me__filter:last-child { border-right: none; }
-.me__filter.is-active { background: var(--cbm-navy, #00205b); color: #fff; }
-.me__count { display: inline-block; min-width: 1.3em; padding: 0 0.35em; border-radius: 999px; background: var(--cbm-gold, #b58113); color: #fff; font-size: 0.78rem; font-weight: 700; text-align: center; }
-.me__filter.is-active .me__count { background: #fff; color: var(--cbm-navy, #00205b); }
-.me__search { flex: 1 1 16rem; min-width: 12rem; max-width: 34rem; padding: 0.45rem 0.6rem; font: inherit; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
+/* The inbox toolbar is the shared one (/shared/gridbar.css); these are the
+   page's own two buttons inside it. */
+.me__actions { display: flex; gap: 0.5rem; }
 .me__notice { margin: 0.4rem 0; padding: 0.5rem 0.8rem; border-radius: 8px; background: #eef7f0; border: 1px solid #9ac5a4; color: #205b2c; }
 .me__notice.is-error { background: #fdecec; border-color: #e3a5a5; color: #8f1f1f; }
 .me__muted { color: var(--cbm-slate-700, #667); }
@@ -65,4 +60,3 @@
 /* UI-31 (UI_GRIDS): the Show list, the search's Clear and the count. */
 .me__show { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 13px; font-weight: 600; color: var(--cbm-slate-700, #374151); }
 .me__show select { padding: 0.45rem 0.6rem; font: inherit; font-weight: 400; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
-.me__uicount { margin: 0 0 0.5rem; font-size: 13px; color: #374151; }

@@ -1,6 +1,6 @@
 # Email Management — how CBM's email works, end to end
 
-Last Updated: 12-13-26 22:53 · Revision 1.2 — change log at the end.
+Last Updated: 12-14-26 02:20 · Revision 1.3 — change log at the end.
 
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
@@ -116,7 +116,8 @@ on the thread, the subject, and when the last message arrived.
   read** clears the backlog in one click.
 - **Awaiting your reply** (amber chip): the last message in the conversation
   is *theirs*. Reading it doesn't clear the chip — replying does. This is
-  the "don't drop the ball" view; there's a filter tab for it, with a count.
+  the "don't drop the ball" view: **Filter**, then **Show** → *Awaiting your
+  reply*; the toolbar's count then says how many there are.
 - Clicking anywhere on a row opens the thread, the record's name
   included (since v0.350.1; the record opens from the thread's button).
   To reply, use **"Open in record — reply there"** — replies happen on the record page, where the full compose
@@ -260,7 +261,9 @@ not mentors (ruling E2), and opens from the applications that use templates
   Administration, and Marketing Management's lead email. Client Management,
   Partner Management and Funder Management have no such button.
 
-The editor lists the templates with **Search** and **Category**, and on a
+The editor lists the templates under the one grid toolbar (**Filter**, with
+*Template set* and *Category*; **Clear**; the count; the search, which reads
+the name and the subject), loads further templates as you scroll, and on a
 template's page edits its **Name**, **Subject**, **Category**, **Body** and
 **Attachments**; **Save** sends only what changed, **Preview** fills the
 saved template for a contact you choose, and **Other actions ▾** holds
@@ -479,6 +482,7 @@ that submission.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-14-26 02:20 | Claude (Claude Code) | My Email's inbox and the template editor's list follow the grid standard (`UI-STANDARDS.md` UI-31): one Filter panel in place of the filter tabs and the Category list. |
 | 1.2 | 12-13-26 22:53 | Claude (Claude Code) | Every member edits their signature in My Profile, once named My Mentor Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). |
 | 1.1 | 12-08-26 02:30 | Claude (Claude Code) | § 5: templates are written and changed in the application's template editor, not the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0); its requirement row added. Revision block added. |
 | 1.0 | — | — | The guide as it stood before this change log. |

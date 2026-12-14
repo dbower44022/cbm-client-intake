@@ -56,7 +56,7 @@ def test_filters_have_no_chips():
     assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
     assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
     assert "Nothing is filtered" in grid
-    for rel in ("sessions/frontend/app.js", "directory/frontend/app.js", "assignments/frontend/app.js",
+    for rel in ("sessions/frontend/app.js", "assignments/frontend/app.js",
                 "mentoradmin/frontend/app.js", "ops/frontend/app.js", "events/frontend/app.js"):
         src = (ROOT / rel).read_text()
         assert "CBMGrid.countText(" in src and "el: " in src, rel
@@ -75,13 +75,14 @@ def test_analytics_manage_lists():
 
 
 def test_my_email_inbox():
-    """UI-31 on My Email's inbox: the Show list in place of the buttons."""
+    """UI-31 on My Email's inbox: one Show filter, declared to the shared
+    toolbar (the grid standard, 12-14-26); tests/test_grid_directories.py."""
     src = (ROOT / "myemail" / "frontend" / "app.js").read_text()
-    for text in ('sel.id = "showFilter"', "buttons.hidden = true;", "grid.saveFilters({ show: filter })",
-                 "CBMGrid.rowMatches(tr, words)", "CBMGrid.highlightRow(tr, words)",
-                 'CBMGrid.countText(seen, rows.length, "conversation|conversations")',
-                 'el: $("showFilter")', "CBMGrid.filterChips(", '"Clear search"', "setTimeout(function () { search = box.value"):
+    for text in ('key: "show", label: "Show", kind: "one"', "grid.bar.prune(body)",
+                 'noun: "conversation|conversations"'):
         assert text in src, text
+    for gone in ('sel.id = "showFilter"', "CBMGrid.filterChips(", "CBMGrid.countText(", '"Clear search"'):
+        assert gone not in src, gone
 
 
 def test_marketing_lists_part_one():
