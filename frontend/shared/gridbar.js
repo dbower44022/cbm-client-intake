@@ -48,6 +48,8 @@
  *     any: "Any time",            // the "no filter" choice of a one / steps list
  *     dates: true,                // steps: the standard date steps, tested on `field`
  *     many: false,                // long: one choice instead of several
+ *     wide: true,                 // several: a row of its own, in columns, also
+ *                                 // with eight boxes or fewer
  *     keep: function (value) { return "From 2026-01-01"; },  // names a value no
  *                                 // list holds (an address's custom date)
  *     when: function () { return true; },   // offered right now (a CRM feature)
@@ -520,7 +522,9 @@
       // A long list scrolls inside the panel; a list of more than eight tick
       // boxes takes a row of its own and flows into columns across it.
       if (f.kind === "long") list.classList.add("cbm-bar__ticks--scroll");
-      else if (opts.length > 8) { list.classList.add("cbm-bar__ticks--wide"); wrap.classList.add("cbm-bar__group--wide"); }
+      // A page may ask for that layout for a shorter list (wide: true), so
+      // that several tick-box filters of one panel read alike.
+      else if (opts.length > 8 || f.wide) { list.classList.add("cbm-bar__ticks--wide"); wrap.classList.add("cbm-bar__group--wide"); }
       function row(value, text) {
         var lab = el("label", "cbm-bar__tick");
         var c = el("input");

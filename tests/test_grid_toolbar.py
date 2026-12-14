@@ -298,6 +298,25 @@ def test_the_declaration_draws_one_toolbar_in_one_order_and_nothing_below_the_gr
     assert out["panelAfterBar"] and out["expanded"] == "true"
 
 
+def test_a_short_tick_box_filter_may_ask_for_the_wide_layout():
+    """``wide: true`` (added 12-14-26 for Submission Admin's queue): a filter
+    of eight boxes or fewer takes a row of its own, in columns, as a longer
+    one does by itself. Without it nothing changes."""
+    out = _page("""
+      var filters = [
+        { key: "a", label: "Intake", kind: "several", options: ["One", "Two", "Three"], wide: true, field: "status" },
+        { key: "b", label: "Plain", kind: "several", options: ["One", "Two", "Three"], field: "status" },
+      ];
+      var grid = CBMGrid.enhance(table, { key: "test.wide", toolbar: { host: barHost, filters: filters } });
+      await grid.bar.ready;
+      press("Filter")[0].click();
+      await wait(20);
+      out = ["a", "b"].map(function (k) { return [group(k).className.indexOf("cbm-bar__group--wide") >= 0,
+        byClass("cbm-bar__ticks--wide").some(function (l) { return group(k).contains(l); })]; });
+    """)
+    assert out == [[True, True], [False, False]]
+
+
 def test_choices_apply_at_once_and_clear_and_show_everything_work():
     out = _page("""
       var grid = mount();
