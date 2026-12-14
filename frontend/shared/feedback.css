@@ -50,3 +50,100 @@
   border-radius: 0 4px 4px 0; padding: .35rem .6rem; white-space: pre-wrap; }
 .fb__a.is-blank { font-weight: 400; font-style: italic; color: var(--cbm-slate-400, #94A3B8);
   background: none; border-left-color: var(--cbm-slate-200, #E2E8F0); }
+
+/* --- Asking for feedback (rulings FS1 to FS6, prds/feedback-send-plan.md) ---
+   The surveys sent: a short list, one survey to a row, its state a coloured
+   word (UI-6, UI-20) and its two actions on the right (UI-9). */
+.fb__subhead { font-size: var(--cbm-text-sm, .9rem); text-transform: uppercase; letter-spacing: .04em;
+  color: var(--cbm-slate-500, #64748B); margin: 1rem 0 .35rem; }
+.fb__sentlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--cbm-slate-200, #E2E8F0);
+  border-radius: 8px; background: var(--cbm-white, #fff); }
+.fb__sentrow { display: flex; align-items: center; gap: .75rem 1.5rem; flex-wrap: wrap;
+  padding: .55rem .9rem; border-bottom: 1px solid var(--cbm-slate-200, #E2E8F0); }
+.fb__sentrow:last-child { border-bottom: 0; }
+.fb__sentwhat { flex: 1 1 22rem; min-width: 0; }
+.fb__sentto { margin: 0; display: flex; gap: .2rem .75rem; flex-wrap: wrap; align-items: baseline; }
+.fb__sentaddr { overflow-wrap: anywhere; }
+.fb__sentfacts { margin: .1rem 0 0; color: var(--cbm-slate-500, #64748B); font-size: .9rem; }
+.fb__sentstate { margin: 0; flex: 0 1 auto; display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.fb__state { font-weight: 700; }
+.fb__state.is-waiting { color: var(--cbm-marker-amber, #7a4a00); }
+.fb__state.is-answered { color: var(--cbm-marker-green, #1d6b34); }
+.fb__state.is-cancelled { color: var(--cbm-marker-grey, #4b5563); }
+.fb__state.is-expired { color: var(--cbm-marker-grey, #4b5563); font-style: italic; }
+.fb__statewhen { color: var(--cbm-slate-500, #64748B); font-size: .9rem; }
+.fb__sentacts { display: flex; gap: .5rem; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+.fb__ptext { margin: 0 0 .75rem; line-height: 1.5; }
+
+/* The pop-up this file draws where the page has no shared one (UI-18): the
+   title and the buttons never scroll away; only the middle scrolls. */
+.fb__dialog--large, .fb__dialog--compact { display: none; flex-direction: column; overflow: hidden; }
+.fb__dialog--large[open], .fb__dialog--compact[open] { display: flex; }
+.fb__dialog--large { width: calc(90 * var(--cbm-vw, 1vw)); height: calc(90 * var(--cbm-vh, 1vh));
+  max-width: none; max-height: none; }
+.fb__dialog--compact { width: min(36rem, calc(92 * var(--cbm-vw, 1vw))); }
+.fb__dhead { padding: .9rem 1.5rem; border-bottom: 1px solid var(--cbm-slate-200, #E2E8F0); flex: 0 0 auto; }
+.fb__dhead .fb__dtitle { margin: 0; }
+.fb__dialog--large .fb__dbody, .fb__dialog--compact .fb__dbody { flex: 1 1 auto; max-height: none; min-height: 0; }
+.fb__dialog--large .fb__dfoot, .fb__dialog--compact .fb__dfoot { flex: 0 0 auto; flex-wrap: wrap; align-items: center; }
+.fb__dnote { flex: 1 1 100%; margin: 0 0 .5rem; padding: .45rem .7rem; border-radius: 4px;
+  background: var(--cbm-c-amber-50-fef6e4, #fef6e4); color: var(--cbm-c-amber-700, #7a5518); font-weight: 600; }
+.fb__dbuttons { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+
+/* The Send feedback survey pop-up's content (FS1): what goes and to whom on
+   the left, the email in the middle, what the client will be asked on the
+   right; two columns, then one, as the window narrows (UI-35). Nothing has a width cap (UI-4); the email
+   itself is running text. */
+.fbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; align-items: start; }
+.fbs__to { grid-area: to; } .fbs__email { grid-area: mail; } .fbs__ask { grid-area: ask; }
+.fbs { grid-template-areas: "to mail ask"; }
+.fbs__sec { margin: 0 0 1.25rem; }
+.fbs__h { font-size: var(--cbm-text-sm, .9rem); text-transform: uppercase; letter-spacing: .04em;
+  color: var(--cbm-navy, #173B60); margin: 0 0 .5rem; padding-bottom: .25rem;
+  border-bottom: 1px solid var(--cbm-slate-200, #E2E8F0); }
+.fbs__row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.fbs__field { display: flex; flex-direction: column; gap: .2rem; flex: 1 1 14rem; }
+.fbs__label { font-size: .82rem; color: var(--cbm-slate-500, #64748B); margin: 0; }
+.fbs__select { min-height: 36px; font: inherit; }
+.fbs__people { list-style: none; margin: 0; padding: 0; }
+.fbs__person { display: flex; gap: .25rem 1rem; flex-wrap: wrap; align-items: baseline; padding: .3rem 0; }
+.fbs__pick { display: flex; gap: .6rem; align-items: baseline; cursor: pointer; }
+.fbs__who { display: inline-flex; gap: .2rem .75rem; flex-wrap: wrap; align-items: baseline; }
+.fbs__name { font-size: 1.02rem; color: var(--cbm-slate-900, #0F172A); }
+.fbs__addr { overflow-wrap: anywhere; }
+.fbs__tag { color: var(--cbm-marker-navy, #173b60); font-weight: 600; font-size: .85rem; }
+.fbs__person.is-refused .fbs__name, .fbs__person.is-refused .fbs__addr { color: var(--cbm-slate-500, #64748B); }
+.fbs__why { color: var(--cbm-marker-amber, #7a4a00); font-weight: 600; }
+.fbs__none { color: var(--cbm-slate-700, #334155); margin: 0 0 .5rem; }
+.fbs__stop { margin: 0 0 1.25rem; padding: .6rem .8rem; border-radius: 4px; font-weight: 600;
+  background: var(--cbm-c-amber-50-fef6e4, #fef6e4); color: var(--cbm-c-amber-700, #7a5518); }
+.fbs__out { margin: 0 0 .4rem; line-height: 1.5; }
+.fbs__out.is-open { color: var(--cbm-marker-amber, #7a4a00); font-weight: 600; }
+.fbs__note { width: 100%; box-sizing: border-box; font: inherit; padding: .45rem .6rem; }
+.fbs__help { margin: .25rem 0 0; font-size: .82rem; color: var(--cbm-slate-500, #64748B); }
+.fbs__help.is-full { color: var(--cbm-marker-amber, #7a4a00); font-weight: 600; }
+.fbs__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .15rem .9rem; margin: 0 0 .5rem; }
+.fbs__facts dt { font-size: .82rem; color: var(--cbm-slate-500, #64748B); }
+.fbs__facts dd { margin: 0; font-weight: 600; color: var(--cbm-slate-900, #0F172A); overflow-wrap: anywhere; }
+.fbs__mail { display: block; width: 100%; box-sizing: border-box; min-height: 120px;
+  border: 1px solid var(--cbm-slate-200, #E2E8F0); border-radius: 6px; background: var(--cbm-white, #fff); }
+.fbs__stitle { font-weight: 700; margin: 0 0 .2rem; color: var(--cbm-slate-900, #0F172A); }
+.fbs__intro { margin: 0 0 .6rem; color: var(--cbm-slate-700, #334155); }
+.fbs__qs { margin: 0 0 1rem; padding-left: 1.4rem; }
+.fbs__q { margin: 0 0 .6rem; }
+.fbs__qtext { margin: 0; font-weight: 600; color: var(--cbm-slate-900, #0F172A); line-height: 1.4; }
+.fbs__req { margin-left: .6rem; color: var(--cbm-marker-red, #9b1c1c); font-weight: 700; font-size: .82rem; }
+.fbs__qhow { margin: .1rem 0 0; font-size: .9rem; color: var(--cbm-slate-500, #64748B); }
+.fbs__reads { margin: .2rem 0 0; padding: .45rem .7rem; border-left: 3px solid var(--cbm-navy, #173B60);
+  background: var(--cbm-slate-50, #F1F5F9); border-radius: 0 4px 4px 0; line-height: 1.45; }
+
+@media (max-width: 1299px) {
+  .fbs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "to ask" "mail ask"; }
+}
+@media (max-width: 899px) {
+  .fbs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "to" "mail" "ask"; }
+}
+@media (max-width: 699px) {
+  .fb__dialog--large { width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+  .fb__sentacts { margin-left: 0; justify-content: flex-start; }
+}

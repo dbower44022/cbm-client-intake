@@ -1,6 +1,6 @@
 # Business Evaluation — plan
 
-Last Updated: 12-13-26 21:14 · Revision 0.21 — see change log at the end.
+Last Updated: 12-14-26 02:45 · Revision 0.22 — see change log at the end.
 
 This is the design record for the **Business Evaluation** offering. It holds
 the terms, the flow, the rulings, the CRM data model, and the build phases with
@@ -172,6 +172,12 @@ alerts staff at once.
 team and CRM administrators open Analytics. The Mentor Administration and
 Marketing Admin teams no longer open it for the Feedback page; their totals
 are to be drawn inside their own applications, not built yet.*
+
+*Added 12-14-26 (Doug's rulings FS1 to FS8, `prds/feedback-send-plan.md`): a
+survey sent by hand goes through one pop-up that shows the recipient, the
+questions and the email before anything is created; a client has one open
+survey at a time; the Feedback tab lists every survey sent; and the mentor's
+own tab shows no figures.*
 
 *Example.* Brightline Bakehouse's third session is logged. The owner gets
 the mentoring feedback survey and answers 9, "yes" to "Is your mentor
@@ -410,3 +416,4 @@ surveys staff can edit without a release.
 | 0.19 | 11-20-26 02:20 | Claude (Claude Code) | Phases 8 and 9 built together, v0.354.0: feedback surveys. Doug's eight decisions at stopping point (a) 11-20-26, all as recommended, with one addition (the session count a setting). § 5 records what was settled. The combined check on the Association is owed. |
 | 0.20 | 11-21-26 00:55 | Claude (Claude Code) | Phases 8 and 9 checked by Doug on the Business Mentors Association's system 11-21-26 (runbook https://claude.ai/artifact/3RsLLq4KxuMm8dcQcJ4nhw): every moment, the quiet period, the low score, a non-admin closing the follow-up, the Feedback page. Three faults fixed during it: v0.358.1, v0.359.1, v0.359.2. |
 | 0.21 | 12-13-26 21:14 | Claude (Claude Code) | Use 3: a dated line; staff outside the Analytics team no longer open Analytics for the Feedback page (Doug's ruling of 12-13-26 (option C)). No ruling changed. |
+| 0.22 | 12-14-26 02:45 | Claude (Claude Code) | Feedback surveys, use 3: a dated line. How a survey is sent by hand was rebuilt under Doug's rulings FS1 to FS8 of 12-14-26, recorded in `prds/feedback-send-plan.md`: one pop-up that shows the recipient, the questions and the email before anything is created; a fixed email with one optional note; one open survey per client at a time, with a reminder; the list of surveys sent; no figures on the mentor's tab; a Reminders row when a client answers. Rulings BE29 to BE33 stand. BE33's "the closing survey always goes" meets FS4 in that plan's open question 1. |

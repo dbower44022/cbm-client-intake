@@ -9,6 +9,22 @@
 
   var SAVE_EVERY_MS = 20000;
   var STATE_WORDS = { not_started: "Not started", in_progress: "In progress", submitted: "Submitted" };
+
+  // >>> thanks-sentence (tests/test_feedback_send.py reads between these marks)
+  // The line shown after a survey is submitted, for any survey title. A
+  // title that already begins "Your" is used as it stands ("Your mentoring
+  // answers…", never "Your Your mentoring answers…"). A title that would not
+  // read after "Your" ("The event", "About your business") is quoted.
+  function thanksSentence(title) {
+    var t = String(title || "").trim();
+    if (!t) return "Your answers have been submitted. Thank you.";
+    if (/^your\s/i.test(t)) return "Your" + t.slice(4) + " answers have been submitted. Thank you.";
+    if (/^(the|a|an|about|our|my)\s/i.test(t)) {
+      return "Your answers to \u201c" + t + "\u201d have been submitted. Thank you.";
+    }
+    return "Your " + t + " answers have been submitted. Thank you.";
+  }
+  // <<< thanks-sentence
   var token = decodeURIComponent(location.pathname.replace(/\/+$/, "").split("/").pop() || "");
   var api = "/api/survey/" + encodeURIComponent(token);
 
@@ -579,7 +595,7 @@
       dirty = false;
       current.state = "submitted";
       $("thanksText").textContent = res.body.delivered
-        ? "Your " + current.title + " answers have been submitted. Thank you."
+        ? thanksSentence(current.title)
         : (data.pendingText || "Your answers are submitted and safe with us. We will pass them on shortly; there is nothing more you need to do.");
       show("thanksView");
       $("thanksView").focus();

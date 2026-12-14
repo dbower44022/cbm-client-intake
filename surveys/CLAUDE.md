@@ -1,6 +1,6 @@
 # surveys/ — the survey engine
 
-Last Updated: 11-20-26 02:20 · Revision 1.2
+Last Updated: 12-14-26 02:45 · Revision 1.3
 
 What any kind of survey uses (ruling BE23, `prds/business-evaluation-plan.md`).
 Claude Code loads this file only when a session works in this folder.
@@ -32,7 +32,17 @@ Claude Code loads this file only when a session works in this folder.
   (`core/app.py`'s `_dark_surveys`). A link whose purpose is off, unknown,
   expired or replaced gets one "no longer valid" page. That page's words
   are shared by every purpose, because an unknown link has no purpose. They
-  are phase 1's (Doug's option A, 11-13-26).
+  are phase 1's (Doug's option A, 11-13-26). **Its title follows the link's
+  purpose for a real link that has expired or been ended** (Doug's ruling
+  FS8, 12-14-26; `router._closed_title`), so a feedback link is not titled
+  "Business Evaluation". An unknown or malformed link, and a link whose
+  purpose is switched off, keep the shared title.
+- **The line after a submit** (`frontend/app.js`, `thanksSentence`) reads
+  correctly for any survey title: a title that begins "Your" is used as it
+  stands, and one that would not read after "Your" is quoted. A new survey
+  title needs no change there; a test runs every shipped title through it.
+- **Several links in one read**: `links_for_records` and `answers_for_links`
+  (added 12-14-26 for the list of surveys sent).
 
 **This package holds no code specific to any survey purpose and imports
 none**; `tests/test_survey_engine.py` fails if it does.
@@ -84,3 +94,4 @@ the engine yet: surveys staff can edit.
 | 1.0 | 11-13-26 14:53 | Claude (Claude Code) | Created in phase 2b (ruling BE23). |
 | 1.1 | 11-16-26 13:30 | Claude (Claude Code) | The per-link page words and the offer of more surveys (Business Evaluation phase 6). |
 | 1.2 | 11-20-26 02:20 | Claude (Claude Code) | The `score` question type and `{{org}}` in survey text; feedback surveys the second purpose (phases 8 and 9). |
+| 1.3 | 12-14-26 02:45 | Claude (Claude Code) | The "no longer valid" page's title follows the link's purpose; the line after a submit reads correctly for any title; two reads over several links (rulings FS5 and FS8, `prds/feedback-send-plan.md`). |

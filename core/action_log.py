@@ -141,6 +141,9 @@ ACT_EVALUATION_RELEASED = "Evaluation Released"
 # Feedback surveys (phases 8 and 9): a survey sent by hand, and a follow-up
 # marked done (BE32, decision 4).
 ACT_FEEDBACK_SENT = "Feedback Survey Sent"
+ACT_FEEDBACK_REMINDED = "Feedback Survey Reminder Sent"
+ACT_FEEDBACK_CANCELLED = "Feedback Survey Cancelled"
+ACT_FEEDBACK_REPLACED = "Feedback Survey Replaced"
 ACT_FEEDBACK_FOLLOW_UP_DONE = "Feedback Follow-up Done"
 ACT_ACTION_ITEM_CREATED = "Action Item Agreed"
 ACT_ACTION_ITEM_STATUS = "Action Item Status Changed"

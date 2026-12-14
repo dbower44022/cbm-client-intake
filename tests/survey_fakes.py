@@ -53,6 +53,14 @@ class MemoryStore:
                        if (l["purpose"], l["entity_type"], l["record_id"])
                        == (purpose, entity_type, record_id)), key=lambda l: l["created_at"])
 
+    async def links_for_records(self, purpose, entity_type, record_ids):
+        return sorted((copy.deepcopy(l) for l in self.links.values()
+                       if (l["purpose"], l["entity_type"]) == (purpose, entity_type)
+                       and l["record_id"] in set(record_ids)), key=lambda l: l["created_at"])
+
+    async def answers_for_links(self, link_ids):
+        return [copy.deepcopy(r) for r in self.rows.values() if r["link_id"] in set(link_ids)]
+
     async def end_link(self, link_id, at):
         link = self.links[link_id]
         if link["replaced_at"]:

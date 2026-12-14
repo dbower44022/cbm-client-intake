@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from feedback.store import FAILED, SENT, feedback_alert, feedback_send
+from feedback.store import FAILED, SENT, feedback_alert, feedback_seen, feedback_send
 
 _URL = os.environ.get("TEST_DATABASE_URL")
 _MIGRATION = Path(__file__).resolve().parents[1] / "alembic/versions/0052_feedback_send.py"
@@ -38,6 +38,14 @@ def test_the_revision_id_fits_alembic_version():
     assert len(rev) <= 32 and rev == _MIGRATION.stem
 
 
+def test_migration_0070_and_the_store_declare_the_same_columns():
+    src = (_MIGRATION.parent / "0070_feedback_seen.py").read_text(encoding="utf-8")
+    up = src.split("def downgrade", 1)[0]
+    assert set(re.findall(r'sa\.Column\("(\w+)"', up)) == {c.name for c in feedback_seen.columns}
+    rev = re.search(r'^revision = "([^"]+)"', src, re.M).group(1)
+    assert rev == "0070_feedback_seen" and len(rev) <= 32
+
+
 needs_pg = pytest.mark.skipif(not _URL, reason="set TEST_DATABASE_URL to run")
 
 
@@ -49,6 +57,7 @@ async def store():
     async with s._engine.begin() as conn:
         await conn.execute(text("delete from feedback_send"))
         await conn.execute(text("delete from feedback_alert"))
+        await conn.execute(text("delete from feedback_seen"))
     yield s
 
 
@@ -95,3 +104,30 @@ async def test_an_alert_is_claimed_once_and_a_failed_one_again(store):
     assert await store.failed_alerts(later) == ["R1"]
     assert await store.failed_alerts(later + timedelta(days=2)) == []
     assert await store.claim_alert("R1") is True
+
+
+@needs_pg
+async def test_a_reminder_is_listed_and_never_counts_towards_the_quiet_period(store):
+    """Rulings FS4 and FS5: a reminder is a row with the survey's link; only
+    the survey itself counts as sent to the address."""
+    await _claim(store, "ondemand:a", now=T0 - timedelta(days=40))
+    await store.finish("ondemand:a", SENT, link_id="L1", now=T0 - timedelta(days=40))
+    await store.claim("remind:L1:x", moment="Reminder", survey_key="mentoring-feedback",
+                      entity_type="CEngagement", record_id="E1", email="dana@example.com", now=T0)
+    await store.finish("remind:L1:x", SENT, link_id="L1", now=T0)
+    assert await store.recently_sent("dana@example.com", T0 - timedelta(days=30)) is False
+    rows = await store.sends_for_records("CEngagement", ["E1", "E2"])
+    assert [(r["moment"], r["link_id"]) for r in rows] == [
+        ("Session Milestone", "L1"), ("Reminder", "L1")]
+    assert await store.sends_for_records("CEngagement", []) == []
+
+
+@needs_pg
+async def test_what_a_member_has_opened_is_kept_once(store):
+    """Ruling FS7: opening or dismissing takes the Reminder away for that
+    member only; the first record stands."""
+    await store.mark_seen("u-joe", "R1", "opened", now=T0)
+    await store.mark_seen("u-joe", "R1", "dismissed", now=T0 + timedelta(hours=1))
+    assert await store.seen("u-joe", ["R1", "R2"]) == {"R1"}
+    assert await store.seen("u-matt", ["R1"]) == set()
+    assert await store.seen("u-joe", []) == set()

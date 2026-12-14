@@ -946,6 +946,68 @@ async def _needs_email(settings: Settings, user: dict[str, Any]) -> tuple[list[d
     return needs.email_items(convs, datetime.now(timezone.utc)), unread
 
 
+async def _needs_feedback(settings: Settings, user: dict[str, Any], names: dict[str, str],
+                          now: Any) -> list[dict[str, Any]]:
+    """The mentor's own unopened feedback answers (ruling FS7,
+    prds/feedback-send-plan.md): the Survey Responses about the engagements
+    the home page already lists for them, received in the last 30 days, that
+    they have neither opened nor dismissed. Read as the member; only the
+    engagements in ``names``, so a staff member who is also a mentor is told
+    about their own clients' answers and nobody else's. Nothing while
+    feedback surveys are off or the application has no database."""
+    from datetime import timedelta
+
+    from feedback import config as fb_cfg
+    from feedback import runtime as fb_runtime
+    from portal import needs
+
+    if not settings.feedback_surveys or not names:
+        return []
+    store = fb_runtime.feedback_store(settings)
+    if store is None:
+        return []
+    since = (now - timedelta(days=fb_cfg.NEW_FEEDBACK_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+    client = client_for(settings, user)
+    rows: list[dict[str, Any]] = []
+    ids = sorted(names)
+    for start in range(0, len(ids), 100):
+        page = await client.list(fb_cfg.ENTITY, where=[
+            {"type": "in", "attribute": "engagementId", "value": ids[start:start + 100]},
+            {"type": "after", "attribute": "submittedAt", "value": since},
+        ], select="id,engagementId,contactName,surveyKey,submittedAt", max_size=200)
+        rows += page.get("list", [])
+    seen = await store.seen(user.get("userId") or "", [r["id"] for r in rows if r.get("id")])
+    return needs.feedback_items([r for r in rows if r.get("id") not in seen], names, now)
+
+
+@router.post("/home/feedback/dismiss")
+async def home_feedback_dismiss(request: Request) -> dict:
+    """Dismiss one "New feedback from …" Reminder for this member, on every
+    computer (UI-19, ruling FS7). The answer itself is untouched."""
+    settings = get_settings()
+    if not settings.home_v2 or not settings.feedback_surveys:
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    key = str((body or {}).get("key") or "") if isinstance(body, dict) else ""
+    if not key.startswith("feedback:") or len(key) > 60 or not key[9:].strip():
+        raise HTTPException(status_code=400, detail="This reminder cannot be dismissed. Reload the page.")
+    from feedback import runtime as fb_runtime
+
+    store = fb_runtime.feedback_store(settings)
+    if store is None:
+        raise HTTPException(status_code=503, detail=(
+            "Reminders cannot be dismissed on this application: it has no database. Tell a staff "
+            "administrator."))
+    await store.mark_seen(user.get("userId") or "", key[9:].strip(), "dismissed")
+    return {"dismissed": key}
+
+
 @router.get("/home/needs")
 async def home_needs(request: Request) -> dict:
     """Needs you for the new home page (prds/home-page-plan.md § 4.2; phase 3,
@@ -978,7 +1040,8 @@ async def home_needs(request: Request) -> dict:
         if not is_member(user, settings.session_mentor_allowed_teams_list):
             return
         try:
-            mine = _home_mentoring(await _member_records(request, settings, user))
+            records = await _member_records(request, settings, user)
+            mine = _home_mentoring(records)
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("clients", exc)
             return
@@ -990,6 +1053,14 @@ async def home_needs(request: Request) -> dict:
             items.extend(await _needs_sessions(settings, user, names, now))
         except Exception as exc:  # noqa: BLE001
             failed("sessions", exc)
+        try:
+            # Every engagement the member has, closed ones too: the closing
+            # survey is answered after the engagement leaves My clients.
+            every = {r["id"]: _home_client_name(r) for r in records.get("records") or []
+                     if r.get("id")} if mine.get("profile") not in ("blocked", "none") else {}
+            items.extend(await _needs_feedback(settings, user, every, now))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("feedback", exc)
 
     async def email() -> Optional[int]:
         try:

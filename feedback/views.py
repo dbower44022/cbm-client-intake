@@ -15,7 +15,6 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from core.branding import render_text
-from core.espo import EspoError
 
 from . import config as cfg
 from .service import answers_of
@@ -46,6 +45,7 @@ def row_view(r: dict[str, Any]) -> dict[str, Any]:
         "followUpNote": r.get("followUpNote") or "",
         "followUpDoneAt": r.get("followUpDoneAt"),
         "submittedAt": r.get("submittedAt"),
+        "contactId": r.get("contactId") or "",
         "contactName": r.get("contactName") or "",
         "engagementId": r.get("engagementId") or "",
         "engagementName": r.get("engagementName") or "",
@@ -161,24 +161,3 @@ async def mark_done(client: Any, response_id: str, note: str,
     return {"response": row_view({**before, **changes}), "fields": fields,
             "name": before.get("name") or "", "parentType": parent_type,
             "parentId": parent_id}
-
-
-async def engagement_contacts(client: Any, engagement_id: str) -> list[dict[str, Any]]:
-    """The engagement's client contacts a mentor may send the survey to: the
-    primary contact first. Read as the user."""
-    eng = await client.get(cfg.ENGAGEMENT, engagement_id,
-                           select="primaryEngagementContactId,primaryEngagementContactName")
-    out: list[dict[str, Any]] = []
-    primary = eng.get("primaryEngagementContactId") or ""
-    if primary:
-        out.append({"id": primary, "name": eng.get("primaryEngagementContactName") or "",
-                    "primary": True})
-    try:
-        related = await client.list_related(cfg.ENGAGEMENT, engagement_id, "engagementContacts",
-                                            select="id,name,emailAddress", max_size=50)
-    except EspoError:
-        related = {}
-    for row in related.get("list", []):
-        if row.get("id") and row["id"] != primary:
-            out.append({"id": row["id"], "name": row.get("name") or "", "primary": False})
-    return out

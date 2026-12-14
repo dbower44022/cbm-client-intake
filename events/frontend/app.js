@@ -379,6 +379,7 @@
     CBMFeedback.mount($("eventFeedback"), {
       key: "events.feedback",
       about: "event",
+      figures: true,   // staff see the average and the net promoter score (FS6)
       openId: feedbackOpenId,
       load: function () { return api("/events/" + encodeURIComponent(id) + "/feedback"); },
       detail: function (rid) { return api("/feedback/" + encodeURIComponent(rid)); },

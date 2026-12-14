@@ -1,6 +1,6 @@
 # feedback/ — feedback surveys
 
-Last Updated: 12-13-26 21:14 · Revision 1.4
+Last Updated: 12-14-26 02:55 · Revision 2.1
 
 Feedback surveys are the second survey purpose on the survey engine. The
 rulings are BE29 to BE33 in `prds/business-evaluation-plan.md`. This package
@@ -26,12 +26,15 @@ Claude Code loads this file only when a session works in this folder.
      survey).
 3. **The screens**, all drawn by `frontend/shared/feedback.js`:
    - **Client Management's Feedback tab** (`DomainConfig.feedback_tab`,
-     mentor domain only): the mentor reads their engagement's responses.
-     **Send feedback survey** opens the composer from the mentor's own
-     mailbox (`sending.prepare_for_composer`).
+     mentor domain only): the mentor reads their engagement's responses, with
+     no figures, and the list of surveys sent. **Send feedback survey** is
+     the pop-up of "Asking for feedback by hand" below, from the mentor's own
+     mailbox. **Superseded 12-14-26** (rulings FS1 to FS3): it no longer
+     opens the composer.
    - **Mentor Administration's Feedback tab** on the mentor: staff read every
      response about the mentor's engagements, mark follow-ups done, and send
-     the mentoring or the evaluation survey from the shared mailbox.
+     the mentoring or the evaluation survey from the shared mailbox, through
+     the same pop-up, under the same button name.
    - **Event Administration:** the event's **Feedback** tab lists its
      responses. The Follow-up tab's **Survey** card sends each attendee their
      own link (`event_send.py`) in place of the `EventSurvey` template.
@@ -84,15 +87,75 @@ Claude Code loads this file only when a session works in this folder.
    - Survey Responses in the metric builder.
    - **Mentors see no figures.**
 
+## Asking for feedback by hand (rulings FS1 to FS8, 12-14-26)
+
+The rulings and the choices made in building them are in
+`prds/feedback-send-plan.md`. What a session changing this must keep:
+
+- **One flow, two hosts.** `flow.py` holds `preview`, `send_now`, `remind`,
+  `cancel` and `sent_list`. Client Management and Mentor Administration call
+  it with a channel from `channels.py`: the mentor's own mailbox
+  (`comms.service.send_message`, so the message is on the Communications tab
+  and written back as an Email record) or the shared mailbox. A change for
+  one host is a change for both. Event Administration has no send button.
+- **Opening the pop-up creates nothing** (FS1): no link, no `feedback_send`
+  row, no action-log entry. Only Send does, and the row reads `sent` only
+  when the email has gone (FS3).
+- **One check for every path** (FS8): `sending.skip_reason`. The pop-up's
+  reasons are its reasons, worded by `sending.REASON_ON_SCREEN`. Never write
+  a second check for a host.
+- **The email is fixed** (FS2). The route takes a contact, a note and the
+  pop-up's token, and nothing else. The note is plain text, at most
+  `config.NOTE_MAX` (600) characters, placed after the greeting by
+  `email.note_html`. The pop-up's own `noteHtml`
+  (`frontend/shared/feedback.js`) is its twin; a test holds them equal.
+- **One press, one survey.** The send key is `ondemand:<the pop-up's token>`.
+  A second press or a retry is answered from the first.
+- **A failed email closes its link** (`sending.discard_link`): the link is
+  ended and marked `unsent` in its data, the row reads `failed`, and the list
+  never shows it. The automatic sends do the same.
+- **One open survey per client at a time** (FS4): `flow.open_links`. Open
+  means a feedback link to that contact for that engagement that is not
+  answered, not ended and not expired, whoever sent it. A send by hand is
+  refused while one is open. An automatic send passes `when_open="skip"` to
+  `sending.send` and records the skip as "a survey is still open"; it is
+  not sent later.
+- **The closing survey replaces an open survey** (FS9): it passes
+  `when_open="replace"`. The closing email is sent first and the earlier
+  link is closed after (`sending.replace_open`), never the other way round,
+  so a failed email leaves the earlier survey open. The closed link is
+  marked `replaced_by: closing`; the list shows it as Cancelled, "replaced
+  by the closing survey on <date>"; the action log records it as *Feedback
+  Survey Replaced* under "System: feedback surveys". Unsubmitted answers on
+  the earlier link are not carried over: never use `replace_link` here,
+  which moves them. There is no "send as well" mode.
+- **A reminder** is a `feedback_send` row with the moment `Reminder` and the
+  survey's `link_id`. It makes no link, and `recently_sent` leaves it out, so
+  a reminder never extends the quiet period.
+- **The list is drawn from the links**, not from `feedback_send`, so a row
+  written before 12-14-26 shows its true state. A link's `sent_by` and
+  `sent_by_name` say who sent it by hand; an older link has neither and reads
+  "Sent by hand".
+- **Figures are the host's choice** (FS6): `CBMFeedback.mount({figures})`.
+  Client Management passes false. Never draw a score total there.
+- **The mentor's Reminders row** (FS7): `portal.needs.feedback_items` and
+  `portal.router._needs_feedback`. `feedback_seen` (migration 0070) holds
+  what a member has opened or dismissed. The row never carries the score or
+  the client's words.
+- **Who may act** is the CRM read each route makes as the signed-in user
+  before it calls the flow. A co-mentor who can open the engagement may send,
+  remind and cancel on it.
+
 ## Rules kept here
 
 - **The quiet period** (`FEEDBACK_QUIET_DAYS`, default 30, 0 turns it off) is
   counted per lower-cased address over `sent` rows. It skips only automatic
   sends other than the closing survey, and records the skip with a reason.
   - A send by hand is never stopped by it.
-  - A send by hand does count towards it. That includes a mentor's composer
-    send, counted when the email is made, even if the mentor never presses
-    Send.
+  - A send by hand does count towards it, once its email has gone.
+    **Superseded 12-14-26** (ruling FS3): a mentor's send used to count when
+    the email was only opened in the composer.
+  - A reminder never counts towards it.
 - **The event Survey card and the sweep share one send key**
   (`event:<event>:<registration>`), so an attendee never gets the survey
   twice.
@@ -122,8 +185,9 @@ Claude Code loads this file only when a session works in this folder.
   with {{org}}", "the staff of {org}", never "{{org}}'s". Version 2 of each
   survey; version 1 keeps the answers given on the Association.
 
-Tests: `tests/test_feedback.py`, `tests/test_feedback_store_pg.py`; fakes in
-`tests/feedback_fakes.py`.
+Tests: `tests/test_feedback.py`, `tests/test_feedback_send.py` (the send
+flow), `tests/test_feedback_store_pg.py`; fakes in `tests/feedback_fakes.py`.
+A local copy for review: `scripts/dev/feedback_send_preview.py`.
 
 ## Change log
 
@@ -134,3 +198,5 @@ Tests: `tests/test_feedback.py`, `tests/test_feedback_store_pg.py`; fakes in
 | 1.2 | 11-21-26 00:56 | Claude (Claude Code) | No possessive of the organization's name (version 2 of the surveys). |
 | 1.3 | 12-02-26 18:14 | Claude (Claude Code) | The home page's Needs you list is now Reminders. |
 | 1.4 | 12-13-26 21:14 | Claude (Claude Code) | Decision 8: the Mentor Administration and Marketing Admin teams no longer open Analytics for the Feedback page (Doug's ruling of 12-13-26 (option C)). |
+| 2.0 | 12-14-26 02:45 | Claude (Claude Code) | Asking for feedback by hand rebuilt under rulings FS1 to FS8 (`prds/feedback-send-plan.md`): the new section; decision 3's two screens; the quiet period's lines on a send by hand and a reminder. |
+| 2.1 | 12-14-26 02:55 | Claude (Claude Code) | Ruling FS9: the closing survey replaces an open survey, sent first and closed after. |

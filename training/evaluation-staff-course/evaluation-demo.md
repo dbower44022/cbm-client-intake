@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-13-26 21:14 · Revision 0.8 — see change log at the end.
+Last Updated: 12-14-26 02:45 · Revision 0.9 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -346,19 +346,21 @@ We agreed in our first session to start with a simple monthly cash plan before l
 ### 7.1 Make the feedback survey
 
 - **Where:** Client Management, *Riverside Candle Co.*, the **Feedback** tab.
-- **Action:** press **Send feedback survey**. Choose **Morgan Reyes (primary)** and press **Open the email**. In the composer, right-click **Answer the survey** and choose **Copy link address**. Then press **Cancel**, and if asked, **Discard draft**.
-- **What it does:** a mentor's own survey would go from their mailbox. The training mentor's cannot send, so we open the link by hand.
+- **Action:** press **Send feedback survey**. Read the pop-up before you press anything else: **To** shows Morgan Reyes with your own email address, **What the client will be asked** lists the survey's questions, and **The email** shows the message exactly as it will be sent. Then press **Send**.
+- **You should see:** the pop-up closes. Under **Surveys sent**, a row for Morgan Reyes reads **Waiting**, with the date the survey stays open until. Within a minute or two the email *How is your mentoring going?* arrives at your own address.
+- **If not:** if the pop-up says the email was not sent, or that email cannot be sent from this system, stop and tell the trainer exactly what it says. Nothing was created, so there is nothing to undo.
+- **What it does:** the survey's link, the email and the record of it are made together when you press Send, and the email goes from the mentor's own mailbox. Opening the pop-up creates nothing. While this survey is waiting, pressing **Send feedback survey** again offers **Send a reminder** in place of a second survey.
 
 ### 7.2 Answer it as the client
 
 - **Where:** Chrome, a new private window (not signed in).
-- **Action:** paste the copied address and press Enter. Tick the consent box, press **Continue**, then **Start**. Choose **4** on the 0-to-10 row. For *Would you like someone from … to contact you about your experience?* choose **Yes**. Paste the text below into *What could we do better?* Press **Submit survey**.
+- **Action:** in your own inbox, open the email *How is your mentoring going?*, right-click **Answer the survey** and choose **Copy link address**. Paste the address into the private window and press Enter. Tick the consent box, press **Continue**, then **Start**. Choose **4** on the 0-to-10 row. For *Would you like someone from … to contact you about your experience?* choose **Yes**. Paste the text below into *What could we do better?* Press **Submit survey**.
 
 ```
 The report was useful but I would have liked the session sooner.
 ```
 
-- **You should see:** a thank-you.
+- **You should see:** *Your mentoring answers have been submitted. Thank you.*
 - **What it does:** a score of 4 is a low score. The response is flagged for follow-up, and the Mentor Administration Team is emailed at once.
 
 **Checkpoint:** type the score you gave on the 0-to-10 row.
@@ -402,6 +404,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-14-26 02:45 | Claude (Claude Code) | Steps 7.1 and 7.2 corrected for the rebuilt send (Doug's rulings FS1 to FS8, `prds/feedback-send-plan.md`): **Send feedback survey** opens one pop-up and sends the email itself; the composer no longer opens, and no link is shown to copy. The trainee takes the link from the email in their own inbox. No step added or renumbered. **Not yet run on the training system:** step 7.1 now needs the training mentor's mailbox to send, which the earlier step avoided. Minor revision: still a draft. |
 | 0.8 | 12-13-26 21:14 | Claude (Claude Code) | Step 8.3 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
 | 0.7 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.1 | 11-21-26 02:29 | Claude (Claude Code) | Drafted on Doug's decisions of 11-21-26: the whole journey for staff (A), on the documentation site (A), each trainee starting a new client from the intake form (A). |

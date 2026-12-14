@@ -12,9 +12,17 @@ the sweep, ``moments.py``) and a staff member's on-demand send. It:
 3. makes the person's own link in the survey engine's store;
 4. emails it from the shared mailbox (``OPS_MAILBOX``).
 
-A mentor's on-demand send (``prepare_for_composer``) makes the link and the
-``feedback_send`` row the same way, and returns the email for the mentor's
-composer instead of sending it: the mentor sends it from their own mailbox.
+A send by hand, the mentor's from their own mailbox and a staff member's
+from the shared one, is ``feedback/flow.py`` (rulings FS1 to FS5,
+``prds/feedback-send-plan.md``). It uses this module's recipient, its
+``skip_reason`` and its link maker, so the three paths apply the same checks.
+
+**One open survey per client at a time** (ruling FS4): ``send`` takes
+``when_open``. The session milestone and the evaluation survey pass ``skip``:
+a client who still has an unanswered survey for the engagement is not sent
+another, and the skip is recorded. The closing survey passes ``replace``
+(ruling FS9): it is sent, and then the open survey's link is closed, so the
+client has one open survey and it is the closing one.
 
 Nothing here raises to a caller that must not fail: ``send`` returns one
 word saying what happened.
@@ -173,6 +181,9 @@ async def _make_link(settings: Any, survey_store: Any, surveys: dict[str, Any], 
                      survey_key: str, moment: str, entity_type: str, record_id: str,
                      who: dict[str, Any], data: dict[str, Any], display_name: str,
                      created_by: str, now: datetime) -> dict[str, Any]:
+    """The person's own link. Its data names the survey, the moment and the
+    person; a send by hand adds ``sent_by`` (``mentor`` or ``staff``) and
+    ``sent_by_name`` through ``data`` (ruling FS5)."""
     from surveys.definitions import latest
 
     survey = latest(surveys, survey_key)
@@ -188,14 +199,34 @@ async def _make_link(settings: Any, survey_store: Any, surveys: dict[str, Any], 
         surveys=[(survey_key, survey.ref, None)], now=now)
 
 
+async def discard_link(survey_store: Any, link: Optional[dict[str, Any]], now: datetime) -> None:
+    """Close a link whose email never went, and mark it unsent so no list of
+    surveys sent ever shows it (ruling FS3). Best-effort, logged."""
+    if link is None:
+        return
+    try:
+        await survey_store.end_link(link["id"], now)
+        await survey_store.extend_link(link["id"], {**(link.get("data") or {}), "unsent": True})
+    except Exception as exc:  # noqa: BLE001
+        log.warning("feedback: unsent link %s not closed: %s", link.get("id"), exc)
+
+
 async def send(settings: Any, *, store: Any, survey_store: Any, surveys: dict[str, Any],
                send_key: str, survey_key: str, moment: str, entity_type: str, record_id: str,
                who: dict[str, Any], data: dict[str, Any], display_name: str,
                context: dict[str, Any], quiet: bool, created_by: str = CREATED_BY_SWEEP,
-               sender: Optional[Sender] = None, now: Optional[datetime] = None) -> str:
+               sender: Optional[Sender] = None, now: Optional[datetime] = None,
+               when_open: str = "") -> str:
     """One survey to one person for one moment, from the shared mailbox.
     Returns ``sent``, ``already`` (claimed before), ``skipped:<why>`` or
-    ``failed``. Never raises."""
+    ``failed``. Never raises.
+
+    ``when_open`` (rulings FS4 and FS9) says what happens when the person
+    still has an unanswered feedback survey for the same record: ``skip``
+    records a skip; ``replace`` sends this one and then closes the open one,
+    in that order, so a failed email leaves the open survey as it was. Left
+    empty, open surveys are not looked at (event feedback, which is about an
+    event and not an engagement)."""
     now = now or utcnow()
     try:
         claimed = await store.claim(
@@ -208,10 +239,23 @@ async def send(settings: Any, *, store: Any, survey_store: Any, surveys: dict[st
     if not claimed:
         return "already"
     reason = await skip_reason(settings, store, who, quiet=quiet, now=now)
+    waiting: list[dict[str, Any]] = []
+    if not reason and when_open:
+        try:
+            from . import flow
+
+            waiting = await flow.open_links(survey_store, entity_type, record_id, who, now)
+            if waiting and when_open == "skip":
+                reason = OPEN_SURVEY
+        except Exception as exc:  # noqa: BLE001 — recorded; the next pass tries again
+            await store.finish(send_key, FAILED, reason=str(exc)[:500], now=now)
+            log.warning("feedback %s: open surveys not read: %s", send_key, exc)
+            return "failed"
     if reason:
         await store.finish(send_key, SKIPPED, reason=reason, now=now)
         log.info("feedback %s: skipped (%s)", send_key, reason)
         return f"skipped:{reason}"
+    link = None
     try:
         link = await _make_link(settings, survey_store, surveys, survey_key=survey_key,
                                 moment=moment, entity_type=entity_type, record_id=record_id,
@@ -222,17 +266,91 @@ async def send(settings: Any, *, store: Any, survey_store: Any, surveys: dict[st
         await (sender or send_shared)(settings, [who["email"]], filled["subject"],
                                       filled["bodyHtml"])
     except Exception as exc:  # noqa: BLE001 — recorded; the next pass tries again
-        await store.finish(send_key, FAILED, reason=str(exc)[:500], now=now)
+        # A link whose email never went is closed at once (ruling FS3): no
+        # working link is left that the person was never given.
+        await discard_link(survey_store, link, now)
+        await store.finish(send_key, FAILED, link_id=link["id"] if link else None,
+                           reason=str(exc)[:500], now=now)
         log.warning("feedback %s: send failed: %s", send_key, exc)
         return "failed"
     await store.finish(send_key, SENT, link_id=link["id"], now=now)
     log.info("feedback %s: %s sent (%s, link %s)", send_key, survey_key, moment, link["id"])
+    if when_open == "replace":
+        await replace_open(survey_store, waiting, by=link, who=who, entity_type=entity_type,
+                           record_id=record_id, moment=moment, now=now)
     return "sent"
 
 
+#: Who the action log names for what the sweep does by itself: the
+#: project's form for a background job (``action_log.SYSTEM_ACTOR_PREFIX``).
+AUTOMATIC_ACTOR = "System: feedback surveys"
+#: What a replaced link's data says replaced it (``replaced_by``), and the
+#: words the Feedback tab shows beside Cancelled (ruling FS9).
+REPLACED_BY_CLOSING = "closing"
+REPLACED_WORDS = {REPLACED_BY_CLOSING: "replaced by the closing survey"}
+
+
+async def replace_open(survey_store: Any, waiting: list[dict[str, Any]], *, by: dict[str, Any],
+                       who: dict[str, Any], entity_type: str, record_id: str, moment: str,
+                       now: datetime) -> None:
+    """The closing survey has gone: close each survey the client still had
+    open (ruling FS9). Only ever called after the new email was sent, so a
+    failed send closes nothing. Each closed link is marked with what replaced
+    it, and the action log records it under the automatic send, with the old
+    and the new as values. Answers typed into the old survey and never
+    submitted stay unsubmitted: nothing of them is passed on. Best-effort per
+    link: a link that could not be closed stays open and is logged."""
+    from core import action_log
+
+    for old in waiting:
+        try:
+            if not await survey_store.end_link(old["id"], now):
+                continue
+            await survey_store.extend_link(old["id"], {
+                **(old.get("data") or {}), "replaced_by": REPLACED_BY_CLOSING,
+                "replaced_by_link": by["id"]})
+        except Exception as exc:  # noqa: BLE001
+            log.warning("feedback: open survey %s not closed for the closing survey: %s",
+                        old.get("id"), exc)
+            continue
+        log.info("feedback: open survey %s replaced by the closing survey %s", old["id"], by["id"])
+        name = who.get("name") or who.get("email") or "the client"
+        old_data = old.get("data") or {}
+        sent_on = old["created_at"].strftime("%Y-%m-%d")
+        await action_log.log_action(
+            app=action_log.APP_SYSTEM, category=action_log.CAT_COMMUNICATION,
+            action=action_log.ACT_FEEDBACK_REPLACED, parent_type=entity_type,
+            parent_id=record_id,
+            summary=f"The feedback survey sent to {name} on {sent_on} was replaced by the "
+                    "closing survey. Its link no longer works.",
+            actor_name=AUTOMATIC_ACTOR,
+            details={"contactId": who.get("contactId") or "", "fields": {
+                "openFeedbackSurvey": {
+                    "from": f"{old_data.get('moment') or 'Survey'}, sent {sent_on}",
+                    "to": f"{moment}, sent {now.strftime('%Y-%m-%d')}"},
+                "feedbackSurveyState": {"from": "Waiting", "to": "Cancelled"}}})
+
+
+#: The recorded reason an automatic survey was not sent because the person
+#: still has one to answer (ruling FS4).
+OPEN_SURVEY = "a survey is still open"
+
+#: ``skip_reason``'s words about a person, as a screen says them beside the
+#: person's name (ruling FS1): one list, so no screen words its own.
+REASON_ON_SCREEN = {
+    "no email address": "No email address",
+    "a member of the organization": "A member of the organization, not a client",
+    "an invented training address": "A training address, which this system never emails",
+    "the address is opted out of email": "Opted out of email",
+}
+
+
 async def skip_reason(settings: Any, store: Any, who: dict[str, Any], *, quiet: bool,
-                      now: datetime) -> Optional[str]:
-    """Why this person is not sent a survey, in words; None to send."""
+                      now: datetime, shared: bool = True) -> Optional[str]:
+    """Why this person is not sent a survey, in words; None to send. The one
+    check every path uses: the automatic moments, a staff member's send and a
+    mentor's own (ruling FS8). ``shared`` is False for a send that does not
+    go from the shared mailbox (the mentor's own)."""
     if not (who.get("email") or "").strip():
         return "no email address"
     if is_member(settings, who):
@@ -243,44 +361,12 @@ async def skip_reason(settings: Any, store: Any, who: dict[str, Any], *, quiet: 
         return "the address is opted out of email"
     if quiet and await in_quiet_period(store, settings, who["email"], now):
         return "quiet period"
-    if not (getattr(settings, "ops_mailbox", "") or "").strip():
+    if shared and not (getattr(settings, "ops_mailbox", "") or "").strip():
         return "no shared mailbox"
     return None
 
 
-def on_demand_key() -> str:
-    return f"ondemand:{uuid.uuid4().hex}"
-
-
-async def prepare_for_composer(settings: Any, *, store: Any, survey_store: Any,
-                               surveys: dict[str, Any], engagement_id: str,
-                               who: dict[str, Any], eng: dict[str, Any], created_by: str,
-                               now: Optional[datetime] = None) -> dict[str, Any]:
-    """A mentor's on-demand mentoring survey (decision 3): the link and the
-    ``feedback_send`` row, then the email for the mentor's composer. Raises
-    ``ValueError`` with a message for the mentor."""
-    now = now or utcnow()
-    if not (who.get("email") or "").strip():
-        raise ValueError("That contact has no email address, so no survey was made.")
-    if is_member(settings, who):
-        raise ValueError("That contact is a member of the organization. Feedback surveys "
-                         "go to clients only.")
-    key = on_demand_key()
-    await store.claim(key, moment=cfg.MOMENT_ON_DEMAND, survey_key=cfg.SURVEY_MENTORING,
-                      entity_type=cfg.ENGAGEMENT, record_id=engagement_id,
-                      email=who["email"], contact_id=who.get("contactId") or None,
-                      created_by=created_by, now=now)
-    link = await _make_link(
-        settings, survey_store, surveys, survey_key=cfg.SURVEY_MENTORING,
-        moment=cfg.MOMENT_ON_DEMAND, entity_type=cfg.ENGAGEMENT, record_id=engagement_id,
-        who=who, data={"engagement_id": engagement_id,
-                       "mentor_profile_id": eng.get("mentorProfileId") or ""},
-        display_name=eng.get("clientOrganizationName") or eng.get("name") or "",
-        created_by=created_by, now=now)
-    await store.finish(key, SENT, link_id=link["id"], now=now)
-    filled = fb_email.mentor_on_demand(
-        org=settings.organization_name, first_name=who.get("firstName") or "",
-        company=eng.get("clientOrganizationName") or "",
-        link_url=link_url(settings.app_base_url, link["token"]))
-    return {"to": who["email"], "toName": who.get("name") or "", **filled,
-            "expiresAt": link["expires_at"].isoformat()}
+def on_demand_key(token: str = "") -> str:
+    """The ``feedback_send`` key of a send by hand. With the pop-up's own
+    token, a second press of Send, or a retry, is the same send (FS3)."""
+    return f"ondemand:{token or uuid.uuid4().hex}"

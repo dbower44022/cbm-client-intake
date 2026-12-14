@@ -390,8 +390,9 @@ class DomainConfig:
     #: feature-detects ``CBusinessEvaluation`` on the live CRM.
     evaluations_tab: bool = False
     # Feedback surveys (phases 8 and 9, decision 3): the Feedback tab, the
-    # responses about this engagement and Send feedback survey from the
-    # mentor's own mailbox. Client Management only; FEEDBACK_SURVEYS decides
+    # responses about this engagement, the surveys sent, and Send feedback
+    # survey from the mentor's own mailbox (rulings FS1 to FS7,
+    # prds/feedback-send-plan.md). Client Management only; FEEDBACK_SURVEYS decides
     # per request, and every route answers 404 while it is off.
     feedback_tab: bool = False
 

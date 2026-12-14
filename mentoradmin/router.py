@@ -393,7 +393,11 @@ async def mentor_history(mentor_id: str, request: Request) -> dict:
 # Every response about the mentor's engagements, read as the staff member (the
 # Mentor Administration Role reads every response, decision 1); one response's
 # answers; Mark follow-up done; and a survey sent by hand to one of the
-# mentor's engagements, from the shared mailbox. 404 while FEEDBACK_SURVEYS is off.
+# mentor's engagements, from the shared mailbox, through the same pop-up and
+# the same flow as a mentor's own (feedback/flow.py, rulings FS1 to FS5): a
+# preview that creates nothing, Send, one open survey per client at a time, a
+# reminder, a cancel, and the list of every survey sent. 404 while
+# FEEDBACK_SURVEYS is off.
 
 
 class FeedbackDoneIn(BaseModel):
@@ -403,6 +407,8 @@ class FeedbackDoneIn(BaseModel):
 class FeedbackSendIn(BaseModel):
     engagementId: str = ""
     survey: str = "mentoring-feedback"
+    contactId: str = ""
+    token: str = ""
 
 
 def _feedback_on() -> None:
@@ -430,7 +436,47 @@ async def mentor_feedback(mentor_id: str, request: Request) -> dict:
     engagements = sorted(({"id": e["id"], "name": e.get("clientOrganizationName") or e.get("name") or "",
                            "status": e.get("engagementStatus") or ""}
                           for e in page.get("list", [])), key=lambda e: e["name"].lower())
-    return {"available": True, "responses": responses, "engagements": engagements}
+    from feedback import flow as fb_flow
+
+    settings = get_settings()
+    store, survey_store, _ = _fb_stores(request, settings)
+    sent: list = []
+    try:
+        sent = await fb_flow.sent_list(
+            settings, store=store, survey_store=survey_store,
+            engagement_ids=[e["id"] for e in engagements], viewer=user, responses=responses,
+            companies={e["id"]: e["name"] for e in engagements})
+    except Exception as exc:  # noqa: BLE001 — the answers still show
+        log.warning("feedback: surveys sent for mentor %s not read: %s", mentor_id, exc)
+    return {"available": True, "responses": responses, "engagements": engagements, "sent": sent}
+
+
+def _fb_stores(request: Request, settings):
+    from feedback import runtime as fb_runtime
+    from feedback.purpose import surveys as fb_surveys
+
+    return (fb_runtime.feedback_store(settings),
+            getattr(request.app.state, "survey_store", None) or fb_runtime.survey_store(settings),
+            fb_surveys())
+
+
+def _fb_refused(exc: Exception) -> HTTPException:
+    return HTTPException(status_code=getattr(exc, "status", 400), detail=str(exc),
+                         headers={"X-CBM-Refusal": getattr(exc, "code", "") or "refused"})
+
+
+def _fb_to(result: dict) -> str:
+    name, address = result.get("toName") or "", result.get("toAddress") or ""
+    return f"{name} <{address}>" if name and address else (name or address)
+
+
+async def _fb_engagement(client, mentor_id: str, engagement_id: str) -> None:
+    """The engagement must be this mentor's; read as the staff member."""
+    if not engagement_id:
+        raise HTTPException(status_code=400, detail="Choose the engagement to ask about.")
+    eng = await client.get("CEngagement", engagement_id, select="mentorProfileId")
+    if (eng.get("mentorProfileId") or "") != mentor_id:
+        raise HTTPException(status_code=400, detail="That engagement is not this mentor's.")
 
 
 @router.get("/feedback/{response_id}")
@@ -470,58 +516,142 @@ async def feedback_done(response_id: str, body: FeedbackDoneIn, request: Request
     return {"response": result["response"]}
 
 
-@router.post("/mentors/{mentor_id}/feedback/send")
-async def mentor_feedback_send(mentor_id: str, body: FeedbackSendIn, request: Request) -> dict:
-    """A staff member sends the mentoring or the evaluation survey to one of
-    the mentor's engagements, from the shared mailbox (decision 3). The quiet
-    period does not apply to a send by hand (BE33)."""
-    from feedback import config as fb_cfg
-    from feedback import runtime as fb_runtime
-    from feedback import sending as fb_sending
-    from feedback.purpose import surveys as fb_surveys
+@router.get("/mentors/{mentor_id}/feedback/send-preview")
+async def mentor_feedback_preview(mentor_id: str, request: Request, engagementId: str = "",
+                                  survey: str = "mentoring-feedback", link: str = "") -> dict:
+    """Everything the Send feedback survey pop-up shows for one of the
+    mentor's engagements (ruling FS1). It creates nothing."""
+    from feedback import channels as fb_channels
+    from feedback import flow as fb_flow
 
     _feedback_on()
     user = _require_user(request)
     settings = get_settings()
     client = client_for(settings, user)
-    if body.survey not in (fb_cfg.SURVEY_MENTORING, fb_cfg.SURVEY_EVALUATION):
-        raise HTTPException(status_code=400, detail="Choose the mentoring or the evaluation survey.")
-    if not body.engagementId:
-        raise HTTPException(status_code=400, detail="Choose the engagement to ask about.")
-    store = fb_runtime.feedback_store(settings)
-    survey_store = getattr(request.app.state, "survey_store", None) or fb_runtime.survey_store(settings)
-    loaded = fb_surveys()
-    if store is None or survey_store is None or not loaded:
-        raise HTTPException(status_code=503, detail=(
-            f"Feedback surveys cannot be sent from this server. Tell {abbr()} staff."))
+    store, survey_store, loaded = _fb_stores(request, settings)
     try:
-        eng, who = await fb_sending.engagement_recipient(client, body.engagementId, settings)
+        await _fb_engagement(client, mentor_id, engagementId)
+        return await fb_flow.preview(
+            settings, client=client, store=store, survey_store=survey_store, surveys=loaded,
+            channel=await fb_channels.staff_channel(settings, user), engagement_id=engagementId,
+            survey_key=survey, link_id=link)
+    except fb_flow.FlowError as exc:
+        raise _fb_refused(exc)
     except EspoError as exc:
-        raise _crm_failure(request, exc, "Could not read the engagement")
-    if (eng.get("mentorProfileId") or "") != mentor_id:
-        raise HTTPException(status_code=400, detail="That engagement is not this mentor's.")
-    data = {"engagement_id": body.engagementId, "mentor_profile_id": mentor_id}
-    outcome = await fb_sending.send(
-        settings, store=store, survey_store=survey_store, surveys=loaded,
-        send_key=fb_sending.on_demand_key(), survey_key=body.survey,
-        moment=fb_cfg.MOMENT_ON_DEMAND, entity_type=fb_cfg.ENGAGEMENT,
-        record_id=body.engagementId, who=who, data=data,
-        display_name=eng.get("clientOrganizationName") or eng.get("name") or "",
-        context={"mentorFirst": fb_sending.mentor_first_name(eng),
-                 "company": eng.get("clientOrganizationName") or ""},
-        quiet=False, created_by=user.get("userName") or "")
-    if outcome != "sent":
-        why = outcome.split(":", 1)[1] if ":" in outcome else "the email could not be sent"
-        raise HTTPException(status_code=409, detail=f"Not sent: {why}.")
+        raise _crm_failure(request, exc, "Could not prepare the feedback survey")
+
+
+@router.post("/mentors/{mentor_id}/feedback/send")
+async def mentor_feedback_send(mentor_id: str, body: FeedbackSendIn, request: Request) -> dict:
+    """A staff member sends the mentoring or the evaluation survey to a client
+    contact of one of the mentor's engagements, from the shared mailbox
+    (decision 3; rulings FS3 and FS4). The quiet period does not apply to a
+    send by hand (BE33); one open survey per client at a time does."""
+    from feedback import channels as fb_channels
+    from feedback import config as fb_cfg
+    from feedback import flow as fb_flow
+
+    _feedback_on()
+    user = _require_user(request)
+    settings = get_settings()
+    client = client_for(settings, user)
+    store, survey_store, loaded = _fb_stores(request, settings)
+    try:
+        await _fb_engagement(client, mentor_id, body.engagementId)
+        result = await fb_flow.send_now(
+            settings, client=client, store=store, survey_store=survey_store, surveys=loaded,
+            channel=await fb_channels.staff_channel(settings, user),
+            engagement_id=body.engagementId, contact_id=body.contactId, survey_key=body.survey,
+            token=body.token)
+    except fb_flow.FlowError as exc:
+        raise _fb_refused(exc)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not send the feedback survey")
+    if not result.get("already"):
+        await action_log.record_action(
+            client, app="Mentor Administration", category=action_log.CAT_COMMUNICATION,
+            action=action_log.ACT_FEEDBACK_SENT,
+            parent_type="CEngagement", parent_id=body.engagementId,
+            summary=f"{fb_cfg.survey_title(result['surveyKey'])} survey sent to "
+                    f"{result['toName'] or result['toAddress']}.",
+            actor_id=user.get("userId", ""), actor_name=user.get("name", ""),
+            details={"survey": result["surveyKey"], "contactId": result["contactId"], "fields": {
+                "feedbackSurveySentTo": {"from": None, "to": _fb_to(result)},
+                "openUntil": {"from": None, "to": (result["until"] or "")[:10]}}},
+        )
+    return {"status": "sent", "already": bool(result.get("already")),
+            "toName": result.get("toName") or "", "toAddress": result.get("toAddress") or "",
+            "until": result.get("until"), "warning": result.get("warning") or ""}
+
+
+@router.post("/mentors/{mentor_id}/feedback/sends/{link_id}/remind")
+async def mentor_feedback_remind(mentor_id: str, link_id: str, body: FeedbackSendIn,
+                                 request: Request) -> dict:
+    """A staff member's reminder: the same link again, from the shared
+    mailbox (ruling FS4)."""
+    from feedback import channels as fb_channels
+    from feedback import flow as fb_flow
+
+    _feedback_on()
+    user = _require_user(request)
+    settings = get_settings()
+    client = client_for(settings, user)
+    store, survey_store, loaded = _fb_stores(request, settings)
+    try:
+        await _fb_engagement(client, mentor_id, body.engagementId)
+        result = await fb_flow.remind(
+            settings, client=client, store=store, survey_store=survey_store, surveys=loaded,
+            channel=await fb_channels.staff_channel(settings, user),
+            engagement_id=body.engagementId, link_id=link_id, token=body.token)
+    except fb_flow.FlowError as exc:
+        raise _fb_refused(exc)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not send the reminder")
+    if not result.get("already"):
+        await action_log.record_action(
+            client, app="Mentor Administration", category=action_log.CAT_COMMUNICATION,
+            action=action_log.ACT_FEEDBACK_REMINDED,
+            parent_type="CEngagement", parent_id=body.engagementId,
+            summary=f"Feedback survey reminder sent to {result['toName'] or result['toAddress']}.",
+            actor_id=user.get("userId", ""), actor_name=user.get("name", ""),
+            details={"survey": result["surveyKey"], "contactId": result["contactId"], "fields": {
+                "feedbackReminderSentTo": {"from": None, "to": _fb_to(result)}}},
+        )
+    return {"status": "sent", "already": bool(result.get("already")),
+            "toName": result.get("toName") or "", "toAddress": result.get("toAddress") or "",
+            "until": result.get("until"), "warning": result.get("warning") or ""}
+
+
+@router.post("/mentors/{mentor_id}/feedback/sends/{link_id}/cancel")
+async def mentor_feedback_cancel(mentor_id: str, link_id: str, body: FeedbackSendIn,
+                                 request: Request) -> dict:
+    """Cancel a waiting survey: its link stops working (ruling FS5)."""
+    from feedback import flow as fb_flow
+
+    _feedback_on()
+    user = _require_user(request)
+    settings = get_settings()
+    client = client_for(settings, user)
+    _, survey_store, _ = _fb_stores(request, settings)
+    try:
+        await _fb_engagement(client, mentor_id, body.engagementId)
+        result = await fb_flow.cancel(settings, survey_store=survey_store,
+                                      engagement_id=body.engagementId, link_id=link_id)
+    except fb_flow.FlowError as exc:
+        raise _fb_refused(exc)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not cancel the survey")
     await action_log.record_action(
         client, app="Mentor Administration", category=action_log.CAT_COMMUNICATION,
-        action=action_log.ACT_FEEDBACK_SENT,
+        action=action_log.ACT_FEEDBACK_CANCELLED,
         parent_type="CEngagement", parent_id=body.engagementId,
-        summary=f"{fb_cfg.survey_title(body.survey)} survey sent to {who.get('name') or who.get('email')}.",
+        summary=f"Feedback survey to {result['toName'] or result['toAddress']} cancelled.",
         actor_id=user.get("userId", ""), actor_name=user.get("name", ""),
-        details={"survey": body.survey, "contactId": who.get("contactId") or ""},
+        details={"survey": result["surveyKey"], "fields": {
+            "feedbackSurveyState": {"from": "Waiting", "to": "Cancelled"},
+            "feedbackSurveySentTo": {"from": _fb_to(result), "to": None}}},
     )
-    return {"sentTo": who.get("name") or who.get("email") or ""}
+    return {"cancelled": True, "toName": result["toName"]}
 
 
 @router.get("/fields")

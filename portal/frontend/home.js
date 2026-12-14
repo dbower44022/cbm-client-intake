@@ -866,9 +866,9 @@
     });
   }
   if (dismissChannel) dismissChannel.onmessage = function (ev) { if (ev.data && ev.data.key) dropNeed(ev.data.key); };
-  function dismissNeed(li, key) {
+  function dismissNeed(li, key, url) {
     li.hidden = true;
-    fetch(DISMISS_URL, {
+    fetch(url || DISMISS_URL, {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: key }),
@@ -912,7 +912,9 @@
     what.appendChild(a);
     what.appendChild(el("div", "home2__sub", it.reason));
     li.appendChild(what);
-    // A report Reminder (central services, phase 5) is dismissible (UI-19):
+    // A report Reminder (central services, phase 5) and a "New feedback
+    // from …" Reminder (ruling FS7; its own endpoint, it.dismissUrl) are
+    // dismissible (UI-19):
     // at once, with no pop-up, here and in every other open tab, and stored
     // on the server so it stays away on every computer until a newer change.
     if (it.dismiss) {
@@ -921,7 +923,7 @@
       dis.type = "button";
       dis.addEventListener("click", function (ev) {
         ev.stopPropagation();
-        dismissNeed(li, it.dismiss);
+        dismissNeed(li, it.dismiss, it.dismissUrl);
       });
       li.appendChild(dis);
     }
@@ -941,6 +943,7 @@
     report: "report updates",
     calls: "call campaigns",
     declined: "declined assignments",
+    feedback: "new feedback answers",
   };
 
   // The row under a kind's third row: a real button, never a link, that
