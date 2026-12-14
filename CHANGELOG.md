@@ -5,6 +5,20 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.473.1] — 2026-12-14
+
+**fix(grid): a grid with saved column widths no longer leaves its page blank**
+(found by the live check of v0.473.0 on the Association's system, 12-14-26).
+User Administration showed only its header and footer, and the Contacts
+directory showed "Cannot read properties of undefined (reading
+'getAttribute')", for any member who had once resized a column on that grid.
+Both pages draw their heading row after the shared grid starts; with saved
+widths `frontend/shared/grid.js` read the last heading of a row that was not
+there yet. The layout now waits for the heading row, and the saved widths are
+applied when it is drawn. In the code since the grids were converted in
+v0.472.0. Test: `tests/test_shared_grid.py`.
+
+
 ## [0.473.0] — 2026-12-14
 
 **feat: the Send feedback survey flow; Marketing Management on the grid

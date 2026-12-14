@@ -236,3 +236,14 @@ def test_a_sort_key_without_a_column_is_named_in_words():
     assert "opts.labels" in grid
     app = (SHARED.parent.parent / "campaigns" / "frontend" / "app.js").read_text()
     assert 'labels: { createdAt: "Arrived" }' in app
+
+
+def test_saved_widths_never_break_a_grid_whose_heading_row_is_drawn_later():
+    """v0.473.1: User Administration and the Contacts directory draw their
+    heading row after ``enhance``; with saved column widths ``layout`` read the
+    last heading of an empty row and the page stayed blank."""
+    grid = (SHARED / "grid.js").read_text()
+    body = grid.split("function layout() {", 1)[1].split("function freeze()", 1)[0]
+    guard = body.index("if (!hs.length) return;")
+    assert guard < body.index("hs[hs.length - 1]")
+    assert guard < body.index("hs.forEach")

@@ -358,6 +358,9 @@
     function layout() {
       if (fitOn) { fitLayout(); return; }
       var hs = heads(), sum = 0;
+      // A page that draws its heading row later has none yet; the widths are
+      // applied by refresh() once it has (v0.473.1).
+      if (!hs.length) return;
       hs.forEach(function (th, i) {
         var col = colOf(th, i);
         th.style.boxSizing = "border-box";   // widths are measured and set as the outer width
