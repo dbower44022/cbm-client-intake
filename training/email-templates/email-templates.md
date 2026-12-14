@@ -1,6 +1,6 @@
 # Writing email templates
 
-Last Updated: 12-13-26 20:30 · Revision 2.0
+Last Updated: 12-14-26 02:20 · Revision 2.1
 
 An email template is a ready-written email kept in the CRM. The {{org}} applications use templates in two ways. Some screens let you **pick a template from a list** when you write an email: the email windows of Client, Partner and Funder Management, the quick email of Client and Mentor Administration, Submission Admin, the directory and a lead's outreach. Other features **look a template up by its exact name** and send it themselves: the nine event emails, the mentor assignment notice and the reply to an information request.
 
@@ -41,7 +41,7 @@ In this course you will read a real template, write one of your own from scratch
 
 - **Where:** Event Administration, at the top right.
 - **Action:** Click Email templates.
-- **You should see:** the Email templates page, in the same tab, with a button ← Back to Event Administration at the top left, the line *Showing the event emails only — the templates Event Administration sends.*, a button Show every template, and a grid of nine templates from EventCancelled to EventWaitlisted. Each carries the mark Found by name.
+- **You should see:** the Email templates page, in the same tab, with a button ← Back to Event Administration at the top left, a toolbar above the grid that begins Filter, Clear and *Filtered by: Template set*, and a grid of nine templates from EventCancelled to EventWaitlisted. Each carries the mark Found by name.
 - **If not:** if a note says some are *Not in the CRM yet*, or the grid is empty, stop and ask for help with I need help.
 - **What it does:** opened from Event Administration, the page shows the nine event emails first, because they are the templates that application sends.
 
@@ -49,15 +49,15 @@ In this course you will read a real template, write one of your own from scratch
 
 - **Where:** the Email templates tab, the grid.
 - **Action:** Read the names: EventCancelled, EventConfirmation, EventMentorCTA, EventNoShow, EventRecordingAvailable, EventReminder, EventSeatOffered, EventSurvey and EventWaitlisted.
-- **You should see:** the nine names, and above the grid a count reading 9 templates.
+- **You should see:** the nine names, and in the toolbar above the grid a count that begins *Filtered by: Template set · 9 of*.
 - **If not:** stop and ask for help with I need help.
 - **What it does:** these nine are looked up by their exact names. Renaming one would mean that email is never sent, so the page marks them Found by name and will not rename or delete them. The same is true of MentorAssignmentNotice and the reply to an information request.
 
 ### 1.4 Show every template
 
-- **Where:** the Email templates tab, the line *Showing the event emails only*.
-- **Action:** Click Show every template.
-- **You should see:** the line disappears, and the grid lists every template you may see, among them MentorAssignmentNotice and Appointment Reminder. The count rises above 9.
+- **Where:** the Email templates tab, the Filter button at the left of the toolbar above the grid.
+- **Action:** Click Filter, then, at the foot of the panel that opens, click Show everything, then Close.
+- **You should see:** the words *Filtered by* disappear, and the grid lists every template you may see, among them MentorAssignmentNotice and Appointment Reminder. The count rises above 9. Further templates appear as you scroll down.
 - **If not:** stop and ask for help with I need help.
 - **What it does:** shows the templates every email window offers, not only the event emails.
 
@@ -381,6 +381,7 @@ Whitcomb
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-14-26 02:20 | Claude (Claude Code) | The grid follows the grid standard: the line *Showing the event emails only* and its button are a filter, Template set, so steps 1.2 to 1.4 name the toolbar, Filter and Show everything. No step was added, removed or renumbered. |
 | 2.0 | 12-13-26 20:30 | Claude (Claude Code) | The course follows the screens again: there are nine event emails, with EventCancelled first; the Email templates page opens in the same tab; a refused save is a pop-up you close (new step 3.9); a success shows on the button you pressed; the subject now comes before the category, as on the screen. Section 5 warns never to click Send. A significant revision, because steps 3.3 to 3.11 were renumbered. |
 | 1.1 | 12-09-26 01:36 | Claude (Claude Code) | Wording only: a placeholder the CRM cannot fill is left blank, and the email window's notice names it (v0.422.2). |
 | 1.0 | 12-09-26 00:24 | Claude (Claude Code) | The course now stays inside the application: you open, write, preview and delete templates on the new Email templates page, opened from Event Administration, and never sign in to the CRM. New steps show the double-curly-bracket refusal, Preview, and why an event template cannot be deleted. |

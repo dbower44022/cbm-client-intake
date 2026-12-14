@@ -64,7 +64,8 @@ def test_the_course_names_every_event_template_the_code_sends():
     for name in NAMES:
         assert name in text, f"the course never names {name}"
     words = {8: "eight", 9: "nine", 10: "ten"}
-    assert f"reading {len(NAMES)} templates" in text
+    # The grid's count, as the shared toolbar words it (UI-31).
+    assert f"*Filtered by: Template set · {len(NAMES)} of*" in text
     assert f"the {words[len(NAMES)]} event emails" in text
     for n, word in words.items():
         if n != len(NAMES):

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
   <link rel="stylesheet" href="/shared/template-editor.css" />
 </head>
@@ -35,20 +36,13 @@
     </section>
 
     <section id="listView" class="cbm-panel te__panel" hidden>
-      <div class="te__bar">
-        <p class="te__scope" id="scopeLine" hidden>
-          <span id="scopeText"></span>
-          <button type="button" class="cbm-button cbm-button--secondary te__sm" id="scopeAllBtn">Show every template</button>
-        </p>
-        <label class="te__f" id="catFilterWrap"><span>Category</span>
-          <select id="catFilter"><option value="">Any category</option></select>
-        </label>
-        <label class="te__f te__f--grow"><span>Search</span>
-          <input type="search" id="q" placeholder="Part of a template's name" autocomplete="off" />
-        </label>
-        <p class="te__count" id="count" role="status"></p>
+      <!-- The toolbar and the filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the filters; this
+           page only supplies its own action. -->
+      <div id="tplBar"></div>
+      <span id="tplActions">
         <button type="button" class="cbm-button" id="newBtn">New template</button>
-      </div>
+      </span>
       <p class="te__missing" id="missingNote" hidden></p>
       <div class="te__gridwrap">
         <table class="te__grid" id="grid">
@@ -61,11 +55,6 @@
           </tr></thead>
           <tbody id="gridBody"></tbody>
         </table>
-      </div>
-      <div class="te__pager">
-        <button type="button" class="cbm-button cbm-button--secondary te__sm" id="prevBtn">Previous</button>
-        <span id="pageText"></span>
-        <button type="button" class="cbm-button cbm-button--secondary te__sm" id="nextBtn">Next</button>
       </div>
     </section>
 
@@ -136,6 +125,8 @@
        other script can start a request. -->
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>
