@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-14-26 01:30 · Revision 1.11
+Last Updated: 12-14-26 02:45 · Revision 1.12
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -117,7 +117,11 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   `FEEDBACK_SURVEYS`): every response about the mentor's engagements, read
   as the staff member; **Mark follow-up done** with a required note
   (action-logged, old and new values); a mentoring or evaluation survey sent
-  by hand from the shared mailbox. A follow-up alert links
+  by hand from the shared mailbox, through **Send feedback survey**: the same
+  pop-up and the same flow as a mentor's own (`feedback/flow.py`, rulings FS1
+  to FS5, 12-14-26), with no personal note; and the list of every survey
+  sent for the mentor's engagements, with **Send a reminder** and **Cancel
+  the survey**. Staff keep the figures. A follow-up alert links
   `?mentor=<id>&tab=feedback&response=<id>`. Detail in `feedback/CLAUDE.md`.
 - **The designed View screen** (UI-25, `UI_PILOT`, v0.462.0; approved by
   Doug 12-13-26, its header redrawn at his review the same day). Declared in
@@ -189,6 +193,7 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.12 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send goes through the shared pop-up, renamed Send feedback survey; the list of surveys sent (rulings FS1 to FS5). |
 | 1.11 | 12-14-26 01:30 | Claude (Claude Code) | Provisioning is the only place a person's sign-in is made; no account is ever created by hand, in an application or in the CRM (Doug's rulings 12-14-26). |
 | 1.10 | 12-14-26 00:50 | Claude (Claude Code) | Mentor Administration never creates a member: *Add a member* and `MEMBER_ADD` removed (Doug's decision 12-14-26). |
 | 1.9 | 12-14-26 00:05 | Claude (Claude Code) | Client preferences on the View screen, read-only (Doug's ruling 12-13-26, F3). |

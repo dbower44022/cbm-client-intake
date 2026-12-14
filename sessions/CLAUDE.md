@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-14-26 00:29 · Revision 1.24
+Last Updated: 12-14-26 02:45 · Revision 1.25
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -399,9 +399,14 @@ Watch for these when touching this package:
   and 9, `FEEDBACK_SURVEYS`): `DomainConfig.feedback_tab` puts it right after
   Evaluations and registers `/records/{id}/feedback…`; 404 while the switch
   is off. Reads run as the mentor (the CRM shows only responses stamped with
-  them). **Send feedback survey** opens the composer from the mentor's own
-  mailbox. Drawn by `frontend/shared/feedback.js`; detail in
-  `feedback/CLAUDE.md`.
+  them), and the tab shows no figures. **Send feedback survey** opens one
+  pop-up that shows the recipient, the questions and the email before
+  anything is created, and sends from the mentor's own mailbox through
+  `comms.service.send_message`; it never opens the composer (rulings FS1 to
+  FS7, 12-14-26, `prds/feedback-send-plan.md`). The tab lists every survey
+  sent, with **Send a reminder** and **Cancel the survey**; `?response=<id>`
+  on a record link opens that answer (the home page's Reminders row). Drawn
+  by `frontend/shared/feedback.js`; detail in `feedback/CLAUDE.md`.
 
 - **The UI standards conversion** (`UI_SESSIONS`, v0.435.0, off by default):
   every converted path in `app.js` is guarded by `uiOn()`, so the switch off
@@ -429,6 +434,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.25 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send rebuilt: one pop-up, no composer, the list of surveys sent, no figures (rulings FS1 to FS7). |
 | 1.24 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined restarts the acceptance flow (ruling D10). |
 | 1.23 | 12-14-26 00:24 | Claude (Claude Code) | Decline an assignment, with a reason (rulings D1 to D9). |
 | 1.22 | 12-14-26 00:05 | Claude (Claude Code) | Go To Market Date, a contact's Birthday, and a Details save that names a field the CRM dropped (Doug's rulings 12-13-26). |

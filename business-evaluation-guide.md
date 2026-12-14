@@ -1,6 +1,6 @@
 # Business Evaluation — user guide
 
-Last Updated: 12-13-26 21:14 · Revision 0.2 — see change log at the end.
+Last Updated: 12-14-26 02:45 · Revision 0.3 — see change log at the end.
 
 This guide is for staff of the organization. It covers the whole evaluation journey, from a new client's first intake to the feedback afterwards, including the parts mentors and clients do. The step-by-step demo that trains new staff on this journey is `training/evaluation-staff-course/evaluation-demo.md`.
 
@@ -42,7 +42,7 @@ The same survey pages also carry **feedback surveys**: short surveys, opening wi
    - after an event, to the people who attended;
    - three days after an evaluation round is released.
 
-   A mentor can also send the mentoring survey by hand, from the engagement's **Feedback** tab. A follow-up emails the responsible staff team at once: the Mentor Administration Team, or the Marketing Admin Team for event feedback. Staff close it on the mentor's **Feedback** tab in Mentor Administration, or the event's in Event Administration, with a note saying what was done.
+   A mentor can also send the mentoring survey by hand, from the engagement's **Feedback** tab (see *Asking a client for feedback by hand*). A follow-up emails the responsible staff team at once: the Mentor Administration Team, or the Marketing Admin Team for event feedback. Staff close it on the mentor's **Feedback** tab in Mentor Administration, or the event's in Event Administration, with a note saying what was done.
 
 ## A mentor sending an evaluation by hand
 
@@ -54,14 +54,43 @@ The round's line also offers:
 - **Expire**: the link stops working, and unanswered areas become Expired.
 - **Record a decline**: unanswered areas become Declined, for reporting.
 
+## Asking a client for feedback by hand
+
+A mentor asks from the engagement's **Feedback** tab in Client Management. Staff ask from the mentor's **Feedback** tab in Mentor Administration. Both press **Send feedback survey**, and both get the same pop-up.
+
+**The pop-up shows everything before anything is created.** Opening it makes no link and records nothing. It shows:
+
+- **To**: the client contact's name and email address. Where the engagement has several client contacts, choose one; the primary contact is chosen to begin with. A contact who cannot be asked is listed with the reason: no email address, a member of the organization, opted out of email, or a training address.
+- **What the client will be asked**: the survey's questions in order, how each is answered, which one is required, and what the client is told about who reads the answers.
+- **The email**: the sender, the subject and the message exactly as it will go. The link is shown as its words, *Answer the survey*.
+- **Already out**: any survey that client has not answered yet.
+
+**The email is fixed.** A mentor may add a short personal note of up to 600 characters in plain text. It goes after the greeting, and the preview changes as the mentor types. Nothing else can be changed. The mentor's email goes from the mentor's own mailbox with their signature, and appears on the engagement's Communications tab. Staff have no note: their email is the organization's, from the shared mailbox. In Mentor Administration, staff first choose the engagement, and the mentoring or the evaluation survey.
+
+**Send makes the link and sends the email together.** If the email cannot be sent, the pop-up says so, the link is closed, and nothing counts as sent. Press **Send** again to try once more.
+
+**One open survey per client at a time.** While a client has a survey they have not answered, a second one is not sent, whoever sent the first: a mentor, staff, or the application itself. The pop-up says so, and its main button reads **Send a reminder**. A reminder sends the same link again. A new survey can go once the open one is answered, cancelled or expired.
+
+**The tab lists every survey sent**, above the answers: when it went, to whom, which survey, why it went (*Sent by you*, *After the third session*, *When the engagement closed*, *After the evaluation*) and its state:
+
+- **Waiting**, with the date it stays open until. A waiting survey has two buttons, **Send a reminder** and **Cancel the survey**. Each asks first.
+- **Answered**, with **Open the answer**.
+- **Cancelled**. The link no longer works: the client sees a page saying so. A new survey can be sent.
+- **Expired**. The link was not answered in time (30 days by default).
+
+A mentor and a co-mentor can send, remind and cancel on the engagements they can open, including a survey the application sent.
+
+**The mentor is told when a client answers.** The home page's **Reminders** shows *New feedback from …* for each answer the mentor has not opened. It opens the answer. It never shows the score or what the client wrote. It goes once the answer is opened, or when the mentor presses **Dismiss**.
+
 ## Rules worth knowing
 
 - **The draft report never reaches the client.** Only reviewers see it. The client's copy is made from the reviewed report, without the reviewers-only *Points to check* section.
 - **Answers are processed by an AI service.** The client agrees to this on the first screen, and nothing is saved before they do. No email address, phone number or street address is sent to the AI service.
 - **A survey link is not the client's record number.** It is a random code that expires (30 days by default), and Resend replaces it.
 - **The client's answers save as they go.** They can stop and come back to the same link.
-- **Mentors see the feedback about their own work, and no figures.** Staff see every response on the Feedback tabs. The totals are on the **Feedback** page in Analytics, which only the Analytics team and administrators open (since 12-13-26; before that, Mentor Administration and Marketing staff opened it too). A mentor's own score is still on the mentor's **Analytics** tab in Mentor Administration.
-- **The quiet period.** A person sent any feedback survey in the last 30 days is not sent another automatic one. The closing survey and surveys sent by hand always go.
+- **Mentors see the feedback about their own work, and no figures.** A mentor's Feedback tab shows each answer in full, with its own score, and the number of answers. It shows no average and no net promoter score. Staff see every response on the Feedback tabs, with both figures. The totals are on the **Feedback** page in Analytics, which only the Analytics team and administrators open (since 12-13-26; before that, Mentor Administration and Marketing staff opened it too). A mentor's own score is still on the mentor's **Analytics** tab in Mentor Administration.
+- **The quiet period.** A person sent any feedback survey in the last 30 days is not sent another automatic one. The closing survey always goes. A survey sent by hand is not stopped by the quiet period; it is stopped only while the client still has an unanswered survey. A survey counts towards the quiet period only once its email has gone, and a reminder never counts.
+- **An automatic survey waits its turn.** The session and evaluation surveys are not sent to a client who still has an unanswered survey for that engagement. The skip is recorded, and that survey is not sent later.
 
 ## The switches
 
@@ -85,3 +114,4 @@ The AI service needs the Anthropic integration set up on the **Integrations** ta
 |---|---|---|---|
 | 0.1 | 11-21-26 02:29 | Claude (Claude Code) | Drafted on Doug's decisions of 11-21-26: the whole journey, for staff (A); written here, then published to the documentation site (A). |
 | 0.2 | 12-13-26 21:14 | Claude (Claude Code) | Rules worth knowing and The switches: the Feedback page in Analytics is opened only by the Analytics team and administrators (Doug's ruling of 12-13-26 (option C)). |
+| 0.3 | 12-14-26 02:45 | Claude (Claude Code) | New section *Asking a client for feedback by hand*, for mentors and staff, and three rules reworded (figures, the quiet period, an automatic survey waiting its turn), from Doug's rulings FS1 to FS8 of 12-14-26 (`prds/feedback-send-plan.md`). |
