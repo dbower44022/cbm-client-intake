@@ -268,6 +268,10 @@ def build(plain: bool = False):
             out.update({k: spec[k] for k in ("title", "subtitle", "parentLabel", "parentEntity", "columns", "statusAccept",
                                              "emptyMessage", "contacts", "createRecord")})
             out.update({"domain": slug, "statusDecline": None, "supportsComentor": False})
+            # The status key is the domain's own, never the mentor session's:
+            # copying that one hid a missing key in Funder Management (#137).
+            from sessions import config as domains
+            out["statusKey"] = {"partnersessions": domains.PARTNER, "sponsorsessions": domains.SPONSOR}[slug].list_status_key
         out["detailTabs"] = [{"key": k, "label": TAB_LABELS[k]} for k in tabs]
         out.update({"commsEnabled": True, "docsEnabled": True})
         return JSONResponse(out)
@@ -395,7 +399,8 @@ def main() -> None:
         print(f"  {base}/{slug}/                      {name}, the record list")
         print(f"  {base}/{slug}/record/E1?tab=sessions  {name}, a record (every tab)")
     print(f"  {base}/mentorsessions/?list=empty        a list with no records (?list=full puts them back)")
-    print(f"  {base}/sponsorsessions/?list=blank       every status blank and no unread mail: no Filter, no Clear")
+    print(f"  {base}/sponsorsessions/?list=blank       every status blank and no unread mail: no Filter and no Clear;"
+          " with FILTER_FORMS=true in the environment, Status offers Not set")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 

@@ -2145,3 +2145,28 @@ def test_the_record_list_is_as_before_with_the_switch_off():
     part = part[part.index('declareGrid("recordsTable"'):part.index('declareGrid("sessionsTable"')]
     assert "field: function (r) { return r[config && config.statusKey]; }" in part
     assert part.count("test: function") == 1, "only Mail keeps a test of its own; Status is watched by the toolbar"
+
+
+def test_every_domain_tells_the_page_which_column_is_its_status():
+    """The live cause, 12-15-26 (v0.484.1 on the Association's system): Funder
+    Management's session said ``statusKey: null`` although its list has a
+    Funder status column, so the page never offered the Status filter and
+    "Not set" could not appear. The six live funders came as
+    ``status: null``. Each domain whose list has a status column names it,
+    and the page's own declaration, given that key and rows of that shape,
+    offers Status with "Not set"."""
+    from sessions import config as domains
+
+    for cfg in (domains.MENTOR, domains.PARTNER, domains.SPONSOR):
+        assert "status" in [c.key for c in cfg.list_columns], cfg.slug
+        assert cfg.list_status_key == "status", cfg.slug + " names its status column"
+    out = _record_list("""
+      await mountList();
+      config = { statusKey: STATUS_KEY };
+      records = [1, 2, 3, 4, 5, 6].map(function (n) { return { id: "f" + n, name: "F" + n, status: null }; });
+      var shown = draw().length, seen = bar();
+      press("Filter")[0].click();
+      await wait(20);
+      out = { shown: shown, seen: seen, open: !grid.bar.panel.hidden, status: grid.bar.panel.hidden ? null : texts("status") };
+    """.replace("STATUS_KEY", json.dumps(domains.SPONSOR.list_status_key)))
+    assert out == {"shown": 6, "seen": [False, False], "open": True, "status": ["Not set"]}
