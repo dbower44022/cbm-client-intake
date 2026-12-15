@@ -1,6 +1,6 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-15-26 13:46 · Revision 0.1 — change log at the end.
+Last Updated: 12-15-26 14:32 · Revision 0.2 — change log at the end.
 
 **Draft, for Doug's review (topic 138, task 1).** Every line marked *To be confirmed at the live check* is read on the training system, signed in as the training person named, before this guide is used or published. Every "You should see" line is checked at the same time.
 
@@ -53,7 +53,14 @@ https://apps.businessmentorsassociation.org/
 ### 2.3 Sign in as Joe Mentor
 
 - **Where:** the private window, the sign-in page, the user name box and the password box.
-- **Action:** type Joe Mentor's sign-in address and password, as an administrator gave them to you, and press **Sign in**. *To be confirmed at the live check: the button's label.*
+- **Action:** type Joe Mentor's sign-in address, below, in the user name box; type his password, as an administrator gave it to you, in the password box; press **Sign in**. *To be confirmed at the live check: the button's label.*
+
+<!-- sign-in addresses: begin (left out of the published copy unless Doug rules otherwise) -->
+```
+joe.mentor@bma.test
+```
+<!-- sign-in addresses: end -->
+
 - **You should see:** the home page, with Joe Mentor's name at the top right.
 - **If not:** stop. A refused sign-in means the password was changed or the restore has not run; ask the administrator who runs the training system.
 - **What it does:** signs in as the training mentor, whose clients are the check.
@@ -116,17 +123,48 @@ Email written in Client Management, Partner Management or Funder Management goes
 
 ## 4. The sign-ins
 
-Each audience has one training person. Nobody trains on their own sign-in: your own sign-in puts your real mailbox behind every Send button. Sign-in addresses and passwords are given by an administrator, are not written in this guide, and stay the same from session to session.
+Each audience has one training person. Nobody trains on their own sign-in: your own sign-in puts your real mailbox behind every Send button. Passwords are given by an administrator, are never written in this guide, and stay the same from session to session.
 
-- Every member: **Joe Mentor**.
-- Mentors: **Joe Mentor**.
-- Client Administration: **Kitty Cat**.
-- Mentor Administration: **Mentor Admin**.
-- Partner Management: **Partner Manager**.
-- Funder Management: **Sally Sponsor**.
-- Submission Admin: **Mark Marketing**.
-- Events (Event Administration): **Mark Marketing**.
-- Marketing Management: **Mark Marketing**.
+Each address below is what you type in the user name box to sign in, and it is also that person's email address in the system: the two are the same address. Every one ends `@bma.test`, so no mail can reach it. *To be confirmed at the live check: whether the chapter email address shown on each person's mentor profile is the same address.*
+
+<!-- sign-in addresses: begin (left out of the published copy unless Doug rules otherwise) -->
+**Joe Mentor** — every member, and mentors.
+
+```
+joe.mentor@bma.test
+```
+
+**Kitty Cat** — Client Administration.
+
+```
+kitty.cat@bma.test
+```
+
+**Mentor Admin** — Mentor Administration.
+
+```
+mentor.admin@bma.test
+```
+
+**Partner Manager** — Partner Management.
+
+```
+partner.manager@bma.test
+```
+
+**Sally Sponsor** — Funder Management.
+
+```
+sally.sponsor@bma.test
+```
+
+**Mark Marketing** — Submission Admin, Events (Event Administration) and Marketing Management.
+
+```
+mark.marketing@bma.test
+```
+
+<!-- sign-in addresses: end -->
 
 The training people are ordinary members of their teams, not administrators. An administrator sees every record, so a session given on an administrator's sign-in shows the room screens they will never see.
 
@@ -995,4 +1033,5 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-15-26 14:32 | Claude (Claude Code) | Section 4 gives each training person's sign-in address beside their name, at Doug's word, 12-15-26 14:31: "In section 4, provide the email addresses for each of the signins in addition to their names. It is redundant, but this assuress they will remember each user/email." This reverses, for section 4 only, the plan's rule of no sign-in address. The addresses sit between two marker comments so the publishing step can leave them out; whether the public documentation site carries them is put to Doug at task 3. Step 2.3 gives Joe Mentor's address too, between the same two marker comments. Still no password. |
 | 0.1 | 12-15-26 13:46 | Claude (Claude Code) | First draft, topic 138 task 1: written to the plan's outline and rulings TG2 to TG11, against the system as read on 12-15-26. Lines marked *To be confirmed* await the live check and the rehearsal. For Doug's review, title included. |
