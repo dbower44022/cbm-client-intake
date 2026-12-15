@@ -1,8 +1,8 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-14-26 03:02 · Revision 1.5 — see the change log at the end.
+Last Updated: 12-14-26 21:36 · Revision 1.6 — see the change log at the end.
 
-**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The release after it converts the grids marked Done in § 6; the rest are still to convert.**
+**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. What is left is three tables in Analytics and Marketing Management's three old Lists screens, and the System Settings Integrations tables are left by decision.**
 
 This plan records Doug's rulings GS1 to GS11 of 12-14-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
@@ -226,7 +226,7 @@ Add to the page, before `grid.js`: `/shared/gridbar.css`, `/shared/dropmenu.js`,
 
 ## 6. The grids: converted, and still to convert
 
-Each was marked easy, medium or hard, with its main obstacle, from the two reviews of 12-13-26. **Done** marks a grid converted in the release after v0.471.0, with what was decided while building where it differs from this plan; the detail is in that application's own `CLAUDE.md`. A line with no mark is still to convert. The three pilot grids of § 4.2 (Chapter News, Leads, Client Administration's engagements) are converted and not listed here.
+Each was marked easy, medium or hard, with its main obstacle, from the two reviews of 12-13-26. **Done** marks a grid converted in a release after v0.471.0 (v0.474.0 where no version is named), with what was decided while building where it differs from this plan; the detail is in that application's own `CLAUDE.md`. A line with no mark is still to convert. The three pilot grids of § 4.2 (Chapter News, Leads, Client Administration's engagements) are converted and not listed here.
 
 ### Marketing Management
 
@@ -251,10 +251,10 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 ### Event Administration
 
-- The events list: medium. One list, Show, that is a saved view and overrides the member's memory whenever an event needs review; decide whether it is a filter with a starting view or a control that stays.
-- Registrants: easy. Search only; Status is the natural first filter.
-- Attendee-to-client conversion: medium. Typed From and To dates with a Run button; they become steps.
-- An event's Campaigns and Feedback: easy.
+- The events list: **Done.** Decided while building: **Show is a filter** (one choice) with a starting view, *Shown or scheduled*; All events is Show everything. **Needs review takes over once a visit** while an event waits, set with the toolbar's `bar.visit`, so it is never saved as the member's choice.
+- Registrants: **Done.** The search and one filter, Status (tick boxes).
+- Attendee-to-client conversion: **Done.** The typed dates and Run became one filter, **Period**, a list of steps the server answers; it opens on Last 12 months, and the programme totals follow it.
+- An event's Campaigns: **Done.** No filter: the count, Refresh and Options ▾. Feedback: **Done,** with the shared Feedback tab.
 
 ### The History panel and the activity page
 
@@ -280,18 +280,18 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 ### Client, Partner and Funder Management
 
-- The record list: medium. A Status list and an Unread only tick box; three applications from one script, so one conversion serves all three.
-- Sessions, Contacts, Evaluations, Communications, on a record: easy.
-- Documents: easy. Include archived becomes an Options ▾ item (GS7); a type list.
-- Referred clients, Events: easy. A Status list and a search; a search.
-- A sponsored event's attendance: easy. Show names becomes an Options ▾ item (GS7).
-- Feedback (`frontend/shared/feedback.js`): easy.
+- The record list: **Done,** for the three applications by one declaration block. Status (tick boxes, from the statuses the list holds) and **Mail** (All or Unread only, offered only while a record has unread mail), with a search.
+- Sessions, Contacts, Evaluations and their action items, Communications, Contributions, Grants and their deliverables, Campaigns, on a record: **Done.** No filter: the count and Options ▾.
+- Documents: **Done.** Include archived is an Options ▾ item (GS7). Decided while building: **no type filter**; the grid has the count and Options ▾ only.
+- Referred clients, Events: **Done.** Status and a search; a search.
+- A sponsored event's attendance: **Done.** Show names is an Options ▾ item (GS7).
+- Feedback (`frontend/shared/feedback.js`): **Done,** with the count and Options ▾ on every host.
 
 ### Mentor Administration
 
 - The roster: **Done.** Status (several values), Record and Type.
 - Update Mentor Status results (Verify), Documents, Ambassador, Login faults: **Done.** Documents' Include archived is an Options ▾ item (GS7). Decided while building: **Login faults gained one filter, Acknowledged** (Yes or No).
-- Feedback (`frontend/shared/feedback.js`): easy. No filter; with Client, Partner and Funder Management's Feedback tab.
+- Feedback (`frontend/shared/feedback.js`): **Done.** No filter; with Client, Partner and Funder Management's Feedback tab.
 
 ### My Email
 
@@ -309,34 +309,36 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 ### Training
 
-- The Training center: easy. Four single-choice lists; Show all my training duplicates Clear.
-- The Training report: easy. A strip of clickable counts as its only filter (removed, GS8; it becomes a Status filter); the Course choice changes the data set and stays.
-- My training record: easy. No filter.
+- The Training center: **Done.** Status, Reminder, Application and Team; Show all my training is removed, because Clear does it.
+- The Training report: **Done.** The strip of counts became one Status filter (GS8); the Course choice changes the data set and stays above the toolbar. Decided while building: **the download follows the Status filter**, not the search.
+- My training record: **Done.** No filter: the count, its two actions and Options ▾.
 
 ### Analytics
 
-- The metric library and the pages list: easy. Five and two single-choice lists.
-- Suggestions, and the tables inside dashboards: easy; a dashboard's page-level controls are not grid filters and stay.
-- The drill-down pop-up: medium. Show more in place of scrolling; filters kept only while the page is open.
+- The metric library and the pages list: **Done.** Five and two single-choice lists. Decided while building: **Deleted built-ins opens as a pop-up** from a toolbar button, so nothing sits below the grid.
+- Suggestions, and a dashboard's rows table: **Done.** No filter: the count and Options ▾; a dashboard's page-level controls are not grid filters and stay. Decided while building: **the rows table takes the toolbar only where `gridbar.js` is loaded**, so the home page's dashboard tables are as they were.
+- The drill-down pop-up: **Done.** No filter: the count of the whole list and Other Actions ▾ (Export to Excel and the grid's choices); further rows load as the member scrolls, in place of Show more. On a page without `gridbar.js`, the home page, it is as it was.
+- The ranked list and the two-field table (`frontend/shared/charts.js`): easy. Not converted; each keeps the shared grid's status line.
 
 ### Central services and reporting
 
-- Central reports: easy. Six lists with the label inside the choice text.
-- My reports, Across the network: easy. Two or three lists.
-- People, History, Chapters: easy. No filter.
+- Central reports: **Done.** Six labelled filters (Kind, Status, Chapter, Priority, Owner, Target release), applied in the browser; nothing a chapter and the central system say to each other changed.
+- My reports, Across the network: **Done.** Kind and Status, and Following where the central system offers it.
+- People, History, Chapters: **Done.** No filter; their Other Actions ▾ is declared to the toolbar.
 
 ### Server Administration, the Ambassador Program, the home page
 
-- Servers, a server's actions, My activity, the Ambassador review list, My clients on the home page: easy. No filter; the toolbar gives the count and Options ▾.
+- Servers, a server's actions, My activity, the Ambassador review list: **Done.** No filter. Servers has no search, because the list is short; its Other Actions ▾ and a server's Run an action ▾ are declared to the toolbar.
+- My clients on the home page: **Done,** differently. Decided while building: **its panel keeps its one Options ▾ (UI-38) and draws no toolbar row**; the grid asks for `toolbar: { hosted: true }` and gives Clear sort and Reset columns to the panel's menu, under a ruled line.
 
 ### Suggested order
 
-Worst first. Steps 2 to 7 of the first order, and Mentor Administration's roster, are done; what is left:
+Every step of the order is done (v0.473.0 and v0.474.0). What is left:
 
-1. Review, in Marketing Management.
-2. The record list of Client, Partner and Funder Management, with their tabs and the Feedback tab.
-3. The rest of Marketing Management, then Event Administration, the Training center and report, Analytics, Central services and reporting.
-4. Every remaining grid with no filter, in one pass: Server Administration, the Ambassador pages, My clients on the home page.
+1. The ranked list and the two-field table in `frontend/shared/charts.js`.
+2. Marketing Management's three old Lists screens, unless they retire first.
+
+The System Settings Integrations tables stay as they are, by decision.
 
 When the last grid is converted: remove `filterChips`, `countText`, `multiFilter`, the `search` option, the status line and the `UI_GRIDS` test on the memory from `grid.js`; remove `campaigns/frontend/uilist.js`; and correct UI-31's Built paragraph.
 
@@ -350,6 +352,7 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-14-26 21:36 | Claude (Claude Code) | § 6 marks the grids converted in v0.474.0 as Done: Event Administration, Client, Partner and Funder Management with the Feedback tab, Training, Analytics, Central services and reporting, Server Administration, the Ambassador pages, and My clients through its panel's Options ▾. The decisions made while building are recorded; the suggested order and the status line say what is left. |
 | 1.5 | 12-14-26 03:02 | Claude (Claude Code) | § 6: Marketing Management's grids are Done in v0.473.0, but the three old Lists screens. |
 | 1.4 | 12-14-26 02:46 | Claude (Claude Code) | § 6 marks the grids converted in the release after v0.471.0 as Done, with the decisions made while building: System Settings' Settings tab became one table with an All areas sub-tab; the Integrations tables are left as they are; Settings history is filtered by the server; the Directories needed a full-height layout; Login faults gained an Acknowledged filter; the activity page opens on the last 7 days. § 3 retitled: Doug accepted its decisions. § 5.2: `wide: true`. The status line, the suggested order and § 7 follow. |
 | 1.3 | 12-14-26 01:22 | Claude (Claude Code) | Doug accepted the pilot; § 3's decisions stand as built. § 4.3 names ruling 138 of the prospect marketing arc. |
