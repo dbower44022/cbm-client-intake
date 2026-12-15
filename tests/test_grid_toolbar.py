@@ -774,6 +774,124 @@ CONVERTED = {
         "html": ("assignments/frontend/index.html", '<div class="modal" id="mentorModal"', "<!-- Mentor detail popup"),
         "js": ("assignments/frontend/app.js", "// --- Available Mentors' toolbar and filters", "function renderMentorRows(rows)"),
     },
+    # Analytics' Manage view (tests/test_grid_analytics.py).
+    "Analytics metric library": {
+        "html": ("analytics/frontend/index.html", '<div id="mPanelMetrics">', '<div id="mPanelPages"'),
+        "js": ("analytics/frontend/app.js", "// --- the metric library's toolbar and filters", "// --- row actions: a button"),
+    },
+    "Analytics pages": {
+        "html": ("analytics/frontend/index.html", '<div id="mPanelPages"', "<!-- Charts viewers asked an author to add"),
+        "js": ("analytics/frontend/app.js", "// --- the pages list's toolbar and filters", "function resetPage(p) {"),
+    },
+    "Analytics suggestions": {
+        "html": ("analytics/frontend/index.html", '<div id="mPanelSuggestions"', "<!-- The Analytics agent's chat pane"),
+        "js": ("analytics/frontend/agent.js", "// --- the Manage view's Suggestions tab", "function boot(session) {"),
+    },
+    # The Training center, the Training report and My training record
+    # (tests/test_grid_training.py).
+    "Training center": {
+        "html": ("courses/frontend/center.html", '<section id="listView"', "<!-- The page's own pop-up"),
+        "js": ("courses/frontend/assets/center.js", "// --- the toolbar and filters (UI-31)", "// --- the preview pane"),
+    },
+    "Training report": {
+        "html": ("courses/frontend/report.html", '<div id="reportBar">', '<section class="tr__help"'),
+        "js": ("courses/frontend/assets/report.js", "// --- the grid's toolbar and filter (UI-31)", "// --- one person's answers"),
+    },
+    "My training record": {
+        "html": ("courses/frontend/record.html", '<section id="recordView"', '<footer class="cbm-footer">'),
+        "js": ("courses/frontend/assets/record.js", "function draw() {", "function download() {"),
+    },
+    # Central services and the chapter's own reports (tests/test_grid_central.py).
+    "Central reports": {
+        "html": ("central/frontend/index.html", '<section id="reportsView"', "<!-- One report (phase 4"),
+        "js": ("central/frontend/reports.js", "// --- the grid's toolbar and filters", "// --- one report"),
+    },
+    "Central chapters": {
+        "html": ("central/frontend/index.html", "<!-- The chapters (phase 1)", "<!-- One chapter. -->"),
+        "js": ("central/frontend/app.js", "// --- the chapters grid", "// --- one chapter"),
+    },
+    "Central people": {
+        "html": ("central/frontend/index.html", "<!-- The people list (phase 2)", "<!-- The central system's own history"),
+        "js": ("central/frontend/app.js", "// --- the people grid", "// --- granting and removing roles"),
+    },
+    "Central history": {
+        "html": ("central/frontend/index.html", "<!-- The central system's own history", "<!-- The chapters (phase 1)"),
+        "js": ("central/frontend/app.js", "// --- the central system's own history", "// --- claiming the administrator role"),
+    },
+    "My reports": {
+        "html": ("reporting/frontend/index.html", "<!-- My reports: every report the member filed", "<!-- Across the network"),
+        "js": ("reporting/frontend/app.js", "/* --- the grids' toolbars and filters", "/* --- one of the member's own reports"),
+    },
+    "Across the network": {
+        "html": ("reporting/frontend/index.html", "<!-- Across the network", "<!-- One of the member's own reports"),
+        "js": ("reporting/frontend/app.js", "/* --- the grids' toolbars and filters", "/* --- one of the member's own reports"),
+    },
+    # Event Administration (tests/test_grid_events.py).
+    "Events list": {
+        "html": ("events/frontend/index.html", '<section class="ev__panel" id="listPanel"', "<!-- ========================== REPORTS"),
+        "js": ("events/frontend/app.js", "// --- the events list's toolbar and filter", "/* ---------- detail ---------- */"),
+    },
+    "Event conversions": {
+        "html": ("events/frontend/index.html", '<section class="ev__panel" id="reportsPanel"', "<!-- =========================== DETAIL"),
+        "js": ("events/frontend/app.js", "// --- the conversion grid's toolbar and filter", "/* ---------- presenters (Track F, F4)"),
+    },
+    "Event registrants": {
+        "html": ("events/frontend/index.html", '<div class="ev__tabpanel" data-panel="registrants"', "<!-- Check-in is sized"),
+        "js": ("events/frontend/app.js", "// --- the registrants' toolbar and filter", "/* The emails this registrant has received"),
+    },
+    "Event campaigns": {
+        "html": ("events/frontend/index.html", '<div class="ev__tabpanel ev__campaigns"', "<!-- ============================ MODALS"),
+        "js": ("events/frontend/app.js", "function campSortValue", "var MEASURE_WORDS"),
+    },
+    # The grids with no filter: Server Administration and the Ambassador
+    # Program (tests/test_grid_nofilter.py). My clients, on the home page, is
+    # hosted by its panel's Options menu and draws no toolbar (UI-38).
+    "Servers": {
+        "html": ("servers/frontend/index.html", '<section id="listView"', "<!-- One server (plan phase 6b)"),
+        "js": ("servers/frontend/app.js", "// --- the list of servers: its toolbar", "  function choose(id) {"),
+    },
+    "Server actions": {
+        "html": ("servers/frontend/index.html", '<div id="tab-actions"', '<div id="tab-logs"'),
+        "js": ("servers/frontend/app.js", "// --- a server's actions: the toolbar", "// --- Logs and security"),
+    },
+    "Ambassador activity": {
+        "html": ("ambassador/frontend/index.html", '<section id="mineView"', '<div class="am__dialog" id="editDialog"'),
+        "js": ("ambassador/frontend/app.js", "// --- My activity: its toolbar", "  function openCorrection(r) {"),
+    },
+    "Ambassador review": {
+        "html": ("ambassador/frontend/review/index.html", '<section id="listView"', '<section id="detailView"'),
+        "js": ("ambassador/frontend/review/review.js", "// --- the review list: its toolbar", "  function addFact(dl, label, value) {"),
+    },
+    # Client, Partner and Funder Management and the Feedback tab
+    # (tests/test_grid_sessions.py).
+    "Sessions record list": {
+        "html": ("sessions/frontend/index.html", '<section id="listView"', "<!-- Detail of one record"),
+        "js": ("sessions/frontend/app.js", "// --- the grids' toolbars and filters (UI-31)",
+                 "// The record list's heading follows the domain's columns"),
+    },
+    "Sessions record tabs": {
+        "html": ("sessions/frontend/index.html", '<div class="sx__dpanel" data-dpanel="sessions"',
+                 "<!-- Contributions: the funder ledger"),
+        "js": ("sessions/frontend/app.js", "// --- the grids' toolbars and filters (UI-31)",
+                 "// The record list's heading follows the domain's columns"),
+    },
+    "Sessions funder tabs": {
+        "html": ("sessions/frontend/index.html", '<div class="sx__dpanel" data-dpanel="contributions"',
+                 "<!-- Communications: email inbox"),
+        "js": ("sessions/frontend/app.js", "// --- the grids' toolbars and filters (UI-31)",
+                 "// The record list's heading follows the domain's columns"),
+    },
+    "Sessions communications and documents": {
+        "html": ("sessions/frontend/index.html", '<div class="sx__dpanel" data-dpanel="communications"',
+                 '<input type="file" id="docFile"'),
+        "js": ("sessions/frontend/app.js", "// --- the grids' toolbars and filters (UI-31)",
+                 "// The record list's heading follows the domain's columns"),
+    },
+    "Feedback tab": {
+        "html": ("sessions/frontend/index.html", '<div class="sx__dpanel" data-dpanel="feedback"',
+                 "<!-- Evaluations (Business Evaluation"),
+        "js": ("frontend/shared/feedback.js", "    function paint() {", "    function closeDialog()"),
+    },
 }
 
 
