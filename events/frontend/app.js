@@ -33,9 +33,6 @@
     chapterKey: "",
     session: {},
     current: null,      // { event, counts, registrations }
-    scope: "published",
-    scopeChosen: false, // set once the user picks for themselves
-    search: "",
   };
 
   /* ---------- plumbing ---------- */
@@ -111,100 +108,80 @@
     return !e.publishToWebsite && !!e.recordingUrl;
   }
 
-  // --- UI-31 (UI_GRIDS): Show first, then search; a chip for Show; a
-  // forgiving search over every column shown, highlighted; a named count;
-  // memory; UI-29. Registrants gets the search, count and empty line. ------
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  var uiRememberedScope = null, uiReady = false;
-  var SCOPE_LABELS = { review: "Needs review", published: "Shown or scheduled", upcoming: "Upcoming", past: "Past", all: "All events" };
-  function uiChooseScope() {
-    if (state.scopeChosen) return;
-    if (state.events.some(needsReview)) { state.scope = "review"; }
-    else if (uiRememberedScope && SCOPE_LABELS[uiRememberedScope]) { state.scope = uiRememberedScope; }
-    $("scopeFilter").value = state.scope;
-  }
-  function uiSaveScope() { if (uiOn() && eventGrid && eventGrid.saveFilters) eventGrid.saveFilters({ scope: state.scope }); }
-  function uiSetScope(v) { state.scopeChosen = true; state.scope = v; $("scopeFilter").value = v; uiSaveScope(); renderList(); }
-  function uiSetup() {
-    if (uiReady || !uiOn()) return;
-    uiReady = true;
-    var controls = document.querySelector("#listPanel .ev__controls"), search = $("searchBox");
-    var count = $("listCount");
-    search.value = ""; state.search = "";
-    search.placeholder = "Search every column";
-    controls.insertBefore(search, count);    // Show first, then search (UI-5)
-    var clear = document.createElement("button"); clear.type = "button";
-    clear.className = "cbm-button cbm-button--secondary"; clear.id = "uiSearchClear"; clear.textContent = "Clear";
-    clear.addEventListener("click", function () { search.value = ""; state.search = ""; renderList(); search.focus(); });
-    controls.insertBefore(clear, count);
-    // Clear filters, beside Show (UI-31 revision 0.34: no chips).
-    var chips = document.createElement("span"); chips.id = "uiChips";
-    controls.insertBefore(chips, search);
-    // Registrants: Clear beside its search, and a count line.
-    var rs = $("regSearch");
-    var rclear = document.createElement("button"); rclear.type = "button";
-    rclear.className = "cbm-button cbm-button--secondary"; rclear.textContent = "Clear";
-    rclear.addEventListener("click", function () { rs.value = ""; renderRegistrants(); rs.focus(); });
-    rs.insertAdjacentElement("afterend", rclear);
-    var rcount = document.createElement("p"); rcount.id = "regCount"; rcount.className = "ev__count";
-    rs.closest(".ev__controls").insertAdjacentElement("afterend", rcount);
-  }
-  function uiEventText(e) {
+  // --- the events list's toolbar and filter (UI-31; prds/grid-standard-plan.md) ---
+  // The toolbar, the filter panel, the label, the count, the search, Clear
+  // and nothing-found are the shared ones (/shared/gridbar.js). This page
+  // declares one filter, Show, and writes no control of its own. Every event
+  // is in the browser, so the filter and the search work there.
+  //
+  // The list opens on Shown or scheduled, its starting view (GS5): Clear
+  // returns there, and Show everything gives All events.
+  var SHOW_START = "published";
+  var SHOW_CHOICES = [
+    // Leads the list because it is the only choice that names WORK. Its
+    // text carries how many events wait (see renderList).
+    { value: "review", label: "Needs review" },
+    { value: "published", label: "Shown or scheduled" },
+    { value: "upcoming", label: "Upcoming" },
+    { value: "past", label: "Past" },
+  ];
+  var EVENT_FILTERS = [
+    { key: "show", label: "Show", kind: "one", any: "All events", start: SHOW_START, options: SHOW_CHOICES,
+      test: function (e, show) {
+        if (show === "review") return needsReview(e);
+        if (show === "published") return (e.state || {}).key !== "hidden";
+        var now = new Date().toISOString();
+        if (show === "upcoming") return !!e.startsAtUtc && e.startsAtUtc >= now;
+        if (show === "past") return !!e.startsAtUtc && e.startsAtUtc < now;
+        return true;
+      } },
+  ];
+  // What the search reads: every column the grid shows.
+  function eventText(e) {
     var counts = e.summary_counts || {};
     return [e.topic, e.summary, e.category, (e.categories || []).join(" "), e.status, e.format, e.location,
             fmtWhen(e), counts.registered, counts.attended, pct(counts.showRate),
             (e.state || {}).label || (e.publishToWebsite ? "Shown" : "Hidden"), e.recordingUrl ? "Yes" : ""].join(" ");
   }
 
-  function visibleEvents() {
-    var now = new Date().toISOString();
-    var rows = state.events.filter(function (e) {
-      if (state.scope === "review") return needsReview(e);
-      if (state.scope === "published") return (e.state || {}).key !== "hidden";
-      if (state.scope === "upcoming") return e.startsAtUtc && e.startsAtUtc >= now;
-      if (state.scope === "past") return e.startsAtUtc && e.startsAtUtc < now;
-      return true;
-    });
-    var needle = state.search.trim().toLowerCase();
-    if (needle && uiOn()) {
-      rows = rows.filter(function (e) { return CBMGrid.matches(uiEventText(e), state.search); });
-    } else if (needle) {
-      rows = rows.filter(function (e) {
-        return [e.topic, e.summary, e.category, (e.categories || []).join(" "), e.status, e.format, e.location]
-          .join(" ").toLowerCase().indexOf(needle) !== -1;
-      });
-    }
-    ensureGrids();
-    return window.CBMGrid ? CBMGrid.sortBy(rows, gridKeys(eventGrid, EVENT_SORT), eventSortValue) : rows;
+  /* The shared grid (prds/shared-grid-plan.md § 12): the events list and the
+   * registrants are ordered here, from their data (the grid holds only the
+   * keys); the conversion report sorts in place. A blank value sorts last
+   * either way. */
+  var EVENT_SORT = [{ col: "startsAtUtc", dir: "desc" }];
+  var eventGrid = null;
+  var showSettled = false;   // the opening view is chosen once a visit
+
+  function eventGridOn() {
+    if (eventGrid) return eventGrid;
+    eventGrid = CBMGrid.enhance($("eventGrid"), { key: "events.list", sort: EVENT_SORT, onSort: function () { renderList(); },
+      toolbar: { host: $("eventBar"), noun: "event|events", filters: EVENT_FILTERS, text: eventText,
+                 actions: $("eventActions"), empty: "No events yet.",
+                 // The member chose for themselves: never move them again.
+                 onChange: function () { showSettled = true; renderList(); } } });
+    return eventGrid;
   }
 
-  /* ---------- the shared grid (prds/shared-grid-plan.md § 12) ----------
-   * The events list and the registrants are ordered here, from their data
-   * (the grid holds only the keys); the conversion report sorts in place.
-   * A blank value sorts last either way. */
+  /* Open on the work, when there is any: Needs review takes over whenever an
+   * event needs review, over the member's remembered choice (Doug, 12-12-26,
+   * option A). Once a visit, and only before the member has chosen for
+   * themselves; reloading the list later must not yank them back out of the
+   * view they picked. The switch is not written to the member's memory, and a
+   * remembered Needs review with nothing left to review opens on the
+   * starting view instead of an empty list. An address that names Show wins. */
+  function chooseShow() {
+    if (showSettled) return;
+    showSettled = true;
+    if (new URLSearchParams(window.location.search).has("show")) return;
+    var model = eventGrid.bar.model;
+    if (state.events.some(needsReview)) model.set("show", "review");
+    else if (model.get("show") === "review") model.set("show", SHOW_START);
+    eventGrid.bar.refresh();
+  }
 
-  var EVENT_SORT = [{ col: "startsAtUtc", dir: "desc" }];
-  var eventGrid = null, regGrid = null, convGrid = null;
-
-  function ensureGrids() {
-    if (!window.CBMGrid) return;
-    if (!eventGrid) eventGrid = CBMGrid.enhance($("eventGrid"), { key: "events.list", sort: EVENT_SORT, statusAfter: $("eventGrid").parentElement, onSort: function () { renderList(); },
-      // UI-31: the member's Show choice comes back. Needs review still takes
-      // over whenever there is review work (Doug, 12-12-26, option A).
-      onFilters: uiOn() ? function (f) {
-        if (!f || typeof f.scope !== "string") return;
-        uiRememberedScope = f.scope;
-        if (state.events.length) { uiChooseScope(); renderList(); }
-      } : undefined });
-    if (!regGrid) {
-      // The Emails heading carries no data-col in the page (a test reads it
-      // as plain <th>Emails</th>), so it is named here before the grid sees it.
-      Array.prototype.forEach.call($("regTable").querySelectorAll("thead th"), function (th) {
-        if (!th.hasAttribute("data-col") && th.textContent.trim() === "Emails") th.setAttribute("data-col", "emails");
-      });
-    }
-    if (!regGrid) regGrid = CBMGrid.enhance($("regTable"), { key: "events.registrants", onSort: function () { if (state.current) renderRegistrants(); } });
-    if (!convGrid) convGrid = CBMGrid.enhance($("repConvTable"), { key: "events.conversion" });
+  function visibleEvents() {
+    var rows = state.events.filter(function (e) { return eventGrid.bar.test(e); });
+    return CBMGrid.sortBy(rows, gridKeys(eventGrid, EVENT_SORT), eventSortValue);
   }
 
   function gridKeys(grid, fallback) {
@@ -242,7 +219,7 @@
   }
 
   function renderList() {
-    if (uiOn()) uiSetup();
+    eventGridOn();
     var rows = visibleEvents();
     var body = $("eventRows");
     body.innerHTML = "";
@@ -284,54 +261,20 @@
       cell(item.recordingUrl ? "Yes" : "—");
       body.appendChild(tr);
     });
-    $("listEmpty").hidden = rows.length > 0;
-    $("listCount").textContent =
-      rows.length + " of " + state.events.length + " event" + (state.events.length === 1 ? "" : "s");
-    if (uiOn()) {
-      var noun = "event|events", total = state.events.length;
-      $("listCount").textContent = CBMGrid.countText(rows.length, total, noun);
-      var act = state.scope !== "all" ? [{ key: "scope", label: "Show: " + SCOPE_LABELS[state.scope], el: $("scopeFilter") }] : [];
-      CBMGrid.filterChips($("uiChips"), act, function () { uiSetScope("all"); }, function () { uiSetScope("all"); });
-      var words = CBMGrid.queryWords(state.search || "");
-      if (words.length) Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
-      var empty = $("listEmpty"), q = (state.search || "").trim();
-      if (!rows.length) {
-        if (!total) empty.textContent = "No events yet.";
-        else {
-          // UI-29: what was searched, with the ways out.
-          empty.textContent = "No events match" + (q ? " \u201c" + q + "\u201d" : "") +
-            (act.length ? (q ? " with " : " ") + act[0].label : "") + ". ";
-          if (q) {
-            var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
-            cs.addEventListener("click", function () { $("searchBox").value = ""; state.search = ""; renderList(); });
-            empty.appendChild(cs);
-          }
-          if (act.length) {
-            var cf = document.createElement("button"); cf.type = "button"; cf.className = "cbm-button cbm-button--secondary"; cf.textContent = "Clear filters";
-            cf.addEventListener("click", function () { uiSetScope("all"); });
-            empty.appendChild(cf);
-          }
-        }
-      }
-    }
+    // The Needs review choice says how many events wait.
     var waiting = state.events.filter(needsReview).length;
-    var option = document.querySelector('#scopeFilter option[value="review"]');
-    if (option) {
-      option.textContent = waiting ? "Needs review (" + waiting + ")" : "Needs review";
-    }
+    var words = waiting ? "Needs review (" + waiting + ")" : "Needs review";
+    if (SHOW_CHOICES[0].label !== words) { SHOW_CHOICES[0].label = words; eventGrid.bar.refresh(); }
+    eventGrid.refresh();
+    eventGrid.bar.drawn({ shown: rows.length, total: state.events.length, tbody: body });
   }
 
   async function loadEvents() {
-    var data = await busyOver($("eventGrid").parentElement, api("/events"));
+    eventGridOn();
+    var data = await busyOver(document.querySelector("#listPanel .ev__gridwrap"), api("/events"));
     state.events = data.events || [];
-    // Open on the work, when there is any — once, and only before the user has
-    // chosen for themselves. Reloading the grid later must not yank them back
-    // out of the view they picked.
-    if (uiOn()) uiChooseScope();
-    else if (!state.scopeChosen && state.events.some(needsReview)) {
-      state.scope = "review";
-      $("scopeFilter").value = "review";
-    }
+    await eventGrid.bar.ready;   // the member's remembered view is in place
+    chooseShow();
     renderList();
   }
 
@@ -624,16 +567,46 @@
     setRich($("overviewSyllabus"), event.syllabus);
   }
 
-  function registrantRows() {
-    var needle = ($("regSearch").value || "").trim().toLowerCase();
-    var rows = (state.current.registrations || []).filter(function (r) {
-      if (!needle) return true;
-      if (uiOn()) return CBMGrid.matches([r.firstName, r.lastName, r.email, r.attendanceStatus, r.registrationSource,
-        r.minutesAttended].join(" "), needle);
-      return [r.firstName, r.lastName, r.email].join(" ").toLowerCase().indexOf(needle) !== -1;
+  // --- the registrants' toolbar and filter (UI-31; prds/grid-standard-plan.md) ---
+  // The shared toolbar again: the count, the search and one declared filter,
+  // Status, as tick boxes. Its choices are the statuses the application
+  // writes, then any other this event's registrations hold.
+  var REG_STATUSES = ["Registered", "Waitlisted", "Attended", "No-Show", "Cancelled"];
+  var REG_FILTERS = [
+    { key: "status", label: "Status", kind: "several", field: "attendanceStatus",
+      options: function () {
+        var out = REG_STATUSES.slice();
+        ((state.current && state.current.registrations) || []).forEach(function (r) {
+          if (r.attendanceStatus && out.indexOf(r.attendanceStatus) < 0) out.push(r.attendanceStatus);
+        });
+        return out;
+      } },
+  ];
+  function registrantText(r) {
+    return [r.firstName, r.lastName, r.email, r.attendanceStatus, r.registrationSource, r.minutesAttended,
+            r.confirmationSentAt ? "Confirmed " + fmtStamp(r.confirmationSentAt) : "",
+            (r.followUpsSent || []).join(" ")].join(" ");
+  }
+  var regGrid = null;
+  function regGridOn() {
+    if (regGrid) return regGrid;
+    // The Emails heading carries no data-col in the page (a test reads it
+    // as plain <th>Emails</th>), so it is named here before the grid sees it.
+    Array.prototype.forEach.call($("regTable").querySelectorAll("thead th"), function (th) {
+      if (!th.hasAttribute("data-col") && th.textContent.trim() === "Emails") th.setAttribute("data-col", "emails");
     });
-    ensureGrids();
-    return window.CBMGrid ? CBMGrid.sortBy(rows, gridKeys(regGrid), registrantSortValue) : rows;
+    function redraw() { if (state.current) renderRegistrants(); }
+    regGrid = CBMGrid.enhance($("regTable"), { key: "events.registrants", onSort: redraw,
+      toolbar: { host: $("regBar"), noun: "registrant|registrants", filters: REG_FILTERS, text: registrantText,
+                 actions: $("regActions"), address: false, empty: "Nobody has registered yet.", onChange: redraw } });
+    regGrid.bar.ready.then(redraw);
+    return regGrid;
+  }
+
+  function registrantRows() {
+    regGridOn();
+    var rows = (state.current.registrations || []).filter(function (r) { return regGrid.bar.test(r); });
+    return CBMGrid.sortBy(rows, gridKeys(regGrid), registrantSortValue);
   }
 
   /* D3-3/D3-4: an Outside host event takes no registrations with us. */
@@ -676,20 +649,8 @@
       tr.appendChild(actions);
       body.appendChild(tr);
     });
-    $("regEmpty").hidden = rows.length > 0;
-    if (uiOn() && $("regCount")) {
-      var all = (state.current.registrations || []).length, q = ($("regSearch").value || "").trim();
-      $("regCount").textContent = CBMGrid.countText(rows.length, all, "registrant|registrants");
-      var words = CBMGrid.queryWords(q);
-      if (words.length) Array.prototype.forEach.call(body.rows, function (tr) { CBMGrid.highlightRow(tr, words); });
-      var re = $("regEmpty");
-      if (!rows.length && all && q) {
-        re.textContent = "No registrants match \u201c" + q + "\u201d. ";
-        var cs = document.createElement("button"); cs.type = "button"; cs.className = "cbm-button cbm-button--secondary"; cs.textContent = "Clear search";
-        cs.addEventListener("click", function () { $("regSearch").value = ""; renderRegistrants(); });
-        re.appendChild(cs);
-      } else if (!rows.length) re.textContent = "Nobody has registered yet.";
-    }
+    regGrid.refresh();
+    regGrid.bar.drawn({ shown: rows.length, total: (state.current.registrations || []).length, tbody: body });
   }
 
   /* The emails this registrant has received: the confirmation (D3) and each
@@ -1073,11 +1034,16 @@
   async function renderEventCampaigns() {
     if (!state.current || !promoteOn()) return;
     var id = state.current.event.id;
-    if (!campGrid && window.CBMGrid) {
+    // No filter (UI-31): the count, the page's Refresh and Options.
+    if (!campGrid) {
       campGrid = CBMGrid.enhance($("campTable"), { key: "events.campaigns",
-        onSort: function () { drawEventCampaigns(); } });
+        onSort: function () { drawEventCampaigns(); },
+        toolbar: { host: $("campBar"), noun: "campaign|campaigns", search: false, address: false,
+                   actions: $("campActions"),
+                   empty: "No campaign promotes this event yet. Promote this event, at the top of the page, "
+                     + "makes one for each channel." } });
     }
-    state.campaigns = await busyOver($("campTable").parentElement, api("/events/" + id + "/campaigns"));
+    state.campaigns = await busyOver($("campTable").closest(".ev__tabpanel"), api("/events/" + id + "/campaigns"));
     $("campPeople").hidden = true;
     drawEventCampaigns();
   }
@@ -1097,7 +1063,7 @@
   function drawEventCampaigns() {
     var d = state.campaigns || { rows: [] };
     var rows = (d.rows || []).slice();
-    if (window.CBMGrid && campGrid && campGrid.keys().length) rows = CBMGrid.sortBy(rows, campGrid.keys(), campSortValue);
+    if (campGrid && campGrid.keys().length) rows = CBMGrid.sortBy(rows, campGrid.keys(), campSortValue);
     var tb = $("campRows"); tb.innerHTML = "";
     rows.forEach(function (r) {
       var tr = document.createElement("tr");
@@ -1120,7 +1086,10 @@
     tr.appendChild(numberCell(none.registered, "none", "registered", "No campaign"));
     tr.appendChild(numberCell(none.attended, "none", "attended", "No campaign"));
     tb.appendChild(tr);
-    $("campEmpty").hidden = (d.rows || []).length > 0;
+    if (campGrid) {
+      campGrid.refresh();
+      campGrid.bar.drawn({ shown: rows.length, total: rows.length, tbody: tb });
+    }
     if (d.creditAvailable === false) {
       $("campNote").textContent = "This CRM does not record which campaign brought a registration, so every "
         + "registration is counted under No campaign.";
@@ -1131,7 +1100,7 @@
 
   async function showCampaignPeople(campaignId, measure, label) {
     var id = state.current.event.id;
-    var res = await busyOver($("campTable").parentElement, api("/events/" + id + "/campaigns/people?campaign="
+    var res = await busyOver($("campTable").closest(".ev__tabpanel"), api("/events/" + id + "/campaigns/people?campaign="
       + encodeURIComponent(campaignId) + "&measure=" + encodeURIComponent(measure)));
     var people = res.people || [];
     $("campPeopleTitle").textContent = (campaignId === "none"
@@ -1744,26 +1713,100 @@
     return rate == null ? "—" : Math.round(rate * 100) + "%";
   }
 
+  // --- the conversion grid's toolbar and filter (UI-31; prds/grid-standard-plan.md) ---
+  // The period is one declared filter, a list of steps (GS6), never two
+  // typed dates and a Run button. The server answers it (start and end), and
+  // the programme totals follow the same period. The reports open on the
+  // last twelve months, the period staff ask about: a starting view (GS5), so
+  // Clear returns there and Show everything gives All time. The search works
+  // in the browser, over the rows the period brought.
+  var PERIOD_START = "12m";
+  var PERIODS = [
+    { value: "30", label: "Last 30 days" },
+    { value: "90", label: "Last 90 days" },
+    { value: "12m", label: "Last 12 months" },
+    { value: "year", label: "This year" },
+    { value: "lastyear", label: "Last year" },
+  ];
+  function localDay(d) {
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+  }
+  /* A step as the server's start and end days, both included. A period that
+   * runs to the present ends today, so an event still to come is never
+   * counted as held. */
+  function periodRange(step, today) {
+    var now = today || new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    if (step === "lastyear") return { start: (y - 1) + "-01-01", end: (y - 1) + "-12-31" };
+    if (step === "year") return { start: y + "-01-01", end: localDay(now) };
+    if (step === "12m") return { start: localDay(new Date(y - 1, m, d)), end: localDay(now) };
+    var n = parseInt(step, 10);
+    if (n > 0) return { start: localDay(new Date(y, m, d - n)), end: localDay(now) };
+    return { end: localDay(now) };   // All time
+  }
+  var CONV_FILTERS = [
+    { key: "period", label: "Period", kind: "steps", any: "All time", start: PERIOD_START, options: PERIODS,
+      param: function (value) { return periodRange(value); } },
+  ];
+  function conversionText(r) {
+    return [r.engagement || "(unnamed)", r.status, (r.firstAttendedUtc || "").slice(0, 10),
+            (r.engagementCreatedUtc || "").slice(0, 10)].join(" ");
+  }
+  var convGrid = null;
+  var convRows = [];
+  function convGridOn() {
+    if (convGrid) return convGrid;
+    convGrid = CBMGrid.enhance($("repConvTable"), { key: "events.conversion",
+      toolbar: { host: $("convBar"), noun: "conversion|conversions", filters: CONV_FILTERS, text: conversionText,
+                 address: false, empty: "No conversions yet.",
+                 // A search only narrows the rows already here; a new period asks the server.
+                 onChange: function (view, info) {
+                   if (info && info.why === "search") drawConversions(); else runReports();
+                 } } });
+    return convGrid;
+  }
+
   function showReports() {
     $("listPanel").hidden = true;
     $("detailPanel").hidden = true;
     $("reportsPanel").hidden = false;
-    if (!$("repFrom").value) {
-      // Default to the last twelve months — the period staff actually ask about.
-      var to = new Date();
-      var from = new Date(to.getFullYear() - 1, to.getMonth(), to.getDate());
-      $("repFrom").value = from.toISOString().slice(0, 10);
-      $("repTo").value = to.toISOString().slice(0, 10);
-    }
     runReports();
   }
 
+  function drawConversions() {
+    var rows = convRows.filter(function (r) { return convGrid.bar.test(r); });
+    var body = $("repConvRows");
+    body.innerHTML = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      [r.engagement || "(unnamed)", r.status || "—",
+       (r.firstAttendedUtc || "").slice(0, 10),
+       (r.engagementCreatedUtc || "").slice(0, 10)].forEach(function (text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    convGrid.refresh();
+    // The size of the whole list is known only for All time.
+    var all = convGrid.bar.get("period") ? null : convRows.length;
+    convGrid.bar.drawn({ shown: rows.length, total: all, tbody: body });
+  }
+
+  var reportRun = 0;
   async function runReports() {
-    var qs = "?start=" + encodeURIComponent($("repFrom").value || "")
-           + "&end=" + encodeURIComponent($("repTo").value || "");
-    $("repStatus").textContent = "Working…";
+    convGridOn();
+    await convGrid.bar.ready;
+    var asked = ++reportRun;
+    var range = convGrid.bar.params();
+    if (!range.end) range = periodRange("");
+    var qs = "?start=" + encodeURIComponent(range.start || "")
+           + "&end=" + encodeURIComponent(range.end || "");
     try {
       var totals = await busyOver($("reportsPanel"), api("/reports/program" + qs));
+      var conv = await busyOver($("reportsPanel"), api("/reports/conversion" + qs));
+      if (asked !== reportRun) return;   // a later period was chosen meanwhile
       var host = $("repTotals");
       host.innerHTML = "";
       tile(host, "Events held", totals.eventsHeld);
@@ -1772,33 +1815,15 @@
       tile(host, "Came more than once", totals.repeatAttendees);
       tile(host, "Repeat rate", pctOrDash(totals.repeatRate));
 
-      var conv = await busyOver($("reportsPanel"), api("/reports/conversion" + qs));
       var chost = $("repConvTiles");
       chost.innerHTML = "";
       tile(chost, "Attendees", conv.attendees);
       tile(chost, "Became clients", conv.converted);
       tile(chost, "Conversion rate", pctOrDash(conv.conversionRate));
 
-      var body = $("repConvRows");
-      body.innerHTML = "";
-      (conv.rows || []).forEach(function (r) {
-        var tr = document.createElement("tr");
-        [r.engagement || "(unnamed)", r.status || "—",
-         (r.firstAttendedUtc || "").slice(0, 10),
-         (r.engagementCreatedUtc || "").slice(0, 10)].forEach(function (text) {
-          var td = document.createElement("td");
-          td.textContent = text;
-          tr.appendChild(td);
-        });
-        body.appendChild(tr);
-      });
-      $("repConvTable").hidden = !(conv.rows || []).length;
-      ensureGrids();
-      if (convGrid) convGrid.refresh();
-      $("repConvEmpty").hidden = !!(conv.rows || []).length;
-      $("repStatus").textContent = "";
+      convRows = conv.rows || [];
+      drawConversions();
     } catch (e) {
-      $("repStatus").textContent = "";
       notice(e.message, "error");
     }
   }
@@ -2385,7 +2410,6 @@
       $("reportsPanel").hidden = true;
       $("listPanel").hidden = false;
     });
-    $("repRun").addEventListener("click", runReports);
     $("refreshBtn").addEventListener("click", function () {
       loadEvents().then(function () { notice("Refreshed.", "ok"); })
                   .catch(function (e) { notice(e.message, "error"); });
@@ -2405,16 +2429,6 @@
     $("addRegBtn").addEventListener("click", function () { addRegistrant(false); });
     $("walkInBtn").addEventListener("click", function () { addRegistrant(true); });
 
-    $("searchBox").addEventListener("input", function () {
-      state.search = this.value; renderList();
-    });
-    $("scopeFilter").addEventListener("change", function () {
-      state.scopeChosen = true;
-      state.scope = this.value;
-      uiSaveScope();
-      renderList();
-    });
-    $("regSearch").addEventListener("input", renderRegistrants);
     $("checkinSearch").addEventListener("input", renderRoster);
 
     Array.prototype.forEach.call(document.querySelectorAll(".ev__tab"), function (tab) {

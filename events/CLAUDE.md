@@ -1,6 +1,6 @@
 # events/ — Events, Webinars and the public pages
 
-Last Updated: 11-20-26 02:20 · Revision 1.8
+Last Updated: 12-14-26 21:23 · Revision 1.9
 
 Detail for Event Administration (`/events`), the public programme pages (`/webinars/`), presenters, topics, attendance, follow-ups, reporting and the portal events rail.
 
@@ -44,6 +44,21 @@ consent, 19f the per-event duplicate hold).
 over `core/history.py`. The event save records old and new values in
 `CActionLog` (ruling Q5.4); the sponsors, recording and Zoom actions still
 record what they did in words, not values.
+
+## The grids are on the grid standard (UI-31, `OPEN-ITEMS.md` #129)
+
+Four grids in `events/frontend/app.js` declare the shared toolbar (`frontend/shared/gridbar.js`) and write no filter, search, count, Clear or nothing-found line of their own. Each has one version, whatever the UI switches say. Their tests are `tests/test_grid_events.py`; the local copy is `scripts/dev/grid_events_preview.py`.
+
+- **The events list** (`events.list`): one filter, **Show**, a single choice. It opens on *Shown or scheduled*, its starting view, so Clear returns there and Show everything gives *All events*.
+  - **Needs review takes over** whenever an event needs review, over the member's remembered choice, once a visit and only before the member chooses (`chooseShow`). The switch is set on the toolbar's model, never through `bar.set`, so it is not saved as the member's choice. A remembered *Needs review* with nothing to review opens on the starting view.
+  - The choice's text carries the count, "Needs review (3)": `renderList` rewrites the label in `SHOW_CHOICES`.
+- **Registrants** (`events.registrants`): the search and one filter, **Status**, tick boxes. Its choices are the five statuses the application writes, then any other the event's registrations hold. The memory is per grid, so a chosen Status follows the member from one event to the next.
+- **Attendee-to-client conversion** (`events.conversion`): one filter, **Period**, a list of steps the server answers as `start` and `end` (`periodRange`): Last 30 days, Last 90 days, Last 12 months, This year, Last year. It opens on Last 12 months, the period the old date boxes opened on; All time is its "no filter" choice.
+  - The programme totals follow the same period, so the toolbar leads the Reports panel.
+  - A period that runs to the present ends today, All time included, so an event still to come is never counted as held.
+  - The search works in the browser, over the rows the period brought.
+- **An event's Campaigns** (`events.campaigns`): no filter and no search; the count, Refresh and Options. With no campaign the grid gives way to one line, and the *No campaign* row is not shown.
+- The History tab is the shared History panel's; the Feedback tab is `frontend/shared/feedback.js`'s. The Check-in roster is a short list, not a grid, and keeps its own search.
 
 ## The PUBLIC pages — `/webinars/` and `/webinars/{slug}` (v0.222.0)
 
@@ -397,6 +412,7 @@ would be indistinguishable from a slug.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-14-26 21:23 | Claude (Claude Code) | The grids are on the grid standard: the events list, Registrants, the conversion report and an event's Campaigns (#129). |
 | 1.8 | 11-20-26 02:20 | Claude (Claude Code) | Feedback surveys: the Survey card and the Feedback tab. |
 | 1.7 | 11-18-26 01:38 | Claude (Claude Code) | Readiness before a live check: the Event hosting card (plan § 8). |
 | 1.6 | 11-17-26 11:55 | Claude (Claude Code) | Hosting methods, step 5: the event form and the check before a save. |

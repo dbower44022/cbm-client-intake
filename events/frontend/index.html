@@ -33,10 +33,6 @@
         <h1>Event Administration</h1>
         <p class="ev__sub">Workshops, webinars, registrations and attendance.</p>
       </div>
-      <div class="ev__search">
-        <input type="search" id="searchBox" placeholder="Search events…"
-               aria-label="Search events" autocomplete="off" />
-      </div>
       <div class="ev__usercorner" id="userCorner" hidden>
         <span class="cbm-training-slot" data-training-slot></span>
         <span class="ev__who">Signed in as <strong id="whoName"></strong></span>
@@ -53,26 +49,14 @@
 
     <!-- ============================ LIST ============================ -->
     <section class="ev__panel" id="listPanel">
-      <div class="ev__controls">
-        <label class="ev__filter">
-          Show
-          <select id="scopeFilter">
-            <!-- Leads the list because it is the only option that names WORK.
-                 The grid opens on it whenever there is any, so an import's
-                 output cannot hide behind the published default again. -->
-            <option value="review">Needs review</option>
-            <option value="published">Shown or scheduled</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="past">Past</option>
-            <option value="all">All events</option>
-          </select>
-        </label>
-        <span class="ev__count" id="listCount"></span>
-        <div class="ev__actions">
-          <button type="button" class="cbm-button" id="newEventBtn">+ New event</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="reportsBtn">Reports</button>
-          <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
-        </div>
+      <!-- The one toolbar of UI-31 (/shared/gridbar.js): Filter, Clear, the
+           count, the search, these actions and Options. The page declares one
+           filter, Show, in app.js and writes no control of its own. -->
+      <div id="eventBar"></div>
+      <div class="ev__actions" id="eventActions">
+        <button type="button" class="cbm-button" id="newEventBtn">+ New event</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="reportsBtn">Reports</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="refreshBtn">Refresh</button>
       </div>
 
       <div class="ev__gridwrap">
@@ -92,7 +76,6 @@
           </thead>
           <tbody id="eventRows"></tbody>
         </table>
-        <p class="ev__empty" id="listEmpty" hidden>No events match.</p>
       </div>
     </section>
 
@@ -104,12 +87,10 @@
         <button type="button" class="cbm-button cbm-button--secondary" id="reportsBack">← All events</button>
         <h2>Programme reports</h2>
       </div>
-      <div class="ev__controls">
-        <label class="ev__filter">From <input type="date" id="repFrom" /></label>
-        <label class="ev__filter">To <input type="date" id="repTo" /></label>
-        <button type="button" class="cbm-button" id="repRun">Run</button>
-        <span class="ev__count" id="repStatus"></span>
-      </div>
+      <!-- The conversion grid's toolbar (UI-31). Its one filter, Period, is a
+           list of steps answered by the server, and the totals below follow
+           it too, so it stands at the top of the panel. -->
+      <div id="convBar"></div>
 
       <h3 class="ev__reph">Programme totals</h3>
       <div class="ev__tiles" id="repTotals"></div>
@@ -121,14 +102,15 @@
         client who happens to attend is not a conversion.
       </p>
       <div class="ev__tiles" id="repConvTiles"></div>
-      <table class="ev__grid" id="repConvTable" hidden>
-        <thead><tr>
-          <th data-col="engagement">Engagement</th><th data-col="status">Status</th>
-          <th data-col="firstAttended">First attended</th><th data-col="becameClient">Became a client</th>
-        </tr></thead>
-        <tbody id="repConvRows"></tbody>
-      </table>
-      <p class="ev__empty" id="repConvEmpty" hidden>No conversions in this period.</p>
+      <div class="ev__tablebox">
+        <table class="ev__grid" id="repConvTable">
+          <thead><tr>
+            <th data-col="engagement">Engagement</th><th data-col="status">Status</th>
+            <th data-col="firstAttended">First attended</th><th data-col="becameClient">Became a client</th>
+          </tr></thead>
+          <tbody id="repConvRows"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- =========================== DETAIL =========================== -->
@@ -201,25 +183,23 @@
         <p class="ev__fu-note" id="regHostNote" hidden>This event is run by an
           outside host: registrations are taken on the host's site, so nobody
           registers here and attendance is not recorded.</p>
-        <div class="ev__controls">
-          <input type="search" id="regSearch" placeholder="Search registrants…"
-                 aria-label="Search registrants" autocomplete="off" />
-          <div class="ev__actions">
-            <button type="button" class="cbm-button cbm-button--secondary" id="addRegBtn">+ Add registrant</button>
-          </div>
+        <div id="regBar"></div>
+        <div class="ev__actions" id="regActions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="addRegBtn">+ Add registrant</button>
         </div>
-        <table class="ev__grid" id="regTable">
-          <thead>
-            <tr>
-              <th data-col="name">Name</th><th data-col="email">Email</th>
-              <th data-col="status">Status</th><th data-col="source">Source</th>
-              <th data-col="minutes" class="num">Minutes</th><th>Emails</th>
-              <th data-col="actions" data-sortable="false">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="regRows"></tbody>
-        </table>
-        <p class="ev__empty" id="regEmpty" hidden>Nobody has registered yet.</p>
+        <div class="ev__tablebox">
+          <table class="ev__grid" id="regTable">
+            <thead>
+              <tr>
+                <th data-col="name">Name</th><th data-col="email">Email</th>
+                <th data-col="status">Status</th><th data-col="source">Source</th>
+                <th data-col="minutes" class="num">Minutes</th><th>Emails</th>
+                <th data-col="actions" data-sortable="false">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="regRows"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Check-in is sized for a phone at the door. -->
@@ -252,23 +232,22 @@
         <p class="ev__rephint" id="campNote">Each campaign that promotes this event, with how many people it
           reached, how many registered through it and how many attended. A registration counts for the
           campaign that first brought it. Press a number to see the people behind it.</p>
-        <div class="ev__controls">
-          <div class="ev__actions">
-            <button type="button" class="cbm-button cbm-button--secondary" id="campRefreshBtn">Refresh</button>
-          </div>
+        <div id="campBar"></div>
+        <div class="ev__actions" id="campActions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="campRefreshBtn">Refresh</button>
         </div>
-        <table class="ev__grid" id="campTable">
-          <thead>
-            <tr>
-              <th data-col="name">Campaign</th><th data-col="channel">Channel</th>
-              <th data-col="status">Status</th><th data-col="reached" class="num">Reached</th>
-              <th data-col="registered" class="num">Registered</th><th data-col="attended" class="num">Attended</th>
-            </tr>
-          </thead>
-          <tbody id="campRows"></tbody>
-        </table>
-        <p class="ev__empty" id="campEmpty" hidden>No campaign promotes this event yet. Promote this event, at
-          the top of the page, makes one per channel.</p>
+        <div class="ev__tablebox">
+          <table class="ev__grid" id="campTable">
+            <thead>
+              <tr>
+                <th data-col="name">Campaign</th><th data-col="channel">Channel</th>
+                <th data-col="status">Status</th><th data-col="reached" class="num">Reached</th>
+                <th data-col="registered" class="num">Registered</th><th data-col="attended" class="num">Attended</th>
+              </tr>
+            </thead>
+            <tbody id="campRows"></tbody>
+          </table>
+        </div>
         <section class="ev__people" id="campPeople" hidden>
           <h3 id="campPeopleTitle"></h3>
           <ul id="campPeopleList"></ul>

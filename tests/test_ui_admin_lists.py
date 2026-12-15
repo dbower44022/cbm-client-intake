@@ -49,10 +49,14 @@ def test_submission_admin_lists():
 
 def test_event_administration_lists():
     ev = (ROOT / "events" / "frontend" / "app.js").read_text()
-    for text in ("controls.insertBefore(search, count);", "CBMGrid.filterChips(", "CBMGrid.matches(uiEventText(e), state.search)",
-                 "eventGrid.saveFilters({ scope: state.scope })", "if (state.events.some(needsReview)) { state.scope = \"review\"; }",
-                 '"registrant|registrants"', '"Clear search"', '"Clear filters"'):
+    # Event Administration is on the grid standard (tests/test_grid_events.py):
+    # the shared toolbar draws the filter, the search, the count and the ways
+    # out, and the page's own UI_GRIDS versions are gone.
+    for text in ('noun: "event|events", filters: EVENT_FILTERS', 'noun: "registrant|registrants", filters: REG_FILTERS',
+                 'if (state.events.some(needsReview)) model.set("show", "review");'):
         assert text in ev, text
+    for gone in ("CBMGrid.filterChips(", "CBMGrid.countText(", "saveFilters(", "uiOn()", '"Clear search"', '"Clear filters"'):
+        assert gone not in ev, gone
 
 
 def test_filters_have_no_chips():
@@ -63,7 +67,7 @@ def test_filters_have_no_chips():
     assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
     assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
     assert "Nothing is filtered" in grid
-    for rel in ("sessions/frontend/app.js", "events/frontend/app.js"):
+    for rel in ("sessions/frontend/app.js",):   # Event Administration is on the grid standard now
         src = (ROOT / rel).read_text()
         assert "CBMGrid.countText(" in src and "el: " in src, rel
 
