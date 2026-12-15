@@ -446,4 +446,6 @@ def test_sessions_page_has_the_events_panel_with_the_org_token():
     from pathlib import Path
     page = (Path(__file__).resolve().parent.parent / "sessions" / "frontend" / "index.html").read_text()
     assert 'data-dpanel="sponsoredEvents"' in page
-    assert "{{abbr}} event is linked" in page
+    # The grid's one empty line is declared to the shared toolbar (UI-31).
+    js = (Path(__file__).resolve().parent.parent / "sessions" / "frontend" / "app.js").read_text()
+    assert "{{abbr}} event is linked" in js and 'id="noSpe"' not in page

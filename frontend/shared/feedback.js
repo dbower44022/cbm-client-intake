@@ -7,7 +7,10 @@
  * Administration's Feedback tab and Event Administration's (staff).
  *
  *   var panel = CBMFeedback.mount(hostEl, {
- *     key: "mentorsessions.feedback",      // the shared grid's memory key
+ *     key: "mentorsessions.feedback",      // the shared grid's memory key; the
+ *                                          // answers are a grid under the one
+ *                                          // shared toolbar (UI-31): no filter,
+ *                                          // the count and Options
  *     load: function () { return fetch… }, // -> {available, reason, responses, sent}
  *     detail: function (id) { … },         // -> one response, with sections
  *     markDone: function (id, note) { … }, // staff only; omit for a mentor
@@ -612,7 +615,11 @@
     sentBox.appendChild(sentEmpty); sentBox.appendChild(sentList);
     var answersHead = el("h4", "fb__subhead", "Answers"); answersHead.hidden = true;
     var sent = [];
-    var empty = el("p", "fb__empty", "No feedback yet."); empty.hidden = true;
+    // The answers: the shared grid under the one shared toolbar (UI-31,
+    // frontend/shared/gridbar.js). No filter: the count and Options. The
+    // toolbar is drawn into bar; its one line stands in the grid's place
+    // when there is no answer yet.
+    var bar = el("div", "fb__bar"); bar.hidden = true;
     var table = el("table", "fb__table");
     var thead = el("thead"); var trh = el("tr");
     var aboutLabel = { engagement: "", mentor: "Client", event: "" }[opts.about || ""] || "";
@@ -625,7 +632,7 @@
     var tbody = el("tbody"); table.appendChild(tbody);
     table.hidden = true;
     host.appendChild(head); host.appendChild(note); host.appendChild(sentBox);
-    host.appendChild(answersHead); host.appendChild(empty); host.appendChild(table);
+    host.appendChild(answersHead); host.appendChild(bar); host.appendChild(table);
     var grid = null;
     var rows = [];
     var dialog = null;
@@ -636,7 +643,9 @@
       note.hidden = !text;
     }
 
-    function paintSummary() { sumEl.textContent = summaryText(rows, !!opts.figures); }
+    // The count is the toolbar's; the line above keeps only a staff host's
+    // figures (FS6), which the count does not say.
+    function paintSummary() { sumEl.textContent = opts.figures ? summaryText(rows, true) : ""; }
 
     function rowButton(label, run) {
       var b = el("button", "cbm-button cbm-button--secondary fb__rowact", label);
@@ -766,13 +775,21 @@
         tr.addEventListener("keydown", function (e) { if (e.key === "Enter") open(r.id); });
         tbody.appendChild(tr);
       });
-      table.hidden = !rows.length;
-      empty.hidden = !!rows.length;
       paintSummary();
-      if (root.CBMGrid) {
-        if (!grid) grid = root.CBMGrid.enhance(table, { key: opts.key || "feedback" });
-        else grid.refresh();
-      }
+      if (!root.CBMGrid) { table.hidden = !rows.length; return; }
+      if (!grid) {
+        grid = root.CBMGrid.enhance(table, { key: opts.key || "feedback",
+          toolbar: { host: bar, noun: "response|responses", search: false, empty: "No feedback yet." } });
+      } else grid.refresh();
+      bar.hidden = false;
+      if (grid.bar) grid.bar.drawn({ shown: rows.length, total: rows.length, tbody: tbody });
+      else table.hidden = !rows.length;
+    }
+    // Feedback is not available here: nothing of the grid shows.
+    function gridOff() {
+      table.hidden = true; bar.hidden = true;
+      var none = table.nextElementSibling;
+      if (none && none.classList.contains("cbm-bar__none")) none.hidden = true;
     }
 
     function closeDialog() { if (dialog) { dialog.close(); dialog.remove(); dialog = null; } }
@@ -862,7 +879,7 @@
       try {
         var res = await p;
         if (res.available === false) {
-          rows = []; sent = []; table.hidden = true; empty.hidden = true; sumEl.textContent = "";
+          rows = []; sent = []; gridOff(); sumEl.textContent = "";
           sentBox.hidden = true; answersHead.hidden = true;
           say(res.reason || "Feedback is not available here yet.", "");
           return res;

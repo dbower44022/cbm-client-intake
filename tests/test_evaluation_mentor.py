@@ -324,7 +324,7 @@ def test_the_panel_and_its_renderer_exist():
     js = open("sessions/frontend/app.js", encoding="utf-8").read()
     assert 'data-dpanel="evaluations"' in html and 'id="evlSendBtn"' in html
     assert "function renderEvaluations" in js and 'tab === "evaluations"' in js
-    assert 'fitGrid("evlTable"' in js
+    assert 'declareGrid("evlTable"' in js
 
 
 # --- the email -------------------------------------------------------------------

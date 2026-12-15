@@ -63,7 +63,9 @@ def test_filters_have_no_chips():
     assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
     assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
     assert "Nothing is filtered" in grid
-    for rel in ("sessions/frontend/app.js", "events/frontend/app.js"):
+    # Client, Partner and Funder Management left this list when its grids
+    # moved to the one shared toolbar (tests/test_grid_sessions.py).
+    for rel in ("events/frontend/app.js",):
         src = (ROOT / rel).read_text()
         assert "CBMGrid.countText(" in src and "el: " in src, rel
 
