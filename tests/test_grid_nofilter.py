@@ -184,10 +184,11 @@ def test_my_clients_puts_the_grids_choices_in_the_panels_one_options_menu():
     assert ".home2__count {" in css and "background" not in css[css.index(".home2__count {"):css.index(".home2__count[hidden]")]
 
 
-def test_the_home_page_does_not_load_the_toolbar_so_its_dashboard_tables_keep_their_look():
-    """charts.js gives a dashboard table the toolbar wherever gridbar.js is
+def test_the_home_page_does_not_load_the_toolbar_so_its_dashboard_tables_are_plain_lists():
+    """charts.js makes a dashboard table a grid only where gridbar.js is
     loaded. The hosted option lives in grid.js, so the home page needs no
-    gridbar.js, and My Analytics and Chapter Analytics stay as they were."""
+    gridbar.js for My clients, and the tables of My Analytics and Chapter
+    Analytics are plain lists (ruling GS12; tests/test_grid_analytics.py)."""
     page = _read("portal/frontend/index.html")
     assert "gridbar.js" not in page and "gridbar.css" not in page
     assert 'src="/shared/grid.js"' in page and 'src="/shared/dropmenu.js"' in page
