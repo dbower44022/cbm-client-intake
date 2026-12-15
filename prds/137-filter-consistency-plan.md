@@ -1,12 +1,12 @@
 # Filter consistency — plan (#137)
 
-Last Updated: 12-15-26 01:48 · Revision 0.2 — change log at the end.
+Last Updated: 12-15-26 02:00 · Revision 0.3 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** the rule that decides open or closed. Suggested after the inventory: open when the panel's choices total 30 or fewer and no one filter has more than 15; closed otherwise; decided by the shared toolbar, not the page. Doug has seen a mockup of both forms (https://claude.ai/artifact/3T8ueWUbiq7CFq9nagNRZn).
-- **Decided:** FC1.
-- **Still open:** the sizes; the open form's look for a single-choice filter; one name for the "no filter" choice ("Any", "All", "Anyone" today); the direction tick boxes run; what a remembered filter does when its control changes; the two questions carried in open item 129 (a filter with nothing to choose; a "(none)" choice for a blank status).
+- **Question last asked:** in the open form, how a filter that takes one value is drawn: round buttons with "Any" first (recommended), or tick boxes for every list.
+- **Decided:** FC1, FC2.
+- **Still open:** the open form's look for a single-choice filter; one name for the "no filter" choice ("Any", "All", "Anyone" today); the direction tick boxes run; what a remembered filter does when its control changes; the two questions carried in open item 129 (a filter with nothing to choose; a "(none)" choice for a blank status).
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -91,6 +91,7 @@ How many looks a filter that chooses from a list may have:
 ## Rulings
 
 - **FC1** (Doug, 12-15-26 01:38): "I like the tick box options when the number of columns is small, and none of the fields have a very large number of options. But if we cannot create a clean layout, or there are too many columns or options then we should switch to option A for that grid." Open tick boxes for a small grid; option A, for the whole grid, for a large one.
+- **FC2** (Doug, 12-15-26 02:00): "a", in answer to "Which option, A or B, and do 30 and 15 suit you?", where the recommendation read "Option A, with 30 and 15". The rule counts the choices on the whole panel: open form when all the filters together hold 30 choices or fewer and no one filter holds more than 15; closed form otherwise. The shared toolbar decides, never the page. The numbers 30 and 15 are taken from the recommendation Doug chose; he did not restate them.
 
 ## Chosen design
 
@@ -110,3 +111,4 @@ Not yet written.
 |---|---|---|---|
 | 0.1 | 12-15-26 01:38 | Claude (Claude Code) | First version: the problem, the facts from Doug's four screens, options A to C, ruling FC1. |
 | 0.2 | 12-15-26 01:48 | Claude (Claude Code) | The inventory of every grid's filters and choice counts, and what it shows. The mockup's link. |
+| 0.3 | 12-15-26 02:00 | Claude (Claude Code) | Ruling FC2: the rule counts the panel's choices, 30 in all and 15 in one filter. |
