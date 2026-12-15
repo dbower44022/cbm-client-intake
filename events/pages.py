@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 
 from core import branding
 from core.config import Settings, get_settings
@@ -201,11 +201,8 @@ def _summary_for_share(event: dict[str, Any]) -> str:
     return when or "A free workshop."
 
 
-@page_router.get("/webinars", include_in_schema=False)
-async def programme_no_slash() -> RedirectResponse:
-    # 307, not 308: a permanent redirect is cached hard by browsers and would
-    # outlive any future change to where this lives.
-    return RedirectResponse("/webinars/", status_code=307)
+# /webinars without its slash is redirected by core/app.py's shared
+# fallback, which keeps the query string (#133).
 
 
 @page_router.get("/webinars/", include_in_schema=False)

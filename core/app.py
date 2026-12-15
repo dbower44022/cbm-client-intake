@@ -24,6 +24,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.routing import Mount
 
 from . import boot_overrides
 from . import client_errors
@@ -1456,11 +1457,43 @@ def create_app(
         alias_targets["directory"] = "/directory/companies/"
         alias_targets["workspace"] = "/directory/companies/"
 
+    # Every page address also answers without its final slash (#133). This
+    # route catches every single-segment GET, so a page missing from the alias
+    # list above used to 404 here (/users, /servers, /mysettings, …) instead of
+    # reaching its mount's own redirect. The fallback below is read from the
+    # app's own routes, so a new application needs no entry: any mount at
+    # /{alias}, or a GET page route at /{alias}/, is redirected to /{alias}/.
+    _slash_pages: set[str] = set()
+
+    def _has_slash_page(name: str) -> bool:
+        if not _slash_pages:
+            for route in app.router.routes:
+                path = getattr(route, "path", "")
+                if isinstance(route, Mount):
+                    # A page mount (html=True); an asset-only folder has no
+                    # page to land on, so it keeps its plain 404.
+                    if getattr(route.app, "html", True):
+                        _slash_pages.add(path.strip("/"))
+                elif (
+                    path.endswith("/")
+                    and path.count("/") == 2
+                    and "{" not in path
+                    and "GET" in (getattr(route, "methods", None) or ())
+                ):
+                    _slash_pages.add(path.strip("/"))
+            _slash_pages.discard("")
+        return name in _slash_pages
+
     @app.get("/{alias}", include_in_schema=False)
-    async def form_alias(alias: str) -> RedirectResponse:
+    async def form_alias(alias: str, request: Request) -> RedirectResponse:
         dest = alias_targets.get(re.sub(r"[^a-z0-9]", "", alias.lower()))
+        if dest is None and _has_slash_page(alias):
+            dest = f"/{alias}/"
         if dest is None:
             raise HTTPException(status_code=404, detail="Not found")
+        # Keep the query string (a sign-in's ?next=, a partner's ?partner=).
+        if request.url.query:
+            dest = f"{dest}?{request.url.query}"
         # 307 (not 308/301): permanent redirects get cached hard by browsers,
         # which would outlive a future change to where an alias points.
         return RedirectResponse(dest, status_code=307)
