@@ -199,13 +199,13 @@ def test_edit_lists_members_scroll_and_the_server_searches():
 
 
 def test_a_lists_members_page_declares_its_filters_and_never_hides_a_column():
-    assert _declared("List members") == [("channel", "Reachable by", "one"), ("group", "Brought in by", "one")]
+    assert _declared("List members") == [("channel", "Reachable by", "several"), ("group", "Brought in by", "several")]
     part = _part(CONVERTED["List members"]["js"])
     for text in ('param: "channel"', 'param: "group"', "when: function () { return isDynamic() && includeGroups().length > 1; }",
                  'host: $("lm_bar"), noun: "member|members", server: true, filters: MEMBER_FILTERS',
                  "var scroll = CBMGridBar.scrollLoad($(\"lm_grid\"), loadMoreMembers);",
                  # Brought in by names a group of one list, so it is not carried to the next
-                 'if (grid.bar.get("group") && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);',
+                 'if (CBMGridBar.listOf(grid.bar.get("group")).length && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);',
                  'localStorage.removeItem("cbm.listMembers.columns")',
                  "grid.bar.drawn({ shown: st.total, total: st.all, tbody: tb });"):
         assert text in part, text

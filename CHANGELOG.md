@@ -5,6 +5,46 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.488.0] — 2026-12-15
+
+**feat: about fifty filters can take several values** (`#139`, tasks 2 and
+3 of `prds/139-filter-multi-select-plan.md`). Behind `FILTER_SEVERAL`,
+which is off everywhere; with it off every filter shows what it showed and
+asks what it asked. No migration runs.
+
+**With the setting on, a member ticks several values and sees the rows that
+fit any of them,** in: Marketing Management's Calls (Campaign), list of
+lists (Type) and a list's members (Reachable by, Brought in by); Central
+services' Reports (Kind, Status, Chapter, Priority, Owner, Target release);
+My reports and Across the network (Kind, Status, Following); the Training
+center (Status, Reminder, Application, Team); Mentor Administration's
+roster (Record, Type); Analytics' metric library and pages list; Client
+Administration's Available Mentors (Type); the History panel on a record
+(Person); Event Administration (Show); My Email (Show); Logins and their
+Contacts (Show); System Settings (Read by; Settings history's Setting); the
+email templates (Category); and every one-value field of the four
+Workspace Directories.
+
+**A filter that keeps one value says why:** a Yes or No question, or a
+filter with one choice.
+
+**Three servers read one value or several:** a list's members, Settings
+history and the email templates. An unknown value is still refused where
+it was.
+
+**Every box ticked is no filter,** as UI-31 rules. On My Email's Show,
+Logins and their Contacts' Show and Following, whose choices are views
+that do not cover every row, that shows every row; it is put to Doug
+before his review.
+
+**Checked:** the full test run on the merged tree; six pages on local
+copies with the setting on and off.
+
+**Owed:** task 4 (Leads, Review, Recipients); Doug's go to switch the
+setting on at the Association, and his review there; nine of task 2's
+pages were tested under node only, not seen on screen.
+
+
 ## [0.487.0] — 2026-12-15
 
 **feat: the activity page's Person filter can take several people** (`#139`,

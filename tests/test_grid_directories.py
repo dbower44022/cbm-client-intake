@@ -249,14 +249,14 @@ def test_the_permissions_and_health_tables_have_the_toolbar():
 
 def test_the_templates_grid_declares_its_two_filters():
     js = _read("frontend/shared/template-editor.js")
-    declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)", param: "(\w+)"', js)
-    assert declared == [("set", "Template set", "one", "set"), ("category", "Category", "one", "category")]
+    declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"(?:, was: "one")?, param: "(\w+)"', js)
+    assert declared == [("set", "Template set", "one", "set"), ("category", "Category", "several", "category")]
     for text in (
         # Opened from Event Administration, the event emails are the starting view (GS5).
         'start: params.get("set") === "events" ? "events" : undefined },',
         'options: [{ value: "events", label: "Event emails" }],',
         'host: $("tplBar"), noun: "template|templates", server: true, filters: TEMPLATE_FILTERS,',
-        "var qs = new URLSearchParams(grid.bar.params());",
+        "var qs = grid.bar.query();",
         'scroller = CBMGridBar.scrollLoad($("grid"), loadMoreTemplates);',
         'grid.bar.setOptions("category", (c.categories || []).map(',
         "serverSort: true,",
