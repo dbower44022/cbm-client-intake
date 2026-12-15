@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 from html import escape
 from typing import Any, Optional
 
+from core import contact_details
 from core.espo import EspoError
 from core.resumable import ResumableClient, run_step_once
 
@@ -132,6 +133,16 @@ async def classify(client: Any, settings: Any, entered: dict[str, Any]) -> dict[
         if len(rows) > 1:
             return {"state": "many"}
         contact = rows[0] if rows else None
+        if contact is None and contact_details.on(settings):
+            # The shared lookup (#136): nobody holds the address as a current
+            # value, so an ended one may still name the person (CD4). Never a
+            # reason to lose the report: a failed lookup reads as unknown.
+            try:
+                contact = await contact_details.find_person(
+                    client, email=email, settings=settings,
+                    select=select.replace(f",{cfg.CONTACT_REFERRED_BY}Id", ""))
+            except EspoError as exc:
+                log.warning("ambassador: contact by an earlier address not read: %s", exc)
     if contact is None and picked:
         try:
             contact = await client.get(cfg.CONTACT, picked, select=select.replace(

@@ -23,6 +23,7 @@ import logging
 import re
 from typing import Any, Iterable, Optional
 
+from core import contact_details
 from core.crm_upsert import website_key
 from core.member_kinds import is_member_contact
 from core.espo import EspoError
@@ -131,7 +132,10 @@ async def by_email(settings: Any, client: Any, email: str) -> dict[str, Any]:
     if is_member_address(settings, email):
         return {"kind": "member"}
     try:
-        contact = await client.find_one(cfg.CONTACT, "emailAddress", email, select=CONTACT_SELECT)
+        # The shared lookup (#136): off, the find_one on emailAddress it always was.
+        # The contact is still read as the mentor, so their access is the gate.
+        contact = await contact_details.find_person(client, email=email, select=CONTACT_SELECT,
+                                                    settings=settings)
     except EspoError as exc:
         log.warning("ambassador lookup: contact by email not read: %s", exc)
         contact = None

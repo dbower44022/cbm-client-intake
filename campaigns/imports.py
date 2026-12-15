@@ -42,6 +42,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Optional
 
 from core.config import Settings, get_settings
+from core import contact_details
 from core.crm_upsert import website_key
 from core.espo import EspoApi, EspoError, is_not_found
 
@@ -324,7 +325,9 @@ async def already_known(api_client: EspoApi, row: dict[str, Any]) -> Optional[di
             log.warning("already-known website check failed for %r: %s", row["website"], exc)
     if row.get("email"):
         try:
-            found = await api_client.find_one(cfg.CONTACT, "emailAddress", row["email"], select="id,name,cContactType")
+            # The shared lookup (#136): off, the find_one on emailAddress it always was.
+            found = await contact_details.find_person(api_client, email=row["email"],
+                                                      select="id,name,cContactType")
             if found:
                 return {"kind": "contact", "id": found["id"], "name": found.get("name"), "by": "email"}
         except EspoError as exc:
@@ -393,6 +396,13 @@ class KnownIndex:
             except EspoError as exc:
                 log.warning("already-known website check failed for %s addresses: %s", len(chunk), exc)
         emails = sorted({r["email"] for r in rows if r.get("email")})
+        # The shared lookup (#136), with CONTACT_DETAILS on: an address a contact
+        # holds as a second or an ended value names that contact. The read below
+        # keys a contact by its primary address only, so it stays for the values
+        # Contact Detail does not hold yet; off, it is all there is, as before.
+        known = await contact_details.find_people(api_client, emails=emails, select="id,name,cContactType")
+        idx.by_email.update(known)
+        emails = [e for e in emails if e.lower() not in known]
         for i in range(0, len(emails), 20):
             chunk = emails[i:i + 20]
             try:
