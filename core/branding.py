@@ -179,6 +179,8 @@ def render_page(html: str, settings: "Settings") -> str:
         html = _with_header(html, popups_loaded=bool(getattr(settings, "ui_popups", False)))
     if getattr(settings, "ui_grids", False):
         html = _with_grids(html)
+    if getattr(settings, "filter_forms", False):
+        html = _inject(html, "", FILTER_FORMS_CLASS)
     if getattr(settings, "ui_courses", False):
         html = _inject(html, "", "cbm-ui-courses")
     if getattr(settings, "ui_sessions", False):
@@ -324,6 +326,13 @@ def _with_grids(html: str) -> str:
     )
 
 
+#: The two forms of a grid's filter panel (FILTER_FORMS, #137,
+#: prds/137-filter-consistency-plan.md): only this body class, which the
+#: shared toolbar (frontend/shared/gridbar.js) reads each time a panel opens.
+#: No file is injected; the toolbar and its stylesheet are already on the page.
+FILTER_FORMS_CLASS = "cbm-filter-forms"
+
+
 #: The pilot screen (UI_PILOT, prds/ui-standards-build-plan.md phase 5).
 PILOT_CSS = "/shared/viewscreen.css"
 PILOT_JS = ("/shared/viewscreen.js", "/shared/editform.js")
@@ -358,6 +367,7 @@ def brand_key(settings: "Settings") -> str:
     parts.append(f"ui_popups={bool(getattr(settings, 'ui_popups', False))}")
     parts.append(f"ui_header={bool(getattr(settings, 'ui_header', False))}")
     parts.append(f"ui_grids={bool(getattr(settings, 'ui_grids', False))}")
+    parts.append(f"filter_forms={bool(getattr(settings, 'filter_forms', False))}")
     parts.append(f"ui_pilot={bool(getattr(settings, 'ui_pilot', False))}")
     parts.append(f"ui_sessions={bool(getattr(settings, 'ui_sessions', False))}")
     parts.append(f"ui_courses={bool(getattr(settings, 'ui_courses', False))}")
