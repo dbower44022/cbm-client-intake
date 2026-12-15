@@ -1,12 +1,12 @@
 # Filter consistency — plan (#137)
 
-Last Updated: 12-15-26 02:02 · Revision 0.4 — change log at the end.
+Last Updated: 12-15-26 03:14 · Revision 0.5 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether a filter offers a "Not set" choice for records whose value is blank (open item 129's second question). Recommended: yes, shown only while some record is blank.
-- **Decided:** FC1, FC2, FC3.
-- **Still open:** the "Not set" choice; whether UI-31 gains "a filter with nothing to choose is not offered" (open item 129's first question); the closed form's details for Doug's review; what a remembered filter does (draft: unchanged, only the drawing changes).
+- **Question last asked:** whether UI-31 gains the sentence "a filter with nothing to choose is not offered" (open item 129's first question; built in release 0.474.1). Recommended: yes.
+- **Decided:** FC1, FC2, FC3, FC4.
+- **Still open:** whether UI-31 gains "a filter with nothing to choose is not offered" (open item 129's first question); the closed form's details for Doug's review; what a remembered filter does (draft: unchanged, only the drawing changes).
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -93,6 +93,7 @@ How many looks a filter that chooses from a list may have:
 - **FC1** (Doug, 12-15-26 01:38): "I like the tick box options when the number of columns is small, and none of the fields have a very large number of options. But if we cannot create a clean layout, or there are too many columns or options then we should switch to option A for that grid." Open tick boxes for a small grid; option A, for the whole grid, for a large one.
 - **FC2** (Doug, 12-15-26 02:00): "a", in answer to "Which option, A or B, and do 30 and 15 suit you?", where the recommendation read "Option A, with 30 and 15". The rule counts the choices on the whole panel: open form when all the filters together hold 30 choices or fewer and no one filter holds more than 15; closed form otherwise. The shared toolbar decides, never the page. The numbers 30 and 15 are taken from the recommendation Doug chose; he did not restate them.
 - **FC3** (Doug, 12-15-26 02:02): "a", in answer to "in the open form, how is a filter that takes only one value drawn?" Round buttons, running down, with "Any" first. Tick boxes stay for a filter that takes several values. No drop-down list appears in an open panel.
+- **FC4** (Doug, 12-15-26 03:14): "a", in answer to "does a filter offer a choice for records whose value is blank?" A "Not set" choice, last in the list, shown only while some record is blank. On a grid the server filters, the server answers "blank" for each filter. The choice counts toward FC2's numbers. It settles open item 129's second question.
 
 Decided by the session as drafts, told to Doug 12-15-26 02:02, no objection yet: the "no filter" choice is named "Any" on every grid; the count for FC2 is taken from the choices a filter offers when the panel opens.
 
@@ -116,3 +117,4 @@ Not yet written.
 | 0.2 | 12-15-26 01:48 | Claude (Claude Code) | The inventory of every grid's filters and choice counts, and what it shows. The mockup's link. |
 | 0.3 | 12-15-26 02:00 | Claude (Claude Code) | Ruling FC2: the rule counts the panel's choices, 30 in all and 15 in one filter. |
 | 0.4 | 12-15-26 02:02 | Claude (Claude Code) | Ruling FC3: round buttons for a one-value filter in the open form. Two drafts noted. |
+| 0.5 | 12-15-26 03:14 | Claude (Claude Code) | Ruling FC4: a "Not set" choice for blank values. |
