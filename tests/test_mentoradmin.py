@@ -1081,6 +1081,181 @@ async def test_status_advance_skipped_when_the_crm_has_no_provisional_option():
     assert events[-1]["result"]["statusAdvanced"] is False
 
 
+# --- #118: a slow CRM while creating the login ---
+# On 12-15-26 the Association's CRM saved the User, then spent a minute failing
+# to send its welcome email; the 20-second read timeout fired and the run
+# reported a bare ReadTimeout, leaving the login unlinked and the mailbox's
+# temporary password unshown.
+
+class SlowCreateClient(ProvisionClient):
+    """``create("User")`` raises a transport error. ``saved`` says whether the
+    CRM kept the User anyway (found by user name afterwards); ``lookup_error``
+    makes every User lookup after the create fail too."""
+
+    def __init__(self, *, saved=True, lookup_error=False, **kw):
+        super().__init__(**kw)
+        self.saved = saved
+        self.lookup_error = lookup_error
+        self.create_attempted = False
+        self.user_lookups = []
+
+    async def create(self, entity, payload):
+        from core.espo import EspoTransportError
+        self.create_attempted = True
+        self.created.append((entity, payload))
+        if self.saved:
+            self.existing_users = set(self.existing_users) | {payload["userName"]}
+        raise EspoTransportError(
+            "create User failed: could not reach the CRM (crm.example.org): ReadTimeout: "
+        )
+
+    async def find_one(self, entity, attribute, value, select="id"):
+        if entity == "User":
+            self.user_lookups.append(value)
+            if self.lookup_error and self.create_attempted:
+                from core.espo import EspoTransportError
+                raise EspoTransportError("get User failed: could not reach the CRM")
+            return {"id": "user-late"} if value in self.existing_users else None
+        return await super().find_one(entity, attribute, value, select)
+
+
+def _creds_client(cls=ProvisionClient, **kw):
+    return cls(contact={"id": "c1", "firstName": "Jane", "lastName": "Doe",
+                        "emailAddress": "jane.personal@example.com"}, **kw)
+
+
+async def _run_with_new_mailbox(c):
+    from core.google_directory import MailboxStatus
+    return await _drain(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team",
+        directory=FakeDirectory(MailboxStatus.MISSING), create_mailbox=True,
+        poll_seconds=1, poll_timeout=5, sleep=_noop_sleep,
+    ))
+
+
+@pytest.mark.asyncio
+async def test_create_timeout_finds_the_saved_login_and_links_it():
+    c = _creds_client(SlowCreateClient, saved=True)
+    events = await _run_with_new_mailbox(c)
+    final = events[-1]
+    assert final["step"] == "done"
+    assert final["result"]["userId"] == "user-late"
+    assert final["result"]["recovered"] is True and final["result"]["reused"] is False
+    # the temp password still reaches the browser on the done step
+    assert final["result"]["mailboxCreated"] is True and final["result"]["tempPassword"]
+    link = _link_update(c)
+    assert link["assignedUserId"] == "user-late" and link["assignedUsersIds"] == ["user-late"]
+    login_done = [e for e in events if e["step"] == "login" and e["status"] == "done"][-1]
+    assert "answered too slowly" in login_done["message"]
+    assert "welcome email may not have been sent" in login_done["message"]
+    assert not any(e["status"] == "error" for e in events)
+    assert len(c.created) == 1  # never a second create
+
+
+@pytest.mark.asyncio
+async def test_create_timeout_with_no_login_found_says_it_may_have_been_made():
+    c = _creds_client(SlowCreateClient, saved=False)
+    events = await _run_with_new_mailbox(c)
+    last = events[-1]
+    assert last["step"] == "login" and last["status"] == "error"
+    assert "may have been made" in last["message"]
+    assert "saving links it" in last["message"]
+    assert not last["message"].startswith("ReadTimeout")
+    # the mailbox this run created: its password is not lost
+    assert last["mailboxCreated"] is True and last["tempPassword"]
+    assert last["email"] == "jane.doe@cbmentors.org"
+    assert last["recoveryEmail"] == "jane.personal@example.com"
+    assert not any("assignedUserId" in u[2] for u in c.updates)
+
+
+@pytest.mark.asyncio
+async def test_create_timeout_and_failed_lookup_reports_the_same_way():
+    c = _creds_client(SlowCreateClient, saved=True, lookup_error=True)
+    events = await _run_with_new_mailbox(c)
+    last = events[-1]
+    assert last["status"] == "error" and "may have been made" in last["message"]
+    assert last["tempPassword"]
+    assert len(c.created) == 1
+
+
+@pytest.mark.asyncio
+async def test_create_timeout_recovered_login_still_meets_the_reuse_guard(monkeypatch):
+    from core import login_guard
+    monkeypatch.setattr(login_guard, "enabled", lambda: True)
+
+    async def other(_client, _mentor_id, _user_id):
+        return {"id": "m-other", "name": "Other Mentor"}
+
+    monkeypatch.setattr(login_guard, "refuse_login_reuse", other)
+    c = _creds_client(SlowCreateClient, saved=True)
+    events = await _run_with_new_mailbox(c)
+    last = events[-1]
+    assert last["status"] == "error" and "already linked to another mentor profile" in last["message"]
+    assert last["tempPassword"]
+    assert not any("assignedUserId" in u[2] for u in c.updates)
+
+
+@pytest.mark.asyncio
+async def test_login_error_after_a_new_mailbox_carries_the_temp_password():
+    """Any login error after this run made the mailbox carries what the done
+    step would have: the password exists nowhere else."""
+
+    class RefusingClient(ProvisionClient):
+        async def create(self, entity, payload):
+            raise EspoError("create User failed: HTTP 400")
+
+    c = _creds_client(RefusingClient)
+    events = await _run_with_new_mailbox(c)
+    last = events[-1]
+    assert last["step"] == "login" and last["status"] == "error"
+    assert last["mailboxCreated"] is True and last["tempPassword"]
+    assert last["email"] == "jane.doe@cbmentors.org"
+
+
+@pytest.mark.asyncio
+async def test_login_error_without_a_new_mailbox_carries_no_password():
+    from core.google_directory import MailboxStatus
+
+    class RefusingClient(ProvisionClient):
+        async def create(self, entity, payload):
+            raise EspoError("create User failed: HTTP 400")
+
+    c = RefusingClient()
+    events = await _drain(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team",
+        directory=FakeDirectory(MailboxStatus.EXISTS), sleep=_noop_sleep,
+    ))
+    last = events[-1]
+    assert last["status"] == "error"
+    assert "tempPassword" not in last and "mailboxCreated" not in last
+
+
+@pytest.mark.asyncio
+async def test_failed_existing_login_lookup_creates_nothing():
+    """A failed read of the existing User must never fall through to a create,
+    which would mint jane.doe2@… beside a login that may exist."""
+
+    class UnreadableClient(ProvisionClient):
+        async def find_one(self, entity, attribute, value, select="id"):
+            if entity == "User":
+                from core.espo import EspoTransportError
+                raise EspoTransportError("get User failed: could not reach the CRM")
+            return await super().find_one(entity, attribute, value, select)
+
+    c = UnreadableClient(profile={
+        "id": "m1", "name": "Jane Doe", "mentorStatus": "Approved",
+        "assignedUserId": None, "cbmEmail": "jane.doe@cbmentors.org",
+        "contactRecordId": "c1",
+    })
+    events = await _drain(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team", sleep=_noop_sleep,
+    ))
+    last = events[-1]
+    assert last["step"] == "login" and last["status"] == "error"
+    assert "could not be read" in last["message"] and "nothing was created" in last["message"]
+    assert c.created == []
+
+
 @pytest.mark.asyncio
 async def test_reserved_address_skips_one_that_is_already_taken():
     """Since every mentor now reaches approval WITH a cbmEmail, the address must

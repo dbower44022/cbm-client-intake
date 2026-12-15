@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-14-26 02:45 · Revision 1.13
+Last Updated: 12-14-26 21:49 · Revision 1.14
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -67,6 +67,19 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   - Best-effort: a failure returns `provision:{ok:false,error}` and never rolls
     back the saved status. Every run is action-logged (it changes a status on the
     app's own initiative), with the temp password stripped.
+  - **A slow CRM is not a failed create** (#118, 12-14-26): when the User
+    create ends in `EspoTransportError` (the CRM saved the User, then timed
+    out sending its welcome email), the run looks the User up by the user
+    name it sent, and if found links it through the same login guard as a
+    reuse. Not found: the error says the login *may* have been made and that
+    saving again links it. A failed read of the existing User stops the run
+    with nothing created; it never falls through to a create, which would
+    mint `name2@…`.
+  - **Every ending of a run that created the mailbox carries its temporary
+    password** (`MailboxOutcome.credentials()`: email, `mailboxCreated`,
+    `tempPassword`, `recoveryEmail`), on the done step and on every error
+    step; the window shows it on either. It goes to the browser only: the
+    router logs step, status and message, and the action log strips it.
 - **Permission teams** on the Status tab write the linked **User's** `teamsIds`
   (teams live on the User, not the profile), also under the admin account.
   Always clickable; a login-less mentor gets an explanatory message.
@@ -217,6 +230,7 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.14 | 12-14-26 21:49 | Claude (Claude Code) | Provisioning: a slow CRM during the login create is checked by user name before it is a failure; every ending of a run that made the mailbox carries its temporary password; a failed existing-login read creates nothing (#118). |
 | 1.13 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send goes through the shared pop-up, renamed Send feedback survey; the list of surveys sent (rulings FS1 to FS5). |
 | 1.12 | 12-14-26 02:33 | Claude (Claude Code) | Every grid but the Feedback tab on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11): the roster, Update Mentor Status results, Login faults, Documents, the Ambassador tab and the History tab. Written on its branch; renumber at the merge if 1.12 is taken. |
 | 1.11 | 12-14-26 01:30 | Claude (Claude Code) | Provisioning is the only place a person's sign-in is made; no account is ever created by hand, in an application or in the CRM (Doug's rulings 12-14-26). |
