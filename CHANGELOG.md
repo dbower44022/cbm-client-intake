@@ -61,7 +61,7 @@ server's actions (Run an action is the toolbar's one drop-down), My activity
 and the review list have the toolbar, with no filter. **My clients on the home
 page** draws no toolbar row: its panel's one Options gains Clear sort and
 Reset columns under a ruled line (the grid's new `toolbar: { hosted: true }`;
-the new UI-38 sentence awaits Doug's review).
+the new UI-38 sentence, approved by Doug 12-14-26).
 
 **Shared toolbar.** A wrapped toolbar keeps its drop-down at the right end,
 so its open list stays inside the window (measured off-screen by 38 to 83
