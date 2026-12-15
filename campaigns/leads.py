@@ -131,11 +131,6 @@ class LeadQuery:
     offset: int = 0
     limit: int = PAGE
     errors: list[str] = field(default_factory=list)
-    #: "Not set" (#137, ruling FC4; the FILTER_FORMS switch): the reserved
-    #: value ``grid_filters.NOT_SET`` as the Lead status or the Lead Source
-    #: asks for the leads with none. Off, it is read as any other value.
-    blanks: bool = False
-
     @classmethod
     def from_params(cls, params: dict[str, Any], *, review_queue: bool = False, me: str = "",
                     mode: str = "") -> "LeadQuery":
@@ -146,7 +141,6 @@ class LeadQuery:
                  level=g("level"), assigned=g("assigned"),
                  replied="1" if g("replied").lower() in ("1", "true", "yes") else "",
                  sort=g("sort") or ("createdAt"), dir=(g("dir") or ("asc" if review_queue else "desc")).lower())
-        lq.blanks = grid_filters.on()
         if lq.assigned == ASSIGN_ME:
             lq.assigned = me or ASSIGN_UNASSIGNED
         if lq.level and lq.level not in cfg.LEVELS:
@@ -270,7 +264,9 @@ def build_where(lq: LeadQuery) -> list[dict[str, Any]]:
     clause = _search_clause(lq.q)
     if clause:
         where.append(clause)
-    if lq.status == grid_filters.NOT_SET and lq.blanks:
+    # "Not set" (#137, ruling FC4): the reserved value asks for the leads
+    # with no Lead status, and below with no Lead Source.
+    if lq.status == grid_filters.NOT_SET:
         where.append(grid_filters.empty_value("leadStatus"))
     elif lq.status:
         where.append({"type": "equals", "attribute": "leadStatus", "value": lq.status})
@@ -278,7 +274,7 @@ def build_where(lq: LeadQuery) -> list[dict[str, Any]]:
         where.append({"type": "isNull", "attribute": "sideExit"})
     elif lq.exit:
         where.append({"type": "equals", "attribute": "sideExit", "value": lq.exit})
-    if lq.source == grid_filters.NOT_SET and lq.blanks:
+    if lq.source == grid_filters.NOT_SET:
         where.append(grid_filters.empty_value("leadSource"))
     elif lq.source:
         where.append({"type": "equals", "attribute": "leadSource", "value": lq.source})

@@ -1076,13 +1076,6 @@ class Settings(BaseSettings):
     # Injects /shared/format.js and /shared/copy.js and the body class
     # `cbm-ui-grids`, which the shared grid reads.
     ui_grids: bool = False
-    # Filter consistency (#137, prds/137-filter-consistency-plan.md, rulings
-    # FC1 to FC5): a grid's filter panel is drawn in one of two forms, the
-    # open form or the closed form, chosen by the shared toolbar
-    # (frontend/shared/gridbar.js) by counting the choices. Read per request;
-    # core/branding.render_page puts the body class `cbm-filter-forms` on a
-    # staff page only while it is on. Off, every panel is drawn as before.
-    filter_forms: bool = False
     # Phase 5: the pilot screen, the Workspace Directories' Company record
     # (UI-24, UI-25, UI-28, UI-36): its designed View screen, the Edit pop-up
     # with drafts, and the tabs. Injects /shared/viewscreen.js, editform.js

@@ -307,14 +307,12 @@ def _where(
     cfg: DirectoryConfig, q: str, applied: dict[str, Any],
     filter_types: dict[str, str], search_fields: list[str],
     words: bool = False,
-    blanks: bool = False,
 ) -> list[dict[str, Any]]:
     """The CRM conditions of a search and the declared filters that are on.
 
-    ``blanks`` (the ``FILTER_FORMS`` switch, #137 ruling FC4): the reserved
-    value ``grid_filters.NOT_SET`` among a declared filter's values asks for
-    the records whose value is empty, alone or beside the real values. Off,
-    it is read as any other value and no "is empty" condition is sent."""
+    "Not set" (#137, ruling FC4): the reserved value ``grid_filters.NOT_SET``
+    among a declared filter's values asks for the records whose value is
+    empty, alone or beside the real values."""
     where: list[dict[str, Any]] = []
     q = (q or "").strip()
     if words and q:
@@ -342,9 +340,7 @@ def _where(
         elif value:
             values = value if isinstance(value, list) else [value]
             values = [v for v in values if v]
-            blank = False
-            if blanks:
-                values, blank = grid_filters.split(values)
+            values, blank = grid_filters.split(values)
             if not values and not blank:
                 continue
             chosen = {
@@ -404,8 +400,7 @@ async def list_records(
     filter_defs = {f["key"]: f["type"] for f in await filters(client, cfg)}
     # UI-31 (UI_GRIDS): each word matched in any column shown.
     search_fields = (await _shown_search_fields(meta, cfg, cols)) if words else await _search_fields(meta, cfg)
-    where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields, words=words,
-                   blanks=grid_filters.on())
+    where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields, words=words)
     if cfg.mentoring_only:
         where.append(member_kinds.where_mentoring_profile())
 
