@@ -1211,3 +1211,8 @@ body.cbm-ui-sessions .sx__modal-card .ui-actsright {
 /* UI-36 (UI_SESSIONS): tabs past the seventh live under More ▾. */
 body.cbm-ui-sessions #detailTabs .sx__tab.ui-tab-more { display: none; }
 
+
+/* Contact details (#136, task 4): the four lists under a contact's form,
+   drawn by /shared/contact-details.js with its own stylesheet. */
+.sxd__cdetails { margin: 12px 0 0; }
+.sxd__cdetails-help { margin: 0 0 8px; }

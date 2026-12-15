@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-14-26 21:25 · Revision 1.26
+Last Updated: 12-15-26 02:42 · Revision 1.28
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -231,6 +231,68 @@ one shared frontend that derives its domain from the first segment of its URL.
   unlinking leaves it, so a mentor attached to a client engagement kept that
   client's company (production, 11-06-26, OPEN-ITEMS #77). Members go on the
   CBM contacts card.
+- **A contact's form shows its details as four lists** (#136, task 4,
+  `CONTACT_DETAILS`; `prds/136-contact-details-plan.md`, rulings CD1, CD3,
+  CD5, CD7). Where the switch is on and the CRM has the Contact Detail
+  record type, `build_details` marks each of the record's own contacts
+  `contactDetails: true`, and the contact's form drops Email, Phone, the
+  address block and Job title (`contactLayoutWithLists`) and shows Emails,
+  Phones, Postal addresses and Companies under its boxes, drawn by the
+  shared piece `frontend/shared/contact-details.js` (loaded by `app.js` only
+  when a form needs it). Each row has its label, the word Primary, its start
+  date and Other Actions ▾ (Correct, Replace, End, Make primary, Remove);
+  each list has Add; ended entries sit apart under *No longer used*, with
+  both dates. Off, or on a CRM without the record type, the form is
+  today's, with task 1's *Other email addresses* where its switch is on.
+  - **Every action goes through the engine, `core/contact_details.py`**,
+    by `details.contact_list_action`; nothing in this package writes a
+    Contact Detail record or a contact's built-in lists itself. The routes
+    are `GET /contacts/{id}/details`, `POST` (Add), `PUT …/{entry}`
+    (Correct), `POST …/{entry}/replace`, `/end`, `/primary`, `DELETE
+    …/{entry}` (Remove) and `GET /contactcompanies` (the company picker).
+    **One code path for the three applications: none of it reads the
+    domain**, and `tests/test_contact_details_form.py` fails if Partner,
+    Funder and Client Management ever answer differently.
+  - **Each action is recorded at the router** with `action_log.log_action`
+    on the Contact, old and new values as `{"from", "to"}` in
+    `details["fields"]` (the engine's own), in all three applications, with
+    no stream note; the one line names the action and the kind, never the
+    value. The action words are `details.DETAIL_ACTIONS`.
+  - **Remove is for staff administrators** (a CRM administrator's sign-in):
+    the menu item is there for everyone (UI-8), and anyone else is told
+    "Only a staff administrator can remove an entry…" by the page, and by
+    the server with a 403 before anything is read.
+  - **The labels offered are `details.DETAIL_LABELS`** (Doug's to change);
+    a phone's are the CRM's own kinds of number. *Other* takes a typed
+    label of up to 50 characters. A company has no label; its title serves.
+  - **One pop-up at a time (UI-18)**: an action pressed inside the
+    contact's Edit pop-up closes that pop-up first, keeping what was typed
+    in it (`detailsDraftApply`), opens the action's own pop-up, and opens
+    the Edit pop-up again when the action is over, at the list it came
+    from. With `UI_SESSIONS` off the form is on the page and stays there.
+    Without the shared pop-up (`UI_POPUPS` off) the lists use a pop-up of
+    their own that keeps the same rules.
+  - **The member sets the dates** (ruling CD12): each action's pop-up
+    shows its date, set to today, in the shared date box (a date input,
+    which `/shared/datefield.js` enhances): Started on Add and Replace,
+    Ended on Replace and End; Correct can change either date of an entry,
+    and an empty start date reads "Not known". An end date before its start
+    date is refused under the field and by the engine in the same words
+    (`contact_details.END_BEFORE_START`). **A date after today is refused
+    too, drafted and not yet ruled**: the rule is one function in the engine
+    (`_not_after_today`, one call) and one on the page (`afterToday`). A
+    date the member set is recorded as `{"from", "to"}` under *Start date*
+    or *End date*. The routes take `startDate` and `endDate`; not sent, the
+    date is today (or, on Correct, stays).
+  - **A company** is chosen by typing; a name never picked follows the
+    rulings of 10-30-26 (`companyIntent` in the shared piece, kept
+    identical to `qaddCompanyIntent` by a test): one exact match is used,
+    two same-named companies are both offered, and a new name is created
+    only on a second press, through `comms.service.resolve_company`.
+  - **Not changed by task 4**: the new-contact form and the CBM contacts
+    card keep their single fields (the nightly check adopts what they
+    write); the Contacts tab's Remove still unlinks (task 5).
+  - Local copy: `scripts/dev/contact_details_form_preview.py`.
 - **Client Management's add buttons say what they add** (v0.318.2–v0.318.3,
   Doug 11-11-26): *Add Client Contacts* (select existing or create new) and
   *Add Co-Mentors*, which opens the co-mentor picker directly. Partner and
@@ -455,6 +517,8 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.28 | 12-15-26 02:42 | Claude (Claude Code) | The member sets an entry's start and end dates (ruling CD12, #136). |
+| 1.27 | 12-15-26 02:06 | Claude (Claude Code) | A contact's form shows its emails, phones, postal addresses and companies as four lists with their actions (#136, task 4). Written on its branch; renumber at the merge if 1.27 is taken. |
 | 1.26 | 12-14-26 21:25 | Claude (Claude Code) | Every grid on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11, #129). Written on its branch; renumber at the merge if 1.26 is taken. |
 | 1.25 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send rebuilt: one pop-up, no composer, the list of surveys sent, no figures (rulings FS1 to FS7). |
 | 1.24 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined restarts the acceptance flow (ruling D10). |

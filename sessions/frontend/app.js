@@ -4299,7 +4299,11 @@
         }),
       });
     }
-    var body = layoutForm(buildSec, detailsLayoutFor(sec.entity));
+    // Contact details (#136): where the server marks the contact, its email,
+    // phone, postal address and job title leave the form and are shown as
+    // four lists under it (contactDetailsBlock).
+    var listsOn = sec.entity === "Contact" && sec.contactDetails === true;
+    var body = layoutForm(buildSec, listsOn ? contactLayoutWithLists() : detailsLayoutFor(sec.entity));
     var snap = {};
     Array.prototype.forEach.call(body.querySelectorAll("[data-field]"), function (el) {
       snap[el.dataset.field] = JSON.stringify(readField(el));
@@ -4408,12 +4412,128 @@
     wrap.appendChild(body);
     // Every address of a contact (#136): the server sends the list only
     // where the feature is switched on, and only for the record's own contacts.
-    if (sec.entity === "Contact" && currentDetails && currentDetails.allAddresses && ("otherEmails" in sec)) {
+    if (listsOn) {
+      wrap.appendChild(contactDetailsBlock(sec, key, function () {
+        // What the member has typed in the form and not saved, for the
+        // form's return after an action's pop-up.
+        var vals = {}, n = 0;
+        Array.prototype.forEach.call(body.querySelectorAll("[data-field]"), function (el) {
+          var v = readField(el);
+          if (JSON.stringify(v) !== snap[el.dataset.field]) { vals[el.dataset.field] = v; n++; }
+        });
+        return n ? vals : null;
+      }));
+    } else if (sec.entity === "Contact" && currentDetails && currentDetails.allAddresses && ("otherEmails" in sec)) {
       wrap.appendChild(otherEmailsBlock(sec));
     }
     wrap.appendChild(notice);
     wrap.appendChild(actionsRow("sx__dpanel-actions--sticky"));
     return wrap;
+  }
+
+  // === Contact details: four lists (#136, task 4; CONTACT_DETAILS) ===
+  // A contact's emails, phones, postal addresses and companies, each with
+  // its label and dates, ended entries apart, drawn by the shared piece
+  // /shared/contact-details.js so every form that edits a contact shows the
+  // same lists. One code path for Client, Partner and Funder Management:
+  // nothing here reads SLUG. Each action saves at once through the contact's
+  // own endpoints; none is one of the form's fields, so Save changes and the
+  // draft never carry them.
+  var CONTACT_LIST_FIELDS = { emailAddress: 1, phoneNumber: 1, title: 1 };
+  // The Contact form without the fields the lists replace.
+  function contactLayoutWithLists() {
+    var base = DETAILS_LAYOUTS.Contact;
+    return { noExtras: base.noExtras, groups: base.groups.map(function (g) {
+      return Object.assign({}, g, { rows: g.rows.map(function (row) {
+        return row.filter(function (cell) { return !cell.addr && !CONTACT_LIST_FIELDS[cell.name]; });
+      }).filter(function (row) { return row.length; }) });
+    }).filter(function (g) { return g.rows.length; }) };
+  }
+  // The shared piece and its stylesheet load the first time a form needs
+  // them, so a chapter with the feature off loads neither.
+  var contactDetailsPiece = null;
+  function loadContactDetailsPiece() {
+    if (window.CBMContactDetails) return Promise.resolve();
+    if (contactDetailsPiece) return contactDetailsPiece;
+    contactDetailsPiece = new Promise(function (resolve, reject) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/shared/contact-details.css";
+      document.head.appendChild(css);
+      var js = document.createElement("script"); js.src = "/shared/contact-details.js";
+      js.onload = function () { resolve(); };
+      js.onerror = function () { contactDetailsPiece = null; reject(new Error("not loaded")); };
+      document.head.appendChild(js);
+    });
+    return contactDetailsPiece;
+  }
+  // After an action, the record's contacts are read again and their values
+  // put into the sections the page already holds, so the contacts table and
+  // a reopened form show the new primary values. Nothing is repainted here.
+  function refreshContactValues() {
+    if (!currentDetail || !currentDetails) return Promise.resolve();
+    var id = currentDetail.id;
+    return api("/details/" + encodeURIComponent(id)).then(function (res) {
+      if (!currentDetails || currentDetails._for !== id) return;
+      var fresh = {};
+      (res.contacts || []).forEach(function (c) { fresh[c.id] = c; });
+      (currentDetails.contacts || []).forEach(function (c) {
+        var f = fresh[c.id];
+        if (f) { c.values = f.values; c.fields = f.fields; c.name = f.name; c.title = f.title; }
+      });
+    }, function () { /* the table catches up at the next load */ });
+  }
+  var contactListsReturn = null;
+  function contactDetailsBlock(sec, key, unsaved) {
+    var block = document.createElement("div"); block.className = "sxd__cdetails";
+    var host = document.createElement("div");
+    var help = document.createElement("p"); help.className = "sxf__help sxd__cdetails-help";
+    help.textContent = "A change to these lists is saved when you confirm it. Save changes is for the boxes above.";
+    block.appendChild(host); block.appendChild(help);
+    // An action's pop-up never opens over the contact's own Edit pop-up
+    // (UI-18: one pop-up at a time). The Edit pop-up closes first, keeping
+    // what was typed in it, and opens again when the action is over.
+    var stash = null, reopen = false;
+    // The list to return the keyboard to, when this form is the one opened
+    // again after an action.
+    var focus = contactListsReturn && contactListsReturn.id === sec.id ? contactListsReturn.kind : null;
+    contactListsReturn = null;
+    loadContactDetailsPiece().then(function () {
+      window.CBMContactDetails.mount(host, {
+        focus: focus,
+        contactName: uiRowSecs[key] ? uiRowSecs[key].name : (sec.name || ""),
+        request: function (method, path, body) {
+          return api("/contacts/" + encodeURIComponent(sec.id) + "/details" + (path || ""),
+            { method: method, body: body ? JSON.stringify(body) : undefined });
+        },
+        companies: function (text) {
+          return api("/contactcompanies?q=" + encodeURIComponent(text)).then(function (r) { return (r && r.companies) || []; });
+        },
+        signIn: showLogin,
+        before: function () {
+          stash = unsaved();
+          var d = uiEditDlgs[key];
+          reopen = !!d;
+          if (d) { delete uiEditDlgs[key]; delete detailsEditSet[key]; d.close(); }
+        },
+        after: function (changed, data, kind) {
+          var back = reopen, typed = stash;
+          stash = null; reopen = false;
+          (changed ? refreshContactValues() : Promise.resolve()).then(function () {
+            if (!back) return;          // the form is on the page and never left
+            if (changed) repaintDetails("clientContacts");
+            var k = key;
+            Object.keys(uiRowSecs).forEach(function (x) { if (/^c\d+$/.test(x) && uiRowSecs[x].sec.id === sec.id) k = x; });
+            if (typed) detailsDraftApply[k] = typed;
+            contactListsReturn = { id: sec.id, kind: kind };
+            detailsEditSet[k] = true; repaintDetails(k);
+          });
+        },
+      });
+    }, function () {
+      var p = document.createElement("p"); p.className = "sx__muted";
+      p.textContent = "This contact's emails, phones, postal addresses and companies could not load. Reload the page and try again.";
+      host.appendChild(p);
+    });
+    return block;
   }
 
   // A contact's other email addresses, one per line, with Add (#136). Mail

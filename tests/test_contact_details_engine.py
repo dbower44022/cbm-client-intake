@@ -847,3 +847,207 @@ def test_the_conversion_script_prints_the_numbers_and_is_a_dry_run_unless_told(c
     assert rows["Total"] == ["8", "8", "0"]               # a second run creates nothing
     assert "WOULD CREATE" not in out
     assert run(script.convert(Crm(record_type=False), apply=False)) == 2
+
+
+# --- the dates a member sets (ruling CD12; added with task 4) -----------------------------
+# Every earlier test in this file is unchanged and still passes: an action
+# called without the new arguments does exactly what it did.
+
+def _stored(crm: Crm, eid: str) -> dict:
+    return crm.records[cd.ENTITY][eid]
+
+
+def test_cd12_add_takes_the_start_date_the_member_gives_and_records_it():
+    crm, claire = converted()
+    done = run(cd.add(crm, crm, claire, cd.KIND_EMAIL, value="claire@home.example",
+                      start_date="2026-06-01", member_dates=True, settings=On()))
+    assert _stored(crm, done["entry"]["id"])["startDate"] == "2026-06-01"
+    assert done["fields"]["Start date"] == {"from": None, "to": "2026-06-01"}
+    # Not given: today, as before.
+    plain = run(cd.add(crm, crm, claire, cd.KIND_EMAIL, value="third@case.example", member_dates=True,
+                       settings=On()))
+    assert _stored(crm, plain["entry"]["id"])["startDate"] == TODAY
+
+
+def test_cd12_a_caller_that_names_no_member_date_gets_exactly_what_it_got_before():
+    """The null-fill of the public forms and every earlier caller: no date
+    check runs and the history holds no date key."""
+    crm, claire = converted()
+    done = run(cd.add(crm, crm, claire, cd.KIND_EMAIL, value="a@x.example", start_date="2031-01-01",
+                      settings=On()))                       # not checked: no member gave it
+    assert _stored(crm, done["entry"]["id"])["startDate"] == "2031-01-01"
+    assert set(done["fields"]) == {"Email"}
+    eid = entry_id(crm, kind=cd.KIND_PHONE, contactId=claire)
+    corrected = run(cd.correct(crm, crm, claire, eid, label="Mobile", settings=On()))
+    assert "Start date" not in corrected["fields"] and "End date" not in corrected["fields"]
+    assert _stored(crm, eid).get("startDate") in (None, "")
+    ended = run(cd.end(crm, crm, claire, done["entry"]["id"], end_date="2020-01-01", settings=On()))
+    assert _stored(crm, done["entry"]["id"])["endDate"] == "2020-01-01"      # before its start: not checked
+    assert "End date" not in ended["fields"]
+    old = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    replaced = run(cd.replace(crm, crm, claire, old, value="new@case.example", settings=On()))
+    assert _stored(crm, old)["endDate"] == TODAY and _stored(crm, replaced["entry"]["id"])["startDate"] == TODAY
+    assert "Start date" not in replaced["fields"] and "End date" not in replaced["fields"]
+
+
+@pytest.mark.parametrize("given,words,field", [
+    ("2026-12-16", "The start date cannot be after today.", "startDate"),
+    ("12/09/2026", "Enter a complete date, such as 12/09/2026.", "startDate"),
+    ("2026-02-30", "Enter a complete date, such as 12/09/2026.", "startDate"),
+])
+def test_cd12_a_start_date_that_cannot_be_is_refused_in_words_and_writes_nothing(given, words, field):
+    crm, claire = converted()
+    with pytest.raises(cd.ContactDetailDateError) as refused:
+        run(cd.add(crm, crm, claire, cd.KIND_EMAIL, value="a@x.example", start_date=given,
+                   member_dates=True, settings=On()))
+    assert str(refused.value) == words and refused.value.field == field
+    assert isinstance(refused.value, cd.ContactDetailError)
+    assert not [c for c in crm.calls if c[0] in ("create", "update", "delete", "get")]   # before anything is read
+
+
+def test_cd12_end_takes_a_past_end_date_and_the_built_in_fields_hold_current_values_only():
+    crm, claire = converted()
+    run(cd.correct(crm, crm, claire, entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example"),
+                   start_date="2024-03-01", settings=On()))
+    eid = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    done = run(cd.end(crm, crm, claire, eid, end_date="2026-10-31", member_dates=True, settings=On()))
+    assert _stored(crm, eid)["endDate"] == "2026-10-31" and _stored(crm, eid)["startDate"] == "2024-03-01"
+    assert done["fields"]["Email"]["to"].endswith("ended 2026-10-31")
+    contact_now = crm.records["Contact"][claire]
+    assert [r["emailAddress"] for r in contact_now["emailAddressData"]] == ["claire.dorsett@case.example"]
+    # An ended address still identifies its contact (CD4).
+    assert run(cd.find_contact(crm, crm, email="ced109@case.example", settings=On()))["id"] == claire
+
+
+def test_cd12_an_end_date_before_the_start_date_is_refused_and_nothing_is_written():
+    crm, claire = converted()
+    eid = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    run(cd.correct(crm, crm, claire, eid, start_date="2024-03-01", settings=On()))
+    crm.calls.clear()
+    for end_date, words in (("2024-02-29", "The end date cannot be before the start date."),
+                            ("2026-12-16", "The end date cannot be after today.")):
+        with pytest.raises(cd.ContactDetailDateError) as refused:
+            run(cd.end(crm, crm, claire, eid, end_date=end_date, member_dates=True, settings=On()))
+        assert str(refused.value) == words and refused.value.field == "endDate"
+    assert not [c for c in crm.calls if c[0] in ("create", "update", "delete")]
+    assert not _stored(crm, eid).get("endDate")
+    # The same day is not before: an entry may start and end on one day.
+    run(cd.end(crm, crm, claire, eid, end_date="2024-03-01", member_dates=True, settings=On()))
+    assert _stored(crm, eid)["endDate"] == "2024-03-01"
+
+
+def test_cd12_replace_takes_the_day_the_old_one_ended_and_the_day_the_new_one_started():
+    crm, claire = converted()
+    old = entry_id(crm, kind=cd.KIND_EMAIL, value="claire.dorsett@case.example")
+    done = run(cd.replace(crm, crm, claire, old, value="claire@newcase.example",
+                          end_date="2026-11-30", start_date="2026-12-01", settings=On()))
+    assert _stored(crm, old)["endDate"] == "2026-11-30"
+    assert _stored(crm, done["entry"]["id"])["startDate"] == "2026-12-01"
+    assert done["fields"]["End date"] == {"from": None, "to": "2026-11-30"}
+    assert done["fields"]["Start date"] == {"from": None, "to": "2026-12-01"}
+    contact_now = crm.records["Contact"][claire]
+    assert contact_now["emailAddress"] == "claire@newcase.example"
+    assert sorted(r["emailAddress"] for r in contact_now["emailAddressData"]) == [
+        "ced109@case.example", "claire@newcase.example"]
+    # One date given: the other is today.
+    other = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    again = run(cd.replace(crm, crm, claire, other, value="ced110@case.example", end_date="2026-12-01",
+                           settings=On()))
+    assert _stored(crm, other)["endDate"] == "2026-12-01"
+    assert _stored(crm, again["entry"]["id"])["startDate"] == TODAY
+    with pytest.raises(cd.ContactDetailDateError, match="The start date cannot be after today."):
+        run(cd.replace(crm, crm, claire, again["entry"]["id"], value="z@case.example",
+                       start_date="2027-01-01", settings=On()))
+
+
+def test_cd12_correct_changes_either_date_including_a_start_date_that_reads_not_known():
+    crm, claire = converted()
+    eid = entry_id(crm, kind=cd.KIND_PHONE, contactId=claire)
+    assert not _stored(crm, eid).get("startDate")                    # converted: "Not known"
+    done = run(cd.correct(crm, crm, claire, eid, start_date="2019-03-03", settings=On()))
+    assert _stored(crm, eid)["startDate"] == "2019-03-03"
+    assert done["fields"] == {"Start date": {"from": "Not known", "to": "2019-03-03"}}
+    assert not done["builtin"]                                       # the Contact itself is not written
+    cleared = run(cd.correct(crm, crm, claire, eid, start_date="", settings=On()))
+    assert not _stored(crm, eid).get("startDate")
+    assert cleared["fields"] == {"Start date": {"from": "2019-03-03", "to": "Not known"}}
+    # An ended entry: both dates.
+    mail = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    run(cd.end(crm, crm, claire, mail, settings=On()))
+    both = run(cd.correct(crm, crm, claire, mail, start_date="2020-01-15", end_date="2026-06-30", settings=On()))
+    assert (_stored(crm, mail)["startDate"], _stored(crm, mail)["endDate"]) == ("2020-01-15", "2026-06-30")
+    assert both["fields"]["End date"] == {"from": TODAY, "to": "2026-06-30"}
+    assert both["fields"]["Start date"] == {"from": "Not known", "to": "2020-01-15"}
+    assert both["entry"]["current"] is False
+
+
+def test_cd12_correct_refuses_dates_that_cannot_be_in_words():
+    crm, claire = converted()
+    mail = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    phone = entry_id(crm, kind=cd.KIND_PHONE, contactId=claire)
+    run(cd.end(crm, crm, claire, mail, settings=On()))
+    run(cd.correct(crm, crm, claire, mail, start_date="2020-01-15", settings=On()))
+    crm.calls.clear()
+    cases = [
+        (mail, {"end_date": "2020-01-14"}, "The end date cannot be before the start date.", "endDate"),
+        (mail, {"start_date": "2026-12-16"}, "The end date cannot be before the start date.", "endDate"),
+        (mail, {"end_date": ""}, "An ended entry keeps an end date. To use it again, add it as a new entry.", "endDate"),
+        (mail, {"end_date": "2026-12-16"}, "The end date cannot be after today.", "endDate"),
+        (phone, {"end_date": "2026-01-01"}, "This entry is still current. Use End to give it an end date.", "endDate"),
+        (phone, {"start_date": "2026-12-16"}, "The start date cannot be after today.", "startDate"),
+        (phone, {"start_date": "yesterday"}, "Enter a complete date, such as 12/09/2026.", "startDate"),
+    ]
+    for eid, dates, words, field in cases:
+        with pytest.raises(cd.ContactDetailDateError) as refused:
+            run(cd.correct(crm, crm, claire, eid, settings=On(), **dates))
+        assert (str(refused.value), refused.value.field) == (words, field), dates
+    assert not [c for c in crm.calls if c[0] in ("create", "update", "delete")]
+
+
+def test_cd12_the_date_after_today_rule_is_one_function_called_from_one_line():
+    """Drafted with CD12 and not yet ruled: removing the rule is removing
+    one line."""
+    import inspect
+
+    src = inspect.getsource(cd)
+    assert src.count("_not_after_today(") == 2                       # its definition and its one call
+    assert "_not_after_today(start, end)" in inspect.getsource(cd._check_dates)
+    assert src.count("today_iso()") == src.replace(inspect.getsource(cd._not_after_today), "").count("today_iso()") + 1
+
+
+def test_cd12_the_nightly_check_leaves_the_dates_a_member_set():
+    """An entry whose dates a member set is neither re-dated nor started
+    again: the check compares values, never dates."""
+    crm, claire = converted()
+    old = entry_id(crm, kind=cd.KIND_EMAIL, value="claire.dorsett@case.example")
+    new = run(cd.replace(crm, crm, claire, old, value="claire@newcase.example",
+                         end_date="2026-11-30", start_date="2026-12-01", settings=On()))["entry"]["id"]
+    phone = entry_id(crm, kind=cd.KIND_PHONE, contactId=claire)
+    run(cd.correct(crm, crm, claire, phone, start_date="2019-03-03", settings=On()))
+    added = run(cd.add(crm, crm, claire, cd.KIND_EMAIL, value="claire@home.example", start_date="2026-06-01",
+                       member_dates=True, settings=On()))["entry"]["id"]
+    ended = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
+    run(cd.end(crm, crm, claire, ended, end_date="2026-10-31", member_dates=True, settings=On()))
+    before = {eid: dict(row) for eid, row in crm.records[cd.ENTITY].items()}
+    report = nightly(crm, today="2026-12-20")
+    assert not report.ops, [vars(op) for op in report.ops]
+    assert crm.records[cd.ENTITY] == before
+    assert (_stored(crm, old)["endDate"], _stored(crm, new)["startDate"]) == ("2026-11-30", "2026-12-01")
+    assert _stored(crm, phone)["startDate"] == "2019-03-03" and _stored(crm, added)["startDate"] == "2026-06-01"
+    assert _stored(crm, ended)["endDate"] == "2026-10-31"
+
+
+def test_cd12_among_ended_holders_the_end_date_a_member_set_decides():
+    """CD4 as before: the most recently ended holder wins, by the end date
+    the member gave."""
+    crm = Crm()
+    ids = []
+    for name in ("Ann One", "Bea Two"):
+        ids.append(crm.put("Contact", contact(name, emails=(name.split()[0].lower() + "@x.example",)))["id"])
+    convert(crm)
+    for cid, ended in zip(ids, ("2026-03-01", "2026-09-01")):
+        eid = run(cd.add(crm, crm, cid, cd.KIND_EMAIL, value="shared@x.example", start_date="2025-01-01",
+                         member_dates=True, settings=On()))["entry"]["id"]
+        run(cd.end(crm, crm, cid, eid, end_date=ended, member_dates=True, settings=On()))
+    found = run(cd.lookup(crm, email="shared@x.example", settings=On()))
+    assert [e["contactId"] for e in found] == [ids[1], ids[0]]

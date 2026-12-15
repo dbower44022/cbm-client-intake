@@ -1189,10 +1189,82 @@ def _no_duplicate(kind: str, entries: list[dict[str, Any]], new: dict[str, Any],
         raise ContactDetailError(f"This contact already has that {kind.lower()} as a current entry.")
 
 
+# --- the dates a member sets (ruling CD12) ----------------------------------------------
+# Each action's pop-up shows its date, set to today, and the member may change
+# it. A date a member gave is checked here and nowhere else, and only when the
+# caller says a member gave it (``member_dates``) or uses an argument that did
+# not exist before CD12: every earlier caller (the null-fill of the public
+# forms, the nightly check) runs none of this.
+
+#: ``correct(start_date=…, end_date=…)``: leave the date as it is.
+UNCHANGED: Any = object()
+DATE_UNKNOWN = "Not known"
+START_FIELD = "Start date"
+END_FIELD = "End date"
+DATE_INCOMPLETE = "Enter a complete date, such as 12/09/2026."
+END_BEFORE_START = "The end date cannot be before the start date."
+START_AFTER_TODAY = "The start date cannot be after today."
+END_AFTER_TODAY = "The end date cannot be after today."
+
+
+class ContactDetailDateError(ContactDetailError):
+    """A date a member gave is refused. ``field`` says which one
+    (``"startDate"`` or ``"endDate"``), so a form can show the words under
+    that field (UI-28)."""
+
+    def __init__(self, message: str, field: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+def _date(value: Any, field: str) -> str:
+    """A date as the CRM stores it (``YYYY-MM-DD``), or "" for none."""
+    from datetime import date
+
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        return date.fromisoformat(text[:10]).isoformat()
+    except ValueError:
+        raise ContactDetailDateError(DATE_INCOMPLETE, field) from None
+
+
+def _not_after_today(start: str, end: str) -> None:
+    """Drafted with CD12 and not yet ruled: a date after today is refused,
+    as for the application's other dates of record. This function and its
+    one call in :func:`_check_dates` are the whole of that rule."""
+    today = today_iso()
+    if start and start > today:
+        raise ContactDetailDateError(START_AFTER_TODAY, "startDate")
+    if end and end > today:
+        raise ContactDetailDateError(END_AFTER_TODAY, "endDate")
+
+
+def _check_dates(start: Any, end: Any) -> tuple[str, str]:
+    """The start and end dates of one entry, as a member gave them: each a
+    complete date or none, and the end never before the start (CD12)."""
+    start, end = _date(start, "startDate"), _date(end, "endDate")
+    if start and end and end < start:
+        raise ContactDetailDateError(END_BEFORE_START, "endDate")
+    _not_after_today(start, end)        # drafted, not ruled: the one line to remove
+    return start, end
+
+
+def _date_history(fields: dict[str, Any], name: str, was: Any, now: Any) -> None:
+    """A date a member set or changed, for the History tab."""
+    if (was or "") != (now or ""):
+        fields[name] = {"from": was or None, "to": now or DATE_UNKNOWN}
+
+
 async def add(client: Any, system: Any, contact_id: str, kind: str, *, primary: bool = False,
-              start_date: Optional[str] = None, settings: Any = None, **entered: Any) -> dict[str, Any]:
+              start_date: Optional[str] = None, settings: Any = None, member_dates: bool = False,
+              **entered: Any) -> dict[str, Any]:
     """**Add**: a new current entry, starting today (or ``start_date``). The
-    first entry of its kind is the primary."""
+    first entry of its kind is the primary. ``member_dates`` says a member
+    gave ``start_date`` (CD12): it is then checked and recorded."""
+    if member_dates and start_date:
+        start_date, _ = _check_dates(start_date, None)       # before anything is read
     contact, entries = await _load(client, system, contact_id, settings)
     before = _of_kind(entries, kind)
     new = {**_entry({}), **_clean(kind, **entered), "contactId": contact_id,
@@ -1201,13 +1273,20 @@ async def add(client: Any, system: Any, contact_id: str, kind: str, *, primary: 
     after = [dict(e) for e in before] + [new]
     _only_primary(after, new if primary else None)
     result = await _commit(client, system, contact, kind, before, after)
-    return {**result, "entry": new, "fields": _history(kind, None, new, before, after)}
+    fields = _history(kind, None, new, before, after)
+    if member_dates:
+        _date_history(fields, START_FIELD, None, new["startDate"])
+    return {**result, "entry": new, "fields": fields}
 
 
 async def correct(client: Any, system: Any, contact_id: str, entry_id: str, *,
-                  settings: Any = None, **entered: Any) -> dict[str, Any]:
+                  settings: Any = None, start_date: Any = UNCHANGED, end_date: Any = UNCHANGED,
+                  **entered: Any) -> dict[str, Any]:
     """**Correct**: fix a mistake in place. No history is kept; the entry's
-    dates stand."""
+    dates stand unless ``start_date`` or ``end_date`` is given (CD12): a
+    start date may be set, changed or cleared (it then reads "Not known");
+    the end date of an ended entry may be changed, never cleared, and a
+    current entry is given one by End, not here."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
     kind = old["kind"]
@@ -1219,23 +1298,41 @@ async def correct(client: Any, system: Any, contact_id: str, entry_id: str, *,
               "company_name": new["companyName"], "title": new["title"], "label": new["label"],
               "note": new["note"], **given}
     new.update(_clean(kind, **merged))
+    if start_date is not UNCHANGED or end_date is not UNCHANGED:
+        start = old["startDate"] if start_date is UNCHANGED else start_date
+        finish = old["endDate"] if end_date is UNCHANGED else end_date
+        if end_date is not UNCHANGED and not old["endDate"] and str(finish or "").strip():
+            raise ContactDetailDateError("This entry is still current. Use End to give it an end date.", "endDate")
+        if end_date is not UNCHANGED and old["endDate"] and not str(finish or "").strip():
+            raise ContactDetailDateError(
+                "An ended entry keeps an end date. To use it again, add it as a new entry.", "endDate")
+        new["startDate"], new["endDate"] = _check_dates(start, finish)
     if not new.get("endDate"):
         _no_duplicate(kind, after, new, but=entry_id)
     result = await _commit(client, system, contact, kind, before, after)
-    return {**result, "entry": new, "fields": _history(kind, old, new, before, after)}
+    fields = _history(kind, old, new, before, after)
+    if start_date is not UNCHANGED:
+        _date_history(fields, START_FIELD, old["startDate"] or DATE_UNKNOWN, new["startDate"] or DATE_UNKNOWN)
+    if end_date is not UNCHANGED:
+        _date_history(fields, END_FIELD, old["endDate"], new["endDate"])
+    return {**result, "entry": new, "fields": fields}
 
 
 async def end(client: Any, system: Any, contact_id: str, entry_id: str, *,
               end_date: Optional[str] = None, new_primary_id: Optional[str] = None,
-              settings: Any = None) -> dict[str, Any]:
+              settings: Any = None, member_dates: bool = False) -> dict[str, Any]:
     """**End**: the entry is no longer used, with nothing taking its place.
-    It stays, with its end date, and still identifies the contact (CD4).
-    Ending the primary makes ``new_primary_id`` the primary, else the oldest
-    remaining current entry."""
+    It stays, with its end date (today, or ``end_date``), and still
+    identifies the contact (CD4). Ending the primary makes
+    ``new_primary_id`` the primary, else the oldest remaining current entry.
+    ``member_dates`` says a member gave ``end_date`` (CD12): it is then
+    checked against the entry's start date."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
     if old["endDate"]:
         raise ContactDetailError("That entry has already been ended.")
+    if member_dates and end_date:
+        _, end_date = _check_dates(old["startDate"], end_date)
     kind = old["kind"]
     before = _of_kind(entries, kind)
     after = [dict(e) for e in before]
@@ -1247,31 +1344,44 @@ async def end(client: Any, system: Any, contact_id: str, entry_id: str, *,
 
 
 async def replace(client: Any, system: Any, contact_id: str, entry_id: str, *,
-                  today: Optional[str] = None, settings: Any = None, **entered: Any) -> dict[str, Any]:
+                  today: Optional[str] = None, settings: Any = None,
+                  start_date: Optional[str] = None, end_date: Optional[str] = None,
+                  **entered: Any) -> dict[str, Any]:
     """**Replace**: the old entry is ended today and a new one starts today.
     The new entry takes the old one's primary mark, and its label unless one
-    is given."""
+    is given. A member may give the day the old one ended (``end_date``) and
+    the day the new one started (``start_date``), each today when not given
+    (CD12)."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
     if old["endDate"]:
         raise ContactDetailError("That entry has already been ended; use Add for a new one.")
     kind = old["kind"]
     today = today or today_iso()
+    dated = bool(start_date or end_date)
+    if end_date:
+        _, end_date = _check_dates(old["startDate"], end_date)
+    if start_date:
+        start_date, _ = _check_dates(start_date, None)
     before = _of_kind(entries, kind)
     after = [dict(e) for e in before]
     ended = next(e for e in after if e["id"] == entry_id)
     entered = {"label": old["label"], **{k: v for k, v in entered.items() if v is not None}}
     new = {**_entry({}), **_clean(kind, **entered), "contactId": contact_id,
-           "startDate": today, "current": True, "primary": old["primary"]}
+           "startDate": start_date or today, "current": True, "primary": old["primary"]}
     if value_key(kind, new) == value_key(kind, old) and (
             kind != KIND_COMPANY or text_key(new["title"]) == text_key(old["title"])):
         raise ContactDetailError("The new entry is the same as the old one. Nothing was changed.")
-    ended.update({"endDate": today, "current": False, "primary": False})
+    ended.update({"endDate": end_date or today, "current": False, "primary": False})
     _no_duplicate(kind, after, new)
     after.append(new)
     _only_primary(after, new if old["primary"] else None)
     result = await _commit(client, system, contact, kind, before, after)
-    return {**result, "entry": new, "ended": ended, "fields": _history(kind, old, new, before, after)}
+    fields = _history(kind, old, new, before, after)
+    if dated:
+        _date_history(fields, END_FIELD, None, ended["endDate"])
+        _date_history(fields, START_FIELD, None, new["startDate"])
+    return {**result, "entry": new, "ended": ended, "fields": fields}
 
 
 async def make_primary(client: Any, system: Any, contact_id: str, entry_id: str, *,

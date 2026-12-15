@@ -1,0 +1,245 @@
+/* CBMContactDetails — a contact's emails, phones, postal addresses and
+   companies as four lists (#136; frontend/shared/contact-details.js).
+   Every colour is a token (UI-6); no width is capped (UI-4); a button is 36
+   pixels high and nothing else has a filled shape (UI-20); no text is
+   smaller than 13 pixels (UI-34). */
+
+/* The four lists pack across the width and stack in a narrow window. */
+.cbm-cd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  margin: 12px 0;
+}
+.cbm-cd__list {
+  flex: 1 1 34rem;
+  min-width: 0;
+  border: 1px solid var(--cbm-panel-border, #E3E8EF);
+  border-radius: var(--cbm-panel-radius, 8px);
+  background: var(--cbm-panel, #FFFFFF);
+}
+.cbm-cd__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--cbm-button-other-bg, #d6e1ee);
+  border-radius: var(--cbm-panel-radius, 8px) var(--cbm-panel-radius, 8px) 0 0;
+}
+.cbm-cd__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cbm-navy, #173B60);
+}
+.cbm-cd__head .cbm-cd__btn { background: var(--cbm-white, #FFFFFF); }
+.cbm-cd__head .cbm-cd__btn:hover { background: var(--cbm-button-close-hover, #eef3f9); }
+.cbm-cd__none,
+.cbm-cd__wait {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--cbm-text-muted, #4B5563);
+}
+/* A heading inside a list ranks below its title. */
+.cbm-cd__sub {
+  padding: 10px 12px 4px;
+  border-top: 1px solid var(--cbm-panel-border, #E3E8EF);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cbm-text-muted, #4B5563);
+}
+.cbm-cd__rows { list-style: none; margin: 0; padding: 0; }
+.cbm-cd__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-top: 1px solid var(--cbm-panel-border, #E3E8EF);
+}
+.cbm-cd__rows:first-of-type > .cbm-cd__row:first-child { border-top: 0; }
+.cbm-cd__main { flex: 1 1 12rem; min-width: 0; }
+.cbm-cd__value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cbm-text-strong, #111827);
+  overflow-wrap: anywhere;
+}
+.cbm-cd__row--ended .cbm-cd__value { font-weight: 500; color: var(--cbm-text-muted, #4B5563); }
+.cbm-cd__words { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.cbm-cd__role { color: var(--cbm-text-strong, #111827); }
+.cbm-cd__label { color: var(--cbm-text-muted, #4B5563); }
+/* A marker is a coloured word, never a filled box (UI-6, UI-20). */
+.cbm-cd__primary { font-weight: 700; color: var(--cbm-marker-navy, #173b60); }
+.cbm-cd__warn { font-weight: 600; color: var(--cbm-marker-amber, #7a4a00); }
+.cbm-cd__note { font-size: 13px; color: var(--cbm-text-muted, #4B5563); overflow-wrap: anywhere; }
+.cbm-cd__dates { display: flex; gap: 16px; flex: 0 0 auto; }
+.cbm-cd__fact { display: flex; flex-direction: column; }
+.cbm-cd__factl { font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
+.cbm-cd__factv { font-size: 14px; font-weight: 600; color: var(--cbm-text-strong, #111827); white-space: nowrap; }
+.cbm-cd__factv--none { font-weight: 400; font-style: italic; color: var(--cbm-text-muted, #4B5563); }
+
+/* Buttons: one size, pale navy; the main action gold; Cancel white. */
+.cbm-cd__btn {
+  box-sizing: border-box;
+  min-height: var(--cbm-button-height, 36px);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--cbm-button-radius, 6px);
+  background: var(--cbm-button-other-bg, #d6e1ee);
+  color: var(--cbm-button-other-text, #173b60);
+  font: inherit;
+  font-size: var(--cbm-button-font, 14px);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cbm-cd__btn:hover { background: var(--cbm-button-other-hover, #c7d6e8); }
+.cbm-cd__btn:focus-visible,
+.cbm-cd__menuitem:focus-visible,
+.cbm-cd__option:focus-visible,
+.cbm-cd__input:focus-visible {
+  outline: 2px solid var(--cbm-navy, #173B60);
+  outline-offset: 2px;
+}
+.cbm-cd__btn--main { background: var(--cbm-button-main-bg, #8F6420); color: var(--cbm-button-main-text, #FFFFFF); }
+.cbm-cd__btn--main:hover { background: var(--cbm-button-main-hover, #7A5518); }
+.cbm-cd__btn--close {
+  background: var(--cbm-button-close-bg, #ffffff);
+  border-color: var(--cbm-button-close-border, #173b60);
+  color: var(--cbm-button-close-text, #173b60);
+}
+.cbm-cd__btn--close:hover { background: var(--cbm-button-close-hover, #eef3f9); }
+.cbm-cd__menubtn { flex: 0 0 auto; margin-left: auto; }
+
+/* A row's Other Actions list: fixed to the window, names only (UI-9). */
+.cbm-cd__menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 12rem;
+  padding: 4px 0;
+  background: var(--cbm-white, #FFFFFF);
+  border: 1px solid var(--cbm-border, #D1D5DB);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px var(--cbm-c-blue-900-a28, rgba(15,23,42,0.28));
+}
+.cbm-cd__menuitem {
+  display: block;
+  width: 100%;
+  min-height: var(--cbm-button-height, 36px);
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--cbm-text-strong, #111827);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.cbm-cd__menuitem:hover,
+.cbm-cd__menuitem:focus-visible { background: var(--cbm-button-close-hover, #eef3f9); }
+
+/* An action's pop-up: what it will do, then its fields. */
+.cbm-cd__say { margin: 0 0 12px; font-size: 15px; line-height: 1.5; color: var(--cbm-text-strong, #111827); max-width: 75ch; }
+.cbm-cd__form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; }
+.cbm-cd__addr { display: flex; flex-wrap: wrap; gap: 12px 16px; flex: 1 1 100%; position: relative; }
+.cbm-cd__field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 14rem; min-width: 0; position: relative; }
+.cbm-cd__field--wide { flex: 2 1 28rem; }
+.cbm-cd__field[hidden], .cbm-cd__options[hidden], .cbm-cd__near[hidden], .cbm-cd__ferr[hidden] { display: none; }
+.cbm-cd__flabel { font-size: 13px; font-weight: 600; color: var(--cbm-text-muted, #4B5563); }
+.cbm-cd__req { font-weight: 400; }
+.cbm-cd__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--cbm-button-height, 36px);
+  padding: 6px 10px;
+  border: 1px solid var(--cbm-border, #D1D5DB);
+  border-radius: 6px;
+  background: var(--cbm-white, #FFFFFF);
+  color: var(--cbm-text-strong, #111827);
+  font: inherit;
+  font-size: 15px;
+}
+/* A date box holds a date and no more (UI-4: sized to what it holds). */
+.cbm-cd__field:has(.cbm-cd__date) { flex: 0 1 13rem; }
+.cbm-cd__fhelp { margin: 0; font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
+.cbm-cd__ferr { margin: 0; font-size: 13px; font-weight: 600; color: var(--cbm-marker-red, #9b1c1c); }
+.cbm-cd__options {
+  border: 1px solid var(--cbm-border, #D1D5DB);
+  border-radius: 6px;
+  background: var(--cbm-white, #FFFFFF);
+  overflow: auto;
+  max-height: 18rem;
+}
+.cbm-cd__option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: var(--cbm-button-height, 36px);
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  align-items: center;
+}
+.cbm-cd__option:hover,
+.cbm-cd__option:focus-visible { background: var(--cbm-button-close-hover, #eef3f9); }
+.cbm-cd__optname { font-weight: 600; color: var(--cbm-text-strong, #111827); }
+.cbm-cd__optsite { font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
+.cbm-cd__near { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cbm-cd__nearbtn { display: inline-flex; gap: 12px; align-items: center; white-space: normal; text-align: left; }
+.cbm-cd__choice { margin: 4px 0 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.cbm-cd__radio { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; color: var(--cbm-text-strong, #111827); }
+
+/* The pop-up of this file's own, for a page without the shared one. It
+   keeps the same rules (UI-18): no corner x, the title and the buttons never
+   scroll away, Cancel or Close rightmost. Heights use --cbm-vh (UI-2). */
+.cbm-cd-dlg {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--cbm-border, #D1D5DB);
+  border-radius: 8px;
+  background: var(--cbm-white, #FFFFFF);
+  color: var(--cbm-text-strong, #111827);
+  box-shadow: 0 12px 40px var(--cbm-c-blue-900-a28, rgba(15,23,42,0.28));
+  flex-direction: column;
+  overflow: hidden;
+  max-width: none;
+  max-height: none;
+}
+.cbm-cd-dlg[open] { display: flex; }
+.cbm-cd-dlg::backdrop { background: var(--cbm-c-blue-900-a45-15-23-42-045, rgba(15,23,42,0.45)); }
+.cbm-cd-dlg--large { width: 90%; height: calc(90 * var(--cbm-vh, 1vh)); }
+.cbm-cd-dlg--compact { width: min(560px, 92%); height: fit-content; max-height: calc(90 * var(--cbm-vh, 1vh)); }
+.cbm-cd-dlg__head {
+  flex: none;
+  padding: 12px 20px;
+  background: var(--cbm-button-other-bg, #d6e1ee);
+  border-bottom: 1px solid var(--cbm-border, #D1D5DB);
+}
+.cbm-cd-dlg__title { margin: 0; font-size: 18px; font-weight: 700; color: var(--cbm-navy, #173B60); }
+.cbm-cd-dlg__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 20px; }
+.cbm-cd-dlg__foot { flex: none; padding: 12px 20px; border-top: 1px solid var(--cbm-border, #D1D5DB); }
+.cbm-cd-dlg__note { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--cbm-marker-red, #9b1c1c); }
+.cbm-cd-dlg__note[hidden] { display: none; }
+.cbm-cd-dlg__buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+
+/* A narrow window (UI-35): everything stacks; the pop-up fills the screen. */
+@media (max-width: 700px) {
+  .cbm-cd__list { flex-basis: 100%; }
+  .cbm-cd__menubtn { margin-left: 0; }
+  .cbm-cd-dlg--large, .cbm-cd-dlg--compact { width: 100%; height: 100%; max-height: none; border-radius: 0; }
+}
