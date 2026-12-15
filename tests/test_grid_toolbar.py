@@ -1565,3 +1565,291 @@ def test_the_two_forms_keep_the_ui_rules():
     js = BAR_JS.read_text()
     assert "disabled" not in js
     assert 'narrow.placeholder = "Type to narrow this list"' in js
+
+
+# --- "Not set": the records with no value (#137, ruling FC4; FILTER_FORMS) ---------------
+
+#: The reserved value of the "Not set" choice, as the server knows it.
+NOT_SET = "__cbm_not_set__"
+
+BLANKS = """
+  const NS = B.NOT_SET;
+  const filters = [
+    { key: "status", label: "Status", kind: "several", options: () => ["Active", "Paused"], field: "status" },
+    { key: "type", label: "Type", kind: "one", options: ["Mentor", "Member"], field: "type" },
+    { key: "areas", label: "Areas", kind: "long", options: ["North", "South"], field: "areas" },
+    { key: "when", label: "Date", kind: "steps", dates: true, field: "day" },
+    { key: "zip", label: "ZIP code", kind: "typed", field: "zip" },
+  ];
+  const rows = [
+    { name: "Ada", status: "Active", type: "Mentor", areas: ["North"], day: "2026-12-10", zip: "44107" },
+    { name: "Ben", status: "", type: "Member", areas: [], day: "", zip: "" },
+    { name: "Cy", status: null, type: "Mentor", areas: ["South"], day: "2026-12-11", zip: "44113" },
+    { name: "Di", status: "Paused", type: "Mentor", areas: [""], day: "2026-12-12", zip: "44113" },
+  ];
+  const draw = (m, list) => { const shown = (list || rows).filter(r => m.passes(r)).map(r => r.name); m.swept((list || rows).length); return shown; };
+  const values = (f, v) => B.choicesOf(f, v).map(o => o.value);
+  const labels = (f, v) => B.choicesOf(f, v).map(o => o.label);
+"""
+
+
+def test_the_reserved_value_is_one_text_in_the_browser_and_on_the_server():
+    from core import grid_filters
+    assert grid_filters.NOT_SET == NOT_SET
+    assert _pure("console.log(JSON.stringify(B.NOT_SET));") == NOT_SET
+    assert NOT_SET != "Not set" and "\x00" not in NOT_SET, "it is kept in the member's memory as any other value"
+
+
+def test_not_set_is_offered_only_while_a_row_is_blank_and_is_last():
+    """FC4, the automatic case: a filter the browser tests by `field` offers
+    "Not set" from the drawing after a tested row was blank, last in its
+    list, and loses it at the drawing after no row is. A date step and a
+    typed box never offer it."""
+    out = _pure(BLANKS + """
+      const m = B.model(filters, new Date(2026, 11, 14), { notSet: true });
+      const [status, type, areas, when] = filters;
+      const before = [values(status, []), values(type, "")];
+      const all = draw(m);
+      const offered = { status: labels(status, []), type: labels(type, ""), areas: labels(areas, []),
+                        when: values(when, "").indexOf(NS), options: B.optionsOf(status).map(o => o.value) };
+      const full = rows.map(r => Object.assign({}, r, { status: r.status || "Active", areas: ["North"] }));
+      draw(m, full);
+      const gone = { status: values(status, []), type: values(type, ""), areas: values(areas, []) };
+      draw(m);                                   // a blank row is back
+      const back = values(status, []);
+      m.swept(4);                                // a drawing with no row tested: the answer stands
+      const stands = values(status, []);
+      m.swept(0);                                // an empty list has no blank record
+      const empty = values(status, []);
+      console.log(JSON.stringify({ before, all, offered, gone, back, stands, empty }));
+    """)
+    assert out["before"] == [["Active", "Paused"], ["Mentor", "Member"]], "not before a row was seen"
+    assert out["all"] == ["Ada", "Ben", "Cy", "Di"]
+    assert out["offered"]["status"] == ["Active", "Paused", "Not set"], "last in its list"
+    assert out["offered"]["type"] == ["Mentor", "Member"], "no row has a blank type"
+    assert out["offered"]["areas"] == ["North", "South", "Not set"], "an empty list is blank, and a list holding one blank"
+    assert out["offered"]["when"] == -1 and out["offered"]["options"] == ["Active", "Paused", NOT_SET]
+    assert out["gone"] == {"status": ["Active", "Paused"], "type": ["Mentor", "Member"], "areas": ["North", "South"]}
+    assert out["back"] == ["Active", "Paused", NOT_SET] and out["stands"] == out["back"]
+    assert out["empty"] == ["Active", "Paused"]
+
+
+def test_not_set_finds_the_blank_records_alone_or_beside_other_values():
+    out = _pure(BLANKS + """
+      const m = B.model(filters, new Date(2026, 11, 14), { notSet: true });
+      draw(m);
+      const steps = [];
+      m.set("status", [NS]); steps.push(draw(m));
+      m.set("status", [NS, "Paused"]); steps.push(draw(m));
+      m.set("status", ["Active", "Paused"]); steps.push(draw(m));      // every real value, not the blank ones
+      const narrowed = m.names();
+      m.set("status", ["Active", "Paused", NS]); steps.push(draw(m)); // every box ticked is no filter
+      // Where every choice is known (a fixed list), every box ticked is no filter.
+      const fixed = B.model([{ key: "status", label: "Status", kind: "several", options: ["Active", "Paused"], field: "status" }], null, { notSet: true });
+      draw(fixed); fixed.set("status", ["Active", "Paused"]);
+      const realOnly = fixed.names();
+      fixed.set("status", ["Active", "Paused", NS]);
+      const everything = fixed.names();
+      fixed.showEverything();
+      m.set("status", []); m.set("areas", [NS]); steps.push(draw(m));
+      m.set("areas", []);
+      // A one-value filter (round buttons) takes it too, where a row is blank.
+      const one = B.model([{ key: "type", label: "Type", kind: "one", options: ["Mentor"], field: "type" }], null, { notSet: true });
+      const people = [{ name: "Ada", type: "Mentor" }, { name: "Ben", type: "" }];
+      draw(one, people); one.set("type", NS);
+      steps.push(draw(one, people));
+      console.log(JSON.stringify({ steps, narrowed, realOnly, everything, oneOn: one.names() }));
+    """)
+    assert out["steps"] == [["Ben", "Cy"], ["Ben", "Cy", "Di"], ["Ada", "Di"], ["Ada", "Ben", "Cy", "Di"], ["Ben", "Di"], ["Ben"]]
+    assert out["narrowed"] == ["Status"], 'with "Not set" offered, every real value ticked still hides the blank records'
+    assert out["realOnly"] == ["Status"] and out["everything"] == [] and out["oneOn"] == ["Type"]
+
+
+def test_not_set_counts_toward_the_rule_of_thirty_and_fifteen():
+    """FC2 with FC4: "Not set" is a choice the panel shows, so it is counted."""
+    out = _pure("""
+      function f(key, n) { var o = []; for (var i = 1; i <= n; i++) o.push("v" + i);
+        return { key: key, label: key, kind: "several", options: o, field: key }; }
+      function run(list, row) { var m = B.model(list, null, { notSet: true }); m.passes(row); m.swept(1); return B.formOf(list, m.values()); }
+      console.log(JSON.stringify({
+        fifteen: run([f("a", 15)], { a: "v1" }), fifteenAndBlank: run([f("a", 15)], { a: "" }),
+        thirty: run([f("a", 14), f("b", 15)], { a: "", b: "v1" }), thirtyOne: run([f("a", 15), f("b", 14)], { a: "v1", b: "" }) && run([f("a", 14), f("b", 15), f("c", 1)], { a: "", b: "v1", c: "v1" }),
+        choices: (function () { var x = f("a", 3), m = B.model([x], null, { notSet: true }); m.passes({ a: null }); m.swept(1); return B.choicesOf(x, []).length; })(),
+      }));
+    """)
+    assert out["fifteen"] == "open" and out["fifteenAndBlank"] == "closed", "fifteen choices and Not set are sixteen"
+    assert out["thirty"] == "open" and out["thirtyOne"] == "closed"
+    assert out["choices"] == 4
+
+
+def test_not_set_is_remembered_and_restored_and_an_older_memory_is_unchanged():
+    """The member's "Not set" choice is kept as the one reserved value and
+    comes back, also while no record is blank (so it can be turned off) and
+    also on a filter whose choices are a fixed list. A memory from before the
+    change gives the same view as before."""
+    out = _pure(BLANKS + """
+      const m = B.model(filters, new Date(2026, 11, 14), { notSet: true });
+      draw(m); m.set("status", [NS, "Paused"]); m.set("type", NS);
+      const kept = JSON.parse(JSON.stringify(m.toMemory()));
+      const fresh = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14), { notSet: true });
+      const took = fresh.fromMemory(kept);
+      const restored = fresh.values();
+      const held = { status: labels(fresh.filter("status"), restored.status), type: labels(fresh.filter("type"), restored.type),
+                     on: fresh.names(), params: (fresh.filter("status").param = "status", fresh.params()) };
+      const old = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14), { notSet: true });
+      old.fromMemory({ bar: 1, values: { status: ["Paused"], type: "Member", when: "30", zip: "441" } });
+      const before = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14));
+      before.fromMemory({ bar: 1, values: { status: ["Paused"], type: "Member", when: "30", zip: "441" } });
+      const address = B.model(filters.map(f => Object.assign({}, f)), null, { notSet: true });
+      address.fromAddress({ status: NS + ",Active", when: NS, zip: "x" });
+      console.log(JSON.stringify({ kept, took, restored, held, old: old.values(), before: before.values(), address: address.values() }));
+    """)
+    assert out["kept"]["values"]["status"] == [NOT_SET, "Paused"] and out["kept"]["values"]["type"] == NOT_SET
+    assert out["took"] is True and out["restored"]["status"] == [NOT_SET, "Paused"] and out["restored"]["type"] == NOT_SET
+    assert out["held"]["status"] == ["Active", "Paused", "Not set"], "held, so shown, and still last, with no row drawn yet"
+    assert out["held"]["type"] == ["Mentor", "Member", "Not set"], "a fixed list keeps it too"
+    assert out["held"]["on"] == ["Status", "Type"]
+    assert out["held"]["params"] == {"status": [NOT_SET, "Paused"]}, "a server-filtered grid is sent the reserved value"
+    assert out["old"] == out["before"] == {"status": ["Paused"], "type": "Member", "areas": [], "when": "30", "zip": "441"}
+    assert out["address"]["status"] == [NOT_SET, "Active"] and out["address"]["when"] == "", "never on a date step"
+
+
+def test_not_set_never_collides_with_a_real_value_named_not_set():
+    """A real choice named "Not set" has the value "Not set"; the reserved
+    value is another text. Both can be offered, told apart in words, and each
+    finds its own records."""
+    out = _pure("""
+      const NS = B.NOT_SET;
+      const f = { key: "status", label: "Status", kind: "several", options: ["Active", "Not set"], field: "status" };
+      const m = B.model([f], null, { notSet: true });
+      const rows = [{ n: 1, status: "Active" }, { n: 2, status: "Not set" }, { n: 3, status: "" }];
+      const draw = () => { const s = rows.filter(r => m.passes(r)).map(r => r.n); m.swept(rows.length); return s; };
+      draw();
+      const choices = B.choicesOf(f, []);
+      m.set("status", ["Not set"]); const real = draw();
+      m.set("status", [NS]); const blank = draw();
+      m.set("status", ["Not set", NS]); const both = draw();
+      const kept = m.toMemory().values.status;
+      console.log(JSON.stringify({ choices, real, blank, both, kept, differ: NS !== "Not set" }));
+    """)
+    assert out["differ"] is True
+    assert out["choices"] == [{"value": "Active", "label": "Active"}, {"value": "Not set", "label": "Not set"},
+                              {"value": NOT_SET, "label": "Not set (blank)"}]
+    assert out["real"] == [2] and out["blank"] == [3] and out["both"] == [2, 3]
+    assert out["kept"] == ["Not set", NOT_SET]
+
+
+def test_a_filter_with_its_own_test_or_the_servers_answer_offers_not_set_by_declaration():
+    out = _pure("""
+      const NS = B.NOT_SET;
+      let some = false;
+      const filters = [
+        { key: "type", label: "Type", kind: "one", options: ["Mentor"], notSet: () => some,
+          test: (row, v) => v === NS ? !row.types.length : row.types.indexOf(v) >= 0 },
+        { key: "source", label: "Lead Source", kind: "one", options: ["Import"], param: "source" },
+        { key: "yesno", label: "Accepting", kind: "one", options: ["yes", "no"], field: "accepting", notSet: false },
+        { key: "fit", label: "Fit at least", kind: "steps", options: ["50"], param: "minFit" },
+      ];
+      const m = B.model(filters, null, { notSet: true });
+      const rows = [{ types: ["Mentor"], accepting: null }, { types: [], accepting: "yes" }];
+      const v = (k) => B.choicesOf(m.filter(k), m.get(k)).map(o => o.value);
+      rows.forEach(r => m.passes(r)); m.swept(2);
+      const first = { type: v("type"), source: v("source"), yesno: v("yesno") };
+      some = true;
+      const told = [m.setBlank("source", true), m.setBlank("source", true), m.setBlank("nothing", true)];
+      m.set("type", NS); m.set("source", NS); m.set("yesno", NS); m.set("fit", NS);
+      const shown = rows.filter(r => m.passes(r)).length;
+      console.log(JSON.stringify({ first, told, after: { type: v("type"), source: v("source") }, shown, params: m.params(), values: m.values() }));
+    """)
+    assert out["first"] == {"type": ["Mentor"], "source": ["Import"], "yesno": ["yes", "no"]}
+    assert out["told"] == [True, False, False]
+    assert out["after"] == {"type": ["Mentor", NOT_SET], "source": ["Import", NOT_SET]}
+    assert out["shown"] == 1, "the page's own test receives the reserved value"
+    assert out["params"] == {"source": NOT_SET}
+    assert out["values"]["yesno"] == "" and out["values"]["fit"] == "", "a filter that refuses it, and a list of steps, never hold it"
+
+
+def test_with_the_switch_off_not_set_is_never_offered_kept_or_sent():
+    """FILTER_FORMS off: no "Not set" choice, a remembered one is dropped, no
+    parameter carries the reserved value, and the page's question to the
+    server is never asked."""
+    pure = _pure(BLANKS + """
+      const list = filters.map(f => Object.assign({ param: f.key }, f));
+      const m = B.model(list, new Date(2026, 11, 14));
+      const shown = draw(m);
+      m.fromMemory({ bar: 1, values: { status: [NS, "Paused"], type: NS } });
+      m.set("areas", [NS]);
+      m.fromAddress({ type: NS });
+      console.log(JSON.stringify({ shown, offered: values(list[0], []), values: m.values(), params: m.params(),
+                                   told: m.setBlank("status", true), after: values(list[0], []) }));
+    """)
+    assert pure["offered"] == ["Active", "Paused"] and pure["after"] == ["Active", "Paused"]
+    assert pure["values"]["status"] == [] and pure["values"]["type"] == "" and pure["values"]["areas"] == []
+    assert NOT_SET not in json.dumps(pure["params"])
+    steps = """
+      var asked = [];
+      var grid = CBMGrid.enhance(table, { key: "test.grid", toolbar: { host: barHost, noun: "item|items", server: true, filters: [
+        { key: "status", label: "Status", kind: "several", options: ["Draft", "Published"], param: "status" }] } });
+      await grid.bar.ready;
+      var some = await grid.bar.askNotSet("status", function (value) { asked.push(value); return Promise.resolve(3); });
+      grid.bar.drawn({ shown: 5, total: 5 });
+      press("Filter")[0].click();
+      await wait(20);
+      out = { asked: asked, some: some, view: grid.bar.view().filters, params: grid.bar.params(),
+              texts: group("status").querySelectorAll("label").map(function (l) { return l.textContent; }) };
+    """
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"status": [NOT_SET, "Draft"]}}}}}
+    off = _forms(steps, body_class="", answers=remembered)
+    assert off["asked"] == [] and off["some"] is False, "no server is asked for blanks"
+    assert off["view"] == {"status": ["Draft"]} and off["params"] == {"status": ["Draft"]}
+    assert off["texts"] == ["Draft", "Published"]
+    on = _forms(steps, answers=remembered)
+    assert on["asked"] == [NOT_SET] and on["some"] is True, "on, the page's own list read is asked with the reserved value"
+    assert on["view"] == {"status": [NOT_SET, "Draft"]} and on["params"] == {"status": [NOT_SET, "Draft"]}
+    assert on["texts"] == ["Draft", "Published", "Not set"]
+
+
+def test_the_panel_shows_not_set_in_both_forms_while_a_row_is_blank():
+    """On the page: the choice is drawn last in the open form and in the
+    closed form's list, the grid follows it at once, the box says it in
+    words, it leaves the panel when no row is blank, and the member's
+    remembered choice is back on the next visit."""
+    steps = """
+      var people = [{ name: "Ada", status: "Draft", x: "Choice 1" }, { name: "Ben", status: "", x: "Choice 2" },
+                    { name: "Cy", status: null, x: "Choice 3" }];
+      var filters = [{ key: "status", label: "Status", kind: "several", options: ["Draft", "Published"], field: "status" }]
+        .concat(typeof MORE === "undefined" ? [] : MORE);
+      var grid = CBMGrid.enhance(table, { key: "test.grid", toolbar: { host: barHost, noun: "person|people", filters: filters,
+        onChange: function () { draw(); } } });
+      function draw() { var s = people.filter(function (r) { return grid.bar.test(r); });
+        grid.bar.drawn({ shown: s.length, total: people.length }); return s.map(function (r) { return r.name; }); }
+      await grid.bar.ready;
+      var first = draw();
+      press("Filter")[0].click();
+      await wait(20);
+      var form = formNow(grid), offered = texts("status"), was = on("status");
+      if (form === "closed") boxOf("status").click();
+      tick("status", NOT_SET, true);
+      var shown = draw(), line = label(), said = form === "closed" ? words("status") : null;
+      await wait(900);
+      var saved = PUTS.length ? PUTS[PUTS.length - 1].body.value.filters.values.status : null;
+      tick("status", NOT_SET, false);
+      people[1].status = "Published"; people[2].status = "Draft";
+      draw();
+      out = { first: first, form: form, offered: offered, was: was, shown: shown, line: line, said: said, saved: saved,
+              gone: texts("status") };
+    """
+    opened = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps)
+    assert opened["form"] == "open" and opened["offered"] == ["Draft", "Published", "Not set"]
+    assert opened["shown"] == ["Ben", "Cy"] and opened["line"] == "Filtered by: Status · 2 of 3 people"
+    assert opened["saved"] == [NOT_SET] and opened["gone"] == ["Draft", "Published"], "no row is blank: the choice is gone"
+    more = "var NOT_SET = " + json.dumps(NOT_SET) + '; var MORE = [{ key: "x", label: "X", kind: "several", options: list(16), field: "x" }];'
+    closed = _page(steps, body_class=FORMS, before=FORMS_JS + more)
+    assert closed["form"] == "closed" and closed["offered"] == ["Draft", "Published", "Not set"]
+    assert closed["shown"] == ["Ben", "Cy"] and closed["said"] == "Not set" and closed["gone"] == ["Draft", "Published"]
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"status": [NOT_SET]}}}}}
+    back = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps, answers=remembered)
+    assert back["first"] == ["Ben", "Cy"] and back["was"] == [NOT_SET], "the remembered choice is restored and ticked"
+    off = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps.replace('tick("status", NOT_SET, true);', "").replace(
+        'tick("status", NOT_SET, false);', ""), body_class="")
+    assert off["form"] == "as before" and off["offered"] == ["Draft", "Published"], "switched off, no Not set"

@@ -67,6 +67,8 @@
  *     keep: function (value) { return "From 2026-01-01"; },  // names a value no
  *                                 // list holds (an address's custom date)
  *     when: function () { return true; },   // offered right now (a CRM feature)
+     notSet: function () { return true; }, // "Not set" is offered right now (below);
+                                 // false: never offered for this filter
  *     address: "app" }            // its name in the address when not `key`
  *
  * The kinds (GS6): several — tick boxes; one — a single-choice list, Yes / No
@@ -109,6 +111,25 @@
  * it has nothing to choose is not counted. Keys and values are unchanged, so a
  * remembered filter shows as before. With the switch off, the panel is drawn
  * by the kinds above (GS6), exactly as before.
+ *
+ * "Not set" (#137, ruling FC4; the same switch). A list filter offers one more
+ * choice, "Not set", last in its list, while some record's value for it is
+ * blank; it finds those records, and it counts toward the rule above. Its
+ * value is CBMGridBar.NOT_SET, one reserved value that is never a record's own
+ * value, so a real choice named "Not set" stays a different choice.
+ *   - A filter the browser tests by `field` gets it by itself: the toolbar
+ *     looks at every row the page tests (bar.test) and offers the choice from
+ *     the next bar.drawn while a row's value is empty.
+ *   - A filter with its own `test`, and a filter the server answers, gets it
+ *     by declaration: `notSet` (true, or a function asked each time), or
+ *     bar.setNotSet(key, true) once the server has said some record is blank;
+ *     bar.askNotSet(key, ask) asks the server through the page's own list
+ *     read and sets it.
+ *     The page's `test`, or the server, receives CBMGridBar.NOT_SET as the
+ *     value (alone, or among the values of a several-value filter).
+ * A filter that holds "Not set" keeps the choice while no record is blank, so
+ * it can be turned off. With the switch off the choice is never offered, a
+ * remembered "Not set" is dropped, and no server is sent the value.
  *
  * The pure part (model, names, countLine, dateRange, formOf, boxWords) runs
  * under node. */
@@ -189,14 +210,55 @@
       return { value: String(o), label: String(o) };
     });
   }
-  /* A filter's choices now: set by the server (load / setOptions), given
+  /* A filter's own choices now: set by the server (load / setOptions), given
    * fixed, worked out by the page's function, or the standard date steps. */
-  function optionsOf(f) {
+  function realOptions(f) {
     if (f._options) return f._options;
     if (typeof f.options === "function") return pairs(f.options());
     if (f.options) return pairs(f.options);
     if (f.kind === "steps" && f.dates) return DATE_STEPS;
     return [];
+  }
+
+  // --- "Not set" (#137, ruling FC4) ---------------------------------------------
+
+  /* The one reserved value of the "Not set" choice. It is never a record's
+   * own value: a real choice named "Not set" has the value "Not set". */
+  var NOT_SET = "__cbm_not_set__";
+  /* Whether a filter may ever hold "Not set": the FILTER_FORMS switch is on
+   * (`_forms`, set by the model), the page did not refuse it, and the filter
+   * chooses from a list. A list of steps takes it only by declaration. */
+  function mayBeBlank(f) {
+    if (!f._forms || f.notSet === false) return false;
+    if (f.kind === "several" || f.kind === "one" || f.kind === "long") return true;
+    return f.kind === "steps" && !f.dates && !!f.notSet;
+  }
+  /* A filter the toolbar watches by itself: the browser compares the row's
+   * `field`, and the page declared nothing about blanks. */
+  function watched(f) {
+    return mayBeBlank(f) && f.field != null && !f.test && f.notSet === undefined && f.kind !== "steps";
+  }
+  /* Whether "Not set" is offered now: the page's declaration, else what the
+   * toolbar saw in the rows or was told by the page (`_blank`). */
+  function blankOffered(f) {
+    if (!mayBeBlank(f)) return false;
+    if (typeof f.notSet === "function") { try { return !!f.notSet(); } catch (_) { return false; } }
+    return f.notSet === true || !!f._blank;
+  }
+  /* A row's value is blank: nothing, an empty text, an empty list. */
+  function isBlank(rv) {
+    return (Array.isArray(rv) ? rv : [rv]).every(function (x) { return String(x == null ? "" : x).trim() === ""; });
+  }
+  /* The choice itself. Where a real choice already reads "Not set", this one
+   * says what it is, so the two can be told apart. */
+  function notSetChoice(real) {
+    var taken = real.some(function (o) { return fold(o.label).trim() === "not set"; });
+    return { value: NOT_SET, label: taken ? "Not set (blank)" : "Not set" };
+  }
+  /* A filter's choices now, "Not set" last while it is offered. */
+  function optionsOf(f) {
+    var real = realOptions(f);
+    return blankOffered(f) ? real.filter(function (o) { return o.value !== NOT_SET; }).concat([notSetChoice(real)]) : real;
   }
   /* A fixed list written into the declaration: a value outside it is never
    * accepted. */
@@ -212,7 +274,12 @@
   function normalize(f, v) {
     var opts = optionsOf(f), known = opts.map(function (o) { return o.value; });
     var strict = fixedOptions(f) && known.length > 0;
-    function ok(x) { return !strict || known.indexOf(x) >= 0 || !!(f.keep && f.keep(x)); }
+    function ok(x) {
+      // "Not set" is kept wherever the filter may hold it, also while no
+      // record is blank; elsewhere (the switch off) it is dropped.
+      if (x === NOT_SET) return mayBeBlank(f);
+      return !strict || known.indexOf(x) >= 0 || !!(f.keep && f.keep(x));
+    }
     if (isMany(f)) {
       var list = Array.isArray(v) ? v : (v == null || v === "" ? [] : [v]);
       var seen = {};
@@ -258,11 +325,14 @@
   /* The choices a list filter shows, "Any" left out: its own, then any value
    * it holds that its list does not (an address's own, a remembered one). */
   function choicesOf(f, v) {
-    var out = optionsOf(f).slice();
+    var real = realOptions(f), out = real.filter(function (o) { return o.value !== NOT_SET; });
     var held = isMany(f) ? (Array.isArray(v) ? v : []) : [String(v == null ? "" : v)];
     held.forEach(function (x) {
-      if (x && !out.some(function (o) { return o.value === x; })) out.push({ value: x, label: (f.keep && f.keep(x)) || x });
+      if (x && x !== NOT_SET && !out.some(function (o) { return o.value === x; })) out.push({ value: x, label: (f.keep && f.keep(x)) || x });
     });
+    // "Not set" is the last choice (FC4): while some record is blank, and
+    // while the filter holds it, so that it can be turned off.
+    if (blankOffered(f) || (mayBeBlank(f) && held.indexOf(NOT_SET) >= 0)) out.push(notSetChoice(real));
     return out;
   }
   /* The form of a panel (FC2): "open" when the list filters together offer
@@ -296,8 +366,12 @@
   }
 
   /* The filters' state and rules, with no document: every toolbar has one. */
-  function model(filters, today) {
+  function model(filters, today, o) {
     var values = {}, search = "";
+    // "Not set" (FC4) is offered only while the FILTER_FORMS switch is on.
+    var pending = {}, tested = 0;
+    function forms(on) { filters.forEach(function (f) { f._forms = !!on; }); }
+    forms(o && o.notSet);
     function offered(f) { return !f.when || !!f.when(); }
     function startOf(f) { return f.start === undefined ? (isMany(f) ? [] : "") : normalize(f, f.start); }
     function emptyOf(f) { return isMany(f) ? [] : ""; }
@@ -339,6 +413,13 @@
       range: function (f) { return f.kind === "steps" && f.dates ? dateRange(values[f.key], today) : null; },
       /* Browser: does this data row pass every filter that is on? */
       passes: function (row) {
+        // The rows a page tests say whether a watched filter has a blank
+        // record (FC4); m.swept, at the next drawing, takes the answer.
+        tested++;
+        filters.forEach(function (f) {
+          if (pending[f.key] || !watched(f)) return;
+          if (isBlank(typeof f.field === "function" ? f.field(row) : row[f.field])) pending[f.key] = true;
+        });
         return m.active().every(function (f) {
           var v = values[f.key];
           if (f.test) return !!f.test(row, clone(v), m.range(f));
@@ -350,9 +431,36 @@
           }
           if (f.kind === "typed") return fold(rv).indexOf(fold(v).trim()) >= 0;
           var have = (Array.isArray(rv) ? rv : [rv]).map(function (x) { return String(x == null ? "" : x); });
-          if (isMany(f)) return have.some(function (x) { return v.indexOf(x) >= 0; });
-          return have.indexOf(String(v)) >= 0;
+          if (isMany(f)) return have.some(function (x) { return v.indexOf(x) >= 0; }) || (v.indexOf(NOT_SET) >= 0 && isBlank(rv));
+          return String(v) === NOT_SET ? isBlank(rv) : have.indexOf(String(v)) >= 0;
         });
+      },
+      /* "Not set" (FC4): the switch, as the page has it now. */
+      notSet: function (on) { forms(on); },
+      /* The rows were drawn: each watched filter offers "Not set" while a row
+       * tested since the last drawing was blank. With no row tested the
+       * answer stands, unless the list is empty (total 0). True when a
+       * filter's choices changed. */
+      swept: function (total) {
+        var changed = false;
+        if (tested || total === 0) {
+          filters.forEach(function (f) {
+            if (!watched(f)) return;
+            var blank = !!pending[f.key];
+            if (!!f._blank !== blank) changed = true;
+            f._blank = blank;
+          });
+        }
+        pending = {}; tested = 0;
+        return changed;
+      },
+      /* The page says whether some record is blank for a filter it tests
+       * itself or the server answers. True when the choice came or went. */
+      setBlank: function (key, on) {
+        var f = m.filter(key);
+        if (!f || !!f._blank === !!on) return false;
+        f._blank = !!on;
+        return true;
       },
       /* Browser: the row passes the filters, and its text holds every word
        * of the search. */
@@ -429,7 +537,7 @@
     var filters = (t.filters || []).map(function (f) {
       var c = {}; Object.keys(f).forEach(function (k) { c[k] = f[k]; }); return c;
     });
-    var m = model(filters);
+    var m = model(filters, undefined, { notSet: !!(doc.body && doc.body.classList.contains("cbm-filter-forms")) });
     var noun = t.noun || opts.noun || table.getAttribute("data-noun") || "row|rows";
     var searchOn = t.search !== false;
     var sOpts = t.search && typeof t.search === "object" ? t.search : {};
@@ -1005,6 +1113,7 @@
       var was = form;
       closeList(false);
       form = null;
+      m.notSet(formsOn());
       if (open && formsOn()) chooseForm();
       if (was && !form) { panel.classList.remove("cbm-bar__panel--open"); panel.classList.remove("cbm-bar__panel--closed"); boxes = {}; }
       if (open) drawPanel();
@@ -1235,6 +1344,25 @@
         if (!panel.hidden) drawPanel();
         paint();
       },
+      /* "Not set" (FC4) for a filter the page tests itself or the server
+       * answers: offered while the page says some record is blank. */
+      setNotSet: function (key, on) {
+        if (!m.setBlank(key, on)) return;
+        if (!panel.hidden) drawPanel();
+        paint();
+      },
+      /* "Not set" for a filter the server answers: ask(value) is the page's
+       * own read of its list narrowed to that filter's blank records (the
+       * filter's value is `value`), resolving to how many there are. It is
+       * asked only while the FILTER_FORMS switch is on; off, no server is
+       * asked for blanks. A read that fails offers nothing. */
+      askNotSet: function (key, ask) {
+        if (!formsOn() || !m.filter(key)) return Promise.resolve(false);
+        return Promise.resolve().then(function () { return ask(NOT_SET); }).then(function (n) {
+          api.setNotSet(key, Number(n) > 0);
+          return Number(n) > 0;
+        }, function () { return false; });
+      },
       /* A filter's `when` changed (a CRM feature came or went). */
       refresh: function () { if (!panel.hidden) drawPanel(); paint(); },
       /* After the rows are drawn: the label and the count, the search's
@@ -1242,6 +1370,8 @@
       drawn: function (info) {
         info = info || {};
         last = { shown: info.shown || 0, total: info.total === undefined ? (info.shown || 0) : info.total };
+        // A watched filter gained or lost its "Not set" choice (FC4).
+        if (m.swept(last.total) && !panel.hidden) drawPanel();
         paint();
         var w = m.words();
         if (info.tbody && root.CBMGrid && root.CBMGrid.highlightRow) {
@@ -1327,6 +1457,7 @@
     addressValues: addressValues,
     DATE_STEPS: DATE_STEPS,
     FORM: FORM,
+    NOT_SET: NOT_SET,
     formOf: formOf,
     choicesOf: choicesOf,
     boxWords: boxWords,
