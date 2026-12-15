@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-12-26 17:41 · Revision 2.7
+Last Updated: 12-15-26 13:46 · Revision 2.8
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -38,11 +38,19 @@ The difference decides where a document goes:
 that course's own documents. A course is a deliverable in its own right,
 so it carries revision control and a change log like every other document.
 
-Two training documents exist already and live in this folder:
+Three training documents live in this folder beside the courses:
 
-- `training-guide.md` — what to do when delivering a session on the sandbox:
+- `association-training-guide.md` — the trainer's guide for the Business
+  Mentors Association's training system: training by role, one
+  demonstration (one client's journey), the reset. Draft (topic 138,
+  `prds/138-trainers-guide-plan.md`); to be published beside
+  `training-guide.md`, which it replaces when crm-test is shut down. Its
+  section 4 (and step 2.3) give each training person's sign-in address
+  (Doug, 12-15-26), between two `sign-in addresses` marker comments that the
+  publishing step leaves out unless Doug rules otherwise; never a password.
+- `training-guide.md` — what to do when delivering a session on crm-test:
   the per-audience walkthroughs, the ground rules, the reset. Published to the
-  docs site.
+  docs site; retired when crm-test is shut down (ruling TG7).
 - `demo-records.md` — the data reference behind it: which record to open for
   each user type, and what is on each of its tabs. Not published.
 
@@ -359,6 +367,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.8 | 12-15-26 13:46 | Claude (Claude Code) | The list of training documents names `association-training-guide.md`, the trainer's guide for the Association's system (topic 138, task 1); `training-guide.md` is marked as the crm-test guide, retired at its shutdown. The new guide's sign-in addresses (Doug, 12-15-26) sit between marker comments that publishing leaves out. |
 | 2.7 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid, phase 4: `summary:` and `teams:` written up for the writer (what each is for, how to write it); the four governance tests and the mismatch a renamed team can make; a course lists every application whose work it teaches. The `teams:` bullet no longer describes the retired team panels. |
 | 2.6 | 12-09-26 16:10 | Claude (Claude Code) | The example `course.yaml` carries the two required lines, `summary:` and `teams:` (the Training center as one grid, phase 1). |
 | 2.5 | 12-09-26 05:06 | Claude (Claude Code) | The `Analytics author` training sign-in role, for the two Analytics courses. |
