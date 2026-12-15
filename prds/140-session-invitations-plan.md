@@ -7,10 +7,10 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 ## Where we stopped
 
 - **Question last asked (12-15-26 13:21):** may a helper read Cleveland's production web process log, read-only, for the failure Doug saw? Doug answered "a" (yes). Ruling SI1.
-- **Decided:** SI1 only.
 - **Cause of issue 1, found 12-15-26 13:41:** Google refused the request that adds the invitees with "Rate Limit Exceeded"; the application did not try again (facts 15 to 17).
 - **Open:** Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
-- **Next question (asked 12-15-26 14:16):** for change 1, is a person who is not a contact of the record kept on the session only, made a Contact, or the member's choice each time? Change 2 is taken after change 1.
+- **Decided:** SI2, an outside invitee is always a Contact, found by email or made from a form.
+- **Next question:** to be asked once a helper has reported what find-or-create a Contact forms exist: which information the new contact form asks for. Then: what the member sees when the address matches a Contact; chapter members as outside invitees; change 2 (the invitation's message).
 
 ## The problem, in Doug's words
 
@@ -60,6 +60,8 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 ## Rulings
 
 - **SI1 (12-15-26 13:41).** A helper may read Cleveland's production web process log, read-only, for the failure in issue 1. Doug: "a".
+
+- **SI2 (12-15-26 14:27). A person who is not a contact of the record is always a Contact.** The options were: a guest kept on the session only; always a Contact; the member's choice per person. Doug: "B - The user should provide the first and last name in addition to the email.  The system will detect if a contact already exists, and if not it displays the form to enter contact info." So: the member gives first name, last name and email address; the application looks for a Contact that already exists; where there is none, the application shows a form for the contact's information and makes the Contact; the Contact is linked to the session as an attendee and invited. As asked, the option said the Contact is not made a contact of the partner, funder or client.
 
 ## Change log
 
