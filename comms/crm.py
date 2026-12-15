@@ -284,7 +284,11 @@ def contact_mail(
         and e["recordType"] == entity and e["recordId"] == record_id
     ])
     emails = [e for e in entries if e["kind"] == contact_details.KIND_EMAIL]
-    current = set(base) | {
+    # CD13: an address whose planned end has come is ended from that day,
+    # though the built-in fields hold it until the nightly check has run.
+    arrived = {contact_details.email_key(e["value"]) for e in emails
+               if contact_details.awaiting_check(e)}
+    current = (set(base) - arrived) | {
         contact_details.email_key(e["value"]) for e in emails if e["current"] and e["value"]
     }
     held_ended = {

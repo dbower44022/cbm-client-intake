@@ -21,8 +21,18 @@ whose entries are all ended is a former contact and is left alone — unless
 the check itself ended the entry because the link had gone
 (``UNLINKED_NOTE``), in which case a link that is back starts a new entry.
 
-**It never writes a Contact.** It creates and updates Contact Detail records
-only, under the organisation-wide key.
+**A planned end that has come** (ruling CD13) is settled first, before the
+comparison (:func:`settle_planned`): an entry whose end date was set ahead,
+whose day is today or earlier, and which the engine marked
+(``core.contact_details.PLANNED_NOTE``) has its value taken out of the
+contact's built-in fields (a company link is marked inactive), so the
+comparison does not adopt the value again as new. Where it was the primary,
+the longest-held remaining current entry of that kind becomes the primary
+(``core.contact_details.successor``). A record contact whose planned end has
+come is a former contact from that day with nothing to write but the mark.
+
+**It writes a Contact in that one case and no other.** Everything else it
+does is to Contact Detail records, under the organisation-wide key.
 
 Modes:
 
@@ -58,6 +68,8 @@ START = "start"
 END = "end"
 PRIMARY = "primary"
 TITLE = "title"
+PLANNED = "planned"      # a planned end that has come: the entry is settled
+BUILTIN = "builtin"      # ... and its value taken out of the contact's own fields
 
 #: Single-record reads of contacts running at once.
 _CONCURRENCY = 5
@@ -87,12 +99,17 @@ class Op:
     payload: dict[str, Any] = field(default_factory=dict)
     left: bool = False                # seen by the conversion and left for the check
     error: str = ""
+    target: str = ""                  # cd.CONTACT when the write is to the Contact itself (BUILTIN)
+    needs: Optional["Op"] = None      # not applied when this earlier write failed
+    heir: bool = False                # PRIMARY: the new primary after a planned end
 
     def words(self, done: bool) -> str:
         verb = {
             START: ("started", "would start"), END: ("ended", "would end"),
             PRIMARY: ("primary mark changed on", "would change the primary mark on"),
             TITLE: ("title changed on", "would change the title on"),
+            PLANNED: ("planned end reached for", "would record the planned end reached for"),
+            BUILTIN: ("took out of the contact's own fields", "would take out of the contact's own fields"),
         }[self.action][0 if done else 1]
         if self.payload.get("endDate") and self.action == START:
             verb = "recorded as ended" if done else "would record as ended"
@@ -133,6 +150,16 @@ class Report:
     def left(self) -> int:
         return sum(1 for o in self.ops if o.left)
 
+    @property
+    def planned(self) -> int:
+        """Planned ends that came and were settled (or would be)."""
+        return self._count(PLANNED)
+
+    def new_primaries(self) -> list[str]:
+        """"Name (kind)" for each primary moved because a planned end came."""
+        return sorted({f"{o.contact_name or o.contact_id} ({o.kind})" for o in self.ops
+                       if o.heir and not o.left and not o.error})
+
     def changed_contacts(self) -> dict[str, str]:
         """id -> name of every contact the pass changed (or would)."""
         return {o.contact_id: o.contact_name for o in self.ops if not o.left and not o.error}
@@ -154,6 +181,12 @@ class Report:
         line = (f"contact details check ({scope}): {self.contacts} contact(s) and {self.records} record(s) "
                 f"read; {self.started} entries {would}started, {self.ended} {would}ended, "
                 f"{self.remarked} {would}re-marked; {len(self.errors)} error(s)")
+        if self.planned:        # said only when there is one (CD13)
+            line += f"; {self.planned} planned end(s) {would}reached"
+            moved = self.new_primaries()
+            if moved:
+                line += (f", the primary {would}moved to the longest-held entry for: "
+                         + ", ".join(moved))
         return line + (f"; contacts: {shown}" if names else "; nothing differs")
 
     def lines(self) -> list[str]:
@@ -194,8 +227,11 @@ def _start(kind: str, contact: dict[str, Any], item: dict[str, Any], *, today: s
 def _end(kind: str, contact: dict[str, Any], entry: dict[str, Any], *, today: str, mode: str,
          note: str = "") -> Op:
     payload: dict[str, Any] = {"endDate": today, "isPrimary": False}
-    if note and note not in entry.get("note", ""):
-        payload["note"] = (entry["note"] + "\n" + note).strip() if entry.get("note") else note
+    kept = cd.plain_note(entry.get("note"))       # a planned end overtaken: its mark goes
+    if kept != str(entry.get("note") or ""):
+        payload["note"] = kept or None
+    if note and note not in kept:
+        payload["note"] = (kept + "\n" + note).strip() if kept else note
     return Op(END, kind, contact["id"], contact.get("name") or "", cd.describe(entry) or "",
               entry_id=entry["id"], payload=payload, left=mode == MODE_CONVERT)
 
@@ -206,11 +242,131 @@ def _primary(kind: str, contact: dict[str, Any], entry: dict[str, Any], value: b
               entry_id=entry["id"], payload={"isPrimary": value}, left=mode == MODE_CONVERT)
 
 
+def _rows_with_primary(contact: dict[str, Any], data_key: str, value_key: str) -> list[dict[str, Any]]:
+    """The contact's built-in list of emails or phones, each row as the CRM
+    returned it. A primary returned with no list is one row."""
+    rows = cd._rows(contact, data_key, value_key)
+    primary = str(contact.get(value_key) or "").strip()
+    if not rows and primary:
+        row: dict[str, Any] = {value_key: primary, "primary": True}
+        if value_key == cd.EMAIL:
+            row.update(lower=primary.lower(), optOut=bool(contact.get("emailAddressIsOptedOut")),
+                       invalid=bool(contact.get("emailAddressIsInvalid")))
+        rows = [row]
+    return rows
+
+
+def _take_out(kind: str, contact: dict[str, Any], entries: list[dict[str, Any]],
+              arrived: list[dict[str, Any]], today: str
+              ) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
+    """The Contact fields to send so the built-in fields no longer hold the
+    values of ``arrived`` (entries of ``kind`` whose planned end has come),
+    and the entry that becomes the primary where the built-in primary was
+    one of them. ``(None, None)`` when the built-in fields hold none of
+    them. Nothing else in the built-in fields is touched: a value that
+    differs for another reason is the comparison's to adopt. Pure."""
+    current = [e for e in entries if e["kind"] == kind and e["current"]]
+    held = {cd.value_key(kind, e) for e in current}
+    gone = {cd.value_key(kind, e) for e in arrived} - held
+    if kind in (cd.KIND_EMAIL, cd.KIND_PHONE):
+        data_key, field, key = ((cd.EMAIL_DATA, cd.EMAIL, cd.email_key) if kind == cd.KIND_EMAIL
+                                else (cd.PHONE_DATA, cd.PHONE, cd.phone_key))
+        rows = _rows_with_primary(contact, data_key, field)
+        kept = [r for r in rows if key(r[field]) not in gone]
+        if len(kept) == len(rows):
+            return None, None
+        first = key(contact.get(field)) or next((key(r[field]) for r in rows if r.get("primary")), "")
+        if first not in gone:           # the primary stays where it is
+            return {data_key: kept}, None
+        kept_keys = {key(r[field]) for r in kept}
+        heir = cd.successor([e for e in current if cd.value_key(kind, e) in kept_keys], kind, today)
+        chosen = cd.value_key(kind, heir) if heir else (key(kept[0][field]) if kept else "")
+        for r in kept:
+            r["primary"] = key(r[field]) == chosen
+        value = next((r[field] for r in kept if r["primary"]), None)
+        return {field: value, data_key: kept}, heir
+    if kind == cd.KIND_ADDRESS:
+        if cd.address_key(cd.address_of(contact, cd._CONTACT_ADDRESS)) not in gone:
+            return None, None
+        heir = cd.successor(current, kind, today)
+        address = (heir or {}).get("address") or {}
+        return ({cd._CONTACT_ADDRESS + p: str(address.get(p) or "").strip() or None
+                 for p in cd.ADDRESS_PARTS}, heir)
+    # Companies: the link stays, marked inactive.
+    links = {c["companyId"]: c for c in cd.builtin_companies(contact)}
+    closing = [cid for cid in gone if cid in links and not links[cid]["inactive"]]
+    if not closing:
+        return None, None
+    old = contact.get("accountsColumns") if isinstance(contact.get("accountsColumns"), dict) else {}
+    columns = {}
+    for company_id in links:
+        before = old.get(company_id) if isinstance(old.get(company_id), dict) else {}
+        columns[company_id] = {"role": before.get("role"),
+                               "isInactive": bool(before.get("isInactive")) or company_id in closing}
+    payload: dict[str, Any] = {"accountId": contact.get("accountId") or None,
+                               "accountsIds": list(links), "accountsColumns": columns}
+    heir = None
+    if payload["accountId"] in closing:
+        heir = cd.successor([e for e in current if e["companyId"] in links
+                             and not columns[e["companyId"]]["isInactive"]], kind, today)
+        payload["accountId"] = heir["companyId"] if heir else None
+    return payload, heir
+
+
+def settle_planned(contact: dict[str, Any], entries: list[dict[str, Any]], *, today: str,
+                   mode: str = MODE_CHECK) -> tuple[list[Op], dict[str, Any], list[dict[str, Any]]]:
+    """The check's first step (ruling CD13): every planned end of this
+    contact that has come. Returns what is done, and the contact and its
+    entries **as they stand afterwards**, which is what the comparison then
+    reads, so a value just taken out is not adopted again as new.
+
+    Per kind: one write to the Contact that takes the values out (only when
+    the built-in fields still hold one); each entry loses the engine's mark
+    and its primary mark; and, where the built-in primary was taken out,
+    the longest-held remaining current entry becomes the primary (drafted
+    with CD13, not ruled; the rule itself is ``cd.successor``). An entry is
+    touched only after the Contact was written, so a refused write is tried
+    again the next night. The conversion sees all of it and leaves it."""
+    left = mode == MODE_CONVERT
+    contact = dict(contact)
+    entries = [{**e, "current": cd.is_current(e, today)} for e in entries]
+    name = contact.get("name") or ""
+    ops: list[Op] = []
+    for kind in cd.PRIMARY_KINDS:
+        arrived = [e for e in entries if e["kind"] == kind and cd.awaiting_check(e, today)]
+        if not arrived:
+            continue
+        payload, heir = _take_out(kind, contact, entries, arrived, today)
+        write = None
+        if payload is not None:
+            words = ", ".join(cd.describe({**e, "label": ""}) or "" for e in arrived)
+            if kind == cd.KIND_COMPANY:
+                words += " (the link is marked inactive)"
+            write = Op(BUILTIN, kind, contact["id"], name, words, payload=payload,
+                       target=cd.CONTACT, left=left)
+            ops.append(write)
+            contact.update(payload)
+        for entry in arrived:
+            ops.append(Op(PLANNED, kind, contact["id"], name,
+                          f"{cd.describe(entry)}, ended {entry['endDate']}", entry_id=entry["id"],
+                          payload={"note": cd.plain_note(entry["note"]) or None, "isPrimary": False},
+                          left=left, needs=write))
+            entry["note"], entry["primary"] = cd.plain_note(entry["note"]), False
+        if heir is not None and not heir["primary"]:
+            ops.append(Op(PRIMARY, kind, contact["id"], name,
+                          f"{cd.describe(heir)} (now the primary: held the longest, after a planned end)",
+                          entry_id=heir["id"], payload={"isPrimary": True}, left=left, needs=write,
+                          heir=True))
+            heir["primary"] = True
+    return ops, contact, entries
+
+
 def plan_contact(contact: dict[str, Any], entries: list[dict[str, Any]], *, today: str,
                  mode: str = MODE_CHECK) -> list[Op]:
-    """What the check does for one contact: its built-in fields (a
-    single-record read) against its entries."""
-    ops: list[Op] = []
+    """What the check does for one contact: first its planned ends that have
+    come (:func:`settle_planned`), then its built-in fields (a single-record
+    read) against its entries."""
+    ops, contact, entries = settle_planned(contact, entries, today=today, mode=mode)
     # Emails and phones: the built-in lists hold exactly the current values.
     for kind, builtin in ((cd.KIND_EMAIL, cd.builtin_emails(contact)),
                           (cd.KIND_PHONE, cd.builtin_phones(contact))):
@@ -278,8 +434,18 @@ def plan_record(entity: str, record: dict[str, Any], linked: list[dict[str, Any]
     contacts on its own link against its record-contact entries."""
     ops: list[Op] = []
     by_contact: dict[str, list[dict[str, Any]]] = {}
+    entries = [{**e, "current": cd.is_current(e, today)} for e in entries]
     for entry in entries:
         by_contact.setdefault(entry["contactId"], []).append(entry)
+        if cd.awaiting_check(entry, today):
+            # A planned end that has come (CD13): a former contact from that
+            # day. The link stays; only the engine's mark is taken off.
+            ops.append(Op(PLANNED, cd.KIND_RECORD, entry["contactId"], entry.get("contactName") or "",
+                          f"{record.get('name') or record['id']}, a former contact from {entry['endDate']}",
+                          entry_id=entry["id"],
+                          payload={"note": cd.plain_note(entry["note"]) or None, "isPrimary": False},
+                          left=mode == MODE_CONVERT))
+            entry["note"] = cd.plain_note(entry["note"])
     item = {"recordType": entity, "recordId": record["id"], "recordName": record.get("name") or ""}
     linked_ids = set()
     for row in linked:
@@ -326,9 +492,14 @@ async def _pages(system: Any, entity: str, *, where: Optional[list[dict[str, Any
 
 
 async def _apply(system: Any, op: Op) -> None:
+    if op.needs is not None and op.needs.error:
+        op.error = "left for the next check, because the contact itself could not be changed"
+        return
     try:
         if op.action == START:
             await system.create(cd.ENTITY, op.payload)
+        elif op.target == cd.CONTACT:
+            await system.update(cd.CONTACT, op.contact_id, op.payload)
         else:
             await system.update(cd.ENTITY, op.entry_id, op.payload)
     except Exception as exc:  # noqa: BLE001 — one refusal never stops the pass
@@ -445,6 +616,10 @@ async def record_history(report: Report, *, actor_name: str = SYSTEM_ACTOR) -> i
                 fields[key] = {"from": None, "to": op.text}
             elif op.action == END:
                 fields[key] = {"from": op.text, "to": f"ended {report.today}"}
+            elif op.action == PLANNED:
+                fields[key] = {"from": "planned end", "to": op.text}
+            elif op.action == BUILTIN:
+                fields[key] = {"from": op.text, "to": "taken out of the contact's own fields"}
             else:
                 fields[key] = {"from": None, "to": op.text}
         name = done[0].contact_name or contact_id

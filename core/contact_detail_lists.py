@@ -96,17 +96,22 @@ async def detail_labels(client: Any) -> dict[str, list[str]]:
     return labels
 
 
-def _detail_row(entry: dict[str, Any], marks: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """One entry as the form shows it."""
+def _detail_row(entry: dict[str, Any], marks: dict[str, dict[str, Any]],
+                primary: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """One entry as the form shows it. ``primary`` is the entry that stands
+    as the primary of its kind while the nightly check has yet to move the
+    mark from an entry whose planned end has come (CD13); None otherwise."""
     kind = entry["kind"]
     address = entry.get("address") or {}
     row = {
         "id": entry["id"], "kind": kind, "value": entry.get("value") or "",
         "address": address, "companyId": entry.get("companyId") or "",
         "companyName": entry.get("companyName") or "", "title": entry.get("title") or "",
-        "label": entry.get("label") or "", "primary": bool(entry.get("primary")) and entry["current"],
+        "label": entry.get("label") or "",
+        "primary": (bool(entry.get("primary")) and entry["current"]) or entry is primary,
         "startDate": entry.get("startDate") or "", "endDate": entry.get("endDate") or "",
-        "note": entry.get("note") or "", "current": entry["current"],
+        # A planned end (CD13) is a current entry with an end date: it reads "Ends".
+        "note": contact_details.plain_note(entry.get("note")), "current": entry["current"],
         # What the entry is, in words, for a pop-up's sentence.
         "text": contact_details.describe({**entry, "label": "", "title": ""}) or "",
     }
@@ -135,9 +140,12 @@ async def contact_lists(client: Any, system: Any, contact_id: str, *,
                          key=lambda e: (not e["primary"], e["startDate"] or "", e["createdAt"]))
         ended = sorted((e for e in mine if not e["current"]),
                        key=lambda e: (e["endDate"], e["createdAt"]), reverse=True)
+        stand_in = None
+        if not any(e["primary"] for e in current):
+            stand_in = contact_details.primary_entry(mine, kind)    # only after a planned end has come
         lists.append({
             "kind": kind, "title": title, "noun": noun, "labels": labels.get(kind, []),
-            "current": [_detail_row(e, marks) for e in current],
+            "current": [_detail_row(e, marks, stand_in) for e in current],
             "ended": [_detail_row(e, marks) for e in ended],
         })
     return {"contactId": contact_id, "name": contact.get("name") or "", "available": True,
@@ -235,10 +243,12 @@ async def contact_list_action(
                 client, system, contact_id, entry_id, start_date=body.get("startDate") or None,
                 end_date=body.get("endDate") or None, **entered)
     elif action == "end":
+        # An end date sent empty removes a planned end (CD13); one not sent is today.
         result = await contact_details.end(client, system, contact_id, entry_id,
                                            end_date=body.get("endDate") or None,
                                            member_dates=bool(body.get("endDate")),
-                                           new_primary_id=str(body.get("newPrimaryId") or "") or None)
+                                           new_primary_id=str(body.get("newPrimaryId") or "") or None,
+                                           cancel_planned=body.get("endDate") == "")
     elif action == "primary":
         result = await contact_details.make_primary(client, system, contact_id, entry_id)
     elif action == "remove":
@@ -249,7 +259,7 @@ async def contact_list_action(
     warning = result.get("warning")
     ended = result.get("entry") or {}
     if (action == "end" and result["kind"] == contact_details.KIND_COMPANY
-            and body.get("endRecords") and ended.get("companyId") and end_records is not None):
+            and result.get("planned") != "removed" and body.get("endRecords") and ended.get("companyId") and end_records is not None):
         more = await end_records(
             client, system, contact_id, ended["companyId"], list(body["endRecords"]),
             end_date=ended.get("endDate") or None, user_id=user_id, is_admin=is_admin)
@@ -259,14 +269,22 @@ async def contact_list_action(
                 warning, "The company was ended. These records were left as they are:\n" + left]))
     view = await contact_lists(client, system, contact_id, is_admin=is_admin)
     return {**view, **more, "status": "ok", "action": action, "kind": result["kind"],
-            "fields": result.get("fields") or {}, "warning": warning}
+            "fields": result.get("fields") or {}, "warning": warning,
+            # End with a date ahead ("set") or a planned end taken off ("removed"), CD13.
+            "planned": result.get("planned") or "",
+            "plannedEnd": (ended.get("plannedEnd") or "") if action == "end" else ""}
 
 
-def detail_summary(action: str, kind: str, name: str) -> str:
-    """The action log's one line: what was done, never the value itself."""
+def detail_summary(action: str, kind: str, name: str, planned: str = "", when: str = "") -> str:
+    """The action log's one line: what was done, never the value itself.
+    ``planned`` and ``when`` are an End's planned end (CD13)."""
     verb = DETAIL_ACTIONS[action][1]
     noun = _DETAIL_NOUN.get(kind, "an entry")
     who = name or "a contact"
+    if action == "end" and planned == "set":
+        return f"Set {noun} of {who} to end on {when}." if when else f"Set {noun} of {who} to end later."
+    if action == "end" and planned == "removed":
+        return f"Removed the planned end date of {noun} of {who}."
     if action == "primary":
         return f"Made {noun} the primary one of {who}."
     if action == "add":
@@ -310,7 +328,9 @@ class ContactDetailIn(BaseModel):
     newPrimaryId: str = ""
     # The dates the member set (ruling CD12), as YYYY-MM-DD. None: not sent,
     # so the date is today (Add, Replace, End) or stays as it is (Correct).
-    # An empty start date on Correct means the date is not known.
+    # An empty start date on Correct means the date is not known. An end
+    # date on End may be after today (a planned end, CD13); sent empty on
+    # End, it removes a planned end.
     startDate: Optional[str] = None
     endDate: Optional[str] = None
     # Ending a company (task 5): the keys of that company's records on which
@@ -564,7 +584,8 @@ def log_details(action: str, result: dict[str, Any]) -> tuple[str, str, dict[str
     """(the action log's word, its one line, its details) for one action:
     what an application's ``record`` hands to ``core/action_log.py``."""
     return (DETAIL_ACTIONS[action][0],
-            detail_summary(action, result.get("kind") or "", result.get("name") or ""),
+            detail_summary(action, result.get("kind") or "", result.get("name") or "",
+                           result.get("planned") or "", result.get("plannedEnd") or ""),
             {"kind": result.get("kind"), "fields": result.get("fields") or {}})
 
 

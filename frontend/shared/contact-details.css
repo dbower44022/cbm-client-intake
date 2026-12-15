@@ -206,6 +206,9 @@
    ticks, and under them the records left as they are, each with its reason. */
 .cbm-cd__records { margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
 .cbm-cd__records .cbm-cd__say { margin: 0; }
+/* What a planned end leaves as it is until the day (CD13). */
+.cbm-cd__later { margin: 12px 0 0; }
+.cbm-cd__later[hidden], .cbm-cd__choice[hidden] { display: none; }
 .cbm-cd__leftl { margin: 4px 0 0; }
 .cbm-cd__left { margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--cbm-text-muted, #4B5563); }
 

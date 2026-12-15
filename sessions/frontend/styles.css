@@ -241,6 +241,8 @@ table.sxd__contacts tbody tr:hover td { background: #fafbfc; }
 table.sxd__contacts tr.sxd__editrow:hover td, table.sxd__contacts tr.sxd__editrow td { background: #fafbfd; }
 td.sxd__cname { font-weight: 700; color: var(--cbm-navy, #173B60); white-space: nowrap; }
 td.sxd__cname .sxd__sal { font-weight: 400; color: #77828f; }
+/* A planned end (#136, CD13): the day an active contact stops being one. */
+td.sxd__cname .sxd__ends { display: block; font-size: 13px; font-weight: 400; color: #4B5563; }
 /* The contact name is a button that opens the read-only contact pop-up. Keep
    the current bold-navy look but signal clickability (pointer + hover underline). */
 button.sxd__cnamelink {

@@ -924,8 +924,8 @@ def test_cd12_an_end_date_before_the_start_date_is_refused_and_nothing_is_writte
     eid = entry_id(crm, kind=cd.KIND_EMAIL, value="ced109@case.example")
     run(cd.correct(crm, crm, claire, eid, start_date="2024-03-01", settings=On()))
     crm.calls.clear()
-    for end_date, words in (("2024-02-29", "The end date cannot be before the start date."),
-                            ("2026-12-16", "The end date cannot be after today.")):
+    # CD13: an end date after today is no longer refused on End (it is a planned end).
+    for end_date, words in (("2024-02-29", "The end date cannot be before the start date."),):
         with pytest.raises(cd.ContactDetailDateError) as refused:
             run(cd.end(crm, crm, claire, eid, end_date=end_date, member_dates=True, settings=On()))
         assert str(refused.value) == words and refused.value.field == "endDate"
