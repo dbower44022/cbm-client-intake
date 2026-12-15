@@ -311,7 +311,8 @@ two activate as follows — **order matters**:
    runs at startup) → the grant is removed and an alert is logged/posted.
 5. **Archive:** on a Documents tab, Archive a row (two clicks) → the file
    moves to the record folder's `_Archived` subfolder in Drive and the row
-   leaves the list; "Include archived" reveals it; Restore puts both back.
+   leaves the list; **Include archived**, in the grid's **Options ▾**,
+   reveals it; Restore puts both back.
 6. **CRM link:** after the field build, upload the first document for a
    record → the CEngagement (or mentor's Contact) record shows the Drive
    folder link in `documentsFolderUrl`; a second upload does not change it.

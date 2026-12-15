@@ -1,6 +1,6 @@
 # Server Administration — staff guide
 
-Last Updated: 12-06-26 21:47 · Revision 2.3 — change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 2.4 — change log at the end.
 
 **For:** the System Management Team, who watch the chapter's CRM server, and
 the CRM administrators, who also look after it. Design record and rulings:
@@ -55,7 +55,7 @@ Alerts go to the same place as every other alert from this application:
 
 ## 2. Adding, updating and removing a server
 
-**The page in two parts.** The first screen lists every server in a grid: its status, the last report, the fullest disk, the certificate's days left, the newest database copy, the agent's version, its droplet and, last, **Why this status**: the most serious thing found on the server. Click a row to choose it; click a server's name, or double-click its row, to open the server's own page. The buttons are on the right above the grid: **Add Server**, **View Server** (opens the chosen row) and **Other Actions ▾** (Make a new code, Link to a droplet, Remove this server, for the chosen row). A server's own page has **Back to the list**, the same **Other Actions ▾**, and four tabs: Details, Performance, Actions, Logs and security. Every action opens a pop-up window; a refusal is shown in red in that window.
+**The page in two parts.** The first screen lists every server in a grid: its status, the last report, the fullest disk, the certificate's days left, the newest database copy, the agent's version, its droplet and, last, **Why this status**: the most serious thing found on the server. Click a row to choose it; click a server's name, or double-click its row, to open the server's own page. The toolbar above the grid gives the number of servers, then the buttons: **Add Server**, **View Server** (opens the chosen row) and, at the right end, **Other Actions ▾** (Make a new code, Link to a droplet, Remove this server, for the chosen row, then, under a line, **Clear sort** and **Reset columns** for the grid). A server's own page has **Back to the list**, the same **Other Actions ▾**, and four tabs: Details, Performance, Actions, Logs and security. Every action opens a pop-up window; a refusal is shown in red in that window.
 
 **Adding a server** (CRM administrator):
 
@@ -127,7 +127,7 @@ on that list that should not be public is a finding to escalate.
 
 ## 5. The Actions tab
 
-Every action is named; none is a command anyone types. Choose one from **Run an action ▾** on the right: a window opens with what the action does, anything it needs (a container, a release, which updates), and a box for the server's name. Only a CRM administrator runs one, after typing the server's name to confirm; anyone else is told so when they choose it. One action runs at a time per server. Every action, its snapshot and its output are in the history below, in the shared grid, and in the CRM's action log.
+Every action is named; none is a command anyone types. Choose one from **Run an action ▾** at the right end of the toolbar above the history, which also counts the actions and has a search box: a window opens with what the action does, anything it needs (a container, a release, which updates), and a box for the server's name. Only a CRM administrator runs one, after typing the server's name to confirm; anyone else is told so when they choose it. One action runs at a time per server. Every action, its snapshot and its output are in the history below, in the shared grid, and in the CRM's action log.
 
 | Action | Snapshot first | What it does |
 |---|---|---|
@@ -196,6 +196,7 @@ one email when it starts and one when it is resolved — never one a minute.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.4 | 12-14-26 21:39 | Claude (Claude Code) | §2 and §5: the list of servers and a server's actions on the grid standard (v0.474.0): the toolbar's count, its one drop-down at the right end, and Clear sort and Reset columns under its line. |
 | 2.3 | 12-06-26 21:47 | Claude (Claude Code) | *Apply a CRM patch* rewritten for agent 1.4.0 (plan phase 8, SA15 to SA17): minor versions too, the cache guard, EspoCRM's start-up and app-check read, the web server restarted. |
 | 2.2 | 12-05-26 01:07 | Claude (Claude Code) | The CRM's version and newer releases on the Details tab, the Image column, the patch filled in (plan phase 7). |
 | 2.1 | 12-04-26 11:02 | Claude (Claude Code) | The grid's reason column: last, and named Why this status (Doug). |

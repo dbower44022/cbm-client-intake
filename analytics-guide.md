@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-13-26 22:18 · Revision 1.12 — see the change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 1.13 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -198,9 +198,9 @@ pages.
 
 **Editing / deleting:** each row of the metric list has an **Edit** button and, where there is more to do, an **Other actions ▾** button with the rest (**Delete**, and **Reset to default** for a changed built-in). Every action opens a pop-up window that says what it will do; nothing happens until you click its button. A metric that's used by a page can't be deleted until you remove it from that page: the pop-up names the page.
 
-**Built-in metrics** ship with the app (marked with a small **built-in** tag) but behave like any other metric. **Edit** makes an editable copy under the hood, so **Reset to default** then appears under **Other actions ▾** to restore the shipped version. **Delete** hides a built-in from the library and every dashboard; deleted built-ins are listed under **Deleted built-ins** below the library, each with a **Restore** button, so nothing is lost. A few built-ins read the app's own operational data (submissions per month, the submission queue, contributions per month): their **Edit** opens a pop-up explaining that the builder cannot redefine them; they can still be deleted and restored.
+**Built-in metrics** ship with the app (marked with a small **built-in** tag) but behave like any other metric. **Edit** makes an editable copy under the hood, so **Reset to default** then appears under **Other actions ▾** to restore the shipped version. **Delete** hides a built-in from the library and every dashboard; the **Deleted built-ins** button in the toolbar above the library opens a pop-up listing them, each with a **Restore** button, so nothing is lost. A few built-ins read the app's own operational data (submissions per month, the submission queue, contributions per month): their **Edit** opens a pop-up explaining that the builder cannot redefine them; they can still be deleted and restored.
 
-**Finding a metric:** the library has a search box and five filters above the list.
+**Finding a metric:** the toolbar above the library has **Filter**, **Clear**, the count and a search box. **Filter** opens a panel under the toolbar with five filters; the list follows each choice at once.
 
 - **Search** matches the metric's name, its key and its record type. Type several words and a metric must match every one.
 - **Record type** shows the metrics that measure one kind of record. A built-in that is calculated in code, not in the builder, is listed as **Built-in calculation**.
@@ -209,7 +209,7 @@ pages.
 - **On a page** shows the metrics that are on a page, or the ones on no page at all. The **Used by** column names the pages, built-in pages included.
 - **Shape** picks Number, Trend over time, Breakdown or List.
 
-The count beside the filters says how many metrics are shown, for example "12 of 52 metrics". **Clear** empties the search and every filter. Your choices stay in place while you edit or delete a metric, and the column sort still applies.
+While a filter is on, the toolbar names it and counts what is shown, for example "Filtered by: Source · 12 of 52 metrics". **Clear** empties the search and every filter. **Options ▾**, at the right end of the toolbar, has **Clear sort** and **Reset columns**. Your filters, sort and column widths stay in place while you edit or delete a metric, and they are kept for your next visit; the search starts empty.
 
 **Building a ranking:** a ranking lists people highest first, such as the mentors with the most sessions this year. Choose **Ranking (highest first)** as the measure, and these fields appear:
 
@@ -245,7 +245,7 @@ Click **Pages → + New page**. Fill in:
 Click **Save page**. System pages appear as tabs in the viewer; a record-tab page
 shows up on that record type's Analytics tab.
 
-**Finding and changing a page:** above the Pages list are a search box (title, key or where it appears), a **Where it appears** filter, a **Source** filter (**Yours**, **Built-in**, **Built-in (changed)**), a count and **Clear**. Each row has an **Edit** button; your own pages also have **Other actions ▾** with **Delete**, and a changed built-in has **Reset to default** there. Each opens a pop-up first.
+**Finding and changing a page:** the toolbar above the Pages list has **Filter**, **Clear**, the count and a search box (title, key or where it appears). **Filter** opens a panel with two filters, **Where it appears** and **Source** (**Yours**, **Built-in**, **Built-in (changed)**). Each row has an **Edit** button; your own pages also have **Other actions ▾** with **Delete**, and a changed built-in has **Reset to default** there. Each opens a pop-up first.
 
 ### 5.3 Editing the main dashboard (and putting a metric on it)
 
@@ -381,7 +381,7 @@ Every baseline saved is recorded in the action history, with the figures before 
 
 The list is read with your own CRM access. When some records lie outside it, the heading says so, for example *14 records; none are within your access*. A page's author may name teams that see full lists; CRM administrators always do.
 
-*Show more* reads the next hundred records. A figure calculated in code from several sources cannot list its records; clicking it says so.
+In Analytics and on a record's Analytics tab, a toolbar above the list gives the number of records in the whole list, and the next hundred load as you scroll down. On the home page, *Show more* reads the next hundred. A figure calculated in code from several sources cannot list its records; clicking it says so.
 
 On a record's Analytics tab, the list is always read with your own access.
 
@@ -391,7 +391,7 @@ On a record's Analytics tab, the list is always read with your own access.
 
 **For viewers.** Every panel has *Other actions ▾*, *Export to Excel*. The workbook's *Figures* sheet holds the figures as shown, with the comparison and the baseline; its *Records* sheet holds the records behind them that you could see; its *About* sheet says what it holds and when it was made.
 
-Every records list (§9.4) has the same menu, which downloads its records.
+Every records list (§9.4) has *Export to Excel* too, which downloads its records: in Analytics and on a record's Analytics tab it is under *Other Actions ▾* at the right end of the toolbar above the list, and on the home page under *Other actions ▾* at the top of the pop-up.
 
 Dates are real dates, ZIP codes and telephone numbers stay text, and the header row is bold and frozen. Times are in UTC, as the column heading says. Every download is recorded in the action history.
 
@@ -448,6 +448,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.13 | 12-14-26 21:39 | Claude (Claude Code) | §5.1, §5.2, §9.4 and §9.5 follow the grid standard (v0.474.0): the libraries' toolbar and Filter panel, Deleted built-ins as a pop-up from the toolbar, the records list loading as you scroll with Export to Excel in the toolbar's Other Actions ▾; Show more stays on the home page. |
 | 1.12 | 12-13-26 22:18 | Claude (Claude Code) | §2: *Clients with no session in the last 30 days* leaves out a client assigned in the last 30 days. |
 | 1.11 | 12-13-26 21:53 | Claude (Claude Code) | §2, §5.2 and §8: the home page's two panels, Chapter Analytics (every member) and My Analytics (each member's own figures, a location of its own), who sees what on each, and the starter pages (Doug's rulings of 12-13-26). |
 | 1.10 | 12-13-26 21:14 | Claude (Claude Code) | Who can use it and §4: only the Analytics team and CRM administrators open Analytics; the Feedback and Ambassador Program pages no longer bring other teams in (Doug's ruling of 12-13-26 (option C)). |

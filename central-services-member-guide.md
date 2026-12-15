@@ -1,6 +1,6 @@
 # Central services: reporting problems and ideas
 
-Last Updated: 12-13-26 18:00 · Revision 0.2 — draft for Doug's review; see change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 0.3 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -87,7 +87,7 @@ My reports opens in its own browser tab. It has two tabs: **My reports** and **A
 
 ### Your own reports
 
-The **My reports** tab lists every report you have sent. Each row shows the **Title**, **Kind**, **Status**, **Release**, **Sent**, **Reference** and **Summary**. Use the **Kind** and **Status** lists and the search box to narrow the list. Click a title, or choose a row and click **View report**, to open it.
+The **My reports** tab lists every report you have sent. Each row shows the **Title**, **Kind**, **Status**, **Release**, **Sent**, **Reference** and **Summary**. To narrow the list, click **Filter** in the toolbar above it: a panel opens under the toolbar with **Kind** and **Status**, and the list follows each choice at once. **Clear** removes them and empties the search box. Click a title, or choose a row and click **View report**, to open it.
 
 A report that has not reached central services yet shows the status **Waiting to send**, at the top of the list. It says "Saved here. It is sent as soon as the central system answers." Your chapter's application keeps trying, so you do not need to send it again. A waiting report cannot be changed. When it arrives, it takes its first status, **New**.
 
@@ -117,7 +117,7 @@ Answer within 30 days. The 30 days start the first time you open the report and 
 
 ### Across the network
 
-The **Across the network** tab lists the reports the support team has already looked at, from every chapter. Each one appears only by its one-line summary, with its **Kind**, **Status**, **Release** and **Reference**. The **You** column says **Your report**, **You support this** or **Following**. Use **Kind**, **Status** and **Following** to narrow the list. The **Following** list offers **Reports I follow**, **Reports I support** and **My own reports**.
+The **Across the network** tab lists the reports the support team has already looked at, from every chapter. Each one appears only by its one-line summary, with its **Kind**, **Status**, **Release** and **Reference**. The **You** column says **Your report**, **You support this** or **Following**. **Filter**, in the toolbar above it, opens **Kind**, **Status** and **Following** to narrow the list. **Following** offers **Reports I follow**, **Reports I support** and **My own reports**.
 
 Reports that are still **New** never appear here, even your own chapter's. You see your own reports in full on the **My reports** tab only.
 
@@ -192,5 +192,6 @@ If central services cannot be reached, My reports says so in plain words. Your r
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-14-26 21:39 | Claude (Claude Code) | Your own reports and Across the network on the grid standard (v0.474.0): Filter opens the panel; Clear. |
 | 0.2 | 12-13-26 18:00 | Claude (Claude Code) | More detail in a report (#121): the form, what the member did, the browser's errors and what the page sent and received, with its Leave out button. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

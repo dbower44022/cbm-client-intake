@@ -1,6 +1,6 @@
 # Central services: guide for administrators, the support team and the committee
 
-Last Updated: 12-13-26 16:19 · Revision 0.1 — draft for Doug's review; see change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 0.2 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -153,7 +153,7 @@ A report's own history is on the report's page, not here.
 
 The **Reports** tab lists every report from every chapter. Each row shows **Title**, **Kind**, **Status**, **Support**, **Priority**, **Chapter**, **Owner**, **Target release**, **Reporter's urgency**, **Received**, **Reference** and **Summary**. The **Support** column counts the members who said **This is my problem too**, the reporter included.
 
-Narrow the list with the lists above it:
+Narrow the list with **Filter**, in the toolbar above it. It opens a panel under the toolbar with six filters, and the list follows each choice at once:
 
 - **Kind**: Problem or Idea;
 - **Status**: Open, Closed, or one status;
@@ -162,7 +162,7 @@ Narrow the list with the lists above it:
 - **Owner**: **Me**, **No owner**, or a person;
 - **Target release**: **Missed its target**, **Out of turn**, **No target**, or a release date.
 
-Use the search box to search every column. To open a report, click its title, or choose its row and click **View report**.
+While a filter is on, the toolbar names it before the count, such as "Filtered by: Status, Owner · 4 of 37 reports". **Clear** removes every filter and empties the search. Use the search box to search every column. **Options ▾**, at the right end, has **Clear sort** and **Reset columns**. Your filters are kept for your next visit; the search starts empty. To open a report, click its title, or choose its row and click **View report**.
 
 When you own reports that need you, a panel **For you as owner** appears above the list. **Comment** marks a report with a message or note after your own last word. **Missed** marks a report whose target release has passed. Each line clears itself when you write on the report or the report moves on.
 
@@ -347,4 +347,5 @@ The same steps are the way back in. If the only administrator's chapter account 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-14-26 21:39 | Claude (Claude Code) | The Reports tab on the grid standard (v0.474.0): Filter and its panel, the label and count, Clear, Options ▾. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

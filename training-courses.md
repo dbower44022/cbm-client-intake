@@ -1,6 +1,6 @@
 # Training courses — user guide
 
-Last Updated: 12-12-26 17:44 · Revision 3.1 — see change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 3.2 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
 
@@ -80,15 +80,17 @@ The Training center lists every course you can take in one grid, one row per cou
 
 A row is at most two lines tall. Longer text ends in *…*; rest the pointer on it to read it whole, or click the row to see it in the preview. Click a column heading to sort by it, and click again to reverse; hold Shift and click to sort by a second column. Drag the edge of a heading to make a column wider or narrower.
 
-**The toolbar** above the grid:
+**The toolbar** above the grid, left to right:
 
-- **Status**, **Reminder**, **Application** and **Team**: one drop-down list each, to show only the courses that match.
-- **Search**: type any words; the grid keeps the courses where every word appears in any column. **Clear** empties the box.
+- **Filter** opens a panel under the toolbar with four filters, **Status**, **Reminder**, **Application** and **Team**, each a list of choices. The grid follows each choice at once. **Close**, or Escape, folds the panel away.
+- **Clear** returns the grid to every course, with no filter and an empty search.
+- The count, such as *12 courses*. While a filter is on, it is named before the count: *Filtered by: Application · 4 of 12 courses*.
+- **Search**: type any words; the grid keeps the courses where every word appears in any column. The box's own **Clear** empties it.
 - **Hide preview** or **Show preview**: puts the preview beside the grid, or takes it away.
-- **Show all my training**: clears every filter and the search.
 - **My training record**, and **Training report** for the report team (see Part 2).
+- **Options ▾**, at the right end, with **Clear sort** and **Reset columns**.
 
-**Where it opens.** From an application's Training button, the Application list is set to that application. From the home page, nothing is set, and every course shows, sorted by team. The page remembers the filters you chose, and your sort and column widths, for your next visit, on any computer; the search always starts empty. Opening it from a Training button sets the Application list for that visit only, and your own filters come back the next time.
+**Where it opens.** From an application's Training button, the Application filter is set to that application and the other filters are off. From the home page, your own filters apply; the first time, nothing is set, and every course shows, sorted by team. The page remembers the filters you chose, and your sort and column widths, for your next visit, on any computer; the search always starts empty. Opening it from a Training button sets the Application filter for that visit only, and your own filters come back the next time.
 
 **The preview** shows the course's title and markers, Start, Continue or Open, Other Actions ▾, the About text in full, its status, reminder, length, revision, applications and teams, your history, the outline of its sections and steps, and its change log.
 
@@ -139,7 +141,7 @@ Members of the team named in System Settings (the Mentor Administration Team unl
 ### Reading the report
 
 1. Choose a course in the picker.
-2. The counts line shows how many people are in each status. Click a count to show only those people; click it again to show everyone.
+2. The toolbar above the grid counts the people listed. **Filter** opens a panel with one filter, **Status**: tick the statuses to show only those people. **Clear** shows everyone again, and the search box narrows the list by any words.
 3. The grid lists each person who can take the course: name, teams, status and last activity. The statuses are:
    - **Completed 1.2 on 11-28-26**: completed at the current significant revision.
    - **Dismissed**: the person turned the reminder off (with how far they got, if they started).
@@ -154,7 +156,7 @@ The report is read only. Who can take a course follows the applications' team ga
 
 ### Downloading the statuses
 
-**Download** saves the grid's statuses, under the filter in force, as a spreadsheet file (`training-<course>-<date>.csv`). The checkpoint answers are never in the file; they stay on screen.
+**Download**, in the toolbar, saves the statuses as a spreadsheet file (`training-<course>-<date>.csv`). The file holds the people with the statuses the Status filter shows, or everyone when it hides nothing; the search does not narrow the file. The checkpoint answers are never in the file; they stay on screen.
 
 ### Help questions, by step
 
@@ -198,6 +200,7 @@ How a course is written is in `training/CLAUDE.md`. Two lines of every course's 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.2 | 12-14-26 21:39 | Claude (Claude Code) | The grid standard (v0.474.0). Part 1: the Training center's toolbar (Filter and its panel, Clear, the count, Options ▾; Show all my training removed) and where it opens. Part 2: the counts line became the Status filter; the download follows the Status filter, not the search. The published copy differs until it is republished. |
 | 3.1 | 12-12-26 17:44 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center as one grid (12-12-26) and published to the documentation site with 2.2's course-page changes. |
 | 3.0 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid (`prds/training-center-grid-plan.md`, phases 2 and 3, and UI-37 from `prds/ui-grid-fit-and-buttons-plan.md`): *The Training center* rewritten for the grid, its toolbar, where it opens, the remembered filters, the preview and narrower windows; *Finding your courses* names Training for this application and the application filter; *Taking a course again* gives Other Actions ▾'s three entries; the terms Group retired and Preview added; new Part 4 for course writers. Draft for Doug's review (stop 4). |
 | 2.2 | 12-10-26 14:23 | Claude (Claude Code) | The course page's one-step-at-a-time layout (UI-26, with UI standards: course pages on): Done — next step, Save — next step for checkpoints, the section list's progress and splitter. To be published after Doug's review. |

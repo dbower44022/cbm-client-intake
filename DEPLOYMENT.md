@@ -256,8 +256,9 @@ Requires `DATABASE_URL` (the tab 503s without the store).
 
 **Phase 3 (v0.76.0 — CRM integration and lifecycle, PRD v1.3):**
 Archive/Restore is live on every Documents tab (soft delete — the file moves
-to the record folder's `/_Archived` subfolder, an "Include archived" toggle
-reveals archived rows; needs no new config). Under the **service-identity
+to the record folder's `/_Archived` subfolder; **Include archived**, an item of
+the grid's **Options ▾** since v0.474.0, reveals archived rows; needs no new
+config). Under the **service-identity
 access model** (`GDRIVE_IDENTITY=service`, Doug's ruling — no person is ever
 a drive member) the app also maintains **per-person folder-level Commenter
 grants** mirroring CRM assignments (engagement folders → assigned mentor +

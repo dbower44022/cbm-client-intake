@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 12-09-26 12:29 · Revision 1.6 — change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 1.7 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -30,28 +30,32 @@ events carrying a recording link that are not yet published — exactly what the
 YouTube import creates, and nothing else looks like it, so the list can never
 open on the internal calendar by mistake. Each one needs its real date (the
 import's starting guess is the video's upload date, which is usually wrong), a
-topic, and the **Show this event** tick. The count beside the option falls as
+topic, and the **Show this event** tick. The count beside the choice falls as
 you work through them. Once it empties, the list opens on the published
-programme as before.
+programme, or on the choice you last made yourself.
 
-Use the **Show** dropdown to move between Needs review, Shown or scheduled,
-Upcoming, Past and All events. Choosing one yourself stops the
-automatic switch for the rest of your visit, so a reload will not drag you back.
+The landing screen lists events, newest first, under one toolbar: **Filter**,
+**Clear**, the count, the search box, **+ New event**, **Reports**,
+**Refresh** and, at the right end, **Options ▾** (**Clear sort** and **Reset
+columns**).
 
-
-The landing screen lists events, newest first.
-
-**Show** (top left) chooses what you're looking at:
+**Filter** opens a panel under the toolbar with one filter, **Show**, which
+chooses what you're looking at. Choosing one yourself stops the automatic
+switch to Needs review for the rest of your visit, and your choice is kept for
+your next visit; the automatic switch is never kept. **Clear** returns to
+Shown or scheduled, and the panel's **Show everything** gives All events.
 
 | Setting | What you see |
 |---|---|
+| **Needs review** | The events described above; the choice names how many wait. |
 | **Shown or scheduled** *(default)* | Every event with "Show this event" ticked — Public, Internal, and those waiting for their display time. This is deliberately the default — otherwise the list opens on the internal calendar entries nobody ticked. |
 | **Upcoming** | Everything in the future, published or not. |
 | **Past** | Everything that has already happened. |
 | **All events** | Everything, including internal meetings. Useful for spotting something wrongly published. |
 
-**Search** (top centre) filters by title, summary, topic, status, format or
-location. **Any column heading sorts** — click once, click again to reverse.
+**Search** filters by any column the list shows: title, when, format, status,
+the counts, Website or Recording, and the summary, topic and location. **Any
+column heading sorts** — click once, click again to reverse.
 
 Columns: **Event · When · Format · Status · Registered · Attended · Show rate ·
 Website · Recording**.
@@ -280,7 +284,11 @@ rather than creating a duplicate.
 ### The Registrants tab
 
 Everyone signed up for this event, with their status, how they registered, and
-minutes attended. Per row you can mark **Attended**, **No-show**, or **Cancel**.
+minutes attended. The toolbar above the list counts them and has a search
+box; **Filter** opens one filter, **Status** (Registered, Waitlisted, Attended,
+No-Show, Cancelled), with tick boxes, and **Clear** shows everyone again. The
+Status you choose is kept as you move from one event to the next. Per row you
+can mark **Attended**, **No-show**, or **Cancel**.
 
 **+ Add registrant** books someone by hand — a phone booking. If you give an
 email they get a Contact like any website registrant; without one, the
@@ -447,8 +455,11 @@ don't exist:
 
 ## Reports
 
-**Reports** on the event list opens two programme-level views for a period
-(the last twelve months by default):
+**Reports** on the event list opens two programme-level views for a period.
+The period is the **Period** filter, under **Filter** in the toolbar at the top
+of the page: Last 30 days, Last 90 days, Last 12 months (where it opens), This
+year or Last year, or All time from the panel's **Show everything**. Both
+views follow it at once; there is no Run button and no dates to type:
 
 - **Programme totals** — events held, unique attendees, total attendances, how
   many people came more than once, and the repeat rate.
@@ -579,6 +590,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-14-26 21:39 | Claude (Claude Code) | The event list, the Registrants tab and Reports on the grid standard (v0.474.0): one toolbar with Filter and its panel; Show is a filter that opens on Shown or scheduled, with Needs review for the visit; Registrants' Status filter; Reports' Period filter in place of typed dates and Run. |
 | 1.6 | 12-09-26 12:29 | Claude (Claude Code) | *Cancelling an event*: the new action replaces setting Cancelled in the CRM (v0.422.0, `prds/events/event-cancellation-plan.md` phase 2); the ninth template, `EventCancelled`, and `[[cancelReason]]`. |
 | 1.5 | 12-08-26 02:30 | Claude (Claude Code) | *Follow-up emails*: the templates are changed in the application's template editor (the *Email templates* button), not in the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0). |
 | 1.4 | 12-07-26 13:50 | Claude (Claude Code) | The application's placeholders are written `[[eventName]]`; double curly brackets are erased by EspoCRM 10 (v0.403.2). |

@@ -81,8 +81,9 @@ these six training accounts.
 Sign in as **Joe Mentor**. This is the main one; allow 30–40 minutes.
 
 **1. The client list.** Seven clients, statuses down the side — Active,
-Assigned, On-Hold, Completed. Show the status filter and the search box before
-opening anything, so people see the shape of their own future list.
+Assigned, On-Hold, Completed. Before opening anything, press **Filter** to show
+the Status filter in the panel under the toolbar, then **Clear**, and the search
+box, so people see the shape of their own future list.
 
 **2. Open `Brightline Bakehouse — Mentoring`.** This is the record everything
 else hangs off. Land on **Overview** and point out the facts rail, the notes,

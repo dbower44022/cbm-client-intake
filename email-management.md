@@ -1,6 +1,6 @@
 # Email Management — how CBM's email works, end to end
 
-Last Updated: 12-14-26 02:20 · Revision 1.3 — change log at the end.
+Last Updated: 12-14-26 21:39 · Revision 1.4 — change log at the end.
 
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
@@ -137,8 +137,9 @@ You don't have to open My Email to know a record has mail waiting:
 - **On the management grids** (Client / Partner / Funder Management), a record
   with unread conversations shows a blue **"● N unread"** chip next to its
   name; one with the ball in your court (their message is newest) shows an
-  amber **"● awaiting reply"** chip. An **Unread only** filter appears when
-  anything is unread. (The chips load a moment after the grid, so a slow
+  amber **"● awaiting reply"** chip. When anything is unread, the grid's
+  **Filter** panel offers a **Mail** filter: choose **Unread only** to list
+  just those records. (The chips load a moment after the grid, so a slow
   read never delays the page.)
 - **On the portal home page**, the **My Email** tile carries a badge with
   your total unread count.
@@ -482,6 +483,7 @@ that submission.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-14-26 21:39 | Claude (Claude Code) | Unread mail on the management grids: the Unread only tick box is now the Mail filter in the grid's Filter panel (the grid standard, v0.474.0). |
 | 1.3 | 12-14-26 02:20 | Claude (Claude Code) | My Email's inbox and the template editor's list follow the grid standard (`UI-STANDARDS.md` UI-31): one Filter panel in place of the filter tabs and the Category list. |
 | 1.2 | 12-13-26 22:53 | Claude (Claude Code) | Every member edits their signature in My Profile, once named My Mentor Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). |
 | 1.1 | 12-08-26 02:30 | Claude (Claude Code) | § 5: templates are written and changed in the application's template editor, not the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0); its requirement row added. Revision block added. |
