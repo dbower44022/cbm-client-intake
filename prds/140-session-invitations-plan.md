@@ -11,7 +11,8 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Open:** Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
 - **Decided:** SI2, an outside invitee is always a Contact, found by email or made from a form.
 - **Decided:** SI3, the outside invitee belongs to that one session and gains no access, a chapter member included.
-- **Next question (asked 12-15-26 14:34):** which information the new contact form asks for: the composer's short form, name and email only, or the full Contact form. Then: what the member sees on a match; the three checks under SI3; change 2 (the invitation's message); the faults from issue 1.
+- **Decided:** SI4, the new contact form is the composer's short form.
+- **Next question (asked 12-15-26 14:40):** change 2. Is the editable message a box on the session form that becomes the text of Google's own invitation, an email the application itself sends, or both? Then: what the member sees on a match; the three checks under SI3; the faults from issue 1.
 
 ## The problem, in Doug's words
 
@@ -79,6 +80,8 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 - **SI3 (12-15-26 14:34). An outside invitee belongs to that one session only, and being invited gives no access.** The options were: that session only; a contact of the record; that session, and offered again on the record's later sessions. Doug: "a - They do not have permission to view the engagement or the session notes even if they are a CBM user/mentor.  They are NOT a co-mentor unless specifically added as an additional chapter contact to the engagement." So: the person is an attendee of the one session; the session form shows them apart from the record's contacts; for another meeting the member gives the email address again. An invitation never lets the invitee open the record, the session or its notes, and that holds for a chapter member too. A chapter member becomes a co-mentor or co-manager only by being added as one on the record, never by being invited.
   - *Follows from SI3 and the ruling of 07-20-26, decided without a question:* a chapter member invited from outside the record is invited at the chapter email address, never the personal one (today's code would use the personal one, fact 24).
   - *To check before the design is fixed (not yet verified):* (a) that linking a member's Contact to a session as an attendee gives that member's sign-in no read of the session in the system of record; (b) whether Google shares a Google Meet transcript or recording with an invitee who is in the chapter's own Google Workspace, which would hand a member invitee the meeting's transcript outside the application; (c) the event's description names the record ("Partner: <name>"), which every invitee sees.
+
+- **SI4 (12-15-26 14:40). The form for a new outside invitee is the email composer's short form.** The options were: the composer's short form (phone, optional; company, optional, picked or confirmed by name); nothing beyond the three values typed; the full Contact form. Doug: "a". No field in it is required beyond the first name, last name and email address already typed.
 
 ## Change log
 
