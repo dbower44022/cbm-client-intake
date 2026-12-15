@@ -1,10 +1,10 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-15-26 01:13 · Revision 1.7 — see the change log at the end.
+Last Updated: 12-15-26 13:48 · Revision 1.8 — see the change log at the end.
 
 **Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. A dashboard's ranked list and two-field table are converted on their branch (12-15-26, not yet released), and the home page's dashboard tables are plain lists (ruling GS12). What is left is Marketing Management's three old Lists screens, and the System Settings Integrations tables are left by decision.**
 
-This plan records Doug's rulings GS1 to GS11 of 12-14-26 and GS12 of 12-15-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
+This plan records Doug's rulings GS1 to GS11 of 12-14-26 and GS12 of 12-15-26 (GS6 is replaced by rulings FC1 to FC5 of 12-15-26, `prds/137-filter-consistency-plan.md`), the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
 ## 1. Why
 
@@ -22,7 +22,9 @@ Two reviews on 12-13-26 listed every grid in the product, 99 of them. Every page
 
 **GS5. A grid may open already narrowed.** Client Administration's engagements open on three statuses. Then Clear returns to that starting view; the label shows whenever rows are hidden, the starting view included; and the panel has one more button, Show everything, which removes every filter, the starting ones included.
 
-**GS6. Inside the panel, one kind of control for each kind of question, and no others.** Tick boxes where several values may be chosen. A single-choice list where only one makes sense, Yes or No questions included. A list of steps for a date or a number ("Last 7 days", "Last 30 days", "This year"; "Fit at least 70"), never two typed date boxes or a typed number. A typed box only for a value no list could hold (a ZIP code, a city). Where the choices run into dozens, a list that scrolls inside the panel with a small box that narrows it as the member types. Each filter has a visible label in plain words. The panel says how many rows match as choices change, has Clear, Show everything (only where GS5 applies) and Close, closes on Escape with focus back on Filter, is fully usable by keyboard (UI-34), and takes the full width on a narrow window (UI-35).
+**GS6. Replaced by rulings FC1 to FC5** (Doug, 12-15-26, `prds/137-filter-consistency-plan.md`, #137), after four panels built to it looked "random": the page chose each filter's control, so one panel mixed open tick boxes, closed drop-down lists and scrolling lists. A panel now has one of two forms, the open form or the closed form, chosen by the shared toolbar by counting the choices; "Any" is the one name for no filter; "Not set" finds the records with no value; a filter with nothing to choose is not offered. The rule is `UI-STANDARDS.md` UI-31. What still stands of GS6: Each filter has a visible label in plain words. The panel says how many rows match as choices change, has Clear, Show everything (only where GS5 applies) and Close, closes on Escape with focus back on Filter, is fully usable by keyboard (UI-34), and takes the full width on a narrow window (UI-35).
+
+GS6 as ruled on 12-14-26, kept for the record and no longer in force: "Inside the panel, one kind of control for each kind of question, and no others. Tick boxes where several values may be chosen. A single-choice list where only one makes sense, Yes or No questions included. A list of steps for a date or a number ("Last 7 days", "Last 30 days", "This year"; "Fit at least 70"), never two typed date boxes or a typed number. A typed box only for a value no list could hold (a ZIP code, a city). Where the choices run into dozens, a list that scrolls inside the panel with a small box that narrows it as the member types."
 
 **GS7. Options ▾ on a grid holds the choices about the grid itself that are not filters.** Clear sort, Reset columns, and, where a grid has them, the controls that look like filters but change what the grid is, such as "Include archived", "Show names", or which columns show. The same look, keyboard behaviour and tick-item convention as a home page panel's Options ▾ (UI-38). As first ruled, Clear sort and Reset columns pressed with nothing to do said so in a pop-up; GS11 withdrew that, and GS10 moved where these choices sit.
 
@@ -125,17 +127,17 @@ Several values may be chosen: tick boxes.
   field: "status" }                           // the row's value; or test: function (row, chosen) {…}
 ```
 
-Only one makes sense, a Yes or No question included: a single-choice list.
+Only one makes sense, a Yes or No question included: round buttons, with "Any" first.
 
 ```js
 { key: "capacity", label: "Has capacity", kind: "one", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
   test: function (row, value) { return (row.available > 0) === (value === "yes"); } }
 ```
 
-A date: steps. `dates: true` gives Last 7 days, Last 30 days, Last 90 days and This year, and tests `field`.
+A date: steps, drawn as round buttons. `dates: true` gives Last 7 days, Last 30 days, Last 90 days and This year, and tests `field`.
 
 ```js
-{ key: "arrived", label: "Arrived", kind: "steps", dates: true, any: "Any time", field: "createdAt" }
+{ key: "arrived", label: "Arrived", kind: "steps", dates: true, field: "createdAt" }
 ```
 
 A number: steps.
@@ -152,14 +154,18 @@ A value no list could hold: a typed box.
 { key: "place", label: "ZIP or city", kind: "typed", placeholder: "44102 or Lakewood", field: "city" }
 ```
 
-Dozens of choices: a long list, with its narrowing box. `many: false` makes it one choice.
+Dozens of choices: the same declaration. The page says only whether several values may be chosen or one; the shared toolbar counts the choices and draws the panel.
 
 ```js
-{ key: "batch", label: "Batch", kind: "long", many: false,
+{ key: "batch", label: "Batch", kind: "one", param: "batch",
   load: function () { return api("/imports").then(function (r) { return r.batches.map(function (b) { return b.name; }); }); } }
 ```
 
-Where the choices come from: `options` as a fixed list; `options` as a function, called each time the panel is drawn, for choices worked out from the rows; `load`, a function returning a promise, for choices from the server; or `grid.bar.setOptions(key, list)` when the page already has them. A short tick-box filter may ask for the wide layout, a row of its own with its boxes in columns, with `wide: true`; a filter with more than eight boxes takes that layout anyway (added for Submission Admin's queue). A filter that only some chapters' CRMs can answer gives `when: function () { return fitOn; }` and calls `grid.bar.refresh()` when that changes.
+**A declaration says what a filter is, never how it looks** (rulings FC1 to FC5, #137). There are four kinds: `several`, `one`, `steps` and `typed`. There is no `long` kind and no `wide`, `any` or `many`; `tests/test_grid_toolbar.py::test_no_page_script_declares_how_a_filter_looks` fails on a page script that writes one. The shared toolbar draws the whole panel in one form: the open form where the filters together offer 30 choices or fewer and no one filter more than 15, the closed form otherwise. The "no filter" choice reads "Any" on every grid.
+
+**"Not set"** (ruling FC4) is the last choice of a list filter while some record's value is blank. A filter the browser tests by `field` gets it with no declaration: the toolbar watches the rows the page tests. So declare a filter by `field` wherever the row holds the value; `field` may be a function of the row that returns the value or a list of values. A filter with a `test` of its own gets "Not set" only by declaring `notSet` (true, or a function asked each time), and its `test` then receives `CBMGridBar.NOT_SET`. On a grid the server filters, the page asks with `grid.bar.askNotSet(key, ask)`, and the server turns the reserved value into an "is empty" condition through `core/grid_filters.py`. `notSet: false` says the value is never blank, as for a Yes or No field.
+
+Where the choices come from: `options` as a fixed list; `options` as a function, called each time the panel is drawn, for choices worked out from the rows; `load`, a function returning a promise, for choices from the server; or `grid.bar.setOptions(key, list)` when the page already has them. A filter that only some chapters' CRMs can answer gives `when: function () { return fitOn; }` and calls `grid.bar.refresh()` when that changes.
 
 ### 5.3 A browser-filtered grid
 
@@ -221,7 +227,7 @@ Add to the page, before `grid.js`: `/shared/gridbar.css`, `/shared/dropmenu.js`,
 ### 5.6 How to test
 
 - Add the page to `CONVERTED` in `tests/test_grid_toolbar.py`, with the start and end of the grid's part of its HTML and of its script. The guard then fails if that part writes a filter control, a count, a Clear, a footer button or a drop-down of its own.
-- Add one test naming the page's declared filters and, for a server-filtered grid, their parameters.
+- Add one test naming the page's declared filters and, for a server-filtered grid, their parameters. The guard `test_no_page_script_declares_how_a_filter_looks` reads every page script by itself.
 - Update the tests that pinned the old controls (`tests/test_ui_admin_lists.py`, `tests/test_ui_directory_search.py`, `tests/test_ui_sessions.py`).
 - Add the page to `scripts/dev/grid_pilot_preview.py`, or to its own preview, with enough canned rows to make filtering mean something, and check in a real browser at 1600, 1120 and 600 pixels: the toolbar's order; each control; the label in each state; Clear at the starting view (silent); the one drop-down at the right end; the memory across a reload; the address; the keyboard alone; nothing overflowing sideways; nothing below the grid.
 - Run `uv run pytest -q -n auto tests/test_grid_toolbar.py tests/test_shared_grid.py tests/test_ui_grids.py` and the page's own test files.
@@ -358,6 +364,7 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-15-26 13:48 | Claude (Claude Code) | Rulings FC1 to FC5 (Doug, 12-15-26, `prds/137-filter-consistency-plan.md`, #137), after he passed them on the Association's system. § 2: GS6 is marked replaced, with what still stands of it and its first wording kept for the record. § 5.2, the recipe: a declaration says what a filter is, never how it looks; the kinds are `several`, `one`, `steps` and `typed`; `kind: "long"`, `wide`, `any` and `many` are gone from the examples and a guard test fails on them; how a filter gets "Not set". § 5.6 names the guard. |
 | 1.7 | 12-15-26 01:13 | Claude (Claude Code) | Ruling GS12 (Doug, 12-15-26 00:59): on the home page a dashboard panel's table is a plain list; elsewhere the ranked list and the two-field table are converted as the rows table was. § 6 Analytics marks both Done on their branch, with the decisions made while building; the suggested order and § 7 say what is left. The clean-up of `grid.js` was not run. |
 | 1.6 | 12-14-26 21:36 | Claude (Claude Code) | § 6 marks the grids converted in v0.474.0 as Done: Event Administration, Client, Partner and Funder Management with the Feedback tab, Training, Analytics, Central services and reporting, Server Administration, the Ambassador pages, and My clients through its panel's Options ▾. The decisions made while building are recorded; the suggested order and the status line say what is left. |
 | 1.5 | 12-14-26 03:02 | Claude (Claude Code) | § 6: Marketing Management's grids are Done in v0.473.0, but the three old Lists screens. |
