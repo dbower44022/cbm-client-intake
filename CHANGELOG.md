@@ -5,6 +5,95 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.474.0] — 2026-12-14
+
+**feat(grid): the grid standard reaches Client, Partner and Funder
+Management, the Feedback tab, Event Administration, Training, Analytics,
+Central services and My reports, Server Administration, the Ambassador pages
+and My clients** (rulings GS1 to GS11, `prds/grid-standard-plan.md` 1.6;
+`UI-STANDARDS.md` 0.44, UI-31 and UI-38; `#129`, `#133`, `#135`). Each of
+these grids now has the one toolbar and, where it has filters, the one
+filter panel, in one version whatever the UI switches say. No setting is
+added and no migration runs. Built by seven helper sessions side by side and
+merged as one release.
+
+**Client, Partner and Funder Management.** The record list declares Status
+and Mail (Unread only, offered while a record has unread mail) with a search;
+Referred clients has Status and a search, a client's Events a search, and
+every other grid on a record the count and Options. Documents' Include
+archived and Who attended's Show names are items of Options. **The Feedback
+tab's answers** have the toolbar on every host: Client Management, Mentor
+Administration and Event Administration.
+
+**Event Administration.** The events list's one filter, Show, opens on Shown
+or scheduled and turns to Needs review for the visit while an event waits,
+without saving it as the member's choice (the toolbar's new `bar.visit`).
+Registrants have a Status filter. The conversion report's typed dates and Run
+button become one Period filter, and the programme totals follow it. An
+event's Campaigns has the count, Refresh and Options.
+
+**Training.** The Training center declares Status, Reminder, Application and
+Team; Show all my training is removed, because Clear does it. The Training
+report's strip of counts is one Status filter, and Download takes the
+statuses it shows (not the search). My training record has the toolbar.
+
+**Analytics.** The metric library (five filters) and the pages list (two)
+declare their filters; Deleted built-ins opens as a pop-up from the toolbar.
+Suggestions, a dashboard's rows table and the drill-down pop-up have the
+count and Options or Other Actions; the drill-down loads further rows as the
+member scrolls, with Export to Excel in its Other Actions. The home page does
+not load the toolbar's script, so its dashboard tables and its drill-down are
+as they were.
+
+**Central services and My reports.** Reports declares six filters (Kind,
+Status, Chapter, Priority, Owner, Target release); Chapters, People and
+History have the toolbar with their Other Actions. My reports and Across the
+network declare Kind, Status and, where the central system offers it,
+Following. Every filter runs in the browser; nothing a chapter and the
+central system say to each other changes.
+
+**Server Administration and the Ambassador pages.** The list of servers, a
+server's actions (Run an action is the toolbar's one drop-down), My activity
+and the review list have the toolbar, with no filter. **My clients on the home
+page** draws no toolbar row: its panel's one Options gains Clear sort and
+Reset columns under a ruled line (the grid's new `toolbar: { hosted: true }`;
+the new UI-38 sentence awaits Doug's review).
+
+**Shared toolbar.** A wrapped toolbar keeps its drop-down at the right end,
+so its open list stays inside the window (measured off-screen by 38 to 83
+pixels before); the two page-level copies of that fix in Central services and
+My reports are removed.
+
+**Tests repaired (`#133`):** the home page reminder's no-score check no longer
+fails on a date holding a 3, and Central's reporter's-words check no longer
+fails on a random id or date. **`#135` (2) closed:** the list of lists says
+"Filtered by" only while a retired list is hidden, as GS4 rules; a test pins
+it, and no page changed.
+
+**Staff guides corrected** where this release replaced a control:
+`analytics-guide.md`, `training-courses.md`, `server-administration.md`, the
+two central services guides, `event-administration.md`,
+`email-management.md`, `GDRIVE-DOCS-SETUP.md`, `DEPLOYMENT.md`,
+`training/training-guide.md` and `training/demo-records.md`.
+
+**Checked:** the full suite, once, on the merged release (6257 passed, 68
+skipped); on local copies at 1600 and 600 pixels, the home page's My clients
+(one Options, no toolbar row, no toolbar anywhere on the page), the rows
+tables on a Client Management record's Analytics tab, the Feedback tab's
+answers in Mentor Administration, and the Options list of the Central
+services, My reports and events list toolbars at 600 pixels, which opens
+inside the window. **Owed:** the live check on the Association's system as
+real non-administrators (a mentor, a Partner and a Funder manager, Event
+Administration, the Analytics team, a central services role, a CRM
+administrator on Server Administration); republishing the published copies
+of `training-courses.md` and `training/training-guide.md`, which now differ
+from the documentation site; and the grids of § 6 not yet
+converted: the ranked list and the two-field table drawn by
+`frontend/shared/charts.js`, and Marketing Management's three older Lists
+screens (the System Settings Integrations tables stay as they are, by
+decision).
+
+
 ## [0.473.1] — 2026-12-14
 
 **fix(grid): a grid with saved column widths no longer leaves its page blank**
