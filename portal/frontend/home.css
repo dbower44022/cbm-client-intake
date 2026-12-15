@@ -153,6 +153,12 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
    title, its one sentence and Options, with no empty box below. */
 .home2__emptyline { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--cbm-text-muted); }
 .home2__emptyline[hidden] { display: none; }
+/* A grid's count, after its panel's title (UI-6): words, never a box. */
+.home2__count { margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--cbm-text-muted); }
+.home2__count[hidden] { display: none; }
+/* The ruled line above a grid's own choices in a panel's Options (UI-31,
+   GS10). The same rule as /shared/gridbar.css, which this page does not load. */
+.home2__dirmenu .cbm-drop__line { height: 1px; margin: 4px 0; background: var(--cbm-panel-border, #E3E8EF); }
 .home2__frame--empty .cbm-panel__title { flex: 0 0 auto; }
 .home2__frame--empty .cbm-panel__head { border-bottom: 0; }
 .home2__frame--empty .cbm-panel__body { display: none; }

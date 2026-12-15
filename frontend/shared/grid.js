@@ -45,7 +45,13 @@
  * as grid.bar, draws no status line below itself (Clear sort and Reset
  * columns are in the toolbar's Options), and remembers the member's sort,
  * widths and filters on the server whatever the UI_GRIDS switch says. A
- * grid without opts.toolbar is unchanged. */
+ * grid without opts.toolbar is unchanged.
+ *
+ * A host that already has its own menu (a home page panel's Options, UI-38)
+ * asks for toolbar: { hosted: true }: no toolbar row and no drop-down are
+ * drawn, on a page with or without gridbar.js, and no status line; the
+ * host puts grid.choices() (Clear sort, Reset columns; each { label, run })
+ * in its own menu and says the count itself. The memory is the toolbar's. */
 (function (root) {
   "use strict";
   var STORE = "cbm.grid.";
@@ -226,8 +232,9 @@
     table.classList.add("cbm-grid");
     // The one toolbar (opts.toolbar): opt-in per grid. Its memory does not
     // wait for the UI_GRIDS switch.
-    var barOn = !!opts.toolbar && !!root.CBMGridBar;
-    var memoryOn = function () { return barOn || uiGrids(); };
+    var hosted = !!(opts.toolbar && opts.toolbar.hosted);
+    var barOn = !!opts.toolbar && !hosted && !!root.CBMGridBar;
+    var memoryOn = function () { return barOn || hosted || uiGrids(); };
     var bar = null;
 
     // UI-37: fitting the window, for a grid that asks (opts.fit) while the UI
@@ -261,7 +268,7 @@
     if (scroller && (host === table || host === scroller)) host = scroller;
     // Nothing sits below a grid that has the toolbar (GS1): its status line
     // is built, for the code that paints it, and never placed.
-    if (!barOn) host.insertAdjacentElement("afterend", status);
+    if (!barOn && !hosted) host.insertAdjacentElement("afterend", status);
 
     function heads() { return Array.prototype.slice.call(table.querySelectorAll("thead th")); }
     function colOf(th, i) { return th.getAttribute("data-col") || String(i); }
@@ -680,6 +687,14 @@
       clearSort: function () { applySort(opts.sort ? opts.sort.slice() : []); },
       hasWidths: function () { return Object.keys(state.widths).length > 0; },
       resetColumns: function () { state.widths = {}; persist(); applyStoredWidths(); paintStatus(); },
+      // The grid's own choices, for a host's own menu (toolbar.hosted). Each
+      // acts silently when there is nothing to change (GS11).
+      choices: function () {
+        return [
+          { label: "Clear sort", run: function () { if (!opts.fixedSort && api.hasSort()) api.clearSort(); } },
+          { label: "Reset columns", run: function () { if (api.hasWidths()) api.resetColumns(); } },
+        ];
+      },
       bar: null,
       status: status
     };

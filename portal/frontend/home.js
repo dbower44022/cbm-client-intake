@@ -490,6 +490,14 @@
     var collapsed = sec.classList.contains("cbm-panel--collapsed");
     optItem(d, collapsed ? "Expand" : "Collapse", function () { foldPanel(sec, !collapsed); });
     optItem(d, "Hide", function () { hidePanel(sec); });
+    // A grid in the panel (My clients) puts its own choices here, under a
+    // ruled line, as a grid's Other Actions does (UI-31, GS10): the panel
+    // keeps one Options menu and the grid draws no toolbar of its own.
+    if (sec._grid && sec._grid.choices && !collapsed) {
+      window.CBMDropMenu.line(d);
+      var group = window.CBMDropMenu.group(d, "Grid");
+      sec._grid.choices().forEach(function (c) { window.CBMDropMenu.item(d, c.label, c.run, undefined, group); });
+    }
   }
 
   //: Chapter Events' filters: the tick box the list's own code reads, the
@@ -527,6 +535,10 @@
 
     var head = el("div", "cbm-panel__head");
     var h = el("h2", "cbm-panel__title", f.title); h.id = hid;
+    // A grid's count follows the panel's title (UI-6), as My clients' does.
+    var count = el("span", "home2__count");
+    count.hidden = true;
+    h.appendChild(count);
     head.appendChild(h);
 
     // A panel with nothing to show takes this one line: its sentence beside
@@ -545,7 +557,7 @@
 
     var body = el("div", "cbm-panel__body"); body.id = bid;
     sec.appendChild(body);
-    sec._body = body; sec._def = f; sec._options = opt; sec._line = line;
+    sec._body = body; sec._def = f; sec._options = opt; sec._line = line; sec._count = count; sec._grid = null;
     return sec;
   }
   function note(body, text) {
@@ -647,6 +659,8 @@
 
   function fillClients(body, data, now) {
     clearBody(body);
+    var sec = body.closest(".home2__frame");
+    if (sec) { sec._grid = null; sec._count.hidden = true; sec._count.textContent = ""; }
     var why = profileLine(data);
     if (why) { note(body, why); return; }
     var clients = data.clients || [];
@@ -674,8 +688,17 @@
     table.appendChild(tbody);
     wrap.appendChild(table);
     body.appendChild(wrap);
+    // The grid standard inside a panel (UI-31, UI-38): the panel's own
+    // Options takes Clear sort and Reset columns, the count follows the
+    // title, and nothing sits below the grid. No toolbar row is drawn.
+    if (sec) {
+      sec._count.textContent = clients.length === 1 ? "1 client" : clients.length + " clients";
+      sec._count.hidden = false;
+    }
     if (window.CBMGrid && CBMGrid.enhance) {
-      CBMGrid.enhance(table, { key: "home.clients", sort: [{ col: "client", dir: "asc" }] });
+      var grid = CBMGrid.enhance(table, { key: "home.clients", sort: [{ col: "client", dir: "asc" }],
+                                          toolbar: { hosted: true } });
+      if (sec) sec._grid = grid;
     }
   }
 

@@ -9,8 +9,9 @@ grid's part of its page and script is named in ``GRIDS`` below, in the shape
 of ``CONVERTED`` in ``tests/test_grid_toolbar.py``; the guard here is that
 file's guard, so these pages are held to it before they join that list.
 
-My clients, on the home page, is not converted: its panel already has an
-Options menu (UI-38), and the toolbar would give it a second one."""
+My clients, on the home page, sits in a panel that already has an Options
+menu (UI-38): the grid is asked for ``toolbar: { hosted: true }``, draws no
+toolbar of its own, and gives its choices to the panel's menu."""
 
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_grid_toolbar import _part
+from tests.test_grid_toolbar import _page, _part
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -158,10 +159,65 @@ def test_the_review_list_has_the_toolbar_with_refresh_among_its_actions():
 
 # --- the home page --------------------------------------------------------------------------
 
-def test_my_clients_keeps_one_options_menu_and_no_toolbar():
-    """A home page panel has one Options menu (UI-38). The shared toolbar
-    always draws a drop-down at its right end, so My clients is left as it
-    is until the toolbar can put the grid's choices in the panel's menu."""
+def test_my_clients_puts_the_grids_choices_in_the_panels_one_options_menu():
+    """A home page panel has one Options menu (UI-38). My clients asks the
+    grid for toolbar: { hosted: true }: no toolbar row, no second drop-down,
+    no status line; Clear sort and Reset columns go under a ruled line in the
+    panel's Options, and the count follows the panel's title (UI-6)."""
     home = _read("portal/frontend/home.js")
-    assert 'CBMGrid.enhance(table, { key: "home.clients", sort: [{ col: "client", dir: "asc" }] });' in home
-    assert "gridbar" not in _read("portal/frontend/index.html")
+    for text in ('var grid = CBMGrid.enhance(table, { key: "home.clients", sort: [{ col: "client", dir: "asc" }],',
+                 "toolbar: { hosted: true } });",
+                 "if (sec) sec._grid = grid;",
+                 'sec._count.textContent = clients.length === 1 ? "1 client" : clients.length + " clients";',
+                 "if (sec._grid && sec._grid.choices && !collapsed) {",
+                 'var group = window.CBMDropMenu.group(d, "Grid");',
+                 "sec._grid.choices().forEach(function (c) { window.CBMDropMenu.item(d, c.label, c.run, undefined, group); });"):
+        assert text in home, text
+    # The grid's choices come after the panel's own, under the line; the words are the grid's, not the page's.
+    fill = home[home.index("function fillOptions(sec, d) {"):home.index("//: Chapter Events' filters")]
+    assert fill.index('optItem(d, "Hide"') < fill.index("window.CBMDropMenu.line(d);") < fill.index("sec._grid.choices()")
+    assert '"Clear sort"' not in home and '"Reset columns"' not in home
+    # The count is words after the title, never a line under it (UI-7) and never a box (UI-6).
+    assert 'var count = el("span", "home2__count");' in home and "h.appendChild(count);" in home
+    css = _read("portal/frontend/home.css")
+    assert ".home2__dirmenu .cbm-drop__line {" in css, "the ruled line shows without gridbar.css"
+    assert ".home2__count {" in css and "background" not in css[css.index(".home2__count {"):css.index(".home2__count[hidden]")]
+
+
+def test_the_home_page_does_not_load_the_toolbar_so_its_dashboard_tables_keep_their_look():
+    """charts.js gives a dashboard table the toolbar wherever gridbar.js is
+    loaded. The hosted option lives in grid.js, so the home page needs no
+    gridbar.js, and My Analytics and Chapter Analytics stay as they were."""
+    page = _read("portal/frontend/index.html")
+    assert "gridbar.js" not in page and "gridbar.css" not in page
+    assert 'src="/shared/grid.js"' in page and 'src="/shared/dropmenu.js"' in page
+
+
+def test_a_hosted_grid_draws_no_toolbar_and_no_status_line_and_offers_its_choices():
+    grid = _read("frontend/shared/grid.js")
+    for text in ("var hosted = !!(opts.toolbar && opts.toolbar.hosted);",
+                 "var barOn = !!opts.toolbar && !hosted && !!root.CBMGridBar;",
+                 "var memoryOn = function () { return barOn || hosted || uiGrids(); };",
+                 'if (!barOn && !hosted) host.insertAdjacentElement("afterend", status);'):
+        assert text in grid, text
+    out = _page("""
+      var g = CBMGrid.enhance(table, { key: "t.hosted", sort: [{ col: "name", dir: "asc" }], toolbar: { hosted: true } });
+      var c = g.choices();
+      g.setSort([{ col: "status", dir: "desc" }]);
+      var sorted = g.sortParam();
+      c[0].run(); var cleared = g.sortParam();
+      c[0].run(); c[1].run();                       // nothing to change: silent (GS11)
+      var other = host.appendChild(tag("table"));
+      other.appendChild(tag("thead")).appendChild(tag("tr")).appendChild(tag("th", "", "name"));
+      other.appendChild(tag("tbody"));
+      var plain = CBMGrid.enhance(other, {});
+      out = { bar: g.bar, labels: c.map(function (x) { return x.label; }), sorted: sorted, cleared: cleared,
+              bars: byClass("cbm-bar").length, dialogs: byClass("cbm-drop__dlg").length,
+              hostedStatus: !!g.status.parentNode, plainStatus: !!plain.status.parentNode, plainBar: plain.bar };
+    """)
+    assert out["bar"] is None and out["bars"] == 0, "no toolbar row and no drop-down, though gridbar.js is loaded"
+    assert out["labels"] == ["Clear sort", "Reset columns"] and out["dialogs"] == 0
+    assert out["sorted"] != out["cleared"] and "name" in out["cleared"]
+    assert out["hostedStatus"] is False, "nothing below a hosted grid"
+    # A grid that does not ask is unchanged: its status line is placed as before.
+    assert out["plainStatus"] is True and out["plainBar"] is None
