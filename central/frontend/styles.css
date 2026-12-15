@@ -14,10 +14,6 @@
    its place above the grid and its own buttons. */
 .cs .cbm-bar { margin-top: 1rem; }
 .cs__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-/* In a narrow window the toolbar wraps and its drop-down lands at the left,
-   where its list, which opens leftward, would leave the screen: keep the
-   drop-down at the right end. */
-@media (max-width: 720px) { .cs .cbm-bar > .cbm-drop { margin-left: auto; } }
 .cs__title { margin: 0 0 0 .4rem; font-size: 1.4rem; display: inline-flex; align-items: baseline; gap: .6rem; }
 .cs__empty { color: var(--cbm-slate-700, #4B5563); }
 

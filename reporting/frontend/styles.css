@@ -11,10 +11,6 @@
    its place above the grid and its own button. */
 .rr .cbm-bar { margin-top: 1rem; }
 .rr__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-/* In a narrow window the toolbar wraps and its drop-down lands at the left,
-   where its list, which opens leftward, would leave the screen: keep the
-   drop-down at the right end. */
-@media (max-width: 720px) { .rr .cbm-bar > .cbm-drop { margin-left: auto; } }
 .rr__spacer { flex: 1 1 auto; }
 .rr__gridwrap { overflow-x: auto; background: #fff; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
 .rr__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
