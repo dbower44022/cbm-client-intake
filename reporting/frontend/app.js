@@ -179,21 +179,34 @@
     return [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }]
       .concat(Object.keys(seen).sort().map(function (k) { return { value: k, label: seen[k] }; }));
   }
-  function statusPasses(r, v) { return v === "open" ? !closed(r) : v === "closed" ? closed(r) : r.status === v; }
+  /* Each filter takes several values (#139; one value while the setting
+     FILTER_SEVERAL is off): a report passes when it fits ANY ticked choice,
+     a group and a value together included, such as Open with Fixed. A test
+     is handed one text (the setting off) or the whole list of ticked values
+     (on), so each reads its value through CBMGridBar.listOf. */
+  function statusPasses(r, value) {
+    return CBMGridBar.listOf(value).some(function (v) {
+      return v === "open" ? !closed(r) : v === "closed" ? closed(r) : r.status === v;
+    });
+  }
+  function followPasses(r, value) {
+    return CBMGridBar.listOf(value).some(function (v) {
+      return v === "following" ? !!r.following : v === "supporting" ? !!r.supporting : v === "mine" ? !!r.yours : false;
+    });
+  }
   var MINE_FILTERS = [
-    { key: "kind", label: "Kind", kind: "one", field: "kind", options: KIND_OPTIONS },
-    { key: "status", label: "Status", kind: "one", test: statusPasses,
+    { key: "kind", label: "Kind", kind: "several", was: "one", field: "kind", options: KIND_OPTIONS },
+    { key: "status", label: "Status", kind: "several", was: "one", test: statusPasses,
       options: function () { return statusOptions(mineRows()); } },
   ];
   var NETWORK_FILTERS = [
-    { key: "kind", label: "Kind", kind: "one", field: "kind", options: KIND_OPTIONS },
-    { key: "status", label: "Status", kind: "one", test: statusPasses,
+    { key: "kind", label: "Kind", kind: "several", was: "one", field: "kind", options: KIND_OPTIONS },
+    { key: "status", label: "Status", kind: "several", was: "one", test: statusPasses,
       options: function () { return statusOptions(netRows()); } },
     // Offered only where the central system offers following (API 1.4).
-    { key: "follow", label: "Following", kind: "one", when: canFollow,
+    { key: "follow", label: "Following", kind: "several", was: "one", when: canFollow, test: followPasses,
       options: [{ value: "following", label: "Reports I follow" }, { value: "supporting", label: "Reports I support" },
-        { value: "mine", label: "My own reports" }],
-      test: function (r, v) { return v === "following" ? !!r.following : v === "supporting" ? !!r.supporting : !!r.yours; } },
+        { value: "mine", label: "My own reports" }] },
   ];
   var specs = {};
   function gridOf(which) {
