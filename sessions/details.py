@@ -997,47 +997,20 @@ async def is_editable_wysiwyg(client: SessionClient, entity: str, field: str) ->
 # through the engine, ``core/contact_details.py``; nothing here writes a
 # Contact or a Contact Detail record itself. One code path for the three
 # applications: nothing below reads the domain.
+#
+# Since task 8 the lists, their labels, the six actions and their words live
+# in ``core/contact_detail_lists.py``, where the Workspace Directories, Mentor
+# Administration and My Profile reach them too. The names imported here are
+# those same objects, moved without a change; this module keeps only the two
+# functions that say where Client, Partner and Funder Management find the
+# organisation-wide key's client.
 
-#: The four lists, in the order the form shows them: the engine's kind, the
-#: list's title, and the words for one entry ("an email address").
-DETAIL_LISTS: tuple[tuple[str, str, str], ...] = (
-    (contact_details.KIND_EMAIL, "Emails", "an email address"),
-    (contact_details.KIND_PHONE, "Phones", "a phone number"),
-    (contact_details.KIND_ADDRESS, "Postal addresses", "a postal address"),
-    (contact_details.KIND_COMPANY, "Companies", "a company"),
+from core.contact_detail_lists import (  # noqa: E402,F401 — moved in task 8, same names
+    ACT_DETAIL_ADDED, ACT_DETAIL_CORRECTED, ACT_DETAIL_ENDED, ACT_DETAIL_PRIMARY,
+    ACT_DETAIL_REMOVED, ACT_DETAIL_REPLACED, DETAIL_ACTIONS, DETAIL_LABELS, DETAIL_LISTS,
+    REMOVE_REFUSED, _DETAIL_NOUN, _detail_company, _detail_entered, _detail_kind, _detail_row,
+    contact_list_action, contact_lists, detail_labels, detail_summary, search_companies,
 )
-#: The labels offered per kind (ruling CD1: a label is a reminder for people,
-#: nothing acts on it). Drafted by the plan, Doug's to change. "Other" lets
-#: the member type a label of their own. A phone's label is the CRM's own
-#: kind of number where the CRM can be asked (``detail_labels``). A company
-#: has no label: the title serves.
-DETAIL_LABELS: dict[str, tuple[str, ...]] = {
-    contact_details.KIND_EMAIL: ("Work", "Personal", "Sends from", "Other"),
-    contact_details.KIND_PHONE: ("Mobile", "Office", "Home", "Fax", "Other"),
-    contact_details.KIND_ADDRESS: ("Home", "Work", "Mailing", "Seasonal", "Other"),
-    contact_details.KIND_COMPANY: (),
-}
-_DETAIL_NOUN = {kind: noun for kind, _title, noun in DETAIL_LISTS}
-
-# The action log's words for the six actions (``actionType`` is free text).
-ACT_DETAIL_ADDED = "Contact Detail Added"
-ACT_DETAIL_CORRECTED = "Contact Detail Corrected"
-ACT_DETAIL_REPLACED = "Contact Detail Replaced"
-ACT_DETAIL_ENDED = "Contact Detail Ended"
-ACT_DETAIL_PRIMARY = "Contact Detail Made Primary"
-ACT_DETAIL_REMOVED = "Contact Detail Removed"
-#: action -> (the action log's word, the summary's verb)
-DETAIL_ACTIONS: dict[str, tuple[str, str]] = {
-    "add": (ACT_DETAIL_ADDED, "Added"),
-    "correct": (ACT_DETAIL_CORRECTED, "Corrected"),
-    "replace": (ACT_DETAIL_REPLACED, "Replaced"),
-    "end": (ACT_DETAIL_ENDED, "Ended"),
-    "primary": (ACT_DETAIL_PRIMARY, "Made primary"),
-    "remove": (ACT_DETAIL_REMOVED, "Removed"),
-}
-#: What a member who is not a staff administrator reads on Remove (CD7).
-REMOVE_REFUSED = ("Only a staff administrator can remove an entry. "
-                  "Use End for a value that is no longer used.")
 
 
 def detail_system() -> Any:
@@ -1055,184 +1028,3 @@ async def contact_lists_on(system: Any = None) -> bool:
     except Exception as exc:  # noqa: BLE001 — the form falls back to today's
         log.warning("details: contact details unavailable: %s", exc)
         return False
-
-
-async def detail_labels(client: SessionClient) -> dict[str, list[str]]:
-    """The labels offered per kind. A phone's are the CRM's own kinds of
-    number, so a chosen label is always copied to the built-in kind."""
-    labels = {kind: list(values) for kind, values in DETAIL_LABELS.items()}
-    kinds = await contact_details.phone_types(client)
-    if kinds:
-        labels[contact_details.KIND_PHONE] = kinds + (["Other"] if "Other" not in kinds else [])
-    return labels
-
-
-def _detail_row(entry: dict[str, Any], marks: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """One entry as the form shows it."""
-    kind = entry["kind"]
-    address = entry.get("address") or {}
-    row = {
-        "id": entry["id"], "kind": kind, "value": entry.get("value") or "",
-        "address": address, "companyId": entry.get("companyId") or "",
-        "companyName": entry.get("companyName") or "", "title": entry.get("title") or "",
-        "label": entry.get("label") or "", "primary": bool(entry.get("primary")) and entry["current"],
-        "startDate": entry.get("startDate") or "", "endDate": entry.get("endDate") or "",
-        "note": entry.get("note") or "", "current": entry["current"],
-        # What the entry is, in words, for a pop-up's sentence.
-        "text": contact_details.describe({**entry, "label": "", "title": ""}) or "",
-    }
-    if kind == contact_details.KIND_EMAIL and entry["current"]:
-        mark = marks.get(contact_details.email_key(entry.get("value"))) or {}
-        row["optOut"], row["invalid"] = bool(mark.get("optOut")), bool(mark.get("invalid"))
-    return row
-
-
-async def contact_lists(client: SessionClient, system: Any, contact_id: str, *,
-                        is_admin: bool = False) -> dict[str, Any]:
-    """A contact's four lists. The member's own read of the Contact is the
-    gate (the engine makes it first). ``available`` is False where the
-    switch is off or the CRM has no Contact Detail: the form is then
-    today's."""
-    data = await contact_details.read(client, system, contact_id)
-    contact = data["contact"]
-    if data["source"] != "entries":
-        return {"contactId": contact_id, "name": contact.get("name") or "", "available": False}
-    marks = {e["value"]: e for e in contact_details.builtin_emails(contact)}
-    labels = await detail_labels(client)
-    lists = []
-    for kind, title, noun in DETAIL_LISTS:
-        mine = [e for e in data["entries"] if e["kind"] == kind]
-        current = sorted((e for e in mine if e["current"]),
-                         key=lambda e: (not e["primary"], e["startDate"] or "", e["createdAt"]))
-        ended = sorted((e for e in mine if not e["current"]),
-                       key=lambda e: (e["endDate"], e["createdAt"]), reverse=True)
-        lists.append({
-            "kind": kind, "title": title, "noun": noun, "labels": labels.get(kind, []),
-            "current": [_detail_row(e, marks) for e in current],
-            "ended": [_detail_row(e, marks) for e in ended],
-        })
-    return {"contactId": contact_id, "name": contact.get("name") or "", "available": True,
-            "canRemove": bool(is_admin), "today": contact_details.today_iso(),
-            "labelMax": contact_details.LABEL_MAX, "titleMax": contact_details.TITLE_MAX,
-            "lists": lists}
-
-
-async def _detail_company(client: SessionClient, api_client: Any, body: dict[str, Any]) -> dict[str, Any]:
-    """The company of a company entry: one the member picked, read as the
-    member (the gate), or a name confirmed as new, found or created by the
-    composer's own rule (``comms.service.resolve_company``: a same-named
-    company is reused, never made twice)."""
-    from comms import service as comms_service
-
-    new_name = " ".join(str(body.get("newCompanyName") or "").split())
-    company_id = str(body.get("companyId") or "").strip()
-    if not company_id and new_name:
-        company_id = await comms_service.resolve_company(client, api_client, new_name) or ""
-    if not company_id:
-        raise contact_details.ContactDetailError("Choose a company.")
-    company = await client.get(ACCOUNT, company_id, select="name")
-    return {"company_id": company_id, "company_name": (company or {}).get("name") or new_name}
-
-
-async def _detail_entered(client: SessionClient, api_client: Any, kind: str,
-                          body: dict[str, Any]) -> dict[str, Any]:
-    """What the member entered for one entry, as the engine's arguments."""
-    entered: dict[str, Any] = {"note": str(body.get("note") or "")}
-    if kind in (contact_details.KIND_EMAIL, contact_details.KIND_PHONE):
-        entered.update(value=str(body.get("value") or ""), label=str(body.get("label") or ""))
-    elif kind == contact_details.KIND_ADDRESS:
-        address = body.get("address") if isinstance(body.get("address"), dict) else {}
-        entered.update(address={p: str(address.get(p) or "") for p in contact_details.ADDRESS_PARTS},
-                       label=str(body.get("label") or ""))
-    elif kind == contact_details.KIND_COMPANY:
-        entered.update(await _detail_company(client, api_client, body), title=str(body.get("title") or ""))
-    else:
-        raise contact_details.ContactDetailError("Choose what to add: an email, a phone, a postal address or a company.")
-    return entered
-
-
-async def _detail_kind(system: Any, contact_id: str, entry_id: str) -> str:
-    """The kind of an existing entry of this contact (in words when it is gone)."""
-    entries = (await contact_details.entries_for(system, [contact_id])).get(contact_id, [])
-    entry = next((e for e in entries if e["id"] == entry_id), None)
-    if entry is None or entry["kind"] not in _DETAIL_NOUN:
-        raise contact_details.ContactDetailError("That entry is no longer there. Reload the contact and try again.")
-    return entry["kind"]
-
-
-async def contact_list_action(
-    client: SessionClient, system: Any, api_client: Any, contact_id: str, action: str, *,
-    entry_id: str = "", body: Optional[dict[str, Any]] = None, is_admin: bool = False,
-) -> dict[str, Any]:
-    """Run one of the six actions through the engine and return what the
-    router records and the form redraws: ``fields`` (old and new values as
-    ``{"from", "to"}``), ``kind``, ``warning`` and the fresh ``lists``.
-
-    Raises ``contact_details.ContactDetailError`` in words a member can read
-    (a refused entry, Remove by a member who is not a staff administrator,
-    the feature not switched on) and ``EspoError`` where the CRM refuses."""
-    body = body or {}
-    if action == "remove" and not is_admin:
-        raise contact_details.ContactDetailError(REMOVE_REFUSED)    # before anything is read
-    if not await contact_details.active(system):
-        raise contact_details.ContactDetailsUnavailable(
-            "Contact details with a history are not switched on here.")
-    if action == "add":
-        kind = str(body.get("kind") or "")
-        entered = await _detail_entered(client, api_client, kind, body)
-        result = await contact_details.add(client, system, contact_id, kind,
-                                           primary=bool(body.get("primary")),
-                                           start_date=body.get("startDate") or None,
-                                           member_dates=bool(body.get("startDate")),
-                                           **entered)
-    elif action in ("correct", "replace"):
-        kind = await _detail_kind(system, contact_id, entry_id)
-        entered = await _detail_entered(client, api_client, kind, body)
-        if action == "correct":
-            # A date not sent stays as it is; an empty start date means "not known".
-            dates = {name: body[key] for name, key in (("start_date", "startDate"), ("end_date", "endDate"))
-                     if body.get(key) is not None}
-            result = await contact_details.correct(client, system, contact_id, entry_id, **dates, **entered)
-        else:
-            result = await contact_details.replace(
-                client, system, contact_id, entry_id, start_date=body.get("startDate") or None,
-                end_date=body.get("endDate") or None, **entered)
-    elif action == "end":
-        result = await contact_details.end(client, system, contact_id, entry_id,
-                                           end_date=body.get("endDate") or None,
-                                           member_dates=bool(body.get("endDate")),
-                                           new_primary_id=str(body.get("newPrimaryId") or "") or None)
-    elif action == "primary":
-        result = await contact_details.make_primary(client, system, contact_id, entry_id)
-    elif action == "remove":
-        result = await contact_details.remove(client, system, contact_id, entry_id, is_admin=is_admin)
-    else:
-        raise contact_details.ContactDetailError("That action is not one of the contact details actions.")
-    view = await contact_lists(client, system, contact_id, is_admin=is_admin)
-    return {**view, "status": "ok", "action": action, "kind": result["kind"],
-            "fields": result.get("fields") or {}, "warning": result.get("warning")}
-
-
-def detail_summary(action: str, kind: str, name: str) -> str:
-    """The action log's one line: what was done, never the value itself."""
-    verb = DETAIL_ACTIONS[action][1]
-    noun = _DETAIL_NOUN.get(kind, "an entry")
-    who = name or "a contact"
-    if action == "primary":
-        return f"Made {noun} the primary one of {who}."
-    if action == "add":
-        return f"Added {noun} to {who}."
-    if action == "remove":
-        return f"Removed {noun} from {who}."
-    return f"{verb} {noun} of {who}."
-
-
-async def search_companies(client: SessionClient, query: str) -> list[dict[str, Any]]:
-    """The companies the member can read whose name contains ``query``, for
-    the company picker of a company entry (the composer's own search)."""
-    from comms import service as comms_service
-
-    q = (query or "").strip()
-    if not q:
-        return []
-    return await comms_service.search_companies(client, q)
