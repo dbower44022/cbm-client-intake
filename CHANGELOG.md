@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.484.2] — 2026-12-15
+
+**fix: Funder Management's list has a Status filter** (`#137`; v0.484.1
+did not repair the fault on the Association's system). No setting is added
+and no migration runs.
+
+**Funder Management's list never offered a Status filter at all.** The
+funder domain did not tell the page which column is its status, although
+the list has shown a Funder status column for some time, so the page left
+the filter out whatever the rows held. Partner Management names its status
+column; Funder Management now does too, and the two lists filter alike.
+
+**What a member sees.** Where a funder has a status, Funder Management's
+Filter offers Status, with the statuses the list holds: this is new on
+every system, with or without `FILTER_FORMS`. Where every funder's status
+is blank, the list is as before with `FILTER_FORMS` off, and offers Status
+with "Not set" with it on.
+
+**Why v0.484.1 passed its checks and failed live.** The local copy took
+the funder page's status column from the client domain, and the tests set
+it by hand, so neither met what the live server sends. The local copy now
+sends each domain's own value, and a test fails for any domain whose list
+has a status column and does not name it.
+
+**Checked:** the cause read on the Association's live page (the list's
+session answer and its rows); the full test run on the merged tree; the
+live condition reproduced on a local copy, failing before and passing
+after.
+
+**Owed:** the list on the Association after this release; a chapter whose
+CRM has no funder status field will, with `FILTER_FORMS` on, offer Status
+with "Not set" alone.
+
+
 ## [0.484.1] — 2026-12-15
 
 **fix: Client, Partner and Funder Management's list offers "Not set" on
