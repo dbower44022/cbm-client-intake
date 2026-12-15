@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-14-26 21:56 · Revision 0.2 — change log at the end.
+Last Updated: 12-15-26 00:09 · Revision 0.3 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,20 +8,20 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` over its size limit; the readiness card for Marketing Management; `/users` without its final slash answers 404; the greyed-out Close on the provisioning pop-up (needs Doug's approval). |
+| 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` over its size limit; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Ready to build | Coordinator | The ranked list and the two-field table in dashboards; Marketing Management's three older Lists screens; the final clean-up of `grid.js`. |
 
 ## Design
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 136-contact-details | Ready to design | Doug | Open a new session and type: `Role: design session. Topic: 136-contact-details. Read coordination/design-session.md, then coordination/kickoff/136-contact-details.md, and begin.` |
+| 136-contact-details | In design | Doug | The plan is at revision 1.0 on the branch `design/136-contact-details` (worktree `~/work/136-contact-details-design`). When the design is finished, type in the coordinator session: `136 is ready.` |
 
 ## Waiting on Doug
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 118-association-mailboxes | Waiting on Doug | Doug | The proof failed 12-14-26 at the login step; repaired in 0.474.0. Doug's two readings (User Administration for `membertest`; Mia's chapter email line), then save her again after the release, then the proof with a new test member: https://claude.ai/artifact/JeRDnd7Lr346XxBAjwNGSe |
+| 118-association-mailboxes | Waiting on Doug | Doug | The login repair is live (0.474.0); Mia Membertest saved again and all three steps passed. Owed: the proof with a new test member (the temporary password must show), and Mia's mailbox reset or deleted in Google Workspace: https://claude.ai/artifact/JeRDnd7Lr346XxBAjwNGSe |
 | 131-association-readiness | Waiting on Doug | Doug | Counties, postal address, login-fault recipients, Analytics Admin Team members; the keys for transcripts, text messages, postcards and video; Meet transcripts; the hosting ticket. |
 | 132-release-notes | Waiting on Doug | Doug | How the two weeks' notes reach chapter leaders. |
 | 130-no-hand-made-accounts | Waiting on Doug | Doug | The deployment guide's stages that still create accounts by hand: scripts for them. |
@@ -32,7 +32,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 129-grid-standard (second wave, 0.474.0) | Released, check owed | Coordinator | Live check on the Association's system as real non-administrators; Doug's review of the helpers' judgement calls. |
+| 129-grid-standard (second wave, 0.474.0, and its repairs, 0.474.1) | Released, check owed | Coordinator | Live check of 0.474.1's repairs on the Association's system; the check as real non-administrators; Doug's review of the helpers' judgement calls. |
 | 135-live-check-faults | Released, check owed | Coordinator | (2) closed in 0.474.0; (1), (3), (4), (5) still owed. |
 | 134-feedback-send | Released, check owed | Coordinator | Live check as Joe Mentor (needs Doug's sign-in); the course's sending mailbox. |
 | 129-grid-standard (first wave, Marketing) | Released, check owed | Coordinator | Live check as a mentor, as Mark Marketing and as Client Administration staff (need Doug's sign-ins). |
@@ -47,5 +47,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-15-26 00:09 | Claude (Claude Code) | Release 0.474.1: the repairs from the live check of 0.474.0; 136 is in design with its plan at revision 1.0; 118's line brought up to date. |
 | 0.2 | 12-14-26 21:56 | Claude (Claude Code) | Release 0.474.0: the grid standard's second wave moved to *Released, check owed*; 118's failed proof and its repair; what is left of 129 and 133. |
 | 0.1 | 12-14-26 18:11 | Claude (Claude Code) | First version, from the coordinator's state on 12-14-26. Draft for Doug's review. |

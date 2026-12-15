@@ -5,6 +5,52 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.474.1] — 2026-12-15
+
+**fix: the small faults found in the live check of v0.474.0** (`#129`,
+`#133`). No setting is added and no migration runs.
+
+**A Filter button never opens an empty panel.** In Funder Management, where
+every funder's status was blank, Filter opened a panel with nothing in it.
+The shared toolbar now offers a filter only while it has something to
+choose; where no filter is left, the grid shows the toolbar of a grid with
+no filter (the count, the search, the page's buttons and Options), and
+Filter and Clear come back as soon as a filter has a choice. A filter that
+still holds a remembered choice stays offered, so it can always be unticked.
+The rule is in `frontend/shared/gridbar.js`, for every grid.
+
+**Mentor Administration no longer scrolls sideways in a narrow window.** The
+roster and a mentor's Documents grid now fit the window (UI-37): each
+scrolls in its own box with its first column pinned. With the UI switches
+off the roster is unchanged.
+
+**The Ambassador Program's My activity has nothing below its grid.** The
+line about what cannot be undone moved, unchanged, into the Correct your
+report pop-up, under the Note field.
+
+**Every application's address answers without its final slash.** `/users`,
+`/activity`, `/ambassador`, `/central`, `/courses`, `/mysettings`, `/news`,
+`/portal` and `/servers` answered 404 without it; each now redirects to the
+address with the slash, and a new application does so with no list to
+update. Every such redirect now keeps what follows the question mark: a
+partner's intake link typed as `/client-intake?partner=…` used to lose the
+partner's credit on its way to `/client-intake/`.
+
+**Clear sort returns a grid to the order it was drawn in.** On a grid with
+no starting sort, Clear sort left the rows in the last sorted order (seen
+on a dashboard table in Analytics). Rows that are equal on the sorted column
+now always keep the order they were drawn in. The repair is in
+`frontend/shared/grid.js`, for every grid sorted in the browser; a grid the
+server sorts is unchanged.
+
+**Checked:** each repair on a local copy at a wide and a narrow width, with
+a test that fails on the old code; the full suite once on the merged tree.
+**Owed:** the live check on the Association's system; the roster's width
+with the UI switches off (Cleveland's production), which waits for those
+switches; the first lines under the titles of My activity and Login faults
+(UI-7), seen and not changed.
+
+
 ## [0.474.0] — 2026-12-14
 
 **feat(grid): the grid standard reaches Client, Partner and Funder
@@ -96,7 +142,8 @@ two central services guides, `event-administration.md`,
 `email-management.md`, `GDRIVE-DOCS-SETUP.md`, `DEPLOYMENT.md`,
 `training/training-guide.md` and `training/demo-records.md`.
 
-**Checked:** the full suite on the final tree (6265 passed, 68 skipped); on local copies at 1600 and 600 pixels, the home page's My clients
+**Checked:** the full suite on the final tree (6265 passed, 68 skipped); on
+local copies at 1600 and 600 pixels, the home page's My clients
 (one Options, no toolbar row, no toolbar anywhere on the page), the rows
 tables on a Client Management record's Analytics tab, the Feedback tab's
 answers in Mentor Administration, and the Options list of the Central
