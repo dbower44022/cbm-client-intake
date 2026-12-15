@@ -250,9 +250,12 @@ def test_the_grid_offers_a_needs_review_scope():
     html = (
         Path(__file__).resolve().parents[1] / "events" / "frontend" / "index.html"
     ).read_text(encoding="utf-8")
-    assert '<option value="review">Needs review</option>' in html
+    # The choice is declared to the shared filter panel (UI-31), first in the
+    # Show list; the page itself holds no list of its own.
+    assert "<select" not in html[html.index('id="listPanel"'):html.index('id="reportsPanel"')]
     js = _events_app_js()
-    assert 'state.scope === "review"' in js
+    assert '{ value: "review", label: "Needs review" },' in js
+    assert 'if (show === "review") return needsReview(e);' in js
     assert "function needsReview(e)" in js
 
 
@@ -267,9 +270,11 @@ def test_needs_review_means_unpublished_with_a_recording():
 def test_the_grid_opens_on_the_work_but_yields_to_the_user():
     """Switch once, and never yank someone back out of the view they chose."""
     js = _events_app_js()
-    assert "if (!state.scopeChosen && state.events.some(needsReview))" in js
-    assert "state.scopeChosen = true;" in js
-    assert "scopeChosen: false," in js
+    # Once a visit (showSettled), and any choice of the member's own settles it.
+    assert 'if (state.events.some(needsReview)) model.set("show", "review");' in js
+    assert "if (showSettled) return;\n    showSettled = true;" in js
+    assert "onChange: function () { showSettled = true; renderList(); }" in js
+    assert "var showSettled = false;" in js
 
 
 # --- an unset enum is null, not "" (found live 2026-09-14) -------------------

@@ -14,10 +14,7 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #21
 .ev__title h1 { margin: 0; font-family: "Roboto Slab", Georgia, serif;
                 font-size: 1.6rem; color: var(--cbm-navy, #00205B); }
 .ev__sub { margin: .15rem 0 0; color: #5b6472; font-size: .9rem; }
-.ev__search { flex: 1; display: flex; justify-content: center; }
-.ev__search input { width: min(420px, 100%); padding: .5rem .75rem;
-  border: 1px solid #ccd3dc; border-radius: 6px; font-size: .95rem; }
-.ev__usercorner { display: flex; align-items: center; gap: .75rem; white-space: nowrap; }
+.ev__usercorner { display: flex; align-items: center; gap: .75rem; white-space: nowrap; margin-left: auto; }
 .ev__who { font-size: .85rem; color: #5b6472; }
 
 /* --- notices --- */
@@ -35,17 +32,13 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #21
    panel renders on top of the list. Same trap as .ev__tabpanel and the modal
    overlay below; it has caught this codebase more than once. */
 .ev__panel[hidden] { display: none !important; }
-.ev__controls { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.ev__controls input[type="search"] { padding: .45rem .7rem; border: 1px solid #ccd3dc;
-  border-radius: 6px; min-width: 240px; }
-.ev__filter { font-size: .9rem; color: #5b6472; display: flex; align-items: center; gap: .4rem; }
-.ev__filter select { padding: .4rem .5rem; border: 1px solid #ccd3dc; border-radius: 6px; }
-.ev__count { font-size: .85rem; color: #6b7480; }
 .ev__actions { margin-left: auto; display: flex; gap: .5rem; }
 
 /* --- grid --- */
 .ev__gridwrap { flex: 1; min-height: 12rem; overflow: auto; border: 1px solid #e6eaf0;
   border-radius: 6px; }
+/* A grid outside the list's own box scrolls sideways in a narrow window (UI-35). */
+.ev__tablebox { overflow-x: auto; }
 .ev__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .ev__grid thead th { position: sticky; top: 0; z-index: 1; background: #f2f5f9;
   text-align: left; padding: .55rem .7rem; border-bottom: 1px solid #dde3ec;
@@ -56,7 +49,6 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #21
 .ev__grid .num { text-align: right; }
 .ev__chip { display: inline-block; margin-left: .5rem; padding: .05rem .45rem;
   background: #eef1f6; border-radius: 10px; font-size: .75rem; color: #5b6472; }
-.ev__empty { text-align: center; color: #7a828d; padding: 1.5rem; }
 
 /* --- detail --- */
 .ev__detailhead { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
@@ -268,7 +260,7 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #21
 
 @media (max-width: 800px) {
   .ev__topbar { flex-direction: column; gap: .6rem; }
-  .ev__search { justify-content: flex-start; }
+  .ev__usercorner { margin-left: 0; flex-wrap: wrap; white-space: normal; }
   .ev__facts { grid-template-columns: 1fr; }
   .ev__fact-key { font-weight: 600; margin-top: .5rem; }
 }
