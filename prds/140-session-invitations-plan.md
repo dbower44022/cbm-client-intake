@@ -10,13 +10,18 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Decided:** SI1 only.
 - **Cause of issue 1, found 12-15-26 13:41:** Google refused the request that adds the invitees with "Rate Limit Exceeded"; the application did not try again (facts 15 to 17).
 - **Open:** Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
-- **Next question:** what is Doug's next issue with session invitations?
+- **Next question (asked 12-15-26 14:16):** for change 1, is a person who is not a contact of the record kept on the session only, made a Contact, or the member's choice each time? Change 2 is taken after change 1.
 
 ## The problem, in Doug's words
 
 Doug, 12-15-26 13:18: "I need a new design session - Improved session invitation management and creation".
 
 **Issue 1.** Doug, 12-15-26: "The first issue is that i got the error "Session saved. The calendar event was created. the event was created but the attendee invitations could not be sent — edit and re-save the session to retry" when saving a session edit for https://cbm-client-intake-prod-a9li7.ondigitalocean.app/partnersessions/record/6a7d3bc16cc26bfac". The system is Cleveland's production; the application is Partner Management.
+
+**The two major changes.** Doug, 12-15-26: "We want to make two major changes to the session creation/edit process. First - We need a way to add additional users to a session notification that are not listed as contacts for the partner/funder/client.  For example an outside vendor, or someone just attending this one meeting.  And we need a way to edit the email that is being sent to change the message if necessary."
+
+- **Change 1:** invite a person who is not a contact of the record.
+- **Change 2:** edit the message of the invitation that is sent.
 
 ## Facts
 
