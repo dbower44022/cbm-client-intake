@@ -555,6 +555,25 @@ def test_the_toolbar_looks_the_same_with_the_switches_on_or_off():
     assert "disabled" not in js and "alert(" not in js and "confirm(" not in js
 
 
+
+def test_the_drop_down_keeps_to_the_right_end_when_the_toolbar_wraps():
+    """A wrapped toolbar (any window narrower than the toolbar, and always
+    below 700 pixels) put the drop-down at the left of its own line, and its
+    list, which opens leftward, left the window (#129, measured at -38 to -83
+    pixels). The drop-down keeps to the right end; the page's actions take the
+    room left on their line, so at a wide window nothing moves."""
+    css = BAR_CSS.read_text()
+    rule = lambda sel: re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css).group(1)
+    assert "margin-left: auto" in rule(".cbm-bar > .cbm-drop"), "the drop-down keeps to the right end"
+    assert ".cbm-drop__menu--right { left: auto; right: 0; }" in css, "its list opens leftward from the right end"
+    actions = rule(".cbm-bar__actions")
+    assert "flex: 1 1 auto" in actions and "justify-content: flex-end" in actions
+    assert "margin-left: auto" not in actions, "two automatic margins on one line would split the room between them"
+    narrow = css[css.index("@media (max-width: 699px)"):]
+    assert ".cbm-bar__actions { flex: 1 1 100%; justify-content: flex-start; }" in narrow, (
+        "in a narrow window the page's buttons stay at the left of their own line, as before")
+
+
 # --- the three converted pages ----------------------------------------------------------
 
 #: Every page on the toolbar: its HTML and script, and the part of each that
