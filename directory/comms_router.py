@@ -12,8 +12,10 @@ ONE Contact instead of a parent record (engagement/partner/sponsor):
   is the privacy boundary and lives here, never in the frontend);
 - compose/reply/include scope through a Contact :class:`comms.crm.RecordRef`
   (``comms.service.contact_ref``): the contact's own addresses are the
-  known-recipient allowlist, and the write-through links the conversation to
-  the contact only — no parent record;
+  known-recipient allowlist (its CURRENT ones where a history of contact
+  details is kept, #136: an ended address is refused in words), and the
+  write-through links the conversation to the contact only — no parent
+  record;
 - exclude/include overrides key off ``("Contact", contact_id)``.
 
 Everything 503s unless GMAIL_SYNC is on (the frontend shows a readable notice
@@ -389,17 +391,22 @@ def register_contact_comms(
         _comms_ready()
         client = client_for(get_settings(), user)
         try:
-            await comms_service.add_contact_address(client, contact_id, body.address)
+            added = await comms_service.add_contact_address(client, contact_id, body.address)
         except comms_service.CommsError as exc:
             raise _comms_error(exc)
         except EspoError as exc:
             raise crm_failure(request, exc, "Could not update the contact")
+        details = {"address": body.address}
+        if (added or {}).get("fields"):
+            # Where the engine made the change (#136), its old and new values
+            # go to the History tab as {"from", "to"}.
+            details["fields"] = added["fields"]
         await action_log.log_action(
             app=f"{cfg.title} directory", category=action_log.CAT_COMMUNICATION,
             action=action_log.ACT_CONTACT_EMAIL_ADDED,
             parent_type="Contact", parent_id=contact_id,
             summary="Email address added to the contact.",
             actor_id=user["userId"], actor_name=user["name"],
-            details={"address": body.address},
+            details=details,
         )
         return {"status": "ok"}

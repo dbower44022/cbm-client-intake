@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Optional
 
 # NOTE: assignments.service is imported lazily inside build_scopes — a
@@ -84,6 +84,19 @@ class RecordRef:
     # address -> Contact id, for parenting the Email write-back to a recipient
     # (only populated by the targeted single-record build, not the sync sweep).
     contact_by_address: dict[str, str] = field(default_factory=dict)
+    # --- CONTACT_DETAILS (#136, task 7); all empty where no history is kept ---
+    # A FORMER contact's addresses: address -> (the day the contact ended on
+    # this record, the contact's id). Mail dated on or before that day is
+    # still filed here; later mail is not (see MailboxScope.records_for).
+    # Never in ``addresses``, which holds the ACTIVE contacts' addresses.
+    former: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # Set only where the entries were read (the single-record build): the
+    # addresses a member may write to, the CURRENT ones of the active
+    # contacts. None means every address in ``addresses``, as before.
+    sendable: Optional[set[str]] = None
+    # Ended addresses of this record's contacts: address -> the contact's
+    # name. Nothing is sent to one (the send guard's fallback list).
+    ended_addresses: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -114,9 +127,34 @@ class MailboxScope:
             out |= rec.addresses
         return out
 
-    def records_for(self, addresses: set[str]) -> list[RecordRef]:
-        """The records whose contacts include any of ``addresses``."""
-        return [r for r in self.records if r.addresses & addresses]
+    @property
+    def query_addresses(self) -> set[str]:
+        """Every address the mailbox is searched for: the active contacts'
+        and the former contacts' (their past mail still files, #136)."""
+        out = self.all_addresses
+        for rec in self.records:
+            out |= set(rec.former)
+        return out
+
+    def records_for(self, addresses: set[str], sent_at: str = "") -> list[RecordRef]:
+        """The records whose contacts include any of ``addresses``.
+
+        A FORMER contact's address counts only for a message dated on or
+        before the day the contact ended on the record (#136, CD10): the
+        message's UTC date, ``sent_at[:10]``, against the end date, the end
+        day included. A message with no date is never "past". Such a match
+        returns a copy of the record that also names the former contact, so
+        the conversation is linked to them too."""
+        day = str(sent_at or "")[:10]
+        out: list[RecordRef] = []
+        for rec in self.records:
+            past = {cid for addr, (until, cid) in rec.former.items()
+                    if addr in addresses and day and until and day <= until}
+            if past:
+                out.append(replace(rec, contact_ids=rec.contact_ids | past))
+            elif rec.addresses & addresses:
+                out.append(rec)
+        return out
 
     def member_contact_ids_for(self, addresses: set[str]) -> set[str]:
         """The member Contact ids of every mapped address on the message."""
@@ -200,13 +238,156 @@ async def _all_addresses(client: Any, row: dict[str, Any], seen: set[str]) -> se
     return addresses
 
 
+# --- CONTACT_DETAILS (#136, task 7): mail by a record's ACTIVE contacts ------
+#
+# Where a history of contact details is kept (the switch on AND the CRM has
+# the Contact Detail record type), a record's addresses are:
+#
+# - every email entry, CURRENT AND ENDED, of each ACTIVE contact (CD4: an
+#   ended address identifies its contact for good), with whatever the
+#   built-in fields hold (a value the nightly check has not adopted yet);
+# - a FORMER contact's addresses apart, with the day they ended on the
+#   record: only mail dated on or before that day is filed (CD10).
+#
+# CD4's other half: where two contacts hold one address, the contact for
+# whom it is current wins. An address a contact holds only as ENDED is
+# therefore left out when the engine's lookup names another holder: someone
+# for whom it is current, else whoever ended it most recently. Two contacts
+# who both hold an address as CURRENT are both matched, as before.
+#
+# The entries are read under the organisation-wide key, which is the client
+# every read in this module already uses.
+
+@dataclass
+class ContactMail:
+    """One linked contact's standing on a record and their addresses."""
+
+    active: bool = True
+    until: str = ""                 # a former contact: the day they ended here
+    current: set[str] = field(default_factory=set)   # may be written to
+    ended: set[str] = field(default_factory=set)     # matched, never written to
+    refused: set[str] = field(default_factory=set)   # every ended address held
+
+
+def contact_mail(
+    entity: str, record_id: str, contact_id: str, base: Iterable[str],
+    entries: list[dict[str, Any]], winners: Optional[dict[str, set[str]]] = None,
+) -> ContactMail:
+    """Where one linked contact stands on one record, and which addresses
+    speak for them. ``base`` is what the built-in fields hold (current);
+    ``entries`` the contact's Email and Record contact entries; ``winners``
+    names, per ended address, the contacts it still identifies (None: every
+    holder). Pure: no read."""
+    place = contact_details.standing([
+        e for e in entries
+        if e["kind"] == contact_details.KIND_RECORD
+        and e["recordType"] == entity and e["recordId"] == record_id
+    ])
+    emails = [e for e in entries if e["kind"] == contact_details.KIND_EMAIL]
+    current = set(base) | {
+        contact_details.email_key(e["value"]) for e in emails if e["current"] and e["value"]
+    }
+    held_ended = {
+        contact_details.email_key(e["value"]) for e in emails if not e["current"] and e["value"]
+    } - current
+    ended = {
+        a for a in held_ended
+        if winners is None or a not in winners or contact_id in winners[a]
+    }
+    return ContactMail(active=bool(place["active"]), until=place["endDate"] or "",
+                       current=current, ended=ended, refused=held_ended)
+
+
+async def mail_entries(system: Any, contact_ids: Iterable[str]) -> dict[str, list[dict[str, Any]]]:
+    """The Email and Record contact entries, current and ended, of each
+    contact: one list read per 80 contacts (a page of 200 entries at most),
+    never one per contact. Raises what the read raises."""
+    ids = [c for c in dict.fromkeys(contact_ids) if c]
+    out: dict[str, list[dict[str, Any]]] = {c: [] for c in ids}
+    for n in range(0, len(ids), contact_details.ID_BATCH):
+        for entry in await contact_details.list_entries(system, [
+            {"type": "in", "attribute": "contactId", "value": ids[n:n + contact_details.ID_BATCH]},
+            {"type": "in", "attribute": "kind",
+             "value": [contact_details.KIND_EMAIL, contact_details.KIND_RECORD]},
+        ]):
+            out.setdefault(entry["contactId"], []).append(entry)
+    return out
+
+
+async def ended_winners(system: Any, addresses: Iterable[str], settings: Any = None) -> dict[str, set[str]]:
+    """Per address, the contacts it identifies by CD4's rule, from the
+    engine's own lookup: every contact for whom it is current; where it is
+    current for nobody, the one contact who ended it most recently. An
+    address nobody holds is absent."""
+    held = await contact_details.lookup_many(system, emails=sorted(set(addresses)), settings=settings)
+    out: dict[str, set[str]] = {}
+    for address, entries in held.items():
+        current = {e["contactId"] for e in entries if e["current"]}
+        out[address] = current or {entries[0]["contactId"]}
+    return out
+
+
+async def _apply_contact_details(
+    system: Any, settings: Any,
+    built: list[tuple["MailboxScope", RecordRef, dict[str, set[str]]]],
+    internal: set[str],
+) -> None:
+    """Give every record in ``built`` its active and former contacts and
+    their entries' addresses. Best-effort as a whole: where the CRM has no
+    Contact Detail, or anything here cannot be read, a warning is logged and
+    every record keeps what the built-in fields gave it (task 1's scope, or
+    the scope before it). Nothing is half-applied: the reads and the sums
+    finish before any record is changed."""
+    try:
+        if not await contact_details.available(system):
+            return
+        contact_ids = {cid for _scope, _ref, per_contact in built for cid in per_contact}
+        if not contact_ids:
+            return
+        entries = await mail_entries(system, contact_ids)
+        ended_only: set[str] = set()
+        for cid in contact_ids:
+            ended_only |= contact_mail("", "", cid, (), entries.get(cid, [])).refused
+        winners = await ended_winners(system, ended_only, settings) if ended_only else {}
+        results = []
+        for _scope, ref, per_contact in built:
+            contacts: set[str] = set()
+            addresses: set[str] = set()
+            former: dict[str, tuple[str, str]] = {}
+            for cid, base in per_contact.items():
+                mail = contact_mail(ref.entity, ref.id, cid, base, entries.get(cid, []), winners)
+                mine = {a for a in mail.current | mail.ended
+                        if a.rsplit("@", 1)[-1] not in internal}
+                if mail.active:
+                    contacts.add(cid)
+                    addresses |= mine
+                    continue
+                for address in mine:
+                    if address not in former or former[address][0] < mail.until:
+                        former[address] = (mail.until, cid)
+            # An address an active contact holds is never "former" here.
+            results.append((ref, contacts, addresses,
+                            {a: v for a, v in former.items() if a not in addresses}))
+    except Exception as exc:  # noqa: BLE001 — the sync never stalls on the entries
+        log.warning(
+            "scope: contact details unreadable (%s); every linked contact is treated "
+            "as active, with the addresses read from the contacts themselves", exc)
+        return
+    for ref, contacts, addresses, former in results:
+        ref.contact_ids, ref.addresses, ref.former = contacts, addresses, former
+
+
 async def build_scopes(client: Any, settings: Any) -> list[MailboxScope]:
     """One :class:`MailboxScope` per manager with a CBM mailbox + active records."""
     from assignments.service import assigned_user_id  # lazy — see the note atop
 
     # Read once per build (the worker's settings for this pass).
     all_addresses = contact_details.enabled(settings)
+    details = contact_details.on(settings)
     seen_contacts: set[str] = set()
+    # Every record of every mailbox, in order, with each linked contact's
+    # addresses as read from the built-in fields.
+    built: list[tuple[MailboxScope, RecordRef, dict[str, set[str]]]] = []
 
     data = await client.list(
         MENTOR_PROFILE,
@@ -270,6 +451,7 @@ async def build_scopes(client: Any, settings: Any) -> list[MailboxScope]:
                 except EspoError as exc:
                     log.warning("scope: %s/%s contacts unreadable: %s", entity, rec["id"], exc)
                     contacts = {}
+                per_contact: dict[str, set[str]] = {}
                 for c in contacts.get("list", []) or []:
                     ref.contact_ids.add(c["id"])
                     found = (await _all_addresses(client, c, seen_contacts)
@@ -278,14 +460,22 @@ async def build_scopes(client: Any, settings: Any) -> list[MailboxScope]:
                     # a mentor's own Contact linked to an engagement would
                     # otherwise sweep ALL internal mail with that mentor into
                     # the CRM (the cbmentor↔cbmentor noise, 2026-07-21).
-                    ref.addresses |= {
+                    per_contact[c["id"]] = {
                         a
                         for a in found
                         if a.rsplit("@", 1)[-1] not in internal
                     }
-                if ref.addresses:
-                    scope.records.append(ref)
+                    ref.addresses |= per_contact[c["id"]]
+                built.append((scope, ref, per_contact))
         scopes.append(scope)
+    if details:
+        # CONTACT_DETAILS (#136, task 7): active and former contacts, and
+        # every email entry, current and ended. Unreadable entries leave
+        # each record exactly as built above.
+        await _apply_contact_details(client, settings, built, internal)
+    for scope, ref, _per_contact in built:
+        if ref.addresses or ref.former:
+            scope.records.append(ref)
     if all_addresses:
         # A contact no longer on any record leaves the cache.
         for gone in set(_address_cache) - seen_contacts:

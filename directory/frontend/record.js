@@ -696,20 +696,37 @@
 
   // The contact's own email addresses, pulled from the detail panels (fields
   // the CRM types as email) — the compose checklist + known-recipient set.
+  // Where the contact's details are kept as lists (#136, task 7) the other
+  // CURRENT addresses are offered too, each named with its label ("Sends
+  // from email"); the primary is the one ticked at first (``other`` marks
+  // the rest). An ended address is shown as text under History and is
+  // never collected here, so it is never offered.
   function collectContactEmails() {
     var seen = {}, out = [];
+    function add(v, label, other) {
+      var a = String(v).trim();
+      var k = a.toLowerCase();
+      if (a && !seen[k]) { seen[k] = 1; out.push({ name: detail.name || a, email: a, label: label, other: other }); }
+    }
     (detail.panels || []).forEach(function (p) {
       (p.fields || []).forEach(function (f) {
-        // A value shown from the contact's lists (#136) is for reading; the
-        // composer's addresses are the record's own email fields.
         if (f.type !== "email" || !f.value || f.detail) return;
-        (Array.isArray(f.value) ? f.value : [f.value]).forEach(function (v) {
-          var a = String(v).trim();
-          var k = a.toLowerCase();
-          if (a && !seen[k]) { seen[k] = 1; out.push({ name: detail.name || a, email: a }); }
-        });
+        (Array.isArray(f.value) ? f.value : [f.value]).forEach(function (v) { add(v, "", false); });
       });
     });
+    var own = out.length;
+    (detail.panels || []).forEach(function (p) {
+      (p.fields || []).forEach(function (f) {
+        if (f.type !== "email" || !f.value || !f.detail || !detail.contactLists) return;
+        add(f.value, String(f.label || "Other email"), true);
+      });
+    });
+    if (out.length > own) {
+      // Several addresses: each row says which one it is.
+      out.forEach(function (c, i) {
+        c.name = (detail.name || c.email) + " (" + (c.other ? c.label : (i === 0 ? "Primary email" : "Email")) + ")";
+      });
+    }
     return out;
   }
 
@@ -1258,8 +1275,10 @@
       contactEmails.forEach(function (c) {
         var lab = el("label", "cr__addr-check");
         var box = el("input"); box.type = "checkbox";
+        // A fresh compose ticks the contact's own address; another current
+        // address (#136) is offered unticked, for the member to pick.
         box.checked = pre.forward ? false
-          : (pre.to ? preKeys.indexOf(c.email.toLowerCase()) !== -1 : true);
+          : (pre.to ? preKeys.indexOf(c.email.toLowerCase()) !== -1 : !c.other);
         box.addEventListener("change", onRecipientsChanged);
         lab.appendChild(box);
         lab.appendChild(document.createTextNode(" " + (c.name || c.email) + " — " + c.email));

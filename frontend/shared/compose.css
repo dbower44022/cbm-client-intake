@@ -88,6 +88,10 @@ textarea.sx__msg-input { resize: vertical; min-height: 8rem; }
 /* The To checklist of record contacts (all checked by default). */
 .sx__to-list { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0.6rem; border: 1px solid var(--cbm-border, #e3e8ee); border-radius: 8px; background: var(--cbm-c-blue-0, #f7f9fb); }
 .sx__to-list .sx__addr-check { font-weight: 500; white-space: normal; }
+/* A contact with several current addresses: the address is picked in the row (#136). */
+.sx__addr-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.sx__addr-select { font: inherit; min-width: 0; max-width: 100%; padding: 0.3rem 0.45rem; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 6px; background: var(--cbm-c-white, #fff); }
+.sx__addr-select:focus { outline: 2px solid var(--cbm-blue, #1a5fb4); outline-offset: -1px; }
 
 /* --- attachments: template chips + local uploads, sizes and a total -------- */
 .sx__attach-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.4rem; }

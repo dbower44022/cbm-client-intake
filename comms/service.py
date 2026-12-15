@@ -729,8 +729,10 @@ async def _record_ref(
         select="name,emailAddress", max_size=_PAGE,
     )
     rows = contacts.get("list", []) or []
+    base: dict[str, set[str]] = {}
     for c in rows:
         ref.contact_ids.add(c["id"])
+        base[c["id"]] = set(crm._contact_addresses(c))
         for addr in crm._contact_addresses(c):
             ref.addresses.add(addr)
             ref.contact_by_address.setdefault(addr, c["id"])
@@ -749,16 +751,90 @@ async def _record_ref(
                 log.warning("record ref: contact %s addresses unreadable: %s", c["id"], full)
                 continue
             for addr in crm._contact_addresses(full):
+                base[c["id"]].add(addr)
                 ref.addresses.add(addr)
                 ref.contact_by_address.setdefault(addr, c["id"])
+    if rows:
+        await _apply_details(ref, {c["id"]: c.get("name") or "" for c in rows}, base)
     return ref
+
+
+def _detail_system(settings: Optional[Settings] = None) -> Any:
+    """The organisation-wide key's client, which reads Contact Detail (None
+    in dry-run mode). Through the engine's own function, so a test and a
+    local copy put one CRM kept in memory in its place."""
+    return contact_details.system_client(settings)
+
+
+async def _details_active(system: Any) -> bool:
+    """``CONTACT_DETAILS`` is on and this CRM has the record type. Never
+    raises: where it cannot tell, the caller does what it did before."""
+    try:
+        return await contact_details.active(system)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("contact details unavailable: %s", exc)
+        return False
+
+
+async def _apply_details(ref: crm.RecordRef, names: dict[str, str],
+                         base: dict[str, set[str]]) -> None:
+    """CONTACT_DETAILS (#136, task 7) on a single-record reference: only the
+    record's ACTIVE contacts stay on it; their current addresses may be
+    written to (``sendable``); their ended ones are matched and never
+    written to; a former contact's addresses move to ``former``.
+
+    ``ref`` arrives holding every linked contact (``names``: id -> name)
+    with the addresses the built-in fields gave (``base``: task 1's, or the
+    primary alone). Best-effort: where no history is kept, or the entries
+    cannot be read (logged), it is left exactly so."""
+    if not contact_details.on():
+        return
+    try:
+        system = _detail_system()
+        if system is None or not await contact_details.available(system):
+            return
+        entries = await crm.mail_entries(system, names)
+    except Exception as exc:  # noqa: BLE001 — the send and the ingest still run
+        log.warning("record ref %s/%s: contact details unreadable (%s); every linked "
+                    "contact is treated as active", ref.entity, ref.id, exc)
+        return
+    contacts: set[str] = set()
+    sendable: set[str] = set()
+    matched: set[str] = set()
+    by_address: dict[str, str] = {}
+    former: dict[str, tuple[str, str]] = {}
+    ended: dict[str, str] = {}
+    for cid in names:
+        # On a Contact's own reference no entry names the "record", so the
+        # contact is active and only its addresses are sorted.
+        mail = crm.contact_mail(ref.entity, ref.id, cid, base.get(cid, ()), entries.get(cid, []))
+        for address in mail.refused:
+            ended.setdefault(address, names[cid])
+        if not mail.active:
+            for address in mail.current | mail.ended:
+                former[address] = (mail.until, cid)
+            continue
+        contacts.add(cid)
+        sendable |= mail.current
+        matched |= mail.current | mail.ended
+        # A current holder is the address's contact before an ended one.
+        for address in sorted(mail.current):
+            by_address[address] = cid
+        for address in sorted(mail.ended):
+            by_address.setdefault(address, cid)
+    ref.contact_ids, ref.addresses, ref.sendable = contacts, matched, sendable
+    ref.contact_by_address = {a: by_address[a] for a in matched}
+    ref.former = {a: v for a, v in former.items() if a not in matched}
+    ref.ended_addresses = {a: n for a, n in ended.items() if a not in sendable}
 
 
 async def contact_ref(client: Any, contact_id: str) -> crm.RecordRef:
     """A RecordRef for ONE Contact (the View Contact page scope): the ingest
     links the conversation to the contact via the ``contacts`` many-to-many
     and to NO parent record, and the contact's own addresses are the
-    known-recipient allowlist."""
+    known-recipient allowlist. Where a history of contact details is kept
+    (#136) the allowlist is the contact's CURRENT addresses; an ended one
+    still matches incoming mail and is never written to."""
     contact = await client.get(
         "Contact", contact_id, select="name,emailAddress,emailAddressData"
     )
@@ -769,7 +845,90 @@ async def contact_ref(client: Any, contact_id: str) -> crm.RecordRef:
     for addr in crm._contact_addresses(contact):
         ref.addresses.add(addr)
         ref.contact_by_address.setdefault(addr, contact_id)
+    await _apply_details(ref, {contact_id: contact.get("name") or ""},
+                         {contact_id: set(ref.addresses)})
     return ref
+
+
+# --- an ended address is never written to (#136, CD4) --------------------------
+
+def ended_address_words(ended: dict[str, str]) -> str:
+    """The refusal, in words, for the composer's own message place. One
+    sentence per address, so each names its person."""
+    lines = []
+    for address, name in ended.items():
+        who = f" of {name}" if name else ""
+        lines.append(f"{address} is an ended email address{who}.")
+    many = len(lines) > 1
+    return (" ".join(lines) + " Nothing is sent to an ended address. Choose a current address "
+            + ("for each person, or remove these addresses." if many
+               else "for this person, or remove this address."))
+
+
+async def ended_recipients(ref: Optional[crm.RecordRef], addresses: list[str]) -> dict[str, str]:
+    """Which of ``addresses`` are ENDED: address -> the name of the contact
+    who held it ("" where not known). By CD4 an address is ended only where
+    no contact holds it as current; the engine's lookup says so for the
+    whole CRM in one list read. Where that read fails (logged) or no
+    history is kept, the answer is what the record's own contacts say
+    (``ref.ended_addresses``), which is empty where nothing was read."""
+    known = dict(ref.ended_addresses) if ref is not None else {}
+    fallback = {a: known[a] for a in addresses if a in known}
+    if not addresses or not contact_details.on():
+        return fallback
+    try:
+        system = _detail_system()
+        if system is None:
+            return fallback
+        held = await contact_details.lookup_many(system, emails=addresses)
+    except Exception as exc:  # noqa: BLE001 — the record's own answer stands
+        log.warning("ended-address check failed (%s); using the record's own contacts", exc)
+        return fallback
+    out: dict[str, str] = {}
+    for address in addresses:
+        entries = held.get(contact_details.email_key(address)) or []
+        if entries and not any(e["current"] for e in entries):
+            out[address] = entries[0].get("contactName") or known.get(address, "")
+    return out
+
+
+async def offer_addresses(system: Any, rows: list[dict[str, Any]]) -> None:
+    """The addresses the composer offers for each contact row (#136, task 7,
+    CD1): where a contact holds more than one CURRENT address, the row gains
+    ``emails``, a list of ``{"address", "label", "primary"}``, the primary
+    first. An ended address is never in it. A person picks; nothing here
+    picks by label.
+
+    ``rows`` are a record's contacts, as read (``id``, ``emailAddress``) or
+    as a page receives them (``id``, ``email``), and are changed in place. One list read for all of them. Best-effort: with
+    the switch off, no history kept, or a failed read (logged), no row is
+    changed and the composer offers the primary address alone, as before."""
+    ids = [r["id"] for r in rows if r.get("id")]
+    if not ids or system is None or not await _details_active(system):
+        return
+    try:
+        entries = await crm.mail_entries(system, ids)
+    except Exception as exc:  # noqa: BLE001 — the composer still opens
+        log.warning("composer addresses: contact details unreadable (%s); offering "
+                    "each contact's primary address only", exc)
+        return
+    for row in rows:
+        primary = contact_details.email_key(row.get("emailAddress") or row.get("email"))
+        current = sorted(
+            (e for e in entries.get(row.get("id"), [])
+             if e["kind"] == contact_details.KIND_EMAIL and e["current"] and e["value"]),
+            key=lambda e: (e["startDate"] or "", e["createdAt"]))
+        offered: dict[str, dict[str, Any]] = {}
+        if primary:
+            offered[primary] = {"address": primary, "label": "", "primary": True}
+        for entry in current:
+            address = contact_details.email_key(entry["value"])
+            item = offered.setdefault(address, {"address": address, "label": "", "primary": False})
+            item["label"] = item["label"] or entry["label"]
+            if not primary and entry["primary"]:
+                item["primary"] = True
+        if len(offered) > 1:
+            row["emails"] = sorted(offered.values(), key=lambda i: not i["primary"])
 
 
 async def include_thread(
@@ -1018,10 +1177,19 @@ async def send_message(
     # Message-ID when their own mailbox syncs). Cc/Bcc count: they receive
     # the email just the same.
     everyone = to + cc + bcc
+    # Where the record's contact details were read (#136) only a CURRENT
+    # address of an ACTIVE contact is a known recipient; else every address
+    # on the record is, as before.
+    sendable = ref.addresses if ref.sendable is None else ref.sendable
     unknown = [
         a for a in everyone
-        if a not in ref.addresses and not _is_internal_address(a)
+        if a not in sendable and not _is_internal_address(a)
     ]
+    # An ended address is refused in words, whatever was confirmed: nothing
+    # is ever sent to one (CD4). Never a silent drop.
+    ended = await ended_recipients(ref, unknown)
+    if ended:
+        raise CommsError(ended_address_words(ended))
     if unknown and not allow_unknown_recipients:
         raise CommsError(
             "These recipients aren't contacts on this record: "
@@ -1339,13 +1507,42 @@ async def lookup_contact_by_email(user_client: Any, address: str) -> dict[str, A
                 profile_hit = pr
                 break
 
-    data = await user_client.list(
-        "Contact",
-        where=[{"type": "equals", "attribute": "emailAddress", "value": address}],
-        select="name,accountName,cContactType,emailAddress",
-        max_size=1,
-    )
-    rows = data.get("list", [])
+    # #136, task 7: where a history of contact details is kept, the engine's
+    # lookup is asked first, so a second or an ENDED address names the
+    # contact it belongs to (current before ended, CD4). ``ended`` says the
+    # address is current for nobody: the composer refuses it in the words
+    # given. Best-effort: any failure there leaves the read below, as before.
+    rows: list[dict[str, Any]] = []
+    ended_for = None
+    holders = await _address_holders(address)
+    if holders and not any(e["current"] for e in holders):
+        ended_for = holders[0].get("contactName") or ""
+    for entry in holders:
+        try:
+            row = await user_client.get(
+                "Contact", entry["contactId"],
+                select="name,accountName,cContactType,emailAddress")
+        except EspoError:
+            continue        # gone, or not this member's to read: the next holder
+        if row and not row.get("deleted"):
+            rows = [{**row, "id": row.get("id") or entry["contactId"]}]
+            break
+    if not rows:
+        data = await user_client.list(
+            "Contact",
+            where=[{"type": "equals", "attribute": "emailAddress", "value": address}],
+            select="name,accountName,cContactType,emailAddress",
+            max_size=1,
+        )
+        rows = data.get("list", [])
+
+    if ended_for is not None and not profile_hit:
+        found = bool(rows)
+        return {
+            "found": found, "ended": True,
+            "message": ended_address_words({address: ended_for}),
+            **({"contact": {"id": rows[0]["id"], "name": rows[0].get("name")}} if found else {}),
+        }
 
     if not rows and not profile_hit:
         return {"found": False}
@@ -1390,6 +1587,22 @@ async def lookup_contact_by_email(user_client: Any, address: str) -> dict[str, A
             "mentorProfileId": mentor_profile_id,
         },
     }
+
+
+async def _address_holders(address: str) -> list[dict[str, Any]]:
+    """The email entries that hold ``address``, best first (the engine's
+    :func:`core.contact_details.lookup`). Empty with the switch off, where
+    no history is kept, and on any failure (logged)."""
+    if not contact_details.on():
+        return []
+    try:
+        system = _detail_system()
+        if system is None:
+            return []
+        return await contact_details.lookup(system, email=address)
+    except Exception as exc:  # noqa: BLE001 — the plain lookup still runs
+        log.warning("address lookup through contact details failed (%s); looking up as before", exc)
+        return []
 
 
 async def search_companies(user_client: Any, query: str = "") -> list[dict[str, Any]]:
@@ -1455,18 +1668,37 @@ async def resolve_company(
 # --- contact address fix ---------------------------------------------------------
 
 
-async def add_contact_address(user_client: Any, contact_id: str, address: str) -> None:
+async def add_contact_address(user_client: Any, contact_id: str, address: str) -> dict[str, Any]:
     """Add a secondary email address to a Contact (as the user) — the durable
-    fix that makes future mail from that address auto-match everywhere."""
+    fix that makes future mail from that address auto-match everywhere.
+
+    Returns ``{"fields": {...}}``, the old and new values for the History
+    tab, where the engine made the change (#136, task 7); else ``{}``."""
     address = (address or "").strip().lower()
     if "@" not in address:
         raise CommsError("That doesn't look like an email address.")
+    if contact_details.on():
+        # CONTACT_DETAILS (#136, task 7): through the engine, which writes
+        # the built-in list and the dated entry in one action. Where no
+        # history is kept here the older paths below run.
+        system = _detail_system()
+        if system is not None and await _details_active(system):
+            held = (await contact_details.entries_for(system, [contact_id])).get(contact_id, [])
+            if any(e["kind"] == contact_details.KIND_EMAIL and e["current"]
+                   and contact_details.email_key(e["value"]) == address for e in held):
+                return {}  # already there
+            try:
+                result = await contact_details.add(
+                    user_client, system, contact_id, contact_details.KIND_EMAIL, value=address)
+            except contact_details.ContactDetailError as exc:
+                raise CommsError(str(exc)) from exc
+            return {"fields": result.get("fields") or {}}
     if contact_details.enabled():
         # CONTACT_ALL_ADDRESSES (#136): the write keeps every address the
         # contact holds with its opt-out and invalid marks; the code below
         # rebuilds a primary without them when the list comes back empty.
         await contact_details.add_email(user_client, contact_id, address)
-        return
+        return {}
     contact = await user_client.get(
         "Contact", contact_id, select="emailAddress,emailAddressData"
     )
@@ -1474,6 +1706,7 @@ async def add_contact_address(user_client: Any, contact_id: str, address: str) -
     if not data and contact.get("emailAddress"):
         data = [{"emailAddress": contact["emailAddress"], "primary": True}]
     if any((e.get("emailAddress") or "").lower() == address for e in data):
-        return  # already there
+        return {}  # already there
     data.append({"emailAddress": address, "primary": False, "optOut": False, "invalid": False})
     await user_client.update("Contact", contact_id, {"emailAddressData": data})
+    return {}

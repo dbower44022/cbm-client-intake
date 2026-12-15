@@ -4,7 +4,7 @@
 and each record's contacts — about 400 CRM reads a pass on production, every
 five minutes, most of the CRM load the worker generates (the 10-09-26
 performance review). The scopes rarely change, so each pass now asks the CRM
-five one-row questions instead — *anything created or modified since the last
+a few one-row questions instead — *anything created or modified since the last
 build?* — one per entity the scopes are built from, and reuses the previous
 scopes when the answer is no. A full rebuild still runs every
 ``COMMS_SCOPE_REBUILD_SECONDS`` (default one hour; 0 = every pass, the old
@@ -28,7 +28,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-from core.espo import EspoError
+from core import contact_details
+from core.espo import EspoError, is_not_found
 
 from . import crm
 
@@ -43,6 +44,14 @@ WATCHED_ENTITIES = (
     # assignment, or an email typed on a lead, rebuilds them.
     crm.LEAD,
 )
+# Contact Detail (#136, task 7) is watched too, but only while CONTACT_DETAILS
+# is on: one more one-row question a pass. An entry that starts or ends
+# changes a scope without touching anything above: ending a contact on a
+# record changes neither the record nor the contact, and the nightly check
+# writes entries only. Kept apart from WATCHED_ENTITIES because a CRM
+# without the record type answers 404, which means "nothing to watch", not
+# "cannot tell".
+DETAIL_ENTITY = contact_details.ENTITY
 # The watermark sits this far behind the build's start, so a record saved in
 # the same second as the build (clock skew, a write racing the read) is not
 # missed by the next pass's check.
@@ -71,11 +80,19 @@ def _crm_stamp(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
-async def changed_since(client: Any, watermark: str) -> Optional[str]:
+def watched(settings: Any = None) -> tuple[str, ...]:
+    """The record types this pass asks about: the six the scopes are always
+    built from, and Contact Detail while ``CONTACT_DETAILS`` is on."""
+    if settings is not None and contact_details.on(settings):
+        return WATCHED_ENTITIES + (DETAIL_ENTITY,)
+    return WATCHED_ENTITIES
+
+
+async def changed_since(client: Any, watermark: str, settings: Any = None) -> Optional[str]:
     """The first watched entity with a row modified after ``watermark``, or
     None when nothing has. Raises nothing: an unanswerable check returns the
     entity's name with ``?`` so the caller rebuilds (fail open)."""
-    for entity in WATCHED_ENTITIES:
+    for entity in watched(settings):
         try:
             data = await client.list(
                 entity,
@@ -83,6 +100,11 @@ async def changed_since(client: Any, watermark: str) -> Optional[str]:
                 select="id", max_size=1,
             )
         except EspoError as exc:
+            if entity == DETAIL_ENTITY and is_not_found(exc):
+                # This CRM has no Contact Detail: the scopes are built
+                # without it, so there is nothing of it to watch.
+                log.debug("scope change check: no %s on this CRM", entity)
+                continue
             log.warning("scope change check on %s failed (%s): rebuilding", entity, exc)
             return f"{entity}?"
         if int(data.get("total") or 0) > 0 or data.get("list"):
@@ -103,7 +125,7 @@ async def scopes_for_pass(client: Any, settings: Any) -> list[Any]:
     elif now - _cache.built_at >= ttl:
         reason = f"age {int(now - _cache.built_at)}s"
     else:
-        changed = await changed_since(client, _cache.watermark)
+        changed = await changed_since(client, _cache.watermark, settings)
         if changed:
             reason = f"{changed} changed"
     if reason is None:

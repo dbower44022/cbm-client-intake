@@ -23,9 +23,13 @@
                                     addContact, addComentor, writeBack
      features                       {cc, templates, attachments, documents,
                                     drafts, reply, addressBook}
-     record                         {entity, id, name, kind, contacts:[{name,email}],
-                                    supportsComentor, fixedRecipient} — kind is
-                                    the record's word ("partner"), for messages
+     record                         {entity, id, name, kind, contacts:[{name,email,
+                                    emails}], supportsComentor, fixedRecipient} —
+                                    kind is the record's word ("partner"), for
+                                    messages. A contact's ``emails`` lists their
+                                    current addresses where there are several:
+                                    [{address, label, primary}]; the member picks
+                                    one in the contact's row (#136)
      sendingEnabled                 false => the Send button explains that
                                     email is not switched on here
      mailbox                        {get() -> {mailbox, signature}|undefined,
@@ -417,8 +421,50 @@
     var preAddrs = String(pre.to || "").split(/[,;\s]+/).filter(Boolean)
       .map(function (a) { return extractEmail(a); });
     var preKeys = preAddrs.map(function (a) { return a.toLowerCase(); });
-    var recipChecks = [];   // {email, box} per listed contact
+    var recipChecks = [];   // {email, box, offered, pick} per listed contact
     var fixed = !!record.fixedRecipient;
+    // The current addresses a contact's row offers: its own list where the
+    // host sent one (several current addresses), else the one address.
+    function offeredAddresses(c) {
+      var out = [], seen = {};
+      (c.emails || []).forEach(function (o) {
+        var a = String((o && o.address) || "").trim(), k = a.toLowerCase();
+        if (a && !seen[k]) { seen[k] = 1; out.push({ address: a, label: String(o.label || "").trim(), primary: !!o.primary }); }
+      });
+      if (!seen[String(c.email).toLowerCase()]) out.unshift({ address: c.email, label: "", primary: true });
+      // One address: the contact's own, exactly as the row always had it.
+      return out.length > 1 ? out : [{ address: c.email, label: "", primary: true }];
+    }
+    // "ced109@case.edu (Sends from)", "claire@case.edu (Work, primary)".
+    function addressChoiceText(o) {
+      var notes = [];
+      if (o.label) notes.push(o.label);
+      if (o.primary) notes.push(notes.length ? "primary" : "Primary");
+      return o.address + (notes.length ? " (" + notes.join(", ") + ")" : "");
+    }
+    // Which of a row's addresses is among ``keys`` (lower case), or "".
+    function offeredAmong(recip, keys) {
+      for (var i = 0; i < recip.offered.length; i++) {
+        if (keys.indexOf(recip.offered[i].address.toLowerCase()) !== -1) return recip.offered[i].address;
+      }
+      return "";
+    }
+    function chooseAddress(recip, address) {
+      var key = String(address).toLowerCase();
+      recip.offered.forEach(function (o) {
+        if (o.address.toLowerCase() === key) address = o.address;
+      });
+      recip.email = address;
+      if (recip.pick) recip.pick.value = address;
+    }
+    // A row as a fresh compose shows it: every contact ticked at their
+    // primary address; a reply ticks only the addresses replied to, at the
+    // address the mail came from; a forward ticks nobody.
+    function presetRecipient(recip) {
+      var replied = pre.to ? offeredAmong(recip, preKeys) : "";
+      chooseAddress(recip, replied || recip.primary);
+      recip.box.checked = pre.forward ? false : (pre.to ? !!replied : true);
+    }
     if (fixed) {
       var toRow = document.createElement("div"); toRow.className = "sx__fact sx__compose-from";
       var toL = document.createElement("span"); toL.className = "sx__fact-l"; toL.textContent = "To";
@@ -450,13 +496,34 @@
       contactRecips.forEach(function (c) {
         var lab = document.createElement("label"); lab.className = "sx__addr-check";
         var box = document.createElement("input"); box.type = "checkbox";
-        box.checked = pre.forward ? false
-          : (pre.to ? preKeys.indexOf(c.email.toLowerCase()) !== -1 : true);
         box.addEventListener("change", onRecipientsChanged);
         lab.appendChild(box);
-        lab.appendChild(document.createTextNode(" " + (c.name || c.email) + " — " + c.email));
-        listEl.appendChild(lab);
-        recipChecks.push({ email: c.email, box: box });
+        var recip = { email: c.email, primary: c.email, box: box, offered: offeredAddresses(c), pick: null };
+        if (recip.offered.length < 2) {
+          lab.appendChild(document.createTextNode(" " + (c.name || c.email) + " — " + c.email));
+          listEl.appendChild(lab);
+        } else {
+          // A contact with several current addresses (#136): the member
+          // picks the one to write to, each shown with its label. The
+          // primary is chosen at first. An ended address is never listed.
+          lab.appendChild(document.createTextNode(" " + (c.name || c.email)));
+          var row = document.createElement("div"); row.className = "sx__addr-pick";
+          var pick = document.createElement("select"); pick.className = "sx__addr-select";
+          pick.setAttribute("aria-label", "Email address for " + (c.name || c.email));
+          recip.offered.forEach(function (o) {
+            var opt = document.createElement("option");
+            opt.value = o.address; opt.textContent = addressChoiceText(o);
+            pick.appendChild(opt);
+          });
+          pick.addEventListener("change", function () {
+            recip.email = pick.value; onRecipientsChanged();
+          });
+          recip.pick = pick;
+          row.appendChild(lab); row.appendChild(pick);
+          listEl.appendChild(row);
+        }
+        presetRecipient(recip);
+        recipChecks.push(recip);
       });
       toWrap.appendChild(listEl);
       body.appendChild(toWrap);
@@ -465,7 +532,10 @@
     // aren't record contacts land here so they stay on the thread. Cc/Bcc
     // reveal on demand from the label line.
     var knownEmails = {};
-    recipChecks.forEach(function (r) { knownEmails[r.email.toLowerCase()] = 1; });
+    recipChecks.forEach(function (r) {
+      knownEmails[r.email.toLowerCase()] = 1;
+      (r.offered || []).forEach(function (o) { knownEmails[o.address.toLowerCase()] = 1; });
+    });
     var extra = preAddrs.filter(function (a) { return !knownEmails[a.toLowerCase()]; }).join(", ");
     var addrPlaceholder = "name@example.com, another@example.com";
     var ccField = null, bccField = null, ccLink = null, bccLink = null;
@@ -987,7 +1057,12 @@
       if (savedDraft.checked && recipChecks.length && !fixed) {
         var wanted = {};
         savedDraft.checked.forEach(function (a) { wanted[a] = 1; });
-        recipChecks.forEach(function (r) { r.box.checked = !!wanted[r.email.toLowerCase()]; });
+        var wantedKeys = Object.keys(wanted);
+        recipChecks.forEach(function (r) {
+          var kept = r.offered ? offeredAmong(r, wantedKeys) : (wanted[r.email.toLowerCase()] ? r.email : "");
+          if (kept) chooseAddress(r, kept);
+          r.box.checked = !!kept;
+        });
       }
       templateAttachments = (savedDraft.tplAttach || []).slice();
       docAttachments = (savedDraft.docAttach || []).slice();
@@ -1010,10 +1085,7 @@
         if ($("commCc")) $("commCc").value = "";
         if ($("commBcc")) $("commBcc").value = "";
         if (!fixed) {
-          recipChecks.forEach(function (r) {
-            r.box.checked = pre.forward ? false
-              : (pre.to ? preKeys.indexOf(r.email.toLowerCase()) !== -1 : true);
-          });
+          recipChecks.forEach(presetRecipient);
         }
         templateAttachments = []; localAttachments = []; docAttachments = [];
         fwdAttachments = pre.forward ? fwdAttachments : [];
@@ -1068,6 +1140,10 @@
       var known = {};
       (record.contacts || []).forEach(function (c) {
         if (c.email) known[String(c.email).toLowerCase()] = 1;
+        // Every current address of a contact is a known one (#136).
+        (c.emails || []).forEach(function (o) {
+          if (o && o.address) known[String(o.address).toLowerCase()] = 1;
+        });
       });
       return recipients.filter(function (a) {
         a = a.toLowerCase();
@@ -1100,6 +1176,19 @@
         }
       }
       optionsPanel.innerHTML = "";
+      // An ended address is never written to (#136): the lookup says so in
+      // words, shown in the composer's own message place. No row is offered
+      // for it, and nothing is sent until it is changed or removed.
+      var endedWords = unknown.map(function (a) {
+        return lookups[a] && lookups[a].ended ? (lookups[a].message || (a + " is an ended email address. Nothing is sent to an ended address.")) : "";
+      }).filter(Boolean);
+      if (endedWords.length) {
+        commResolvers = null; allowUnknown = false;
+        send.textContent = "Send";
+        footErr(endedWords.join(" "));
+        if ($("commTo")) $("commTo").focus();
+        return;
+      }
       var head = document.createElement("p"); head.className = "sx__notice is-warn";
       // Names the record and its kind when the host says them (Doug's
       // wording 11-01-26): "this partner (Cuyahoga Small Business Alliance)".

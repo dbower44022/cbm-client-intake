@@ -156,7 +156,9 @@ async def ingest_message(
     # record links so member correspondence shows on their contact pages.
     member_ids = scope.member_contact_ids_for(parsed.all_addresses)
 
-    matched = scope.records_for(parsed.all_addresses)
+    # The message's own date decides whether a FORMER contact's address still
+    # files it on a record (#136): see MailboxScope.records_for.
+    matched = scope.records_for(parsed.all_addresses, parsed.sent_at)
     known_conv: Optional[str] = None
     if not matched and not internal_ok:
         # Thread-following: no address match, but is this a reply on a thread
@@ -411,7 +413,10 @@ async def sync_mailbox(
     pass.
     """
     state = await store.get_sync_state(scope.mailbox)
-    addresses = scope.all_addresses
+    # Active contacts' addresses and, where a history of contact details is
+    # kept, former contacts' too (#136): their past mail still files, by the
+    # message's date. With no former contact this is ``all_addresses``.
+    addresses = scope.query_addresses
     stats = {"fetched": 0, "stored": 0, "failed": 0, "deadLettered": 0}
     dead_prev: set[str] = set(getattr(state, "dead_letter", None) or []) if state else set()
 
