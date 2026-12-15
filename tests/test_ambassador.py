@@ -558,3 +558,15 @@ async def test_a_dropped_field_is_reported_not_swallowed(sent):
 def test_review_writes_run_under_the_key():
     text = (ROOT / "ambassador/router.py").read_text()
     assert "service.set_review(client_for" not in text and "mark_done(client_for" not in text
+
+
+def test_nothing_sits_below_the_my_activity_grid():
+    """UI-31 (#129): the line about what a correction cannot undo sits in the
+    Correct pop-up, under its Note field, never below the grid."""
+    html = (ROOT / "ambassador/frontend/index.html").read_text()
+    mine = html[html.index('id="mineView"'):]
+    mine = mine[:mine.index("</section>")]
+    assert mine.rstrip().endswith("</div>")
+    assert "cannot be undone here" not in mine
+    dialog = html[html.index('id="editDialog"'):]
+    assert dialog.index("cannot be undone here") > dialog.index('id="editNote"')

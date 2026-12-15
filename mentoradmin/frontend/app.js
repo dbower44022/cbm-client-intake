@@ -222,7 +222,10 @@
   function rosterKeys() { var k = rosterGrid ? rosterGrid.keys() : []; return k.length ? k : ROSTER_DEFAULT; }
   function ensureRosterGrid() {
     if (rosterGrid || !window.CBMGrid) return;
+    // UI-37: the roster fits the window and scrolls sideways in its own box,
+    // with the mentor's name pinned, so the page itself never scrolls sideways.
     rosterGrid = CBMGrid.enhance($("mentorTable"), { key: "mentoradmin.roster", sort: ROSTER_DEFAULT, onSort: function () { renderTable(); },
+      fit: true,
       toolbar: {
         host: $("rosterBar"), noun: "mentor|mentors", filters: rosterFilters(), text: rosterText,
         actions: $("rosterActions"), empty: "No mentors yet.",
@@ -1021,11 +1024,13 @@
     panel.appendChild(err);
 
     var table = document.createElement("table"); table.className = "ma__table"; table.id = "mdocTable"; table.hidden = true;
-    table.innerHTML = "<thead><tr><th scope='col'>File</th><th scope='col'>Type</th>" +
-      "<th scope='col'>Uploaded by</th><th scope='col'>Uploaded</th><th scope='col'></th></tr></thead>";
+    table.innerHTML = "<thead><tr><th scope='col' data-kind='name'>File</th><th scope='col' data-kind='code'>Type</th>" +
+      "<th scope='col' data-kind='name'>Uploaded by</th><th scope='col' data-kind='date'>Uploaded</th><th scope='col' data-kind='actions'></th></tr></thead>";
     var tbody = document.createElement("tbody"); tbody.id = "mdocBody"; table.appendChild(tbody);
     panel.appendChild(table);
-    table._grid = CBMGrid.enhance(table, { key: "mentoradmin.documents",
+    // UI-37: the list scrolls sideways in its own box, File and the buttons
+    // pinned, so a narrow window never scrolls the page sideways.
+    table._grid = CBMGrid.enhance(table, { key: "mentoradmin.documents", fit: true,
       toolbar: {
         host: head, noun: "document|documents", search: false, actions: pick,
         empty: "No documents yet. Choose Upload document to add the first one.",
@@ -1034,6 +1039,9 @@
                     run: function () { mdocArchived = !mdocArchived; loadMentorDocs(); } }];
         },
       } });
+    // Fitted, the table sits in the grid's scrolling box, and the toolbar
+    // shows and hides that box rather than the table: the box starts hidden.
+    if (table.parentNode !== panel) { table.parentNode.hidden = true; table.hidden = false; }
 
     pick.addEventListener("click", function () { file.click(); });
     cancel.addEventListener("click", resetMdocPending);

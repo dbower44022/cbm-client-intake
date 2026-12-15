@@ -2327,3 +2327,19 @@ def test_document_note_never_names_the_file(monkeypatch):
     assert "Jane Doe" in seen["summary"]
     assert "Jane Doe" not in seen["note"]
     assert seen["note"] == "[Mentor Administration] Document uploaded (Agreement). · by Staff Person"
+
+
+def test_the_roster_and_documents_grids_fit_the_window():
+    """UI-37 (#129): at a 600-pixel window the roster made the whole page
+    scroll sideways. The roster and the Documents list ask the shared grid to
+    fit, so each scrolls in its own box, and every roster heading names its
+    kind of column."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "mentoradmin" / "frontend"
+    js = (root / "app.js").read_text()
+    html = (root / "index.html").read_text()
+    assert 'key: "mentoradmin.roster"' in js and 'key: "mentoradmin.documents", fit: true' in js
+    roster = js[js.index('key: "mentoradmin.roster"'):]
+    assert roster.index("fit: true") < roster.index("toolbar:")
+    thead = html[html.index('id="mentorTable"'):html.index('id="mentorBody"')]
+    assert thead.count("<th ") == thead.count("data-kind=")
