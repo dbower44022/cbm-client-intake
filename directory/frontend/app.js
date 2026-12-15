@@ -384,6 +384,65 @@
     cg.bar.drawn({ shown: contacts.length, total: contacts.length });
   }
 
+  // ---- A contact's lists (#136, task 8; CONTACT_DETAILS) --------------------
+  // A contact's emails, phones, postal addresses and companies, in a pop-up
+  // of their own drawn by the shared piece /shared/contact-details.js: the
+  // same lists and actions as on every other screen that edits a contact.
+  // The piece and its stylesheet load the first time they are needed.
+  var contactDetailsPiece = null;
+  function loadContactDetailsPiece() {
+    if (window.CBMContactDetails) return Promise.resolve();
+    if (contactDetailsPiece) return contactDetailsPiece;
+    contactDetailsPiece = new Promise(function (resolve, reject) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/shared/contact-details.css";
+      document.head.appendChild(css);
+      var js = document.createElement("script"); js.src = "/shared/contact-details.js";
+      js.onload = function () { resolve(); };
+      js.onerror = function () { contactDetailsPiece = null; reject(new Error("not loaded")); };
+      document.head.appendChild(js);
+    });
+    return contactDetailsPiece;
+  }
+  // The View pop-up closes first (one pop-up at a time, UI-18) and opens
+  // again, with the record read afresh, when the lists are closed.
+  function openContactLists(id, name) {
+    var base = "/contacts/" + encodeURIComponent(id) + "/details";
+    closeModal();
+    loadContactDetailsPiece().then(function () {
+      window.CBMContactDetails.open({
+        title: "Contact details of " + (name || "this contact"),
+        contactName: name || "",
+        request: function (method, path, body) {
+          return api(base + (path || ""), { method: method, body: body ? JSON.stringify(body) : undefined });
+        },
+        companies: function (text) {
+          return api(base + "/companies?q=" + encodeURIComponent(text)).then(function (r) { return (r && r.companies) || []; });
+        },
+        signIn: function () { location.href = "/?next=" + encodeURIComponent(location.pathname); },
+        onClose: function (changed) {
+          if (changed) {
+            delete state.detailCache[id];
+            reloadRow(id);
+            if (state.selectedId === id) renderPreview(id);
+          }
+          openView(id);
+        },
+      });
+    }, function () {
+      notify("This contact's emails, phones, postal addresses and companies could not load. Reload the page and try again.");
+    });
+  }
+  function contactListsButton(d, id) {
+    var old = document.getElementById("modalListsBtn");
+    if (old) old.remove();
+    if (!d.contactLists) return;
+    var b = el("button", "cbm-button cbm-button--secondary dir__sm", "Change contact details");
+    b.type = "button"; b.id = "modalListsBtn";
+    b.addEventListener("click", function () { openContactLists(id, d.name); });
+    var eb = $("modalEditBtn");
+    eb.parentNode.insertBefore(b, eb.nextSibling);
+  }
+
   async function openView(id) {
     try {
       var d = await getDetail(id);
@@ -394,6 +453,7 @@
       editing = null; hide($("modalFoot"));
       var eb = $("modalEditBtn"); eb.textContent = "Edit"; show(eb);
       eb.onclick = function () { openEdit(id); };
+      contactListsButton(d, id);
       openModal();
     } catch (e) { notify(e.message); }
   }
@@ -531,6 +591,8 @@
       panel.appendChild(grid); body.appendChild(panel);
     });
     hide($("modalEditBtn"));
+    var lb = document.getElementById("modalListsBtn");
+    if (lb) lb.remove();
     show($("modalFoot"));
     $("saveInfo").textContent = "No changes yet"; $("modalSaveBtn").disabled = false;
     openModal();

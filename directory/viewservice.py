@@ -16,7 +16,9 @@ from core.espo import EspoError
 from sessions.details import _acl_edit_levels, _editable_for, _field_spec
 
 from .config import DirectoryConfig
-from .service import _company_contacts, _Meta
+from core import contact_detail_lists as detail_lists
+
+from .service import _Meta, company_people
 from .views import ALWAYS, PERSON_NAME_PARTS, ViewArrangement
 
 PERSON_NAME_LABELS = {"salutationName": "Salutation", "firstName": "First name",
@@ -215,18 +217,94 @@ async def view_payload(client: Any, cfg: DirectoryConfig, arrangement: ViewArran
         if fields:
             edit_groups.append({"title": g.title, "fields": fields})
     values = {k: v for k, v in rec.items()}
+    facts = [x for x in (fact(n) for n in arrangement.facts) if x]
+    contact_lists = False
+    if arrangement.details:
+        contact_lists = await _contact_details(client, record_id, groups, facts, edit_groups)
+    people = await company_people(client, cfg, record_id) if arrangement.people else None
 
     return {
         "id": record_id,
         "entity": cfg.entity,
         "name": _person_name(rec) if arrangement.person else rec.get("name"),
         "status": fact(arrangement.status_field) if arrangement.status_field else None,
-        "facts": [x for x in (fact(n) for n in arrangement.facts) if x],
+        "facts": facts,
         "groups": groups,
-        "contacts": await _company_contacts(client, cfg, record_id) if arrangement.people else None,
+        "contacts": people["contacts"] if people else None,
+        "formerContacts": people["former"] if people else None,
+        "contactLists": contact_lists,
         "editable": editable,
         "edit": {"groups": edit_groups, "values": values},
     }
+
+
+# The fields of the Contact View screen the lists stand behind (#136, task 8).
+_AFTER = {"Email": "emailAddress", "Phone": "phoneNumber", "Postal address": "address"}
+
+
+async def _contact_details(client: Any, record_id: str, groups: list[dict[str, Any]],
+                           facts: list[dict[str, Any]], edit_groups: list[dict[str, Any]]) -> bool:
+    """Where a contact's details are kept as lists (``CONTACT_DETAILS`` on
+    and the CRM has Contact Detail), the Contact View screen shows them for
+    reading and its Edit pop-up leaves their boxes out:
+
+    - the primary email, phone and postal address as before, each followed
+      by the contact's other current ones, with their labels;
+    - Company and Role at the company from the primary current company
+      entry, followed by the other current companies;
+    - every ended entry in a History group, before the bookkeeping;
+    - no Email, Phone, Address or Role box in the Edit pop-up: they are
+      changed in the lists' own pop-up, action by action.
+
+    Returns whether the lists are kept. Best-effort for reading: a failed
+    read of the lists leaves the screen as it was."""
+    system = detail_lists.detail_system()
+    if not await detail_lists.lists_on(system):
+        return False
+    for g in edit_groups:
+        g["fields"] = [f for f in g["fields"] if f["name"] not in detail_lists.REPLACED_FIELDS]
+    edit_groups[:] = [g for g in edit_groups if g["fields"]]
+    try:
+        view = await detail_lists.contact_lists(client, system, record_id)
+    except EspoError as exc:
+        log.warning("contact %s: details unavailable for the View screen: %s", record_id, exc)
+        return True
+    if not view.get("available"):
+        return True
+    parts = detail_lists.view_parts(view)
+    for g in groups:
+        items: list[dict[str, Any]] = []
+        for item in g["items"]:
+            if item["name"] in ("cPrimaryCompany", "title"):
+                continue        # the company and the role come from the engine, below
+            items.append(item)
+            for kind, name in _AFTER.items():
+                if item["name"] == name:
+                    items.extend(parts["others"].get(kind, []))
+        if g["title"] == "At the chapter":
+            company = parts["primary"].get("Company")
+            at = next((n for n, it in enumerate(items) if it["name"] == "cContactType"), -1) + 1
+            mine: list[dict[str, Any]] = [{
+                "name": "company", "label": "Company", "kind": "link", "always": True, "attention": None,
+                "value": {"id": company["companyId"], "name": company["companyName"] or "(no name)"} if company else None,
+                **({"href": detail_lists.COMPANY_PAGE.replace("{id}", company["companyId"]), "newTab": False}
+                   if company else {}),
+            }]
+            if company and company.get("title"):
+                mine.append({"name": "companyTitle", "label": "Role at the company", "kind": "text",
+                             "value": company["title"], "always": False, "attention": None})
+            items[at:at] = mine + parts["others"].get("Company", [])
+        g["items"] = items
+    if parts["history"]:
+        at = next((n for n, g in enumerate(groups) if g.get("muted")), len(groups))
+        groups.insert(at, {"title": "History", "long": False, "muted": False, "items": parts["history"]})
+    company = parts["primary"].get("Company")
+    facts[:] = [f for f in facts if f["name"] not in ("cPrimaryCompanyName", "title")]
+    if company:
+        facts.append({"name": "company", "label": "Company", "value": company["companyName"]})
+        if company.get("title"):
+            facts.append({"name": "companyTitle", "label": "Role at the company", "value": company["title"]})
+    return True
 
 
 async def save_view_edit(client: Any, cfg: DirectoryConfig, arrangement: ViewArrangement,
@@ -241,6 +319,13 @@ async def save_view_edit(client: Any, cfg: DirectoryConfig, arrangement: ViewArr
     address_attrs = {f.name + p for f in arrangement.fields()
                      if f.kind == "address" or (fdefs.get(f.name) or {}).get("type") == "address"
                      for p in ADDRESS_PARTS}
+    # #136, task 8: a contact's email, phone and postal address go through
+    # the engine where a history is kept (the Edit pop-up no longer offers
+    # them there; a page opened before the switch may still send them).
+    detail_fields: dict[str, Any] = {}
+    if cfg.entity == "Contact":
+        changes, detail_fields = await detail_lists.save_single_values(
+            client, detail_lists.detail_system(), record_id, changes)
     plain = {k: (str(v).strip() if v is not None else None) for k, v in changes.items() if k in address_attrs}
     rest = {k: v for k, v in changes.items() if k not in address_attrs}
     result: dict[str, Any] = {}
@@ -251,4 +336,5 @@ async def save_view_edit(client: Any, cfg: DirectoryConfig, arrangement: ViewArr
             await client.update(cfg.entity, record_id, plain)
         except EspoError:
             raise
-    return {"status": "ok", "saved": sorted(list(rest) + list(plain)), **({"detail": result} if result else {})}
+    return {"status": "ok", "saved": sorted(list(rest) + list(plain)), **({"detail": result} if result else {}),
+            **({"detailFields": detail_fields} if detail_fields else {})}

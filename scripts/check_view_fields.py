@@ -52,7 +52,9 @@ async def main() -> int:
     from core.espo import EspoClient
     from directory.views import VIEWS
     from mentoradmin.views import MENTOR_VIEW
-    VIEWS = {**VIEWS, "mentors (Mentor Administration)": MENTOR_VIEW}
+    from directory.views import CONTACT_DETAIL_VIEW
+    VIEWS = {**VIEWS, "mentors (Mentor Administration)": MENTOR_VIEW,
+             "a contact's details (every screen's lists)": CONTACT_DETAIL_VIEW}
 
     s = get_settings()
     if s.espo_dry_run:
@@ -62,6 +64,10 @@ async def main() -> int:
     failed = False
     for slug, arrangement in VIEWS.items():
         fields = await client.metadata(f"entityDefs.{arrangement.entity}.fields") or {}
+        if arrangement is CONTACT_DETAIL_VIEW and not fields:
+            # A CRM that does not have the record type has no lists to check.
+            print(f"{slug} ({arrangement.entity}): this CRM does not have the record type.")
+            continue
         missing = unplaced(fields, arrangement)
         if missing:
             failed = True

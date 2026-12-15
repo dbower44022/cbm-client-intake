@@ -26,7 +26,7 @@ from assignments.auth import (
     session_expired,
 )
 from assignments.espo_user import client_for
-from core import action_log, history
+from core import action_log, contact_detail_lists as detail_lists, history
 from core.admin_client import admin_client_factory
 from core.app_config import make_app_config_store
 from core.config import Settings, get_settings
@@ -690,6 +690,10 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
             rec["cbmEmailLock"] = lock
         if get_settings().ui_pilot:
             rec["view"] = await _mentor_view(client, mentor_id, rec)
+        # #136, task 8: the linked Contact's emails, phones, postal addresses
+        # and companies are kept as lists here; the form shows them in place
+        # of its single boxes.
+        rec["contactLists"] = bool(rec.get("contactRecordId") and await detail_lists.lists_on())
         return rec
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load mentor")
@@ -699,6 +703,34 @@ async def _mentor_view(client: Any, mentor_id: str, rec: dict) -> dict:
     """The designed View screen (UI-25, UI_PILOT; ``mentoradmin/views.py``)."""
     from . import views as mentor_views
     return await mentor_views.load_view(client, mentor_id, rec)
+
+
+# --- The linked Contact's lists and their six actions (#136, task 8) -----------
+# The same lists and actions as in Client, Partner and Funder Management. The
+# contact is the one linked to the mentor profile, resolved here; the page
+# names only the mentor. Every action is in the mentor's action history with
+# its old and new values; the stream note on the profile names what was done,
+# never a value (a mentor reads their own profile's stream).
+
+async def _detail_contact(request: Request, user: dict, client: Any) -> str:
+    try:
+        return await service.contact_of(client, str(request.path_params["mentor_id"]))
+    except service.MentorAdminError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+async def _record_detail(request: Request, user: dict, client: Any, contact_id: str,
+                         action: str, result: dict) -> None:
+    word, summary, details = detail_lists.log_details(action, result)
+    await _record(client, user, str(request.path_params["mentor_id"]),
+                  category=action_log.CAT_CONTACT, action=word, summary=summary, details=details)
+
+
+detail_lists.register_routes(
+    router, "/mentors/{mentor_id}/contactdetails",
+    require_user=_require_user,
+    client_of=lambda request, user: client_for(get_settings(), user),
+    crm_failure=_crm_failure, contact_of=_detail_contact, record=_record_detail)
 
 
 @router.get("/mentors/{mentor_id}/photo")

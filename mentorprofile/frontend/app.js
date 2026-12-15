@@ -133,6 +133,7 @@
       record = result.record || {};
       show($("mainView")); hide($("msgView"));
       renderForm(record);
+      if (result.contactLists) ownContactLists(who.name || who.userName || "");
       renderSince(record.mentorStartDate);  // fills the top-bar badge renderForm created
       refreshPreview();
       loadPhoto(record.profilePhotoId);
@@ -307,6 +308,55 @@
     // Its writes are bubbling input events, so the preview above refreshes for
     // a parsed address exactly as it does for a typed one.
     if (window.CBMAddress) window.CBMAddress.attachByFields(form, "address");
+  }
+
+  // === My own emails, phones and postal addresses (#136, task 8) ==============
+  // Where the server says a member's details are kept as lists, it sends no
+  // single Email, Phone or address box, and the member's own emails, phones
+  // and postal addresses are drawn in their place by the shared piece
+  // /shared/contact-details.js: the same lists and the same actions as on
+  // every screen that edits a contact. The endpoints name no contact: the
+  // server uses the member's own. Each action saves at once and opens its own
+  // pop-up; none is one of the form's fields, so Save changes never carries
+  // them. The piece and its stylesheet load the first time they are needed.
+  var contactDetailsPiece = null;
+  function loadContactDetailsPiece() {
+    if (window.CBMContactDetails) return Promise.resolve();
+    if (contactDetailsPiece) return contactDetailsPiece;
+    contactDetailsPiece = new Promise(function (resolve, reject) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/shared/contact-details.css";
+      document.head.appendChild(css);
+      var js = document.createElement("script"); js.src = "/shared/contact-details.js";
+      js.onload = function () { resolve(); };
+      js.onerror = function () { contactDetailsPiece = null; reject(new Error("not loaded")); };
+      document.head.appendChild(js);
+    });
+    return contactDetailsPiece;
+  }
+  function ownContactLists(name) {
+    var group = $("editForm").querySelector('[data-group="Contact information"]');
+    if (!group) return;
+    var block = document.createElement("div"); block.className = "mp__cdetails";
+    var host = document.createElement("div");
+    var help = document.createElement("p"); help.className = "mp__seen";
+    help.textContent = "A change to these lists is saved when you confirm it. Save changes is for the boxes above. " +
+      "Fellow members can see your primary email, your primary phone and the city of your primary address. " +
+      "Your chapter email address is kept by staff and is not in these lists.";
+    block.appendChild(host); block.appendChild(help);
+    group.appendChild(block);
+    loadContactDetailsPiece().then(function () {
+      window.CBMContactDetails.mount(host, {
+        contactName: name,
+        request: function (method, path, body) {
+          return api("/contactdetails" + (path || ""), { method: method, body: body ? JSON.stringify(body) : undefined });
+        },
+        signIn: showLogin,
+      });
+    }, function () {
+      var p = document.createElement("p"); p.className = "mp__seen";
+      p.textContent = "Your emails, phones and postal addresses could not load. Reload the page and try again.";
+      host.appendChild(p);
+    });
   }
 
   function buildField(f, value) {

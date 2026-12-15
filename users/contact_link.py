@@ -111,7 +111,39 @@ async def _contacts(client: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
         rows = await _all(client, CONTACT, _CONTACT_SELECT,
                           [{"type": "in", "attribute": "id", "value": chunk}])
         out.update({r["id"]: r for r in rows})
-    return out
+    return await _primary_phones(client, out)
+
+
+async def _primary_phones(client: Any, contacts: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Where contact details are kept with a history (#136, task 8;
+    ``CONTACT_DETAILS`` on and the CRM has Contact Detail), the phone a
+    sign-in takes from its Contact is the contact's **primary current
+    phone**, read through the engine (``core/contact_details.py``), never
+    the built-in field on its own. A contact with no phone entry at all
+    (not converted yet) keeps the built-in value, and so does one whose read
+    did not return the phone (a field rule that hides it must not read as
+    blank). Best-effort: where the engine cannot be read, the built-in
+    values stand, which the engine keeps equal to the primary current one."""
+    from core import contact_details
+
+    if not contacts:
+        return contacts
+    try:
+        if not await contact_details.active(client):
+            return contacts
+        entries = await contact_details.entries_for(client, list(contacts))
+    except Exception as exc:  # noqa: BLE001 — the built-in values stand
+        log.warning("contact link: primary phones unreadable through the engine: %s", exc)
+        return contacts
+    for contact_id, mine in entries.items():
+        contact = contacts.get(contact_id)
+        if contact is None or "phoneNumber" not in contact:
+            continue
+        if not any(e["kind"] == contact_details.KIND_PHONE for e in mine):
+            continue
+        primary = contact_details.primary_entry(mine, contact_details.KIND_PHONE)
+        contact["phoneNumber"] = primary["value"] if primary else None
+    return contacts
 
 
 def _text(v: Any) -> str:
@@ -314,6 +346,7 @@ async def copy_on_save(contact_id: str) -> list[str]:
         if not users:
             return []
         contact = await reader.get(CONTACT, contact_id, select=_CONTACT_SELECT)
+        contact = (await _primary_phones(reader, {contact_id: contact}))[contact_id]
         pending = [u for u in users if copyable(u, contact)]
         if not pending:
             return []
