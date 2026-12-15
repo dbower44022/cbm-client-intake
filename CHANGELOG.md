@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.484.1] — 2026-12-15
+
+**fix: Client, Partner and Funder Management's list offers "Not set" on
+Status** (`#137`, found in the live check of v0.484.0 on the Association's
+system). No setting is added and no migration runs.
+
+**Funder Management's list had no Filter button where every funder's status
+was blank,** the case the "Not set" choice was made for. The list's Status
+filter was declared in a way the shared toolbar does not watch for blank
+values, so "Not set" was never offered on the record list of any of the
+three applications; with no status at all, the filter was left out as
+having nothing to choose, and Filter and Clear went with it. Status is now
+declared by its field. With `FILTER_FORMS` on, Status offers "Not set"
+while a record has no status; with it off, the list filters as before.
+
+**Checked:** the full test run on the merged tree; Funder Management's list
+with every status blank on a local copy, at a wide and a 600-pixel window.
+
+**Owed:** the same list on the Association's system; Client and Partner
+Management's lists on screen; other filters declared with their own test
+(Client Administration's Type and Has capacity, My reports' Status,
+Marketing Management's Campaigns), which offer no "Not set" and were not
+audited for blank values.
+
+
 ## [0.484.0] — 2026-12-15
 
 **feat: a "Not set" choice finds the records whose value is blank** (`#137`,
