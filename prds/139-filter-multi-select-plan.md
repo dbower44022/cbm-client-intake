@@ -1,11 +1,11 @@
 # Filters that take several values — plan (#139)
 
-Last Updated: 12-15-26 13:16 · Revision 0.3 — change log at the end.
+Last Updated: 12-15-26 13:21 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
 - **Question last asked** (12-15-26 13:16): which reasons keep a filter at one value? Option A: two reasons only, a Yes or No question and a date or number step; every other list filter takes several values, the filters whose choices are views or groups included, and ticked choices mean "any of these". Option B: a third reason, a filter whose choices are views or groups and not values of one field (Event Administration's Show, My Email's Show, the logins' Show, Central services' Reports' Status with Open and Closed, My reports' Following). Recommendation: A.
-- **Decided:** FM1, the rule.
+- **Decided:** FM1, the rule. FM2, two reasons only (a Yes or No question; a date or number step); ticked choices mean "any of these".
 - **Open:** the reasons; the order with topic 137's task 3; what a remembered single value does after the change; what each server route accepts (none read yet).
 - **Next question:** the one above; then the order with topic 137's task 3.
 
@@ -32,6 +32,7 @@ Doug, 12-15-26 13:03: "I want to know why some lists were set to single selectio
 Prefix: FM.
 
 - **FM1** (Doug, 12-15-26 13:10): "a", in answer to "Which option, A or B?", where option A read "A rule. A filter that chooses from a list takes several values, unless a stated reason makes one value the only sensible answer. The reasons are written into `UI-STANDARDS.md` UI-31, and every one-value filter must fit one of them." His own words for the rule, 12-15-26 13:03: "multi-select more useful and should be the default unless there is a reason why a user would not want to see a list containing two values".
+- **FM2** (Doug, 12-15-26 13:20): "a", in answer to "Which option, A or B?", where option A read "two reasons only. These filters take several values too. Ticked choices always mean 'any of these'." The two reasons that keep a filter at one value: a Yes or No question; a date or number step. A filter whose choices are views or groups (Event Administration's Show, My Email's Show, Central services' Reports' Status, Leads' Assigned to, My reports' Following) takes several values. Doug did not object to the two reasons, which were put to him as settled unless he objected.
 
 ## Change log
 
@@ -40,3 +41,4 @@ Prefix: FM.
 | 0.1 | 12-15-26 13:00 | Claude (Claude Code) | Skeleton, with the first question. |
 | 0.2 | 12-15-26 13:08 | Claude (Claude Code) | Doug's second statement; why the one-value filters exist (GS6, the conversion of 12-14-26); the question of rule or list. |
 | 0.3 | 12-15-26 13:16 | Claude (Claude Code) | Ruling FM1 (the rule). Facts on filters whose choices are views or groups. The question of the reasons. |
+| 0.4 | 12-15-26 13:21 | Claude (Claude Code) | Ruling FM2 (two reasons only). |
