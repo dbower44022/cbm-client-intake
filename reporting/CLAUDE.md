@@ -75,6 +75,14 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   central system stays a 404 in the same words. Reports saved here and not
   yet accepted show first, as *Waiting to send* (`QueueStore.waiting_for`),
   whether or not the central system answers.
+- **My reports' two grids are on the grid standard** (`UI-STANDARDS.md`
+  UI-31): `MINE_FILTERS` (Kind, Status) and `NETWORK_FILTERS` (Kind, Status,
+  Following, offered only while `features.follow` holds) in
+  `frontend/app.js`, applied in the browser to what `/reporting/api/mine`
+  and `/reporting/api/network` already answer; no filter is ever sent to
+  the central system. The two tabs switch what the page shows and are not
+  filters. Local copy: `scripts/dev/grid_central_preview.py`; tests:
+  `tests/test_grid_central.py`.
 - **The report Reminders** are `members.reminders`, called by
   `portal.router.home_needs` (kinds `reportq` and `report` in
   `portal/needs.py`): a question waiting on the member, a new message from

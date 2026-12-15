@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -61,23 +62,16 @@
       </nav>
 
       <!-- The reports (phases 3 and 4, CS11): every report in full, for the
-           support team and the committee; filters first, then search, then
-           the actions (UI-5, UI-31). Drawn by reports.js. -->
+           support team and the committee. The toolbar, the filter panel, the
+           count and the search are the shared ones (UI-31, /shared/gridbar.js):
+           reports.js declares the six filters; this page only supplies its
+           own action. -->
       <section id="reportsView" hidden>
         <p class="cs__note" id="reportsNoRole" hidden>Reports are shown to the support team and the committee. To see them, grant yourself one of those roles on the <strong>People</strong> tab.</p>
         <div id="reportsBody">
           <section class="cbm-panel cs__panel" id="reportsAlerts" hidden></section>
-          <div class="cs__bar cs__filters" id="reportsFilters">
-            <select id="fKind" aria-label="Kind"></select>
-            <select id="fStatus" aria-label="Status"></select>
-            <select id="fChapter" aria-label="Chapter"></select>
-            <select id="fPriority" aria-label="Priority"></select>
-            <select id="fOwner" aria-label="Owner"></select>
-            <select id="fTarget" aria-label="Target release"></select>
-            <span id="reportsClear"></span>
-            <input type="search" id="reportsSearch" placeholder="Search every column" aria-label="Search the reports" />
-            <button type="button" class="cbm-button cbm-button--secondary" id="reportsSearchClear">Clear</button>
-            <span class="cs__spacer"></span>
+          <div id="reportsBar"></div>
+          <div class="cs__actions" id="reportsActions">
             <button type="button" class="cbm-button" id="viewReportBtn">View report</button>
           </div>
           <div class="cs__gridwrap">
@@ -99,7 +93,6 @@
               <tbody id="reportsRows"></tbody>
             </table>
           </div>
-          <div class="cs__empty" id="reportsEmpty" hidden></div>
         </div>
       </section>
 
@@ -125,16 +118,13 @@
         <div class="cs__panels cs__review" id="reviewBody"></div>
       </section>
 
-      <!-- The people list (phase 2): roles by chapter and internal user id. -->
+      <!-- The people list (phase 2): roles by chapter and internal user id.
+           The shared toolbar (UI-31): the count, the search, Grant a role,
+           and the Other Actions menu app.js declares. -->
       <section id="peopleView" hidden>
-        <div class="cs__bar">
-          <p class="cs__count" id="peopleCount" role="status"></p>
-          <span class="cs__spacer"></span>
+        <div id="peopleBar"></div>
+        <div class="cs__actions" id="peopleActions">
           <button type="button" class="cbm-button" id="grantBtn">Grant a role</button>
-          <div class="cs__menuwrap">
-            <button type="button" class="cbm-button cbm-button--secondary" id="peopleMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
-            <ul class="cs__menu" id="peopleMenu" role="menu" hidden></ul>
-          </div>
         </div>
         <div class="cs__gridwrap">
           <table class="cs__grid" id="peopleGrid">
@@ -150,15 +140,13 @@
             <tbody id="peopleBody"></tbody>
           </table>
         </div>
-        <p class="cs__empty" id="peopleEmpty" hidden>No one has opened central services yet. A person appears here the first time they click <strong>Central services</strong> on their chapter's home page.</p>
       </section>
 
       <!-- The central system's own history (phase 6): every administrator
-           action, the deployment's console included, newest first. -->
+           action, the deployment's console included, newest first. The
+           shared toolbar (UI-31): the count, the search and the drop-down. -->
       <section id="historyView" hidden>
-        <div class="cs__bar">
-          <p class="cs__count" id="historyCount" role="status"></p>
-        </div>
+        <div id="historyBar"></div>
         <div class="cs__gridwrap">
           <table class="cs__grid" id="historyGrid">
             <thead><tr>
@@ -172,20 +160,15 @@
             <tbody id="historyBody"></tbody>
           </table>
         </div>
-        <p class="cs__empty" id="historyEmpty" hidden>Nothing has been recorded yet. Every action on the Chapters and People tabs, and every use of the deployment's console, appears here.</p>
       </section>
 
-      <!-- The chapters (phase 1). -->
+      <!-- The chapters (phase 1). The shared toolbar (UI-31): the count, the
+           page's two buttons, and the Other Actions menu app.js declares. -->
       <section id="listView" hidden>
-        <div class="cs__bar">
-          <p class="cs__count" id="count" role="status"></p>
-          <span class="cs__spacer"></span>
+        <div id="chaptersBar"></div>
+        <div class="cs__actions" id="chaptersActions">
           <button type="button" class="cbm-button" id="addBtn">Add a chapter</button>
           <button type="button" class="cbm-button cbm-button--secondary" id="viewBtn">View chapter</button>
-          <div class="cs__menuwrap">
-            <button type="button" class="cbm-button cbm-button--secondary" id="listMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
-            <ul class="cs__menu" id="listMenu" role="menu" hidden></ul>
-          </div>
         </div>
         <div class="cs__gridwrap">
           <table class="cs__grid" id="grid">
@@ -202,7 +185,6 @@
             <tbody id="gridBody"></tbody>
           </table>
         </div>
-        <p class="cs__empty" id="empty" hidden>No chapter is listed yet. Click <strong>Add a chapter</strong> to add the first one.</p>
       </section>
 
       <!-- One chapter. -->
@@ -231,6 +213,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
   <script src="reports.js"></script>

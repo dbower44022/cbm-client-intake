@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/reporting/reports/styles.css" />
 </head>
 <body class="cbm-page">
@@ -40,15 +41,13 @@
       </nav>
       <p class="rr__unavailable" id="unavailable" role="status" hidden></p>
 
-      <!-- My reports: every report the member filed, those waiting to send first. -->
+      <!-- My reports: every report the member filed, those waiting to send
+           first. The toolbar, the filter panel, the count and the search are
+           the shared ones (UI-31, /shared/gridbar.js): app.js declares the
+           filters; this page only supplies its own action. -->
       <section id="mineView" hidden>
-        <div class="rr__bar">
-          <select id="mKind" aria-label="Kind"></select>
-          <select id="mStatus" aria-label="Status"></select>
-          <span id="mineClear"></span>
-          <input type="search" id="mineSearch" placeholder="Search every column" aria-label="Search your reports" />
-          <button type="button" class="cbm-button cbm-button--secondary" id="mineSearchClear">Clear</button>
-          <span class="rr__spacer"></span>
+        <div id="mineBar"></div>
+        <div class="rr__actions" id="mineActions">
           <button type="button" class="cbm-button" id="viewMineBtn">View report</button>
         </div>
         <div class="rr__gridwrap">
@@ -65,19 +64,13 @@
             <tbody id="mineRows"></tbody>
           </table>
         </div>
-        <div class="rr__empty" id="mineEmpty" hidden></div>
       </section>
 
-      <!-- Across the network: triaged reports, by their summaries only (CS19). -->
+      <!-- Across the network: triaged reports, by their summaries only
+           (CS19). The shared toolbar and filter panel, as above. -->
       <section id="networkView" hidden>
-        <div class="rr__bar">
-          <select id="nKind" aria-label="Kind"></select>
-          <select id="nStatus" aria-label="Status"></select>
-          <select id="nFollow" aria-label="Following"></select>
-          <span id="networkClear"></span>
-          <input type="search" id="networkSearch" placeholder="Search every column" aria-label="Search the network's reports" />
-          <button type="button" class="cbm-button cbm-button--secondary" id="networkSearchClear">Clear</button>
-          <span class="rr__spacer"></span>
+        <div id="networkBar"></div>
+        <div class="rr__actions" id="networkActions">
           <button type="button" class="cbm-button" id="viewNetworkBtn">View report</button>
         </div>
         <div class="rr__gridwrap">
@@ -93,7 +86,6 @@
             <tbody id="networkRows"></tbody>
           </table>
         </div>
-        <div class="rr__empty" id="networkEmpty" hidden></div>
       </section>
     </section>
 
@@ -126,6 +118,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/reporting/reports/app.js"></script>
   <script src="/shared/footer.js"></script>
