@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from assignments.auth import current_user
 from core import action_log
@@ -387,25 +387,35 @@ def _since(text: str) -> Optional[datetime]:
     return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
 
 
+#: One setting's key in the history's ``key`` parameter: at most 64
+#: characters, as it was while the parameter took one value.
+_HistoryKey = Annotated[str, StringConstraints(max_length=64)]
+
+
 @router.get("/history")
 async def get_history(
-    request: Request, key: str = Query(default="", max_length=64),
+    request: Request, key: list[_HistoryKey] = Query(default=[]),
     limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0),
     q: str = Query(default="", max_length=200), since: str = Query(default="", max_length=40),
 ) -> dict:
     """The change history, a batch at a time (UI-22: the grid loads further
     rows as the administrator scrolls). ``total`` is how many rows the
     filters and the search hold in all, ``allTotal`` the whole history, so
-    the grid can say "12 of 340 changes" (UI-31)."""
+    the grid can say "12 of 340 changes" (UI-31). ``key`` may be sent once
+    or several times (#139, ruling FM2): the changes to any of those
+    settings."""
     _require_admin(request)
     store = _store(request)
     if store is None:
         return {"history": [], "total": 0, "allTotal": 0, "offset": offset}
     start = _since(since)
-    rows = await store.history(key, limit, offset=offset, q=q, since=start)
-    narrowed = bool(key or q.strip() or start)
+    # One setting is asked for as one text, as before #139; several as a list.
+    keys = [k for k in key if k]
+    wanted: Any = keys[0] if len(keys) == 1 else (keys or "")
+    rows = await store.history(wanted, limit, offset=offset, q=q, since=start)
+    narrowed = bool(keys or q.strip() or start)
     all_total = await store.history_count()
-    total = await store.history_count(key, q=q, since=start) if narrowed else all_total
+    total = await store.history_count(wanted, q=q, since=start) if narrowed else all_total
     return {"history": rows, "total": total, "allTotal": all_total, "offset": offset}
 
 

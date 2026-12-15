@@ -23,7 +23,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, AsyncIterator, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -529,15 +529,18 @@ def _sort_keys(sort: str, dir: str) -> list[tuple[str, str]]:
 
 @lists_router.get("/lists/{list_id}/members")
 async def members(list_id: str, request: Request, offset: int = 0, limit: int = _MEMBERS_PAGE,
-                  q: str = "", sort: str = "", dir: str = "asc", channel: str = "", group: int = 0,
+                  q: str = "", sort: str = "", dir: str = "asc",
+                  channel: list[str] = Query(default=[]), group: list[int] = Query(default=[]),
                   detail: bool = False) -> dict[str, Any]:
     """The list's members, a page at a time: a static list's people, a
     dynamic list's last run. Search (``q``, by name) and sort by ``name``,
     ``type`` or ``broughtInBy``. The View page (§ 7e.14) adds ``channel``
     (email, text, postcard or none — from the stored reach), ``group`` (the
     Include group that brought each in) and ``detail`` (the extra columns,
-    read as the user). ``total`` counts what the filters and the search
-    leave; ``all`` counts every member, for the grid's "x of y"."""
+    read as the user). ``channel`` and ``group`` may each be sent once or
+    several times (#139, ruling FM2): a member is kept when it fits any of
+    the values, "none" among them. ``total`` counts what the filters and the
+    search leave; ``all`` counts every member, for the grid's "x of y"."""
     _user, user_client = _actor(request)
     settings = get_settings()
     _require_lists(settings)
@@ -549,14 +552,20 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
     whole = len(keyed)
     reach = {r["target_key"]: r.get("reach") for r in member_rows}
     uncounted = sum(1 for k in keyed if reach.get(k) is None)
+    # One value or several under the same name; a blank one is no filter.
+    channel = [c for c in channel if c]
     if channel:
-        if channel not in audience.REACH_FILTERS:
+        if any(c not in audience.REACH_FILTERS for c in channel):
             raise HTTPException(status_code=400, detail="Filter by email, text, postcard or none.")
-        letter = audience.REACH_FILTERS[channel]
-        keyed = {k: g for k, g in keyed.items() if reach.get(k) is not None
-                 and ((letter and letter in reach[k]) or (not letter and reach[k] == ""))}
-    if group:
-        keyed = {k: g for k, g in keyed.items() if g == group}
+        wanted = [audience.REACH_FILTERS[c] for c in channel]
+
+        def fits(stored: str) -> bool:
+            # Any of the channels asked for; "none" is a member no channel reaches.
+            return any((letter and letter in stored) or (not letter and stored == "") for letter in wanted)
+        keyed = {k: g for k, g in keyed.items() if reach.get(k) is not None and fits(reach[k])}
+    groups = {g for g in group if g}
+    if groups:
+        keyed = {k: g for k, g in keyed.items() if g in groups}
     cat = await _catalogue(request, settings)
     recipe = audience.normalise_recipe(row["recipe"]) if row["kind"] == KIND_DYNAMIC else audience.empty_recipe()
     client = _api_client(settings, request)

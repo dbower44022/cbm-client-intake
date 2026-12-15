@@ -109,14 +109,17 @@
   // nothing-found are the shared ones (/shared/gridbar.js). This script
   // declares the filters and writes no filter control of its own. The server
   // searches (by name), filters, sorts and counts: each filter names the
-  // query parameter the members route already reads.
+  // query parameter the members route already reads. Both filters take
+  // several values while the setting FILTER_SEVERAL is on (#139, rulings FM1
+  // and FM2): the members any ticked choice fits, "None of these" among them.
+  // Each value reaches the server as a repeated name (CBMGridBar.query).
   function includeGroups() { return (st.detail && st.detail.sentences && st.detail.sentences.include) || []; }
   var MEMBER_FILTERS = [
-    { key: "channel", label: "Reachable by", kind: "one", param: "channel",
+    { key: "channel", label: "Reachable by", kind: "several", was: "one", param: "channel",
       options: [{ value: "email", label: "Email" }, { value: "text", label: "Text" }, { value: "postcard", label: "Postcard" },
                 { value: "none", label: "None of these" }] },
     // Which Include group brought each person in: a dynamic list with two or more.
-    { key: "group", label: "Brought in by", kind: "one", param: "group",
+    { key: "group", label: "Brought in by", kind: "several", was: "one", param: "group",
       when: function () { return isDynamic() && includeGroups().length > 1; },
       options: function () { return includeGroups().map(function (t, i) { return { value: String(i + 1), label: "Group " + (i + 1) + ": " + t }; }); } },
   ];
@@ -132,9 +135,11 @@
   var scroll = CBMGridBar.scrollLoad($("lm_grid"), loadMoreMembers);
   // Reachable by is the member's own choice on any list, so it is
   // remembered. Brought in by names a group of this one list, so every visit
-  // starts without it unless the address names it.
+  // starts without it unless the address names it. The filter's value is one
+  // text or a list (#139), and an empty list is not "no value" to a truth
+  // test, so it is read through listOf.
   var ready = grid.bar.ready.then(function () {
-    if (grid.bar.get("group") && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);
+    if (CBMGridBar.listOf(grid.bar.get("group")).length && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);
   });
   // The columns: every one, always (UI-37 withdrew hiding columns).
   try { localStorage.removeItem("cbm.listMembers.columns"); } catch (_) {}
@@ -145,10 +150,11 @@
   // --- members ---------------------------------------------------------------------------
 
   function membersPath(offset) {
-    var p = grid.bar.params(), q = grid.bar.view().search, sort = grid.sortParam();
-    return listPath("/members") + "?detail=true&offset=" + offset + "&limit=" + st.limit +
-      (q ? "&q=" + encodeURIComponent(q) : "") + (sort ? "&sort=" + encodeURIComponent(sort) : "") +
-      (p.channel ? "&channel=" + encodeURIComponent(p.channel) : "") + (p.group ? "&group=" + encodeURIComponent(p.group) : "");
+    // The same names in the same order as before #139; a filter with several
+    // values ticked repeats its name once for each.
+    return listPath("/members") + "?" + CBMGridBar.query(
+      { detail: "true", offset: offset, limit: st.limit, q: grid.bar.view().search, sort: grid.sortParam() },
+      grid.bar.params()).toString();
   }
   // The server reads a batch at a time; a name search or a sort by name reads
   // every member's name first.
@@ -244,7 +250,7 @@
     st.rows.forEach(function (m) { tb.appendChild(memberRow(m)); });
     grid.refresh();
     grid.bar.drawn({ shown: st.total, total: st.all, tbody: tb });
-    var un = $("lm_uncounted"), channel = grid.bar.params().channel;
+    var un = $("lm_uncounted"), channel = CBMGridBar.listOf(grid.bar.params().channel).length > 0;
     un.hidden = !(res.uncounted && channel);
     un.textContent = res.uncounted ? plural(res.uncounted, "member has", "members have") + " not been counted since joining, so the Reachable by filter leaves them out. Press Refresh to count them." : "";
   }

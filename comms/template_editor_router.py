@@ -168,7 +168,7 @@ async def session(request: Request) -> dict:
 async def list_templates(
     request: Request,
     q: str = Query(default=""),
-    category: str = Query(default=""),
+    category: list[str] = Query(default=[]),  # once, or once for each value (#139)
     set: str = Query(default=""),  # noqa: A002 — the door's filter, ?set=events
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=service.PAGE_SIZE, ge=1, le=service.MAX_PAGE),

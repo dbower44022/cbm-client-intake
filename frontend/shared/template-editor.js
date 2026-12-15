@@ -127,15 +127,20 @@
   // templates in the same columns, fewer of them. A page opened from Event
   // Administration (?set=events) starts on them: that is its starting view,
   // so Clear returns there and Show everything lifts it (ruling GS5).
+  //
+  // Template set has one choice, so it stays at one value (#139: a single
+  // tick box could never filter). Category takes several values while the
+  // setting FILTER_SEVERAL is on: the templates in any ticked category, "Not
+  // set" among them, each sent as a repeated name (grid.bar.query).
   var TEMPLATE_FILTERS = [
-    { key: "set", label: "Template set", kind: "one", param: "set",
+    { key: "set", label: "Template set", kind: "one", param: "set", why: "one-choice",
       options: [{ value: "events", label: "Event emails" }],
       start: params.get("set") === "events" ? "events" : undefined },
-    { key: "category", label: "Category", kind: "one", param: "category",
+    { key: "category", label: "Category", kind: "several", was: "one", param: "category",
       when: function () { return !state.data || !state.data.has || state.data.has.category !== false; } },
   ];
   function query(offset) {
-    var qs = new URLSearchParams(grid.bar.params());
+    var qs = grid.bar.query();
     if (grid.bar.view().search) qs.set("q", grid.bar.view().search);
     qs.set("offset", String(offset));
     qs.set("limit", String(PAGE));
