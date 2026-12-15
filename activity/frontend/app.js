@@ -39,7 +39,7 @@
   var STARTING_PERIOD = "7";
   function activityFilters() {
     return [
-      { key: "person", label: "Person", kind: "long", many: false, any: "Everyone", param: "person",
+      { key: "person", label: "Person", kind: "one", param: "person",
         load: function () {
           return api("/people").then(function (r) {
             return (r.people || []).map(function (p) {
@@ -48,7 +48,7 @@
           });
         } },
       { key: "period", label: "Period", kind: "steps", dates: true, options: CBMHistory.WHEN_STEPS,
-        any: "Any time", start: STARTING_PERIOD,
+        start: STARTING_PERIOD,
         // Local days, sent as the CRM's UTC stamps.
         param: function (step) {
           var r = CBMHistory.stepRange(step);

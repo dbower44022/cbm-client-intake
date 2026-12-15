@@ -35,7 +35,7 @@
   // filter control of its own. Every call is read at once, so the filter and
   // the search work here, in the browser.
   var CALL_FILTERS = [
-    { key: "campaign", label: "Campaign", kind: "one", any: "All", field: "campaignId" },
+    { key: "campaign", label: "Campaign", kind: "one", field: "campaignId" },
   ];
   // What the search reads: every column either layout shows, and the city.
   function callText(r) {

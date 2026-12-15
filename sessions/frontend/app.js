@@ -805,7 +805,7 @@
         options: function () { return gridStatuses(records, config && config.statusKey); },
         when: function () { return !!(config && config.statusKey); },
         field: function (r) { return r[config && config.statusKey]; } },
-      { key: "mail", label: "Mail", kind: "one", any: "All", options: [{ value: "unread", label: "Unread only" }],
+      { key: "mail", label: "Mail", kind: "one", options: [{ value: "unread", label: "Unread only" }],
         when: function () { return anyUnread; },
         test: function (r) { return (recordUnread[r.id] || {}).unread > 0; } },
     ],

@@ -52,7 +52,7 @@
   // Show, and opens on the logins that differ from their Contact (a starting
   // view): those are the ones to act on.
   var LINK_FILTERS = [
-    { key: "show", label: "Show", kind: "one", any: "Every login", start: "differs",
+    { key: "show", label: "Show", kind: "one", start: "differs",
       options: [{ value: "differs", label: "Differs from its Contact" },
                 { value: "unlinked", label: "Has no Contact" }],
       test: function (r, show) {

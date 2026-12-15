@@ -126,7 +126,7 @@
     { value: "past", label: "Past" },
   ];
   var EVENT_FILTERS = [
-    { key: "show", label: "Show", kind: "one", any: "All events", start: SHOW_START, options: SHOW_CHOICES,
+    { key: "show", label: "Show", kind: "one", start: SHOW_START, options: SHOW_CHOICES,
       test: function (e, show) {
         if (show === "review") return needsReview(e);
         if (show === "published") return (e.state || {}).key !== "hidden";
@@ -1743,7 +1743,7 @@
     return { end: localDay(now) };   // All time
   }
   var CONV_FILTERS = [
-    { key: "period", label: "Period", kind: "steps", any: "All time", start: PERIOD_START, options: PERIODS,
+    { key: "period", label: "Period", kind: "steps", start: PERIOD_START, options: PERIODS,
       param: function (value) { return periodRange(value); } },
   ];
   function conversionText(r) {

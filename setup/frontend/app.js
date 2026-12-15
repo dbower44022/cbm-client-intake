@@ -1600,8 +1600,8 @@
     return out.sort(function (a, b) { return a.label.localeCompare(b.label); });
   }
   var HISTORY_FILTERS = [
-    { key: "setting", label: "Setting", kind: "long", many: false, options: settingChoices, param: "key" },
-    { key: "when", label: "When", kind: "steps", dates: true, any: "Any time",
+    { key: "setting", label: "Setting", kind: "one", options: settingChoices, param: "key" },
+    { key: "when", label: "When", kind: "steps", dates: true,
       // The instant the step's first day began, in the administrator's own time.
       param: function (value, range) { return { since: new Date(range.from + "T00:00:00").toISOString() }; } },
   ];

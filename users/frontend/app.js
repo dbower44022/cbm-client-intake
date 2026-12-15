@@ -72,7 +72,7 @@
   function listFilters() {
     var f = (state.session && state.session.listFilters) || {};
     return [
-      { key: "status", label: "Status", kind: "one", any: "Active and inactive", options: f.statuses || [],
+      { key: "status", label: "Status", kind: "one", options: f.statuses || [],
         start: f.startStatus || undefined, param: "status" },
       { key: "type", label: "Type", kind: "several", options: f.types || [], param: "type" },
     ];

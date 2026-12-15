@@ -170,7 +170,7 @@
   // declares one filter, Show, and writes no control of its own. Every
   // conversation is in the browser, so the filter and the search work there.
   var INBOX_FILTERS = [
-    { key: "show", label: "Show", kind: "one", any: "All conversations",
+    { key: "show", label: "Show", kind: "one",
       options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],
       test: function (r, show) {
         if (show === "unread") return !!r.unread;

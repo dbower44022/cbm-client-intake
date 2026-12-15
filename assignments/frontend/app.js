@@ -1632,8 +1632,8 @@
       { key: "capacity", label: "Has capacity", kind: "one",
         options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
         test: function (m, value) { return mentorHasCapacity(m) === (value === "yes"); } },
-      { key: "industry", label: "Industry experience", kind: "long", field: "industryExperience" },
-      { key: "expertise", label: "Area of expertise", kind: "long", field: "expertise" },
+      { key: "industry", label: "Industry experience", kind: "several", field: "industryExperience" },
+      { key: "expertise", label: "Area of expertise", kind: "several", field: "expertise" },
     ];
   }
   // The choices come from the roster once it has loaded; Type also offers
