@@ -45,6 +45,7 @@ from typing import Any, Optional
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
 from campaigns.attribution import Attribution
+from core import contact_details
 from core.crm_upsert import find_create_or_fill
 from core.espo import EspoApi, EspoError
 from core.phone import e164_or_none
@@ -249,8 +250,9 @@ async def deliver(
     rung = await attrib.rung_available(client, CONTACT)
 
     email = str(sub.email)
-    existing_contact = await client.find_one(
-        CONTACT, "emailAddress", email, select=f"id,cContactType,{attrib.FUNNEL_STAGE}"
+    # The shared lookup (#136): off, the find_one on emailAddress it always was.
+    existing_contact = await contact_details.find_person(
+        client, email=email, select=f"id,cContactType,{attrib.FUNNEL_STAGE}"
     )
     contact_payload = _contact_payload(sub, is_new=existing_contact is None)
     if existing_contact is None:

@@ -34,6 +34,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from assignments.auth import current_user
 from core.action_log import CAT_RECORD_EDIT, record_action
+from core import contact_details
 from core.config import get_settings
 from core.espo import EspoApi, EspoError
 
@@ -405,10 +406,11 @@ async def _member_identity(client: EspoApi, user: dict[str, Any]) -> dict[str, A
     contact_id, email = await _member_profile(client, user)
     if not contact_id and email:
         try:
-            found = await client.find_one(CONTACT, "emailAddress", email, select="id")
+            # The shared lookup (#136): off, the find_one on emailAddress it always was.
+            found = await contact_details.find_person(client, email=email, select="id")
             contact_id = (found or {}).get("id") or None
         except EspoError as exc:
-            log.warning("member %s: contact lookup failed: %s", user_id, exc)
+            log.warning("member %s: contact lookup failed: %s", user.get("userId") or "", exc)
     name = (user.get("name") or user.get("userName") or "").strip()
     first, _, last = name.partition(" ")
     return {"contactId": contact_id, "email": email, "firstName": first, "lastName": last}

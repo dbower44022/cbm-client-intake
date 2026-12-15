@@ -42,6 +42,7 @@ from datetime import datetime, timezone
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
 from campaigns.attribution import Attribution
+from core import contact_details
 from core.crm_upsert import COMPANY_SELECT, create_dropping_invalid
 from core.espo import EspoApi
 from core.phone import e164_or_none
@@ -207,8 +208,9 @@ async def submit_request(
     # The campaign id and the prospect id the form carried, validated or
     # dropped (prospect marketing § 5 step 1) — never a reason to lose the lead.
     attr = await attrib.resolve(client, sub, entity=INFO_REQUEST)
-    existing = await client.find_one(
-        CONTACT, "emailAddress", str(sub.email), select=f"id,description,cContactType,{attrib.FUNNEL_STAGE}"
+    # The shared lookup (#136): off, the find_one on emailAddress it always was.
+    existing = await contact_details.find_person(
+        client, email=str(sub.email), select=f"id,description,cContactType,{attrib.FUNNEL_STAGE}"
     )
     if existing:
         contact_id = existing["id"]
