@@ -1604,10 +1604,9 @@
     g.offset = 0;
   }
   // The filters that take several values: the server reads each name once
-  // or repeated, and shows the leads that fit any value. In a campaign is
-  // not one of them yet.
+  // or repeated, and shows the leads that fit any value.
   function severalParam(name) {
-    return { assigned: 1, level: 1, status: 1, exit: 1, source: 1, batch: 1, gate: 1 }[name] === 1;
+    return { assigned: 1, level: 1, status: 1, exit: 1, source: 1, batch: 1, gate: 1, inCampaign: 1 }[name] === 1;
   }
   function hashParams() {
     var h = (location.hash || "").replace(/^#/, ""), i = h.indexOf("?"), out = {};
@@ -1780,8 +1779,11 @@
         var m = /^(\d{4}-\d{2}-\d{2})?:(\d{4}-\d{2}-\d{2})?$/.exec(v) || [];
         return { arrivedFrom: m[1] || "", arrivedTo: m[2] || "" };
       } },
-    { key: "camp", label: "In a campaign", kind: "one", param: "inCampaign",
-      options: [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }] },
+    // The campaigns join the two fixed choices once they are read
+    // (fillCampaignOptions). A remembered campaign is kept until then.
+    { key: "camp", label: "In a campaign", kind: "several", was: "one", param: "inCampaign",
+      options: [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }],
+      keep: function (v) { return ASSIGNED_ID.test(v) ? "One campaign" : ""; } },
     { key: "gate", label: "Service area", kind: "several", was: "one", param: "gate", when: fitKnown,
       options: ["Passed", "Location unknown", "Out of area"] },
     { key: "fit", label: "Fit at least", kind: "steps", param: "minFit", when: fitKnown,
@@ -1883,7 +1885,7 @@
         var m = /^(\d{4}-\d{2}-\d{2})?:(\d{4}-\d{2}-\d{2})?$/.exec(v) || [];
         return { arrivedFrom: m[1] || "", arrivedTo: m[2] || "" };
       } },
-    { key: "camp", label: "In a campaign", kind: "one", param: "inCampaign",
+    { key: "camp", label: "In a campaign", kind: "several", was: "one", param: "inCampaign",
       options: function () {
         return [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }]
           .concat((state.campaigns || []).map(function (c) { return { value: c.id, label: "In " + c.name }; }));

@@ -1093,7 +1093,7 @@ def test_leads_declares_its_filters_and_sends_them_to_the_server():
         ("assigned", "Assigned to", "several"), ("level", "Level", "several"),
         ("replied", "Replied, not yet converted", "one"), ("status", "Lead status", "several"),
         ("exit", "Stopped because", "several"), ("source", "Lead Source", "several"), ("batch", "Batch", "several"),
-        ("place", "ZIP or city", "typed"), ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "one"),
+        ("place", "ZIP or city", "typed"), ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "several"),
         ("gate", "Service area", "several"), ("fit", "Fit at least", "steps")]
     # Each filter names the query parameter the server already reads.
     for param in ('param: "assigned"', 'param: "level"', 'param: "replied"', 'param: "status"', 'param: "exit"',

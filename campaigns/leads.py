@@ -7,8 +7,10 @@ The old list loaded everything and stopped silently at 2,000.
 * :class:`LeadQuery` — the search box and the filters, parsed once from the
   request and turned into the CRM's ``where`` (§ 7b answer 3).
 * :func:`search` — one page and the true total. The "in this campaign" filter
-  is the one the CRM cannot express as a clause on the lead, so it reads that
-  campaign's touches for their lead ids and asks for those leads 100 at a time.
+  is the one the CRM cannot express as a clause on the lead, so it reads the
+  ticked campaigns' touches for their lead ids and asks for those leads 100
+  at a time. *No campaign yet* ticked beside a campaign is two reads put
+  together in the grid's order (:func:`_mixed_rows`).
 * :func:`resolve` — every id a filter matches, for *select all n matching*;
   refused above :data:`BULK_CAP` (§ 7b.1, "narrow the filter").
 * :func:`apply_bulk` — Disqualify or Do Not Contact over a batch, each lead
@@ -109,9 +111,10 @@ _CRM_ID = re.compile(r"^[A-Za-z0-9]{6,32}$")
 #: attribute on :class:`LeadQuery` and the request parameter that carries it.
 #: Several values arrive as a repeated parameter, or as a list in the body of
 #: *select all matching*; one value arrives as it always did. Ticked values
-#: mean "any of these". *In a campaign* is not among them yet.
+#: mean "any of these".
 SEVERAL = (("status", "status"), ("exit", "exit"), ("source", "source"), ("batch", "batch"),
-           ("gate", "gate"), ("level", "level"), ("assigned", "assigned"))
+           ("gate", "gate"), ("level", "level"), ("assigned", "assigned"),
+           ("in_campaign", "inCampaign"))
 #: At most this many values of one filter are read; a longer list is cut.
 VALUES_MAX = 50
 
@@ -140,7 +143,7 @@ def _one_or_all(values: list[str]) -> Any:
 @dataclass
 class LeadQuery:
     q: str = ""
-    # The seven filters below take several values (#139): each is a list,
+    # The eight filters below take several values (#139): each is a list,
     # empty for "any". A text given here, or to ``replace``, becomes a list
     # of that one text.
     status: list = field(default_factory=list)
@@ -150,7 +153,7 @@ class LeadQuery:
     place: str = ""            # a ZIP (digits) or a city
     arrived_from: str = ""     # YYYY-MM-DD, inclusive
     arrived_to: str = ""       # YYYY-MM-DD, inclusive
-    in_campaign: str = ""      # "", "yes", "no" or a campaign id
+    in_campaign: list = field(default_factory=list)  # "yes", "no" and campaign ids
     gate: list = field(default_factory=list)     # of FIT_GATES (design E13)
     min_fit: Optional[int] = None   # 0-100, the fit score at least
     level: list = field(default_factory=list)    # of cfg.LEVELS (§ 7e.4; the ladder)
@@ -185,7 +188,7 @@ class LeadQuery:
         many = lambda k, limit=0: values_of(params.get(k), limit=limit)  # noqa: E731
         lq = cls(q=g("q")[:200], status=many("status"), exit=many("exit"), source=many("source"),
                  batch=many("batch", 255), place=g("place")[:100], arrived_from=g("arrivedFrom"),
-                 arrived_to=g("arrivedTo"), in_campaign=g("inCampaign"), gate=many("gate"),
+                 arrived_to=g("arrivedTo"), in_campaign=many("inCampaign"), gate=many("gate"),
                  level=many("level"), assigned=many("assigned"),
                  replied="1" if g("replied").lower() in ("1", "true", "yes") else "",
                  sort=g("sort") or ("createdAt"), dir=(g("dir") or ("asc" if review_queue else "desc")).lower())
@@ -220,7 +223,7 @@ class LeadQuery:
         for label, value in (("From", lq.arrived_from), ("To", lq.arrived_to)):
             if value and not _DATE.match(value):
                 lq.errors.append(f"{label} date must be a date (YYYY-MM-DD).")
-        if lq.in_campaign not in ("", IN_CAMPAIGN_YES, IN_CAMPAIGN_NO) and not _CRM_ID.match(lq.in_campaign):
+        if any(v not in (IN_CAMPAIGN_YES, IN_CAMPAIGN_NO) and not _CRM_ID.match(v) for v in lq.in_campaign):
             lq.errors.append("Unknown campaign.")
         if any(v not in FIT_GATES for v in lq.gate):
             lq.errors.append("Unknown service-area value.")
@@ -254,7 +257,7 @@ class LeadQuery:
         filter holding one value is that text; one holding several, the list."""
         several = {name: _one_or_all(getattr(self, attr)) for attr, name in SEVERAL if getattr(self, attr)}
         out = {"q": self.q, "place": self.place, "arrivedFrom": self.arrived_from,
-               "arrivedTo": self.arrived_to, "inCampaign": self.in_campaign,
+               "arrivedTo": self.arrived_to,
                "minFit": "" if self.min_fit is None else str(self.min_fit),
                "replied": self.replied, **several,
                "mode": self.mode, "sort": sort_param(self.order) if len(self.order) > 1 else self.sort,
@@ -359,9 +362,12 @@ def build_where(lq: LeadQuery) -> list[dict[str, Any]]:
     if lq.arrived_to:
         where.append({"type": "lessThanOrEquals", "attribute": "createdAt",
                       "value": f"{lq.arrived_to} 23:59:59"})
-    if lq.in_campaign == IN_CAMPAIGN_YES:
+    # In a campaign: only Yes and No are conditions on the lead. A ticked
+    # campaign is found through the campaign (search, _all and counts).
+    kind = _campaign_kind(lq)
+    if kind == CAMPAIGN_ANY:
         where.append({"type": "isLinked", "attribute": "touches"})
-    elif lq.in_campaign == IN_CAMPAIGN_NO:
+    elif kind == CAMPAIGN_NONE:
         where.append({"type": "isNotLinked", "attribute": "touches"})
     add(_any_of("fitGate", lq.gate))
     if lq.min_fit is not None:
@@ -400,18 +406,54 @@ def _refuse_contacts_without_ladder(lq: LeadQuery, has_ladder: bool) -> None:
                             "queue is not available here. The Judge queue still is.")
 
 
+#: What the ticked *In a campaign* choices come to (#139, ruling FM4). Ticked
+#: choices mean "any of these", so some ticks say nothing more than others.
+CAMPAIGN_ANY = "any"        # Yes, any campaign (a ticked campaign adds no lead to it)
+CAMPAIGN_NONE = "none"      # No campaign yet, alone
+CAMPAIGN_IDS = "ids"        # one campaign or several: found through the campaigns
+CAMPAIGN_MIXED = "mixed"    # No campaign yet beside one campaign or several
+_NOT_LINKED = {"type": "isNotLinked", "attribute": "touches"}
+
+
+def _campaign_ids(lq: LeadQuery) -> list[str]:
+    """The campaigns ticked by name, each once."""
+    return [v for v in lq.in_campaign if v not in (IN_CAMPAIGN_YES, IN_CAMPAIGN_NO)]
+
+
+def _campaign_kind(lq: LeadQuery) -> str:
+    """Which reading the ticked choices need; empty for no filter. Yes with
+    No is every lead, so no filter, whatever else is ticked. Yes beside a
+    campaign is Yes: a campaign's leads all have a touch."""
+    yes, no = IN_CAMPAIGN_YES in lq.in_campaign, IN_CAMPAIGN_NO in lq.in_campaign
+    ids = _campaign_ids(lq)
+    if yes and no:
+        return ""
+    if yes:
+        return CAMPAIGN_ANY
+    if ids:
+        return CAMPAIGN_MIXED if no else CAMPAIGN_IDS
+    return CAMPAIGN_NONE if no else ""
+
+
 def _is_campaign(lq: LeadQuery) -> bool:
-    return lq.in_campaign not in ("", IN_CAMPAIGN_YES, IN_CAMPAIGN_NO)
+    """Whether the leads are found through campaigns, not by a condition."""
+    return _campaign_kind(lq) in (CAMPAIGN_IDS, CAMPAIGN_MIXED)
 
 
-async def campaign_lead_ids(client: EspoApi, campaign_id: str) -> list[str]:
-    """The leads a campaign has a touch for (any status but Cancelled)."""
+async def campaign_lead_ids(client: EspoApi, campaign_id: Any) -> list[str]:
+    """The leads one campaign, or any of several, has a touch for (any status
+    but Cancelled), each lead once. One read of the touches for all the
+    campaigns together, 200 at a time; the cap is on the leads they reach
+    together."""
+    campaigns = values_of(campaign_id)
     ids: list[str] = []
     seen: set[str] = set()
+    if not campaigns:
+        return ids
     offset = 0
     while True:
         page = await client.list(cfg.TOUCH, select="id,prospectId,touchStatus", max_size=MAX_PAGE, offset=offset,
-                                 where=[{"type": "equals", "attribute": "outreachCampaignId", "value": campaign_id},
+                                 where=[_any_of("outreachCampaignId", campaigns),
                                         {"type": "isNotNull", "attribute": "prospectId"}])
         batch = page.get("list", [])
         for t in batch:
@@ -423,14 +465,18 @@ async def campaign_lead_ids(client: EspoApi, campaign_id: str) -> list[str]:
             break
         offset += MAX_PAGE
         if len(ids) > CAMPAIGN_IDS_CAP:
-            raise CampaignError(f"That campaign reaches more than {CAMPAIGN_IDS_CAP:,} leads; "
-                                "filter by import batch or ZIP instead.")
+            if len(campaigns) == 1:
+                raise CampaignError(f"That campaign reaches more than {CAMPAIGN_IDS_CAP:,} leads; "
+                                    "filter by import batch or ZIP instead.")
+            raise CampaignError(f"Those campaigns together reach more than {CAMPAIGN_IDS_CAP:,} leads; "
+                                "tick fewer campaigns, or filter by import batch or ZIP instead.")
     return ids
 
 
 async def _campaign_rows(client: EspoApi, lq: LeadQuery, *, select: str) -> list[dict[str, Any]]:
-    """Every lead in the campaign that also meets the other filters, sorted."""
-    ids = await campaign_lead_ids(client, lq.in_campaign)
+    """Every lead in any ticked campaign that also meets the other filters,
+    each lead once, sorted."""
+    ids = await campaign_lead_ids(client, _campaign_ids(lq))
     base = build_where(lq)
     rows: list[dict[str, Any]] = []
     for i in range(0, len(ids), _CHUNK):
@@ -440,6 +486,99 @@ async def _campaign_rows(client: EspoApi, lq: LeadQuery, *, select: str) -> list
         rows.extend(page.get("list", []))
     # Sorted like the CRM would, with empty values last in either direction.
     return sort_rows(rows, lq.order or [(lq.sort, lq.dir)])
+
+
+def _before(a: dict[str, Any], b: dict[str, Any], keys: list[tuple[str, str]]) -> bool:
+    """Whether row ``a`` sorts strictly before row ``b`` on ``keys``, by the
+    rule of :func:`sort_rows`: empty values last in either direction."""
+    for col, d in keys:
+        x, y = a.get(col), b.get(col)
+        ex, ey = x in (None, ""), y in (None, "")
+        if ex or ey:
+            if ex and ey:
+                continue
+            return ey
+        sx, sy = str(x).lower(), str(y).lower()
+        if sx != sy:
+            return (sx > sy) if d == "desc" else (sx < sy)
+    return False
+
+
+def merge_sorted(first: list[dict[str, Any]], second: list[dict[str, Any]],
+                 keys: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    """Two lists, each already in order, as one list in that order. Each
+    list keeps its own order whatever the keys say, and ``first`` wins a tie,
+    so the same two lists always give the same one list: a later batch of
+    the grid never repeats or skips a lead. The first *n* rows of the answer
+    hold at most the first *n* rows of ``first``."""
+    out: list[dict[str, Any]] = []
+    i = j = 0
+    while i < len(first) and j < len(second):
+        if _before(second[j], first[i], keys):
+            out.append(second[j])
+            j += 1
+        else:
+            out.append(first[i])
+            i += 1
+    return out + first[i:] + second[j:]
+
+
+async def _mixed_rows(client: EspoApi, lq: LeadQuery, *, select: str, need: Optional[int] = None,
+                      cap: Optional[int] = None) -> dict[str, Any]:
+    """*No campaign yet* ticked beside one campaign or several: the leads
+    with no campaign and the leads in a ticked campaign, as one list in the
+    grid's order, each lead once.
+
+    The campaigns' leads are read whole, as for a campaign alone. The leads
+    with no campaign may be most of the leads, so they are never read whole
+    for a grid: the CRM sorts them, and only the first ``need`` are read,
+    200 at a time, which is all the first ``need`` rows of the one list can
+    hold. ``need`` None reads them all (the export, *select all matching*),
+    refused above ``cap`` before any further read. Answers ``rows`` (the
+    first ``need`` rows of the one list, or all), ``total`` and ``multi``
+    (whether the CRM sorted on every key)."""
+    camp = await _campaign_rows(client, lq, select=select)
+    in_campaign = {r.get("id") for r in camp}
+    where = build_where(lq) + [_NOT_LINKED]
+    order = lq.order or [(lq.sort, lq.dir)]
+    # Several sort keys go through the CRM's SortedList endpoint; a CRM
+    # without it sorts by the first key, as the plain list does.
+    multi = len(order) > 1 and hasattr(client, "sorted_list")
+    total: Optional[int] = None
+    free: list[dict[str, Any]] = []
+    twice = 0
+    offset = 0
+    while need is None or len(free) < need:
+        page = None
+        if multi:
+            page = await client.sorted_list(cfg.PROSPECT, order, where=where, select=select,
+                                            max_size=MAX_PAGE, offset=offset)
+            if page is None:
+                multi = False
+        if page is None:
+            page = await client.list(cfg.PROSPECT, select=select, where=where, max_size=MAX_PAGE,
+                                     offset=offset, order_by=lq.sort, order=lq.dir)
+            if isinstance(page.get("total"), int) and page["total"] >= 0:
+                total = page["total"]
+        elif total is None:
+            counted = (await client.list(cfg.PROSPECT, select="id", where=where, max_size=1)).get("total")
+            total = counted if isinstance(counted, int) and counted >= 0 else None
+        if cap is not None and total is not None and total + len(camp) > cap:
+            raise CampaignError(f"{total + len(camp):,} leads match; narrow the filter to {cap:,} or fewer.")
+        batch = page.get("list", [])
+        # A lead given a touch between the two reads is shown, and counted, once.
+        fresh = [r for r in batch if r.get("id") not in in_campaign]
+        twice += len(batch) - len(fresh)
+        free.extend(fresh)
+        offset += MAX_PAGE
+        if len(batch) < MAX_PAGE or (total is not None and offset >= total):
+            break
+        if cap is not None and len(free) + len(camp) > cap:
+            raise CampaignError(f"More than {cap:,} leads match; narrow the filter.")
+    total = max((total if total is not None else len(free)) - twice, len(free))
+    keys = order if multi or len(order) == 1 else order[:1]
+    rows = merge_sorted(free, camp if keys == order else sort_rows(camp, keys), keys)
+    return {"rows": rows if need is None else rows[:need], "total": total + len(camp), "multi": keys == order}
 
 
 async def search(client: EspoApi, lq: LeadQuery) -> dict[str, Any]:
@@ -457,11 +596,17 @@ async def search(client: EspoApi, lq: LeadQuery) -> dict[str, Any]:
     # page fell back to the creation date.
     select = (cfg.PROSPECT_SELECT + ",modifiedAt" + ("," + FIT_SELECT if fit else "")
               + ("," + ladder.LADDER_SELECT if has_ladder else ""))
-    if _is_campaign(lq):
+    kind = _campaign_kind(lq)
+    if kind == CAMPAIGN_IDS:
         rows = await _campaign_rows(client, lq, select=select)
         return {"prospects": rows[lq.offset:lq.offset + lq.limit], "total": len(rows),
                 "offset": lq.offset, "limit": lq.limit, "fit": fit, "ladder": has_ladder,
                 "multiSort": True, "sort": sort_param(lq.order)}
+    if kind == CAMPAIGN_MIXED:
+        both = await _mixed_rows(client, lq, select=select, need=lq.offset + lq.limit)
+        return {"prospects": both["rows"][lq.offset:lq.offset + lq.limit], "total": both["total"],
+                "offset": lq.offset, "limit": lq.limit, "fit": fit, "ladder": has_ladder,
+                "multiSort": both["multi"], "sort": sort_param(lq.order if both["multi"] else lq.order[:1])}
     where = build_where(lq) or None
     # Several sort keys go through the CRM's SortedList endpoint; a CRM
     # without it sorts by the first key (prds/shared-grid-plan.md § 8).
@@ -533,17 +678,24 @@ async def counts(client: EspoApi, lq: LeadQuery, me: str = "") -> dict[str, Any]
     if not has_ladder:
         queries = {k: v for k, v in queries.items() if k in ("unqualified", "disqualified")}
     out: dict[str, Any] = {"ladder": has_ladder}
-    if _is_campaign(lq):
-        rows = await _campaign_rows(client, replace(lq, status=[], level=[], replied="", assigned=[]),
-                                    select="id,leadStatus,qualificationLevel,replied,assignedUserId" if has_ladder else "id,leadStatus")
-        for key, q in queries.items():
-            out[key] = sum(1 for r in rows if _matches_count(r, q))
-        return out
 
     async def one(q: LeadQuery) -> int:
         page = await client.list(cfg.PROSPECT, select="id", where=build_where(q) or None, max_size=1)
         total = page.get("total")
         return total if isinstance(total, int) and total >= 0 else len(page.get("list", []))
+
+    if _is_campaign(lq):
+        rows = await _campaign_rows(client, replace(lq, status=[], level=[], replied="", assigned=[]),
+                                    select="id,leadStatus,qualificationLevel,replied,assignedUserId" if has_ladder else "id,leadStatus")
+        for key, q in queries.items():
+            out[key] = sum(1 for r in rows if _matches_count(r, q))
+        if _campaign_kind(lq) == CAMPAIGN_MIXED:
+            # No campaign yet beside a campaign: the leads with no campaign
+            # are one CRM total for each count, added to the campaigns' own.
+            free = await asyncio.gather(*(one(replace(q, in_campaign=[IN_CAMPAIGN_NO])) for q in queries.values()))
+            for key, n in zip(queries.keys(), free):
+                out[key] += n
+        return out
 
     totals = await asyncio.gather(*(one(q) for q in queries.values()))
     out.update(dict(zip(queries.keys(), totals)))
@@ -551,7 +703,10 @@ async def counts(client: EspoApi, lq: LeadQuery, me: str = "") -> dict[str, Any]
 
 
 async def _all(client: EspoApi, lq: LeadQuery, *, select: str, cap: int) -> list[dict[str, Any]]:
-    if _is_campaign(lq):
+    kind = _campaign_kind(lq)
+    if kind == CAMPAIGN_MIXED:
+        return (await _mixed_rows(client, lq, select=select, cap=cap))["rows"]
+    if kind == CAMPAIGN_IDS:
         rows = await _campaign_rows(client, lq, select=select)
         if len(rows) > cap:
             raise CampaignError(f"{len(rows):,} leads match; narrow the filter to {cap:,} or fewer.")

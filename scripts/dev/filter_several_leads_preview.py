@@ -13,7 +13,8 @@ Recipients through ``campaigns.router``'s own match and sort. No CRM, no
 database, no sign-in: nothing here touches a live system.
 
 One batch is named "Chamber, Spring 2026", so a name that holds a comma can be
-ticked beside another.
+ticked beside another. *In a campaign* takes several values too (task 5): the
+stand-in answers a campaign's touches for one campaign or several.
 
 Start it (from the repository root)::
 
@@ -116,9 +117,11 @@ class CannedCrm:
         if max_size > 200:
             raise ValueError("the CRM refuses a list read above 200")
         if entity == cfg.TOUCH:
+            # One campaign is asked for by "equals", several by "in" (task 5).
             wanted = next(c["value"] for c in where if c.get("attribute") == "outreachCampaignId")
-            rows = [{"id": "t" + p["id"], "prospectId": p["id"], "touchStatus": "Sent"}
-                    for p in pilot.LEADS if wanted in p["campaignIds"]]
+            wanted = wanted if isinstance(wanted, list) else [wanted]
+            rows = [{"id": "t" + p["id"] + c, "prospectId": p["id"], "touchStatus": "Sent"}
+                    for p in pilot.LEADS for c in p["campaignIds"] if c in wanted]
         else:
             rows = [p for p in pilot.LEADS if all(_fits(p, c) for c in (where or []))]
             if order_by:
@@ -215,6 +218,10 @@ def _links(base: str) -> list[tuple[str, str]]:
         (f"{base}/campaigns/record/{rec}?lo=1&several=1", "A campaign's page, the setting on: the Recipients tab's Status"),
         (f"{base}/campaigns/?several=1#prospects?status=Qualified&status=Disqualified&batch=Chamber%2C+Spring+2026",
          "Leads opened by an address that names two statuses and a batch whose name holds a comma"),
+        (f"{base}/campaigns/?several=1#prospects?inCampaign={mk.CAMPAIGNS[0]['id']}&inCampaign={mk.CAMPAIGNS[1]['id']}",
+         "Leads opened on two campaigns ticked in In a campaign (task 5)"),
+        (f"{base}/campaigns/?several=1#prospects?inCampaign={mk.CAMPAIGNS[0]['id']}&inCampaign=no",
+         "Leads opened on a campaign ticked beside No campaign yet (task 5)"),
         (f"{base}/campaigns/?several=0&fresh=1#prospects", "Leads, the setting off: every filter takes one value, as before"),
         (f"{base}/campaigns/?several=0#review", "Review, the setting off"),
     ]
