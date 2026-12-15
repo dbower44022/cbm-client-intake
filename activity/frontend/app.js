@@ -39,7 +39,10 @@
   var STARTING_PERIOD = "7";
   function activityFilters() {
     return [
-      { key: "person", label: "Person", kind: "one", param: "person",
+      // Several people (#139, ruling FM4): the changes by ANY ticked person,
+      // the system sign-in among them. With FILTER_SEVERAL off it is one
+      // person, as before.
+      { key: "person", label: "Person", kind: "several", was: "one", param: "person",
         load: function () {
           return api("/people").then(function (r) {
             return (r.people || []).map(function (p) {
@@ -48,7 +51,7 @@
           });
         } },
       { key: "period", label: "Period", kind: "steps", dates: true, options: CBMHistory.WHEN_STEPS,
-        start: STARTING_PERIOD,
+        start: STARTING_PERIOD, why: "steps",
         // Local days, sent as the CRM's UTC stamps.
         param: function (step) {
           var r = CBMHistory.stepRange(step);
@@ -57,11 +60,19 @@
     ];
   }
   // The server's own rule: a person, or a period. Neither: nothing to ask.
+  // Any ticked person meets it. Several people are sent as a repeated name,
+  // one `person=` for each, never joined by commas; one person is sent as
+  // the request always was.
   function changesUrl(params) {
-    if (!params.person && !(params.since && params.until)) return null;
-    return API + "/changes?" + Object.keys(params).map(function (k) {
-      return k + "=" + encodeURIComponent(params[k]);
-    }).join("&");
+    var people = CBMGridBar.listOf(params.person);
+    if (!people.length && !(params.since && params.until)) return null;
+    var pairs = [];
+    Object.keys(params).forEach(function (k) {
+      (k === "person" ? people : [params[k]]).forEach(function (v) {
+        pairs.push(k + "=" + encodeURIComponent(v));
+      });
+    });
+    return API + "/changes?" + pairs.join("&");
   }
 
   function exportCsv() {
