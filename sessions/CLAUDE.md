@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-15-26 03:12 · Revision 1.29
+Last Updated: 12-15-26 15:26 · Revision 1.30
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -278,12 +278,34 @@ one shared frontend that derives its domain from the first segment of its URL.
     Ended on Replace and End; Correct can change either date of an entry,
     and an empty start date reads "Not known". An end date before its start
     date is refused under the field and by the engine in the same words
-    (`contact_details.END_BEFORE_START`). **A date after today is refused
-    too, drafted and not yet ruled**: the rule is one function in the engine
-    (`_not_after_today`, one call) and one on the page (`afterToday`). A
+    (`contact_details.END_BEFORE_START`). **A start date after today, and
+    either date of a Replace after today, is refused, drafted and not yet
+    ruled**: the rule is one function in the engine (`_not_after_today`,
+    one call, in `_check_dates`) and one on the page (`afterToday`). A
     date the member set is recorded as `{"from", "to"}` under *Start date*
     or *End date*. The routes take `startDate` and `endDate`; not sent, the
     date is today (or, on Correct, stays).
+  - **A planned end** (ruling CD13): **End accepts an end date after
+    today.** The entry stays current, and the primary if it is, until that
+    day, and is ended from that day on; among the current entries it reads
+    "Ends" with the date. "Current" has one definition,
+    `contact_details.is_current` (no end date, or one after the engine's
+    own date, `today_iso`, which is UTC); never test an end date for
+    emptiness to decide it. End's date is checked by `_check_end_date`,
+    which does not ask whether it is after today. The pop-up's box is *End
+    date*; with a date after today the question "which becomes the
+    primary?" is not asked. **End on an entry that already has a planned
+    end** opens *Change the planned end*: another day changes it, the box
+    emptied removes it (`endDate` sent as `""`, the engine's
+    `cancel_planned`). Correct leaves a planned end as it is and says to
+    use End. On the day, the nightly check takes the value out of the
+    built-in fields and, where it was the primary, makes the longest-held
+    remaining current entry the primary (`contact_details.successor`,
+    drafted and not ruled; `core/contact_details_check.settle_planned`).
+    The engine knows such an entry by a line it keeps in the entry's note,
+    `PLANNED_NOTE`, which no page shows (`plain_note`). The action log's
+    line is "Set … to end on …" or "Removed the planned end date of …",
+    under the same action word, *Contact Detail Ended*.
   - **A company** is chosen by typing; a name never picked follows the
     rulings of 10-30-26 (`companyIntent` in the shared piece, kept
     identical to `qaddCompanyIntent` by a test): one exact match is used,
@@ -338,11 +360,22 @@ one shared frontend that derives its domain from the first segment of its URL.
     unrelate as the member, which needed the same right.
   - **The member sets the date** (CD12): one pop-up of the shared piece
     (`CBMContactDetails.recordContact`, used with `UI_SESSIONS` on or off)
-    shows Ended or Started, set to today. An end date before the start
+    shows End date or Started, set to today. An end date before the start
     date, a start date before the day the person last ended on the record,
-    and a date after today are refused under the field and by the engine in
-    the same words (`contact_details.END_BEFORE_START`,
-    `START_BEFORE_LAST_END`).
+    and a start date after today are refused under the field and by the
+    engine in the same words (`contact_details.END_BEFORE_START`,
+    `START_BEFORE_LAST_END`, `START_AFTER_TODAY`).
+  - **A planned end on a record** (ruling CD13): End on this record
+    accepts an end date after today, and so does ending a company with its
+    records. The person stays an active contact until that day: listed
+    among the contacts with "Ends" and the date (`recordPlannedEnd`),
+    offered by the composer, invited to sessions, sent surveys, and their
+    mail filed with no date test. From that day they are a former contact,
+    with nothing to write: the link stays and only the entry says who is
+    former. With a date after today the record's primary contact is not
+    asked about and not changed (`primaryKept`). End on this record on a
+    contact who already has a planned end changes the day, or removes it
+    when the box is emptied.
   - **The record's primary contact.** Ending the primary contact of a
     partner or funder asks who takes over when another active contact
     exists; that is written first, as the member
@@ -599,6 +632,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.30 | 12-15-26 15:26 | Claude (Claude Code) | A planned end: End, and End on this record, accept an end date after today; what "current" means; changing and removing a planned end (ruling CD13, #136). Written on its branch; renumber at the merge if 1.30 is taken. |
 | 1.29 | 12-15-26 03:12 | Claude (Claude Code) | A record's contacts have a history: End on this record, former contacts apart, Make active again, and ending a company asks about that company's records (#136, task 5). Written on its branch; renumber at the merge if 1.29 is taken. |
 | 1.28 | 12-15-26 02:42 | Claude (Claude Code) | The member sets an entry's start and end dates (ruling CD12, #136). |
 | 1.27 | 12-15-26 02:06 | Claude (Claude Code) | A contact's form shows its emails, phones, postal addresses and companies as four lists with their actions (#136, task 4). Written on its branch; renumber at the merge if 1.27 is taken. |

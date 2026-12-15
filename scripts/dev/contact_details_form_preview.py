@@ -19,6 +19,18 @@ which the member may change (ruling CD12): Rosa's mobile phone has a start
 date that reads "Not known", for Correct to set; her office phone started
 Jan 15, 2025, so an end date before that is refused.
 
+**A planned end** (ruling CD13). Rosa's email ``rr109@riversidebakery.example``
+has an end date five days ahead: it is listed among her current emails and
+reads "Ends" with that date. **End** on any current entry accepts a date
+after today; on ``rr109@…`` it changes the planned date, or removes it when
+the date box is emptied. A start date after today (Add, Replace, Correct)
+and a Replace date after today are refused in words under the field.
+
+``/preview/day?set=YYYY-MM-DD`` moves the copy's own date, so the day of a
+planned end can be reached (``/preview/day?set=`` returns to the real date).
+``/preview/check`` says what the nightly check would do on that date, and
+``/preview/check?apply=1`` does it.
+
 **Who is signed in** is chosen by the link: ``?as=member`` is Joe Mentor, an
 ordinary member; ``?as=admin`` is Avery Admin, a staff administrator, whose
 Remove acts. The choice is kept in a cookie until a link names the other.
@@ -84,6 +96,15 @@ FIELDS["CSponsorProfile"] = {
     "description": base._f("wysiwyg"), "sponsorCompany": base._f("link"), "cBMSponsorManager": base._f("link"),
     "assignedUsers": base._f("linkMultiple"),
 }
+
+
+def days_ahead(days: int) -> str:
+    """A date that many days after today (the engine's own date)."""
+    from datetime import date, timedelta
+
+    from core import contact_details
+
+    return (date.fromisoformat(contact_details.today_iso()) + timedelta(days=days)).isoformat()
 
 
 def _address(street: str, city: str, state: str, zip_: str) -> dict[str, str]:
@@ -241,8 +262,12 @@ def seed() -> Crm:
         primary_company="A1"))
     rosa["accountName"] = "Riverside Bakery LLC"
     _entry(crm, "C1", "Email", value="rosa@riversidebakery.example", label="Work", primary=True, start="2018-01-08")
+    # A planned end five days ahead (CD13): still current, and reads "Ends".
+    from core import contact_details
+
     _entry(crm, "C1", "Email", value="rr109@riversidebakery.example", label="Sends from", start="2026-11-02",
-           note="The address her ordering system sends from.")
+           end=days_ahead(5),
+           note="The address her ordering system sends from.\n" + contact_details.PLANNED_NOTE)
     _entry(crm, "C1", "Email", value="rosa.rivera@oldmill.example", label="Work", start="2012-04-02", end="2017-12-22")
     _entry(crm, "C1", "Email", value="rosa1979@mailbox.example", label="Personal", start=None, end="2024-02-29")
     _entry(crm, "C1", "Phone", value="+12165550112", label="Mobile", primary=True, start=None)
@@ -319,7 +344,30 @@ def build():
         return JSONResponse([{k: r.get(k) for k in ("app", "actionType", "actorName", "summary", "details",
                                                     "recordType", "recordId")} for r in rows])
 
+    # The copy's own date, so the day of a planned end can be reached (CD13).
+    from starlette.responses import PlainTextResponse
+
+    from core import contact_details_check as check
+
+    real_today, moved = contact_details.today_iso, {"day": ""}
+    contact_details.today_iso = lambda: moved["day"] or real_today()
+
+    async def day(request: Any) -> PlainTextResponse:
+        if "set" in request.query_params:
+            moved["day"] = request.query_params["set"].strip()[:10]
+        return PlainTextResponse(f"The copy's date is {contact_details.today_iso()}"
+                                 + (" (moved)." if moved["day"] else " (the real date)."))
+
+    async def check_now(request: Any) -> PlainTextResponse:
+        apply = request.query_params.get("apply") == "1"
+        report = await check.run(crm, mode=check.MODE_CHECK, apply=apply, today=contact_details.today_iso())
+        if apply:
+            await check.record_history(report, actor_name="System: Check contact details now")
+        return PlainTextResponse(report.text())
+
     app.add_route("/preview/actionlog", actionlog)
+    app.add_route("/preview/day", day)
+    app.add_route("/preview/check", check_now)
     app.add_middleware(_Who)
     return app
 
@@ -342,6 +390,8 @@ def main() -> None:
     for title, path in pages:
         print(f"  {root}/{path}?tab=details&as=admin   {title}")
     print(f"What the actions recorded: {root}/preview/actionlog")
+    print(f"Move the copy's date (a planned end arrives): {root}/preview/day?set={days_ahead(5)}")
+    print(f"What the nightly check would do on that date: {root}/preview/check   (do it: ?apply=1)")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(build(), host="127.0.0.1", port=args.port, log_level="warning")
 
