@@ -216,9 +216,12 @@
     var specs = (server ? (server.filters || []).slice() : [
       { key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS,
         test: function (ln, step) { return inStep(ln, step); } },
-      { key: "who", label: "Person", kind: "one",
+      // Person takes several values (#139; one while the setting
+      // FILTER_SEVERAL is off): a line by any ticked person passes. The test
+      // is handed one text or the whole list of ticked names.
+      { key: "who", label: "Person", kind: "several", was: "one",
         options: function () { return distinct(state.lines, personOf); },
-        test: function (ln, who) { return personOf(ln) === who; } },
+        test: function (ln, who) { return root.CBMGridBar.listOf(who).indexOf(personOf(ln)) >= 0; } },
     ]).concat([
       { key: "kind", label: "Kind of change", kind: "several",
         options: function () { return distinct(state.lines, function (l) { return l.kind; }); }, field: "kind" },

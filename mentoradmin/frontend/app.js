@@ -191,18 +191,19 @@
   // The toolbar, the filter panel, the label, the count, the search and
   // nothing-found are the shared ones (/shared/gridbar.js): this page
   // declares three filters and writes no control of its own. Status takes
-  // several values (a roster is read as "Active and Provisional"); Record
-  // and Type take one. Their choices come from the roster itself; Type also
-  // offers every type the CRM has. All three test each mentor in the browser.
+  // several values (a roster is read as "Active and Provisional"); so do
+  // Record and Type (#139; one value each while the setting FILTER_SEVERAL
+  // is off). Their choices come from the roster itself; Type also offers
+  // every type the CRM has. All three are compared by `field` in the browser.
   var mentorTypeOptions = [];   // the CRM's full mentorType list
   var rosterLoaded = false;
   function rosterFilters() {
     return [
       { key: "status", label: "Status", kind: "several", field: "status",
         options: function () { return distinct(function (m) { return [m.status]; }); } },
-      { key: "record", label: "Record", kind: "one", field: "recordStatus",
+      { key: "record", label: "Record", kind: "several", was: "one", field: "recordStatus",
         options: function () { return distinct(function (m) { return [m.recordStatus]; }); } },
-      { key: "type", label: "Type", kind: "one", field: "mentorType",
+      { key: "type", label: "Type", kind: "several", was: "one", field: "mentorType",
         options: function () { return withOptions(mentorTypeOptions, distinct(function (m) { return [m.mentorType]; })); } },
     ];
   }
@@ -2144,7 +2145,7 @@
     faultsGrid = CBMGrid.enhance($("faultsTable"), { key: "mentoradmin.faults",
       toolbar: {
         host: $("faultsBar"), noun: "fault|faults", actions: $("faultsActions"), empty: "No open login faults.",
-        filters: [{ key: "acknowledged", label: "Acknowledged", kind: "one",
+        filters: [{ key: "acknowledged", label: "Acknowledged", kind: "one", why: "yes-no",
                     options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
                     test: function (f, value) { return !!f.acknowledged === (value === "yes"); } }],
         text: function (f) {
