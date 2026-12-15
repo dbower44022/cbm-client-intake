@@ -27,7 +27,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, Sequence, Union
 
 from sqlalchemy import (
     Boolean,
@@ -447,14 +447,20 @@ class SettingsStore:
         return True
 
     @staticmethod
-    def _history_where(key: str = "", q: str = "", since: Optional[datetime] = None) -> list[Any]:
-        """The conditions of one read of the history: one setting, every
-        word of a search somewhere in the row, and nothing older than
-        ``since``. Shared by the rows and their count, so the two agree."""
+    def _history_where(key: Union[str, Sequence[str]] = "", q: str = "",
+                       since: Optional[datetime] = None) -> list[Any]:
+        """The conditions of one read of the history: one setting or any of
+        several (#139; ``key`` is one text or a list of them), every word of
+        a search somewhere in the row, and nothing older than ``since``.
+        Shared by the rows and their count, so the two agree."""
         h = app_setting_history.c
         conds: list[Any] = []
-        if key:
-            conds.append(h.key == key)
+        keys = [key] if isinstance(key, str) else list(key or ())
+        keys = list(dict.fromkeys(k for k in keys if k))
+        if len(keys) == 1:
+            conds.append(h.key == keys[0])
+        elif keys:
+            conds.append(h.key.in_(keys))
         if since is not None:
             conds.append(h.created_at >= since)
         for word in (q or "").split()[:8]:
@@ -467,7 +473,7 @@ class SettingsStore:
             ]))
         return conds
 
-    async def history(self, key: str = "", limit: int = 50, *, offset: int = 0,
+    async def history(self, key: Union[str, Sequence[str]] = "", limit: int = 50, *, offset: int = 0,
                       q: str = "", since: Optional[datetime] = None) -> list[dict[str, Any]]:
         stmt = select(app_setting_history).order_by(
             app_setting_history.c.created_at.desc(), app_setting_history.c.id
@@ -489,7 +495,7 @@ class SettingsStore:
             for r in rows
         ]
 
-    async def history_count(self, key: str = "", *, q: str = "",
+    async def history_count(self, key: Union[str, Sequence[str]] = "", *, q: str = "",
                             since: Optional[datetime] = None) -> int:
         """How many history rows a read with these conditions holds in all:
         the grid's "x of y changes" (UI-31)."""

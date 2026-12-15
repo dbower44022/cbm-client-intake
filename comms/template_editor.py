@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Optional
+from typing import Any, Optional, Sequence, Union
 
 from core import grid_filters
 from core.config import Settings, get_settings
@@ -188,7 +188,7 @@ async def list_page(
     client: Any,
     *,
     q: str = "",
-    category_id: str = "",
+    category_id: Union[str, Sequence[str]] = "",
     which: str = "",
     offset: int = 0,
     limit: int = PAGE_SIZE,
@@ -197,7 +197,9 @@ async def list_page(
     settings: Optional[Settings] = None,
 ) -> dict[str, Any]:
     """One batch of the templates the member may see; ``offset`` and
-    ``limit`` let the grid load further rows as the member scrolls (UI-22)."""
+    ``limit`` let the grid load further rows as the member scrolls (UI-22).
+    ``category_id`` is one category or several (#139, ruling FM2): the
+    templates in any of them, "Not set" among them."""
     settings = settings or get_settings()
     has = await shape(client)
     where: list[dict[str, Any]] = []
@@ -206,12 +208,18 @@ async def list_page(
         where.append({"type": "or", "value": [
             {"type": "contains", "attribute": "name", "value": q.strip()},
             {"type": "contains", "attribute": "subject", "value": q.strip()}]})
-    if category_id and has["category"]:
-        if category_id == grid_filters.NOT_SET:
-            # "Not set" (#137, ruling FC4): the templates with no category.
-            where.append(grid_filters.empty_link("categoryId"))
-        else:
-            where.append({"type": "equals", "attribute": "categoryId", "value": category_id})
+    # "Not set" (#137, ruling FC4) is the templates with no category; beside
+    # other categories it joins them as "or".
+    categories, blank = grid_filters.split([category_id] if isinstance(category_id, str) else category_id or ())
+    categories = list(dict.fromkeys(str(c) for c in categories))
+    narrowed = bool(categories or blank)
+    if narrowed and has["category"]:
+        chosen = None
+        if len(categories) == 1:
+            chosen = {"type": "equals", "attribute": "categoryId", "value": categories[0]}
+        elif categories:
+            chosen = {"type": "in", "attribute": "categoryId", "value": categories}
+        where.append(grid_filters.either(chosen, grid_filters.empty_link("categoryId") if blank else None))
     names = set_names(which)
     if names is not None:
         where.append({"type": "in", "attribute": "name", "value": list(names)})
@@ -241,7 +249,7 @@ async def list_page(
                            "offset": offset, "has": has}
     if names is not None:
         present = {r["name"] for r in rows}
-        out["missing"] = [n for n in names if n not in present] if not q and not category_id else []
+        out["missing"] = [n for n in names if n not in present] if not q and not narrowed else []
     return out
 
 
