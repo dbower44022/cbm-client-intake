@@ -5,6 +5,43 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.489.0] — 2026-12-15
+
+**feat: Leads, Review and a campaign's Recipients can filter by several
+values** (`#139`, task 4 of `prds/139-filter-multi-select-plan.md`). Behind
+`FILTER_SEVERAL`, which is off everywhere; with it off each filter is the
+one-value filter it was. No migration runs.
+
+**With the setting on, a member ticks several values** on Leads in Assigned
+to, Level, Lead status, Stopped because, Lead Source, Batch and Service
+area; on Review in Lead Source, Batch and Service area; and on a
+campaign's Recipients in Status. The grid, the export, "select all
+matching" and the page's address all carry the same ticks, so the export's
+rows are the grid's rows.
+
+**Assigned to: Mine with Nobody yet stays a filter:** both ticked shows
+your own leads and the unassigned ones, and other members' leads stay out.
+On the other filters every box ticked is no filter, as UI-31 rules.
+
+**A batch whose name holds a comma stays one batch,** in the request, the
+export, "select all matching" and the address.
+
+**In a campaign keeps one value** until task 5; Replied, not yet converted
+keeps one value because it has one choice.
+
+**One change acts with the setting off too:** the page writes a space in a
+request as "+" where it wrote "%20". The server reads both alike.
+
+**Checked:** the full test run on the merged tree; Leads, Review and
+Recipients on a local copy at 1,800 and 600 pixels wide, with the counts
+compared with each value alone and the export's rows counted.
+
+**Owed:** Doug's go to switch the setting on at the Association and his
+review there, with tasks 2 and 3; the "Select all matching" button was not
+pressed on screen; an "in" condition on the lead fields is untried on a
+live CRM.
+
+
 ## [0.488.0] — 2026-12-15
 
 **feat: about fifty filters can take several values** (`#139`, tasks 2 and
