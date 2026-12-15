@@ -5,6 +5,44 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.479.0] — 2026-12-15
+
+**feat: a contact's emails, phones, postal addresses and companies are four
+lists, each entry with a label and its dates** (`#136`, task 4 of
+`prds/136-contact-details-plan.md`, and ruling CD12). Behind
+`CONTACT_DETAILS`; with it off the contact's form is as before. No setting
+is added and no migration runs. Reviewed by Doug on a local copy
+(12-15-26: "merge it").
+
+**In Client, Partner and Funder Management, a contact's Edit form shows
+four lists** in place of the single Email, Phone, address and Job title
+boxes. Each row shows the value, its label, the word Primary, any note and
+its start date; entries no longer used are listed apart with both dates.
+
+**Each list has Add, and each row has Other Actions:** Correct (a mistake,
+no history kept), Replace (the old one ends and stays in the history; the
+new one takes its place), End, Make primary, and Remove. Each opens a
+pop-up that says what it will do. Remove is for a staff administrator, who
+is asked first; anyone else is told so in words.
+
+**The member sets the dates** (CD12). Add shows Started; Replace shows
+Ended and Started; End shows Ended; each is today unless changed. Correct
+can change an entry's dates, including a start date that reads "Not known".
+An end date before its start date, or a date after today, is refused in
+words under the field.
+
+**Every action is recorded in the history** with old and new values. The
+CRM's own fields keep holding only the current values.
+
+**Checked:** the full test run on the merged tree; every action on a local
+copy at 1,800 and 600 pixels wide.
+
+**Owed:** the live check at the Association as a real non-administrator in
+each of the three teams; the dated pop-ups with the UI switches off; a
+read-only view of the lists for a contact the member may not edit; the
+new-contact form and members' own details (tasks 5 and 8).
+
+
 ## [0.478.0] — 2026-12-15
 
 **feat: a person is recognised by any address or number the CRM has held

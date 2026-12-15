@@ -8,7 +8,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 136-contact-details | Building | Coordinator | Tasks 1, 2, 3 and 6 released (to 0.478.0); both switches are on at the Association since 12-15-26 01:49 and the live check as Admin passed. Task 4, contact-form, is with a helper: Doug reviews it on a local copy before it is merged. Then tasks 5 and 8, then 7, then 9. Plan: `prds/136-contact-details-plan.md`. |
+| 136-contact-details | Building | Coordinator | Tasks 1, 2, 3, 4 and 6 released (to 0.479.0); the plan is at revision 1.1 (CD12). Both switches are on at the Association. Next: tasks 5 (record-contacts) and 8 (other-screens), then 7 (mail), then 9 (chapters, each with Doug's go). Doug reviews 5 and 8 on the Association. Plan: `prds/136-contact-details-plan.md`. |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` is cut to under 80,000 characters, uncommitted, awaiting Doug's review of the diff; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Waiting on Doug | Doug | The dashboard tables are released in 0.476.0 (ruling GS12). Left: Marketing Management's three older Lists screens (the plan says they retire with the old screens: convert or leave?), then the clean-up of `grid.js`; Doug's rulings still open in the item. |
 
