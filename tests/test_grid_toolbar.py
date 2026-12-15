@@ -443,6 +443,68 @@ def test_the_address_wins_over_the_memory_for_that_visit():
     assert out["puts"] == 0, "arriving by an address does not rewrite the memory"
 
 
+def test_a_page_may_set_a_filter_for_this_visit_without_remembering_it():
+    """bar.visit: shown now, the remembered value kept in every save until the
+    member changes that filter themselves (GS9's address rule, from script).
+    Event Administration opens on Needs review this way."""
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {
+        "filters": {"bar": 1, "values": {"status": ["Withdrawn"], "team": "Staff"}}}}}
+    out = _page("""
+      var grid = mount();
+      await grid.bar.ready;
+      grid.bar.visit("team", "Mentor Team");
+      var shown = grid.draw();
+      var first = { label: label(), team: grid.bar.get("team"), puts: PUTS.length, changes: CHANGES.length };
+      press("Filter")[0].click();
+      var panelTeam = group("team").querySelectorAll("select")[0].value;
+      tick("status", "Draft", true);              // another filter: saved, the visit's is not
+      await wait(900);
+      var other = PUTS.length ? PUTS[PUTS.length - 1].body.value.filters.values : null;
+      choose("team", "Mentor Team");              // the member's own choice: now remembered
+      await wait(900);
+      var mine = PUTS[PUTS.length - 1].body.value.filters.values.team;
+      out = { shown: shown, first: first, panelTeam: panelTeam, other: other, mine: mine };
+    """, answers=remembered)
+    assert out["first"]["team"] == "Mentor Team" and out["shown"] == []
+    assert out["first"]["label"] == "Filtered by: Status, Audience · 0 of 5 items"
+    assert out["first"]["puts"] == 0 and out["first"]["changes"] == 0, "nothing saved, and the page draws for itself"
+    assert out["panelTeam"] == "Mentor Team", "the panel shows the value for the visit"
+    assert out["other"]["status"] == ["Withdrawn", "Draft"]
+    assert out["other"]["team"] == "Staff", "a save of another change keeps the remembered value"
+    assert out["mine"] == "Mentor Team"
+
+
+def test_a_filter_set_for_the_visit_before_the_memory_arrives_still_wins_and_is_not_kept():
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {
+        "filters": {"bar": 1, "values": {"team": "Staff"}}}}}
+    out = _page("""
+      var grid = mount();
+      grid.bar.visit("team", "Mentor Team");      // before the memory is read
+      grid.bar.visit("nosuch", "x");              // an unknown filter does nothing
+      await grid.bar.ready;
+      var team = grid.bar.get("team");
+      press("Clear")[0].click();                  // Clear: the member's own choice
+      await wait(900);
+      out = { team: team, afterClear: grid.bar.get("team"),
+              saved: PUTS.length ? PUTS[PUTS.length - 1].body.value.filters.values.team : null };
+    """, answers=remembered)
+    assert out["team"] == "Mentor Team"
+    assert out["afterClear"] == "" and out["saved"] == "", "Clear returns to the start and remembers it"
+
+
+def test_a_grid_that_never_calls_visit_saves_as_before():
+    out = _page("""
+      var grid = mount();
+      await grid.bar.ready; grid.draw();
+      press("Filter")[0].click();
+      choose("team", "Staff");
+      await wait(900);
+      out = PUTS[PUTS.length - 1].body.value.filters;
+    """)
+    assert out == {"bar": 1, "values": {"status": ["Draft", "Published", "Expired"], "team": "Staff",
+                                        "when": "", "zip": "", "batch": ""}}
+
+
 def test_options_holds_clear_sort_reset_columns_and_the_pages_own_choices():
     out = _page("""
       var archived = false;
