@@ -69,25 +69,37 @@
   function find(id) { return rows().filter(function (r) { return r.id === id; })[0] || null; }
 
   function uniq(list) { return list.filter(function (x, i) { return x && list.indexOf(x) === i; }); }
-  /* The six filters, each a single-choice list with its label in the panel.
-     Chapter, Owner and Target release take their choices from the reports
-     themselves, worked out each time the panel is drawn. */
+  /* The six filters, each with its label in the panel. Chapter, Owner and
+     Target release take their choices from the reports themselves, worked
+     out each time the panel is drawn.
+
+     Each takes several values (#139; one value while the setting
+     FILTER_SEVERAL is off): a report passes a filter when it fits ANY ticked
+     choice, a group and a value together included, such as Open with Fixed,
+     Me with No owner, or Missed its target with a date. A test is handed one
+     text (the setting off) or the whole list of ticked values (on), so each
+     reads its value through `anyOf`. */
+  function anyOf(value, fits) { return CBMGridBar.listOf(value).some(fits); }
   var REPORT_FILTERS = [
-    { key: "kind", label: "Kind", kind: "one", field: "kind",
+    { key: "kind", label: "Kind", kind: "several", was: "one", field: "kind",
       options: [{ value: "problem", label: "Problem" }, { value: "idea", label: "Idea" }] },
-    { key: "status", label: "Status", kind: "one",
+    { key: "status", label: "Status", kind: "several", was: "one",
       options: [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }]
         .concat(Object.keys(STATUS_WORDS).map(function (k) { return { value: k, label: STATUS_WORDS[k] }; })),
-      test: function (r, v) { return v === "open" ? !r.closed : v === "closed" ? !!r.closed : r.status === v; } },
+      test: function (r, value) {
+        return anyOf(value, function (v) { return v === "open" ? !r.closed : v === "closed" ? !!r.closed : r.status === v; });
+      } },
     // "?chapter=<id>" in this page's address opens a chapter's page, so this
     // filter goes by another name there.
-    { key: "chapter", label: "Chapter", kind: "one", field: "chapterName", address: "reportChapter",
+    { key: "chapter", label: "Chapter", kind: "several", was: "one", field: "chapterName", address: "reportChapter",
       options: function () { return uniq(rows().map(function (r) { return r.chapterName; })).sort(); } },
-    { key: "priority", label: "Priority", kind: "one",
+    { key: "priority", label: "Priority", kind: "several", was: "one",
       options: Object.keys(PRIORITY_WORDS).map(function (k) { return { value: k, label: PRIORITY_WORDS[k] }; })
         .concat([{ value: "none", label: "No priority" }]),
-      test: function (r, v) { return v === "none" ? !r.priority : r.priority === v; } },
-    { key: "owner", label: "Owner", kind: "one",
+      test: function (r, value) {
+        return anyOf(value, function (v) { return v === "none" ? !r.priority : r.priority === v; });
+      } },
+    { key: "owner", label: "Owner", kind: "several", was: "one",
       options: function () {
         var names = {};
         rows().forEach(function (r) { if (r.owner) names[r.owner] = r.ownerName || "Not named"; });
@@ -95,16 +107,20 @@
           .map(function (k) { return { value: k, label: names[k] }; })
           .sort(function (a, b) { return a.label.localeCompare(b.label); }));
       },
-      test: function (r, v) { return v === "me" ? r.owner === data.me : v === "none" ? !r.owner : r.owner === v; } },
-    { key: "target", label: "Target release", kind: "one",
+      test: function (r, value) {
+        return anyOf(value, function (v) { return v === "me" ? r.owner === data.me : v === "none" ? !r.owner : r.owner === v; });
+      } },
+    { key: "target", label: "Target release", kind: "several", was: "one",
       options: function () {
         return [{ value: "missed", label: "Missed its target" }, { value: "outofturn", label: "Out of turn" },
           { value: "none", label: "No target" }].concat(uniq(rows().map(function (r) { return r.targetDate; })).sort()
           .map(function (d) { return { value: d, label: dayWords(d) }; }));
       },
-      test: function (r, v) {
-        return v === "missed" ? !!r.missedTarget : v === "outofturn" ? !!r.outOfTurn
-          : v === "none" ? !r.targetDate : r.targetDate === v;
+      test: function (r, value) {
+        return anyOf(value, function (v) {
+          return v === "missed" ? !!r.missedTarget : v === "outofturn" ? !!r.outOfTurn
+            : v === "none" ? !r.targetDate : r.targetDate === v;
+        });
       } },
   ];
   function ensureGrid() {

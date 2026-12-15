@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.filter_several_pages import both, cut
 from tests.test_grid_toolbar import BAR_JS, DROP_JS, GRID_JS, MORE_DOM
 from tests.test_home_header_options import DOM
 
@@ -312,7 +313,7 @@ def test_the_history_panel_writes_no_control_of_its_own():
                  "Clear filters", "No change matches these filters", "extraControls"):
         assert gone not in js, gone
     for text in ('{ key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS,',
-                 '{ key: "who", label: "Person", kind: "one",',
+                 '{ key: "who", label: "Person", kind: "several", was: "one",',
                  '{ key: "kind", label: "Kind of change", kind: "several"',
                  'key: opts.key || "history", sort: [{ col: "when", dir: "desc" }]',
                  "address: server ? undefined : false"):
@@ -339,8 +340,10 @@ def test_every_history_host_loads_the_shared_toolbar_and_keeps_its_own_key():
 
 def test_the_roster_declares_status_record_and_type():
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)", field: "(\w+)"', MA)
-    assert declared == [("status", "Status", "several", "status"), ("record", "Record", "one", "recordStatus"),
-                        ("type", "Type", "one", "mentorType")]
+    declared += re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)", was: "one", field: "(\w+)"', MA)
+    # Record and Type take several values, marked with what they were (#139).
+    assert declared == [("status", "Status", "several", "status"), ("record", "Record", "several", "recordStatus"),
+                        ("type", "Type", "several", "mentorType")]
     for text in ('host: $("rosterBar"), noun: "mentor|mentors", filters: rosterFilters(), text: rosterText',
                  'actions: $("rosterActions"), empty: "No mentors yet."',
                  "var rows = mentors.filter(function (m) { return !bar || bar.test(m); });",
@@ -365,7 +368,7 @@ def test_the_roster_declares_status_record_and_type():
 
 def test_login_faults_have_an_acknowledged_filter():
     for text in ('host: $("faultsBar"), noun: "fault|faults", actions: $("faultsActions"), empty: "No open login faults."',
-                 'filters: [{ key: "acknowledged", label: "Acknowledged", kind: "one"',
+                 'filters: [{ key: "acknowledged", label: "Acknowledged", kind: "one", why: "yes-no",',
                  'options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]',
                  "test: function (f, value) { return !!f.acknowledged === (value === \"yes\"); }",
                  "bar.drawn({ shown: shown.length, total: faults.length, tbody: body })"):
@@ -411,10 +414,12 @@ def test_the_feedback_tab_is_untouched():
 def test_available_mentors_declares_five_filters_and_opens_on_active():
     part = ASSIGN[ASSIGN.index("// --- Available Mentors' toolbar and filters"):ASSIGN.index("function renderMentorRows(rows)")]
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', part)
-    assert declared == [("status", "Status", "several"), ("type", "Type", "one"), ("capacity", "Has capacity", "one"),
+    assert declared == [("status", "Status", "several"), ("type", "Type", "several"), ("capacity", "Has capacity", "one"),
                         ("industry", "Industry experience", "several"), ("expertise", "Area of expertise", "several")]
     # Type is declared by `field`, so the toolbar offers "Not set" while a mentor has no type (#137, FC4).
-    assert '{ key: "type", label: "Type", kind: "one", field: mentorTypes },' in part
+    # It takes several values, marked with what it was; Has capacity is a Yes or No question (#139).
+    assert '{ key: "type", label: "Type", kind: "several", was: "one", field: mentorTypes },' in part
+    assert '{ key: "capacity", label: "Has capacity", kind: "one", why: "yes-no",' in part
     for text in ('var MENTOR_START_STATUS = ["Active"];', 'field: "status", start: MENTOR_START_STATUS',
                  "test: function (m, value) { return mentorHasCapacity(m) === (value === \"yes\"); }",
                  'host: $("mentorBar"), noun: "mentor|mentors", filters: mentorFilters(), text: mentorText',
@@ -483,3 +488,124 @@ def test_available_mentors_type_shows_the_same_mentors_and_offers_not_set():
     assert out["all"] == 7 and out["choices"] == ["Not set"], "the page sets the real choices; Not set is the toolbar's"
     assert out["blank"] == ["Di", "Ed", "Flo", "Gus"]
     assert out["gone"] == 0, "no mentor without a type: no Not set"
+
+
+# --- filters that take several values (#139, task 2; FILTER_SEVERAL) ----------------------
+
+SEVERAL_BODY = 'document.body.className = "cbm-filter-several";\n'
+
+PERSON_STEPS = """
+  var box = host.appendChild(tag("div"));
+  var h = CBMHistory.mount(box, { key: "mentoradmin.history" });
+  await h.load("/hist", true); await wait(30);
+  press("Filter")[0].click();
+  var kinds = group("who").querySelectorAll("input").map(function (i) { return i.type; });
+  function names() { return h.filtered().map(function (l) { return l.who; }); }
+  var one, two = null;
+  if (MANY) {
+    tick("who", "Jane Staff", true); one = [label(), names()];
+    tick("who", "System — nightly clean-up", true); two = [label(), names()];
+  } else { choose("who", "Jane Staff"); one = [label(), names()]; }
+  await wait(900);
+  out = { kinds: kinds, one: one, two: two, saved: PUTS[PUTS.length - 1].body.value.filters.values.who };
+"""
+
+
+def test_the_history_panels_person_takes_one_value_off_and_any_ticked_person_on():
+    """Hid every line before: `personOf(ln) === ["Jane Staff", …]`. On, a line
+    by any ticked person shows, the system's own job among them."""
+    answers = {"/hist": {"lines": LINES, "actionHistory": True, "crmNotes": True}}
+    off = _page("var MANY = false;" + PERSON_STEPS, answers=answers)
+    on = _page("var MANY = true;" + PERSON_STEPS, answers=answers, extra=SEVERAL_BODY)
+    assert set(off["kinds"]) == {"radio"} and set(on["kinds"]) == {"checkbox"}
+    assert off["one"] == ["Filtered by: Person · 1 of 3 changes", ["Jane Staff"]], "off: as at v0.486.0"
+    assert on["one"] == off["one"], "on: one ticked person shows what the one choice showed"
+    assert on["two"] == ["Filtered by: Person · 2 of 3 changes", ["Jane Staff", "System"]]
+    assert off["saved"] == "Jane Staff", "off: the memory holds one text, as before"
+    assert on["saved"] == ["Jane Staff", "System — nightly clean-up"]
+
+
+def test_a_remembered_person_loads_in_either_state():
+    """A member's choice made before the change arrives as one ticked box."""
+    answers = {"/hist": {"lines": LINES, "actionHistory": True, "crmNotes": True},
+               "/api/portal/preferences/grid.mentoradmin.history": {"value": {"filters": {"bar": 1, "values": {"who": "Marcus Bell"}}}}}
+    steps = """
+      var box = host.appendChild(tag("div"));
+      var h = CBMHistory.mount(box, { key: "mentoradmin.history" });
+      await h.load("/hist", true); await wait(30);
+      out = [label(), h.filtered().map(function (l) { return l.who; })];
+    """
+    off = _page(steps, answers=answers)
+    on = _page(steps, answers=answers, extra=SEVERAL_BODY)
+    assert off == on == ["Filtered by: Person · 1 of 3 changes", ["Marcus Bell"]]
+
+
+def _roster_filters() -> str:
+    return """
+var mentors = [
+  { n: "Ada", status: "Active", recordStatus: "Complete", mentorType: "Mentor" },
+  { n: "Ben", status: "Active", recordStatus: "Incomplete", mentorType: "Member" },
+  { n: "Cy", status: "Provisional", recordStatus: "Duplicate", mentorType: "Mentor" },
+  { n: "Di", status: "Inactive", recordStatus: "Complete", mentorType: "" },
+];
+""" + cut("mentoradmin/frontend/app.js", "  function distinct(getList)", "  // A spinner over a grid or panel") \
+        + cut("mentoradmin/frontend/app.js", "  var mentorTypeOptions = [];", "  // What the search reads")
+
+
+def test_the_roster_record_and_type_take_one_value_off_and_any_ticked_value_on():
+    off, on = both(_roster_filters(), """
+mentorTypeOptions = ["Mentor", "Member", "Subject Matter Expert"];
+out = { record: each(rosterFilters(), "record", ["Complete", "Incomplete", "Duplicate"], mentors, "n"),
+        type: each(rosterFilters(), "type", ["Mentor", "Member", "Subject Matter Expert"], mentors, "n"),
+        typeChoices: B.optionsOf(rosterFilters()[2]).map(o => o.value) };
+if (MANY) {
+  out.two = { record: shown(pick(rosterFilters(), "record", ["Incomplete", "Duplicate"]), mentors, "n"),
+              type: shown(pick(rosterFilters(), "type", ["Member", "Subject Matter Expert"]), mentors, "n") };
+  const m = B.model(rosterFilters()); mentors.forEach(r => m.passes(r)); m.swept(mentors.length);
+  m.set("type", ["Member", B.NOT_SET]); out.blank = shown(m, mentors, "n");
+  m.set("type", []); m.set("status", ["Active"]); m.set("record", ["Complete", "Duplicate"]); out.across = shown(m, mentors, "n");
+}
+""")
+    for got in (off, on):
+        assert got["record"] == {"Complete": ["Ada", "Di"], "Incomplete": ["Ben"], "Duplicate": ["Cy"]}
+        assert got["type"] == {"Mentor": ["Ada", "Cy"], "Member": ["Ben"], "Subject Matter Expert": []}
+        assert got["typeChoices"] == ["Mentor", "Member", "Subject Matter Expert"], "every type the CRM has is still offered"
+    assert on["two"] == {"record": ["Ben", "Cy"], "type": ["Ben"]}
+    assert on["blank"] == ["Ben", "Di"], '"Not set" joins the same "any of these"'
+    assert on["across"] == ["Ada"], "each filter must still pass"
+
+
+def _mentor_filters() -> str:
+    return """
+var reviewMentors = [], mentorGrid = null;
+function mentorHasCapacity(m) { return !!m.room; }
+const roster = [{ n: "Ada", mentorType: ["Mentor"], room: true }, { n: "Ben", mentorType: ["Mentor", "Co-Mentor"] },
+                { n: "Cy", mentorType: "Member", room: true }, { n: "Di", mentorType: [] }, { n: "Ed", mentorType: null }];
+""" + re.search(r"  function mentorTypes\(m\) \{.*?\n  \}\n", ASSIGN, re.S).group(0) \
+        + cut("assignments/frontend/app.js", '  var MENTOR_START_STATUS = ["Active"];', "  // The choices come from the roster once it has loaded")
+
+
+def test_available_mentors_type_takes_one_value_off_and_any_ticked_type_on():
+    """Named in the plan as hiding every row: Type had a test of its own
+    until v0.485.0 declared it by `field`. By `field` the mark is the whole
+    change, and "Not set" is still offered while a mentor has no type."""
+    off, on = both(_mentor_filters(), """
+const old = (m, type) => mentorTypes(m).indexOf(type) >= 0;        // the test before v0.485.0
+function fresh() { const m = B.model(mentorFilters()); m.showEverything(); roster.forEach(r => m.passes(r)); m.swept(roster.length); return m; }
+out = { same: ["Mentor", "Co-Mentor", "Member"].map(t => { const m = fresh(); m.set("type", one(t));
+          return JSON.stringify(shown(m, roster, "n")) === JSON.stringify(roster.filter(r => old(r, t)).map(r => r.n)); }) };
+let m = fresh(); out.choices = B.choicesOf(m.filter("type"), m.get("type")).map(o => o.label);
+m.set("type", one(B.NOT_SET)); out.blank = shown(m, roster, "n");
+m = fresh(); m.set("capacity", "yes"); out.capacity = [m.get("capacity"), shown(m, roster, "n")];
+if (MANY) {
+  m = fresh(); m.set("type", ["Co-Mentor", "Member"]); out.two = shown(m, roster, "n");
+  m.set("type", ["Member", B.NOT_SET]); out.withBlank = shown(m, roster, "n");
+}
+""")
+    for got in (off, on):
+        assert got["same"] == [True, True, True], "every type shows the mentors it showed before"
+        assert got["choices"] == ["Not set"], "the page sets the real choices; Not set is the toolbar's"
+        assert got["blank"] == ["Di", "Ed"]
+        assert got["capacity"] == ["yes", ["Ada", "Cy"]], "Has capacity keeps one value"
+    assert on["two"] == ["Ben", "Cy"]
+    assert on["withBlank"] == ["Cy", "Di", "Ed"]

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.filter_several_pages import both, cut, marks
+
 from tests import test_grid_toolbar as shared
 from tests.test_courses import MEMBERS, _report_client, store  # noqa: F401  (store is a fixture)
 
@@ -67,15 +69,17 @@ def test_each_page_passes_the_shared_guard(name, monkeypatch):
 # --- the Training center ----------------------------------------------------------------
 
 def test_the_training_center_declares_its_four_filters():
+    # Each takes several values, marked with what it was (#139).
     assert DECLARED.findall(_js("Training center")) == [
-        ("status", "Status", "one"), ("reminder", "Reminder", "one"),
-        ("application", "Application", "one"), ("team", "Team", "one")]
+        ("status", "Status", "several"), ("reminder", "Reminder", "several"),
+        ("application", "Application", "several"), ("team", "Team", "several")]
     part = _js("Training center")
+    assert [m[2] for m in marks(part[part.index("var CENTER_FILTERS"):part.index("function searchText")])] == ["one"] * 4
     for text in ('{ value: "not_started", label: "Not started" }, { value: "in_progress", label: "In progress" }',
                  '{ value: "completed", label: "Completed" }',
-                 'test: function (c, value) { return c.status.state === value; }',
+                 'test: function (c, value) { return CBMGridBar.listOf(value).indexOf(c.status.state) >= 0; }',
                  # None means no reminder at all; the others name the reminder.
-                 'test: function (c, value) { return value === "none" ? !c.reminder.key : c.reminder.key === value; }',
+                 'return CBMGridBar.listOf(value).some(function (v) { return v === "none" ? !c.reminder.key : c.reminder.key === v; });',
                  'options: appChoices, field: "applicationNames"', 'options: teamChoices, field: "teams"',
                  "var keep = data.courses.filter(function (c) { return grid.bar.test(c); });",
                  "grid.bar.drawn({ shown: keep.length, total: data.courses.length, tbody: tb });"):
@@ -228,3 +232,83 @@ def test_the_toolbar_is_left_out_of_the_printed_record():
     assert '<p class="tr__msg trc__noprint" id="barMsg" role="status"></p>' in page
     block = CSS[CSS.index("@media print"):]
     assert ".trc__noprint" in block
+
+
+# --- filters that take several values (#139, task 2; FILTER_SEVERAL) ----------------------
+#
+# The Training center's own declarations on the shared toolbar's model, the
+# setting off and on. Before #139 Status and Reminder compared the whole list
+# of ticked values with one text and hid every course.
+
+def _center_filters() -> str:
+    return """
+var data = { appName: "Client Management", courses: [
+  { id: "a", status: { state: "not_started" }, reminder: { key: "due" },   applicationNames: ["Client Management"], teams: ["Mentor Team"] },
+  { id: "b", status: { state: "in_progress" }, reminder: { key: "" },      applicationNames: ["Client Management", "My Email"], teams: ["Mentor Team", "Staff"] },
+  { id: "c", status: { state: "completed" },   reminder: { key: "again" }, applicationNames: ["Analytics"], teams: ["Staff"] },
+  { id: "d", status: { state: "completed" },   reminder: { key: "off" },   applicationNames: [], teams: [] },
+] };
+""" + cut("courses/frontend/assets/center.js", "  function union(key)", "  // What the search reads of a course")
+
+
+CENTER_SINGLE = {
+    "status": {"not_started": ["a"], "in_progress": ["b"], "completed": ["c", "d"]},
+    "reminder": {"due": ["a"], "again": ["c"], "off": ["d"], "none": ["b"]},
+    "application": {"Client Management": ["a", "b"], "My Email": ["b"], "Analytics": ["c"]},
+    "team": {"Mentor Team": ["a", "b"], "Staff": ["b", "c"]},
+}
+
+CENTER_STEPS = """
+const single = %s;
+out = { single: {} };
+for (const key of Object.keys(single)) out.single[key] = each(CENTER_FILTERS, key, Object.keys(single[key]), data.courses);
+// An application's Training button: the address names one application (addressFilters).
+const visit = B.model(CENTER_FILTERS);
+visit.fromMemory({ bar: 1, values: { status: MANY ? ["completed"] : "completed", team: "Staff" } });
+const took = visit.fromAddress({ application: data.appName });
+out.button = [took, visit.get("application"), visit.get("status"), visit.get("team"), shown(visit, data.courses), visit.names()];
+if (MANY) {
+  const two = (key, values) => shown(pick(CENTER_FILTERS, key, values), data.courses);
+  out.two = { status: two("status", ["not_started", "completed"]), reminder: two("reminder", ["due", "none"]),
+              application: two("application", ["My Email", "Analytics"]), team: two("team", ["Mentor Team", "Staff"]) };
+}
+"""
+
+
+def _center():
+    import json
+    return both(_center_filters(), CENTER_STEPS % json.dumps(CENTER_SINGLE))
+
+
+def test_the_training_center_takes_one_value_as_before_with_the_setting_off():
+    off, on = _center()
+    assert off["single"] == CENTER_SINGLE, "off: each choice shows the courses it showed at v0.486.0"
+    assert on["single"] == CENTER_SINGLE, "on: one ticked value shows what the one choice showed"
+    assert "two" not in off
+
+
+def test_the_training_center_status_shows_a_course_in_any_ticked_state():
+    """Hid every course before: `c.status.state === ["not_started", "completed"]`."""
+    assert _center()[1]["two"]["status"] == ["a", "c", "d"]
+
+
+def test_the_training_center_reminder_passes_a_reminder_or_none():
+    """Hid every course before. Due with None: a group ("no reminder") and a value."""
+    assert _center()[1]["two"]["reminder"] == ["a", "b"]
+
+
+def test_the_training_center_application_and_team_show_any_ticked_value():
+    two = _center()[1]["two"]
+    assert two["application"] == ["b", "c"]
+    assert two["team"] == ["a", "b", "c"]
+
+
+def test_a_training_button_still_opens_the_center_on_one_application():
+    """UI-31: ?app=<route> sets the Application filter alone for the visit;
+    the remembered filters are set aside. One application, in both states."""
+    off, on = _center()
+    assert off["button"] == [True, "Client Management", "", "", ["a", "b"], ["Application"]]
+    assert on["button"] == [True, ["Client Management"], [], [], ["a", "b"], ["Application"]]
+    js = (ROOT / "courses/frontend/assets/center.js").read_text()
+    assert "return data && data.appName ? { application: data.appName } : {};" in js, "one value, never a list"
+    assert 'a.href = "/courses/?app=" + encodeURIComponent(route);' in (ROOT / "frontend/shared/training.js").read_text()

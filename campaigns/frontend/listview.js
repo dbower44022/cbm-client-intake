@@ -1177,11 +1177,14 @@
   // declares the filters and writes no filter control of its own. Every list
   // is read at once, so the filters and the search work here, in the
   // browser. The list opens on the active lists: Status starts on Active, and
-  // Show everything in the panel brings the retired ones in.
+  // Show everything in the panel brings the retired ones in. Type is a
+  // field's values, so it takes several (#139; one while the setting
+  // FILTER_SEVERAL is off); In Constant Contact is a Yes or No question and
+  // keeps one value.
   var LIST_FILTERS = [
-    { key: "type", label: "Type", kind: "one", field: "kind",
+    { key: "type", label: "Type", kind: "several", was: "one", field: "kind",
       options: [{ value: "dynamic", label: "Dynamic" }, { value: "static", label: "Static" }] },
-    { key: "cc", label: "In Constant Contact", kind: "one", when: copyOn,
+    { key: "cc", label: "In Constant Contact", kind: "one", why: "yes-no", when: copyOn,
       options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
       test: function (l, value) { return !!l.ccSync === (value === "yes"); } },
     { key: "status", label: "Status", kind: "several", options: ["Active", "Retired"], start: ["Active"],

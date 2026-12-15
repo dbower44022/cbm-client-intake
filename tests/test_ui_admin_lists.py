@@ -91,7 +91,7 @@ def test_my_email_inbox():
     """UI-31 on My Email's inbox: one Show filter, declared to the shared
     toolbar (the grid standard, 12-14-26); tests/test_grid_directories.py."""
     src = (ROOT / "myemail" / "frontend" / "app.js").read_text()
-    for text in ('key: "show", label: "Show", kind: "one"', "grid.bar.prune(body)",
+    for text in ('key: "show", label: "Show", kind: "several", was: "one"', "grid.bar.prune(body)",
                  'noun: "conversation|conversations"'):
         assert text in src, text
     for gone in ('sel.id = "showFilter"', "CBMGrid.filterChips(", "CBMGrid.countText(", '"Clear search"'):

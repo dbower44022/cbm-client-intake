@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.filter_several_pages import both, cut
+
 from comms import template_editor
 from directory import service as directory
 from directory.config import MENTORS
@@ -35,12 +37,12 @@ def test_the_directories_declare_their_filters_from_the_crms_fields():
     js = _read("directory/frontend/app.js")
     for text in (
         # A Yes or No field takes one value.
-        'kind: "one", param: f.key,',
+        'kind: "one", why: "yes-no", param: f.key,',
         'options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]',
         # A field holding several values takes several; the page never says how it is drawn (#137).
         'return { key: f.key, label: f.label, kind: "several", options: f.options, param: f.key };',
-        # A field holding one value takes one, with a visible label.
-        'return { key: f.key, label: f.label, kind: "one", options: f.options, param: f.key };',
+        # A field holding one value takes several too, marked with what it was (#139).
+        'return { key: f.key, label: f.label, kind: "several", was: "one", options: f.options, param: f.key };',
         'host: $("dirBar"), noun: NOUNS[KIND] || "record|records", server: true, filters: dirFilters()',
         'actions: $("dirActions")',
         "return grid.bar.ready.then(function () { state.sort = grid.sortParam(); });",
@@ -149,7 +151,8 @@ def test_the_record_pages_tables_have_the_toolbar_and_no_filter():
 def test_the_accounts_list_declares_status_and_type_and_its_other_actions():
     js = _read("users/frontend/app.js")
     for text in (
-        '{ key: "status", label: "Status", kind: "one", options: f.statuses || [],',
+        # Active or Inactive: a Yes or No question in other words keeps one value (#139).
+        '{ key: "status", label: "Status", kind: "one", why: "yes-no", options: f.statuses || [],',
         'start: f.startStatus || undefined, param: "status" },',
         '{ key: "type", label: "Type", kind: "several", options: f.types || [], param: "type" },',
         'host: $("listBar"), noun: "account|accounts", server: true, filters: listFilters(),',
@@ -218,7 +221,7 @@ def test_the_router_reads_the_new_parameters():
 def test_logins_and_their_contacts_open_narrowed_and_filter_in_the_browser():
     js = _read("users/frontend/contact-links.js")
     for text in (
-        '{ key: "show", label: "Show", kind: "one", start: "differs",',
+        '{ key: "show", label: "Show", kind: "several", was: "one", start: "differs",',
         '{ value: "unlinked", label: "Has no Contact" }',
         'toolbar: { host: $("linksBar"), noun: "login|logins", filters: LINK_FILTERS, text: rowText,',
         "var rows = report.rows.filter(function (r) { return grid.bar.test(r); });",
@@ -305,7 +308,7 @@ def test_the_templates_list_counts_the_whole_list_and_searches_name_and_subject(
 def test_my_email_has_one_show_filter_in_one_version():
     js = _read("myemail/frontend/app.js")
     for text in (
-        '{ key: "show", label: "Show", kind: "one",',
+        '{ key: "show", label: "Show", kind: "several", was: "one",',
         'options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],',
         'toolbar: { host: $("inboxBar"), noun: "conversation|conversations", filters: INBOX_FILTERS,',
         'actions: $("inboxActions"), empty: "No conversations found on your records yet.",',
@@ -388,7 +391,7 @@ def test_the_directories_ask_the_server_which_filters_have_a_blank_record():
     assert "grid.bar.askNotSet(f.key, function (blank) {" in js
     assert 'applied[f.key] = [blank];' in js and 'pageSize: "1"' in js
     assert 'if (f.type === "bool") return;' in js
-    assert 'kind: "one", param: f.key, notSet: false,' in js
+    assert 'kind: "one", why: "yes-no", param: f.key, notSet: false,' in js
     assert "__cbm_not_set__" not in js, "the page never writes the reserved value itself"
 
 
@@ -407,3 +410,123 @@ def test_the_templates_list_finds_the_templates_with_no_category():
     assert not crm.calls[0].get("where"), "a CRM whose templates have no category is asked nothing about it"
     js = _read("frontend/shared/template-editor.js")
     assert 'grid.bar.askNotSet("category", function (blank) {' in js and "__cbm_not_set__" not in js
+
+
+# --- filters that take several values (#139, task 2; FILTER_SEVERAL) ----------------------
+
+def _dir_filters() -> str:
+    return """
+var state = { session: { filters: [
+  { key: "cCompanyType", label: "Company type", type: "enum", options: ["Client", "Partner", "Sponsor", "Other"] },
+  { key: "industry", label: "Industry", type: "multi", options: ["Retail", "Food"] },
+  { key: "isActive", label: "Active", type: "bool" } ] } };
+var grid = null;
+""" + cut("directory/frontend/app.js", "  function dirFilters() {", "  function dirQuery(page) {")
+
+
+def test_a_directory_field_with_one_value_takes_several_and_reaches_the_server_as_a_list():
+    """The Workspace Directories need no server change: the page sends each
+    filter as a list whether it holds one text or several, and
+    ``directory.service._where`` already reads a list ("in")."""
+    off, on = both(_dir_filters(), """
+const filters = dirFilters(), m = B.model(filters);
+grid = { bar: { params: () => m.params() } };
+out = { kinds: filters.map(f => [f.key, f.kind, f.was || "", f.why || ""]) };
+m.set("cCompanyType", one("Partner")); m.set("isActive", "yes");
+out.single = [m.get("cCompanyType"), dirApplied()];
+if (MANY) {
+  m.set("cCompanyType", ["Client", "Partner"]); out.two = dirApplied();
+  m.set("cCompanyType", ["Client", B.NOT_SET]); out.blank = dirApplied().cCompanyType;
+  m.set("cCompanyType", ["Client", "Partner", "Sponsor", "Other"]); out.every = dirApplied();
+  m.set("cCompanyType", ["Client", "Nonsense"]); out.junk = dirApplied().cCompanyType;
+}
+""")
+    kinds = [["cCompanyType", "several", "one", ""], ["industry", "several", "", ""], ["isActive", "one", "", "yes-no"]]
+    assert off["kinds"] == on["kinds"] == kinds
+    sent = {"cCompanyType": ["Partner"], "isActive": True}
+    assert off["single"] == ["Partner", sent], "off: one text, sent as the list of one the server read at v0.486.0"
+    assert on["single"] == [["Partner"], sent], "on: one tick sends the same request"
+    assert on["two"] == {"cCompanyType": ["Client", "Partner"], "isActive": True}
+    assert on["blank"] == ["Client", "__cbm_not_set__"], '"Not set" rides in the same list'
+    assert on["every"] == {"isActive": True}, "every box ticked is no filter: nothing is sent (UI-31)"
+    assert on["junk"] == ["Client"], "a value outside the CRM's list is never sent"
+
+
+class _WhereCfg:
+    entity = "Account"
+
+
+def test_the_directory_server_already_reads_one_value_or_several():
+    """No server file changed. A field holding one value is matched "in" the
+    list; one value in a list is what the page sent before; an undeclared
+    name is still never applied."""
+    from core.grid_filters import NOT_SET
+
+    types = {"cCompanyType": "enum", "industry": "multi", "isActive": "bool"}
+
+    def where(applied):
+        return directory._where(_WhereCfg(), "", applied, types, ["name"])
+
+    one = where({"cCompanyType": ["Partner"]})
+    assert one == [{"type": "in", "attribute": "cCompanyType", "value": ["Partner"]}]
+    assert where({"cCompanyType": "Partner"}) == one, "one text and a list of one are the same condition"
+    assert where({"cCompanyType": ["Client", "Partner"]}) == [
+        {"type": "in", "attribute": "cCompanyType", "value": ["Client", "Partner"]}]
+    blank = where({"cCompanyType": ["Client", NOT_SET]})
+    assert len(blank) == 1 and blank[0]["type"] == "or", '"Not set" beside a value is "or"'
+    assert where({"cCompanyType": ["Client"], "secretField": ["x"]}) == [
+        {"type": "in", "attribute": "cCompanyType", "value": ["Client"]}], "a filter the grid does not declare is refused"
+
+
+LINK_ROWS = """
+const logins = [
+  { id: 1, state: "linked", differences: [{ label: "Phone" }] }, { id: 2, state: "linked", differences: [] },
+  { id: 3, state: "to_link", differences: [] }, { id: 4, state: "unlinkable", differences: [{ label: "Name" }] }];
+"""
+
+
+def test_logins_and_their_contacts_show_takes_one_value_off_and_any_ticked_choice_on():
+    """Showed every login before, so the filter did nothing: a list matched
+    neither choice and the test fell through to `return true`."""
+    code = LINK_ROWS + cut("users/frontend/contact-links.js", "  var LINK_FILTERS = [", "  function rowText(r)")
+    off, on = both(code, """
+const open = B.model(LINK_FILTERS);
+out = { start: [open.get("show"), shown(open, logins), open.hasStart()],
+        single: each(LINK_FILTERS, "show", ["differs", "unlinked"], logins) };
+if (MANY) {
+  const m = pick(LINK_FILTERS, "show", ["differs", "unlinked"]);
+  out.both = [shown(m, logins), m.names()];
+  m.clear(); out.cleared = m.get("show");
+}
+""")
+    single = {"differs": [1, 4], "unlinked": [3, 4]}
+    assert off["start"] == ["differs", [1, 4], True], "opens on the logins that differ"
+    assert on["start"] == [["differs"], [1, 4], True], "opens with Differs from its Contact ticked"
+    assert off["single"] == on["single"] == single
+    # Both boxes ticked is every box ticked: no filter, every login (UI-31).
+    assert on["both"] == [[1, 2, 3, 4], []]
+    assert on["cleared"] == ["differs"], "Clear returns there"
+
+
+INBOX_ROWS = """
+const mail = [{ id: 1, unread: true }, { id: 2, awaitingReply: true }, { id: 3 }, { id: 4, unread: true, awaitingReply: true }];
+"""
+
+
+def test_my_emails_show_takes_one_value_off_and_any_ticked_choice_on():
+    """Showed every conversation before, so the filter did nothing."""
+    code = INBOX_ROWS + cut("myemail/frontend/app.js", "  var INBOX_FILTERS = [", "  // The rows carry markers")
+    off, on = both(code, """
+out = { single: each(INBOX_FILTERS, "show", ["unread", "awaiting"], mail),
+        test: INBOX_FILTERS[0].test(mail[2], MANY ? ["unread", "awaiting"] : "unread") };
+if (MANY) {
+  const m = pick(INBOX_FILTERS, "show", ["unread", "awaiting"]);
+  out.both = [shown(m, mail), m.names()];
+  out.fits = mail.map(r => INBOX_FILTERS[0].test(r, ["unread", "awaiting"]));
+}
+""")
+    assert off["single"] == on["single"] == {"unread": [1, 4], "awaiting": [2, 4]}
+    assert off["test"] is False and on["test"] is False, "a conversation that fits no ticked choice does not pass the test"
+    assert on["fits"] == [True, True, False, True], "the test itself passes a conversation that fits either"
+    # Both boxes ticked is every box ticked: no filter, every conversation (UI-31).
+    assert on["both"] == [[1, 2, 3, 4], []]

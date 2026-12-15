@@ -81,7 +81,8 @@ def test_the_record_list_declares_status_and_mail():
     for text in ('host: "recordsBar", actions: "recordsActions", noun: gridNoun(), search: true',
                  "options: function () { return gridStatuses(records, config && config.statusKey); }",
                  "when: function () { return !!(config && config.statusKey); }",
-                 'kind: "one", options: [{ value: "unread", label: "Unread only" }]',
+                 # One choice only: it keeps one value, and says why (#139).
+                 'kind: "one", why: "one-choice", options: [{ value: "unread", label: "Unread only" }]',
                  "when: function () { return anyUnread; }"):
         assert text in part, text
     # One noun per application, and one memory per application.
