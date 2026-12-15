@@ -795,13 +795,16 @@
 
   // The record list. Status takes several values and follows the statuses
   // the list holds; Mail is offered only while a record has unread mail.
+  // Status is declared by `field`, never by a test of its own: the shared
+  // toolbar then compares the value itself and offers "Not set" while a
+  // record's status is blank (#137, ruling FC4), also when every one is.
   declareGrid("recordsTable", { key: "records", late: true, repaint: function () { renderTable(); }, bar: {
     host: "recordsBar", actions: "recordsActions", noun: gridNoun(), search: true,
     filters: [
       { key: "status", label: "Status", kind: "several",
         options: function () { return gridStatuses(records, config && config.statusKey); },
         when: function () { return !!(config && config.statusKey); },
-        test: function (r, chosen) { return chosen.indexOf(r[config.statusKey] || "") >= 0; } },
+        field: function (r) { return r[config && config.statusKey]; } },
       { key: "mail", label: "Mail", kind: "one", any: "All", options: [{ value: "unread", label: "Unread only" }],
         when: function () { return anyUnread; },
         test: function (r) { return (recordUnread[r.id] || {}).unread > 0; } },

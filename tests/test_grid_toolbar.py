@@ -1853,3 +1853,295 @@ def test_the_panel_shows_not_set_in_both_forms_while_a_row_is_blank():
     off = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps.replace('tick("status", NOT_SET, true);', "").replace(
         'tick("status", NOT_SET, false);', ""), body_class="")
     assert off["form"] == "as before" and off["offered"] == ["Draft", "Published"], "switched off, no Not set"
+
+
+# --- "Not set" as a filter's only choice (#137, FC4 with FC5; fault of 12-15-26) ---------
+#
+# Funder Management on the Association's system, v0.484.0, FILTER_FORMS on: six
+# funders, every Funder status blank, and no Filter button. The shared toolbar
+# was right: a filter it watches by `field` is offered with "Not set" alone.
+# The record list declared Status with a test of its own, which the toolbar
+# does not watch, and declared nothing about blanks, so "Not set" was never
+# offered there at all and the filter was left out as having nothing to choose.
+
+#: A list whose filters follow its rows: Status takes several values, Kind one.
+ONLY_BLANK = """
+  var rows = [1, 2, 3, 4, 5, 6].map(function (n) { return { name: "F" + n, status: "", kind: "" }; });
+  function held(key) { return rows.map(function (r) { return r[key]; }).filter(function (v, n, a) { return v && a.indexOf(v) === n; }); }
+  var filters = [
+    { key: "status", label: "Status", kind: "several", field: "status", options: function () { return held("status"); } },
+    { key: "kind", label: "Kind", kind: "one", field: "kind", options: function () { return held("kind"); } },
+  ];
+  var grid = CBMGrid.enhance(table, { key: "test.grid", toolbar: { host: barHost, noun: "funder|funders", filters: filters,
+    onChange: function () { draw(); } } });
+  function draw() { var s = rows.filter(function (r) { return grid.bar.test(r); });
+    grid.bar.drawn({ shown: s.length, total: rows.length }); return s.map(function (r) { return r.name; }); }
+  function bar() { return [press("Filter")[0].hidden, press("Clear")[0].hidden]; }
+  function offered() { return byClass("cbm-bar__group").map(function (g) { return g.getAttribute("data-filter"); }); }
+  // The panel reads the rows' choices when it opens.
+  function reopen() { grid.bar.close(); grid.bar.open(); }
+"""
+
+
+def test_a_filter_whose_only_choice_is_not_set_is_offered():
+    """FC4 where FC5 used to win: every row is blank, so the rows give no
+    choice, and "Not set" is the one choice. The filter is offered with it
+    (tick boxes: "Not set"; round buttons: "Any" and "Not set"), Filter and
+    Clear are present, and choosing it shows the blank rows."""
+    out = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + ONLY_BLANK + """
+      await grid.bar.ready;
+      var first = draw(), seen = bar();
+      press("Filter")[0].click();
+      await wait(20);
+      var open = !grid.bar.panel.hidden, form = formNow(grid), status = texts("status"), kind = texts("kind");
+      tick("status", NOT_SET, true);
+      var all = draw(), marked = press("Filter")[0].classList.contains("is-on");
+      rows[2].status = "Active";                    // one funder gains a status
+      var five = draw(), line = label();
+      reopen();
+      var some = texts("status");
+      tick("status", NOT_SET, false);
+      pick("kind", NOT_SET);
+      var byKind = draw(), kindOn = grid.bar.view().filters.kind;
+      press("Clear")[0].click();
+      out = { first: first.length, seen: seen, open: open, form: form, status: status, kind: kind, all: all.length, marked: marked,
+              five: five, line: line, some: some, byKind: byKind.length, kindOn: kindOn, cleared: grid.bar.view().filters };
+    """)
+    assert out["first"] == 6 and out["seen"] == [False, False], "Filter and Clear are present"
+    assert out["open"] is True and out["form"] == "open"
+    assert out["status"] == ["Not set"] and out["kind"] == ["Any", "Not set"]
+    assert out["all"] == 6 and out["marked"] is True, "every row is blank, so Not set shows them all, and Filter is marked"
+    assert out["five"] == ["F1", "F2", "F4", "F5", "F6"] and out["line"] == "Filtered by: Status · 5 of 6 funders"
+    assert out["some"] == ["Active", "Not set"], "a real choice comes first, Not set stays last"
+    assert out["byKind"] == 6 and out["kindOn"] == NOT_SET
+    assert out["cleared"] == {"status": [], "kind": ""}
+
+
+def test_a_filter_with_nothing_to_choose_is_still_left_out_with_not_set_switched_on():
+    """FC5 holds beside FC4. With the switch on, a filter is left out while
+    it has no real choice and no blank row: an empty list, or rows that all
+    hold a value its list does not give. With the switch off, a list whose
+    every row is blank is exactly as at v0.484.0: no Filter, no Clear, no
+    panel."""
+    steps = "var NOT_SET = " + json.dumps(NOT_SET) + ";" + ONLY_BLANK + """
+      await grid.bar.ready;
+      draw();
+      var blank = bar();
+      press("Filter")[0].click(); grid.bar.open();
+      await wait(20);
+      var opened = !grid.bar.panel.hidden;
+      var buttons = barHost.querySelectorAll("button").filter(function (b) { return !b.hidden; }).map(function (b) { return b.textContent; });
+      var kept = rows; rows = [];
+      draw();                                         // an empty list: no choice, no blank row
+      var empty = [bar(), grid.bar.panel.hidden];
+      rows = kept; draw();
+      var back = bar();
+      held = function () { return []; };              // the list gives no choice, and no row is blank
+      rows.forEach(function (r) { r.status = "Active"; r.kind = "Gold"; });
+      draw();
+      var full = bar();
+      out = { blank: blank, opened: opened, buttons: buttons, empty: empty, back: back, full: full, label: label() };
+    """
+    on_ = _forms(steps)
+    assert on_["blank"] == [False, False] and on_["opened"] is True
+    assert on_["empty"] == [[True, True], True], "an empty list has no blank record: no Filter, and the panel closes"
+    assert on_["back"] == [False, False]
+    assert on_["full"] == [True, True], "no real choice and no blank row: left out"
+    off = _forms(steps, body_class="")
+    assert off["blank"] == [True, True] and off["opened"] is False, "switched off: as at v0.484.0"
+    assert off["buttons"] == ["Clear", "Options▾"], "the count, the search with its Clear, and Options"
+    assert off["empty"] == [[True, True], True] and off["back"] == [True, True] and off["full"] == [True, True]
+    assert off["label"] == "6 funders"
+
+
+def test_not_set_alone_is_counted_and_a_remembered_one_is_restored():
+    """FC2 counts a filter's "Not set" also when it is the filter's only
+    choice. A remembered "Not set" on such a filter is ticked on the next
+    visit, and stays offered once no row is blank, so it can be turned off."""
+    pure = _pure("""
+      function f(key, n) { var o = []; for (var i = 1; i <= n; i++) o.push("v" + i);
+        return { key: key, label: key, kind: "several", options: o, field: key }; }
+      function run(list, row) { var m = B.model(list, null, { notSet: true }); m.passes(row); m.swept(1);
+        return [B.formOf(list, m.values()), list.map(function (x) { return B.choicesOf(x, []).length; })]; }
+      console.log(JSON.stringify({
+        alone: run([f("a", 0)], { a: "" }),
+        thirty: run([f("a", 15), f("b", 14), f("c", 0)], { a: "v1", b: "v1", c: "" }),
+        thirtyOne: run([f("a", 15), f("b", 15), f("c", 0)], { a: "v1", b: "v1", c: null }),
+        off: (function () { var x = f("a", 0), m = B.model([x], null); m.passes({ a: "" }); m.swept(1); return B.choicesOf(x, []).length; })(),
+      }));
+    """)
+    assert pure["alone"] == ["open", [1]]
+    assert pure["thirty"] == ["open", [15, 14, 1]] and pure["thirtyOne"] == ["closed", [15, 15, 1]]
+    assert pure["off"] == 0, "switched off, the filter has nothing to choose"
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"status": [NOT_SET]}}}}}
+    steps = "var NOT_SET = " + json.dumps(NOT_SET) + ";" + ONLY_BLANK + """
+      rows[0].status = "Active";
+      await grid.bar.ready;
+      var first = draw();
+      press("Filter")[0].click();
+      await wait(20);
+      var ticked = on("status"), line = label();
+      rows.forEach(function (r) { r.status = "Active"; });   // no row is blank any more
+      var none = draw();
+      reopen();
+      var kept = [bar(), offered(), texts("status"), on("status")];
+      tick("status", NOT_SET, false);
+      var after = draw().length;
+      reopen();
+      out = { first: first, ticked: ticked, line: line, none: none, kept: kept, after: after, texts: texts("status") };
+    """
+    back = _forms(steps, answers=remembered)
+    assert back["first"] == ["F2", "F3", "F4", "F5", "F6"] and back["ticked"] == [NOT_SET]
+    assert back["line"] == "Filtered by: Status · 5 of 6 funders"
+    assert back["none"] == [] and back["kept"] == [[False, False], ["status", "kind"], ["Active", "Not set"], [NOT_SET]]
+    assert back["after"] == 6 and back["texts"] == ["Active"], "turned off, and gone with the last blank row"
+    off = _forms(steps.replace('tick("status", NOT_SET, false);', "").replace('texts("status"), on("status")', "0"), body_class="", answers=remembered)
+    assert off["first"] == ["F1", "F2", "F3", "F4", "F5", "F6"] and off["ticked"] == [], "switched off, a remembered Not set is dropped"
+
+
+def test_a_server_filtered_grid_offers_a_filter_whose_only_choice_is_not_set():
+    """The Workspace Directories' case: the server gives a filter no choice
+    (no record holds a value) and answers that some records are blank
+    (askNotSet). The filter is offered with "Not set" alone and the server
+    is sent the reserved value; when the server finds no blank record, the
+    filter is left out again (FC5). Switched off, the server is never asked."""
+    steps = "var NOT_SET = " + json.dumps(NOT_SET) + """;
+      var blanks = 3, asked = 0;
+      var grid = CBMGrid.enhance(table, { key: "test.server", toolbar: { host: barHost, noun: "mentor|mentors", server: true, filters: [
+        { key: "type", label: "Mentor type", kind: "one", param: "type", load: function () { return Promise.resolve([]); } },
+        { key: "areas", label: "Areas", kind: "several", param: "areas", options: [] }] } });
+      function bar() { return [press("Filter")[0].hidden, press("Clear")[0].hidden]; }
+      function ask() { return grid.bar.askNotSet("type", function () { asked++; return Promise.resolve(blanks); }); }
+      await grid.bar.ready; await wait(20);
+      grid.bar.drawn({ shown: 5, total: 5 });
+      var before = bar();
+      var some = await ask();
+      var after = bar();
+      press("Filter")[0].click();
+      await wait(20);
+      var groups = byClass("cbm-bar__group").map(function (g) { return g.getAttribute("data-filter"); });
+      var open = !grid.bar.panel.hidden, choices = open ? texts("type") : null;
+      if (open) pick("type", NOT_SET);
+      var params = grid.bar.params();
+      if (open) pick("type", "");
+      blanks = 0; await ask();
+      out = { before: before, some: some, after: after, groups: groups, choices: choices, params: params, asked: asked,
+              gone: [bar(), grid.bar.panel.hidden] };
+    """
+    on_ = _forms(steps)
+    assert on_["before"] == [True, True], "no choice from the server and no answer about blanks yet"
+    assert on_["some"] is True and on_["after"] == [False, False]
+    assert on_["groups"] == ["type"], "the filter with no choice and no blank record is still left out"
+    assert on_["choices"] == ["Any", "Not set"] and on_["params"] == {"type": NOT_SET}
+    assert on_["gone"] == [[True, True], True], "no blank record any more: left out, and the panel closes"
+    off = _forms(steps, body_class="")
+    assert off["asked"] == 0 and off["some"] is False and off["after"] == [True, True] and off["choices"] is None
+
+
+#: The record list's declaration, as Client, Partner and Funder Management run it.
+SESSIONS_JS = ROOT / "sessions" / "frontend" / "app.js"
+
+
+def _record_list(steps: str, body_class: str = FORMS, answers: dict | None = None):
+    """Run ``steps`` against the record list's own filter declarations, cut
+    from ``sessions/frontend/app.js`` and mounted on the shared toolbar."""
+    js = SESSIONS_JS.read_text()
+    block = js[js.index("  // The statuses the rows hold"):js.index("  // On a record. None of these has a filter")]
+    assert 'declareGrid("recordsTable"' in block
+    before = FORMS_JS + """
+      var GRIDS = {}, records = [], config = null, anyUnread = false, recordUnread = {};
+      function declareGrid(id, spec) { GRIDS[id] = spec; }
+      function gridNoun() { return "funder|funders"; }
+      function renderTable() { draw(); }
+    """ + block + """
+      var grid = null;
+      function mountList() {
+        var spec = GRIDS.recordsTable.bar;
+        grid = CBMGrid.enhance(table, { key: "sponsorsessions.records", toolbar: { host: barHost, noun: spec.noun,
+          filters: spec.filters, onChange: function () { draw(); } } });
+        return grid.bar.ready;
+      }
+      function draw() { var s = records.filter(function (r) { return grid.bar.test(r); });
+        grid.bar.drawn({ shown: s.length, total: records.length }); return s.map(function (r) { return r.name; }); }
+      function bar() { return [press("Filter")[0].hidden, press("Clear")[0].hidden]; }
+      function offered() { return byClass("cbm-bar__group").map(function (g) { return g.getAttribute("data-filter"); }); }
+      function reopen() { grid.bar.close(); grid.bar.open(); }
+      function funders(statuses) { return statuses.map(function (s, n) { return { id: "f" + n, name: "F" + (n + 1), funderStatus: s }; }); }
+    """
+    return _page("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps, body_class=body_class, answers=answers, before=before)
+
+
+def test_the_record_list_offers_status_with_not_set_while_every_status_is_blank():
+    """The fault itself, on the page's own declaration: six funders, every
+    Funder status blank. Status is offered with "Not set", which shows them;
+    Mail is offered only while a record has unread mail and never gains "Not
+    set"; before the page knows its status field, nothing fails."""
+    out = _record_list("""
+      await mountList();
+      records = funders(["", "", null, "", undefined, ""]);
+      var early = draw().length;                       // the configuration has not arrived
+      config = { statusKey: "funderStatus" };
+      var first = draw(), seen = bar();
+      press("Filter")[0].click();
+      await wait(20);
+      var groups = offered(), status = texts("status");
+      tick("status", NOT_SET, true);
+      var blank = draw();
+      records[1].funderStatus = "Active"; records[4].funderStatus = "Lapsed";
+      var four = draw(), line = label();
+      reopen();
+      var some = texts("status");
+      tick("status", NOT_SET, false); tick("status", "Active", true);
+      var active = draw();
+      tick("status", "Active", false);
+      anyUnread = true; recordUnread = { f0: { unread: 2 } }; grid.bar.refresh();
+      draw();
+      var withMail = offered(), mail = texts("mail");
+      pick("mail", "unread");
+      var unread = draw();
+      records.forEach(function (r) { r.funderStatus = "Active"; });
+      pick("mail", ""); draw();
+      reopen();
+      out = { early: early, first: first.length, seen: seen, groups: groups, status: status, blank: blank.length, four: four,
+              line: line, some: some, active: active, withMail: withMail, mail: mail, unread: unread,
+              full: [texts("status"), texts("mail")] };
+    """)
+    assert out["early"] == 6 and out["first"] == 6
+    assert out["seen"] == [False, False], "Filter and Clear are present"
+    assert out["groups"] == ["status"] and out["status"] == ["Not set"]
+    assert out["blank"] == 6
+    assert out["four"] == ["F1", "F3", "F4", "F6"] and out["line"] == "Filtered by: Status · 4 of 6 funders"
+    assert out["some"] == ["Active", "Lapsed", "Not set"] and out["active"] == ["F2"]
+    assert out["withMail"] == ["status", "mail"] and out["mail"] == ["Any", "Unread only"], "Mail never gains Not set"
+    assert out["unread"] == ["F1"]
+    assert out["full"] == [["Active"], ["Any", "Unread only"]], "no blank status: Not set is gone, and Mail still has none"
+
+
+def test_the_record_list_is_as_before_with_the_switch_off():
+    """FILTER_FORMS off: every status blank and no unread mail gives the
+    toolbar of v0.484.0 (no Filter, no Clear); a status in the rows brings
+    the filter back, with no "Not set", and it filters as it did."""
+    out = _record_list("""
+      await mountList();
+      config = { statusKey: "funderStatus" };
+      records = funders(["", "", "", "", "", ""]);
+      draw();
+      var blank = bar();
+      press("Filter")[0].click(); grid.bar.open();
+      var opened = !grid.bar.panel.hidden;
+      records[1].funderStatus = "Active"; records[4].funderStatus = "Lapsed";
+      draw();
+      var some = bar();
+      press("Filter")[0].click();
+      await wait(20);
+      var choices = texts("status");
+      tick("status", "Lapsed", true);
+      out = { blank: blank, opened: opened, some: some, choices: choices, lapsed: draw(), form: formNow(grid) };
+    """, body_class="")
+    assert out["blank"] == [True, True] and out["opened"] is False
+    assert out["some"] == [False, False] and out["choices"] == ["Active", "Lapsed"]
+    assert out["lapsed"] == ["F5"] and out["form"] == "as before"
+    part = SESSIONS_JS.read_text()
+    part = part[part.index('declareGrid("recordsTable"'):part.index('declareGrid("sessionsTable"')]
+    assert "field: function (r) { return r[config && config.statusKey]; }" in part
+    assert part.count("test: function") == 1, "only Mail keeps a test of its own; Status is watched by the toolbar"
