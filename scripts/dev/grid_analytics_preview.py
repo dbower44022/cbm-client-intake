@@ -11,13 +11,17 @@ The grids (``prds/grid-standard-plan.md``, rulings GS1 to GS11):
   the toolbar, Options at the right end.
 - Manage, the pages list: two declared filters (Where it appears, Source).
 - Manage, Suggestions: no filter and no search; the count and Options.
-- A dashboard's tables (the ``rows`` result shape): the count and Options
-  above the table, at a wide and a narrow panel width.
+- A dashboard's tables (the ``rows`` result shape, the ranked list and the
+  two-field table): hosted by the panel's own Other actions menu (the count
+  beside the panel's title, Clear sort and Reset columns under a ruled line),
+  at a wide and a narrow panel width. With ``?upgrade=off`` the panels have
+  no menu, so each table has the toolbar: the count and Options above it.
 - The drill-down pop-up (click a figure or a bar on the dashboard): the count
   and Other Actions above its list, which loads further rows on scrolling.
-- ``/preview/home-table``: the same table, and a drill-down, on a page that
-  loads the grid without the toolbar's script, as the home page does: both
-  stay as they were (the line below the table; Show more).
+- ``/preview/home-table``: the three kinds of table, and a drill-down, on a
+  page that loads the grid without the toolbar's script, as the home page
+  does: each table is a plain list (ruling GS12: no sort, no resizing,
+  nothing below); the drill-down is as it was (Show more).
 
 A member's filters, sort and column widths are kept in memory until the
 server stops, so they survive a reload, as the real preferences do.
@@ -32,6 +36,7 @@ It prints its links; ``/preview`` lists them too. Choices on any page link:
 - ``?ui=on``      every UI switch on again (the default)
 - ``?fresh=1``    forget the remembered filters, sort and widths first
 - ``?manage=metrics|pages|suggestions``  open the Manage view on that tab
+- ``?upgrade=off`` the analytics upgrade off (no panel menu); ``?upgrade=on`` on again
 
 Only the grids are canned. The editors open, and their saves answer with
 little or nothing.
@@ -141,6 +146,17 @@ def _table(count: int) -> dict:
                       "href": f"/mentorsessions/?record=e{n}"} for n in range(1, count + 1)]}
 
 
+RANKED = {"format": "number", "items": [
+    {"id": f"m{n}", "label": name, "value": value} for n, (name, value) in enumerate([
+        ("Priya Desai", 41), ("Luis Ortega", 36), ("Joe Mentor", 36), ("Dana Whitlock", 29), ("Sam Okafor", 22),
+        ("Renée Dubois", 17), ("Tomás Álvarez", 9), ("Mei Tanaka", 4)])]}
+
+MATRIX = {"format": "number", "columns": ["Active", "Assigned", "On-Hold", "Completed"], "rows": [
+    {"label": label, "values": values, "total": sum(values)} for label, values in [
+        ("Retail", [21, 6, 2, 14]), ("Food and drink", [18, 4, 3, 11]), ("Professional services", [15, 9, 0, 20]),
+        ("Construction", [9, 2, 1, 5]), ("Health and wellness", [8, 3, 2, 6]), ("Manufacturing", [0, 7, 1, 2])]]}
+
+
 def _dashboard() -> dict:
     def panel(key, title, width, shape, data, viz):
         return {"key": key, "title": title, "width": width, "viz": viz,
@@ -158,6 +174,9 @@ def _dashboard() -> dict:
             panel("recent", "Recently active clients", 9, "rows", _table(40), "table"),
             panel("small", "Newest clients", 3, "rows", _table(4), "table"),
             panel("none", "Clients with no session yet", 4, "rows", {"columns": [], "rows": []}, "table"),
+            panel("top_mentors", "Top mentors by sessions", 4, "breakdown", RANKED, "rank"),
+            panel("by_industry", "Engagements by industry and status", 8, "matrix", MATRIX, "table"),
+            panel("top_narrow", "Top mentors (a narrow panel)", 3, "breakdown", RANKED, "rank"),
         ],
     }
 
@@ -166,13 +185,18 @@ HOME_TABLE = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta
 <meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>A table where the toolbar is not loaded</title>
 <link rel="stylesheet" href="/shared/tokens.css" /><link rel="stylesheet" href="/shared/charts.css" />
 <link rel="stylesheet" href="/shared/grid.css" /></head><body><main style="padding:1rem">
-<h1>A rows table on a page that loads the grid without the toolbar's script</h1>
+<h1>Dashboard tables on a page that loads the grid without the toolbar's script: plain lists</h1>
+<div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start">
 <div id="t" style="width:28rem;border:1px solid #d8dee6;border-radius:8px;padding:0.75rem"></div>
+<div id="r" style="width:22rem;border:1px solid #d8dee6;border-radius:8px;padding:0.75rem"></div>
+<div id="m" style="width:34rem;border:1px solid #d8dee6;border-radius:8px;padding:0.75rem"></div></div>
 <h2>A figure whose records open in the drill-down, as it was (Show more)</h2><div id="n" style="width:28rem"></div></main>
 <script src="/shared/busy.js"></script><script src="/shared/textsize.js"></script>
 <script src="/shared/grid.js"></script><script src="/shared/charts.js"></script>
 <script src="/shared/analytics-drill.js"></script>
 <script>CBMCharts.renderPanel(document.getElementById("t"), { key: "home", viz: "table", result: { shape: "rows", data: __DATA__ } }, {});
+CBMCharts.renderPanel(document.getElementById("r"), { key: "homerank", viz: "rank", result: { shape: "breakdown", data: __RANKED__ } }, {});
+CBMCharts.renderPanel(document.getElementById("m"), { key: "homematrix", viz: "table", result: { shape: "matrix", data: __MATRIX__ } }, {});
 CBMCharts.renderPanel(document.getElementById("n"), { key: "n", title: "Active clients", viz: "stat", result: { shape: "scalar", data: { value: 120 } } },
   { onDrill: CBMDrill.handler({ page: "chapter" }) });</script>
 </body></html>"""
@@ -188,6 +212,8 @@ def build() -> FastAPI:
             PREFS.clear()
         resp = HTMLResponse(render_page(html, _settings(ui)), headers={"Cache-Control": "no-store"})
         resp.set_cookie("gridanalytics_ui", "on" if ui else "off", path="/")
+        if q.get("upgrade"):
+            resp.set_cookie("gridanalytics_upgrade", "off" if q.get("upgrade") == "off" else "on", path="/")
         return resp
 
     @app.get("/")
@@ -203,7 +229,8 @@ def build() -> FastAPI:
     @app.get("/preview/home-table")
     def home_table(request: Request):
         import json
-        return page(HOME_TABLE.replace("__DATA__", json.dumps(_table(5))), request)
+        return page(HOME_TABLE.replace("__DATA__", json.dumps(_table(5))).replace("__RANKED__", json.dumps(RANKED))
+                    .replace("__MATRIX__", json.dumps(MATRIX)), request)
 
     @app.get("/healthz")
     def healthz():
@@ -231,10 +258,11 @@ def build() -> FastAPI:
         return page(html, request)
 
     @app.get("/analytics/api/session")
-    def session():
+    def session(request: Request):
+        upgrade = request.cookies.get("gridanalytics_upgrade") != "off"
         return {**ME, "isAdmin": True, "crmUrl": "", "pages": [{"key": "chapter", "title": "Chapter Analytics"},
                                                                {"key": "fundraising", "title": "Fundraising"}],
-                "canAuthor": True, "authoringAvailable": True, "upgrade": True, "agent": True}
+                "canAuthor": True, "authoringAvailable": True, "upgrade": upgrade, "agent": True}
 
     @app.get("/analytics/api/pages")
     def pages():
@@ -306,8 +334,9 @@ def _links(base: str) -> list[tuple[str, str]]:
         (f"{base}/analytics/?manage=metrics", "Manage: the metric library (five filters, the search, Deleted built-ins, + New metric)"),
         (f"{base}/analytics/?manage=pages", "Manage: the pages list (two filters)"),
         (f"{base}/analytics/?manage=suggestions", "Manage: Suggestions (the count and Options)"),
-        (f"{base}/analytics/", "A dashboard: its tables under the count and Options, at wide and narrow panel widths"),
-        (f"{base}/preview/home-table", "A table where the toolbar's script is not loaded, as on the home page: unchanged"),
+        (f"{base}/analytics/?upgrade=on", "A dashboard: its tables (rows, ranked list, two-field table) hosted by each panel's Other actions"),
+        (f"{base}/analytics/?upgrade=off", "The same dashboard with no panel menu: each table under the count and Options"),
+        (f"{base}/preview/home-table", "The three kinds of table where the toolbar's script is not loaded, as on the home page: plain lists"),
         (f"{base}/analytics/?manage=metrics&ui=off", "The metric library with every UI switch off, as production has them"),
         (f"{base}/analytics/?ui=on&fresh=1", "Switches on again, and everything remembered forgotten"),
     ]

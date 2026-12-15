@@ -187,6 +187,14 @@ def _my_analytics() -> list[dict]:
         _stat("clients_all", "Total clients served", 38, "clients"),
         _stat("hours_all", "Hours mentored, all time", 214, "hours"),
         _stat("no_recent", "Clients with no session in the last 30 days", 2, "clients"),
+        # A two-field table: on the home page a plain list (ruling GS12).
+        {"key": "my_sessions_by_kind", "title": "My sessions by client and kind", "viz": "table", "width": 6,
+         "config": {},
+         "result": {"shape": "matrix", "data": {"format": "number", "columns": ["In person", "Video", "Phone"], "rows": [
+             {"label": label, "values": values, "total": sum(values)} for label, values in [
+                 ("Harbor Street Coffee", [4, 7, 1]), ("Tidewater Framing", [0, 9, 2]),
+                 ("Juniper Bookkeeping", [3, 3, 0]), ("Riverside Bakery", [6, 1, 1])]]},
+             "computedAt": datetime.now(timezone.utc).isoformat(), "cached": False, "error": None}},
     ]
 
 
@@ -223,6 +231,15 @@ def _chapter_analytics(member: dict) -> list[dict]:
              {"label": "Submitted", "value": 5}, {"label": "Pending Acceptance", "value": 4}]},
              "computedAt": datetime.now(timezone.utc).isoformat(), "cached": True, "error": None}},
     ]
+    # A ranked list: on the home page a plain list (ruling GS12).
+    panels.append({
+        "key": "partner_referrals", "title": "Partners by referrals this year", "viz": "rank", "width": 6,
+        "config": {},
+        "result": {"shape": "breakdown", "data": {"format": "number", "items": [
+            {"label": "Lakeshore Community Bank", "value": 23}, {"label": "Riverside Library", "value": 17},
+            {"label": "Northside Chamber of Commerce", "value": 17}, {"label": "City Economic Development", "value": 9},
+            {"label": "Harbor Credit Union", "value": 4}]},
+            "computedAt": datetime.now(timezone.utc).isoformat(), "cached": True, "error": None}})
     if member["assigns"]:
         panels.append({
             "key": "oldest_unassigned", "title": "Oldest unassigned engagements", "viz": "table",

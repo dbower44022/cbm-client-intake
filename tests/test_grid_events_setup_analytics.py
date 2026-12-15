@@ -135,7 +135,10 @@ def test_system_settings_loads_the_grid_and_fits_its_tables():
 
 def test_rows_panels_use_the_grid_only_where_it_is_loaded():
     charts = (SHARED / "charts.js").read_text()
-    assert "if (window.CBMGrid)" in charts
+    # Since ruling GS12 (12-15-26) a dashboard table is a grid only where the
+    # toolbar's script is loaded too; on the home page it is a plain list
+    # (tests/test_grid_analytics.py).
+    assert "if (!window.CBMGrid || !window.CBMGridBar) return;" in charts
     assert '"analytics.rows."' in charts
     assert 'th.setAttribute("data-col", c.key)' in charts
     # Every page that draws analytics panels loads the grid after busy.js.

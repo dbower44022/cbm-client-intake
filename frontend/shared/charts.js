@@ -57,6 +57,39 @@
     return node;
   }
 
+  // --- a dashboard's table and the grid standard (UI-5, UI-31) ----------------
+  /* Every table a dashboard panel draws (the rows table, the ranked list and
+   * the two-field table) comes here once it is in the page. `count` is the
+   * number of rows it holds; every row is in the page, so the sort is in place
+   * and the rows open in the metric's own order until someone sorts.
+   *
+   * On a page that loads gridbar.js the table is a grid on the one shared
+   * toolbar, with no filter and no search and nothing below it. A panel that
+   * has its own Other actions ▾ (CBMDrill.panelMenu: the Analytics
+   * application's dashboards and a record's Analytics tab) hosts the grid
+   * (GS10: one drop-down, never two): no toolbar row; its menu takes Clear
+   * sort and Reset columns under a ruled line, and the count follows its
+   * title. A panel with no menu gets the toolbar: the count and Options ▾.
+   *
+   * On a page that does not load gridbar.js, which is the home page, the
+   * table is a plain list (Doug's ruling GS12, 12-15-26): it is not made a
+   * grid at all, so its headings do not sort, its columns do not resize and
+   * nothing sits below it. Loading gridbar.js on the home page would turn
+   * its dashboard tables into grids: that ruling says not to. */
+  function tableGrid(table, key, panel, count) {
+    if (!window.CBMGrid || !window.CBMGridBar) return;
+    var hostMenu = panel && panel._hostMenu;
+    try {
+      if (hostMenu) {
+        hostMenu.grid(window.CBMGrid.enhance(table, { key: key, toolbar: { hosted: true } }), count);
+        return;
+      }
+      var grid = window.CBMGrid.enhance(table, { key: key,
+        toolbar: { noun: "record|records", search: false, address: false } });
+      if (grid && grid.bar) grid.bar.drawn({ shown: count, total: count });
+    } catch (_) { /* the plain table stays */ }
+  }
+
   // --- stat ------------------------------------------------------------------
   function renderStat(host, data, drill) {
     var wrap = el("div", "anc-stat");
@@ -239,7 +272,7 @@
     });
   }
 
-  function renderRanked(host, items, format, drill) {
+  function renderRanked(host, items, format, drill, panel) {
     var ranks = places(items);
     var table = el("table", "anc-table anc-rank");
     var thead = el("thead"), htr = el("tr");
@@ -262,10 +295,7 @@
     });
     table.appendChild(tbody);
     host.appendChild(table);
-    // The shared grid, as every grid has (Doug's ruling 10-27-26).
-    if (window.CBMGrid) {
-      try { window.CBMGrid.enhance(table, { key: "analytics.rank" }); } catch (_) { /* the plain table stays */ }
-    }
+    tableGrid(table, "analytics.rank." + ((panel && panel.key) || "preview"), panel, items.length);
   }
 
   // --- funnel (AU8): narrowing bars, the conversion between steps ----------
@@ -292,7 +322,7 @@
   }
 
   // --- grouping by two fields (AU8): stacked, side by side, or a table ------
-  function renderMatrix(host, data, viz, drill) {
+  function renderMatrix(host, data, viz, drill, panel) {
     var cols = (data && data.columns) || [], rows = (data && data.rows) || [];
     if (!rows.length) { host.appendChild(el("p", "anc-empty", "No data.")); return; }
     var fmt = data.format;
@@ -314,7 +344,7 @@
         tb.appendChild(tr);
       });
       table.appendChild(tb); host.appendChild(table);
-      if (window.CBMGrid) { try { window.CBMGrid.enhance(table, { key: "analytics.matrix" }); } catch (_) { /* plain */ } }
+      tableGrid(table, "analytics.matrix." + ((panel && panel.key) || "preview"), panel, rows.length);
       return;
     }
     var max = 1;
@@ -356,7 +386,7 @@
     var drill = extra && extra.drill;
     if (viz === "funnel" || (data.funnel && viz !== "bar" && viz !== "pie")) renderFunnel(host, items, data.format, drill);
     else if (viz === "pie") renderPie(host, items, data.format, drill);
-    else if (viz === "rank") renderRanked(host, items, data.format, drill);
+    else if (viz === "rank") renderRanked(host, items, data.format, drill, extra && extra.panel);
     else renderBars(host, items, data.format, extra && extra.earlier, drill);
   }
 
@@ -438,31 +468,7 @@
     });
     table.appendChild(tbody);
     host.appendChild(table);
-    // The shared grid (prds/shared-grid-plan.md § 12): resizable columns,
-    // shading and a sort on several columns, in place — every row is here.
-    // Only on a page that loads grid.js; elsewhere the table stays as it was.
-    // The rows open in the metric's own order until someone sorts.
-    // On a page that also loads gridbar.js the table takes the one shared
-    // toolbar (UI-31): no filter and no search, so it is the count and
-    // Options, above the table, with nothing below it. A page without
-    // gridbar.js, the home page among them, keeps the table as it was.
-    // A panel that has its own Other actions ▾ (CBMDrill.panelMenu: the
-    // Analytics application's dashboards and a record's Analytics tab) hosts
-    // the grid instead (GS10: one drop-down, never two): no toolbar row, no
-    // drop-down and nothing below; its menu takes Clear sort and Reset
-    // columns, and the count follows its title.
-    var hostMenu = panel && panel._hostMenu;
-    if (window.CBMGrid && hostMenu && window.CBMGridBar) {
-      try {
-        hostMenu.grid(window.CBMGrid.enhance(table, { key: gridKey, toolbar: { hosted: true } }), rows.length);
-      } catch (_) { /* the plain table stays */ }
-    } else if (window.CBMGrid) {
-      try {
-        var grid = window.CBMGrid.enhance(table, { key: gridKey,
-          toolbar: { noun: "record|records", search: false, address: false } });
-        if (grid && grid.bar) grid.bar.drawn({ shown: rows.length, total: rows.length });
-      } catch (_) { /* the plain table stays */ }
-    }
+    tableGrid(table, gridKey, panel, rows.length);
   }
 
   // --- several lines on one time axis (Server Administration's Performance tab)
@@ -566,9 +572,9 @@
     var drill = ctx && ctx.onDrill ? function (item) { ctx.onDrill(panel, item); } : null;
     if (shape === "scalar") renderStat(host, data, drill);
     else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points, drill: drill });
-    else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill });
+    else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill, panel: panel });
     else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"), panel);
-    else if (shape === "matrix") renderMatrix(host, data, viz, drill);
+    else if (shape === "matrix") renderMatrix(host, data, viz, drill, panel);
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
     renderBaseline(host, panel.baseline, data && data.format);
     renderComparison(host, panel.comparison, data && data.format);

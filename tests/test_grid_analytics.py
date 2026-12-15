@@ -1,11 +1,13 @@
 """Analytics' grids on the one shared toolbar and filter panel
 (UI-STANDARDS.md UI-5, UI-31, UI-38; prds/grid-standard-plan.md, rulings GS1
-to GS11).
+to GS12).
 
 The Manage view's metric library and pages list declare their filters; its
-Suggestions list and a dashboard's tables (the ``rows`` result shape) have no
-filter, so their toolbar is the count and Options. The Manage view keeps
-Doug's action rules (``tests/test_analytics_manage_actions.py``).
+Suggestions list and a dashboard's tables (the ``rows`` result shape, the
+ranked list and the two-field table) have no filter, so their toolbar is the
+count and Options. On the home page a dashboard's table is a plain list
+(ruling GS12). The Manage view keeps Doug's action rules
+(``tests/test_analytics_manage_actions.py``).
 
 The parts of the page and its scripts each grid owns are named here, in the
 shape ``tests/test_grid_toolbar.py`` keeps in ``CONVERTED``; the guard that
@@ -167,42 +169,149 @@ def test_suggestions_has_the_count_and_options_and_no_filter():
 
 # --- a dashboard's tables -------------------------------------------------------------
 
-def test_a_rows_table_takes_the_toolbar_only_where_its_script_is_loaded():
-    """One drawing serves every host. grid.js gives a grid the toolbar only
-    when gridbar.js is on the page, so the home page, which does not load it,
-    keeps its tables as they were."""
-    part = CHARTS[CHARTS.index("function renderTable("):CHARTS.index("// --- several lines on one time axis")]
-    for text in ("window.CBMGrid.enhance(table, { key: gridKey,",
-                 'toolbar: { noun: "record|records", search: false, address: false } });',
-                 "if (grid && grid.bar) grid.bar.drawn({ shown: rows.length, total: rows.length });"):
-        assert text in part, text
-    assert "filters:" not in part
-    grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
-    # A hosted grid (My clients, toolbar: { hosted: true }) draws no toolbar
-    # either; tests/test_grid_nofilter.py.
-    assert "var barOn = !!opts.toolbar && !hosted && !!root.CBMGridBar;" in grid
-    assert "if (!barOn && !hosted) host.insertAdjacentElement(\"afterend\", status);" in grid
-    home = (ROOT / "portal" / "frontend" / "index.html").read_text()
-    assert "/shared/charts.js" in home and "/shared/gridbar.js" not in home
+TABLE_GRID = CHARTS[CHARTS.index("function tableGrid("):CHARTS.index("// --- stat ---")]
+
+
+def test_every_dashboard_table_goes_through_one_piece():
+    """The rows table, the ranked list and the two-field table each hand
+    their table to tableGrid, which alone decides what the table becomes.
+    None of the three calls the shared grid itself, so none can keep a
+    status line below itself."""
+    assert CHARTS.count("CBMGrid.enhance(") == 2, "only tableGrid makes a dashboard table a grid"
+    assert TABLE_GRID.count("CBMGrid.enhance(") == 2
+    for text in ('tableGrid(table, gridKey, panel, rows.length);',
+                 'tableGrid(table, "analytics.rank." + ((panel && panel.key) || "preview"), panel, items.length);',
+                 'tableGrid(table, "analytics.matrix." + ((panel && panel.key) || "preview"), panel, rows.length);',
+                 'renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"), panel);',
+                 'renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill, panel: panel });',
+                 'renderRanked(host, items, data.format, drill, extra && extra.panel);',
+                 'renderMatrix(host, data, viz, drill, panel);'):
+        assert text in CHARTS, text
+    assert "filters:" not in CHARTS
     # A dashboard's page-level controls are not grid filters and stay.
     for kept in ('id="rangeSelect"', 'id="compareSelect"', 'id="filterBar"', 'id="refreshBtn"'):
         assert kept in PAGE, kept
 
 
-def test_a_panel_with_its_own_menu_hosts_its_table():
+def test_a_table_is_a_grid_only_where_the_toolbars_script_is_loaded():
+    """The home page loads the grid without gridbar.js; there a dashboard
+    table is a plain list (ruling GS12). Everywhere else it is a grid on
+    the standard: hosted by the panel's own menu, else under the toolbar."""
+    for text in ("if (!window.CBMGrid || !window.CBMGridBar) return;",
+                 "var hostMenu = panel && panel._hostMenu;",
+                 "hostMenu.grid(window.CBMGrid.enhance(table, { key: key, toolbar: { hosted: true } }), count);",
+                 'toolbar: { noun: "record|records", search: false, address: false } });',
+                 "if (grid && grid.bar) grid.bar.drawn({ shown: count, total: count });"):
+        assert text in TABLE_GRID, text
+    grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
+    assert "var barOn = !!opts.toolbar && !hosted && !!root.CBMGridBar;" in grid
+    assert "if (!barOn && !hosted) host.insertAdjacentElement(\"afterend\", status);" in grid
+    home = (ROOT / "portal" / "frontend" / "index.html").read_text()
+    assert "/shared/charts.js" in home and "/shared/grid.js" in home and "/shared/gridbar.js" not in home
+
+
+#: A stand-in page for charts.js: enough of a document to draw a table, and
+#: a CBMGrid that only records what it was asked for.
+CHARTS_PAGE = r"""
+function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.attrs = {}; this.className = "";
+  this.textContent = ""; this.style = {}; var self = this;
+  this.classList = { add: function (c) { self.className = (self.className + " " + c).trim(); } }; }
+Node.prototype.appendChild = function (c) { c.parentNode = this; this.children.push(c); return c; };
+Node.prototype.removeChild = function (c) { this.children.splice(this.children.indexOf(c), 1); return c; };
+Node.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+Node.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
+Node.prototype.addEventListener = function () {};
+Object.defineProperty(Node.prototype, "firstChild", { get: function () { return this.children[0] || null; } });
+var document = { createElement: function (t) { return new Node(t); }, createElementNS: function (n, t) { return new Node(t); } };
+var CALLS = [], DRAWN = [], HOSTED = [];
+var window = { CBMGrid: { enhance: function (table, opts) { CALLS.push({ tag: table.tagName, key: opts.key, toolbar: opts.toolbar || null });
+  return { bar: opts.toolbar && !opts.toolbar.hosted ? { drawn: function (d) { DRAWN.push(d); } } : null,
+           choices: function () { return [{ label: "Clear sort" }, { label: "Reset columns" }]; } }; } } };
+var PANELS = {
+  rows: { key: "waiting", viz: "table", result: { shape: "rows", data: { columns: [{ key: "name", label: "Client" }, { key: "n", label: "Sessions", align: "right" }],
+    rows: [{ name: "Riverside Bakery", n: 3 }, { name: "Lakewood Cycles", n: 9 }, { name: "Northside Print", n: 1 }] } } },
+  rank: { key: "top", viz: "rank", result: { shape: "breakdown", data: { items: [{ label: "Priya", value: 4 }, { label: "Luis", value: 9 },
+    { label: "Joe", value: 9 }, { label: "Dana", value: 1 }] } } },
+  matrix: { key: "by", viz: "table", result: { shape: "matrix", data: { columns: ["Active", "Closed"],
+    rows: [{ label: "Retail", values: [2, 5], total: 7 }, { label: "Food", values: [9, 0], total: 9 }] } } },
+};
+function draw(kind, menu) {
+  var host = new Node("div"), panel = JSON.parse(JSON.stringify(PANELS[kind]));
+  if (menu) panel._hostMenu = { grid: function (g, n) { HOSTED.push({ n: n, choices: g.choices().map(function (c) { return c.label; }) }); } };
+  window.CBMCharts.renderPanel(host, panel, {});
+  var table = host.children.filter(function (c) { return c.tagName === "TABLE"; })[0];
+  var body = table.children.filter(function (c) { return c.tagName === "TBODY"; })[0];
+  var heads = table.children[0].children[0].children;
+  return { children: host.children.map(function (c) { return c.tagName; }), cls: table.className,
+           heads: heads.map(function (th) { return { text: th.textContent, tabindex: th.getAttribute("tabindex"), role: th.getAttribute("role") }; }),
+           rows: body.children.map(function (tr) { return tr.children.map(function (td) { return td.textContent; }).join("|"); }) };
+}
+"""
+
+
+def _charts(steps: str):
+    from tests.test_grid_toolbar import _node
+    return _node(CHARTS_PAGE + CHARTS + "\nvar out = null;\n" + steps + "\nconsole.log(JSON.stringify(out));")
+
+
+def test_on_the_home_page_a_dashboard_table_is_a_plain_list_with_nothing_below():
+    """Ruling GS12 (Doug, 12-15-26: "make home page tables plain lists").
+    The home page loads grid.js and not gridbar.js. There none of the three
+    kinds of table is made a grid: no heading sorts, no column resizes, and
+    the table is the last thing in its panel's body: no status line, no
+    Clear sort, no Reset columns. The rows stay in the metric's order."""
+    out = _charts("""
+      out = { rows: draw("rows"), rank: draw("rank"), matrix: draw("matrix"), calls: CALLS, drawn: DRAWN };
+    """)
+    assert out["calls"] == [] and out["drawn"] == [], "the shared grid was not asked for any home page dashboard table"
+    for kind in ("rows", "rank", "matrix"):
+        assert out[kind]["children"] == ["TABLE"], f"{kind}: nothing sits below the table"
+        assert "cbm-grid" not in out[kind]["cls"]
+        assert all(h["tabindex"] is None and h["role"] is None for h in out[kind]["heads"]), f"{kind}: a heading is not a control"
+    assert out["rows"]["rows"] == ["Riverside Bakery|3", "Lakewood Cycles|9", "Northside Print|1"]
+    assert out["rank"]["rows"] == ["1|Priya|4", "=2|Luis|9", "=2|Joe|9", "4|Dana|1"]
+    assert out["matrix"]["rows"] == ["Retail|2|5|7", "Food|9|0|9"]
+    # The home page still loads no toolbar script and draws no panel menu, and
+    # My clients, which is not a dashboard table, keeps its hosted grid
+    # (tests/test_grid_nofilter.py).
+    page = (ROOT / "portal" / "frontend" / "index.html").read_text()
+    assert "gridbar.js" not in page
+    home = (ROOT / "portal" / "frontend" / "home.js").read_text()
+    assert "panelMenu" not in home
+    assert 'var grid = CBMGrid.enhance(table, { key: "home.clients", sort: [{ col: "client", dir: "asc" }],' in home
+
+
+def test_a_panel_with_no_menu_gives_each_kind_of_table_the_toolbar():
+    """Where gridbar.js is loaded and the panel has no Other actions of its
+    own: the count and Options above the table, no filter, no search."""
+    out = _charts("""
+      window.CBMGridBar = {};
+      var a = draw("rows"), b = draw("rank"), c = draw("matrix");
+      out = { calls: CALLS, drawn: DRAWN, hosted: HOSTED, children: [a.children, b.children, c.children] };
+    """)
+    bar = {"noun": "record|records", "search": False, "address": False}
+    assert out["calls"] == [{"tag": "TABLE", "key": "analytics.rows.waiting", "toolbar": bar},
+                            {"tag": "TABLE", "key": "analytics.rank.top", "toolbar": bar},
+                            {"tag": "TABLE", "key": "analytics.matrix.by", "toolbar": bar}]
+    assert out["drawn"] == [{"shown": 3, "total": 3}, {"shown": 4, "total": 4}, {"shown": 2, "total": 2}]
+    assert out["hosted"] == [] and out["children"] == [["TABLE"]] * 3, "charts.js puts nothing below the table"
+
+
+def test_a_panel_with_its_own_menu_hosts_each_kind_of_table():
     """GS10: one drop-down, never two. A panel that has its own Other
     actions (CBMDrill.panelMenu: the Analytics application and a record's
-    Analytics tab) hosts the table's grid: no toolbar row and no drop-down;
-    its menu ends with a ruled line, Clear sort and Reset columns, and the
-    count follows its title. Only where gridbar.js is loaded, so a page
-    without it keeps the table exactly as it was."""
-    part = CHARTS[CHARTS.index("function renderTable("):CHARTS.index("// --- several lines on one time axis")]
-    for text in ("var hostMenu = panel && panel._hostMenu;",
-                 "if (window.CBMGrid && hostMenu && window.CBMGridBar) {",
-                 "hostMenu.grid(window.CBMGrid.enhance(table, { key: gridKey, toolbar: { hosted: true } }), rows.length);",
-                 "} else if (window.CBMGrid) {"):
-        assert text in part, text
-    assert 'renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"), panel);' in CHARTS
+    Analytics tab) hosts the table's grid, whichever of the three kinds it
+    is: no toolbar row and no drop-down; its menu ends with a ruled line,
+    Clear sort and Reset columns, and the count follows its title."""
+    out = _charts("""
+      window.CBMGridBar = {};
+      draw("rows", true); draw("rank", true); draw("matrix", true);
+      out = { calls: CALLS, drawn: DRAWN, hosted: HOSTED };
+    """)
+    assert [c["toolbar"] for c in out["calls"]] == [{"hosted": True}] * 3
+    assert [c["key"] for c in out["calls"]] == ["analytics.rows.waiting", "analytics.rank.top", "analytics.matrix.by"]
+    assert out["drawn"] == []
+    assert out["hosted"] == [{"n": n, "choices": ["Clear sort", "Reset columns"]} for n in (3, 4, 2)]
     menu = _drill("function panelMenu(", "// --- a record tab's filters")
     for text in ('var count = el("span", "and__panelcount"); count.hidden = true;',
                  'title.insertAdjacentElement("afterend", count)',
@@ -225,8 +334,18 @@ def test_a_panel_with_its_own_menu_hosts_its_table():
     for path, (first, second) in hosts.items():
         text = (ROOT / path).read_text()
         assert text.index(first) < text.index(second), path
-    # The home page draws no panelMenu, so its tables are untouched.
-    assert "panelMenu" not in (ROOT / "portal" / "frontend" / "home.js").read_text()
+
+
+def test_only_the_home_page_draws_dashboards_without_the_toolbars_script():
+    """Every page that loads charts.js and grid.js also loads gridbar.js,
+    but the home page. A page added without it would show plain tables,
+    which ruling GS12 gives only to the home page: decide before adding."""
+    without = []
+    for path in sorted(ROOT.glob("*/frontend/**/*.html")):
+        text = path.read_text()
+        if "/shared/charts.js" in text and "/shared/gridbar.js" not in text:
+            without.append(str(path.relative_to(ROOT)))
+    assert without == ["portal/frontend/index.html"]
 
 
 # --- the drill-down pop-up ------------------------------------------------------------

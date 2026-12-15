@@ -835,6 +835,18 @@ CONVERTED = {
         "html": ("analytics/frontend/index.html", '<div id="mPanelSuggestions"', "<!-- The Analytics agent's chat pane"),
         "js": ("analytics/frontend/agent.js", "// --- the Manage view's Suggestions tab", "function boot(session) {"),
     },
+    # A dashboard's ranked list and two-field table, drawn by the shared
+    # charts script on every page that shows a dashboard
+    # (tests/test_grid_analytics.py). On the home page, which does not load
+    # the toolbar's script, they are plain lists (ruling GS12).
+    "Analytics dashboard ranked list": {
+        "html": ("analytics/frontend/index.html", '<div class="an__grid" id="panelGrid">', "<!-- Manage (Phase B authoring)"),
+        "js": ("frontend/shared/charts.js", "// --- ranked list", "// --- funnel (AU8)"),
+    },
+    "Analytics dashboard two-field table": {
+        "html": ("analytics/frontend/index.html", '<div class="an__grid" id="panelGrid">', "<!-- Manage (Phase B authoring)"),
+        "js": ("frontend/shared/charts.js", "// --- grouping by two fields", "function renderBreakdown("),
+    },
     # The Training center, the Training report and My training record
     # (tests/test_grid_training.py).
     "Training center": {
@@ -1192,5 +1204,5 @@ def test_the_rule_book_states_the_standard_and_only_what_is_built():
     ui5 = rules[rules.index("### UI-5"):rules.index("### UI-6")]
     assert "nothing sits below" in ui5.lower()
     plan = (ROOT / "prds/grid-standard-plan.md").read_text()
-    for n in range(1, 10):
+    for n in range(1, 13):
         assert f"GS{n}" in plan
