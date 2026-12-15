@@ -1,14 +1,6 @@
 # Plan — several emails, phones, companies and postal addresses per contact (#136)
 
-Last Updated: 12-14-26 22:13 · Revision 0.13 — change log at the end. **Complete draft: one confirmation and the drafted items below await Doug.**
-
-## Where we stopped
-
-- **The plan is written in full.** It is not final until Doug has answered the items below; then this section is removed and the revision becomes 1.0.
-- **Question last asked:** confirm ruling CD4 in plain words (an ended address or number is matched for good and never written to; current beats ended). It was taken from "continue".
-- **Decided:** CD1 to CD11, under "Rulings".
-- **Drafted by this session, for Doug's review, not ruled:** the labels offered per kind; what "active" means for a record's contacts; ending a company asks about that company's records (question 10, overtaken by CD10); a start date that is not known reads "Not known"; an inactive company link converts to an ended entry dated the day of the conversion; Contact Detail is read and written under the organisation-wide key, with the member's access to the Contact as the gate.
-- **Not verified live:** live facts 2 and 3. Task 1's first live step verifies both on a training contact.
+Last Updated: 12-14-26 22:21 · Revision 1.0 — change log at the end.
 
 ## The problem, in Doug's words (12-14-26)
 
@@ -116,7 +108,7 @@ The seven options of the kickoff prompt (A to F, and A with worked-out chapter l
 - **CD1 (12-14-26 18:42).** What a label on an email address must do. Doug: "a". Option A: the label is a reminder for people, shown beside the address wherever a contact's addresses are listed. Nothing behaves differently because of it. The built-in primary mark stays the only thing the application acts on (the address written to); every other address is used only to match incoming mail. Accepted cost: the application never picks an address by its label, and no report or mailing list selects by label.
 - **CD2 (12-14-26 18:46).** Contact details across chapters. Doug: "a". Option A: each chapter's system holds the emails, phones, companies and addresses its own people enter for a contact. Nothing is shared or copied between chapters by this topic. Accepted cost: a person known to several chapters is maintained separately in each. Sharing is deliberately left out and is a noted question for the chapter network work (`prds/chapter-network/`).
 - **CD3 (12-14-26 18:52).** A history of contact details. Doug: "We will want to maintain a history of a contacts email, phone and postal addresses. If they move or change email/phone, what would happen if we simply delted the old information and added the new data? There would no longer be a link between the records previously stored for that email address. Wouldnt it be better if we listed the start and end date for each communication address and make sure that the apps always check all email etc associated with a user?" Taken as: an email, phone or postal address that stops being used is ended, never deleted; each carries a start date and an end date; every place that finds a contact by an address or a number checks all of the contact's values, ended ones included (how an ended value is treated is question 4).
-- **CD4 (12-14-26 18:56).** What happens with an ended address or number. Doug, asked to choose among A, B and C: "Does this use case really happen? Would any good IT organization reassign an email address?" then "continue". Taken as option A, the recommendation, **to be confirmed by Doug in plain words**: an ended value still identifies its contact everywhere (mail from it is filed, a form submitted with it finds the person); nothing is ever sent to it; where two contacts hold the same value, the contact for whom it is current wins. Every place that finds a contact by an address or a number goes through one shared lookup. Matching by date (option C) is not built: a personal address passing to another person is rare, and two contacts on one address (a shared or role mailbox, a reassigned phone number) is handled by the current-beats-ended rule.
+- **CD4 (12-14-26 18:56).** What happens with an ended address or number. Doug, asked to choose among A, B and C: "Does this use case really happen? Would any good IT organization reassign an email address?" then "continue". Taken as option A, the recommendation, and confirmed by Doug on 12-14-26 22:21 ("confirm"): an ended value still identifies its contact everywhere (mail from it is filed, a form submitted with it finds the person); nothing is ever sent to it; where two contacts hold the same value, the contact for whom it is current wins. Every place that finds a contact by an address or a number goes through one shared lookup. Matching by date (option C) is not built: a personal address passing to another person is rare, and two contacts on one address (a shared or role mailbox, a reassigned phone number) is handled by the current-beats-ended rule.
 - **CD5 (12-14-26 21:29).** A contact's place at a company. Doug: "dates for companies too, same as the others". Option B: a contact's link to a company carries a start date and an end date and is never deleted, as emails, phones and postal addresses do. The dates are kept in storage of our own, because a date cannot be added to the CRM's own link without custom files on the server (live fact 8).
 - **CD6 (12-14-26 21:34).** Where the history is kept. Doug: "a". Option A: a record type of our own in each chapter's CRM, "Contact Detail", one record per email, phone, postal address or company of a contact: kind, value, label, primary, start date, end date, note. The CRM's built-in fields stay and hold the current values only; the application writes both in the same save. Ended entries live only in Contact Detail, and the shared lookup of CD4 reads Contact Detail. A nightly check compares the two and names each contact where they differ. A one-time conversion per chapter creates one record for every value a contact holds today. Accepted cost: the record type, the role grants and the conversion on every chapter's system, and a nightly check to watch. The plan's first task needs no CRM change: the mail sync reads every address a contact holds and the edit screens stop discarding the old value.
 - **CD7 (12-14-26 21:35).** A correction or a change. Doug: "a". Option A: each email, phone, postal address and company in a contact's form has its own actions. **Correct** fixes a mistake in place and keeps no history. **Replace** ends the old entry with today's date and starts a new one. **End** marks an entry as no longer used, with nothing taking its place. Accepted cost: a busier contact form and a short training note. An entry made by mistake is removed by staff administrators only, recorded in the History tab (proposed with the option; part of what Doug accepted).
@@ -220,6 +212,15 @@ On Client, Partner and Funder Management alike:
 - **Claire Dorsett.** After task 1: a member opens her contact on the think[box] partner, adds `ced109@case.edu` as a second address; the sync reads it and backfills her past mail onto the partner's Communications tab. After the full build: her contact shows `claire.dorsett@case.edu` as primary and `ced109@case.edu` labelled "Sends from".
 - **A company changes its mail domain.** A member uses Replace on each contact's address. The old address is ended and still matched; the new one starts. No bulk tool (CD9).
 - **A contact changes company.** A member ends the old company on the contact and adds the new one. The form asks about the old company's records; on confirmation she becomes a former contact of the partner, her past conversations stay there, and her new mail is no longer filed there. Her old addresses, once ended, still identify her.
+
+### Drafted by this session, not ruled
+
+Doug was shown these on 12-14-26 with the complete draft and raised no objection; none is a ruling. Each is his to change at the stop named.
+
+- The labels offered per kind (task 4's stop).
+- What "active" means for a record's contacts, and that ending a company asks about that company's records (task 5's stop).
+- A start date that is not known reads "Not known"; an inactive company link converts to an ended entry dated the day of the conversion (task 3's stop).
+- Contact Detail is read and written under the organisation-wide key, with the member's access to the Contact as the gate (task 2's stop).
 
 ## Deliberately left out
 
@@ -361,3 +362,4 @@ Switch names are proposals; the coordinator may rename them. "The Association" i
 | 0.11 | 12-14-26 21:37 | Claude (Claude Code) | Ruling CD9, no bulk tool for a change of mail domain. |
 | 0.12 | 12-14-26 22:07 | Claude (Claude Code) | Ruling CD10, a record's contacts have a history; question 10 overtaken. |
 | 0.13 | 12-14-26 22:13 | Claude (Claude Code) | Ruling CD11. The affected places, the options, the chosen design, what is left out, and the tasks for the coordinator. Complete draft. |
+| 1.0 | 12-14-26 22:21 | Claude (Claude Code) | CD4 confirmed by Doug. "Where we stopped" removed; the drafted items listed with the stop at which each is reviewed. Finished. |
