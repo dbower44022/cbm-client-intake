@@ -36,7 +36,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from assignments.auth import current_user, is_member
@@ -326,10 +326,11 @@ def _cell(value: Any) -> str:
 
 
 @router.get("/report/download")
-async def report_download(request: Request, course: str, state: str = ""):
+async def report_download(request: Request, course: str, state: list[str] = Query(default_factory=list)):
     """The grid as a CSV file (Doug's option B at stop 3a, 11-21-26): the
-    statuses only, never the checkpoint answers. ``state`` keeps the rows of
-    the filter the page shows."""
+    statuses only, never the checkpoint answers. ``state``, given once per
+    status, keeps the rows of the Status filter the page shows; with none,
+    every row."""
     import csv
     import io
     from datetime import datetime, timezone
@@ -338,7 +339,8 @@ async def report_download(request: Request, course: str, state: str = ""):
 
     _, settings = _reporter(request)
     data = await _report(course, settings)
-    rows = [r for r in data["people"] if not state or r["state"] == state]
+    wanted = {s for s in state if s}
+    rows = [r for r in data["people"] if not wanted or r["state"] in wanted]
     buf = io.StringIO()
     out = csv.writer(buf)
     out.writerow(["Name", "Teams", "Status", "Revision completed", "Completed on",

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/signin.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/splitpane.css" />
   <link rel="stylesheet" href="/courses/assets/styles.css" />
 </head>
@@ -38,14 +39,21 @@
     </section>
 
     <section id="reportView" hidden>
+      <!-- The Course choice changes what the grid is, so it is not a filter
+           and stays here, above the toolbar (UI-31). -->
       <div class="tr__bar">
         <label class="tr__pick">Course
           <select id="coursePick"></select>
         </label>
-        <button type="button" class="cbm-action--second" id="downloadBtn">Download</button>
         <span class="tr__msg" id="barMsg" role="status"></span>
       </div>
-      <p class="tr__counts" id="counts"></p>
+      <!-- The toolbar and the filter panel are the shared ones (UI-31,
+           /shared/gridbar.js): the page's script declares the Status filter;
+           this page only supplies its own action. -->
+      <div id="reportBar"></div>
+      <span class="tr__acts" id="reportActions">
+        <button type="button" class="cbm-action--second" id="downloadBtn">Download</button>
+      </span>
       <div class="tr__split" id="split">
         <div class="tr__gridbox" id="gridBox">
           <table class="tr__grid" id="grid">
@@ -58,7 +66,6 @@
             </tr></thead>
             <tbody id="rows"></tbody>
           </table>
-          <p id="noneText" hidden>Nobody can open this course's applications yet.</p>
         </div>
         <aside class="tr__pane" id="pane" hidden aria-labelledby="paneHead">
           <div class="tr__panehead">
@@ -83,6 +90,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/signin.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/splitpane.js"></script>
   <script src="/courses/assets/marks.js"></script>

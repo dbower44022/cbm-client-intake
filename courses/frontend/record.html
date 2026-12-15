@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/signin.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/courses/assets/styles.css" />
 </head>
 <body class="cbm-page">
@@ -41,12 +42,14 @@
     </section>
 
     <section id="recordView" hidden>
-      <div class="tr__bar trc__noprint">
-        <p class="trc__count" id="countText"></p>
-        <span class="tr__msg" id="barMsg" role="status"></span>
+      <!-- The shared toolbar (UI-31, /shared/gridbar.js): no filter here, so
+           it holds the count, the page's two actions and Options. -->
+      <div id="recordBar" class="trc__noprint"></div>
+      <span class="tr__acts" id="recordActions">
         <button type="button" class="cbm-action--second" id="printBtn">Print</button>
         <button type="button" class="cbm-action--second" id="downloadBtn">Download CSV</button>
-      </div>
+      </span>
+      <p class="tr__msg trc__noprint" id="barMsg" role="status"></p>
       <div class="tr__gridbox" id="gridBox">
         <table class="tr__grid" id="grid">
           <thead><tr>
@@ -58,7 +61,6 @@
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
-        <p id="noneText" hidden>You have not completed a course yet. Your completions are listed here as you finish them.</p>
       </div>
     </section>
 
@@ -70,6 +72,8 @@
   <script src="/shared/busy.js"></script>
   <script src="/shared/textsize.js"></script>
   <script src="/shared/signin.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/courses/assets/record.js"></script>
   <script src="/shared/footer.js"></script>

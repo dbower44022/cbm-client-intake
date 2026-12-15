@@ -2,20 +2,21 @@
    to 5.3, rulings TCG1 to TCG5; phase 3).
 
    One row per course the member may take, from GET /api/courses/center.
-   The four filters (Status, Reminder, Application, Team) and the search
-   (every column the grid shows, UI-31; Doug, 12-12-26, after the line naming
-   three columns under the box confused him and pushed it out of line) work
-   in the browser. The
-   shared grid (frontend/shared/grid.js) remembers each member's filters,
-   sort and column widths between visits (UI-31, § 5.1 as revised
-   12-12-26); every visit starts with an empty search. The address
-   overrides the remembered filters for one visit: ?app=<route> sets the
-   Application filter alone (TCG1, decision 4), and the remembered filters
-   return on the next visit without it. On a first visit nothing is
-   remembered, so every course shows, Status on All (TCG5, decision 3).
-   The starting sort is Team, then Status, then Course (§ 5.2). A filter
-   the member changes is remembered, on any visit; the address's own
-   value is not.
+   The grid is on the grid standard (UI-31, prds/grid-standard-plan.md,
+   rulings GS1 to GS11): this script declares the four filters (Status,
+   Reminder, Application, Team) to the one shared toolbar
+   (frontend/shared/gridbar.js) and writes no filter control, count, Clear
+   or search of its own. They are tested in the browser; the search reads
+   every column the grid shows. The shared grid remembers each member's
+   filters, sort and column widths between visits; every visit starts with
+   an empty search. The address overrides the remembered filters for one
+   visit: ?app=<route> sets the Application filter alone (TCG1, decision
+   4), and the remembered filters return on the next visit without it. On a
+   first visit nothing is remembered, so every course shows (TCG5, decision
+   3). The starting sort is Team, then Status, then Course (§ 5.2). A
+   filter the member changes is remembered, on any visit; the address's
+   own value is not. Show all my training is gone: the toolbar's Clear
+   does the same.
 
    Clicking a row (not its buttons) fills the preview pane (§ 5.3): About,
    the applications and teams, the outline and change log
@@ -58,8 +59,6 @@
       });
     });
   }
-
-  function uiGrids() { return document.body.classList.contains("cbm-ui-grids"); }
 
   // --- dates and lengths (UI-32 through CBMFormat where it is loaded) -------
   function fmtDate(iso, fallback) {
@@ -326,92 +325,50 @@
 
   function pill(tone, text) { return el("span", "cbm-pill cbm-tone--" + tone, text); }
 
-  // --- the filters ------------------------------------------------------------
+  // --- the toolbar and filters (UI-31): declared, never written here ------------
   var STATUS_RANK = { not_started: 1, in_progress: 2, completed: 3 };
-  var FILTERS = [
-    { id: "fStatus", label: "Status" },
-    { id: "fReminder", label: "Reminder" },
-    { id: "fApp", label: "Application" },
-    { id: "fTeam", label: "Team" },
-  ];
-
-  function words() { return CBMGrid.queryWords($("search").value || ""); }
-
-  function keeps(c, w) {
-    var st = $("fStatus").value, rem = $("fReminder").value, app = $("fApp").value, team = $("fTeam").value;
-    if (st && c.status.state !== st) return false;
-    if (rem === "none" && c.reminder.key) return false;
-    if (rem && rem !== "none" && c.reminder.key !== rem) return false;
-    if (app && (c.applicationNames || []).indexOf(app) < 0) return false;
-    if (team && (c.teams || []).indexOf(team) < 0) return false;
-    if (!w.length) return true;
-    var last = c.history && c.history[0];
-    var text = CBMGrid.queryWords([c.title, statusWords(c), c.reminder.words, (c.applicationNames || []).join(" "),
-      (c.teams || []).join(" "), fmtLength(c.minutes), c.revision, c.draft ? "Draft" : "",
-      last ? fmtDate(last.completedAt, last.date) : "", c["new"] ? "New" : "", c.updated ? "Updated" : "",
-      c.summary].join(" ")).join(" ");
-    return w.every(function (x) { return text.indexOf(x) >= 0; });
-  }
-
-  function options(sel, values) {
-    var keep = sel.value;
-    sel.textContent = "";
-    var all = el("option", "", "All");
-    all.value = "";
-    sel.appendChild(all);
-    values.forEach(function (v) {
-      var o = el("option", "", v);
-      o.value = v;
-      sel.appendChild(o);
-    });
-    sel.value = values.indexOf(keep) >= 0 ? keep : "";
-  }
 
   function union(key) {
     var seen = {};
     data.courses.forEach(function (c) { (c[key] || []).forEach(function (v) { seen[v] = true; }); });
     return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
   }
+  // The applications the member's courses teach, and the one the address
+  // named (TCG1), which may have no course yet.
+  function appChoices() {
+    var names = union("applicationNames");
+    if (data.appName && names.indexOf(data.appName) < 0) names.push(data.appName);
+    return names;
+  }
+  function teamChoices() { return union("teams"); }
 
-  function activeFilters() {
-    return FILTERS.filter(function (f) { return $(f.id).value; }).map(function (f) {
-      var s = $(f.id);
-      // el: the drop-down itself, marked in place while it filters (UI-31).
-      return { key: f.id, label: f.label + ": " + s.options[s.selectedIndex].textContent, el: s };
-    });
+  var CENTER_FILTERS = [
+    { key: "status", label: "Status", kind: "one",
+      options: [{ value: "not_started", label: "Not started" }, { value: "in_progress", label: "In progress" },
+                { value: "completed", label: "Completed" }],
+      test: function (c, value) { return c.status.state === value; } },
+    { key: "reminder", label: "Reminder", kind: "one",
+      options: [{ value: "due", label: "Due" }, { value: "again", label: "Due again" },
+                { value: "off", label: "Off" }, { value: "none", label: "None" }],
+      test: function (c, value) { return value === "none" ? !c.reminder.key : c.reminder.key === value; } },
+    { key: "application", label: "Application", kind: "one", options: appChoices, field: "applicationNames" },
+    { key: "team", label: "Team", kind: "one", options: teamChoices, field: "teams" },
+  ];
+
+  // What the search reads of a course: every column the grid shows (UI-31).
+  function searchText(c) {
+    var last = c.history && c.history[0];
+    return [c.title, statusWords(c), c.reminder.words, (c.applicationNames || []).join(" "),
+      (c.teams || []).join(" "), fmtLength(c.minutes), c.revision, c.draft ? "Draft" : "",
+      last ? fmtDate(last.completedAt, last.date) : "", c["new"] ? "New" : "", c.updated ? "Updated" : "",
+      c.summary].join(" ");
   }
 
-  // The four filters as the grid remembers them (UI-31), by their ids.
-  function current() {
-    var out = {};
-    FILTERS.forEach(function (f) { out[f.id] = $(f.id).value || ""; });
-    return out;
-  }
-  // A change the member made: remembered for their next visit.
-  var touched = false;
-  function remember() {
-    touched = true;
-    if (grid) grid.saveFilters(current());
-  }
-  // The remembered filters, applied on a visit with no filter in its address.
-  function recall(saved) {
-    if (touched || appParam() || !saved || !data) return;
-    FILTERS.forEach(function (f) {
-      var sel = $(f.id), v = saved[f.id] || "";
-      sel.value = v;
-      if (sel.value !== v) sel.value = "";
-    });
-    draw();
-  }
-
-  function clearFilters() {
-    FILTERS.forEach(function (f) { $(f.id).value = ""; });
-    remember();
-    draw();
-  }
-  function clearSearch() {
-    $("search").value = "";
-    draw();
+  // The address names an application by its route; the server answers with
+  // its name (appName), which is what the Application filter holds. With no
+  // application in the address, the member's remembered filters apply.
+  function addressFilters() {
+    return data && data.appName ? { application: data.appName } : {};
   }
 
   // --- the grid -------------------------------------------------------------------
@@ -484,42 +441,13 @@
   }
 
   function draw() {
-    var w = words();
     var tb = $("rows");
     tb.textContent = "";
-    var keep = data.courses.filter(function (c) { return keeps(c, w); });
-    keep.forEach(function (c) {
-      var tr = row(c);
-      tb.appendChild(tr);
-      if (w.length) CBMGrid.highlightRow(tr, w);
-    });
-    if (grid) grid.refresh();
-
-    var total = data.courses.length;
-    // The shared grid's footer counts the rows while UI_GRIDS is on.
-    $("shownText").textContent = uiGrids() ? "" :
-      (CBMGrid.countText ? CBMGrid.countText(keep.length, total, "course|courses")
-        : (keep.length < total ? keep.length + " of " + total + " courses" : total + (total === 1 ? " course" : " courses")));
-    $("shownText").hidden = uiGrids();
-
-    var chips = activeFilters();
-    CBMGrid.filterChips($("chips"), chips, function (key) { $(key).value = ""; remember(); draw(); }, clearFilters);
-
-    var none = $("noneBox");
-    none.hidden = keep.length > 0;
-    $("grid").hidden = !keep.length;
-    if (!total) {
-      $("noneText").textContent = "There is no training for the applications you use yet.";
-      $("noneClearSearch").hidden = true;
-      $("noneClearFilters").hidden = true;
-    } else if (!keep.length) {
-      var what = [];
-      if ($("search").value.trim()) what.push("\u201c" + $("search").value.trim() + "\u201d");
-      chips.forEach(function (ch) { what.push(ch.label); });
-      $("noneText").textContent = "No course matches " + what.join(" with ") + ".";
-      $("noneClearSearch").hidden = false;
-      $("noneClearFilters").hidden = false;
-    }
+    var keep = data.courses.filter(function (c) { return grid.bar.test(c); });
+    keep.forEach(function (c) { tb.appendChild(row(c)); });
+    grid.refresh();
+    // The label, the count, the search's words highlighted, nothing found.
+    grid.bar.drawn({ shown: keep.length, total: data.courses.length, tbody: tb });
   }
 
   // --- the preview pane -----------------------------------------------------------
@@ -651,18 +579,11 @@
     try { return new URLSearchParams(window.location.search).get("app") || ""; } catch (_) { return ""; }
   }
 
-  function fill() {
-    options($("fApp"), union("applicationNames").concat(
-      data.appName && union("applicationNames").indexOf(data.appName) < 0 ? [data.appName] : []));
-    options($("fTeam"), union("teams"));
-  }
-
   // After a restart or a reminder: read the list again and keep the
   // filters, the search and the selected row.
   function reload() {
     var p = api("/center?app=" + encodeURIComponent(appParam())).then(function (d) {
       data = d;
-      fill();
       draw();
       if (selectedId && !find(selectedId)) selectedId = "";
       paintPane();
@@ -690,26 +611,20 @@
       // The report team's way in (TC2): shown only to them.
       $("reportLink").hidden = !d.reportAllowed;
       $("listView").hidden = false;
-      // The starting filter (TCG1, TCG5): the Application named by the
-      // address, nothing else; the remembered filters arrive from the grid
-      // (onFilters) on a visit without one.
-      FILTERS.forEach(function (f) { $(f.id).value = ""; });
-      $("search").value = "";
-      fill();
-      $("fApp").value = d.appName || "";
       if (!grid) {
         grid = CBMGrid.enhance($("grid"), {
           key: "courses.center",
-          // The sort line under the table, inside the grid's box, never
-          // between the grid and the preview pane.
-          statusAfter: $("grid"),
           // UI-37: two-line rows, minimum widths by each heading's data-kind,
           // sideways scrolling with Course and the buttons pinned, widths per
           // kind of screen.
           fit: true,
           sort: [{ col: "teams", dir: "asc" }, { col: "status", dir: "asc" }, { col: "course", dir: "asc" }],
-          total: function () { return data ? data.courses.length : 0; },
-          onFilters: recall,
+          toolbar: {
+            host: $("centerBar"), noun: "course|courses", filters: CENTER_FILTERS, text: searchText,
+            actions: $("centerActions"), address: addressFilters,
+            empty: "There is no training for the applications you use yet.",
+            onChange: function () { if (data) draw(); },
+          },
         });
         // The preview toggle (UI-37): the pane stays while the grid can show
         // its Course column, then closes until the member opens it again.
@@ -722,8 +637,12 @@
           },
         });
       }
-      draw();
-      paintPane();
+      // The member's remembered filters and sort are in place before the
+      // first draw.
+      return grid.bar.ready.then(function () {
+        draw();
+        paintPane();
+      });
     }).catch(function (e) {
       if (e.status === 401) {
         $("userBar").hidden = true;
@@ -746,22 +665,6 @@
   });
   // My training record (training center decision 10): every completion, printable.
   $("recordBtn").addEventListener("click", function () { location.href = "/courses/record"; });
-  // Show all my training (decision 5): every filter and the search cleared.
-  $("showAllBtn").addEventListener("click", function () {
-    FILTERS.forEach(function (f) { $(f.id).value = ""; });
-    remember();
-    $("search").value = "";
-    if (data) draw();
-  });
-  FILTERS.forEach(function (f) { $(f.id).addEventListener("change", function () { remember(); if (data) draw(); }); });
-  var typing = null;
-  $("search").addEventListener("input", function () {
-    clearTimeout(typing);
-    typing = setTimeout(function () { if (data) draw(); }, 200);
-  });
-  $("searchClear").addEventListener("click", function () { clearSearch(); $("search").focus(); });
-  $("noneClearSearch").addEventListener("click", clearSearch);
-  $("noneClearFilters").addEventListener("click", clearFilters);
   $("retryBtn").addEventListener("click", start);
   start();
 })();

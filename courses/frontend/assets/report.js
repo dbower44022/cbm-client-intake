@@ -1,16 +1,18 @@
 /* The training report (prds/training-app-plan.md TR5, § 5.4; phase 3):
    a course picker, one shared grid of people with their status, and a pane
-   with one person's checkpoint answers. Read only. Download gives the
-   grid's statuses as a CSV file, never the answers (Doug's option B at stop
-   3a, 11-21-26). Built with DOM calls, never innerHTML from data. */
+   with one person's checkpoint answers. Read only. The grid is on the grid
+   standard (UI-31, prds/grid-standard-plan.md): this script declares one
+   filter, Status, to the shared toolbar; the strip of clickable counts is
+   gone (ruling GS8). The Course choice changes what the grid is, so it is
+   not a filter and stays above the toolbar. Download gives the grid's
+   statuses as a CSV file, never the answers (Doug's option B at stop 3a,
+   11-21-26), for the statuses the Status filter shows. Built with DOM
+   calls, never innerHTML from data. */
 (function () {
   "use strict";
 
   var API = "/api/courses/report";
-  var ORDER = ["completed", "due_again", "in_progress", "dismissed", "not_started"];
-  var WORDS = { completed: "completed", due_again: "due again", in_progress: "in progress",
-                dismissed: "dismissed", not_started: "not started" };
-  var st = { course: "", data: null, filter: "", grid: null, open: "" };
+  var st = { course: "", data: null, grid: null, open: "" };
   function $(id) { return document.getElementById(id); }
 
   function el(tag, cls, text) {
@@ -44,33 +46,44 @@
 
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
-  // --- the counts line: each count filters the grid; a second click clears it ---------
-  function drawCounts() {
-    var box = $("counts");
-    box.textContent = "";
-    var people = st.data.people;
-    var all = el("button", "tr__count" + (st.filter ? "" : " is-on"), plural(people.length, "person", "people"));
-    all.type = "button";
-    all.addEventListener("click", function () { st.filter = ""; drawRows(); drawCounts(); });
-    box.appendChild(all);
-    ORDER.forEach(function (s) {
-      var n = st.data.counts[s] || 0;
-      box.appendChild(document.createTextNode(" · "));
-      var b = el("button", "tr__count tr__count--" + s + (st.filter === s ? " is-on" : ""), n + " " + WORDS[s]);
-      b.type = "button";
-      b.title = "Show only the people " + WORDS[s] + " (click again for everyone)";
-      b.addEventListener("click", function () {
-        st.filter = st.filter === s ? "" : s;
-        drawRows(); drawCounts();
-      });
-      box.appendChild(b);
+  // --- the grid's toolbar and filter (UI-31): declared, never written here ------
+  // The statuses, in the order the Status column sorts them.
+  var STATUS_CHOICES = [
+    { value: "completed", label: "Completed" }, { value: "due_again", label: "Due again" },
+    { value: "in_progress", label: "In progress" }, { value: "dismissed", label: "Dismissed" },
+    { value: "not_started", label: "Not started" },
+  ];
+  var REPORT_FILTERS = [
+    { key: "status", label: "Status", kind: "several", options: STATUS_CHOICES, field: "state" },
+  ];
+
+  // What the search reads of a person: every column the grid shows.
+  function personText(p) {
+    return [p.name, p.note || "", p.teams.join(" "), p.words, p.last || ""].join(" ");
+  }
+
+  function makeGrid() {
+    st.grid = CBMGrid.enhance($("grid"), {
+      key: "courses.report", sort: [{ col: "name", dir: "asc" }],
+      toolbar: {
+        host: $("reportBar"), noun: "person|people", filters: REPORT_FILTERS, text: personText,
+        actions: $("reportActions"),
+        empty: "Nobody can open this course's applications yet.",
+        onChange: function () { if (st.data) drawRows(); },
+      },
     });
+  }
+
+  // The statuses the Status filter shows, or none when it hides nothing.
+  function chosenStatuses() {
+    return st.grid.bar.active().indexOf("status") >= 0 ? st.grid.bar.get("status") : [];
   }
 
   function drawRows() {
     var body = $("rows");
     body.textContent = "";
-    var rows = st.data.people.filter(function (p) { return !st.filter || p.state === st.filter; });
+    var people = st.data.people;
+    var rows = people.filter(function (p) { return st.grid.bar.test(p); });
     rows.forEach(function (p) {
       var tr = el("tr");
       var name = el("td", "", p.name);
@@ -93,12 +106,9 @@
       tr.setAttribute("data-user", p.userId);
       body.appendChild(tr);
     });
-    $("grid").hidden = !st.data.people.length;
-    $("noneText").hidden = st.data.people.length > 0;
-    if (window.CBMGrid) {
-      if (!st.grid) st.grid = CBMGrid.enhance($("grid"), { key: "courses.report", sort: [{ col: "name", dir: "asc" }] });
-      else st.grid.refresh();
-    }
+    st.grid.refresh();
+    // The label, the count, the search's words highlighted, nothing found.
+    st.grid.bar.drawn({ shown: rows.length, total: people.length, tbody: body });
   }
 
   // --- one person's answers: the question small and grey, the answer dark in a box ----
@@ -185,7 +195,6 @@
   function loadCourse(id) {
     loadHelp(id);
     st.course = id;
-    st.filter = "";
     st.open = "";
     $("pane").hidden = true;
     say("");
@@ -194,19 +203,21 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("gridBox"), read);
     return read.then(function (d) {
       st.data = d;
-      drawCounts();
       drawRows();
     }).catch(function (e) {
+      st.data = null;
       $("rows").textContent = "";
-      $("counts").textContent = "";
       say("This course's people could not be read: " + e.message);
     });
   }
 
   function download() {
     if (!st.course || !st.data) { say("Pick a course first, then press Download."); return; }
+    // The file holds the statuses the Status filter shows. The search does
+    // not narrow it: the server makes the file and does not read the search.
+    var chosen = chosenStatuses(), searching = !!st.grid.bar.view().search;
     var url = API + "/download?course=" + encodeURIComponent(st.course)
-      + (st.filter ? "&state=" + encodeURIComponent(st.filter) : "");
+      + chosen.map(function (s) { return "&state=" + encodeURIComponent(s); }).join("");
     var done = window.CBMBusy && CBMBusy.start ? CBMBusy.start($("downloadBtn")) : function () {};
     fetch(url, { credentials: "same-origin" }).then(function (r) {
       if (!r.ok) return r.json().catch(function () { return null; }).then(function (d) {
@@ -220,7 +231,8 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        say("Downloaded " + name + (st.filter ? ", the people " + WORDS[st.filter] + " only." : ".")
+        say("Downloaded " + name + (chosen.length ? ", the people with the statuses the Status filter shows only." : ".")
+          + (searching ? " The search does not narrow the file." : "")
           + " The checkpoint answers stay on this page.");
       });
     }).catch(function (e) { say("The file could not be made: " + e.message); })
@@ -240,10 +252,12 @@
         pick.appendChild(o);
       });
       $("reportView").hidden = false;
+      if (!st.grid) makeGrid();
       if (!d.courses.length) { say("This deployment offers no courses yet."); return; }
       var want = new URLSearchParams(window.location.search).get("course");
       if (want && d.courses.some(function (c) { return c.id === want; })) pick.value = want;
-      return loadCourse(pick.value);
+      // The member's remembered filter and sort are in place before the first read.
+      return st.grid.bar.ready.then(function () { return loadCourse(pick.value); });
     }).catch(function (e) {
       if (e.status === 401) {
         $("userBar").hidden = true;

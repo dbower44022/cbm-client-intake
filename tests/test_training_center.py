@@ -406,40 +406,38 @@ def test_the_grid_uses_the_shared_grid_and_divider():
             '{ col: "course", dir: "asc" }]') in js
 
 
-def test_the_toolbar_has_four_filters_a_search_and_show_all():
+def test_the_toolbar_is_the_shared_one_with_four_declared_filters():
+    """The grid standard (UI-31, prds/grid-standard-plan.md): the page
+    declares Status, Reminder, Application and Team to the shared toolbar and
+    writes no filter, search or Show all of its own. The detail is in
+    tests/test_grid_training.py."""
     html, js = _page()
-    for fid, label in (("fStatus", "Status"), ("fReminder", "Reminder"), ("fApp", "Application"),
-                       ("fTeam", "Team")):
-        assert f'<span class="cbm-label">{label}</span>\n          <select id="{fid}">' in html
-    # Status starts on All (decision 3): All is the first option, value empty.
-    status = html[html.index('id="fStatus"'):html.index("</select>", html.index('id="fStatus"'))]
-    assert status.index('<option value="">All</option>') < status.index("not_started")
-    assert 'id="search"' in html and 'id="searchClear">Clear<' in html
-    # No line under the box (Doug, 12-12-26): it pushed the box out of line.
-    assert "searchHelp" not in html and "tcg__hint" not in html
-    assert 'id="showAllBtn">Show all my training</button>' in html
+    for ref in ('/shared/gridbar.css"', '/shared/dropmenu.js"', '/shared/gridbar.js"'):
+        assert ref in html
+    assert '<div id="centerBar"></div>' in html and "<select" not in html
+    assert "showAllBtn" not in html and 'id="search"' not in html
     assert 'id="recordBtn">My training record</button>' in html
+    for key, label in (("status", "Status"), ("reminder", "Reminder"), ("application", "Application"),
+                       ("team", "Team")):
+        assert f'{{ key: "{key}", label: "{label}", kind: "one"' in js
     # The search reads every column the grid shows (UI-31).
-    fn = js[js.index("function keeps("):js.index("function options(")]
+    fn = js[js.index("function searchText("):js.index("function addressFilters(")]
     for part in ("c.title", "statusWords(c)", "c.reminder.words", "c.applicationNames", "c.teams",
                  "fmtLength(c.minutes)", "c.revision", "c.summary"):
         assert part in fn
 
 
 def test_the_filters_are_remembered_and_the_address_overrides_them_for_one_visit():
-    """UI-31 (revision 0.32) and § 5.1 as revised 12-12-26: the shared grid
-    remembers the member's filters; ?app= sets Application alone for that
+    """UI-31 and § 5.1 as revised 12-12-26: the shared toolbar remembers the
+    member's filters on the server; ?app= sets Application alone for that
     visit; the search is never remembered."""
     _, js = _page()
     assert 'api("/center?app=" + encodeURIComponent(appParam()))' in js
-    assert '$("fApp").value = d.appName || "";' in js
-    assert "onFilters: recall," in js and "grid.saveFilters(current())" in js
-    fn = js[js.index("function recall("):js.index("function clearFilters(")]
-    assert "if (touched || appParam() || !saved || !data) return;" in fn
-    # Every change the member makes is remembered; the search is not.
-    assert js.count("remember();") >= 4
-    assert "search" not in js[js.index("function current("):js.index("var touched")]
-    assert "localStorage" not in js
+    assert "return data && data.appName ? { application: data.appName } : {};" in js
+    assert "address: addressFilters," in js
+    # The memory is the shared piece's: the page keeps none of its own.
+    assert "saveFilters(" not in js and "onFilters" not in js and "localStorage" not in js
+
 
 def test_the_rows_read_the_flat_list_and_the_pane_reads_the_outline():
     _, js = _page()
@@ -493,7 +491,11 @@ def test_the_menu_entry_sits_above_my_settings():
     assert "data.home.trainingCenter" in js and 'tc.href = "/courses/"' in js
 
 
-def test_the_toolbar_labels_are_field_labels_at_the_grid_text_size():
-    """Doug, 12-12-26: the filter labels read much larger than the page."""
+def test_the_filter_labels_are_the_shared_panels_own():
+    """Doug, 12-12-26: the filter labels read much larger than the page. The
+    filters are in the shared panel now, which sets its own label size; the
+    page styles no filter label."""
     css = (ROOT / "courses/frontend/assets/styles.css").read_text()
-    assert ".tcg__bar .cbm-label { font-size: var(--cbm-text-sm, 14px); text-transform: none; letter-spacing: 0; }" in css
+    assert ".tcg__bar " not in css and ".tcc__field" not in css
+    bar = (ROOT / "frontend/shared/gridbar.css").read_text()
+    assert ".cbm-bar__flabel { display: block; margin: 0 0 2px; padding: 0; font-size: 13px;" in bar
