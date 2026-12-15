@@ -5,6 +5,36 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.490.0] — 2026-12-15
+
+**feat: In a campaign takes several values on Leads and Review** (`#139`,
+task 5 of `prds/139-filter-multi-select-plan.md`, ruling FM4). Behind
+`FILTER_SEVERAL`, which is off everywhere. No migration runs.
+
+**With the setting on, a member ticks several of Yes, any campaign; No
+campaign yet; and the campaigns by name,** and sees every lead that fits
+any tick, each lead once, in the grid's order. Yes with No is no filter.
+No campaign yet beside a campaign shows both kinds as one list. The export
+and "select all matching" give the same leads as the grid.
+
+**The limit of 5,000 leads is now on the ticked campaigns together.** One
+campaign keeps its words; several say: "Those campaigns together reach
+more than 5,000 leads; tick fewer campaigns, or filter by import batch or
+ZIP instead."
+
+**One change acts with the setting off too:** a campaign remembered in In
+a campaign on Leads is kept. It was silently forgotten on the next visit,
+because the campaigns' names arrive after the remembered choice is read.
+
+**Checked:** the full test run on the merged tree; Leads and Review on a
+local copy at 1,800 and 600 pixels wide, the counts compared with each
+choice alone, the list scrolled to its end, the export's rows counted.
+
+**Owed:** Doug's review on the Association with the setting on, with task
+6; on a live CRM, an "in" condition on a touch's campaign and the time
+taken with several large campaigns or a long scroll, none tried.
+
+
 ## [0.489.0] — 2026-12-15
 
 **feat: Leads, Review and a campaign's Recipients can filter by several
