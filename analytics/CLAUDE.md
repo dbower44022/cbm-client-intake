@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-14-26 18:52 · Revision 1.5 — see the change log at the end.
+Last Updated: 12-14-26 21:53 · Revision 1.6 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -38,7 +38,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - **Nothing sits below those grids.** Deleted built-ins open as a pop-up from the toolbar's **Deleted built-ins** button, always shown; with none deleted the pop-up says so.
 - **The Manage view's row actions are unchanged**: Edit and Other actions ▾ on each row, every action a pop-up. The toolbar's drop-down is Options ▾, because the page has no Other Actions menu for the whole grid.
 - **Suggestions** (`frontend/agent.js`) has no filter and no search: the count and Options ▾. Its load error goes through `CBMAnalytics.notice`.
-- **A dashboard's table** (the `rows` shape, `frontend/shared/charts.js` `renderTable`) asks for the toolbar with no filter and no search. `grid.js` gives it only where `gridbar.js` is loaded, so the Analytics application and the record tabs show the count and Options ▾ above the table, and the home page, which does not load `gridbar.js`, keeps its tables as they were. Loading `gridbar.js` on the home page would put the toolbar in its panels: decide that before doing it. The ranked list and the two-field table are not converted.
+- **A dashboard's table** (the `rows` shape, `frontend/shared/charts.js` `renderTable`). **In a panel with its own Other actions ▾** (`CBMDrill.panelMenu`: the Analytics application's dashboards and the record tabs) the table is a hosted grid (ruling GS10, one drop-down, never two): no toolbar row, no drop-down and nothing below; the panel's menu ends with a ruled line, Clear sort and Reset columns, and the count ("6 records") follows the panel's title. `panelMenu` leaves `panel._hostMenu` for the table, so every host draws the menu before the chart. **A panel with no menu** (Marketing Management's campaign tab, the metric editor's preview, Suggestions, the Analytics application with the upgrade off) keeps the toolbar with no filter and no search: the count and Options ▾ above the table. Both only where `gridbar.js` is loaded; the home page, which does not load it, keeps its tables as they were (the shared grid with its line below). Loading `gridbar.js` on the home page would change its panels: decide that before doing it. The ranked list and the two-field table are not converted.
 - **The drill-down pop-up** (`frontend/shared/analytics-drill.js`) has the toolbar with no filter and no search: the count of the whole list, and Other Actions ▾ holding Export to Excel and the grid's choices. Further rows load as the member scrolls (`CBMGridBar.scrollLoad`), 100 at a time. Where `gridbar.js` is not loaded it is as it was: Other actions ▾ in the header and Show more. A sort orders the rows loaded so far, as before.
 - Tests: `tests/test_grid_analytics.py`. Local copy: `uv run python scripts/dev/grid_analytics_preview.py`.
 
@@ -67,6 +67,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-14-26 21:53 | Claude (Claude Code) | A dashboard's table in a panel with its own menu is a hosted grid: one drop-down (GS10, #129). |
 | 1.5 | 12-14-26 18:52 | Claude (Claude Code) | The drill-down pop-up on the grid standard (#129). |
 | 1.4 | 12-14-26 18:47 | Claude (Claude Code) | The grids: the metric library, the pages list, Suggestions and a dashboard's tables on the grid standard (#129); what is left. |
 | 1.3 | 12-13-26 22:18 | Claude (Claude Code) | The page side: the `mine`, `analytics` and `chapter` panels and who has each. |

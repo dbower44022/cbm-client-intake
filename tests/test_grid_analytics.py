@@ -189,6 +189,46 @@ def test_a_rows_table_takes_the_toolbar_only_where_its_script_is_loaded():
         assert kept in PAGE, kept
 
 
+def test_a_panel_with_its_own_menu_hosts_its_table():
+    """GS10: one drop-down, never two. A panel that has its own Other
+    actions (CBMDrill.panelMenu: the Analytics application and a record's
+    Analytics tab) hosts the table's grid: no toolbar row and no drop-down;
+    its menu ends with a ruled line, Clear sort and Reset columns, and the
+    count follows its title. Only where gridbar.js is loaded, so a page
+    without it keeps the table exactly as it was."""
+    part = CHARTS[CHARTS.index("function renderTable("):CHARTS.index("// --- several lines on one time axis")]
+    for text in ("var hostMenu = panel && panel._hostMenu;",
+                 "if (window.CBMGrid && hostMenu && window.CBMGridBar) {",
+                 "hostMenu.grid(window.CBMGrid.enhance(table, { key: gridKey, toolbar: { hosted: true } }), rows.length);",
+                 "} else if (window.CBMGrid) {"):
+        assert text in part, text
+    assert 'renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"), panel);' in CHARTS
+    menu = _drill("function panelMenu(", "// --- a record tab's filters")
+    for text in ('var count = el("span", "and__panelcount"); count.hidden = true;',
+                 'title.insertAdjacentElement("afterend", count)',
+                 "return items.concat([{ line: true }], grid.choices().map(function (c) {",
+                 'return { label: c.label, run: c.run, group: "Grid" };',
+                 "panel._hostMenu = {",
+                 'count.textContent = n === 1 ? "1 record" : Number(n).toLocaleString() + " records";'):
+        assert text in menu, text
+    # The menu is filled each time it opens, with the ruled line and the
+    # Grid group a screen reader hears (UI-34).
+    actions = _drill("function actionsMenu(", "function itemWords(")
+    for text in ("if (ul.hidden) fill();", 'sep.setAttribute("role", "separator");',
+                 'gul.setAttribute("role", "group"); gul.setAttribute("aria-label", it.group);'):
+        assert text in actions, text
+    # Every host draws the menu before the panel's chart, so the table finds it.
+    hosts = {"analytics/frontend/app.js": ("CBMDrill.panelMenu(art.", "CBMCharts.renderPanel(body, panel,"),
+             "sessions/frontend/app.js": ("CBMDrill.panelMenu(head2,", "CBMCharts.renderPanel(bodyEl, p, { pages"),
+             "mentoradmin/frontend/app.js": ("CBMDrill.panelMenu(head,", "CBMCharts.renderPanel(bodyEl, p,"),
+             "directory/frontend/record.js": ("CBMDrill.panelMenu(head,", "CBMCharts.renderPanel(bodyEl, p,")}
+    for path, (first, second) in hosts.items():
+        text = (ROOT / path).read_text()
+        assert text.index(first) < text.index(second), path
+    # The home page draws no panelMenu, so its tables are untouched.
+    assert "panelMenu" not in (ROOT / "portal" / "frontend" / "home.js").read_text()
+
+
 # --- the drill-down pop-up ------------------------------------------------------------
 
 DRILL = (ROOT / "frontend" / "shared" / "analytics-drill.js").read_text()
