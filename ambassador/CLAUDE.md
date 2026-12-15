@@ -1,6 +1,6 @@
 # ambassador/ — the Ambassador Program
 
-Last Updated: 12-13-26 23:05 · Revision 1.3
+Last Updated: 12-14-26 18:47 · Revision 1.4
 
 Members log how they spread the word; each report is recorded on the right
 partner, funder or client, and referrals are credited. Decisions AM1 to AM7
@@ -88,6 +88,14 @@ Claude Code loads this file only when a session works in this folder.
   ZIP code of an event (*Represented us at an event*) is never copied, and
   a member's later correction of the ZIP code stays on the activity.
 
+- **My activity and the review list are on the grid standard**
+  (`UI-STANDARDS.md` UI-31; neither has a filter): the shared toolbar gives
+  the count, the search and Options ▾, and the review list's Refresh is
+  among its actions. Neither page writes a count, an empty line or a
+  drop-down of its own; the empty words are the toolbar's `empty`. Tests:
+  `tests/test_grid_nofilter.py`; local copy:
+  `scripts/dev/grid_nofilter_preview.py`.
+
 Tests: `tests/test_ambassador.py`, `tests/test_ambassador_platforms.py`;
 fakes in `tests/ambassador_fakes.py`. A local copy of the activity page
 with canned data: `scripts/dev/ambassador_preview.py`.
@@ -96,6 +104,7 @@ with canned data: `scripts/dev/ambassador_preview.py`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-14-26 18:47 | Claude (Claude Code) | My activity and the review list on the grid standard (UI-31, #129). |
 | 1.3 | 12-13-26 23:05 | Claude (Claude Code) | The social media platforms and the ZIP code (Doug's rulings AP1 to AP8, 12-13-26): `platforms.py`, the dark-until-built rule, the read-back of a member's correction, and the postal code null-fill. |
 | 1.2 | 12-13-26 21:14 | Claude (Claude Code) | The program team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |
 | 1.1 | 11-21-26 11:47 | Claude (Claude Code) | The review list writes under the key (v0.360.2). |

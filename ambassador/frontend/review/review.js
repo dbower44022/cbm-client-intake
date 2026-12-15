@@ -93,13 +93,25 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("listView"), p);
   }
 
+  // --- the review list: its toolbar (UI-31; prds/grid-standard-plan.md) ---------------------
+  // The toolbar is the shared one (/shared/gridbar.js). The list has no
+  // filter: the count, the search, Refresh and Options.
+  function reviewGrid() {
+    if (S.grid || !window.CBMGrid) return;
+    S.grid = CBMGrid.enhance($("reviewTable"), {
+      key: "ambassador.review", sort: [{ col: "received", dir: "asc" }],
+      toolbar: { host: $("reviewBar"), noun: "item to review|items to review", address: false,
+                 actions: $("reviewActions"),
+                 empty: "Nothing to review. Every follow-up is done and every contact is placed.",
+                 onChange: draw },
+    });
+  }
+
   function draw() {
     $("listView").hidden = false;
     $("detailView").hidden = true;
+    reviewGrid();
     var body = $("reviewBody"); body.textContent = "";
-    $("countText").textContent = S.rows.length + (S.rows.length === 1 ? " item to review" : " items to review");
-    $("emptyText").hidden = S.rows.length > 0;
-    $("reviewTable").hidden = S.rows.length === 0;
     S.rows.forEach(function (r) {
       var tr = el("tr");
       tr.tabIndex = 0;
@@ -123,9 +135,11 @@
       tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter") open(r); });
       body.appendChild(tr);
     });
-    if (window.CBMGrid && !S.grid && S.rows.length) {
-      S.grid = CBMGrid.enhance($("reviewTable"), { key: "ambassador.review", sort: [{ col: "received", dir: "asc" }] });
-    } else if (S.grid) S.grid.refresh();
+    if (!S.grid) return;
+    // The search reads what each row shows; the rows it does not match go.
+    var kept = S.grid.bar.prune(body);
+    S.grid.refresh();
+    S.grid.bar.drawn({ shown: kept, total: S.rows.length, tbody: body });
   }
 
   function addFact(dl, label, value) {

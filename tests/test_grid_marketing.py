@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tests.test_grid_toolbar import CONVERTED, _part
+from tests.test_grid_toolbar import CONVERTED, _part, _pure
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "campaigns" / "frontend"
@@ -156,6 +156,27 @@ def test_the_list_of_lists_declares_its_filters_and_opens_on_the_active_lists():
         assert gone not in PAGE, gone
     for gone in ("lvUi", "lvSelect", "toggleChip", "function matches(l)", "lv_matches", "lv_q"):
         assert gone not in LISTS, gone
+
+
+def test_the_list_of_lists_says_filtered_by_only_while_a_retired_list_is_hidden():
+    """OPEN-ITEMS #135 (2): the list opens on Active (GS5), and the label
+    follows GS4: "Filtered by: Status" while the starting view hides a row,
+    and the count alone where no list is retired, since nothing is hidden.
+    The Status declaration is read from the page's own script."""
+    start = LISTS.index('{ key: "status", label: "Status", kind: "several"')
+    status = LISTS[start:LISTS.index("} },", start) + 3]
+    out = _pure("""
+      var filters = [%s];
+      function line(lists) {
+        var m = B.model(filters);
+        var shown = lists.filter(function (l) { return m.test(l, l.name); }).length;
+        return B.countLine({ shown: shown, total: lists.length, noun: "list|lists", names: m.names(), searching: false });
+      }
+      console.log(JSON.stringify([
+        line([{ name: "a", status: "active" }, { name: "b", status: "retired" }, { name: "c", status: "active" }]),
+        line([{ name: "a", status: "active" }, { name: "b", status: "active" }])]));
+    """ % status)
+    assert out == ["Filtered by: Status · 2 of 3 lists", "2 lists"]
 
 
 def test_edit_lists_members_scroll_and_the_server_searches():

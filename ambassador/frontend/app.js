@@ -572,10 +572,21 @@
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("mineView"), p);
   }
 
+  // --- My activity: its toolbar (UI-31; prds/grid-standard-plan.md) -------------------------
+  // The toolbar is the shared one (/shared/gridbar.js). My activity has no
+  // filter: the count, the search and Options.
+  function mineGrid() {
+    if (S.grid || !window.CBMGrid) return;
+    S.grid = CBMGrid.enhance($("mineTable"), {
+      key: "ambassador.mine", sort: [{ col: "date", dir: "desc" }],
+      toolbar: { host: $("mineBar"), noun: "activity|activities", address: false,
+                 empty: "You have not logged an activity yet.", onChange: drawMine },
+    });
+  }
+
   function drawMine() {
+    mineGrid();
     var body = $("mineBody"); body.textContent = "";
-    $("mineEmpty").hidden = S.mine.length > 0;
-    $("mineTable").hidden = S.mine.length === 0;
     S.mine.forEach(function (r) {
       var tr = el("tr");
       var td = el("td", null, shownDate(r.activityDate)); td.setAttribute("data-sort", r.activityDate); tr.appendChild(td);
@@ -603,11 +614,11 @@
       tr.appendChild(act);
       body.appendChild(tr);
     });
-    if (window.CBMGrid && !S.grid && S.mine.length) {
-      S.grid = CBMGrid.enhance($("mineTable"), { key: "ambassador.mine", sort: [{ col: "date", dir: "desc" }] });
-    } else if (S.grid) {
-      S.grid.refresh();
-    }
+    if (!S.grid) return;
+    // The search reads what each row shows; the rows it does not match go.
+    var kept = S.grid.bar.prune(body);
+    S.grid.refresh();
+    S.grid.bar.drawn({ shown: kept, total: S.mine.length, tbody: body });
   }
 
   function openCorrection(r) {

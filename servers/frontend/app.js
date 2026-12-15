@@ -140,11 +140,14 @@
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeMenus(); });
 
   // The server-level actions, on the list (for the chosen row) and on a server's page.
-  function serverItems(pick) {
+  // `fresh` clears the page's notice first, for a menu the shared toolbar
+  // draws (the page's own menus do that when an item is clicked).
+  function serverItems(pick, fresh) {
+    function with_(fn) { return function () { if (fresh) notice(""); var s = pick(); if (s) fn(s); }; }
     return [
-      { label: "Make a new code", run: function () { var s = pick(); if (s) newCode(s); } },
-      { label: "Link to a droplet", run: function () { var s = pick(); if (s) openLinking(s); } },
-      { label: "Remove this server", run: function () { var s = pick(); if (s) askRemove(s); } },
+      { label: "Make a new code", run: with_(newCode) },
+      { label: "Link to a droplet", run: with_(openLinking) },
+      { label: "Remove this server", run: with_(askRemove) },
     ];
   }
   function chosen() {
@@ -211,6 +214,21 @@
     return td;
   }
 
+  // --- the list of servers: its toolbar (UI-31; prds/grid-standard-plan.md) ---------------
+  // The toolbar is the shared one (/shared/gridbar.js). The list has no
+  // filter and is short, so it has no search: the count, this page's two
+  // buttons, and Other Actions at the right end, which the shared piece
+  // draws and which also holds the grid's own choices (GS10).
+  function listGrid() {
+    if (grid || !window.CBMGrid) return;
+    grid = CBMGrid.enhance($("grid"), {
+      key: "servers.list", sort: [{ col: "name", dir: "asc" }],     // the server's own order, for Clear sort
+      toolbar: { host: $("listBar"), noun: "server|servers", search: false, address: false, actions: $("listActions"),
+                 menu: { label: "Other Actions", items: function () { return serverItems(chosen, true); } },
+                 empty: "No server is listed yet. Click Add Server.", onChange: drawList },
+    });
+  }
+
   function drawList() {
     hostingStrip(); setupPanel();
     var rows = servers();
@@ -241,12 +259,8 @@
       tr.addEventListener("dblclick", function () { openServer(s.id); });
       body.appendChild(tr);
     });
-    $("empty").hidden = rows.length > 0;
-    $("count").textContent = rows.length === 1 ? "1 server" : rows.length + " servers";
-    if (window.CBMGrid) {
-      if (!grid) grid = CBMGrid.enhance($("grid"), { key: "servers.list" });
-      else grid.refresh();
-    }
+    listGrid();
+    if (grid) { grid.refresh(); grid.bar.drawn({ shown: rows.length, total: rows.length, tbody: body }); }
   }
 
   function choose(id) {
@@ -586,45 +600,63 @@
     (params.container || params.tag || params.mode || conf).focus();
   }
 
+  // --- a server's actions: the toolbar (UI-31; prds/grid-standard-plan.md) ----------------
+  // The history of actions has no filter: the shared toolbar
+  // (/shared/gridbar.js) gives the count and the search. Its one drop-down
+  // is this tab's own menu, Run an action, declared here and drawn by the
+  // shared piece with the grid's own choices at its foot (GS10): a toolbar
+  // never has two drop-downs.
+  var ACTION_COLUMNS = [["asked", "Asked"], ["action", "Action"], ["by", "Asked by"], ["state", "State"],
+                        ["snap", "Snapshot"], ["result", "Result"]];
+
+  function actionRow(a) {
+    var tr = el("tr");
+    cell(tr, fmtDate(a.asked_at), a.asked_at || "");
+    var p = a.params || {}; var ps = Object.keys(p).map(function (k) { return p[k]; }).join(", ");
+    cell(tr, a.label + (ps ? " (" + ps + ")" : ""));
+    cell(tr, a.asked_by || "");
+    cell(tr, STATE_WORDS[a.state] || a.state, null, "sv__state--" + a.state);
+    cell(tr, a.snapshot_id || "");
+    var td = el("td");
+    if (a.output) { var d2 = el("details"); d2.appendChild(el("summary", null, a.output.split("\n")[0].slice(0, 90))); d2.appendChild(el("pre", null, a.output)); td.appendChild(d2); }
+    tr.appendChild(td);
+    return tr;
+  }
+
   function drawActions(s) {
-    var box = $("tab-actions"); box.innerHTML = "";
+    var box = $("tab-actions"); box.innerHTML = ""; histGrid = null;
     if (!s.connected) { box.appendChild(el("p", null, "Not connected yet: no action can run until the agent reports.")); return; }
-    var bar = el("div", "sv__bar");
-    bar.appendChild(el("span", "sv__hint", "Each action that can change data takes a database copy and a DigitalOcean snapshot first."));
-    bar.appendChild(el("span", "sv__spacer"));
-    var wrapM = el("div", "sv__menuwrap");
-    var btn = el("button", "cbm-button", "Run an action ▾"); btn.type = "button";
-    btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
-    var ul = el("ul", "sv__menu"); ul.setAttribute("role", "menu"); ul.hidden = true;
-    wrapM.appendChild(btn); wrapM.appendChild(ul); bar.appendChild(wrapM);
-    wireMenu(btn, ul, function () { return menuItems(s); });
-    box.appendChild(bar);
+    box.appendChild(el("p", "sv__hint", "Each action that can change data takes a database copy and a DigitalOcean snapshot first."));
     if (!data.snapshotTokenSet) box.appendChild(el("p", "sv__warn", "No snapshot token is set, so only the actions that need no snapshot can run (restart a container, renew the certificate, fix the upload folder). An administrator sets it at System Settings, Server Administration — DigitalOcean snapshot token."));
+    var bar = el("div"); box.appendChild(bar);
     var hist = el("div", "sv__gridwrap"); box.appendChild(hist);
+    var table = el("table", "sv__hist");
+    var head = el("tr");
+    ACTION_COLUMNS.forEach(function (h) { var th = el("th", null, h[1]); th.dataset.col = h[0]; head.appendChild(th); });
+    var thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
+    var tb = el("tbody"); table.appendChild(tb); hist.appendChild(table);
+    var rows = null;
+    function drawRows() {
+      if (!rows) return;
+      tb.innerHTML = "";
+      rows.forEach(function (a) { tb.appendChild(actionRow(a)); });
+      if (!histGrid) return;
+      // The search reads what each row shows; the rows it does not match go.
+      var kept = histGrid.bar.prune(tb);
+      histGrid.refresh();
+      histGrid.bar.drawn({ shown: kept, total: rows.length, tbody: tb });
+    }
+    if (window.CBMGrid) {
+      histGrid = CBMGrid.enhance(table, {
+        key: "servers.actions", sort: [{ col: "asked", dir: "desc" }],   // newest first, as the server lists them
+        toolbar: { host: bar, noun: "action|actions", address: false,
+                   menu: { label: "Run an action", items: function () { notice(""); return menuItems(s); } },
+                   empty: "No action has been run on this server yet.", onChange: drawRows },
+      });
+    }
     var req = api("/servers/" + encodeURIComponent(s.id) + "/actions").then(function (d) {
-      var rows = d.actions || [];
-      if (!rows.length) { hist.appendChild(el("p", null, "No action has been run on this server yet.")); return; }
-      var table = el("table", "sv__hist");
-      var head = el("tr");
-      [["asked", "Asked"], ["action", "Action"], ["by", "Asked by"], ["state", "State"], ["snap", "Snapshot"], ["result", "Result"]].forEach(function (h) {
-        var th = el("th", null, h[1]); th.dataset.col = h[0]; head.appendChild(th);
-      });
-      var thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
-      var tb = el("tbody");
-      rows.forEach(function (a) {
-        var tr = el("tr");
-        cell(tr, fmtDate(a.asked_at), a.asked_at || "");
-        var p = a.params || {}; var ps = Object.keys(p).map(function (k) { return p[k]; }).join(", ");
-        cell(tr, a.label + (ps ? " (" + ps + ")" : ""));
-        cell(tr, a.asked_by || "");
-        cell(tr, STATE_WORDS[a.state] || a.state, null, "sv__state--" + a.state);
-        cell(tr, a.snapshot_id || "");
-        var td = el("td");
-        if (a.output) { var d2 = el("details"); d2.appendChild(el("summary", null, a.output.split("\n")[0].slice(0, 90))); d2.appendChild(el("pre", null, a.output)); td.appendChild(d2); }
-        tr.appendChild(td); tb.appendChild(tr);
-      });
-      table.appendChild(tb); hist.appendChild(table);
-      if (window.CBMGrid) histGrid = CBMGrid.enhance(table, { key: "servers.actions" });
+      rows = d.actions || [];
+      drawRows();
     }, function (e) { if (e.status === 401) return showLogin(); hist.appendChild(el("p", "sv__warn", e.message)); });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(hist, req);
   }
@@ -771,7 +803,6 @@
     selectedId = serverId;
     $("addBtn").addEventListener("click", openAdd);
     $("viewBtn").addEventListener("click", function () { notice(""); var s = chosen(); if (s) openServer(s.id); });
-    wireMenu($("listMenuBtn"), $("listMenu"), function () { return serverItems(chosen); });
     wireMenu($("srvMenuBtn"), $("srvMenu"), function () { return serverItems(current); });
     $("backBtn").addEventListener("click", function () { showList(); });
     document.querySelectorAll(".sv__tab").forEach(function (t) {
@@ -790,7 +821,7 @@
       // Never redraw under an open pop-up, an open menu, or a person
       // reading a chart; the charts are read when their tab or range is chosen.
       if (document.querySelector("dialog[open]")) return;
-      if (document.querySelector(".sv__menu:not([hidden])")) return;
+      if (document.querySelector(".sv__menu:not([hidden]), .cbm-drop__menu:not([hidden])")) return;
       if (serverId && (tab === "performance" || tab === "actions")) return;
       load();
     }, REFRESH_MS);

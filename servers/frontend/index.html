@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/shared/panel.css" />
   <link rel="stylesheet" href="/shared/charts.css" />
   <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -39,15 +40,14 @@
       <section id="listView" hidden>
         <section class="sv__setup" id="setupPanel" aria-label="Setting Server Administration up" hidden></section>
         <section class="sv__hosting" id="hosting" aria-label="The application's hosting"></section>
-        <div class="sv__bar">
-          <p class="sv__count" id="count" role="status"></p>
-          <span class="sv__spacer"></span>
+        <p class="sv__hint">Click a row to choose it; click a server's name, or double-click its row, to open it.</p>
+        <!-- The one toolbar of every grid (UI-31; /shared/gridbar.js): the
+             count, this page's buttons, and Other Actions at the right end,
+             which also holds the grid's own choices. No filter. -->
+        <div id="listBar"></div>
+        <div class="sv__actions" id="listActions">
           <button type="button" class="cbm-button" id="addBtn">Add Server</button>
           <button type="button" class="cbm-button cbm-button--secondary" id="viewBtn">View Server</button>
-          <div class="sv__menuwrap">
-            <button type="button" class="cbm-button cbm-button--secondary" id="listMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
-            <ul class="sv__menu" id="listMenu" role="menu" hidden></ul>
-          </div>
         </div>
         <div class="sv__gridwrap">
           <table class="sv__list-grid" id="grid">
@@ -65,8 +65,6 @@
             <tbody id="gridBody"></tbody>
           </table>
         </div>
-        <p class="sv__empty" id="empty" hidden>No server is listed yet. Click Add Server.</p>
-        <p class="sv__hint">Click a row to choose it; click a server's name, or double-click its row, to open it.</p>
       </section>
 
       <!-- One server (plan phase 6b). -->
@@ -112,6 +110,8 @@
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
   <script src="/shared/charts.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>
