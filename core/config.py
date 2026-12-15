@@ -667,6 +667,17 @@ class Settings(BaseSettings):
     # Off: exactly the behaviour before it. Read per request by the web
     # process and per pass by the worker; set it on both components.
     contact_all_addresses: bool = False
+    # Contact details with a history (#136, prds/136-contact-details-plan.md,
+    # task 3, the engine). On, and where the CRM has the Contact Detail record
+    # type (CContactDetail; feature-detected): the worker's nightly check
+    # keeps one dated entry per email, phone, postal address, company and
+    # record contact in step with the CRM's built-in fields, adopting an edit
+    # made in the CRM directly as a change (ruling CD8), and System Settings
+    # offers Check contact details now. Off: the engine works from the
+    # built-in fields alone and the check does not run; entries already made
+    # stay and are harmless. The worker reads it per pass; set it on both
+    # components.
+    contact_details: bool = False
     # One-shot ops lever: on worker start, clear every mailbox's sync cursor so
     # the next pass re-runs the initial backfill (Message-ID dedup makes that
     # idempotent — already-stored mail is skipped). Set true, deploy, let one

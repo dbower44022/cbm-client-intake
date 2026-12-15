@@ -3127,6 +3127,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Email",
+     "help": "Keeps a dated history of each contact's emails, phones, postal addresses, companies and place on a partner, funder or client engagement. Every night the worker compares the CRM's own fields with that history: a value added in the CRM starts an entry, a value removed there ends one, and its report names each contact it changed. Operations has Check contact details now. Needs the Contact Detail record type in the CRM; without it, and while this is off, nothing is checked and the application works from the CRM's own fields alone.",
+     "key": "contact_details",
+     "kind": "bool",
+     "label": "Contact details",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Email",
