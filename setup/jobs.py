@@ -241,7 +241,37 @@ async def _partner_assoc_apply(settings: Settings) -> str:
     return await job_apply(settings)
 
 
+async def _contact_details_dry(settings: Settings) -> str:
+    from core.contact_details_check import job_dry_run
+
+    return await job_dry_run(settings)
+
+
+async def _contact_details_apply(settings: Settings) -> str:
+    from core.contact_details_check import job_apply
+
+    return await job_apply(settings)
+
+
 JOBS: tuple[JobSpec, ...] = (
+    JobSpec(
+        key="contact_details_check",
+        name="Check contact details now",
+        description=(
+            "Compares every contact's emails, phones, postal address and companies "
+            "in the CRM, and the contacts of every partner, funder and client "
+            "engagement, with the dated history kept for them. Lists, contact by "
+            "contact, what it would start, end and re-mark. Applying does exactly "
+            "that: a value found in the CRM with no current entry starts one today, "
+            "a current entry whose value has left the CRM is ended today, and the "
+            "primary marks follow the CRM. No contact is ever changed, and nothing "
+            "is deleted. The worker runs the same check every night while Contact "
+            "details is on."
+        ),
+        mutating=True,
+        dry_run=_contact_details_dry,
+        apply=_contact_details_apply,
+    ),
     JobSpec(
         key="partner_associations",
         name="Partner and funder associations",

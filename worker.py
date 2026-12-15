@@ -363,6 +363,13 @@ async def main() -> None:
     # A login's link to its Contact (User Administration U6/U7, phase 3a):
     # once a day, the first pass ten minutes after start.
     next_contact_link = datetime.now(timezone.utc) + timedelta(seconds=600)
+    # Contact details (#136, CONTACT_DETAILS): the nightly check. Asked each
+    # hour, first fifteen minutes after start; the pass itself runs only when
+    # the last one is twenty hours old (core/contact_details_check.py), so a
+    # restart does not repeat it. Its own task: a full pass reads every
+    # contact and must not hold up delivery.
+    next_contact_details = datetime.now(timezone.utc) + timedelta(seconds=900)
+    contact_details_task: Optional[asyncio.Task] = None
     # Server Administration (prds/server-admin-plan.md): the silence alarm
     # each minute (SA2) and the hourly roll-up of readings (SA6).
     next_server_silence = datetime.now(timezone.utc)
@@ -945,6 +952,13 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("contact link pass failed: %s", exc)
             next_contact_link = now + timedelta(seconds=86400)
+        if now >= next_contact_details:
+            # The switch is read from this pass's settings; off, nothing runs.
+            if settings.contact_details and (contact_details_task is None or contact_details_task.done()):
+                from core.contact_details_check import run_nightly as _contact_details
+
+                contact_details_task = asyncio.create_task(_contact_details(settings))
+            next_contact_details = now + timedelta(seconds=3600)
         if settings.store_enabled:
             # The survey engine (ruling BE23): a submitted survey its purpose
             # refused at the time is handed on again, with backoff. Each purpose
