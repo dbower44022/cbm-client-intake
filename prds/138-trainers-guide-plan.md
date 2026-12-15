@@ -1,15 +1,15 @@
 # 138 — A trainer's guide for the Association's system: plan
 
-Last Updated: 12-15-26 11:47 · Revision 0.1 — change log at the end.
+Last Updated: 12-15-26 11:59 · Revision 0.2 — change log at the end.
 
-Status: **in design.** Seven rulings are made. Six points are open (section 6). The tasks in section 8 are a draft until those points are settled.
+Status: **in design.** Seven rulings are made. Five points are open (section 6). The tasks in section 8 are a draft until those points are settled.
 
 ## Where we stopped
 
-- **Question last asked:** may this design session read the Association's system, read-only, to confirm the training records the guide will name (open point P1)?
-- **Decided:** rulings TG1 to TG7 (section 4).
-- **Still open:** points P1 to P6 (section 6).
-- **Next question after P1:** P3, whether the demonstration submits a real intake form in front of the audience.
+- **Question last asked:** P3, whether the demonstration submits a real intake form in front of the audience.
+- **Decided:** rulings TG1 to TG8 (section 4). P1 is closed by the read of 12-15-26 (fact 11).
+- **Still open:** points P2 to P6 (section 6).
+- **Next question after P3:** P4, the split between the guide and the course for Client Administration.
 
 ## 1. The problem, in Doug's words
 
@@ -31,7 +31,16 @@ Each fact is marked verified (and how) or inferred.
 8. **Nine courses exist under `training/`:** ambassador, analytics-building, analytics-viewing, chapter-news, client-administration, email-templates, evaluation-staff, server-administration, user-administration. Verified by listing the folder, 12-14-26. Client Administration therefore has a course and a walkthrough in the current guide.
 9. **`training/demo-records.md` describes training data for Events and Marketing Management**, which have no walkthrough and no course. Verified from its headings.
 10. **One documentation site exists in the project, Cleveland's.** Verified: `scripts/publish_docs.py` knows one site, and the setting `DOCS_SITE_URL` defaults to it. No Association documentation site was found.
-11. **The record names and counts in the current guide hold on the Association's system.** Inferred, not checked. The Association was loaded from the same seeders, but it has since had review work, CRM changes and twelve finished mentor profiles added. Open point P1.
+11. **The journey's records exist on the Association's system; the counts differ a little from the crm-test guide, and review work has left test records.** Verified 12-15-26 by a read-only script run under the applications' own CRM key (ruling TG8). It shows what the CRM holds, not what each sign-in sees.
+    - 20 engagements and 85 sessions. By state: 6 Submitted, 1 Assigned, 1 Pending Acceptance, 8 Active, 1 On-Hold, 1 Dormant, 2 Completed.
+    - Joe Mentor holds seven: `Brightline Bakehouse` (Active, 8 sessions), `Copperkettle Brewing`, `Fernwood Landscaping`, `Halstead Print Works` (Active, 2 sessions), `Nightjar Studios` (On-Hold), `Marlow Pet Supply` (Completed, 12 sessions; the crm-test guide says eleven) and `Verdigris Ceramics` (Completed, 10 sessions).
+    - Waiting at Submitted: `Ember Lane Florists`, `Kestrel Fabrication`, `Pinehurst Tutoring`, `Quarry Street Coffee`, and two test records, `Lori Test 2 — Intake 2026-12-11` and `Pat HagarBaker DB — Intake 2026-12-13`.
+    - 27 mentor profiles (the crm-test guide says 26): 20 Active, 2 Approved, 1 Provisional, 2 Candidate, 1 Paused, 1 Inactive; 2 are typed Member.
+    - 8 partner profiles, `Cuyahoga Small Business Alliance` among them. 6 funder profiles, `Harrowgate Family Trust` among them. 5 contributions.
+    - 11 events, one of them a test record, `DB cancellation test 12-10`.
+    - 1 Chapter News item, a test record. No information requests, no survey responses, no Ambassador activity records.
+    - Campaigns and leads: not read; the applications' CRM key is refused read on both.
+    - **Consequence:** the test records must be removed before the baseline is captured, or the guide's counts are wrong from the first night. Business Evaluation and feedback surveys, the Ambassador Program and Chapter News have no training records, so a course or a side stop for them opens on empty screens.
 12. **The integrations are live at the Association** (its mailbox, Drive and members group), and containment rests on the `@bma.test` addresses and the setting `SANDBOX_ADDRESS_DOMAIN`. From memory of the 11-12-26 work, not re-read. What a trainee can send to a real address there is not verified. Open point P5.
 
 ## 3. The options considered
@@ -83,6 +92,8 @@ Each decision was put to Doug with three options; the full wording is in section
 - The current page is removed when crm-test is shut down.
 - Weakness: two trainer guides on the site for a while; the guide sits under a Cleveland address until the Association has a documentation site.
 
+**TG8. The design session reads the Association's CRM with a read-only script** (option B; Doug, 12-15-26: "b"). The script is kept out of the repository and loads the Association's environment file itself. What each sign-in sees is checked in task 1, against the finished text.
+
 ## 5. The chosen design
 
 **One new file,** `training/association-training-guide.md`. `training/training-guide.md` is left as it is until crm-test is shut down, apart from the notice of TG7.
@@ -116,7 +127,7 @@ Each decision was put to Doug with three options; the full wording is in section
 
 ## 6. Open points
 
-- **P1. The training records on the Association's system.** Every record name and count the guide states must be read from the Association's system, read-only. This needs Doug's word, since no kickoff prompt grants it.
+- **P1. Closed 12-15-26.** See fact 11.
 - **P2. Whether the Association's nightly reset also clears the applications' own database.** This belongs to the reset work, not this topic. The guide's reset section is written to match its decision and is marked as owed until then.
 - **P3. Whether the demonstration submits a real intake form in front of the audience,** or starts from a request already waiting. A live submission depends on the delivery worker finishing within the session; to be verified on the Association's system.
 - **P4. The split for Client Administration:** a short walkthrough in the guide for a mixed audience, and the course for new Client Administration staff. Proposed, not confirmed by Doug.
@@ -131,6 +142,8 @@ Each decision was put to Doug with three options; the full wording is in section
 - A tick-off page for each session (TG5).
 - Rewriting the nine courses.
 - Shutting down crm-test.
+
+- Removing the test records from the Association's system and capturing a new baseline. Fact 11 shows it is needed before the guide's counts can hold; it is a change to a live system and belongs to the reset work.
 
 ## 8. Tasks for the coordinator — DRAFT
 
@@ -174,3 +187,4 @@ A draft until the open points are settled. No task changes application code, so 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-15-26 11:47 | Claude (Claude Code) | First version: the facts, rulings TG1 to TG7, the outline, six open points, draft tasks. |
+| 0.2 | 12-15-26 11:59 | Claude (Claude Code) | Ruling TG8; fact 11 verified by a read of the Association's CRM; P1 closed; the test records and the baseline named in section 7. |
