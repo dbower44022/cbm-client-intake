@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.486.0] — 2026-12-15
+
+**feat: the shared toolbar can turn a one-value filter into one that takes
+several values** (`#139`, task 1 of `prds/139-filter-multi-select-plan.md`,
+rulings FM1 to FM4). One new setting, `FILTER_SEVERAL`, off by default. No
+member sees a change: no page marks a filter yet. No migration runs.
+
+**What it prepares.** A page marks a filter that used to take one value;
+with the setting off the filter is round buttons and one value, as today,
+and with it on it is tick boxes and a list. A remembered single choice
+arrives as one ticked box, and nothing remembered is rewritten on loading.
+A request can carry a filter's values as a repeated parameter, so a value
+holding a comma stays whole.
+
+**Checked:** the full test run on the merged tree; the toolbar's existing
+tests pass with no line changed, with the setting off and forced on.
+
+**Owed:** tasks 2 to 7 of the plan; the plan itself is in this release as
+a document.
+
+
 ## [0.485.0] — 2026-12-15
 
 **feat: every grid's filter panel has one of two forms, on every system**
