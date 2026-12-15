@@ -57,7 +57,7 @@ PAGES = (
     ("grid_history_preview.py", (
         ("/mentoradmin/", "Mentor Administration, the roster", "the browser filters", "Status, Type"),
         ("/assignments/", "Client Administration, Available Mentors (press Review Mentors)", "the browser filters",
-         "Status"),
+         "Status, Type"),
     )),
     ("grid_directories_preview.py", (
         ("/directory/mentors/", "Workspace Directories, Mentors", "the server filters",

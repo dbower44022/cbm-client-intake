@@ -1628,7 +1628,8 @@
   function mentorFilters() {
     return [
       { key: "status", label: "Status", kind: "several", field: "status", start: MENTOR_START_STATUS },
-      { key: "type", label: "Type", kind: "one", test: function (m, type) { return mentorTypes(m).indexOf(type) >= 0; } },
+      // By `field`, so the toolbar offers "Not set" while a mentor has no type (FC4).
+      { key: "type", label: "Type", kind: "one", field: mentorTypes },
       { key: "capacity", label: "Has capacity", kind: "one",
         options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
         test: function (m, value) { return mentorHasCapacity(m) === (value === "yes"); } },

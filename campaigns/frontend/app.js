@@ -314,7 +314,9 @@
       return out.sort(function (x, y) { return x.label.localeCompare(y.label); });
     };
   }
-  function relationTest(key) { return function (c, chosen) { return (c[key] || []).some(function (r) { return chosen.indexOf(r.id) >= 0; }); }; }
+  // The ids a campaign holds for a relation: the filter's `field`, so the
+  // toolbar offers "Not set" while a campaign has none (FC4).
+  function relationIds(key) { return function (c) { return (c[key] || []).map(function (r) { return r.id; }); }; }
   function classicGrid() { return !gridListsOnly(); }
   var CAMPAIGN_FILTERS = [
     { key: "status", label: "Status", kind: "several", options: fieldChoices("campaignStatus"), when: classicGrid,
@@ -323,9 +325,9 @@
     { key: "channel", label: "Channel", kind: "several", options: fieldChoices("campaignKind"), when: gridListsOnly, field: "campaignKind" },
     { key: "stage", label: "Stage", kind: "several", options: GRID_STAGES.concat(["Cancelled"]), when: gridListsOnly,
       test: function (c, chosen) { return chosen.indexOf(stageWord(c)) >= 0; } },
-    { key: "event", label: "Event", kind: "several", options: relationChoices("events"), when: gridListsOnly, test: relationTest("events") },
-    { key: "partner", label: "Partner", kind: "several", options: relationChoices("partners"), when: gridListsOnly, test: relationTest("partners") },
-    { key: "funder", label: "Funder", kind: "several", options: relationChoices("funders"), when: gridListsOnly, test: relationTest("funders") },
+    { key: "event", label: "Event", kind: "several", options: relationChoices("events"), when: gridListsOnly, field: relationIds("events") },
+    { key: "partner", label: "Partner", kind: "several", options: relationChoices("partners"), when: gridListsOnly, field: relationIds("partners") },
+    { key: "funder", label: "Funder", kind: "several", options: relationChoices("funders"), when: gridListsOnly, field: relationIds("funders") },
   ];
   // What the search reads: every column the grid shows.
   function campaignText(c) {

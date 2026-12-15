@@ -413,6 +413,8 @@ def test_available_mentors_declares_five_filters_and_opens_on_active():
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', part)
     assert declared == [("status", "Status", "several"), ("type", "Type", "one"), ("capacity", "Has capacity", "one"),
                         ("industry", "Industry experience", "several"), ("expertise", "Area of expertise", "several")]
+    # Type is declared by `field`, so the toolbar offers "Not set" while a mentor has no type (#137, FC4).
+    assert '{ key: "type", label: "Type", kind: "one", field: mentorTypes },' in part
     for text in ('var MENTOR_START_STATUS = ["Active"];', 'field: "status", start: MENTOR_START_STATUS',
                  "test: function (m, value) { return mentorHasCapacity(m) === (value === \"yes\"); }",
                  'host: $("mentorBar"), noun: "mentor|mentors", filters: mentorFilters(), text: mentorText',
@@ -450,3 +452,34 @@ def test_the_declined_marks_still_show_in_available_mentors():
     for text in ("var dcl = mentorReviewCtx ? declineOf(mentorReviewCtx.eng.id, m.id) : null;",
                  "if (dcl) nameTd.appendChild(declinedWord(dcl));"):
         assert text in ASSIGN, text
+
+
+def test_available_mentors_type_shows_the_same_mentors_and_offers_not_set():
+    """#137, FC4: Type was declared with a test of its own, which the toolbar
+    does not watch, so a mentor with no type could not be found. Declared by
+    `field` it shows exactly the mentors the old test showed for every type,
+    and offers "Not set", last, while a mentor has no type."""
+    from tests.test_grid_toolbar import _pure
+
+    fn = re.search(r"  function mentorTypes\(m\) \{.*?\n  \}\n", ASSIGN, re.S).group(0)
+    out = _pure(fn + """
+      const old = (m, type) => mentorTypes(m).indexOf(type) >= 0;        // the test before the change
+      const f = { key: "type", label: "Type", kind: "one", field: mentorTypes };
+      const m = B.model([f]);
+      const roster = [{ n: "Ada", mentorType: ["Mentor"] }, { n: "Ben", mentorType: ["Mentor", "Co-Mentor"] },
+                      { n: "Cy", mentorType: "Member" }, { n: "Di", mentorType: [] }, { n: "Ed", mentorType: null },
+                      { n: "Flo" }, { n: "Gus", mentorType: [""] }];
+      const shown = () => { const s = roster.filter(r => m.passes(r)).map(r => r.n); m.swept(roster.length); return s; };
+      shown();
+      const same = ["Mentor", "Co-Mentor", "Member", "SME"].map(t => { m.set("type", t);
+        return JSON.stringify(shown()) === JSON.stringify(roster.filter(r => old(r, t)).map(r => r.n)); });
+      m.set("type", ""); const all = shown().length;
+      const choices = B.choicesOf(f, "").map(o => o.label);
+      m.set("type", B.NOT_SET); const blank = shown();
+      roster.forEach(r => { r.mentorType = ["Mentor"]; }); m.set("type", ""); shown();
+      console.log(JSON.stringify({ same, all, choices, blank, gone: B.choicesOf(f, "").length }));
+    """)
+    assert out["same"] == [True, True, True, True], "every type shows the mentors it showed before"
+    assert out["all"] == 7 and out["choices"] == ["Not set"], "the page sets the real choices; Not set is the toolbar's"
+    assert out["blank"] == ["Di", "Ed", "Flo", "Gus"]
+    assert out["gone"] == 0, "no mentor without a type: no Not set"

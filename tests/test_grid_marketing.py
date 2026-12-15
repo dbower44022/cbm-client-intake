@@ -90,6 +90,10 @@ def test_campaigns_declares_its_filters_for_both_sets_of_columns():
         ("status", "Status", "several"), ("kind", "Kind", "several"), ("channel", "Channel", "several"),
         ("stage", "Stage", "several"), ("event", "Event", "several"), ("partner", "Partner", "several"),
         ("funder", "Funder", "several")]
+    # Event, Partner and Funder are declared by `field`, so the toolbar offers
+    # "Not set" while a campaign has none (#137, FC4); the rows shown are the same.
+    for key in ("events", "partners", "funders"):
+        assert f'when: gridListsOnly, field: relationIds("{key}") }}' in _part(CONVERTED["Campaigns"]["js"])
     part = _part(CONVERTED["Campaigns"]["js"])
     for text in ("when: classicGrid", "when: gridListsOnly", 'options: relationChoices("events")',
                  'host: $("campaignBar"), noun: "campaign|campaigns", filters: CAMPAIGN_FILTERS, text: campaignText',
@@ -348,3 +352,34 @@ def test_leads_and_review_ask_the_server_which_filters_have_a_blank_lead():
     assert "bar.askNotSet(key, function (blank) {" in APP
     assert 'bar.askNotSet("source", function (blank) {' in APP, "the Review queue, once for each mode"
     assert "__cbm_not_set__" not in APP, "the page never writes the reserved value itself"
+
+
+def test_campaigns_event_partner_and_funder_show_the_same_campaigns_and_offer_not_set():
+    """#137, FC4: the three relation filters were declared with a test of
+    their own, which the toolbar does not watch. Declared by `field` (the ids
+    a campaign holds) each shows exactly the campaigns the old test showed,
+    and offers "Not set", last, while a campaign has none."""
+    js = (ROOT / "campaigns/frontend/app.js").read_text()
+    fn = re.search(r"  function relationIds\(key\) \{.*?\}; \}\n", js).group(0)
+    out = _pure(fn + """
+      const old = (key) => (c, chosen) => (c[key] || []).some(r => chosen.indexOf(r.id) >= 0);   // the test before the change
+      const f = { key: "event", label: "Event", kind: "several", field: relationIds("events"),
+                  options: () => [{ value: "e1", label: "Expo" }, { value: "e2", label: "Fair" }] };
+      const m = B.model([f]);
+      const rows = [{ n: 1, events: [{ id: "e1", name: "Expo" }] }, { n: 2, events: [{ id: "e1" }, { id: "e2" }] },
+                    { n: 3, events: [] }, { n: 4 }, { n: 5, events: [{ id: "e2" }] }];
+      const shown = () => { const s = rows.filter(r => m.passes(r)).map(r => r.n); m.swept(rows.length); return s; };
+      shown();
+      const same = [["e1"], ["e2"], ["e1", "e2"], ["e9"]].map(v => { m.set("event", v);
+        return JSON.stringify(shown()) === JSON.stringify(rows.filter(r => old("events")(r, v)).map(r => r.n)); });
+      m.set("event", []);
+      const choices = B.choicesOf(f, []).map(o => o.label);
+      m.set("event", [B.NOT_SET]); const none = shown();
+      m.set("event", [B.NOT_SET, "e2"]); const either = shown();
+      rows[2].events = rows[3].events = [{ id: "e1" }]; m.set("event", []); shown();
+      console.log(JSON.stringify({ same, choices, none, either, after: B.choicesOf(f, []).map(o => o.label) }));
+    """)
+    assert out["same"] == [True, True, True, True], "every choice shows the campaigns it showed before"
+    assert out["choices"] == ["Expo", "Fair", "Not set"]
+    assert out["none"] == [3, 4] and out["either"] == [2, 3, 4, 5]
+    assert out["after"] == ["Expo", "Fair"], "every campaign has an event: no Not set"
