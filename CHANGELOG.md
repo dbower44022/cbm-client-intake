@@ -5,6 +5,41 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.483.0] — 2026-12-15
+
+**feat: a grid's filter panel is drawn in one of two forms** (`#137`, task
+1 of `prds/137-filter-consistency-plan.md`, rulings FC1 to FC3). One new
+setting, `FILTER_FORMS`, off by default; with it off every panel is as
+before. No migration runs. Reviewed by Doug on a local copy (12-15-26:
+"merge it").
+
+**With the setting on, every filter panel is in the open form or the closed
+form, never a mixture.** A panel is open when its list filters together
+offer 30 choices or fewer and none offers more than 15; every other panel
+is closed. "Any", a typed box and a filter with nothing to choose are not
+counted.
+
+**The open form shows every choice.** Each filter is a column: its label,
+then tick boxes where several values may be chosen, or round buttons with
+"Any" first where only one makes sense. More than 8 choices run in two
+columns.
+
+**The closed form shows one box per filter.** The box says "Any", the
+chosen values in words while they fit, then "3 chosen". Pressing it opens
+its list under it; more than 12 choices adds a box to narrow the list. A
+filter that is on has a navy border on its box.
+
+**"Any" is the one name for no filter,** on every grid. A member's
+remembered filters show unchanged in either form.
+
+**Checked:** the full test run on the merged tree; four grids on a local
+copy at 1,600 and 600 pixels wide, with the setting on and off.
+
+**Owed:** Doug's review on the Association with the setting on; the Large
+and Larger text sizes, a screen reader and browsers other than Chromium;
+tasks 2 (a "Not set" choice) and 3 (the written rule, the setting removed).
+
+
 ## [0.482.0] — 2026-12-15
 
 **feat: mail follows a contact's details** (`#136`, task 7 of
