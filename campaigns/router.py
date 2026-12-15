@@ -1081,7 +1081,11 @@ async def bulk_resolve(body: BulkResolveIn, request: Request) -> dict[str, Any]:
     """*Select all n matching*: every lead the filter matches, with the status
     and reason the guard compares, refused above the cap."""
     user, client = _actor(request)
-    lq = leads.LeadQuery.from_params(body.query, review_queue=body.review, mode=str(body.query.get("mode") or ""))
+    # "Mine" is the signed-in member (ruling 108), here as on the list: without
+    # the id it was read as "Nobody yet", and a bulk action then reached the
+    # unassigned leads.
+    lq = leads.LeadQuery.from_params(body.query, review_queue=body.review, me=user.get("userId") or "",
+                                     mode=str(body.query.get("mode") or ""))
     try:
         items = await leads.resolve(client, lq)
     except CampaignError as exc:
@@ -1141,7 +1145,8 @@ async def bulk_apply(body: BulkIn, request: Request) -> dict[str, Any]:
 async def export_prospects(request: Request) -> StreamingResponse:
     """The matching leads as a CSV file, the filters the grid holds."""
     user, client = _actor(request)
-    lq = leads.LeadQuery.from_params(dict(request.query_params))
+    # "Mine" is the signed-in member, as on the list the export follows.
+    lq = leads.LeadQuery.from_params(dict(request.query_params), me=user.get("userId") or "")
     try:
         rows = await leads.export_rows(client, lq)
     except CampaignError as exc:

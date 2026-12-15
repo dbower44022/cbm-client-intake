@@ -233,3 +233,51 @@ def test_export_grows_the_ladder_columns_when_the_crm_has_them():
 def test_review_labels_and_the_assign_label_are_distinct_vocabulary():
     assert leads.ASSIGN_LABEL not in review.ACTION_LABELS.values()
     assert leads.ACTION_ASSIGN in leads.BULK_ACTIONS
+
+
+# --- Mine on the export and on "select all matching" (#139) ------------------------------------
+
+def _mine_client(monkeypatch):
+    """The Leads routes as Mark (User id ``user0001``), who holds two leads;
+    one is another member's and two are nobody's."""
+    from tests.test_campaigns import MARKETING, build
+    crm = FakeCrm()
+    crm.lead(businessName="Mine one", qualificationLevel=C, assignedUserId="user0001", assignedUserName="Mark")
+    crm.lead(businessName="Mine two", qualificationLevel=I, assignedUserId="user0001", assignedUserName="Mark")
+    crm.lead(businessName="Hers", qualificationLevel=C, assignedUserId="user0002", assignedUserName="Mary")
+    crm.lead(businessName="Nobody one", qualificationLevel=I)
+    crm.lead(businessName="Nobody two", leadStatus=cfg.LEAD_UNQUALIFIED)
+    return build(monkeypatch, user=dict(MARKETING, userId="user0001"), crm=crm), crm
+
+
+def _export_names(resp):
+    assert resp.status_code == 200, resp.text
+    rows = list(csv.reader(io.StringIO(resp.text.lstrip("\ufeff"))))
+    return [r[0] for r in rows[1:]]
+
+
+def test_select_all_matching_with_mine_selects_the_members_own_leads(monkeypatch):
+    """It read Mine as Nobody yet, so a bulk Disqualify, Do Not Contact or
+    Assign after "select all matching" reached the unassigned leads."""
+    client, crm = _mine_client(monkeypatch)
+    res = client.post("/campaigns/api/prospects/bulk/resolve", json={"query": {"assigned": "me"}, "review": False})
+    assert res.status_code == 200, res.text
+    names = sorted(crm.rows[i["id"]]["businessName"] for i in res.json()["items"])
+    assert names == ["Mine one", "Mine two"] and res.json()["count"] == 2
+    # Nobody yet is still its own choice.
+    none = client.post("/campaigns/api/prospects/bulk/resolve", json={"query": {"assigned": "none"}, "review": False}).json()
+    assert sorted(crm.rows[i["id"]]["businessName"] for i in none["items"]) == ["Nobody one", "Nobody two"]
+
+
+def test_the_export_with_mine_holds_the_members_own_leads(monkeypatch):
+    client, _ = _mine_client(monkeypatch)
+    assert sorted(_export_names(client.get("/campaigns/api/prospects/export?assigned=me"))) == ["Mine one", "Mine two"]
+    assert sorted(_export_names(client.get("/campaigns/api/prospects/export?assigned=none"))) == ["Nobody one", "Nobody two"]
+
+
+def test_the_exports_rows_equal_the_grids_for_mine(monkeypatch):
+    client, _ = _mine_client(monkeypatch)
+    query = "assigned=me&sort=createdAt&dir=desc"
+    grid = client.get("/campaigns/api/prospects?" + query).json()
+    assert grid["total"] == 2
+    assert _export_names(client.get("/campaigns/api/prospects/export?" + query)) == [p["businessName"] for p in grid["prospects"]]
