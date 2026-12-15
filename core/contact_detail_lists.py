@@ -695,7 +695,10 @@ def _company_name(row: dict[str, Any]) -> str:
 
 def _current_item(row: dict[str, Any]) -> dict[str, Any]:
     kind = row["kind"]
-    item: dict[str, Any] = {"name": "detail-" + row["id"], "label": entry_label(row),
+    label = entry_label(row)
+    if row.get("endDate"):          # a planned end (CD13): still current, until this day
+        label += f", ends {_plain_date(row['endDate'])}"
+    item: dict[str, Any] = {"name": "detail-" + row["id"], "label": label,
                             "always": False, "attention": None, "detail": True}
     if kind == contact_details.KIND_COMPANY:
         item.update(kind="link", value={"id": row["companyId"], "name": _company_name(row)},

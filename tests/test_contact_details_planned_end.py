@@ -526,6 +526,9 @@ def test_the_lists_show_a_planned_end_among_the_current_entries_until_the_day(cl
     row = next(r for r in phones["current"] if r["id"] == office)
     assert (row["current"], row["endDate"], row["note"]) == (True, TOMORROW, "")      # reads "Ends"; no mark shown
     assert office not in [r["id"] for r in phones["ended"]]
+    # A read-only view names the day beside a value that is still current.
+    others = lists.view_parts(view)["others"]["Phone"]
+    assert [(i["label"], i["value"]) for i in others] == [("Office phone, ends Dec 16, 2026", "+12165550140")]
     clock(TOMORROW)
     view = run(lists.contact_lists(crm, crm, "rosa"))
     phones = next(x for x in view["lists"] if x["kind"] == "Phone")

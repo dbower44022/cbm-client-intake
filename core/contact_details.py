@@ -35,6 +35,12 @@ and every action writes both. The engine offers:
 - **A record's contacts** (:func:`record_contacts`), active, or active and
   former (CD10, CD11).
 
+**What "current" means** (ruling CD13): an entry is current when it has no
+end date or its end date is after today (:func:`is_current`; "today" is
+:func:`today_iso`, UTC). End accepts an end date after today, a planned end:
+the entry stays current until that day. Every reader takes an entry's
+``current`` from :func:`_entry`; none tests an end date for emptiness.
+
 **Access.** Contact Detail is read and written under the organisation-wide
 key (``system``), after the member's own read or write of the Contact
 (``client``) has passed. Only the organisation-wide key's role is granted the
