@@ -5,6 +5,44 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.482.0] — 2026-12-15
+
+**feat: mail follows a contact's details** (`#136`, task 7 of
+`prds/136-contact-details-plan.md`). Behind `CONTACT_DETAILS`; with it off
+mail is filed and sent exactly as before. No setting is added and no
+migration runs.
+
+**Mail is filed on a record by every email address of its active contacts,
+ended addresses included.** An address that has ended still identifies the
+person.
+
+**A former contact's mail is filed only up to the day they ended on the
+record.** Mail dated after that day is not filed there; nothing already
+filed is removed. A reply on a conversation already on the record still
+joins that conversation.
+
+**In the composer, a contact with more than one current address has a list
+beside their name,** each address with its label, the primary chosen at
+first. An ended address is never offered, and a former contact is not
+listed.
+
+**An ended address typed by hand is refused in words:** "… is an ended
+email address of …. Nothing is sent to an ended address. Choose a current
+address for this person, or remove this address." Nothing is sent.
+
+**A new email entry searches the mailbox for that address's past mail.**
+
+**If the entries cannot be read, the sync files mail as it did before,**
+with a warning in the log; it never stalls.
+
+**Checked:** the full test run on the merged tree; the composer on a local
+copy at 1,600 and 600 pixels wide.
+
+**Owed:** Doug's review of the composer's address choice on the
+Association; the live check there; the points listed in open item 136; the
+email guides.
+
+
 ## [0.481.0] — 2026-12-15
 
 **feat: a contact's lists on the Workspace Directories, Mentor
