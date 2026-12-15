@@ -419,7 +419,7 @@ def test_the_toolbar_is_the_shared_one_with_four_declared_filters():
     assert 'id="recordBtn">My training record</button>' in html
     for key, label in (("status", "Status"), ("reminder", "Reminder"), ("application", "Application"),
                        ("team", "Team")):
-        assert f'{{ key: "{key}", label: "{label}", kind: "one"' in js
+        assert f'{{ key: "{key}", label: "{label}", kind: "several", was: "one"' in js
     # The search reads every column the grid shows (UI-31).
     fn = js[js.index("function searchText("):js.index("function addressFilters(")]
     for part in ("c.title", "statusWords(c)", "c.reminder.words", "c.applicationNames", "c.teams",

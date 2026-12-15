@@ -322,13 +322,17 @@
     return SHAPE_ORDER.filter(function (k) { return held.indexOf(k) >= 0; })
       .map(function (k) { return { value: k, label: SHAPE_LABELS[k] }; });
   }
+  // Record type, Applies to, Source and Shape are a field's values and take
+  // several (#139; one value each while the setting FILTER_SEVERAL is off):
+  // a metric passes when its value is any of those ticked. On a page is a
+  // Yes or No question in other words and keeps one value.
   var METRIC_FILTERS = [
-    { key: "entity", label: "Record type", kind: "one", options: metricEntityChoices, field: "entity" },
-    { key: "applies", label: "Applies to", kind: "one", options: metricAppliesChoices, field: "applies" },
-    { key: "source", label: "Source", kind: "one", options: SOURCE_CHOICES, field: "source" },
-    { key: "used", label: "On a page", kind: "one",
+    { key: "entity", label: "Record type", kind: "several", was: "one", options: metricEntityChoices, field: "entity" },
+    { key: "applies", label: "Applies to", kind: "several", was: "one", options: metricAppliesChoices, field: "applies" },
+    { key: "source", label: "Source", kind: "several", was: "one", options: SOURCE_CHOICES, field: "source" },
+    { key: "used", label: "On a page", kind: "one", why: "yes-no",
       options: [{ value: "yes", label: "Used on a page" }, { value: "no", label: "Not on any page" }], field: "used" },
-    { key: "shape", label: "Shape", kind: "one", options: metricShapeChoices, field: "shape" },
+    { key: "shape", label: "Shape", kind: "several", was: "one", options: metricShapeChoices, field: "shape" },
   ];
   // What the search reads of a row: every column shown but its buttons.
   function libraryText(row) { return row.text; }
@@ -976,8 +980,8 @@
     return heldBy(state.pageRows, "scope").map(function (k) { return { value: k, label: whereText(k) }; }).sort(systemFirst);
   }
   var PAGE_FILTERS = [
-    { key: "scope", label: "Where it appears", kind: "one", options: pageScopeChoices, field: "scope" },
-    { key: "source", label: "Source", kind: "one", options: SOURCE_CHOICES, field: "source" },
+    { key: "scope", label: "Where it appears", kind: "several", was: "one", options: pageScopeChoices, field: "scope" },
+    { key: "source", label: "Source", kind: "several", was: "one", options: SOURCE_CHOICES, field: "source" },
   ];
   function pageGridOn() {
     if (!state.pageGrid && window.CBMGrid) {

@@ -125,15 +125,22 @@
     { value: "upcoming", label: "Upcoming" },
     { value: "past", label: "Past" },
   ];
+  // Show takes several values (#139; one while the setting FILTER_SEVERAL is
+  // off): an event passes when it fits ANY ticked choice, such as Needs
+  // review with Past. The test is handed one text (the setting off) or the
+  // whole list of ticked choices (on). Its start is written as one value.
+  function showFits(e, show, now) {
+    if (show === "review") return needsReview(e);
+    if (show === "published") return (e.state || {}).key !== "hidden";
+    if (show === "upcoming") return !!e.startsAtUtc && e.startsAtUtc >= now;
+    if (show === "past") return !!e.startsAtUtc && e.startsAtUtc < now;
+    return true;
+  }
   var EVENT_FILTERS = [
-    { key: "show", label: "Show", kind: "one", start: SHOW_START, options: SHOW_CHOICES,
+    { key: "show", label: "Show", kind: "several", was: "one", start: SHOW_START, options: SHOW_CHOICES,
       test: function (e, show) {
-        if (show === "review") return needsReview(e);
-        if (show === "published") return (e.state || {}).key !== "hidden";
         var now = new Date().toISOString();
-        if (show === "upcoming") return !!e.startsAtUtc && e.startsAtUtc >= now;
-        if (show === "past") return !!e.startsAtUtc && e.startsAtUtc < now;
-        return true;
+        return CBMGridBar.listOf(show).some(function (v) { return showFits(e, v, now); });
       } },
   ];
   // What the search reads: every column the grid shows.
@@ -168,13 +175,17 @@
    * themselves; reloading the list later must not yank them back out of the
    * view they picked. The switch is not written to the member's memory, and a
    * remembered Needs review with nothing left to review opens on the
-   * starting view instead of an empty list. An address that names Show wins. */
+   * starting view instead of an empty list. An address that names Show wins.
+   * The visit shows Needs review ALONE, whatever else was ticked (#139), and
+   * "a remembered Needs review" is that choice alone: with another choice
+   * ticked beside it the list is not empty for that reason, and is left. */
   function chooseShow() {
     if (showSettled) return;
     showSettled = true;
     if (new URLSearchParams(window.location.search).has("show")) return;
+    var held = CBMGridBar.listOf(eventGrid.bar.get("show"));
     if (state.events.some(needsReview)) eventGrid.bar.visit("show", "review");
-    else if (eventGrid.bar.get("show") === "review") eventGrid.bar.visit("show", SHOW_START);
+    else if (held.length === 1 && held[0] === "review") eventGrid.bar.visit("show", SHOW_START);
   }
 
   function visibleEvents() {

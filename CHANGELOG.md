@@ -5,6 +5,98 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.488.0] — 2026-12-15
+
+**feat: about fifty filters can take several values** (`#139`, tasks 2 and
+3 of `prds/139-filter-multi-select-plan.md`). Behind `FILTER_SEVERAL`,
+which is off everywhere; with it off every filter shows what it showed and
+asks what it asked. No migration runs.
+
+**With the setting on, a member ticks several values and sees the rows that
+fit any of them,** in: Marketing Management's Calls (Campaign), list of
+lists (Type) and a list's members (Reachable by, Brought in by); Central
+services' Reports (Kind, Status, Chapter, Priority, Owner, Target release);
+My reports and Across the network (Kind, Status, Following); the Training
+center (Status, Reminder, Application, Team); Mentor Administration's
+roster (Record, Type); Analytics' metric library and pages list; Client
+Administration's Available Mentors (Type); the History panel on a record
+(Person); Event Administration (Show); My Email (Show); Logins and their
+Contacts (Show); System Settings (Read by; Settings history's Setting); the
+email templates (Category); and every one-value field of the four
+Workspace Directories.
+
+**A filter that keeps one value says why:** a Yes or No question, or a
+filter with one choice.
+
+**Three servers read one value or several:** a list's members, Settings
+history and the email templates. An unknown value is still refused where
+it was.
+
+**Every box ticked is no filter,** as UI-31 rules. On My Email's Show,
+Logins and their Contacts' Show and Following, whose choices are views
+that do not cover every row, that shows every row; it is put to Doug
+before his review.
+
+**Checked:** the full test run on the merged tree; six pages on local
+copies with the setting on and off.
+
+**Owed:** task 4 (Leads, Review, Recipients); Doug's go to switch the
+setting on at the Association, and his review there; nine of task 2's
+pages were tested under node only, not seen on screen.
+
+
+## [0.487.0] — 2026-12-15
+
+**feat: the activity page's Person filter can take several people** (`#139`,
+task 6 of `prds/139-filter-multi-select-plan.md`). Behind `FILTER_SEVERAL`,
+which is off everywhere; with it off the page and its requests are exactly
+as before. No migration runs.
+
+**With the setting on, a member of the System Management Team ticks several
+people** and sees what any of them changed, the system sign-in among them.
+The server answers them in one request to each source, so the limit of
+lines is one limit over all the ticked people, most recent first. One
+unknown person among several refuses the whole request, as one alone does.
+
+**Also in this release, as documents:** the draft trainer's guide for the
+Association's system, approved by Doug at revision 0.3
+(`training/association-training-guide.md`, `#138`; 41 of its lines still
+wait for the live check), and revision 1.2 of the contact details plan
+(`#136`, ruling CD13, a planned future end date; not yet built).
+
+**Checked:** the full test run on the merged tree; the page on a local
+copy at 1,700 and 600 pixels wide, with the setting on and off.
+
+**Owed:** Doug's review on the Association with the setting on; against a
+live CRM, an "or" of a starts-with and an "in" on the action history's
+actor, and an "in" on a note's author, neither tried; the time many people
+ticked takes.
+
+
+## [0.486.1] — 2026-12-15
+
+**fix: on Leads, Export and "select all matching" read Mine as the
+member's own leads** (`#139`, found while building its task 4). No setting
+is involved and no migration runs.
+
+**The fault.** In Marketing Management, with Assigned to set to Mine, the
+grid showed the member's own leads, but Export and "select all matching"
+read Mine as Nobody yet. The export held the unassigned leads, and a bulk
+Disqualify, Do Not Contact or Assign through "select all matching" acted on
+the unassigned leads, not on the leads on screen. The two routes did not
+pass the signed-in member to the query, as the grid's own route always did.
+
+**The repair.** Both routes now pass the member. Who may see which leads is
+unchanged: both reads still run as the signed-in member.
+
+**Checked:** the full test run on the merged tree; three new tests, each
+failing before the change and passing after: "select all matching" with
+Mine, the export with Mine, and the export's rows equal to the grid's.
+
+**Owed:** a live check; how long the fault existed and whether any bulk
+action was taken with Mine chosen was not looked into.
+
+
 ## [0.486.0] — 2026-12-15
 
 **feat: the shared toolbar can turn a one-value filter into one that takes

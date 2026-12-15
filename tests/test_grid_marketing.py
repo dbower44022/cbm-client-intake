@@ -113,7 +113,7 @@ def test_campaigns_declares_its_filters_for_both_sets_of_columns():
 # --- Calls ----------------------------------------------------------------------------
 
 def test_calls_declares_one_filter_in_both_layouts():
-    assert _declared("Calls") == [("campaign", "Campaign", "one")]
+    assert _declared("Calls") == [("campaign", "Campaign", "several")]
     for text in ('toolbar: callToolbar("cl_callBar", "cl_callActions", render)',
                  'toolbar: callToolbar("cl_panelBar", "cl_panelActions", renderPanel)',
                  'noun: "person to call|people to call", filters: CALL_FILTERS, text: callText',
@@ -145,7 +145,7 @@ def test_done_today_takes_the_shared_grid_and_toolbar():
 # --- Lists ----------------------------------------------------------------------------
 
 def test_the_list_of_lists_declares_its_filters_and_opens_on_the_active_lists():
-    assert _declared("Lists") == [("type", "Type", "one"), ("cc", "In Constant Contact", "one"), ("status", "Status", "several")]
+    assert _declared("Lists") == [("type", "Type", "several"), ("cc", "In Constant Contact", "one"), ("status", "Status", "several")]
     part = _part(CONVERTED["Lists"]["js"])
     for text in ('options: ["Active", "Retired"], start: ["Active"]', "when: copyOn",
                  'toolbar: { host: $("lv_bar"), noun: "list|lists", filters: LIST_FILTERS, text: listText, actions: $("lv_actions")'):
@@ -199,13 +199,13 @@ def test_edit_lists_members_scroll_and_the_server_searches():
 
 
 def test_a_lists_members_page_declares_its_filters_and_never_hides_a_column():
-    assert _declared("List members") == [("channel", "Reachable by", "one"), ("group", "Brought in by", "one")]
+    assert _declared("List members") == [("channel", "Reachable by", "several"), ("group", "Brought in by", "several")]
     part = _part(CONVERTED["List members"]["js"])
     for text in ('param: "channel"', 'param: "group"', "when: function () { return isDynamic() && includeGroups().length > 1; }",
                  'host: $("lm_bar"), noun: "member|members", server: true, filters: MEMBER_FILTERS',
                  "var scroll = CBMGridBar.scrollLoad($(\"lm_grid\"), loadMoreMembers);",
                  # Brought in by names a group of one list, so it is not carried to the next
-                 'if (grid.bar.get("group") && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);',
+                 'if (CBMGridBar.listOf(grid.bar.get("group")).length && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);',
                  'localStorage.removeItem("cbm.listMembers.columns")',
                  "grid.bar.drawn({ shown: st.total, total: st.all, tbody: tb });"):
         assert text in part, text

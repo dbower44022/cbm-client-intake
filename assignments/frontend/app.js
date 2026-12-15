@@ -1629,8 +1629,10 @@
     return [
       { key: "status", label: "Status", kind: "several", field: "status", start: MENTOR_START_STATUS },
       // By `field`, so the toolbar offers "Not set" while a mentor has no type (FC4).
-      { key: "type", label: "Type", kind: "one", field: mentorTypes },
-      { key: "capacity", label: "Has capacity", kind: "one",
+      // Type takes several values (#139; one while the setting FILTER_SEVERAL is
+      // off): a mentor of any ticked type passes, "Not set" among them.
+      { key: "type", label: "Type", kind: "several", was: "one", field: mentorTypes },
+      { key: "capacity", label: "Has capacity", kind: "one", why: "yes-no",
         options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
         test: function (m, value) { return mentorHasCapacity(m) === (value === "yes"); } },
       { key: "industry", label: "Industry experience", kind: "several", field: "industryExperience" },

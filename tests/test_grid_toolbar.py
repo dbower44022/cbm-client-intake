@@ -1195,7 +1195,7 @@ def test_system_settings_is_one_table_under_one_toolbar():
     part = _part(CONVERTED["System Settings"]["js"])
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', part)
     assert declared == [("overridden", "Overridden", "one"), ("overrideKind", "Kind of override", "several"),
-                        ("restart", "Needs a restart", "one"), ("component", "Read by", "one"),
+                        ("restart", "Needs a restart", "one"), ("component", "Read by", "several"),
                         ("readonly", "Read-only", "one")]
     for text in ('key: "setup.settings", fixedSort: true',
                  'host: $("settingsBar"), noun: "setting|settings", filters: SETTINGS_FILTERS, text: settingText',
@@ -1249,7 +1249,7 @@ def test_the_other_setup_grids_have_the_toolbar_and_the_history_asks_the_server(
                  'key: "setup.runs", fixedSort: true', 'noun: "recent run|recent runs", search: false',
                  'key: "setup.history", fixedSort: true',
                  'host: $("historyBar"), noun: "change|changes", server: true, filters: HISTORY_FILTERS',
-                 '{ key: "setting", label: "Setting", kind: "one", options: settingChoices, param: "key" }',
+                 '{ key: "setting", label: "Setting", kind: "several", was: "one", options: settingChoices, param: "key" }',
                  '{ key: "when", label: "When", kind: "steps", dates: true,',
                  'return { since: new Date(range.from + "T00:00:00").toISOString() };',
                  'window.CBMGridBar.scrollLoad($("historyTable"), moreHistory)',

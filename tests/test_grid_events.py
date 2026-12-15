@@ -20,7 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_grid_toolbar import _part, _pure
+from tests.filter_several_pages import both
+from tests.test_grid_toolbar import SEVERAL, _page, _part, _pure
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "events" / "frontend"
@@ -116,9 +117,9 @@ def test_every_grid_has_its_toolbar_above_it_and_its_own_actions_inside():
 # --- the events list ----------------------------------------------------------------
 
 def test_the_events_list_declares_one_filter_show_with_a_starting_view():
-    assert _declared("Events list") == [("show", "Show", "one")]
+    assert _declared("Events list") == [("show", "Show", "several")], "several values, marked with what it was (#139)"
     part = _part(GRIDS["Events list"]["js"])
-    for text in ('kind: "one", start: SHOW_START, options: SHOW_CHOICES', 'var SHOW_START = "published";',
+    for text in ('kind: "several", was: "one", start: SHOW_START, options: SHOW_CHOICES', 'var SHOW_START = "published";',
                  'key: "events.list", sort: EVENT_SORT',
                  'toolbar: { host: $("eventBar"), noun: "event|events", filters: EVENT_FILTERS, text: eventText,',
                  'empty: "No events yet."',
@@ -138,8 +139,9 @@ def test_needs_review_takes_over_once_a_visit_and_is_never_written_to_the_memory
     # Set for this visit only (bar.visit): bar.set would save the switch as the member's own choice.
     assert "eventGrid.bar.set(" not in part and "bar.model" not in choose
     assert 'if (state.events.some(needsReview)) eventGrid.bar.visit("show", "review");' in choose
-    # A remembered Needs review with nothing to review opens on the starting view.
-    assert 'else if (eventGrid.bar.get("show") === "review") eventGrid.bar.visit("show", SHOW_START);' in choose
+    # A remembered Needs review, alone, with nothing to review opens on the starting view.
+    assert 'var held = CBMGridBar.listOf(eventGrid.bar.get("show"));' in choose
+    assert 'else if (held.length === 1 && held[0] === "review") eventGrid.bar.visit("show", SHOW_START);' in choose
     # An address that names Show wins (UI-31).
     assert 'if (new URLSearchParams(window.location.search).has("show")) return;' in choose
     assert "onChange: function () { showSettled = true; renderList(); }" in part
@@ -299,3 +301,112 @@ def test_the_local_copy_serves_the_real_page_with_canned_answers():
     for text in ('FILES / "events/frontend/index.html"', '"/events/api/reports/conversion"', '"/api/portal/preferences/{key}"',
                  "Nothing here reaches a live system."):
         assert text in script, text
+
+
+# --- Show takes several values (#139, task 2; FILTER_SEVERAL) -------------------------------
+
+SHOW_ROWS = r"""
+function needsReview(e) { return !e.publishToWebsite && !!e.recordingUrl; }
+const rows = [
+  { id: "shown-past", publishToWebsite: true, state: { key: "public" }, startsAtUtc: "2020-01-01T15:00:00Z" },
+  { id: "shown-next", publishToWebsite: true, state: { key: "public" }, startsAtUtc: "2999-01-01T15:00:00Z" },
+  { id: "hidden", publishToWebsite: false, state: { key: "hidden" }, startsAtUtc: "2020-02-01T15:00:00Z" },
+  { id: "review", publishToWebsite: false, state: { key: "hidden" }, recordingUrl: "https://x", startsAtUtc: "2020-03-01T15:00:00Z" },
+  { id: "undated", publishToWebsite: true, state: { key: "internal" } },
+  { id: "hidden-next", publishToWebsite: false, state: { key: "hidden" }, startsAtUtc: "2999-02-01T15:00:00Z" },
+];
+"""
+
+SHOW_SINGLE = {"review": ["review"], "published": ["shown-past", "shown-next", "undated"],
+               "upcoming": ["shown-next", "hidden-next"], "past": ["shown-past", "hidden", "review"]}
+
+
+def _show():
+    return both(SHOW_ROWS + _show_filters(), """
+const open = B.model(EVENT_FILTERS);
+out = { start: [open.get("show"), shown(open, rows), open.hasStart(), open.atStart()],
+        single: each(EVENT_FILTERS, "show", ["review", "published", "upcoming", "past"], rows) };
+if (MANY) {
+  const two = (values) => shown(pick(EVENT_FILTERS, "show", values), rows);
+  out.two = { reviewPast: two(["review", "past"]), reviewUpcoming: two(["review", "upcoming"]),
+              shownUpcoming: two(["published", "upcoming"]) };
+  const m = B.model(EVENT_FILTERS); m.showEverything(); out.everything = [m.get("show"), shown(m, rows).length, m.names()];
+  m.clear(); out.cleared = [m.get("show"), m.atStart()];
+}
+""")
+
+
+def test_show_takes_one_value_as_before_with_the_setting_off():
+    off, on = _show()
+    assert off["start"] == ["published", SHOW_SINGLE["published"], True, True]
+    assert on["start"] == [["published"], SHOW_SINGLE["published"], True, True], "opens with Shown or scheduled ticked"
+    assert off["single"] == SHOW_SINGLE, "off: each choice shows the events it showed at v0.486.0"
+    assert on["single"] == SHOW_SINGLE, "on: one ticked choice shows what the one choice showed"
+
+
+def test_show_passes_an_event_that_fits_any_ticked_choice():
+    """Showed every event before, so the filter did nothing: no `show === …`
+    matched a list, and the test fell through to `return true`. Needs review
+    with Past is the plan's pair."""
+    two = _show()[1]["two"]
+    assert two["reviewPast"] == ["shown-past", "hidden", "review"]
+    assert two["reviewUpcoming"] == ["shown-next", "review", "hidden-next"]
+    assert two["shownUpcoming"] == ["shown-past", "shown-next", "undated", "hidden-next"]
+
+
+def test_show_everything_and_clear_still_work_with_several_values():
+    on = _show()[1]
+    assert on["everything"] == [["review", "published", "upcoming", "past"], 6, []], "every box ticked: no filter (UI-31)"
+    assert on["cleared"] == [["published"], True], "Clear returns to Shown or scheduled"
+
+
+def _visit(on: bool, events: str, remembered):
+    """The page's own chooseShow against the real toolbar."""
+    part = _part(GRIDS["Events list"]["js"])
+    choose = part[part.index("  function chooseShow() {"):part.index("  function visibleEvents() {")]
+    before = ("window.location = { search: '', pathname: '/events/' };\n"
+              "function needsReview(e) { return !e.publishToWebsite && !!e.recordingUrl; }\n"
+              "var state = { events: " + events + " }, eventGrid = null, showSettled = false;\n"
+              + _show_filters() + choose)
+    answers = {}
+    if remembered is not None:
+        answers["/api/portal/preferences/grid.events.list"] = {"value": {"filters": {"bar": 1, "values": {"show": remembered}}}}
+    return _page("""
+      eventGrid = CBMGrid.enhance(table, { key: "events.list", toolbar: { host: barHost, noun: "event|events",
+        filters: EVENT_FILTERS, onChange: function () {} } });
+      await eventGrid.bar.ready;
+      var before = eventGrid.bar.get("show");
+      chooseShow();
+      var after = eventGrid.bar.get("show");
+      chooseShow();                                    // once a visit
+      await wait(900);
+      out = { before: before, after: after, again: eventGrid.bar.get("show"),
+              saved: PUTS.filter(function (p) { return p.body && p.body.value && p.body.value.filters; })
+                .map(function (p) { return p.body.value.filters.values.show; }) };
+    """, body_class=SEVERAL if on else "", answers=answers, before=before)
+
+
+WAITING = '[{ id: 1, publishToWebsite: false, recordingUrl: "https://x" }, { id: 2, publishToWebsite: true }]'
+NONE_WAITING = '[{ id: 2, publishToWebsite: true }]'
+
+
+def test_the_visit_still_shows_needs_review_alone_and_is_never_saved():
+    """Event Administration turns Show to Needs review ALONE for the visit
+    while an event waits, over whatever the member had ticked, and the switch
+    is not written to the member's memory."""
+    off = _visit(False, WAITING, "past")
+    on = _visit(True, WAITING, ["past", "upcoming"])
+    assert (off["before"], off["after"], off["again"]) == ("past", "review", "review")
+    assert (on["before"], on["after"], on["again"]) == (["past", "upcoming"], ["review"], ["review"])
+    assert off["saved"] == [] and on["saved"] == [], "the visit is never saved"
+
+
+def test_a_remembered_needs_review_alone_with_nothing_to_review_opens_on_the_starting_view():
+    off = _visit(False, NONE_WAITING, "review")
+    on = _visit(True, NONE_WAITING, ["review"])
+    old = _visit(True, NONE_WAITING, "review")          # a choice remembered before the change
+    assert off["after"] == "published" and on["after"] == ["published"] and old["after"] == ["published"]
+    assert off["saved"] == on["saved"] == []
+    # With another choice ticked beside it the list is not empty for that reason: left as the member set it.
+    beside = _visit(True, NONE_WAITING, ["review", "past"])
+    assert beside["after"] == ["review", "past"]

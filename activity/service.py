@@ -22,7 +22,7 @@ import asyncio
 import logging
 import re
 from collections import defaultdict
-from typing import Any, Optional
+from typing import Any, Iterable, Optional, Union
 
 from core import action_log, history
 from core.config import Settings, get_settings
@@ -39,6 +39,9 @@ _SKIP_PARENTS = [action_log.ACTION_LOG_ENTITY, "User", "Note", "Email", "CConver
                  "CCommunication", "CIntakeSubmission"]
 _STAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
 _USER_ID_RE = re.compile(r"^[0-9a-f]{17}$")
+# Several people asked about at once (#139) are each read from the CRM; this
+# many at a time.
+_PERSON_READS = 8
 _SLOW_NOTICE = ("The CRM took too long to list its own record changes, so the oldest of "
                 "them may be missing. Narrow the dates to see them all.")
 _NO_KEY_NOTICE = ("The application's own account could not be identified just now, so "
@@ -99,13 +102,52 @@ async def _person(key: Any, person_id: str) -> tuple[str, list[str]]:
     return str(rec.get("id") or ""), sorted({n for n in names if n})
 
 
-async def _action_rows(key: Any, uid: str, names: list[str], since: str, until: str):
+def _asked(person_id: Union[str, Iterable[str], None]) -> list[str]:
+    """The people asked about: one id or several (#139), as the distinct
+    ids in the order given, blanks dropped."""
+    raw = [person_id] if isinstance(person_id, str) or person_id is None else list(person_id)
+    out: list[str] = []
+    for one in raw:
+        one = str(one or "").strip()
+        if one and one not in out:
+            out.append(one)
+    return out
+
+
+async def _people_asked(key: Any, ids: list[str]) -> tuple[list[str], list[str]]:
+    """(the user ids, SYSTEM_PERSON among them when it was asked; the names
+    the action history may hold for the logins among them). Every id is
+    checked as one alone is: an id that is no login refuses the request."""
+    gate = asyncio.Semaphore(_PERSON_READS)
+
+    async def one(pid: str) -> tuple[str, list[str]]:
+        async with gate:
+            return await _person(key, pid)
+
+    found = await asyncio.gather(*(one(pid) for pid in ids))
+    uids: list[str] = []
+    for uid, _ in found:
+        if uid and uid not in uids:
+            uids.append(uid)
+    return uids, sorted({n for _, names in found for n in names})
+
+
+async def _action_rows(key: Any, uid: Union[str, Iterable[str]], names: list[str],
+                       since: str, until: str):
+    """The action history by ``uid``: one user id, or several (#139), whose
+    rows are those by ANY of them. One id asks exactly what it always did."""
+    uids = _asked(uid)
     where: list[dict[str, Any]] = []
-    if uid == SYSTEM_PERSON:
-        where.append({"type": "startsWith", "attribute": "actorName",
+    actor: list[dict[str, Any]] = []
+    if SYSTEM_PERSON in uids:
+        actor.append({"type": "startsWith", "attribute": "actorName",
                       "value": action_log.SYSTEM_ACTOR_PREFIX})
-    elif names:
-        where.append({"type": "in", "attribute": "actorName", "value": names})
+    if names and any(u != SYSTEM_PERSON for u in uids):
+        actor.append({"type": "in", "attribute": "actorName", "value": names})
+    if len(actor) == 1:
+        where.append(actor[0])
+    elif actor:
+        where.append({"type": "or", "value": actor})
     if since:
         where.append({"type": "after", "attribute": "createdAt", "value": since})
     if until:
@@ -119,19 +161,32 @@ async def _action_rows(key: Any, uid: str, names: list[str], since: str, until: 
 
 
 async def _note_rows(
-    key: Any, uid: str, key_user: str, since: str, until: str,
+    key: Any, uid: Union[str, Iterable[str]], key_user: str, since: str, until: str,
     budget: Optional[float] = None,
 ) -> tuple[list[dict], bool, bool]:
     """(notes, truncated, too slow). The read stops when ``budget`` runs out
-    and keeps the pages it already has (review 6)."""
+    and keeps the pages it already has (review 6). ``uid`` is one user id or
+    several (#139): the notes written by ANY of them, the application's own
+    account standing for SYSTEM_PERSON."""
     where: list[dict[str, Any]] = [
         {"type": "in", "attribute": "type", "value": list(history.SYSTEM_NOTE_TYPES)},
         {"type": "isNotNull", "attribute": "parentId"},
         {"type": "notIn", "attribute": "parentType", "value": _SKIP_PARENTS},
     ]
-    author = key_user if uid == SYSTEM_PERSON else uid
-    if author:
-        where.append({"type": "equals", "attribute": "createdById", "value": author})
+    uids = _asked(uid)
+    authors: list[str] = []
+    for one in uids:
+        author = key_user if one == SYSTEM_PERSON else one
+        if author and author not in authors:
+            authors.append(author)
+    if uids and not authors:
+        # Somebody was asked about and no author can be named (System, with
+        # the application's own account unknown): never everybody's notes.
+        return [], False, False
+    if len(authors) == 1:
+        where.append({"type": "equals", "attribute": "createdById", "value": authors[0]})
+    elif authors:
+        where.append({"type": "in", "attribute": "createdById", "value": authors})
     if since:
         where.append({"type": "after", "attribute": "createdAt", "value": since})
     if until:
@@ -230,37 +285,51 @@ def _credit_linked_records(lines: list[dict], rows: list[dict]) -> None:
 
 
 async def activity(
-    *, person_id: str, since: str, until: str, viewer: dict[str, Any],
+    *, person_id: Union[str, Iterable[str], None], since: str, until: str, viewer: dict[str, Any],
     settings: Optional[Settings] = None, key: Any = None,
 ) -> dict[str, Any]:
-    """The activity page's lines, newest first, each naming its record."""
+    """The activity page's lines, newest first, each naming its record.
+    ``person_id`` is one person or several (#139): several mean the changes
+    by ANY of them, and each source still stops at its limit of lines over
+    all of them together, most recent first."""
     settings = settings or get_settings()
     since, until = _stamp(since, "From"), _stamp(until, "To")
-    if not person_id and not (since and until):
+    asked = _asked(person_id)
+    if not asked and not (since and until):
         raise ActivityError("Choose a person, or both a From and a To date.")
     key = key if key is not None else key_client(settings)
     if key is None:
         return {"lines": [], "actionHistory": False, "crmNotes": False, "truncated": False,
                 "notice": "The CRM is not connected on this server."}
-    uid, names = await _person(key, person_id)
+    if len(asked) > 1:
+        uids, names = await _people_asked(key, asked)
+    else:
+        uid, names = await _person(key, asked[0] if asked else "")
+        uids = [uid] if uid else []
+    system = SYSTEM_PERSON in uids
     key_user = await history._key_user_id(key, settings)  # noqa: SLF001
 
     async def actions():
         try:
-            rows, trunc = await _action_rows(key, uid, names, since, until)
+            rows, trunc = await _action_rows(key, uids, names, since, until)
             return rows, trunc, True
         except Exception as exc:  # noqa: BLE001
             log.warning("activity: action history unreadable: %s", exc)
             return [], False, False
 
     async def notes():
-        if uid == SYSTEM_PERSON and not key_user:
+        no_key = system and not key_user
+        if no_key and len(uids) == 1:
             # Without the account's id the author filter would vanish and
             # list everybody's changes under "System" (review 6).
             return [], False, False, _NO_KEY_NOTICE
         try:
-            got, trunc, slow = await _note_rows(key, uid, key_user, since, until)
-            return got, trunc, True, _SLOW_NOTICE if slow else None
+            got, trunc, slow = await _note_rows(key, uids, key_user, since, until)
+            # With other people ticked beside System, their notes are still
+            # listed, and the page says the application's own are not.
+            said = [t for t in (_SLOW_NOTICE if slow else None,
+                                _NO_KEY_NOTICE if no_key else None) if t]
+            return got, trunc, True, " ".join(said) or None
         except Exception as exc:  # noqa: BLE001
             log.warning("activity: CRM notes unreadable: %s", exc)
             return [], False, False, None

@@ -1,6 +1,6 @@
 # Demo records — what to open, for each kind of user
 
-Last Updated: 12-14-26 21:39 · Revision 1.6 — change log at the end.
+Last Updated: 12-15-26 13:46 · Revision 1.7 — change log at the end.
 
 The training sandbox is **crm-test**: the app at
 `https://cbm-client-intake-svxs3.ondigitalocean.app` over the CRM at
@@ -14,8 +14,10 @@ tab. Everything around it is thinner on purpose: that is what makes the
 showcase record look normal rather than staged.
 
 This is the **reference**. For running an actual session — who to sign in as,
-what to click in what order, what to tell the room — use `training/training-guide.md`;
-it links here rather than repeating any of it. Setup and mechanics live in
+what to click in what order, what to tell the room — use
+`training/association-training-guide.md` on the Association's system, or
+`training/training-guide.md` on crm-test until it is shut down; both link
+here rather than repeating any of it. Setup and mechanics live in
 `SANDBOX-RESET.md`. The data is produced by
 `scripts/sandbox/seed_training_data.py` and
 `scripts/sandbox/enrich_training_data.py`; if you change what a demo shows,
@@ -319,6 +321,7 @@ can be seeded before the next baseline is captured.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-15-26 13:46 | Claude (Claude Code) | Points to the trainer's guide for the Association's system, `training/association-training-guide.md` (topic 138). |
 | 1.6 | 12-14-26 21:39 | Claude (Claude Code) | Joe Mentor: the Status filter is under Filter in the grid's toolbar (the grid standard, v0.474.0). |
 | 1.5 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |
 | 1.4 | 12-09-26 17:20 | Claude (Claude Code) | Halstead Print Works is Active, not Assigned: it has a Completed session (Doug's choice B, 12-09-26). |

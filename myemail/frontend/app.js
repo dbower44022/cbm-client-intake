@@ -169,13 +169,18 @@
   // nothing-found are the shared ones (/shared/gridbar.js). This page
   // declares one filter, Show, and writes no control of its own. Every
   // conversation is in the browser, so the filter and the search work there.
+  // Show takes several values (#139; one while the setting FILTER_SEVERAL is
+  // off): a conversation passes when it fits ANY ticked choice. The test is
+  // handed one text or the whole list of ticked choices. With both boxes
+  // ticked the filter is off and every conversation shows: every box ticked
+  // hides nothing (UI-31), so the test is not called then.
   var INBOX_FILTERS = [
-    { key: "show", label: "Show", kind: "one",
+    { key: "show", label: "Show", kind: "several", was: "one",
       options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],
       test: function (r, show) {
-        if (show === "unread") return !!r.unread;
-        if (show === "awaiting") return !!r.awaitingReply;
-        return true;
+        return CBMGridBar.listOf(show).some(function (v) {
+          return v === "unread" ? !!r.unread : v === "awaiting" ? !!r.awaitingReply : false;
+        });
       } },
   ];
   // The rows carry markers and a snippet, so the grid sorts the data and

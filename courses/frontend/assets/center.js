@@ -342,17 +342,25 @@
   }
   function teamChoices() { return union("teams"); }
 
+  // Each filter takes several values (#139; one value while the setting
+  // FILTER_SEVERAL is off): a course passes when it fits ANY ticked choice.
+  // A test is handed one text (the setting off) or the whole list of ticked
+  // values (on), so each reads its value through CBMGridBar.listOf.
+  // Application and Team are compared by `field`. An application's Training
+  // button still opens this page on that one application (?app=).
   var CENTER_FILTERS = [
-    { key: "status", label: "Status", kind: "one",
+    { key: "status", label: "Status", kind: "several", was: "one",
       options: [{ value: "not_started", label: "Not started" }, { value: "in_progress", label: "In progress" },
                 { value: "completed", label: "Completed" }],
-      test: function (c, value) { return c.status.state === value; } },
-    { key: "reminder", label: "Reminder", kind: "one",
+      test: function (c, value) { return CBMGridBar.listOf(value).indexOf(c.status.state) >= 0; } },
+    { key: "reminder", label: "Reminder", kind: "several", was: "one",
       options: [{ value: "due", label: "Due" }, { value: "again", label: "Due again" },
                 { value: "off", label: "Off" }, { value: "none", label: "None" }],
-      test: function (c, value) { return value === "none" ? !c.reminder.key : c.reminder.key === value; } },
-    { key: "application", label: "Application", kind: "one", options: appChoices, field: "applicationNames" },
-    { key: "team", label: "Team", kind: "one", options: teamChoices, field: "teams" },
+      test: function (c, value) {
+        return CBMGridBar.listOf(value).some(function (v) { return v === "none" ? !c.reminder.key : c.reminder.key === v; });
+      } },
+    { key: "application", label: "Application", kind: "several", was: "one", options: appChoices, field: "applicationNames" },
+    { key: "team", label: "Team", kind: "several", was: "one", options: teamChoices, field: "teams" },
   ];
 
   // What the search reads of a course: every column the grid shows (UI-31).

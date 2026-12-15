@@ -72,7 +72,9 @@
   function listFilters() {
     var f = (state.session && state.session.listFilters) || {};
     return [
-      { key: "status", label: "Status", kind: "one", options: f.statuses || [],
+      // Active or Inactive is a Yes or No question in other words, which the
+      // server reads as one true-or-false field: it keeps one value (#139).
+      { key: "status", label: "Status", kind: "one", why: "yes-no", options: f.statuses || [],
         start: f.startStatus || undefined, param: "status" },
       { key: "type", label: "Type", kind: "several", options: f.types || [], param: "type" },
     ];

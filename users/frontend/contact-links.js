@@ -51,14 +51,20 @@
   // are the shared ones (/shared/gridbar.js). This page declares one filter,
   // Show, and opens on the logins that differ from their Contact (a starting
   // view): those are the ones to act on.
+  // Show takes several values (#139; one while the setting FILTER_SEVERAL is
+  // off): a login passes when it fits ANY ticked choice. The test is handed
+  // one text or the whole list of ticked choices. Its start is written as
+  // one value, so the grid opens the same in both states. With both boxes
+  // ticked the filter is off and every login shows: every box ticked hides
+  // nothing (UI-31), so the test is not called then.
   var LINK_FILTERS = [
-    { key: "show", label: "Show", kind: "one", start: "differs",
+    { key: "show", label: "Show", kind: "several", was: "one", start: "differs",
       options: [{ value: "differs", label: "Differs from its Contact" },
                 { value: "unlinked", label: "Has no Contact" }],
       test: function (r, show) {
-        if (show === "differs") return !!(r.differences && r.differences.length);
-        if (show === "unlinked") return r.state !== "linked";
-        return true;
+        return CBMGridBar.listOf(show).some(function (v) {
+          return v === "differs" ? !!(r.differences && r.differences.length) : v === "unlinked" ? r.state !== "linked" : false;
+        });
       } },
   ];
   function rowText(r) {

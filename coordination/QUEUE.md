@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-15-26 14:29 · Revision 1.0 — change log at the end.
+Last Updated: 12-15-26 14:59 · Revision 1.1 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,9 +8,9 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 released (to 0.482.0), behind `CONTACT_ALL_ADDRESSES` and `CONTACT_DETAILS`, both on at the Association only. Owed: Doug's review on the Association of tasks 5, 7 and 8; the live checks listed in the item. Then task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with Doug's go, and the guides. Plan: `prds/136-contact-details-plan.md`. |
+| 136-contact-details | Building | Coordinator | Tasks 1 to 8 released (to 0.482.0), both settings on at the Association only. Revision 1.2 of the plan (ruling CD13, a planned future end date) is with a helper since 12-15-26 14:59; Doug reviews it on a local copy before it is merged. Owed: Doug's review on the Association of tasks 5, 7 and 8; then task 9, chapters, each step with his go. |
 | 139-filter-multi-select | Building | Coordinator | Plan `prds/139-filter-multi-select-plan.md` (FM1 to FM4), seven tasks behind `FILTER_SEVERAL`. Task 1, toolbar, is with a helper since 12-15-26 14:29. Then tasks 2, 3, 4 and 6 side by side, 5 after 4, 7 alone. Stops: Doug's go and review on the Association after 2, 3 and 4, and after 5 and 6; his go for Cleveland's production; the new UI-31 text before task 7 is merged. |
-| 138-trainers-guide | Building | Coordinator | Plan `prds/138-trainers-guide-plan.md` (TG1 to TG11), four tasks, documents only. Task 1, guide-text, is with a helper. Stops: Doug reads the draft before task 2 (the rehearsal on the Association); he reads the rehearsal's report before task 3 (publishing); he reads the published page. Task 4 waits for the shutdown of crm-test. |
+| 138-trainers-guide | Building | Coordinator | Task 1's draft is approved by Doug (revision 0.3, 12-15-26 14:57) and merged for the next release. Next: the live check of its marked lines on the Association, Doug signing in as each training person in turn; then task 2, the rehearsal (it assigns a mentor to Ember Lane Florists on the Association's CRM); task 3, publishing; task 4 at the shutdown of crm-test. |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` is cut to under 80,000 characters, uncommitted, awaiting Doug's review of the diff; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Waiting on Doug | Doug | The dashboard tables are released in 0.476.0 (ruling GS12). Left: Marketing Management's three older Lists screens (the plan says they retire with the old screens: convert or leave?), then the clean-up of `grid.js`; Doug's rulings still open in the item. |
 
@@ -52,6 +52,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-15-26 14:59 | Claude (Claude Code) | 136's revision 1.2 handed over and started; 138's draft approved and merged. Release 0.486.1, the Mine repair. |
 | 1.0 | 12-15-26 14:29 | Claude (Claude Code) | 139 handed over by Doug ("139 is ready."): its design merged into `release-0.486.0`, task 1 started. |
 | 0.9 | 12-15-26 14:20 | Claude (Claude Code) | Release 0.485.0: 137's task 3; 137 moved to *Released, check owed*. |
 | 0.8 | 12-15-26 13:40 | Claude (Claude Code) | 137 passed Doug's review, task 3 started; 138 handed over, task 1 started; new topics 139 and 140, in design. |
