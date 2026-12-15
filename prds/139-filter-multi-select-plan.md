@@ -1,6 +1,6 @@
 # Filters that take several values — plan (#139)
 
-Last Updated: 12-15-26 13:31 · Revision 0.5 — change log at the end.
+Last Updated: 12-15-26 13:25 · Revision 0.5 — change log at the end.
 
 ## Where we stopped
 
@@ -68,4 +68,4 @@ Prefix: FM.
 | 0.2 | 12-15-26 13:08 | Claude (Claude Code) | Doug's second statement; why the one-value filters exist (GS6, the conversion of 12-14-26); the question of rule or list. |
 | 0.3 | 12-15-26 13:16 | Claude (Claude Code) | Ruling FM1 (the rule). Facts on filters whose choices are views or groups. The question of the reasons. |
 | 0.4 | 12-15-26 13:21 | Claude (Claude Code) | Ruling FM2 (two reasons only). |
-| 0.5 | 12-15-26 13:31 | Claude (Claude Code) | The helper's inventory: "The filters in question", and the facts on the shared toolbar. |
+| 0.5 | 12-15-26 13:25 | Claude (Claude Code) | The helper's inventory: "The filters in question", and the facts on the shared toolbar. |
