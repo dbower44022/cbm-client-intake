@@ -90,7 +90,28 @@
  * with an empty search; values in the page's address replace the remembered
  * filters for that visit.
  *
- * The pure part (model, names, countLine, dateRange) runs under node. */
+ * The two forms of the panel (#137, prds/137-filter-consistency-plan.md,
+ * Doug's rulings FC1 to FC5 of 12-15-26; behind the FILTER_FORMS switch,
+ * which reaches the page as the body class `cbm-filter-forms`). With the
+ * switch on, the panel is drawn in ONE form, chosen here by counting when the
+ * panel opens, never by the page:
+ *   the open form — the list filters together offer 30 choices or fewer and
+ *     no one filter offers more than 15: every choice is on the panel, each
+ *     filter a column, its choices running down (two columns above 8);
+ *   the closed form — every other grid: each filter is one box that says what
+ *     is chosen ("Any", the values in words, "3 chosen") and opens its list
+ *     under it (a narrowing box and a scrolling list above 12 choices).
+ * In both, a filter that takes several values is tick boxes and a filter that
+ * takes one value, steps included, is round buttons with "Any" first. The
+ * declaration is read unchanged: `long` is several (or one, with many: false),
+ * and `wide` and `any` are ignored. "Any" is not counted, a typed box is not
+ * counted and is drawn the same in both forms, and a filter left out because
+ * it has nothing to choose is not counted. Keys and values are unchanged, so a
+ * remembered filter shows as before. With the switch off, the panel is drawn
+ * by the kinds above (GS6), exactly as before.
+ *
+ * The pure part (model, names, countLine, dateRange, formOf, boxWords) runs
+ * under node. */
 (function (root) {
   "use strict";
 
@@ -223,6 +244,56 @@
     return x.join("\u0001") === y.join("\u0001");
   }
   function clone(v) { return Array.isArray(v) ? v.slice() : v; }
+
+  // --- the two forms of a panel (#137, rulings FC1 to FC5) ----------------------
+
+  /* The numbers of the rule. total, one: the open form holds 30 choices or
+   * fewer in all and 15 or fewer in any one filter (FC2). columns: an open
+   * filter with more than 8 choices runs down two columns. narrow: a closed
+   * filter's list with more than 12 choices has the narrowing box and
+   * scrolls. words: the letters a closed box is taken to hold where the page
+   * cannot be measured. */
+  var FORM = { total: 30, one: 15, columns: 8, narrow: 12, words: 24 };
+
+  /* The choices a list filter shows, "Any" left out: its own, then any value
+   * it holds that its list does not (an address's own, a remembered one). */
+  function choicesOf(f, v) {
+    var out = optionsOf(f).slice();
+    var held = isMany(f) ? (Array.isArray(v) ? v : []) : [String(v == null ? "" : v)];
+    held.forEach(function (x) {
+      if (x && !out.some(function (o) { return o.value === x; })) out.push({ value: x, label: (f.keep && f.keep(x)) || x });
+    });
+    return out;
+  }
+  /* The form of a panel (FC2): "open" when the list filters together offer
+   * 30 choices or fewer and no one of them more than 15, else "closed".
+   * `filters` are the filters the panel shows; a typed box is not counted. */
+  function formOf(filters, values) {
+    var total = 0, most = 0;
+    (filters || []).forEach(function (f) {
+      if (f.kind === "typed") return;
+      var n = 0;
+      try { n = choicesOf(f, (values || {})[f.key]).length; } catch (_) { n = 0; }
+      total += n;
+      if (n > most) most = n;
+    });
+    return total <= FORM.total && most <= FORM.one ? "open" : "closed";
+  }
+  /* What a closed filter's box says: "Any" with nothing chosen, the chosen
+   * values in words while they fit, "3 chosen" beyond that. One value is
+   * always said in words. fits(text) answers whether the box holds the text. */
+  function boxWords(labels, fits) {
+    if (!labels || !labels.length) return "Any";
+    if (labels.length === 1) return labels[0];
+    var all = labels.join(", ");
+    return (fits ? fits(all) : all.length <= FORM.words) ? all : labels.length + " chosen";
+  }
+  /* The labels of what a filter holds, in the order of its list. */
+  function chosenLabels(f, v) {
+    var held = isMany(f) ? (Array.isArray(v) ? v : []) : (v ? [String(v)] : []);
+    return choicesOf(f, v).filter(function (o) { return held.indexOf(o.value) >= 0; })
+      .map(function (o) { return o.label; });
+  }
 
   /* The filters' state and rules, with no document: every toolbar has one. */
   function model(filters, today) {
@@ -369,6 +440,12 @@
     // `kept` being the member's remembered value, which every save writes.
     var visiting = {};
     var Drop = root.CBMDropMenu;
+    // The form of the panel (#137): "open" or "closed" while the FILTER_FORMS
+    // switch is on, null while it is off (the panel is then drawn as before).
+    // It is chosen when the panel opens. `boxes` are the closed form's
+    // filters by key, `openKey` the one whose list is open.
+    var form = null, formSettled = true, boxes = {}, openKey = null;
+    function formsOn() { return !!(doc.body && doc.body.classList.contains("cbm-filter-forms")); }
 
     function el(tag, cls, text) {
       var e = doc.createElement(tag);
@@ -520,6 +597,8 @@
     host.insertAdjacentElement("afterend", panel);
     panel.addEventListener("keydown", function (ev) {
       if (ev.key !== "Escape") return;
+      // An open list closes first; a second Escape closes the panel.
+      if (openKey) { ev.stopPropagation(); closeList(true); return; }
       ev.stopPropagation(); toggle(false); filterBtn.focus();
     });
     if (filterBtn) filterBtn.addEventListener("keydown", function (ev) {
@@ -636,7 +715,252 @@
     }
     // A filter that is on is marked inside the panel, so twelve can be read
     // at a glance.
-    function mark(wrap, f) { wrap.classList.toggle("is-on", isActive(f, m.get(f.key))); }
+    function mark(wrap, f) {
+      wrap.classList.toggle("is-on", isActive(f, m.get(f.key)));
+      if (boxes[f.key] && boxes[f.key].wrap === wrap) reword(f.key);
+    }
+
+    // --- the two forms (#137): one group per filter, drawn for the form ------
+
+    function narrowList(list, text) {
+      var w = wordsOf(text);
+      Array.prototype.forEach.call(list.children, function (lab) {
+        var c = lab.querySelector("input");
+        if (!c) return;
+        lab.hidden = !!w.length && !c.checked && !textMatches(lab.getAttribute("data-text"), w);
+      });
+    }
+    /* A list filter's choices, the same in both forms: tick boxes where
+     * several values may be chosen, round buttons with "Any" first where one
+     * makes sense (FC3). onPick runs after a press on a choice. */
+    function choiceList(f, wrap, onPick) {
+      var many = isMany(f), v = m.get(f.key), name = id + "r" + f.key;
+      var choices = choicesOf(f, v);
+      var list = el("div", "cbm-bar__choices");
+      function row(value, text) {
+        var lab = el("label", "cbm-bar__tick");
+        var c = el("input");
+        c.type = many ? "checkbox" : "radio"; c.value = value;
+        if (!many) c.name = name;
+        c.checked = many ? v.indexOf(value) >= 0 : String(v || "") === value;
+        c.addEventListener("change", function () {
+          claim(f.key);
+          if (!many) m.set(f.key, value);
+          else {
+            var cur = m.get(f.key), at = cur.indexOf(value);
+            if (c.checked && at < 0) cur.push(value);
+            if (!c.checked && at >= 0) cur.splice(at, 1);
+            m.set(f.key, cur);
+          }
+          mark(wrap, f); changed(t.server ? 250 : 0, "filter");
+        });
+        if (onPick) c.addEventListener("click", function () { onPick(many); });
+        lab.appendChild(c); lab.appendChild(el("span", null, text));
+        lab.setAttribute("data-text", fold(text));
+        list.appendChild(lab);
+      }
+      if (!many) row("", "Any");
+      choices.forEach(function (o) { row(o.value, o.label); });
+      if (!choices.length) list.appendChild(el("p", "cbm-bar__nochoice", f._loading ? "Loading…" : "Nothing to choose from yet."));
+      return { list: list, count: choices.length, rows: choices.length + (many ? 0 : 1) };
+    }
+    function typedGroup(f) {
+      var wrap = el("label", "cbm-bar__group cbm-bar__group--typed");
+      wrap.appendChild(el("span", "cbm-bar__flabel", f.label));
+      var ctl = el("input", "cbm-bar__typed");
+      ctl.type = "text"; ctl.autocomplete = "off";
+      if (f.placeholder) ctl.placeholder = f.placeholder;
+      ctl.value = m.get(f.key) || "";
+      var timer = null;
+      var go = function () {
+        clearTimeout(timer);
+        if (m.get(f.key) === ctl.value.slice(0, 200)) return;
+        claim(f.key); m.set(f.key, ctl.value); mark(wrap, f); changed(0, "filter");
+      };
+      ctl.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(go, t.server ? 500 : 250); });
+      ctl.addEventListener("change", go);
+      ctl.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
+      wrap.appendChild(ctl);
+      return wrap;
+    }
+    /* The open form (FC1, FC3): the filter is a column, its label, then its
+     * choices running down; more than eight run down two columns. */
+    function openGroup(f) {
+      var wrap = el("fieldset", "cbm-bar__group");
+      wrap.appendChild(el("legend", "cbm-bar__flabel", f.label));
+      var c = choiceList(f, wrap, null);
+      if (c.count > FORM.columns) {
+        c.list.classList.add("cbm-bar__choices--two");
+        c.list.style.gridTemplateRows = "repeat(" + Math.ceil(c.rows / 2) + ", auto)";
+      }
+      wrap.appendChild(c.list);
+      return wrap;
+    }
+    /* The closed form: the filter is one box that says what is chosen; a
+     * press opens its list under it. A several-value list stays open while
+     * the member ticks; a one-value list closes on the choice. */
+    function closedGroup(f) {
+      var wrap = el("div", "cbm-bar__group cbm-bar__group--box");
+      wrap.setAttribute("role", "group");
+      wrap.setAttribute("aria-label", f.label);
+      wrap.appendChild(el("span", "cbm-bar__flabel", f.label));
+      var box = el("button", "cbm-bar__box");
+      box.type = "button";
+      var words = el("span", "cbm-bar__boxwords");
+      box.appendChild(words);
+      box.appendChild(el("span", "cbm-bar__boxcaret", "▾")).setAttribute("aria-hidden", "true");
+      box.setAttribute("aria-haspopup", "true");
+      box.setAttribute("aria-expanded", "false");
+      box.setAttribute("aria-controls", id + "d" + f.key);
+      var drop = el("div", "cbm-bar__drop");
+      drop.id = id + "d" + f.key;
+      drop.hidden = true;
+      drop.setAttribute("role", "group");
+      drop.setAttribute("aria-label", f.label + " choices");
+      var c = choiceList(f, wrap, function (many) { if (!many) closeList(true); });
+      var narrow = null;
+      if (c.count > FORM.narrow) {
+        narrow = el("input", "cbm-bar__narrow");
+        narrow.type = "search"; narrow.autocomplete = "off";
+        narrow.placeholder = "Type to narrow this list";
+        narrow.setAttribute("aria-label", "Narrow the " + f.label + " list");
+        narrow.addEventListener("input", function () { narrowList(c.list, narrow.value); });
+        drop.appendChild(narrow);
+        c.list.classList.add("cbm-bar__choices--scroll");
+      }
+      drop.appendChild(c.list);
+      box.addEventListener("click", function () { if (openKey === f.key) closeList(true); else openList(f.key); });
+      // Keyboard as a menu (UI-34): Enter or Space opens (the button's own
+      // press), the arrow keys open it and move through it, Enter or Space
+      // ticks. An arrow key never chooses by itself.
+      box.addEventListener("keydown", function (ev) {
+        if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+        ev.preventDefault();
+        if (openKey !== f.key) openList(f.key);
+      });
+      drop.addEventListener("keydown", function (ev) {
+        var at = ev.target;
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          if (at !== narrow && at.click) at.click();
+          return;
+        }
+        if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+        ev.preventDefault();
+        var stops = Array.prototype.filter.call(drop.querySelectorAll("input"), function (i) {
+          return i === narrow || !(i.parentNode && i.parentNode.hidden);
+        });
+        var i = stops.indexOf(at);
+        var next = ev.key === "ArrowDown" ? (stops[i + 1] || stops[0]) : (stops[i - 1] || stops[stops.length - 1]);
+        if (next) next.focus();
+      });
+      // The keyboard leaving the filter closes its list.
+      wrap.addEventListener("focusout", function (ev) {
+        if (openKey === f.key && ev.relatedTarget && !wrap.contains(ev.relatedTarget)) closeList(false);
+      });
+      wrap.appendChild(box); wrap.appendChild(drop);
+      boxes[f.key] = { f: f, wrap: wrap, box: box, words: words, drop: drop, list: c.list, narrow: narrow };
+      return wrap;
+    }
+    /* The box's words: measured where the page is laid out, else by length. */
+    function reword(key) {
+      var b = boxes[key]; if (!b) return;
+      var labels = chosenLabels(b.f, m.get(key));
+      var text = boxWords(labels, function (all) {
+        b.words.textContent = all;
+        if (!b.words.clientWidth) return all.length <= FORM.words;
+        return b.words.scrollWidth <= b.words.clientWidth;
+      });
+      b.words.textContent = text;
+      var full = labels.join(", ");
+      if (full && full !== text) b.box.setAttribute("title", full); else b.box.removeAttribute("title");
+      b.box.setAttribute("aria-label", b.f.label + ": " + (full || "Any"));
+    }
+    function rewordAll() { Object.keys(boxes).forEach(reword); }
+    function closeList(toBox) {
+      var b = openKey && boxes[openKey];
+      openKey = null;
+      if (!b) return;
+      b.drop.hidden = true;
+      b.box.setAttribute("aria-expanded", "false");
+      b.wrap.classList.remove("is-open");
+      if (b.narrow && b.narrow.value) { b.narrow.value = ""; narrowList(b.list, ""); }
+      if (toBox) b.box.focus();
+    }
+    /* One list open at a time. The keyboard moves into the list: to its
+     * narrowing box, else to the choice that is on, else to the first. */
+    function openList(key, quiet) {
+      if (openKey && openKey !== key) closeList(false);
+      var b = boxes[key]; if (!b) return;
+      openKey = key;
+      b.drop.hidden = false;
+      b.box.setAttribute("aria-expanded", "true");
+      b.wrap.classList.add("is-open");
+      if (quiet) return;
+      if (b.drop.scrollIntoView) b.drop.scrollIntoView({ block: "nearest" });
+      var ins = Array.prototype.slice.call(b.list.querySelectorAll("input"));
+      var first = b.narrow || ins.filter(function (i) { return i.checked; })[0] || ins[0];
+      if (first) first.focus();
+    }
+    // A press outside an open list closes it.
+    doc.addEventListener("click", function (ev) {
+      var b = openKey && boxes[openKey];
+      if (b && !b.wrap.contains(ev.target)) closeList(false);
+    });
+    // A window that changes width changes what a box can say in words.
+    if (root.addEventListener) root.addEventListener("resize", function () { if (form === "closed" && !panel.hidden) rewordAll(); });
+    function chooseForm() {
+      var shown = filters.filter(usable);
+      form = formOf(shown, m.values());
+      formSettled = !shown.some(function (f) { return f._loading; });
+    }
+    /* The panel drawn in its one form. The keyboard, an open list, what was
+     * typed into its narrowing box and how far it was scrolled are kept. */
+    function drawForms() {
+      // A list that was still loading when the panel opened has arrived: the
+      // count is taken again, once every list is in.
+      if (!formSettled) chooseForm();
+      var a = doc.activeElement, held = null, was = openKey && boxes[openKey];
+      if (a && groups.contains(a)) {
+        var g = a.closest("[data-filter]");
+        held = g ? { key: g.getAttribute("data-filter"), value: a.value, type: a.type, box: a.classList.contains("cbm-bar__box") } : null;
+      }
+      var open = was ? { key: openKey, narrow: was.narrow ? was.narrow.value : "", top: was.list.scrollTop || 0 } : null;
+      panel.classList.toggle("cbm-bar__panel--open", form === "open");
+      panel.classList.toggle("cbm-bar__panel--closed", form === "closed");
+      groups.textContent = "";
+      boxes = {}; openKey = null;
+      var wraps = {};
+      filters.forEach(function (f) {
+        if (!usable(f)) return;
+        var wrap = f.kind === "typed" ? typedGroup(f) : form === "open" ? openGroup(f) : closedGroup(f);
+        wrap.setAttribute("data-filter", f.key);
+        wraps[f.key] = wrap;
+        groups.appendChild(wrap);
+        mark(wrap, f);
+      });
+      rewordAll();
+      if (open && boxes[open.key]) {
+        var b = boxes[open.key];
+        openList(open.key, true);
+        if (b.narrow && open.narrow) { b.narrow.value = open.narrow; narrowList(b.list, open.narrow); }
+        if (open.top) b.list.scrollTop = open.top;
+      }
+      if (held && wraps[held.key]) {
+        var back = held.box && boxes[held.key] ? boxes[held.key].box
+          : Array.prototype.filter.call(wraps[held.key].querySelectorAll("input"), function (c) {
+            return c.type === held.type && ((held.type !== "checkbox" && held.type !== "radio") || c.value === held.value);
+          })[0];
+        if (back) back.focus();
+      }
+    }
+    /* Where the keyboard goes when the panel opens: the first filter's first
+     * control, never a choice inside a list that is still shut. */
+    function firstStop() {
+      return Array.prototype.filter.call(groups.querySelectorAll("button, input"), function (c) {
+        return !c.closest(".cbm-bar__drop");
+      })[0] || null;
+    }
 
     /* A filter is offered in the panel only when it has something to choose
      * (UI-31: a grid with no filter has no Filter and no Clear). A list whose
@@ -655,6 +979,7 @@
     function anyUsable() { return filters.some(usable); }
 
     function drawPanel() {
+      if (form) { drawForms(); return; }
       // Keep the keyboard where it was when the groups are drawn again.
       var held = null, a = doc.activeElement;
       if (a && groups.contains(a)) {
@@ -675,11 +1000,19 @@
       if (!filterBtn) return;
       if (open === undefined) open = panel.hidden;
       if (open && !anyUsable()) open = false;     // never an empty panel
+      // The form is chosen each time the panel opens (#137, FC2), and only
+      // while the FILTER_FORMS switch is on; off, the panel is as before.
+      var was = form;
+      closeList(false);
+      form = null;
+      if (open && formsOn()) chooseForm();
+      if (was && !form) { panel.classList.remove("cbm-bar__panel--open"); panel.classList.remove("cbm-bar__panel--closed"); boxes = {}; }
       if (open) drawPanel();
       panel.hidden = !open;
       filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
       if (open) {
-        var first = groups.querySelector("input, select");
+        if (form) rewordAll();     // the boxes can be measured now
+        var first = form ? firstStop() : groups.querySelector("input, select");
         if (first) first.focus();
       }
     }
@@ -993,5 +1326,9 @@
     optionsOf: optionsOf,
     addressValues: addressValues,
     DATE_STEPS: DATE_STEPS,
+    FORM: FORM,
+    formOf: formOf,
+    choicesOf: choicesOf,
+    boxWords: boxWords,
   };
 })(typeof window !== "undefined" ? window : globalThis);
