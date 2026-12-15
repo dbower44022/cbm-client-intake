@@ -1888,8 +1888,23 @@
   }
   // After a read: the count against the whole queue, the search's words
   // highlighted, nothing waiting said in the grid's place.
+  // "Not set" for the queue's Lead Source, asked once for each mode: the
+  // leads waiting in that mode with no source.
+  var reviewBlank = {};
+  function reviewBlanks(bar, mode) {
+    if (Object.prototype.hasOwnProperty.call(reviewBlank, mode)) { bar.setNotSet("source", !!reviewBlank[mode]); return; }
+    reviewBlank[mode] = false;
+    bar.askNotSet("source", function (blank) {
+      return api("/prospects?" + qs({ review: 1, mode: mode === "judge" ? "" : mode, limit: 1, offset: 0, sort: "createdAt:asc", source: blank }))
+        .then(function (res) { return res.total || 0; });
+    }).then(function (some) {
+      reviewBlank[mode] = some;
+      if (grids.rf.mode !== mode) bar.setNotSet("source", !!reviewBlank[grids.rf.mode]);
+    });
+  }
   function reviewAfter() {
     var g = grids.rf, bar = g.grid.bar, mode = g.mode;
+    reviewBlanks(bar, mode);
     var narrowed = bar.active().length > 0 || !!bar.view().search;
     if (!narrowed) reviewAll[mode] = g.total;
     reviewPaint();
@@ -2380,6 +2395,19 @@
     bar.setOptions("status", po.leadStatus || []);
     bar.setOptions("exit", [{ value: "none", label: "Still being worked" }].concat(po.sideExit || []));
     bar.setOptions("source", po.leadSource || []);
+    leadBlanks(bar);
+  }
+  // "Not set" (#137, ruling FC4): Lead status and Lead Source offer it while
+  // some lead has none. The server answers: one read of the list per filter,
+  // narrowed to the blank leads, for its count. The shared toolbar asks only
+  // while the two forms are switched on.
+  function leadBlanks(bar) {
+    ["status", "source"].forEach(function (key) {
+      bar.askNotSet(key, function (blank) {
+        var q = { limit: 1, offset: 0, sort: "createdAt:desc" }; q[key] = blank;
+        return api("/prospects?" + qs(q)).then(function (res) { return res.total || 0; });
+      });
+    });
   }
   function fillCampaignOptions() {
     reviewBarRefresh();

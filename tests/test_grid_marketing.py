@@ -316,3 +316,39 @@ def test_every_marketing_grid_scrolls_sideways_in_its_own_box():
     css = (FRONT / "styles.css").read_text()
     assert ".cm__gridwrap { overflow-x: auto; }" in css
     assert ".cm__importtool, .cm__importtool > .cm__block, #cl_classicWrap, #lv_root { min-width: 0; }" in css
+
+
+# --- "Not set": the leads with no status or no source (#137, ruling FC4) --------------
+
+def test_leads_turn_not_set_into_an_is_empty_condition(monkeypatch):
+    """Lead status and Lead Source: the reserved value reaches the CRM as
+    "is null or empty text", on the Leads list and in the Review queue, and
+    only while FILTER_FORMS is on. A parameter the query does not read is
+    dropped as before."""
+    from campaigns import leads
+    from core import grid_filters
+    ns = grid_filters.NOT_SET
+
+    def empty(attr):
+        return {"type": "or", "value": [{"type": "isNull", "attribute": attr},
+                                        {"type": "equals", "attribute": attr, "value": ""}]}
+    monkeypatch.setattr(grid_filters, "on", lambda settings=None: True)
+    where = leads.build_where(leads.LeadQuery.from_params({"status": ns, "source": ns, "bogus": ns, "place": "44107"}))
+    assert empty("leadStatus") in where and empty("leadSource") in where
+    assert ns not in repr(where) and "bogus" not in repr(where)
+    review = leads.build_where(leads.LeadQuery.from_params({"source": ns}, review_queue=True))
+    assert empty("leadSource") in review
+    assert {"type": "equals", "attribute": "leadStatus", "value": "Unqualified"} in review, "the queue's own status stands"
+    mixed = leads.build_where(leads.LeadQuery.from_params({"status": "Qualified", "source": ns}))
+    assert {"type": "equals", "attribute": "leadStatus", "value": "Qualified"} in mixed and empty("leadSource") in mixed
+    monkeypatch.setattr(grid_filters, "on", lambda settings=None: False)
+    off = leads.build_where(leads.LeadQuery.from_params({"status": ns, "source": ns}))
+    assert off == [{"type": "equals", "attribute": "leadStatus", "value": ns},
+                   {"type": "equals", "attribute": "leadSource", "value": ns}], "switched off, no blank is asked for"
+
+
+def test_leads_and_review_ask_the_server_which_filters_have_a_blank_lead():
+    assert '["status", "source"].forEach(function (key) {' in APP
+    assert "bar.askNotSet(key, function (blank) {" in APP
+    assert 'bar.askNotSet("source", function (blank) {' in APP, "the Review queue, once for each mode"
+    assert "__cbm_not_set__" not in APP, "the page never writes the reserved value itself"
