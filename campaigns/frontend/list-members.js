@@ -112,11 +112,11 @@
   // query parameter the members route already reads.
   function includeGroups() { return (st.detail && st.detail.sentences && st.detail.sentences.include) || []; }
   var MEMBER_FILTERS = [
-    { key: "channel", label: "Reachable by", kind: "one", any: "Everyone", param: "channel",
+    { key: "channel", label: "Reachable by", kind: "one", param: "channel",
       options: [{ value: "email", label: "Email" }, { value: "text", label: "Text" }, { value: "postcard", label: "Postcard" },
                 { value: "none", label: "None of these" }] },
     // Which Include group brought each person in: a dynamic list with two or more.
-    { key: "group", label: "Brought in by", kind: "one", any: "Any group", param: "group",
+    { key: "group", label: "Brought in by", kind: "one", param: "group",
       when: function () { return isDynamic() && includeGroups().length > 1; },
       options: function () { return includeGroups().map(function (t, i) { return { value: String(i + 1), label: "Group " + (i + 1) + ": " + t }; }); } },
   ];

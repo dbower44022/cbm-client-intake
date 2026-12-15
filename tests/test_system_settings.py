@@ -764,3 +764,104 @@ def test_the_history_query_searches_every_word_and_counts_with_the_same_conditio
     for column in ("key", "old_value", "new_value", "reason", "actor"):
         assert f"app_setting_history.{column} ILIKE" in sql
     assert SettingsStore._history_where() == []
+
+
+# --- a stored override for a setting the code no longer has (#137) ------------
+#
+# FILTER_FORMS was removed once the two forms of a filter panel were on every
+# system. The Association's database still holds the override saved while the
+# switch existed (`filter_forms = true`, 12-15-26 12:11). The code ignores a
+# stored key it does not know, so no migration removes the row.
+
+REMOVED_KEY = "filter_forms"
+
+
+def test_a_removed_setting_is_no_longer_a_setting():
+    assert REMOVED_KEY not in get_settings().__class__.model_fields
+    assert REMOVED_KEY not in {s.key for s in SETTINGS}
+    assert not is_editable(REMOVED_KEY)
+    with pytest.raises(SettingsError):
+        validate_value(REMOVED_KEY, "true")     # it cannot be saved again
+
+
+def test_a_stored_override_for_a_removed_setting_changes_nothing_and_breaks_nothing():
+    """The boot load and the periodic refresh both hand every stored global
+    override to ``apply_overrides``. An unknown key is ignored there (the
+    settings model ignores names it does not have); the overrides beside it
+    still apply, and clearing them still restores the deployment's values."""
+    rows = {REMOVED_KEY: _override(REMOVED_KEY, "true"),
+            "worker_batch_size": _override("worker_batch_size", "42")}
+    values = global_overrides(rows)
+    assert values == {REMOVED_KEY: "true", "worker_batch_size": "42"}, "the row is still read from the database"
+    before = overrides_version()
+    apply_overrides(values)
+    settings = get_settings()
+    assert overrides_version() == before + 1, "the set was accepted, not rejected whole"
+    assert settings.worker_batch_size == 42, "the override beside it is in force"
+    assert not hasattr(settings, REMOVED_KEY)
+    assert REMOVED_KEY not in config_module.env_values()
+    apply_overrides({REMOVED_KEY: "true"})
+    assert get_settings().worker_batch_size == 10, "and the rest is the deployment's own"
+
+
+@pytest.mark.asyncio
+async def test_the_refresh_installs_the_overrides_beside_a_removed_setting():
+    from core.settings_store import refresh_into_config
+    store = FakeStore({REMOVED_KEY: _override(REMOVED_KEY, "true"),
+                       "worker_batch_size": _override("worker_batch_size", "17")})
+    assert await refresh_into_config(store, get_settings()) is True
+    assert get_settings().worker_batch_size == 17
+
+
+@pytest.mark.asyncio
+async def test_the_settings_page_opens_with_a_stored_override_for_a_removed_setting():
+    """Plain, temporary and overdue, awaiting confirmation, and scoped: in
+    each shape the page's payload is built, is JSON, and shows no row for the
+    removed key."""
+    import json as _json
+    past = datetime.now(timezone.utc) - timedelta(days=1)
+    soon = datetime.now(timezone.utc) + timedelta(minutes=5)
+    for shape in ({}, {"temporary": True, "review_at": past}, {"revert_at": soon, "confirmed": False},
+                  {"scope_teams": ("Mentor Team",)}):
+        store = FakeStore({REMOVED_KEY: _override(REMOVED_KEY, "true", **shape)})
+        payload = await page_payload(store)
+        _json.dumps(payload, default=str)
+        everything = payload["other"] + [r for g in payload["groups"] for r in g["settings"]]
+        assert REMOVED_KEY not in {r["key"] for r in everything}, shape
+        assert payload["overrideCount"] == 1, "the stored row is counted, and that is all it does"
+        if shape.get("temporary"):
+            assert [o["key"] for o in payload["overdue"]] == [REMOVED_KEY]
+        if "revert_at" in shape:
+            assert payload["awaitingConfirmation"][0]["label"] == REMOVED_KEY, "named by its key: it has no label"
+    snap = snapshot_mod.build_snapshot(get_settings(), {REMOVED_KEY: _override(REMOVED_KEY, "true")})
+    assert REMOVED_KEY not in snap["settings"]
+    assert setting_for_user(REMOVED_KEY, _STAFF, get_settings()) is None
+
+
+def test_the_application_boots_and_answers_healthz_with_a_removed_setting_stored(monkeypatch):
+    """The boot load itself, with the database holding the removed key beside
+    a real override: it installs the overrides before the application is
+    built and reports no failure; the application starts, /healthz answers
+    with the override layer in force, and the System Settings page and its
+    payload are served to an administrator."""
+    from core import boot_overrides, settings_store
+
+    rows = {REMOVED_KEY: _override(REMOVED_KEY, "true"),
+            "worker_batch_size": _override("worker_batch_size", "23")}
+    monkeypatch.setattr(settings_store, "make_settings_store", lambda settings: FakeStore(rows))
+    boot_overrides.reset()
+    app = _app(monkeypatch)
+    app.state.settings_store = FakeStore(rows)
+    boot = boot_overrides.state()
+    assert boot.outcome == boot_overrides.BOOT_APPLIED, boot.detail
+    assert get_settings().worker_batch_size == 23, "the boot load installed the override beside the removed key"
+    client = TestClient(app)
+    body = client.get("/healthz").json()
+    assert body["version"] and body["settings"]["overridesActive"] is True and body["settings"]["page"] is True
+    _authed(monkeypatch, _ADMIN)
+    page = client.get("/setup/")
+    assert page.status_code == 200 and "cbm-filter-forms" not in page.text
+    payload = client.get("/setup/api/settings")
+    assert payload.status_code == 200, payload.text[:300]
+    assert REMOVED_KEY not in payload.text
+    boot_overrides.reset()

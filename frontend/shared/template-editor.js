@@ -128,10 +128,10 @@
   // Administration (?set=events) starts on them: that is its starting view,
   // so Clear returns there and Show everything lifts it (ruling GS5).
   var TEMPLATE_FILTERS = [
-    { key: "set", label: "Template set", kind: "one", any: "Every template", param: "set",
+    { key: "set", label: "Template set", kind: "one", param: "set",
       options: [{ value: "events", label: "Event emails" }],
       start: params.get("set") === "events" ? "events" : undefined },
-    { key: "category", label: "Category", kind: "one", any: "Any category", param: "category",
+    { key: "category", label: "Category", kind: "one", param: "category",
       when: function () { return !state.data || !state.data.has || state.data.has.category !== false; } },
   ];
   function query(offset) {

@@ -1179,7 +1179,7 @@
   // browser. The list opens on the active lists: Status starts on Active, and
   // Show everything in the panel brings the retired ones in.
   var LIST_FILTERS = [
-    { key: "type", label: "Type", kind: "one", any: "All", field: "kind",
+    { key: "type", label: "Type", kind: "one", field: "kind",
       options: [{ value: "dynamic", label: "Dynamic" }, { value: "static", label: "Static" }] },
     { key: "cc", label: "In Constant Contact", kind: "one", when: copyOn,
       options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],

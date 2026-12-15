@@ -314,7 +314,9 @@
       return out.sort(function (x, y) { return x.label.localeCompare(y.label); });
     };
   }
-  function relationTest(key) { return function (c, chosen) { return (c[key] || []).some(function (r) { return chosen.indexOf(r.id) >= 0; }); }; }
+  // The ids a campaign holds for a relation: the filter's `field`, so the
+  // toolbar offers "Not set" while a campaign has none (FC4).
+  function relationIds(key) { return function (c) { return (c[key] || []).map(function (r) { return r.id; }); }; }
   function classicGrid() { return !gridListsOnly(); }
   var CAMPAIGN_FILTERS = [
     { key: "status", label: "Status", kind: "several", options: fieldChoices("campaignStatus"), when: classicGrid,
@@ -323,9 +325,9 @@
     { key: "channel", label: "Channel", kind: "several", options: fieldChoices("campaignKind"), when: gridListsOnly, field: "campaignKind" },
     { key: "stage", label: "Stage", kind: "several", options: GRID_STAGES.concat(["Cancelled"]), when: gridListsOnly,
       test: function (c, chosen) { return chosen.indexOf(stageWord(c)) >= 0; } },
-    { key: "event", label: "Event", kind: "long", options: relationChoices("events"), when: gridListsOnly, test: relationTest("events") },
-    { key: "partner", label: "Partner", kind: "long", options: relationChoices("partners"), when: gridListsOnly, test: relationTest("partners") },
-    { key: "funder", label: "Funder", kind: "long", options: relationChoices("funders"), when: gridListsOnly, test: relationTest("funders") },
+    { key: "event", label: "Event", kind: "several", options: relationChoices("events"), when: gridListsOnly, field: relationIds("events") },
+    { key: "partner", label: "Partner", kind: "several", options: relationChoices("partners"), when: gridListsOnly, field: relationIds("partners") },
+    { key: "funder", label: "Funder", kind: "several", options: relationChoices("funders"), when: gridListsOnly, field: relationIds("funders") },
   ];
   // What the search reads: every column the grid shows.
   function campaignText(c) {
@@ -1403,7 +1405,7 @@
   // recipients, then further batches as the member scrolls (UI-22).
   var rc = { limit: 100, grid: null, scroll: null, rows: [], total: 0, seq: 0, opens: false };
   var RECIPIENT_FILTERS = [
-    { key: "status", label: "Status", kind: "one", any: "All", param: "status" },
+    { key: "status", label: "Status", kind: "one", param: "status" },
   ];
   function rcQuery() {
     var bar = rc.grid && rc.grid.bar, out = bar ? bar.params() : {};
@@ -1734,28 +1736,28 @@
     return (m[1] ? "From " + m[1] : "") + (m[1] && m[2] ? " " : "") + (m[2] ? (m[1] ? "to " : "To ") + m[2] : "");
   }
   var LEAD_FILTERS = [
-    { key: "assigned", label: "Assigned to", kind: "one", any: "Anyone", param: "assigned", when: ladderKnown,
+    { key: "assigned", label: "Assigned to", kind: "one", param: "assigned", when: ladderKnown,
       options: [{ value: "me", label: "Mine" }, { value: "none", label: "Nobody yet" }],
       keep: function (v) { return /^[A-Za-z0-9]{6,32}$/.test(v) ? "One team member" : ""; } },
     { key: "level", label: "Level", kind: "one", param: "level", when: ladderKnown,
       options: ["Identified", "Contactable", "Referred"] },
     { key: "replied", label: "Replied, not yet converted", kind: "one", param: "replied", when: ladderKnown,
       options: [{ value: "1", label: "Yes" }] },
-    { key: "status", label: "Lead status", kind: "one", any: "All", param: "status" },
-    { key: "exit", label: "Stopped because", kind: "one", any: "All", param: "exit" },
-    { key: "source", label: "Lead Source", kind: "one", any: "All", param: "source" },
-    { key: "batch", label: "Batch", kind: "long", many: false, param: "batch",
+    { key: "status", label: "Lead status", kind: "one", param: "status" },
+    { key: "exit", label: "Stopped because", kind: "one", param: "exit" },
+    { key: "source", label: "Lead Source", kind: "one", param: "source" },
+    { key: "batch", label: "Batch", kind: "one", param: "batch",
       load: function () { return api("/prospects/imports").then(function (res) { return (res.batches || []).map(function (b) { return b.name; }); }); } },
     { key: "place", label: "ZIP or city", kind: "typed", placeholder: "44102 or Lakewood", param: "place" },
-    { key: "arrived", label: "Arrived", kind: "steps", dates: true, any: "Any time", keep: arrivedCustom,
+    { key: "arrived", label: "Arrived", kind: "steps", dates: true, keep: arrivedCustom,
       param: function (v, range) {
         if (range) return { arrivedFrom: range.from };
         var m = /^(\d{4}-\d{2}-\d{2})?:(\d{4}-\d{2}-\d{2})?$/.exec(v) || [];
         return { arrivedFrom: m[1] || "", arrivedTo: m[2] || "" };
       } },
-    { key: "camp", label: "In a campaign", kind: "long", many: false, param: "inCampaign",
+    { key: "camp", label: "In a campaign", kind: "one", param: "inCampaign",
       options: [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }] },
-    { key: "gate", label: "Service area", kind: "one", any: "All", param: "gate", when: fitKnown,
+    { key: "gate", label: "Service area", kind: "one", param: "gate", when: fitKnown,
       options: ["Passed", "Location unknown", "Out of area"] },
     { key: "fit", label: "Fit at least", kind: "steps", param: "minFit", when: fitKnown,
       options: FIT_STEPS.map(function (v) { return { value: v, label: v + " or more" }; }),
@@ -1838,23 +1840,23 @@
   function reviewFitKnown() { return grids.rf.fit !== false; }   // until the first answer says otherwise
   var REVIEW_EMPTY = { judge: "Nothing is waiting for review.", contacts: "No Identified lead is waiting for a contact." };
   var REVIEW_FILTERS = [
-    { key: "source", label: "Lead Source", kind: "one", any: "All", param: "source",
+    { key: "source", label: "Lead Source", kind: "one", param: "source",
       options: function () { return ((state.fields || {}).prospectOptions || {}).leadSource || []; } },
-    { key: "batch", label: "Batch", kind: "long", many: false, param: "batch",
+    { key: "batch", label: "Batch", kind: "one", param: "batch",
       options: function () { return reviewBatches; } },
     { key: "place", label: "ZIP or city", kind: "typed", placeholder: "44102 or Lakewood", param: "place" },
-    { key: "arrived", label: "Arrived", kind: "steps", dates: true, any: "Any time", keep: arrivedCustom,
+    { key: "arrived", label: "Arrived", kind: "steps", dates: true, keep: arrivedCustom,
       param: function (v, range) {
         if (range) return { arrivedFrom: range.from };
         var m = /^(\d{4}-\d{2}-\d{2})?:(\d{4}-\d{2}-\d{2})?$/.exec(v) || [];
         return { arrivedFrom: m[1] || "", arrivedTo: m[2] || "" };
       } },
-    { key: "camp", label: "In a campaign", kind: "long", many: false, param: "inCampaign",
+    { key: "camp", label: "In a campaign", kind: "one", param: "inCampaign",
       options: function () {
         return [{ value: "yes", label: "Yes, any campaign" }, { value: "no", label: "No campaign yet" }]
           .concat((state.campaigns || []).map(function (c) { return { value: c.id, label: "In " + c.name }; }));
       } },
-    { key: "gate", label: "Service area", kind: "one", any: "All", param: "gate", when: reviewFitKnown,
+    { key: "gate", label: "Service area", kind: "one", param: "gate", when: reviewFitKnown,
       options: ["Passed", "Location unknown", "Out of area"] },
     { key: "fit", label: "Fit at least", kind: "steps", param: "minFit", when: reviewFitKnown,
       options: FIT_STEPS.map(function (v) { return { value: v, label: v + " or more" }; }),

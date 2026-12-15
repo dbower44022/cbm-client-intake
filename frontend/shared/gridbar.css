@@ -1,5 +1,6 @@
 /* The one toolbar and filter panel of every grid (frontend/shared/gridbar.js;
-   UI-5, UI-31, UI-38; prds/grid-standard-plan.md, GS1 to GS9), and the look
+   UI-5, UI-31, UI-38; prds/grid-standard-plan.md, GS1 to GS12, and
+   prds/137-filter-consistency-plan.md, FC1 to FC5), and the look
    of the shared drop-down (frontend/shared/dropmenu.js) wherever a page does
    not bring its own.
 
@@ -57,12 +58,14 @@
 /* Filter is marked while any filter is on: a navy border and bold text, the
    mark a panel's Options takes while one of its filters is on (UI-38). */
 .cbm-bar__btn.cbm-bar__filter.is-on { border-color: var(--cbm-navy, #173B60); font-weight: 700; }
-.cbm-bar__btn:focus-visible, .cbm-bar__searchbox:focus-visible, .cbm-bar__select:focus-visible,
+.cbm-bar__btn:focus-visible, .cbm-bar__searchbox:focus-visible,
 .cbm-bar__typed:focus-visible, .cbm-bar__narrow:focus-visible, .cbm-bar__tick input:focus-visible {
   outline: 2px solid var(--cbm-navy, #173B60); outline-offset: 2px;
 }
 
-/* --- the panel (GS2, GS6): one panel, in the page, under the toolbar ------- */
+/* --- the panel (GS2; FC1 to FC5): one panel, in the page, under the toolbar.
+   It is drawn in one of two forms, the open form or the closed form, chosen
+   by the shared toolbar, which puts one of the two classes on the panel. ---- */
 .cbm-bar__panel {
   display: flex; flex-direction: column; box-sizing: border-box; margin: 0 0 8px;
   max-height: calc(62 * var(--cbm-vh, 1vh));
@@ -80,20 +83,10 @@
 .cbm-bar__group.is-on { border-left-color: var(--cbm-navy, #173B60); }
 .cbm-bar__flabel { display: block; margin: 0 0 2px; padding: 0; font-size: 13px; font-weight: 600; color: var(--cbm-text-muted, #4B5563); }
 .cbm-bar__group.is-on .cbm-bar__flabel { color: var(--cbm-navy, #173B60); font-weight: 700; }
-.cbm-bar__ticks { display: flex; flex-direction: column; min-width: 0; }
-.cbm-bar__ticks--scroll {
-  max-height: 10rem; overflow-y: auto; padding: 2px 4px;
-  border: 1px solid var(--cbm-panel-border, #E3E8EF); border-radius: 6px;
-}
-/* More than eight tick boxes: the group takes the row, the boxes flow into
-   columns read downwards. */
-.cbm-bar__group--wide { grid-column: 1 / -1; }
-.cbm-bar__ticks--wide { display: block; columns: 13rem; column-gap: 24px; }
-.cbm-bar__ticks--wide .cbm-bar__tick { break-inside: avoid; }
 .cbm-bar__tick { display: flex; flex: none; align-items: center; gap: 8px; min-height: 30px; margin: 0; padding: 2px 0; box-sizing: border-box; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--cbm-text-strong, #111827); cursor: pointer; }
 .cbm-bar__tick input { flex: none; width: 16px; height: 16px; margin: 0; }
 .cbm-bar__tick span { min-width: 0; overflow-wrap: anywhere; }
-.cbm-bar__select, .cbm-bar__typed, .cbm-bar__narrow {
+.cbm-bar__typed, .cbm-bar__narrow {
   box-sizing: border-box; width: 100%; min-height: var(--cbm-button-height, 36px); margin: 0; padding: 0 10px;
   border: 1px solid var(--cbm-c-blue-300, #9fb3c8); border-radius: 6px;
   background: var(--cbm-panel, #FFFFFF); color: var(--cbm-text-strong, #111827); font: inherit; font-size: 14px;
@@ -101,10 +94,7 @@
 .cbm-bar__narrow { min-height: 32px; margin-bottom: 4px; }
 .cbm-bar__nochoice { margin: 4px 0; font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
 
-/* --- the two forms of the panel (#137, prds/137-filter-consistency-plan.md,
-   rulings FC1 to FC5). The shared toolbar puts one of the two classes on the
-   panel only while the FILTER_FORMS switch is on; without them every rule
-   above draws the panel as before. --------------------------------------- */
+/* --- the two forms of the panel (#137, rulings FC1 to FC5; UI-31) ---------- */
 .cbm-bar__choices { display: flex; flex-direction: column; min-width: 0; }
 .cbm-bar__group--typed .cbm-bar__typed { width: 100%; }
 /* The open form: every choice is on the panel. Each filter is a column as

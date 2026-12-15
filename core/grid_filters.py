@@ -8,9 +8,10 @@ On a grid the server filters, the choice arrives as the one reserved value
 server turns it into an "is empty" condition for the chapter's system of
 record. This module is the one place that knows the value and the conditions.
 
-Behind the ``FILTER_FORMS`` switch: off, :func:`on` is false, the page never
-sends the value, and a server that receives it by hand reads it as any other
-value, so no "is empty" condition is ever sent.
+It is read on every system, with no setting (the ``FILTER_FORMS`` switch that
+held it back was removed once Doug had reviewed it, 12-15-26). Only a filter
+the grid declares is ever read, so the value sent by hand under another name
+still reaches nothing.
 
 The conditions are EspoCRM ``where`` items. They follow what
 ``campaigns/audience.py`` already sends for "is empty" (in use since 10-21-26):
@@ -27,15 +28,6 @@ from typing import Any, Iterable, Optional
 #: the two. It is never a record's own value: a real choice named "Not set"
 #: has the value ``Not set``.
 NOT_SET = "__cbm_not_set__"
-
-
-def on(settings: Optional[Any] = None) -> bool:
-    """Whether "Not set" is read at all: the ``FILTER_FORMS`` switch."""
-    if settings is None:
-        from core.config import get_settings
-
-        settings = get_settings()
-    return bool(getattr(settings, "filter_forms", False))
 
 
 def split(values: Iterable[Any]) -> tuple[list[Any], bool]:

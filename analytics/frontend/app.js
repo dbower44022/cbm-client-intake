@@ -323,12 +323,12 @@
       .map(function (k) { return { value: k, label: SHAPE_LABELS[k] }; });
   }
   var METRIC_FILTERS = [
-    { key: "entity", label: "Record type", kind: "one", any: "All record types", options: metricEntityChoices, field: "entity" },
-    { key: "applies", label: "Applies to", kind: "one", any: "Anywhere", options: metricAppliesChoices, field: "applies" },
-    { key: "source", label: "Source", kind: "one", any: "All sources", options: SOURCE_CHOICES, field: "source" },
-    { key: "used", label: "On a page", kind: "one", any: "Used or not",
+    { key: "entity", label: "Record type", kind: "one", options: metricEntityChoices, field: "entity" },
+    { key: "applies", label: "Applies to", kind: "one", options: metricAppliesChoices, field: "applies" },
+    { key: "source", label: "Source", kind: "one", options: SOURCE_CHOICES, field: "source" },
+    { key: "used", label: "On a page", kind: "one",
       options: [{ value: "yes", label: "Used on a page" }, { value: "no", label: "Not on any page" }], field: "used" },
-    { key: "shape", label: "Shape", kind: "one", any: "All shapes", options: metricShapeChoices, field: "shape" },
+    { key: "shape", label: "Shape", kind: "one", options: metricShapeChoices, field: "shape" },
   ];
   // What the search reads of a row: every column shown but its buttons.
   function libraryText(row) { return row.text; }
@@ -976,8 +976,8 @@
     return heldBy(state.pageRows, "scope").map(function (k) { return { value: k, label: whereText(k) }; }).sort(systemFirst);
   }
   var PAGE_FILTERS = [
-    { key: "scope", label: "Where it appears", kind: "one", any: "Anywhere", options: pageScopeChoices, field: "scope" },
-    { key: "source", label: "Source", kind: "one", any: "All sources", options: SOURCE_CHOICES, field: "source" },
+    { key: "scope", label: "Where it appears", kind: "one", options: pageScopeChoices, field: "scope" },
+    { key: "source", label: "Source", kind: "one", options: SOURCE_CHOICES, field: "source" },
   ];
   function pageGridOn() {
     if (!state.pageGrid && window.CBMGrid) {

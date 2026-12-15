@@ -95,12 +95,11 @@
   // nothing-found are the shared ones (/shared/gridbar.js). This page
   // declares its filters here, from the fields the session names
   // (directory/config.py, resolved against the CRM), and writes no filter
-  // control of its own. A field with several values on one record is tick
-  // boxes, or a narrowing list where its choices run into dozens; a field
-  // with one value is a single-choice list; a Yes or No field is one too.
+  // control of its own. A field with several values on one record takes
+  // several values; a field with one value takes one, and so does a Yes or
+  // No field. How each is drawn is the shared toolbar's business (UI-31).
   var NOUNS = { companies: "company|companies", contacts: "contact|contacts", mentors: "mentor|mentors",
                 partners: "partner|partners" };
-  var LONG_LIST = 24;
   function dirFilters() {
     return (state.session.filters || []).map(function (f) {
       if (f.type === "bool") {
@@ -109,10 +108,9 @@
                  options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] };
       }
       if (f.type === "multi") {
-        return { key: f.key, label: f.label, kind: f.options.length > LONG_LIST ? "long" : "several",
-                 options: f.options, param: f.key };
+        return { key: f.key, label: f.label, kind: "several", options: f.options, param: f.key };
       }
-      return { key: f.key, label: f.label, kind: "one", any: f.allLabel, options: f.options, param: f.key };
+      return { key: f.key, label: f.label, kind: "one", options: f.options, param: f.key };
     });
   }
   // The filters that are on, in the one value the server reads: a list of

@@ -207,7 +207,7 @@ async def list_page(
             {"type": "contains", "attribute": "name", "value": q.strip()},
             {"type": "contains", "attribute": "subject", "value": q.strip()}]})
     if category_id and has["category"]:
-        if category_id == grid_filters.NOT_SET and grid_filters.on(settings):
+        if category_id == grid_filters.NOT_SET:
             # "Not set" (#137, ruling FC4): the templates with no category.
             where.append(grid_filters.empty_link("categoryId"))
         else:

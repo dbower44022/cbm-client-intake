@@ -1,9 +1,10 @@
 """A local copy of the four grids of Doug's screenshots, for reviewing the two
 forms of a grid's filter panel (#137, ``prds/137-filter-consistency-plan.md``,
-rulings FC1 to FC5; the ``FILTER_FORMS`` switch).
+rulings FC1 to FC5). The two forms are drawn on every system with no setting
+(the ``FILTER_FORMS`` switch was removed by task 3), so this copy sets none.
 
 It serves the real pages over canned data by starting three local copies that
-already exist, each on a port of its own, with the ``FILTER_FORMS`` switch on:
+already exist, each on a port of its own:
 
 - ``scripts/dev/grid_history_preview.py``: Mentor Administration's roster and
   the activity page;
@@ -11,9 +12,7 @@ already exist, each on a port of its own, with the ``FILTER_FORMS`` switch on:
 - ``scripts/dev/grid_marketing_preview.py``: Marketing Management's Leads.
 
 No CRM, no database, no sign-in: nothing here touches a live system. Those
-three scripts are not changed; this one wraps the function each uses to render
-a page, so that the page is rendered with the switch as this script was asked.
-It also gives the activity page 48 people to choose from in place of twelve,
+three scripts are not changed. This one gives the activity page 48 people to choose from in place of twelve,
 because a chapter's real list is every sign-in (40 to 60 or more, the plan's
 inventory), and with twelve the rule would give that page the open form.
 
@@ -32,7 +31,6 @@ Start it (from the repository root)::
 
 It prints the four addresses. Choices:
 
-- ``--forms off``   the switch off: every panel as it is today
 - ``--port 9731``   the first of three ports in a row (9731, 9732, 9733)
 
 Add ``?fresh=1`` to an address to forget the remembered filters, sort and
@@ -52,7 +50,6 @@ sys.path.insert(0, str(ROOT))
 import uvicorn  # noqa: E402
 
 PORT = 9731
-FORMS = {"on": True}
 
 #: The three local copies this one starts: file, and the pages it shows.
 COPIES = (
@@ -70,17 +67,10 @@ COPIES = (
 
 
 def _load(name: str):
-    """One of the existing local copies, as a module, rendering its pages
-    with the FILTER_FORMS switch as this script was asked."""
+    """One of the existing local copies, as a module."""
     spec = importlib.util.spec_from_file_location(name[:-3], Path(__file__).with_name(name))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    real = module.render_page
-
-    def render(html: str, settings):
-        return real(html, settings.model_copy(update={"filter_forms": FORMS["on"]}))
-
-    module.render_page = render
     if hasattr(module, "PEOPLE") and hasattr(module, "FIRST") and hasattr(module, "LAST"):
         _more_people(module)
     return module
@@ -122,13 +112,10 @@ async def _serve(port: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--port", type=int, default=PORT, help="the first of three ports in a row")
-    parser.add_argument("--forms", choices=("on", "off"), default="on",
-                        help="the FILTER_FORMS switch: on (the two forms) or off (every panel as it is today)")
     args = parser.parse_args()
-    FORMS["on"] = args.forms == "on"
-    print(f"The two forms of a filter panel (#137), with the FILTER_FORMS switch {args.forms}:")
+    print("The two forms of a filter panel (#137), with no setting:")
     for url, title, form in links(args.port):
-        print(f"  {url}   {title}" + (f" (the {form} form)" if FORMS["on"] else ""))
+        print(f"  {url}   {title} (the {form} form)")
     print("Press Filter on each page. Stop with Ctrl+C.", flush=True)
     try:
         asyncio.run(_serve(args.port))

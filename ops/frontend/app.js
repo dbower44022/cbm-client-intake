@@ -329,11 +329,11 @@
     return out;
   }
   var QUEUE_FILTERS = [
-    { key: "intake", label: "Intake status", kind: "several", options: INTAKE_LABELS, wide: true,
+    { key: "intake", label: "Intake status", kind: "several", options: INTAKE_LABELS,
       test: function (r, chosen) { return chosen.indexOf(intakeInfo(r).label) >= 0; } },
     { key: "response", label: "Response status", kind: "several", options: RESPONSE_CHOICES, start: OPEN_RESPONSES,
       test: function (r, chosen) { return chosen.indexOf(responseInfo(r).label) >= 0; } },
-    { key: "form", label: "Form", kind: "several", options: formChoices, wide: true, field: "form_slug" },
+    { key: "form", label: "Form", kind: "several", options: formChoices, field: "form_slug" },
   ];
   // What the search reads of a submission: every column the queue shows, and
   // the submitter's name, company, close reason and last error behind them.

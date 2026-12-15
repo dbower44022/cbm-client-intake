@@ -136,7 +136,7 @@
         var teams = (it.audienceTeams || []).length ? it.audienceTeams : [EVERY];
         return teams.some(function (t) { return chosen.indexOf(t) >= 0; });
       } },
-    { key: "published", label: "Publish date", kind: "steps", dates: true, any: "Any time", field: "publishAt" },
+    { key: "published", label: "Publish date", kind: "steps", dates: true, field: "publishAt" },
   ];
   // The filters this page kept in the browser before 12-14-26 are not read:
   // the member's filters are remembered on the server with the grid.

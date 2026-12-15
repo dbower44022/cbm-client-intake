@@ -1,5 +1,7 @@
 """The one toolbar and filter panel of every grid (UI-STANDARDS.md UI-5, UI-31,
-UI-38; prds/grid-standard-plan.md, rulings GS1 to GS9 of 12-14-26).
+UI-38; prds/grid-standard-plan.md, rulings GS1 to GS12, and
+prds/137-filter-consistency-plan.md, rulings FC1 to FC5 of 12-15-26: the two
+forms of a panel and "Not set", on every system with no setting).
 
 The shared piece, ``frontend/shared/gridbar.js``, is run under node: its pure
 part directly, and the toolbar itself against a small stand-in for the
@@ -64,7 +66,8 @@ function label() { return byClass("cbm-bar__label")[0].textContent; }
 function group(key) { return byClass("cbm-bar__group").filter(function (g) { return g.getAttribute("data-filter") === key; })[0]; }
 function box(key, value) { return group(key).querySelectorAll("input").filter(function (i) { return i.value === value; })[0]; }
 function tick(key, value, on) { var b = box(key, value); b.checked = on; b.fire("change"); }
-function choose(key, value) { var s = group(key).querySelectorAll("select")[0]; s.value = value; s.fire("change"); }
+function choose(key, value) { var b = box(key, value); b.checked = true; b.fire("change"); }   // a round button
+function chosen(key) { var b = group(key).querySelectorAll("input").filter(function (i) { return i.type === "radio" && i.checked; })[0]; return b ? b.value : null; }
 function press(text) { return document.querySelectorAll("button").filter(function (b) { return b.textContent === text; }); }
 var ROWS = [
   { name: "Alpha", status: "Draft", zip: "44107", day: "2026-12-10", team: "Mentor Team" },
@@ -78,10 +81,10 @@ var FILTERS = [
   { key: "status", label: "Status", kind: "several", options: ["Draft", "Published", "Expired", "Withdrawn"],
     start: ["Draft", "Published", "Expired"], field: "status", param: "status" },
   { key: "team", label: "Audience", kind: "one", options: ["Mentor Team", "Staff"], field: "team", param: "team" },
-  { key: "when", label: "Date", kind: "steps", dates: true, any: "Any time", field: "day",
+  { key: "when", label: "Date", kind: "steps", dates: true, field: "day",
     param: function (v, range) { return { from: range.from }; } },
   { key: "zip", label: "ZIP code", kind: "typed", field: "zip", param: "zip" },
-  { key: "batch", label: "Batch", kind: "long", many: false, param: "batch",
+  { key: "batch", label: "Batch", kind: "one", param: "batch",
     load: function () { return Promise.resolve(["Spring", "Summer", "Autumn"]); } },
 ];
 function mount(extra) {
@@ -171,7 +174,7 @@ MODEL = """
     { key: "when", label: "Arrived", kind: "steps", dates: true, field: "day",
       param: (v, range) => ({ arrivedFrom: range.from }) },
     { key: "zip", label: "ZIP code", kind: "typed", field: "zip", param: "place" },
-    { key: "batch", label: "Batch", kind: "long", field: "batch", param: "batch" },
+    { key: "batch", label: "Batch", kind: "several", field: "batch", param: "batch" },
   ];
   const m = B.model(filters, new Date(2026, 11, 14));
 """
@@ -281,11 +284,10 @@ def test_the_declaration_draws_one_toolbar_in_one_order_and_nothing_below_the_gr
       press("Filter")[0].click();
       await wait(20);
       var kinds = byClass("cbm-bar__group").map(function (g) {
-        return g.getAttribute("data-filter") + ":" + (g.querySelectorAll("select").length ? "list"
-          : g.querySelectorAll("input").some(function (i) { return i.type === "checkbox"; }) ? "ticks"
-          : g.querySelectorAll("input").some(function (i) { return i.type === "radio"; }) ? "long-one" : "typed"); });
+        return g.getAttribute("data-filter") + ":" + (g.querySelectorAll("input").some(function (i) { return i.type === "checkbox"; }) ? "ticks"
+          : g.querySelectorAll("input").some(function (i) { return i.type === "radio"; }) ? "round" : "typed"); });
       out = { kids: kids, left: left.slice(0, 2), label: label(), kinds: kinds,
-              narrow: group("batch").querySelectorAll("input").filter(function (i) { return i.type === "search"; }).length,
+              lists: document.querySelectorAll("select").length,
               foot: byClass("cbm-bar__panelbtns")[0].children.map(function (b) { return b.textContent; }),
               status: byClass("cbm-grid__status").length, panelAfterBar: host.children.indexOf(grid.bar.panel) === host.children.indexOf(barHost) + 1,
               expanded: press("Filter")[0].getAttribute("aria-expanded") };
@@ -293,30 +295,95 @@ def test_the_declaration_draws_one_toolbar_in_one_order_and_nothing_below_the_gr
     assert out["kids"] == ["cbm-bar__left", "cbm-bar__search", "cbm-bar__actions", "cbm-bar__options"]
     assert out["left"] == ["Filter", "Clear"]
     assert out["label"] == "Filtered by: Status · 4 of 5 items", "the starting view shows from the first moment"
-    assert out["kinds"] == ["status:ticks", "team:list", "when:list", "zip:typed", "batch:long-one"]
-    assert out["narrow"] == 1, "a long list has a box that narrows it"
+    assert out["kinds"] == ["status:ticks", "team:round", "when:round", "zip:typed", "batch:round"]
+    assert out["lists"] == 0, "no drop-down list is drawn in a panel"
     assert out["foot"] == ["Clear", "Show everything", "Close"]
     assert out["status"] == 0, "nothing sits below a grid that has the toolbar"
     assert out["panelAfterBar"] and out["expanded"] == "true"
 
 
-def test_a_short_tick_box_filter_may_ask_for_the_wide_layout():
-    """``wide: true`` (added 12-14-26 for Submission Admin's queue): a filter
-    of eight boxes or fewer takes a row of its own, in columns, as a longer
-    one does by itself. Without it nothing changes."""
-    out = _page("""
-      var filters = [
-        { key: "a", label: "Intake", kind: "several", options: ["One", "Two", "Three"], wide: true, field: "status" },
-        { key: "b", label: "Plain", kind: "several", options: ["One", "Two", "Three"], field: "status" },
+#: A filter's declaration in a page script: an object that names its key, its
+#: label and its kind on one line (the form every page script writes).
+SPEC_START = re.compile(r"\{\s*key:\s*[^,{}\n]+,\s*label:\s*[^{}\n]*?\bkind:")
+#: What a declaration may never say (#137): how the filter looks.
+LOOKS = (("wide", re.compile(r"\bwide\s*:")), ("any", re.compile(r"\bany\s*:")), ("many", re.compile(r"\bmany\s*:")),
+         ('kind: "long"', re.compile(r"""\bkind\s*:[^,\n]*["']long["']""")))
+
+
+def _page_scripts():
+    """Every script the application serves that a page could declare a filter
+    in; the shared toolbar itself and vendored code are left out."""
+    out = []
+    for path in sorted(ROOT.glob("**/frontend/**/*.js")):
+        rel = path.relative_to(ROOT).as_posix()
+        if any(part in rel for part in (".venv/", "node_modules/", "/vendor/")) or path.name.endswith(".min.js"):
+            continue
+        if path == BAR_JS:
+            continue
+        out.append(path)
+    return out
+
+
+def _declarations(text: str):
+    """Each filter declaration in a script: from its opening brace to the
+    brace that closes it."""
+    for m in SPEC_START.finditer(text):
+        depth, at = 0, m.start()
+        for at in range(m.start(), min(len(text), m.start() + 6000)):
+            if text[at] == "{":
+                depth += 1
+            elif text[at] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+        yield text[m.start():at + 1]
+
+
+def test_no_page_script_declares_how_a_filter_looks():
+    """The guard of #137 (UI-31: the shared toolbar chooses the form; a page
+    never does). A page declares what a filter is, several values, one value,
+    steps or typed, and never `kind: "long"`, `wide`, `any` or `many`."""
+    scripts = _page_scripts()
+    assert len(scripts) > 40, "the page scripts were not found"
+    found, seen = [], 0
+    for path in scripts:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        rel = path.relative_to(ROOT).as_posix()
+        if LOOKS[3][1].search(text):
+            found.append(f'{rel}: kind: "long"')
+        if "LONG_LIST" in text:
+            found.append(f"{rel}: LONG_LIST")
+        for spec in _declarations(text):
+            seen += 1
+            for name, pattern in LOOKS:
+                if pattern.search(spec):
+                    found.append(f"{rel}: {name} in {spec[:70]!r}")
+    assert seen > 80, f"only {seen} filter declarations were read: the guard no longer finds them"
+    assert found == [], "a page script declares a look:\n" + "\n".join(found)
+
+
+def test_the_guard_reads_a_declaration_and_only_a_declaration():
+    """The guard catches each look in a declaration, on one line or several,
+    and leaves alone the same words outside one (a dialog's `wide: true`)."""
+    bad = """
+      var F = [
+        { key: "a", label: "A", kind: "several", options: X, wide: true, field: "a" },
+        { key: "b", label: "B", kind: "one", any: "All", param: "b" },
+        { key: "c", label: "C", kind: "long", many: false,
+          load: function () { return api("/x").then(function (r) { return r.list; }); } },
+        { key: "d", label: "D", kind: "steps", dates: true,
+          any: "Any time", start: "7" },
+        { key: "e", label: "E", kind: big ? "long" : "several", options: X },
       ];
-      var grid = CBMGrid.enhance(table, { key: "test.wide", toolbar: { host: barHost, filters: filters } });
-      await grid.bar.ready;
-      press("Filter")[0].click();
-      await wait(20);
-      out = ["a", "b"].map(function (k) { return [group(k).className.indexOf("cbm-bar__group--wide") >= 0,
-        byClass("cbm-bar__ticks--wide").some(function (l) { return group(k).contains(l); })]; });
-    """)
-    assert out == [[True, True], [False, False]]
+      openDialog(form, "Save", { wide: true });
+      var rule = spec.editableWhen ? { any: spec.editableWhen } : null;
+    """
+    specs = list(_declarations(bad))
+    assert len(specs) == 5
+    hits = [[name for name, pattern in LOOKS if pattern.search(spec)] for spec in specs]
+    assert hits == [["wide"], ["any"], ["many", 'kind: "long"'], ["any"], ['kind: "long"']]
+    good = '{ key: "a", label: "A", kind: "one", options: [{ value: "any", label: "Anything" }], param: "many" }'
+    assert [name for name, pattern in LOOKS if pattern.search(good)] == []
 
 
 def test_choices_apply_at_once_and_clear_and_show_everything_work():
@@ -458,7 +525,7 @@ def test_a_page_may_set_a_filter_for_this_visit_without_remembering_it():
       var shown = grid.draw();
       var first = { label: label(), team: grid.bar.get("team"), puts: PUTS.length, changes: CHANGES.length };
       press("Filter")[0].click();
-      var panelTeam = group("team").querySelectorAll("select")[0].value;
+      var panelTeam = chosen("team");
       tick("status", "Draft", true);              // another filter: saved, the visit's is not
       await wait(900);
       var other = PUTS.length ? PUTS[PUTS.length - 1].body.value.filters.values : null;
@@ -589,13 +656,15 @@ def test_a_filter_with_nothing_to_choose_is_not_offered_and_never_opens_an_empty
     filter whose choices follow the rows and come out empty is not offered;
     with no filter left the toolbar is that of a grid with no filter (no
     Filter, no Clear); both come back when a row gives a choice. A
-    remembered value keeps its filter offered, so it can be unticked."""
+    remembered value keeps its filter offered, so it can be unticked. The
+    Status here refuses "Not set" (notSet: false), so the rule is seen alone;
+    with "Not set" the same list offers Status (the tests of FC4, below)."""
     out = _page("""
       var rows = [{ name: "A", status: "" }, { name: "B", status: "" }], unread = false;
       var filters = [
-        { key: "status", label: "Status", kind: "several", field: "status",
+        { key: "status", label: "Status", kind: "several", field: "status", notSet: false,
           options: function () { return rows.map(function (r) { return r.status; }).filter(Boolean); } },
-        { key: "mail", label: "Mail", kind: "one", any: "All", options: [{ value: "unread", label: "Unread only" }],
+        { key: "mail", label: "Mail", kind: "one", options: [{ value: "unread", label: "Unread only" }],
           when: function () { return unread; }, test: function () { return true; } },
       ];
       var grid = CBMGrid.enhance(table, { key: "test.empty", toolbar: { host: barHost, noun: "funder|funders", filters: filters } });
@@ -1023,8 +1092,8 @@ def test_leads_declares_its_filters_and_sends_them_to_the_server():
     assert declared == [
         ("assigned", "Assigned to", "one"), ("level", "Level", "one"),
         ("replied", "Replied, not yet converted", "one"), ("status", "Lead status", "one"),
-        ("exit", "Stopped because", "one"), ("source", "Lead Source", "one"), ("batch", "Batch", "long"),
-        ("place", "ZIP or city", "typed"), ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "long"),
+        ("exit", "Stopped because", "one"), ("source", "Lead Source", "one"), ("batch", "Batch", "one"),
+        ("place", "ZIP or city", "typed"), ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "one"),
         ("gate", "Service area", "one"), ("fit", "Fit at least", "steps")]
     # Each filter names the query parameter the server already reads.
     for param in ('param: "assigned"', 'param: "level"', 'param: "replied"', 'param: "status"', 'param: "exit"',
@@ -1180,8 +1249,8 @@ def test_the_other_setup_grids_have_the_toolbar_and_the_history_asks_the_server(
                  'key: "setup.runs", fixedSort: true', 'noun: "recent run|recent runs", search: false',
                  'key: "setup.history", fixedSort: true',
                  'host: $("historyBar"), noun: "change|changes", server: true, filters: HISTORY_FILTERS',
-                 '{ key: "setting", label: "Setting", kind: "long", many: false, options: settingChoices, param: "key" }',
-                 '{ key: "when", label: "When", kind: "steps", dates: true, any: "Any time"',
+                 '{ key: "setting", label: "Setting", kind: "one", options: settingChoices, param: "key" }',
+                 '{ key: "when", label: "When", kind: "steps", dates: true,',
                  'return { since: new Date(range.from + "T00:00:00").toISOString() };',
                  'window.CBMGridBar.scrollLoad($("historyTable"), moreHistory)',
                  "historyGrid.bar.drawn({ shown: historySeen.total, total: historySeen.all"):
@@ -1203,17 +1272,38 @@ def test_the_rule_book_states_the_standard_and_only_what_is_built():
                  "prds/grid-standard-plan.md", "Chapter News", "Leads", "Client Administration"):
         assert text in ui31, text
     assert "marked where it is" not in ui31 and "Filters are drop-down lists, one per filter" not in ui31
+    # #137: the two forms replace GS6's five kinds of control.
+    for text in ("**A panel has one of two forms, and never a mixture**", "rulings FC1 to FC5",
+                 "`prds/137-filter-consistency-plan.md`", "The shared toolbar chooses the form by counting; a page never does.",
+                 "**The open form,** where the filters together offer 30 choices or fewer and no one filter offers more than 15",
+                 "More than 8 choices run down two columns.", "**The closed form,** for every other grid",
+                 "A list of more than 12 choices has a small box that narrows it as the member types.",
+                 "**A typed box** only for a value no list could hold",
+                 '**"Any" is the one name for no filter,** on every grid.',
+                 '**"Not set" finds the records with no value.**',
+                 "**A filter with nothing to choose is not offered,** and returns when it has a choice.",
+                 "This is a recorded exception to UI-8.",
+                 "test_no_page_script_declares_how_a_filter_looks"):
+        assert text in ui31, text
+    assert "One kind of control for each kind of question" not in ui31
+    assert "a single-choice list, where only one value makes sense" not in ui31
+    assert "FILTER_FORMS" not in rules, "the rule holds on every system: no switch is named"
     ui5 = rules[rules.index("### UI-5"):rules.index("### UI-6")]
     assert "nothing sits below" in ui5.lower()
     plan = (ROOT / "prds/grid-standard-plan.md").read_text()
     for n in range(1, 13):
         assert f"GS{n}" in plan
+    assert "**GS6. Replaced by rulings FC1 to FC5**" in plan
+    recipe = plan[plan.index("## 5. The recipe"):plan.index("## 6. The grids")]
+    for gone in ('kind: "long"', "wide: true", "many: false", " any: "):
+        assert gone not in recipe, gone
 
 
-# --- the two forms of the panel (#137, rulings FC1 to FC5; FILTER_FORMS) -----------------
+# --- the two forms of the panel (#137, rulings FC1 to FC5) -------------------------------
 
-#: The body class the FILTER_FORMS switch puts on a staff page.
-FORMS = "cbm-filter-forms"
+#: The body class the FILTER_FORMS switch put on a staff page until it was
+#: removed (#137, task 3). Nothing reads it now.
+OLD_SWITCH_CLASS = "cbm-filter-forms"
 
 #: Helpers for a panel drawn in one of the two forms.
 FORMS_JS = r"""
@@ -1225,7 +1315,7 @@ function on(key) { return inputs(key).filter(function (i) { return i.checked; })
 function boxOf(key) { return group(key).querySelectorAll("button").filter(function (b) { return b.classList.contains("cbm-bar__box"); })[0]; }
 function words(key) { return byClass("cbm-bar__boxwords").filter(function (w) { return group(key).contains(w); })[0].textContent; }
 function dropOf(key) { return byClass("cbm-bar__drop").filter(function (d) { return group(key).contains(d); })[0]; }
-function formNow(grid) { var c = grid.bar.panel.className; return c.indexOf("cbm-bar__panel--open") >= 0 ? "open" : c.indexOf("cbm-bar__panel--closed") >= 0 ? "closed" : "as before"; }
+function formNow(grid) { var c = grid.bar.panel.className; return c.indexOf("cbm-bar__panel--open") >= 0 ? "open" : c.indexOf("cbm-bar__panel--closed") >= 0 ? "closed" : "none"; }
 function list(n, word) { var out = []; for (var i = 1; i <= n; i++) out.push((word || "Choice") + " " + i); return out; }
 function pick(key, value) { var b = box(key, value); b.checked = true; b.fire("change"); b.fire("click"); }
 function openPanel(filters, key) {
@@ -1234,41 +1324,62 @@ function openPanel(filters, key) {
 }
 var CLOSED = [
   { key: "status", label: "Status", kind: "several", options: ["Draft", "Published", "Expired", "Withdrawn"], field: "status" },
-  { key: "team", label: "Audience", kind: "one", any: "Everyone", options: ["Mentor Team", "Staff"], field: "team" },
-  { key: "twelve", label: "Twelve", kind: "several", wide: true, options: list(12), field: "x" },
-  { key: "person", label: "Person", kind: "long", options: list(16, "Person"), field: "y" },
+  { key: "team", label: "Audience", kind: "one", options: ["Mentor Team", "Staff"], field: "team" },
+  { key: "twelve", label: "Twelve", kind: "several", options: list(12), field: "x" },
+  { key: "person", label: "Person", kind: "several", options: list(16, "Person"), field: "y" },
   { key: "zip", label: "ZIP code", kind: "typed", field: "zip" },
 ];
 """
 
 
-def _forms(steps: str, body_class: str = FORMS, answers: dict | None = None):
-    return _page(steps, body_class=body_class, answers=answers, before=FORMS_JS)
+def _forms(steps: str, answers: dict | None = None, more: str = "", body_class: str = ""):
+    return _page(steps, body_class=body_class, answers=answers, before=FORMS_JS + more)
 
 
-def test_the_switch_puts_one_class_on_a_staff_page_and_nothing_else():
-    """FILTER_FORMS reaches the page as UI_GRIDS does: a body class the shared
-    script reads. Off by default; off, the page is untouched; no file is added."""
-    from core import branding, settings_areas, settings_registry
+def test_the_switch_is_gone_and_every_system_has_the_two_forms():
+    """#137, task 3: FILTER_FORMS is removed. No setting, no body class, no
+    line on the System Settings page; the shared toolbar reads no switch, and
+    the server reads "Not set" with none."""
+    from core import branding, grid_filters, settings_areas, settings_registry
     from core.config import Settings
 
+    assert "filter_forms" not in Settings.model_fields
     staff = '<html><head><script src="/shared/textsize.js"></script></head><body><p>x</p></body></html>'
-    public = "<html><head></head><body><p>x</p></body></html>"
-    assert Settings(_env_file=None).filter_forms is False, "off by default"
-    off = branding.render_page(staff, Settings(_env_file=None))
-    on = branding.render_page(staff, Settings(_env_file=None, filter_forms=True))
-    assert FORMS not in off
-    assert f'<body class="{FORMS}">' in on
-    assert on.replace(f' class="{FORMS}"', "") == off, "the class is the only difference: no script, no stylesheet"
-    assert FORMS not in branding.render_page(public, Settings(_env_file=None, filter_forms=True)), "never a public page"
-    assert branding.brand_key(Settings(_env_file=None)) != branding.brand_key(Settings(_env_file=None, filter_forms=True)), (
-        "a cached page is drawn again when the switch changes")
-    spec = [s for s in settings_registry.SETTINGS if s.key == "filter_forms"]
-    assert len(spec) == 1 and spec[0].kind == "bool" and spec[0].group == settings_registry.GROUP_FEATURES
-    assert "filter_forms" in Path(settings_areas.__file__).read_text()
-    fixture = (ROOT / "tests/fixtures/setup_payload_before_integrations.json").read_text()
-    assert '"key": "filter_forms"' in fixture
-    assert f'classList.contains("{FORMS}")' in BAR_JS.read_text()
+    assert OLD_SWITCH_CLASS not in branding.render_page(staff, Settings(_env_file=None))
+    assert "filter_forms" not in branding.brand_key(Settings(_env_file=None))
+    assert [s for s in settings_registry.SETTINGS if s.key == "filter_forms"] == []
+    for module in (branding, settings_areas, settings_registry, grid_filters):
+        assert "filter_forms" not in Path(module.__file__).read_text(), module.__name__
+    assert "filter_forms" not in (ROOT / "core/config.py").read_text()
+    assert '"key": "filter_forms"' not in (ROOT / "tests/fixtures/setup_payload_before_integrations.json").read_text()
+    assert not hasattr(grid_filters, "on"), "the server reads Not set with no switch"
+    for path in (BAR_JS, BAR_CSS):
+        text = path.read_text()
+        assert OLD_SWITCH_CLASS not in text and "FILTER_FORMS" not in text, path.name
+
+
+def test_the_old_drawing_is_gone_and_a_stale_body_class_changes_nothing():
+    """The panel has no drawing but the two forms: no drop-down list, no
+    scrolling tick list, no row of tick boxes across the panel. It is drawn
+    in a form with no body class, and exactly the same on a page that still
+    carries the old switch's class (a cached page from before the release)."""
+    js, css = BAR_JS.read_text(), BAR_CSS.read_text()
+    for gone in ('el("select"', "cbm-bar__select", "cbm-bar__ticks", "cbm-bar__group--wide", "f.wide", "f.any", "f.many",
+                 '"long"', "formsOn", "_forms"):
+        assert gone not in js, gone
+    for gone in ("cbm-bar__select", "cbm-bar__ticks", "cbm-bar__group--wide"):
+        assert gone not in css, gone
+    steps = """
+      var grid = await openPanel(SET, "test.old");
+      out = { form: formNow(grid), selects: document.querySelectorAll("select").length,
+              types: SET.map(function (f) { return types(f.key); }), boxes: byClass("cbm-bar__box").length,
+              texts: SET.map(function (f) { return f.kind === "typed" ? null : texts(f.key); }) };
+    """
+    for filters, form in (("FILTERS", "open"), ("CLOSED", "closed")):
+        plain = _forms(steps, more=f"var SET = {filters};")
+        stale = _forms(steps, more=f"var SET = {filters};", body_class=OLD_SWITCH_CLASS)
+        assert plain["form"] == form and plain["selects"] == 0
+        assert stale == plain, "the old switch's class is read by nothing"
 
 
 def test_the_rule_counts_thirty_in_all_and_fifteen_in_one():
@@ -1324,13 +1435,14 @@ def test_a_filter_left_out_is_not_counted():
     assert out["stays"] == "open" and out["reopened"] == "closed"
 
 
-def test_each_old_kind_is_tick_boxes_or_round_buttons_and_any_is_the_one_name():
-    """FC3 and the plan's "What the declaration becomes": several and long are
-    tick boxes; one, steps and long with many: false are round buttons with
-    "Any" first; typed is the typed box. No drop-down list, no scrolling list
-    and no narrowing box in an open panel; a page's own word for "Any" is not used."""
+def test_each_kind_is_tick_boxes_or_round_buttons_and_any_is_the_one_name():
+    """FC3 and the plan's "What the declaration becomes": several is tick
+    boxes; one and steps are round buttons with "Any" first; typed is the
+    typed box. No drop-down list, no scrolling list and no narrowing box in an
+    open panel. A look written into a declaration is read by nothing: the
+    guard above keeps the page scripts free of them."""
     out = _forms("""
-      var filters = FILTERS.concat([{ key: "areas", label: "Areas", kind: "long", options: ["North", "South"], field: "x" },
+      var filters = FILTERS.concat([{ key: "areas", label: "Areas", kind: "several", options: ["North", "South"], field: "x" },
                                     { key: "mail", label: "Mail", kind: "one", any: "All", wide: true, options: ["Unread"], field: "m" }]);
       var grid = await openPanel(filters, "test.kinds");
       await wait(20);
@@ -1338,9 +1450,8 @@ def test_each_old_kind_is_tick_boxes_or_round_buttons_and_any_is_the_one_name():
               types: filters.map(function (f) { return [f.key, types(f.key)]; }),
               texts: { team: texts("team"), when: texts("when"), batch: texts("batch"), mail: texts("mail"), status: texts("status") },
               selects: document.querySelectorAll("select").length,
-              scroll: byClass("cbm-bar__ticks--scroll").length + byClass("cbm-bar__choices--scroll").length,
+              scroll: byClass("cbm-bar__choices--scroll").length,
               narrow: byClass("cbm-bar__narrow").length, boxes: byClass("cbm-bar__box").length,
-              wide: byClass("cbm-bar__group--wide").length + byClass("cbm-bar__ticks--wide").length,
               tags: ["status", "team", "zip"].map(function (k) { return group(k).tagName; }) };
     """)
     assert out["form"] == "open"
@@ -1349,10 +1460,9 @@ def test_each_old_kind_is_tick_boxes_or_round_buttons_and_any_is_the_one_name():
     assert out["texts"]["team"] == ["Any", "Mentor Team", "Staff"]
     assert out["texts"]["when"] == ["Any", "Last 7 days", "Last 30 days", "Last 90 days", "This year"], 'never "Any time"'
     assert out["texts"]["batch"] == ["Any", "Spring", "Summer", "Autumn"]
-    assert out["texts"]["mail"] == ["Any", "Unread"], 'never "All"'
+    assert out["texts"]["mail"] == ["Any", "Unread"], 'never "All", whatever a declaration says'
     assert out["texts"]["status"] == ["Draft", "Published", "Expired", "Withdrawn"], "tick boxes have no Any"
     assert out["selects"] == 0 and out["scroll"] == 0 and out["narrow"] == 0 and out["boxes"] == 0
-    assert out["wide"] == 0, "choices never run across the panel in a row"
     assert out["tags"] == ["FIELDSET", "FIELDSET", "LABEL"]
 
 
@@ -1434,7 +1544,7 @@ def test_a_closed_list_opens_under_its_box_one_at_a_time():
     """)
     assert out["steps"] == [[], ["status"], ["status"], ["team"], [], []]
     assert out["expanded"] == "true"
-    assert out["radios"] == [["radio"], ["Any", "Mentor Team", "Staff"]], 'the page\'s "Everyone" is not used'
+    assert out["radios"] == [["radio"], ["Any", "Mentor Team", "Staff"]]
     assert out["back"] is True, "after a one-value choice the keyboard is back on the box"
     assert out["afterOne"] == [[], False, True], "the first Escape closes the list and leaves the panel open"
     assert out["afterTwo"] == [True, True], "the second Escape closes the panel, the keyboard back on Filter"
@@ -1461,17 +1571,24 @@ def test_a_closed_list_has_the_narrowing_box_above_twelve_choices():
                            "Person 15", "Person 16"], "the list narrows as the member types; a ticked choice stays"
 
 
+#: A member's memory as the drawing before #137 wrote it, one value per kind
+#: that drawing had: tick boxes (a list), a drop-down list (one text), a list
+#: of steps (one text), a typed box (text), a long list of one choice (one
+#: text, `batch`) and a long list of several (a list, `person`).
 REMEMBERED = {"/api/portal/preferences/grid.test.grid": {"value": {
     "sort": [{"col": "status", "dir": "desc"}], "widths": {},
     "filters": {"bar": 1, "values": {"status": ["Withdrawn", "Draft"], "team": "Staff", "when": "30",
                                      "zip": "441", "batch": "Summer"}}}}}
+REMEMBERED_LONG = json.loads(json.dumps(REMEMBERED))
+REMEMBERED_LONG["/api/portal/preferences/grid.test.grid"]["value"]["filters"]["values"]["person"] = ["Person 12", "Person 3"]
 
 
 def test_a_remembered_filter_shows_unchanged_in_either_form():
     """The plan's "What a member's remembered filters do": keys and values are
-    unchanged, so the same stored memory gives the same view with the switch
-    off, in the open form and in the closed form, and opening the panel
-    changes nothing in the memory."""
+    unchanged, so a memory stored under the drawing before #137, with a value
+    of every kind that drawing had, loads whole in the open form and in the
+    closed form, gives the same view, and opening the panel writes nothing
+    different to the memory. A further choice is saved in the same shape."""
     steps = """
       var filters = FILTERS.concat(typeof MORE === "undefined" ? [] : MORE);
       var grid = CBMGrid.enhance(table, { key: "test.grid", toolbar: { host: barHost, noun: "item|items", filters: filters } });
@@ -1487,66 +1604,64 @@ def test_a_remembered_filter_shows_unchanged_in_either_form():
               marked: byClass("cbm-bar__group").filter(function (g) { return g.classList.contains("is-on"); })
                         .map(function (g) { return g.getAttribute("data-filter"); }),
               zip: inputs("zip").filter(function (i) { return i.type === "text"; })[0].value };
-      if (out.form !== "as before") out.on = { status: on("status"), team: on("team"), when: on("when"), batch: on("batch") };
-      if (out.form === "closed") out.words = ["status", "team", "when", "batch"].map(words);
-      if (out.form !== "as before") {                       // a further choice is saved in the same shape
-        if (out.form === "closed") boxOf("status").click();
-        tick("status", "Published", true);
-        await wait(900);
-        out.saved = PUTS[PUTS.length - 1].body.value;
-      }
+      out.on = { status: on("status"), team: on("team"), when: on("when"), batch: on("batch") };
+      if (out.form === "closed") { out.words = ["status", "team", "when", "batch", "person"].map(words); out.person = on("person"); }
+      if (out.form === "closed") boxOf("status").click();
+      tick("status", "Published", true);                    // a further choice is saved in the same shape
+      await wait(900);
+      out.saved = PUTS[PUTS.length - 1].body.value;
     """
-    off = _forms(steps, body_class="", answers=REMEMBERED)
     opened = _forms(steps, answers=REMEMBERED)
-    closed = _page(steps, body_class=FORMS, answers=REMEMBERED, before=FORMS_JS + """
-      var MORE = [{ key: "person", label: "Person", kind: "long", options: list(16, "Person"), field: "y" }];""")
-    assert (off["form"], opened["form"], closed["form"]) == ("as before", "open", "closed")
+    closed = _forms(steps, answers=REMEMBERED_LONG, more="""
+      var MORE = [{ key: "person", label: "Person", kind: "several", options: list(16, "Person"), field: "y" }];""")
+    assert (opened["form"], closed["form"]) == ("open", "closed")
+    stored = REMEMBERED["/api/portal/preferences/grid.test.grid"]["value"]["filters"]["values"]
     for run in (opened, closed):
-        for what in ("line", "names", "params", "shown", "marked", "zip"):
-            assert run[what] == off[what], what
-        assert {k: v for k, v in run["view"].items() if k != "person"} == off["view"]
-        assert run["puts"] == off["puts"], "opening the panel writes to the member's memory what it wrote before"
+        assert {k: v for k, v in run["view"].items() if k != "person"} == stored, "every stored value is loaded as it was stored"
+        assert run["names"][:5] == ["status", "team", "when", "zip", "batch"] and run["marked"] == run["names"]
+        assert run["shown"] == [] and run["zip"] == "441"
+        assert run["params"]["status"] == ["Withdrawn", "Draft"] and run["params"]["team"] == "Staff"
+        assert run["params"]["zip"] == "441" and run["params"]["batch"] == "Summer" and re.fullmatch(r"\d{4}-\d\d-\d\d", run["params"]["from"])
         assert run["on"] == {"status": ["Draft", "Withdrawn"], "team": ["Staff"], "when": ["30"], "batch": ["Summer"]}
         saved = run["saved"]["filters"]
         assert saved["bar"] == 1 and saved["values"]["status"] == ["Withdrawn", "Draft", "Published"]
         assert {k: saved["values"][k] for k in ("team", "when", "zip", "batch")} == {
             "team": "Staff", "when": "30", "zip": "441", "batch": "Summer"}, "the stored keys and values are as before"
         assert run["saved"]["sort"] == [{"col": "status", "dir": "desc"}]
-    assert all(p == REMEMBERED["/api/portal/preferences/grid.test.grid"]["value"]["filters"] for p in off["puts"]), (
-        "and that is the remembered value itself")
-    assert off["view"] == {"status": ["Withdrawn", "Draft"], "team": "Staff", "when": "30", "zip": "441", "batch": "Summer"}
-    assert off["line"] == "Filtered by: Status, Audience, Date and 2 more · 0 of 5 items"
-    assert closed["words"] == ["Draft, Withdrawn", "Staff", "Last 30 days", "Summer"]
+    assert opened["line"] == "Filtered by: Status, Audience, Date and 2 more · 0 of 5 items"
+    assert all(p["values"] == stored for p in opened["puts"]), "opening the panel never rewrites a stored value"
+    assert closed["view"]["person"] == ["Person 12", "Person 3"], "a long list's several values load as stored"
+    assert closed["person"] == ["Person 3", "Person 12"] and closed["saved"]["filters"]["values"]["person"] == ["Person 12", "Person 3"]
+    assert closed["words"] == ["Draft, Withdrawn", "Staff", "Last 30 days", "Summer", "Person 3, Person 12"]
 
 
-def test_with_the_switch_off_the_panel_is_drawn_as_before():
-    """Off, nothing of the two forms is drawn: the same declarations give the
-    list, the page's own word for "Any", the wide layout, the scrolling list
-    and its narrowing box, and the panel carries neither form's class. The
-    switch is read each time the panel opens."""
-    out = _forms("""
-      var grid = await openPanel(CLOSED.concat([{ key: "when", label: "Date", kind: "steps", dates: true, any: "Any time", field: "day" }]), "test.off");
-      function snap() { return {
-        form: formNow(grid), selects: document.querySelectorAll("select").length,
-        first: document.querySelectorAll("select").map(function (s) { return s.children[0].textContent; }),
-        wide: byClass("cbm-bar__ticks--wide").length, scroll: byClass("cbm-bar__ticks--scroll").length,
-        narrow: byClass("cbm-bar__narrow").length, boxes: byClass("cbm-bar__box").length,
-        choices: byClass("cbm-bar__choices").length, radios: document.querySelectorAll("input").filter(function (i) { return i.type === "radio"; }).length }; }
-      var off = snap();
-      press("Close")[0].click();
-      document.body.className = "cbm-filter-forms";
-      press("Filter")[0].click();
-      var onNow = snap();
-      press("Close")[0].click();
-      document.body.className = "";
-      press("Filter")[0].click();
-      out = { off: off, on: onNow, offAgain: snap() };
-    """, body_class="")
-    before = {"form": "as before", "selects": 2, "first": ["Everyone", "Any time"], "wide": 1, "scroll": 1, "narrow": 1,
-              "boxes": 0, "choices": 0, "radios": 0}
-    assert out["off"] == before
-    assert out["on"]["form"] == "closed" and out["on"]["selects"] == 0 and out["on"]["boxes"] == 5
-    assert out["offAgain"] == before, "switched off again, the panel is as before"
+def test_a_value_stored_by_the_old_drawing_loads_under_the_new_declaration():
+    """The model alone, for each page script task 3 changed: a filter once
+    declared `long` (several values), `long` with `many: false` (one value),
+    `one` with its own word for "Any", and `several` with `wide` keeps its
+    key, so what the member stored comes back exactly; and a stored value of
+    the wrong shape does no harm."""
+    out = _pure("""
+      const filters = [
+        { key: "industry", label: "Industry experience", kind: "several", field: "industry" },      // was long
+        { key: "person", label: "Person", kind: "one", param: "person" },                            // was long, many: false
+        { key: "show", label: "Show", kind: "one", options: ["unread", "awaiting"], field: "show" },  // was one, any: "All conversations"
+        { key: "form", label: "Form", kind: "several", options: ["client", "partner"], field: "form" }, // was several, wide
+        { key: "when", label: "When", kind: "steps", dates: true, field: "day" },                     // was steps, any: "Any time"
+      ];
+      const stored = { bar: 1, values: { industry: ["Retail", "Food"], person: "u-17", show: "awaiting", form: ["partner"], when: "90" } };
+      const m = B.model(filters, new Date(2026, 11, 15));
+      const took = m.fromMemory(JSON.parse(JSON.stringify(stored)));
+      const back = m.toMemory();
+      const odd = B.model(filters.map(f => Object.assign({}, f)));
+      odd.fromMemory({ bar: 1, values: { industry: "Retail", person: ["u-17", "u-18"], show: "gone", form: "partner", when: ["30"] } });
+      console.log(JSON.stringify({ took, back, same: JSON.stringify(back) === JSON.stringify(stored), names: m.names(), odd: odd.values() }));
+    """)
+    assert out["took"] is True and out["same"] is True, "the memory comes back exactly as it was stored"
+    assert out["names"] == ["Industry experience", "Person", "Show", "Form", "When"]
+    assert out["odd"] == {"industry": ["Retail"], "person": "u-17", "show": "", "form": ["partner"], "when": "30"}, (
+        "a single text for a several-value filter becomes a list of one, a list for a one-value filter its first value, "
+        "and a value a fixed list does not hold is dropped")
 
 
 def test_the_two_forms_keep_the_ui_rules():
@@ -1567,7 +1682,7 @@ def test_the_two_forms_keep_the_ui_rules():
     assert 'narrow.placeholder = "Type to narrow this list"' in js
 
 
-# --- "Not set": the records with no value (#137, ruling FC4; FILTER_FORMS) ---------------
+# --- "Not set": the records with no value (#137, ruling FC4) -----------------------------
 
 #: The reserved value of the "Not set" choice, as the server knows it.
 NOT_SET = "__cbm_not_set__"
@@ -1577,7 +1692,7 @@ BLANKS = """
   const filters = [
     { key: "status", label: "Status", kind: "several", options: () => ["Active", "Paused"], field: "status" },
     { key: "type", label: "Type", kind: "one", options: ["Mentor", "Member"], field: "type" },
-    { key: "areas", label: "Areas", kind: "long", options: ["North", "South"], field: "areas" },
+    { key: "areas", label: "Areas", kind: "several", options: ["North", "South"], field: "areas" },
     { key: "when", label: "Date", kind: "steps", dates: true, field: "day" },
     { key: "zip", label: "ZIP code", kind: "typed", field: "zip" },
   ];
@@ -1606,7 +1721,7 @@ def test_not_set_is_offered_only_while_a_row_is_blank_and_is_last():
     list, and loses it at the drawing after no row is. A date step and a
     typed box never offer it."""
     out = _pure(BLANKS + """
-      const m = B.model(filters, new Date(2026, 11, 14), { notSet: true });
+      const m = B.model(filters, new Date(2026, 11, 14));
       const [status, type, areas, when] = filters;
       const before = [values(status, []), values(type, "")];
       const all = draw(m);
@@ -1636,7 +1751,7 @@ def test_not_set_is_offered_only_while_a_row_is_blank_and_is_last():
 
 def test_not_set_finds_the_blank_records_alone_or_beside_other_values():
     out = _pure(BLANKS + """
-      const m = B.model(filters, new Date(2026, 11, 14), { notSet: true });
+      const m = B.model(filters, new Date(2026, 11, 14));
       draw(m);
       const steps = [];
       m.set("status", [NS]); steps.push(draw(m));
@@ -1645,7 +1760,7 @@ def test_not_set_finds_the_blank_records_alone_or_beside_other_values():
       const narrowed = m.names();
       m.set("status", ["Active", "Paused", NS]); steps.push(draw(m)); // every box ticked is no filter
       // Where every choice is known (a fixed list), every box ticked is no filter.
-      const fixed = B.model([{ key: "status", label: "Status", kind: "several", options: ["Active", "Paused"], field: "status" }], null, { notSet: true });
+      const fixed = B.model([{ key: "status", label: "Status", kind: "several", options: ["Active", "Paused"], field: "status" }], null);
       draw(fixed); fixed.set("status", ["Active", "Paused"]);
       const realOnly = fixed.names();
       fixed.set("status", ["Active", "Paused", NS]);
@@ -1654,7 +1769,7 @@ def test_not_set_finds_the_blank_records_alone_or_beside_other_values():
       m.set("status", []); m.set("areas", [NS]); steps.push(draw(m));
       m.set("areas", []);
       // A one-value filter (round buttons) takes it too, where a row is blank.
-      const one = B.model([{ key: "type", label: "Type", kind: "one", options: ["Mentor"], field: "type" }], null, { notSet: true });
+      const one = B.model([{ key: "type", label: "Type", kind: "one", options: ["Mentor"], field: "type" }], null);
       const people = [{ name: "Ada", type: "Mentor" }, { name: "Ben", type: "" }];
       draw(one, people); one.set("type", NS);
       steps.push(draw(one, people));
@@ -1670,11 +1785,11 @@ def test_not_set_counts_toward_the_rule_of_thirty_and_fifteen():
     out = _pure("""
       function f(key, n) { var o = []; for (var i = 1; i <= n; i++) o.push("v" + i);
         return { key: key, label: key, kind: "several", options: o, field: key }; }
-      function run(list, row) { var m = B.model(list, null, { notSet: true }); m.passes(row); m.swept(1); return B.formOf(list, m.values()); }
+      function run(list, row) { var m = B.model(list, null); m.passes(row); m.swept(1); return B.formOf(list, m.values()); }
       console.log(JSON.stringify({
         fifteen: run([f("a", 15)], { a: "v1" }), fifteenAndBlank: run([f("a", 15)], { a: "" }),
         thirty: run([f("a", 14), f("b", 15)], { a: "", b: "v1" }), thirtyOne: run([f("a", 15), f("b", 14)], { a: "v1", b: "" }) && run([f("a", 14), f("b", 15), f("c", 1)], { a: "", b: "v1", c: "v1" }),
-        choices: (function () { var x = f("a", 3), m = B.model([x], null, { notSet: true }); m.passes({ a: null }); m.swept(1); return B.choicesOf(x, []).length; })(),
+        choices: (function () { var x = f("a", 3), m = B.model([x], null); m.passes({ a: null }); m.swept(1); return B.choicesOf(x, []).length; })(),
       }));
     """)
     assert out["fifteen"] == "open" and out["fifteenAndBlank"] == "closed", "fifteen choices and Not set are sixteen"
@@ -1688,19 +1803,19 @@ def test_not_set_is_remembered_and_restored_and_an_older_memory_is_unchanged():
     also on a filter whose choices are a fixed list. A memory from before the
     change gives the same view as before."""
     out = _pure(BLANKS + """
-      const m = B.model(filters, new Date(2026, 11, 14), { notSet: true });
+      const m = B.model(filters, new Date(2026, 11, 14));
       draw(m); m.set("status", [NS, "Paused"]); m.set("type", NS);
       const kept = JSON.parse(JSON.stringify(m.toMemory()));
-      const fresh = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14), { notSet: true });
+      const fresh = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14));
       const took = fresh.fromMemory(kept);
       const restored = fresh.values();
       const held = { status: labels(fresh.filter("status"), restored.status), type: labels(fresh.filter("type"), restored.type),
                      on: fresh.names(), params: (fresh.filter("status").param = "status", fresh.params()) };
-      const old = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14), { notSet: true });
+      const old = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14));
       old.fromMemory({ bar: 1, values: { status: ["Paused"], type: "Member", when: "30", zip: "441" } });
       const before = B.model(filters.map(f => Object.assign({}, f)), new Date(2026, 11, 14));
       before.fromMemory({ bar: 1, values: { status: ["Paused"], type: "Member", when: "30", zip: "441" } });
-      const address = B.model(filters.map(f => Object.assign({}, f)), null, { notSet: true });
+      const address = B.model(filters.map(f => Object.assign({}, f)), null);
       address.fromAddress({ status: NS + ",Active", when: NS, zip: "x" });
       console.log(JSON.stringify({ kept, took, restored, held, old: old.values(), before: before.values(), address: address.values() }));
     """)
@@ -1721,7 +1836,7 @@ def test_not_set_never_collides_with_a_real_value_named_not_set():
     out = _pure("""
       const NS = B.NOT_SET;
       const f = { key: "status", label: "Status", kind: "several", options: ["Active", "Not set"], field: "status" };
-      const m = B.model([f], null, { notSet: true });
+      const m = B.model([f], null);
       const rows = [{ n: 1, status: "Active" }, { n: 2, status: "Not set" }, { n: 3, status: "" }];
       const draw = () => { const s = rows.filter(r => m.passes(r)).map(r => r.n); m.swept(rows.length); return s; };
       draw();
@@ -1750,7 +1865,7 @@ def test_a_filter_with_its_own_test_or_the_servers_answer_offers_not_set_by_decl
         { key: "yesno", label: "Accepting", kind: "one", options: ["yes", "no"], field: "accepting", notSet: false },
         { key: "fit", label: "Fit at least", kind: "steps", options: ["50"], param: "minFit" },
       ];
-      const m = B.model(filters, null, { notSet: true });
+      const m = B.model(filters, null);
       const rows = [{ types: ["Mentor"], accepting: null }, { types: [], accepting: "yes" }];
       const v = (k) => B.choicesOf(m.filter(k), m.get(k)).map(o => o.value);
       rows.forEach(r => m.passes(r)); m.swept(2);
@@ -1769,23 +1884,10 @@ def test_a_filter_with_its_own_test_or_the_servers_answer_offers_not_set_by_decl
     assert out["values"]["yesno"] == "" and out["values"]["fit"] == "", "a filter that refuses it, and a list of steps, never hold it"
 
 
-def test_with_the_switch_off_not_set_is_never_offered_kept_or_sent():
-    """FILTER_FORMS off: no "Not set" choice, a remembered one is dropped, no
-    parameter carries the reserved value, and the page's question to the
-    server is never asked."""
-    pure = _pure(BLANKS + """
-      const list = filters.map(f => Object.assign({ param: f.key }, f));
-      const m = B.model(list, new Date(2026, 11, 14));
-      const shown = draw(m);
-      m.fromMemory({ bar: 1, values: { status: [NS, "Paused"], type: NS } });
-      m.set("areas", [NS]);
-      m.fromAddress({ type: NS });
-      console.log(JSON.stringify({ shown, offered: values(list[0], []), values: m.values(), params: m.params(),
-                                   told: m.setBlank("status", true), after: values(list[0], []) }));
-    """)
-    assert pure["offered"] == ["Active", "Paused"] and pure["after"] == ["Active", "Paused"]
-    assert pure["values"]["status"] == [] and pure["values"]["type"] == "" and pure["values"]["areas"] == []
-    assert NOT_SET not in json.dumps(pure["params"])
+def test_not_set_needs_no_setting_on_the_page():
+    """With no switch (#137, task 3): on a page with no body class the page's
+    question to the server is asked with the reserved value, a remembered
+    "Not set" is kept and sent, and the choice is drawn last."""
     steps = """
       var asked = [];
       var grid = CBMGrid.enhance(table, { key: "test.grid", toolbar: { host: barHost, noun: "item|items", server: true, filters: [
@@ -1795,16 +1897,13 @@ def test_with_the_switch_off_not_set_is_never_offered_kept_or_sent():
       grid.bar.drawn({ shown: 5, total: 5 });
       press("Filter")[0].click();
       await wait(20);
-      out = { asked: asked, some: some, view: grid.bar.view().filters, params: grid.bar.params(),
+      out = { asked: asked, some: some, view: grid.bar.view().filters, params: grid.bar.params(), body: document.body.className,
               texts: group("status").querySelectorAll("label").map(function (l) { return l.textContent; }) };
     """
     remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"status": [NOT_SET, "Draft"]}}}}}
-    off = _forms(steps, body_class="", answers=remembered)
-    assert off["asked"] == [] and off["some"] is False, "no server is asked for blanks"
-    assert off["view"] == {"status": ["Draft"]} and off["params"] == {"status": ["Draft"]}
-    assert off["texts"] == ["Draft", "Published"]
     on = _forms(steps, answers=remembered)
-    assert on["asked"] == [NOT_SET] and on["some"] is True, "on, the page's own list read is asked with the reserved value"
+    assert on["body"] == ""
+    assert on["asked"] == [NOT_SET] and on["some"] is True, "the page's own list read is asked with the reserved value"
     assert on["view"] == {"status": [NOT_SET, "Draft"]} and on["params"] == {"status": [NOT_SET, "Draft"]}
     assert on["texts"] == ["Draft", "Published", "Not set"]
 
@@ -1844,20 +1943,17 @@ def test_the_panel_shows_not_set_in_both_forms_while_a_row_is_blank():
     assert opened["shown"] == ["Ben", "Cy"] and opened["line"] == "Filtered by: Status · 2 of 3 people"
     assert opened["saved"] == [NOT_SET] and opened["gone"] == ["Draft", "Published"], "no row is blank: the choice is gone"
     more = "var NOT_SET = " + json.dumps(NOT_SET) + '; var MORE = [{ key: "x", label: "X", kind: "several", options: list(16), field: "x" }];'
-    closed = _page(steps, body_class=FORMS, before=FORMS_JS + more)
+    closed = _forms(steps, more=more)
     assert closed["form"] == "closed" and closed["offered"] == ["Draft", "Published", "Not set"]
     assert closed["shown"] == ["Ben", "Cy"] and closed["said"] == "Not set" and closed["gone"] == ["Draft", "Published"]
     remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"status": [NOT_SET]}}}}}
     back = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps, answers=remembered)
     assert back["first"] == ["Ben", "Cy"] and back["was"] == [NOT_SET], "the remembered choice is restored and ticked"
-    off = _forms("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps.replace('tick("status", NOT_SET, true);', "").replace(
-        'tick("status", NOT_SET, false);', ""), body_class="")
-    assert off["form"] == "as before" and off["offered"] == ["Draft", "Published"], "switched off, no Not set"
 
 
 # --- "Not set" as a filter's only choice (#137, FC4 with FC5; fault of 12-15-26) ---------
 #
-# Funder Management on the Association's system, v0.484.0, FILTER_FORMS on: six
+# Funder Management on the Association's system, v0.484.0: six
 # funders, every Funder status blank, and no Filter button. The shared toolbar
 # was right: a filter it watches by `field` is offered with "Not set" alone.
 # The record list declared Status with a test of its own, which the toolbar
@@ -1917,12 +2013,10 @@ def test_a_filter_whose_only_choice_is_not_set_is_offered():
     assert out["cleared"] == {"status": [], "kind": ""}
 
 
-def test_a_filter_with_nothing_to_choose_is_still_left_out_with_not_set_switched_on():
-    """FC5 holds beside FC4. With the switch on, a filter is left out while
-    it has no real choice and no blank row: an empty list, or rows that all
-    hold a value its list does not give. With the switch off, a list whose
-    every row is blank is exactly as at v0.484.0: no Filter, no Clear, no
-    panel."""
+def test_a_filter_with_nothing_to_choose_is_still_left_out_beside_not_set():
+    """FC5 holds beside FC4. A filter is left out while it has no real choice
+    and no blank row: an empty list, or rows that all hold a value its list
+    does not give."""
     steps = "var NOT_SET = " + json.dumps(NOT_SET) + ";" + ONLY_BLANK + """
       await grid.bar.ready;
       draw();
@@ -1947,11 +2041,7 @@ def test_a_filter_with_nothing_to_choose_is_still_left_out_with_not_set_switched
     assert on_["empty"] == [[True, True], True], "an empty list has no blank record: no Filter, and the panel closes"
     assert on_["back"] == [False, False]
     assert on_["full"] == [True, True], "no real choice and no blank row: left out"
-    off = _forms(steps, body_class="")
-    assert off["blank"] == [True, True] and off["opened"] is False, "switched off: as at v0.484.0"
-    assert off["buttons"] == ["Clear", "Options▾"], "the count, the search with its Clear, and Options"
-    assert off["empty"] == [[True, True], True] and off["back"] == [True, True] and off["full"] == [True, True]
-    assert off["label"] == "6 funders"
+    assert on_["label"] == "6 funders"
 
 
 def test_not_set_alone_is_counted_and_a_remembered_one_is_restored():
@@ -1961,18 +2051,18 @@ def test_not_set_alone_is_counted_and_a_remembered_one_is_restored():
     pure = _pure("""
       function f(key, n) { var o = []; for (var i = 1; i <= n; i++) o.push("v" + i);
         return { key: key, label: key, kind: "several", options: o, field: key }; }
-      function run(list, row) { var m = B.model(list, null, { notSet: true }); m.passes(row); m.swept(1);
+      function run(list, row) { var m = B.model(list, null); m.passes(row); m.swept(1);
         return [B.formOf(list, m.values()), list.map(function (x) { return B.choicesOf(x, []).length; })]; }
       console.log(JSON.stringify({
         alone: run([f("a", 0)], { a: "" }),
         thirty: run([f("a", 15), f("b", 14), f("c", 0)], { a: "v1", b: "v1", c: "" }),
         thirtyOne: run([f("a", 15), f("b", 15), f("c", 0)], { a: "v1", b: "v1", c: null }),
-        off: (function () { var x = f("a", 0), m = B.model([x], null); m.passes({ a: "" }); m.swept(1); return B.choicesOf(x, []).length; })(),
+        refused: (function () { var x = f("a", 0); x.notSet = false; var m = B.model([x], null); m.passes({ a: "" }); m.swept(1); return B.choicesOf(x, []).length; })(),
       }));
     """)
     assert pure["alone"] == ["open", [1]]
     assert pure["thirty"] == ["open", [15, 14, 1]] and pure["thirtyOne"] == ["closed", [15, 15, 1]]
-    assert pure["off"] == 0, "switched off, the filter has nothing to choose"
+    assert pure["refused"] == 0, "a filter that refuses Not set has nothing to choose"
     remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"status": [NOT_SET]}}}}}
     steps = "var NOT_SET = " + json.dumps(NOT_SET) + ";" + ONLY_BLANK + """
       rows[0].status = "Active";
@@ -1995,8 +2085,6 @@ def test_not_set_alone_is_counted_and_a_remembered_one_is_restored():
     assert back["line"] == "Filtered by: Status · 5 of 6 funders"
     assert back["none"] == [] and back["kept"] == [[False, False], ["status", "kind"], ["Active", "Not set"], [NOT_SET]]
     assert back["after"] == 6 and back["texts"] == ["Active"], "turned off, and gone with the last blank row"
-    off = _forms(steps.replace('tick("status", NOT_SET, false);', "").replace('texts("status"), on("status")', "0"), body_class="", answers=remembered)
-    assert off["first"] == ["F1", "F2", "F3", "F4", "F5", "F6"] and off["ticked"] == [], "switched off, a remembered Not set is dropped"
 
 
 def test_a_server_filtered_grid_offers_a_filter_whose_only_choice_is_not_set():
@@ -2004,7 +2092,7 @@ def test_a_server_filtered_grid_offers_a_filter_whose_only_choice_is_not_set():
     (no record holds a value) and answers that some records are blank
     (askNotSet). The filter is offered with "Not set" alone and the server
     is sent the reserved value; when the server finds no blank record, the
-    filter is left out again (FC5). Switched off, the server is never asked."""
+    filter is left out again (FC5)."""
     steps = "var NOT_SET = " + json.dumps(NOT_SET) + """;
       var blanks = 3, asked = 0;
       var grid = CBMGrid.enhance(table, { key: "test.server", toolbar: { host: barHost, noun: "mentor|mentors", server: true, filters: [
@@ -2034,15 +2122,14 @@ def test_a_server_filtered_grid_offers_a_filter_whose_only_choice_is_not_set():
     assert on_["groups"] == ["type"], "the filter with no choice and no blank record is still left out"
     assert on_["choices"] == ["Any", "Not set"] and on_["params"] == {"type": NOT_SET}
     assert on_["gone"] == [[True, True], True], "no blank record any more: left out, and the panel closes"
-    off = _forms(steps, body_class="")
-    assert off["asked"] == 0 and off["some"] is False and off["after"] == [True, True] and off["choices"] is None
+    assert on_["asked"] == 2
 
 
 #: The record list's declaration, as Client, Partner and Funder Management run it.
 SESSIONS_JS = ROOT / "sessions" / "frontend" / "app.js"
 
 
-def _record_list(steps: str, body_class: str = FORMS, answers: dict | None = None):
+def _record_list(steps: str, answers: dict | None = None):
     """Run ``steps`` against the record list's own filter declarations, cut
     from ``sessions/frontend/app.js`` and mounted on the shared toolbar."""
     js = SESSIONS_JS.read_text()
@@ -2068,7 +2155,7 @@ def _record_list(steps: str, body_class: str = FORMS, answers: dict | None = Non
       function reopen() { grid.bar.close(); grid.bar.open(); }
       function funders(statuses) { return statuses.map(function (s, n) { return { id: "f" + n, name: "F" + (n + 1), funderStatus: s }; }); }
     """
-    return _page("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps, body_class=body_class, answers=answers, before=before)
+    return _page("var NOT_SET = " + json.dumps(NOT_SET) + ";" + steps, answers=answers, before=before)
 
 
 def test_the_record_list_offers_status_with_not_set_while_every_status_is_blank():
@@ -2117,30 +2204,23 @@ def test_the_record_list_offers_status_with_not_set_while_every_status_is_blank(
     assert out["full"] == [["Active"], ["Any", "Unread only"]], "no blank status: Not set is gone, and Mail still has none"
 
 
-def test_the_record_list_is_as_before_with_the_switch_off():
-    """FILTER_FORMS off: every status blank and no unread mail gives the
-    toolbar of v0.484.0 (no Filter, no Clear); a status in the rows brings
-    the filter back, with no "Not set", and it filters as it did."""
+def test_the_record_list_declares_status_by_field_and_filters_as_it_did():
+    """Status is watched by the toolbar (declared by `field`); with statuses
+    in the rows it offers them, "Not set" last while a row is blank, and a
+    ticked status shows the rows it always showed."""
     out = _record_list("""
       await mountList();
       config = { statusKey: "funderStatus" };
-      records = funders(["", "", "", "", "", ""]);
+      records = funders(["", "Active", "", "", "Lapsed", ""]);
       draw();
-      var blank = bar();
-      press("Filter")[0].click(); grid.bar.open();
-      var opened = !grid.bar.panel.hidden;
-      records[1].funderStatus = "Active"; records[4].funderStatus = "Lapsed";
-      draw();
-      var some = bar();
       press("Filter")[0].click();
       await wait(20);
       var choices = texts("status");
       tick("status", "Lapsed", true);
-      out = { blank: blank, opened: opened, some: some, choices: choices, lapsed: draw(), form: formNow(grid) };
-    """, body_class="")
-    assert out["blank"] == [True, True] and out["opened"] is False
-    assert out["some"] == [False, False] and out["choices"] == ["Active", "Lapsed"]
-    assert out["lapsed"] == ["F5"] and out["form"] == "as before"
+      out = { choices: choices, lapsed: draw(), form: formNow(grid) };
+    """)
+    assert out["choices"] == ["Active", "Lapsed", "Not set"]
+    assert out["lapsed"] == ["F5"] and out["form"] == "open"
     part = SESSIONS_JS.read_text()
     part = part[part.index('declareGrid("recordsTable"'):part.index('declareGrid("sessionsTable"')]
     assert "field: function (r) { return r[config && config.statusKey]; }" in part

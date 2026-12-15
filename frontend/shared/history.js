@@ -214,9 +214,9 @@
     // the browser. Where the server answers per person and period (the
     // activity page), its filters stand in for When and Person here.
     var specs = (server ? (server.filters || []).slice() : [
-      { key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS, any: "Any time",
+      { key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS,
         test: function (ln, step) { return inStep(ln, step); } },
-      { key: "who", label: "Person", kind: "one", any: "Everyone",
+      { key: "who", label: "Person", kind: "one",
         options: function () { return distinct(state.lines, personOf); },
         test: function (ln, who) { return personOf(ln) === who; } },
     ]).concat([

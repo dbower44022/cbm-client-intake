@@ -34,13 +34,13 @@ def _read(rel: str) -> str:
 def test_the_directories_declare_their_filters_from_the_crms_fields():
     js = _read("directory/frontend/app.js")
     for text in (
-        # A Yes or No field is a single-choice list.
+        # A Yes or No field takes one value.
         'kind: "one", param: f.key,',
         'options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]',
-        # A field holding several values is tick boxes, or a narrowing list.
-        'kind: f.options.length > LONG_LIST ? "long" : "several"',
-        # A field holding one value is a single-choice list with a visible label.
-        'return { key: f.key, label: f.label, kind: "one", any: f.allLabel, options: f.options, param: f.key };',
+        # A field holding several values takes several; the page never says how it is drawn (#137).
+        'return { key: f.key, label: f.label, kind: "several", options: f.options, param: f.key };',
+        # A field holding one value takes one, with a visible label.
+        'return { key: f.key, label: f.label, kind: "one", options: f.options, param: f.key };',
         'host: $("dirBar"), noun: NOUNS[KIND] || "record|records", server: true, filters: dirFilters()',
         'actions: $("dirActions")',
         "return grid.bar.ready.then(function () { state.sort = grid.sortParam(); });",
@@ -149,7 +149,7 @@ def test_the_record_pages_tables_have_the_toolbar_and_no_filter():
 def test_the_accounts_list_declares_status_and_type_and_its_other_actions():
     js = _read("users/frontend/app.js")
     for text in (
-        '{ key: "status", label: "Status", kind: "one", any: "Active and inactive", options: f.statuses || [],',
+        '{ key: "status", label: "Status", kind: "one", options: f.statuses || [],',
         'start: f.startStatus || undefined, param: "status" },',
         '{ key: "type", label: "Type", kind: "several", options: f.types || [], param: "type" },',
         'host: $("listBar"), noun: "account|accounts", server: true, filters: listFilters(),',
@@ -218,7 +218,7 @@ def test_the_router_reads_the_new_parameters():
 def test_logins_and_their_contacts_open_narrowed_and_filter_in_the_browser():
     js = _read("users/frontend/contact-links.js")
     for text in (
-        '{ key: "show", label: "Show", kind: "one", any: "Every login", start: "differs",',
+        '{ key: "show", label: "Show", kind: "one", start: "differs",',
         '{ value: "unlinked", label: "Has no Contact" }',
         'toolbar: { host: $("linksBar"), noun: "login|logins", filters: LINK_FILTERS, text: rowText,',
         "var rows = report.rows.filter(function (r) { return grid.bar.test(r); });",
@@ -246,9 +246,8 @@ def test_the_permissions_and_health_tables_have_the_toolbar():
 
 def test_the_templates_grid_declares_its_two_filters():
     js = _read("frontend/shared/template-editor.js")
-    declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)", any: "([^"]+)", param: "(\w+)"', js)
-    assert declared == [("set", "Template set", "one", "Every template", "set"),
-                        ("category", "Category", "one", "Any category", "category")]
+    declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)", param: "(\w+)"', js)
+    assert declared == [("set", "Template set", "one", "set"), ("category", "Category", "one", "category")]
     for text in (
         # Opened from Event Administration, the event emails are the starting view (GS5).
         'start: params.get("set") === "events" ? "events" : undefined },',
@@ -306,7 +305,7 @@ def test_the_templates_list_counts_the_whole_list_and_searches_name_and_subject(
 def test_my_email_has_one_show_filter_in_one_version():
     js = _read("myemail/frontend/app.js")
     for text in (
-        '{ key: "show", label: "Show", kind: "one", any: "All conversations",',
+        '{ key: "show", label: "Show", kind: "one",',
         'options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],',
         'toolbar: { host: $("inboxBar"), noun: "conversation|conversations", filters: INBOX_FILTERS,',
         'actions: $("inboxActions"), empty: "No conversations found on your records yet.",',
@@ -337,20 +336,14 @@ def test_nothing_sits_below_a_converted_grid(page):
         assert gone not in html, gone
 
 
-# --- "Not set": the records with no value (#137, ruling FC4; FILTER_FORMS) ---------------
+# --- "Not set": the records with no value (#137, ruling FC4) -----------------------------
 
-def _forms_switch(monkeypatch, on: bool):
-    from core import grid_filters
-    monkeypatch.setattr(grid_filters, "on", lambda settings=None: on)
-
-
-def test_a_directory_turns_not_set_into_an_is_empty_condition(monkeypatch):
+def test_a_directory_turns_not_set_into_an_is_empty_condition():
     """The blank request reaches the CRM as "is empty": a several-value field
     as an empty list or a list holding one blank, a one-value field as null
     or an empty text; beside real values it is one "or". A filter the grid
     does not declare is still refused, staff-only or not."""
     from core.grid_filters import NOT_SET
-    _forms_switch(monkeypatch, True)
     cfg = MENTORS.__class__(**{**MENTORS.__dict__, "filters": MENTORS.filters + ("clientPreferences",)})
     crm = _MentorCrm()
     asyncio.run(directory.list_records(
@@ -376,23 +369,21 @@ def test_a_directory_turns_not_set_into_an_is_empty_condition(monkeypatch):
     assert empty_industry in crm.wheres[0]
 
 
-def test_with_the_switch_off_a_directory_asks_the_crm_for_no_blanks(monkeypatch):
-    from core.config import Settings
+def test_a_directory_reads_not_set_with_no_setting():
+    """The FILTER_FORMS switch is removed (#137, task 3): with the settings
+    as a new system has them, the blank request reaches the CRM as "is
+    empty", and the reserved value itself is never sent."""
     from core import grid_filters
-    assert grid_filters.on(Settings(_env_file=None)) is False, "off by default"
-    assert grid_filters.on(Settings(_env_file=None, filter_forms=True)) is True
-    _forms_switch(monkeypatch, False)
+    assert not hasattr(grid_filters, "on")
     crm = _MentorCrm()
     asyncio.run(directory.list_records(crm, MENTORS, applied_filters={"mentorStatus": [grid_filters.NOT_SET]}))
     text = repr(crm.wheres[0])
-    assert "isNull" not in text and "arrayIsEmpty" not in text, "off, the value is read as any other and no blank is asked for"
-    assert {"type": "in", "attribute": "mentorStatus", "value": [grid_filters.NOT_SET]} in crm.wheres[0]
+    assert "isNull" in text and grid_filters.NOT_SET not in text
 
 
 def test_the_directories_ask_the_server_which_filters_have_a_blank_record():
-    """The page asks through the shared toolbar (which asks only while the two
-    forms are on), one read of its own list per list filter; a Yes or No
-    field never offers "Not set"."""
+    """The page asks through the shared toolbar, one read of its own list per
+    list filter; a Yes or No field never offers "Not set"."""
     js = _read("directory/frontend/app.js")
     assert "grid.bar.askNotSet(f.key, function (blank) {" in js
     assert 'applied[f.key] = [blank];' in js and 'pageSize: "1"' in js
@@ -405,18 +396,14 @@ def test_the_templates_list_finds_the_templates_with_no_category():
     from core.config import Settings
     from core.grid_filters import NOT_SET
     crm = _TemplateCrm()
-    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, limit=1, settings=Settings(_env_file=None, filter_forms=True)))
-    assert crm.calls[0]["where"] == [{"type": "isNull", "attribute": "categoryId"}]
-    crm = _TemplateCrm()
-    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, settings=Settings(_env_file=None)))
-    assert crm.calls[0]["where"] == [{"type": "equals", "attribute": "categoryId", "value": NOT_SET}], (
-        "switched off, no blank is asked for")
+    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, limit=1, settings=Settings(_env_file=None)))
+    assert crm.calls[0]["where"] == [{"type": "isNull", "attribute": "categoryId"}], "with no setting (#137, task 3)"
 
     class NoCategory(_TemplateCrm):
         async def metadata(self, key):
             return {"attachments": {}}
     crm = NoCategory()
-    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, settings=Settings(_env_file=None, filter_forms=True)))
+    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, settings=Settings(_env_file=None)))
     assert not crm.calls[0].get("where"), "a CRM whose templates have no category is asked nothing about it"
     js = _read("frontend/shared/template-editor.js")
     assert 'grid.bar.askNotSet("category", function (blank) {' in js and "__cbm_not_set__" not in js
