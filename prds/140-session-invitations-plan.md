@@ -10,7 +10,8 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Cause of issue 1, found 12-15-26 13:41:** Google refused the request that adds the invitees with "Rate Limit Exceeded"; the application did not try again (facts 15 to 17).
 - **Open:** Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
 - **Decided:** SI2, an outside invitee is always a Contact, found by email or made from a form.
-- **Next question (asked 12-15-26 14:29):** after the meeting, is the outside person tied to that one session only, made a contact of the record, or offered again (unticked) on the record's later sessions because they attended an earlier one? Then: which information the new contact form asks for; what the member sees on a match; chapter members as outside invitees; change 2 (the invitation's message).
+- **Decided:** SI3, the outside invitee belongs to that one session and gains no access, a chapter member included.
+- **Next question (asked 12-15-26 14:34):** which information the new contact form asks for: the composer's short form, name and email only, or the full Contact form. Then: what the member sees on a match; the three checks under SI3; change 2 (the invitation's message); the faults from issue 1.
 
 ## The problem, in Doug's words
 
@@ -74,6 +75,10 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 - **SI1 (12-15-26 13:41).** A helper may read Cleveland's production web process log, read-only, for the failure in issue 1. Doug: "a".
 
 - **SI2 (12-15-26 14:27). A person who is not a contact of the record is always a Contact.** The options were: a guest kept on the session only; always a Contact; the member's choice per person. Doug: "B - The user should provide the first and last name in addition to the email.  The system will detect if a contact already exists, and if not it displays the form to enter contact info." So: the member gives first name, last name and email address; the application looks for a Contact that already exists; where there is none, the application shows a form for the contact's information and makes the Contact; the Contact is linked to the session as an attendee and invited. As asked, the option said the Contact is not made a contact of the partner, funder or client.
+
+- **SI3 (12-15-26 14:34). An outside invitee belongs to that one session only, and being invited gives no access.** The options were: that session only; a contact of the record; that session, and offered again on the record's later sessions. Doug: "a - They do not have permission to view the engagement or the session notes even if they are a CBM user/mentor.  They are NOT a co-mentor unless specifically added as an additional chapter contact to the engagement." So: the person is an attendee of the one session; the session form shows them apart from the record's contacts; for another meeting the member gives the email address again. An invitation never lets the invitee open the record, the session or its notes, and that holds for a chapter member too. A chapter member becomes a co-mentor or co-manager only by being added as one on the record, never by being invited.
+  - *Follows from SI3 and the ruling of 07-20-26, decided without a question:* a chapter member invited from outside the record is invited at the chapter email address, never the personal one (today's code would use the personal one, fact 24).
+  - *To check before the design is fixed (not yet verified):* (a) that linking a member's Contact to a session as an attendee gives that member's sign-in no read of the session in the system of record; (b) whether Google shares a Google Meet transcript or recording with an invitee who is in the chapter's own Google Workspace, which would hand a member invitee the meeting's transcript outside the application; (c) the event's description names the record ("Partner: <name>"), which every invitee sees.
 
 ## Change log
 
