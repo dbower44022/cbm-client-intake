@@ -118,7 +118,7 @@ def test_every_grid_has_its_toolbar_above_it_and_its_own_actions_inside():
 def test_the_events_list_declares_one_filter_show_with_a_starting_view():
     assert _declared("Events list") == [("show", "Show", "one")]
     part = _part(GRIDS["Events list"]["js"])
-    for text in ('any: "All events", start: SHOW_START, options: SHOW_CHOICES', 'var SHOW_START = "published";',
+    for text in ('kind: "one", start: SHOW_START, options: SHOW_CHOICES', 'var SHOW_START = "published";',
                  'key: "events.list", sort: EVENT_SORT',
                  'toolbar: { host: $("eventBar"), noun: "event|events", filters: EVENT_FILTERS, text: eventText,',
                  'empty: "No events yet."',
@@ -229,7 +229,7 @@ def test_the_conversion_report_declares_a_period_of_steps_the_server_answers():
     assert re.findall(r'\{ value: "(\w+)", label: "([^"]+)" \}', part[:part.index("var CONV_FILTERS")]) == [
         ("30", "Last 30 days"), ("90", "Last 90 days"), ("12m", "Last 12 months"), ("year", "This year"),
         ("lastyear", "Last year")]
-    for text in ('any: "All time", start: PERIOD_START, options: PERIODS', 'var PERIOD_START = "12m";',
+    for text in ('kind: "steps", start: PERIOD_START, options: PERIODS', 'var PERIOD_START = "12m";',
                  "param: function (value) { return periodRange(value); }",
                  'toolbar: { host: $("convBar"), noun: "conversion|conversions", filters: CONV_FILTERS, text: conversionText,',
                  # A search narrows the rows already here; only a new period asks the server.

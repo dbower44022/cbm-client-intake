@@ -1,9 +1,10 @@
 """A local copy of grids that offer "Not set" in their filter panel (#137,
-``prds/137-filter-consistency-plan.md``, ruling FC4; the ``FILTER_FORMS``
-switch), beside ``filter_forms_preview.py``.
+``prds/137-filter-consistency-plan.md``, ruling FC4), beside
+``filter_forms_preview.py``. "Not set" is offered on every system with no
+setting (the ``FILTER_FORMS`` switch was removed by task 3).
 
 It serves the real pages over canned data by starting two local copies that
-already exist, each on a port of its own, with the ``FILTER_FORMS`` switch on:
+already exist, each on a port of its own:
 
 - ``scripts/dev/grid_history_preview.py``: Mentor Administration's roster
   (the open form) and Client Administration's Available Mentors (the closed
@@ -18,8 +19,7 @@ already exist, each on a port of its own, with the ``FILTER_FORMS`` switch on:
   the others do not.
 
 No CRM, no database, no sign-in: nothing here touches a live system. Those two
-scripts are not changed. This one wraps what each uses to render a page (so the
-switch is as this script was asked), blanks some canned values, and teaches the
+scripts are not changed. This one blanks some canned values and teaches the
 in-memory CRM the "is empty" conditions the services send.
 
 Start it (from the repository root)::
@@ -28,7 +28,6 @@ Start it (from the repository root)::
 
 It prints the addresses. Choices:
 
-- ``--forms off``   the switch off: no "Not set" anywhere, every panel as today
 - ``--port 9761``   the first of two ports in a row (9761, 9762)
 
 On either port, ``/blanks/off`` fills every blank value (each "Not set" then
@@ -51,10 +50,7 @@ sys.path.insert(0, str(ROOT))
 import uvicorn  # noqa: E402
 from fastapi.responses import RedirectResponse  # noqa: E402
 
-from core import grid_filters  # noqa: E402
-
 PORT = 9761
-FORMS = {"on": True}
 
 #: The pages, by copy: address, title, how it is filtered, where "Not set" shows.
 PAGES = (
@@ -76,12 +72,6 @@ def _load(name: str):
     spec = importlib.util.spec_from_file_location(name[:-3], Path(__file__).with_name(name))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    real = module.render_page
-
-    def render(html: str, settings):
-        return real(html, settings.model_copy(update={"filter_forms": FORMS["on"]}))
-
-    module.render_page = render
     return module
 
 
@@ -210,13 +200,8 @@ async def _serve(port: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--port", type=int, default=PORT, help="the first of two ports in a row")
-    parser.add_argument("--forms", choices=("on", "off"), default="on",
-                        help="the FILTER_FORMS switch: on (the two forms and Not set) or off (every panel as it is today)")
     args = parser.parse_args()
-    FORMS["on"] = args.forms == "on"
-    # The services read the switch from the settings; here it follows --forms.
-    grid_filters.on = lambda settings=None: FORMS["on"]  # type: ignore[assignment]
-    print(f'"Not set" in a filter panel (#137, ruling FC4), with the FILTER_FORMS switch {args.forms}:')
+    print('"Not set" in a filter panel (#137, ruling FC4), with no setting:')
     for url, title, how, where in links(args.port):
         print(f"  {url}   {title} ({how}; Not set on: {where})")
     print(f"  http://localhost:{args.port}/blanks/off?back=/mentoradmin/ and http://localhost:{args.port + 1}"

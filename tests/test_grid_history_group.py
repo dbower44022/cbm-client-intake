@@ -133,8 +133,8 @@ def test_a_records_history_declares_when_person_and_kind_and_remembers_them():
       press("Filter")[0].click();
       var groups = byClass("cbm-bar__group").map(function (g) {
         return g.getAttribute("data-filter") + ":" + g.querySelectorAll(".cbm-bar__flabel")[0].textContent + ":" + g.tagName; });
-      var people = group("who").querySelectorAll("option").map(function (o) { return o.textContent; });
-      var whens = group("when").querySelectorAll("option").map(function (o) { return o.textContent; });
+      var people = group("who").querySelectorAll("label").map(function (o) { return o.textContent; });
+      var whens = group("when").querySelectorAll("label").map(function (o) { return o.textContent; });
       var kinds = group("kind").querySelectorAll("input").map(function (i) { return i.value; });
       choose("who", "System — nightly clean-up");
       var byWho = [label(), h.filtered().length];
@@ -153,9 +153,9 @@ def test_a_records_history_declares_when_person_and_kind_and_remembers_them():
               kids: byClass("cbm-bar")[0].children.map(function (c) { return c.className.split(" ").pop(); }) };
     """, answers={"/hist": {"lines": LINES, "actionHistory": True, "crmNotes": True}})
     assert out["first"] == "3 changes"
-    assert out["groups"] == ["when:When:LABEL", "who:Person:LABEL", "kind:Kind of change:FIELDSET"]
-    assert out["people"] == ["Everyone", "Jane Staff", "Marcus Bell", "System — nightly clean-up"]
-    assert out["whens"] == ["Any time", "Last 7 days", "Last 30 days", "Last 90 days", "This year", "Last year"]
+    assert out["groups"] == ["when:When:FIELDSET", "who:Person:FIELDSET", "kind:Kind of change:FIELDSET"]
+    assert out["people"] == ["Any", "Jane Staff", "Marcus Bell", "System — nightly clean-up"], '"Any" on every grid (#137)'
+    assert out["whens"] == ["Any", "Last 7 days", "Last 30 days", "Last 90 days", "This year", "Last year"]
     assert out["kinds"] == ["Assignment", "Created", "Record Edit"]
     assert out["byWho"] == ["Filtered by: Person · 1 of 3 changes", 1]
     assert out["byWhen"] == ["Filtered by: When · 1 of 3 changes", ["Created"]]
@@ -225,7 +225,7 @@ def test_the_activity_page_opens_on_the_last_seven_days_for_everyone():
       out = { asked: ASKED, label: label(),
               groups: byClass("cbm-bar__group").map(function (g) { return g.getAttribute("data-filter") + ":" + g.querySelectorAll(".cbm-bar__flabel")[0].textContent; }),
               people: group("person").querySelectorAll("label").map(function (l) { return l.textContent; }),
-              period: group("period").querySelectorAll("select")[0].value,
+              period: chosen("period"),
               bars: byClass("cbm-bar").length, panels: byClass("cbm-bar__panel").length,
               buttons: byClass("cbm-bar")[0].querySelectorAll("button").map(function (b) { return b.textContent; }),
               foot: byClass("cbm-bar__panelfoot")[0].querySelectorAll("button").map(function (b) { return b.textContent; }),
@@ -237,7 +237,7 @@ def test_the_activity_page_opens_on_the_last_seven_days_for_everyone():
         "the starting view is the last 7 days, for everyone, with no button pressed"
     assert out["label"] == "Filtered by: Period · 2 changes", "the whole list is never known; the label names the filter"
     assert out["groups"] == ["person:Person", "period:Period", "kind:Kind of change"]
-    assert out["people"] == ["Everyone", "System (the application's own jobs)", "Jane Staff", "Marcus Bell (no longer active)"]
+    assert out["people"] == ["Any", "System (the application's own jobs)", "Jane Staff", "Marcus Bell (no longer active)"]
     assert out["period"] == "7"
     assert out["bars"] == 1 and out["panels"] == 1, "one toolbar and one panel"
     assert out["buttons"] == ["Filter", "Clear", "Clear", "Export CSV", "Options▾"]
@@ -293,9 +293,9 @@ def test_the_activity_page_has_one_toolbar_and_no_form():
                  'id="notice"'):
         assert gone not in html, gone
     js = ACTIVITY_JS.read_text()
-    for text in ('{ key: "person", label: "Person", kind: "long", many: false, any: "Everyone", param: "person"',
+    for text in ('{ key: "person", label: "Person", kind: "one", param: "person"',
                  '{ key: "period", label: "Period", kind: "steps", dates: true, options: CBMHistory.WHEN_STEPS',
-                 'any: "Any time", start: STARTING_PERIOD', 'var STARTING_PERIOD = "7";',
+                 'start: STARTING_PERIOD', 'var STARTING_PERIOD = "7";',
                  "if (!params.person && !(params.since && params.until)) return null;",
                  'exportBtn.className = "cbm-bar__btn"', 'exportBtn.textContent = "Export CSV"',
                  'key: "activity", withRecord: true, actions: exportBtn'):
@@ -311,8 +311,8 @@ def test_the_history_panel_writes_no_control_of_its_own():
     for gone in ("cbm-hist__filters", "cbm-hist__clear", "cbm-hist__count", "fillSelect", "filterLines", 'type = "date"',
                  "Clear filters", "No change matches these filters", "extraControls"):
         assert gone not in js, gone
-    for text in ('{ key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS, any: "Any time"',
-                 '{ key: "who", label: "Person", kind: "one", any: "Everyone"',
+    for text in ('{ key: "when", label: "When", kind: "steps", dates: true, options: WHEN_STEPS,',
+                 '{ key: "who", label: "Person", kind: "one",',
                  '{ key: "kind", label: "Kind of change", kind: "several"',
                  'key: opts.key || "history", sort: [{ col: "when", dir: "desc" }]',
                  "address: server ? undefined : false"):
@@ -412,7 +412,7 @@ def test_available_mentors_declares_five_filters_and_opens_on_active():
     part = ASSIGN[ASSIGN.index("// --- Available Mentors' toolbar and filters"):ASSIGN.index("function renderMentorRows(rows)")]
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', part)
     assert declared == [("status", "Status", "several"), ("type", "Type", "one"), ("capacity", "Has capacity", "one"),
-                        ("industry", "Industry experience", "long"), ("expertise", "Area of expertise", "long")]
+                        ("industry", "Industry experience", "several"), ("expertise", "Area of expertise", "several")]
     for text in ('var MENTOR_START_STATUS = ["Active"];', 'field: "status", start: MENTOR_START_STATUS',
                  "test: function (m, value) { return mentorHasCapacity(m) === (value === \"yes\"); }",
                  'host: $("mentorBar"), noun: "mentor|mentors", filters: mentorFilters(), text: mentorText',
