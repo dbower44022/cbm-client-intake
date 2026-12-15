@@ -5,6 +5,43 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.484.0] — 2026-12-15
+
+**feat: a "Not set" choice finds the records whose value is blank** (`#137`,
+task 2 of `prds/137-filter-consistency-plan.md`, ruling FC4). Behind
+`FILTER_FORMS`, the setting of v0.483.0; with it off no "Not set" is
+offered and no server is asked for blanks. No setting is added and no
+migration runs.
+
+**With the setting on, a list filter offers "Not set" as its last choice
+while some record has no value there.** Choosing it shows those records.
+The choice counts toward the numbers that decide a panel's form, is
+remembered like any other, and leaves the list once no record is blank.
+Where a real choice is already named "Not set", the blank one reads "Not
+set (blank)".
+
+**Where it is offered:** every grid filtered in the browser whose filter
+names its field, Funder Management's Status among them; the four Workspace
+Directories, on every list filter but a Yes or No one; Marketing
+Management's Leads (Lead status, Lead Source) and Review (Lead Source); the
+email templates' Category.
+
+**Where it is not, because the value is never blank there:** User
+Administration's accounts, a list's members, a campaign's Recipients,
+Client Administration's engagements, Settings history, the activity page.
+
+**The Directories still apply only a filter the grid declares;** a
+staff-only field or an invented name sent by hand reaches nothing.
+
+**Checked:** the full test run on the merged tree; five grids on a local
+copy at 1,600 and 600 pixels wide, with blanks and without.
+
+**Owed:** Doug's review on the Association with the setting on (Funder
+Management's Status; mentors with no type); how the live CRM stores an
+empty list value, an empty several-value field and an empty link, none of
+which was read live; task 3 (the written rule, the setting removed).
+
+
 ## [0.483.0] — 2026-12-15
 
 **feat: a grid's filter panel is drawn in one of two forms** (`#137`, task
