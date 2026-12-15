@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.486.1] — 2026-12-15
+
+**fix: on Leads, Export and "select all matching" read Mine as the
+member's own leads** (`#139`, found while building its task 4). No setting
+is involved and no migration runs.
+
+**The fault.** In Marketing Management, with Assigned to set to Mine, the
+grid showed the member's own leads, but Export and "select all matching"
+read Mine as Nobody yet. The export held the unassigned leads, and a bulk
+Disqualify, Do Not Contact or Assign through "select all matching" acted on
+the unassigned leads, not on the leads on screen. The two routes did not
+pass the signed-in member to the query, as the grid's own route always did.
+
+**The repair.** Both routes now pass the member. Who may see which leads is
+unchanged: both reads still run as the signed-in member.
+
+**Checked:** the full test run on the merged tree; three new tests, each
+failing before the change and passing after: "select all matching" with
+Mine, the export with Mine, and the export's rows equal to the grid's.
+
+**Owed:** a live check; how long the fault existed and whether any bulk
+action was taken with Mine chosen was not looked into.
+
+
 ## [0.486.0] — 2026-12-15
 
 **feat: the shared toolbar can turn a one-value filter into one that takes
