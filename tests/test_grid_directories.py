@@ -335,3 +335,88 @@ def test_nothing_sits_below_a_converted_grid(page):
     html = _read(page)
     for gone in ("&lsaquo; Prev", ">Previous<", "Next &rsaquo;", ">Next<", "pager"):
         assert gone not in html, gone
+
+
+# --- "Not set": the records with no value (#137, ruling FC4; FILTER_FORMS) ---------------
+
+def _forms_switch(monkeypatch, on: bool):
+    from core import grid_filters
+    monkeypatch.setattr(grid_filters, "on", lambda settings=None: on)
+
+
+def test_a_directory_turns_not_set_into_an_is_empty_condition(monkeypatch):
+    """The blank request reaches the CRM as "is empty": a several-value field
+    as an empty list or a list holding one blank, a one-value field as null
+    or an empty text; beside real values it is one "or". A filter the grid
+    does not declare is still refused, staff-only or not."""
+    from core.grid_filters import NOT_SET
+    _forms_switch(monkeypatch, True)
+    cfg = MENTORS.__class__(**{**MENTORS.__dict__, "filters": MENTORS.filters + ("clientPreferences",)})
+    crm = _MentorCrm()
+    asyncio.run(directory.list_records(
+        crm, cfg, applied_filters={"mentorStatus": [NOT_SET], "industryExperience": [NOT_SET, "Retail"],
+                                   "clientPreferences": [NOT_SET], "bogus": [NOT_SET], "acceptingNewClients": True}))
+    where = crm.wheres[0]
+    empty_status = {"type": "or", "value": [{"type": "isNull", "attribute": "mentorStatus"},
+                                            {"type": "equals", "attribute": "mentorStatus", "value": ""}]}
+    empty_industry = {"type": "or", "value": [{"type": "arrayIsEmpty", "attribute": "industryExperience"},
+                                              {"type": "arrayAnyOf", "attribute": "industryExperience", "value": [""]}]}
+    assert empty_status in where
+    assert {"type": "or", "value": [{"type": "arrayAnyOf", "attribute": "industryExperience", "value": ["Retail"]},
+                                    empty_industry]} in where
+    assert {"type": "isTrue", "attribute": "acceptingNewClients"} in where
+    text = repr(where)
+    assert "clientPreferences" not in text and "bogus" not in text, "an undeclared filter never reaches the CRM"
+    assert NOT_SET not in text, "the reserved value itself is never sent to the CRM"
+    # Real values with it on a one-value field, and it alone on a several-value field.
+    crm = _MentorCrm()
+    asyncio.run(directory.list_records(crm, cfg, applied_filters={"mentorStatus": ["Active", NOT_SET],
+                                                                 "industryExperience": [NOT_SET]}))
+    assert {"type": "or", "value": [{"type": "in", "attribute": "mentorStatus", "value": ["Active"]}, empty_status]} in crm.wheres[0]
+    assert empty_industry in crm.wheres[0]
+
+
+def test_with_the_switch_off_a_directory_asks_the_crm_for_no_blanks(monkeypatch):
+    from core.config import Settings
+    from core import grid_filters
+    assert grid_filters.on(Settings(_env_file=None)) is False, "off by default"
+    assert grid_filters.on(Settings(_env_file=None, filter_forms=True)) is True
+    _forms_switch(monkeypatch, False)
+    crm = _MentorCrm()
+    asyncio.run(directory.list_records(crm, MENTORS, applied_filters={"mentorStatus": [grid_filters.NOT_SET]}))
+    text = repr(crm.wheres[0])
+    assert "isNull" not in text and "arrayIsEmpty" not in text, "off, the value is read as any other and no blank is asked for"
+    assert {"type": "in", "attribute": "mentorStatus", "value": [grid_filters.NOT_SET]} in crm.wheres[0]
+
+
+def test_the_directories_ask_the_server_which_filters_have_a_blank_record():
+    """The page asks through the shared toolbar (which asks only while the two
+    forms are on), one read of its own list per list filter; a Yes or No
+    field never offers "Not set"."""
+    js = _read("directory/frontend/app.js")
+    assert "grid.bar.askNotSet(f.key, function (blank) {" in js
+    assert 'applied[f.key] = [blank];' in js and 'pageSize: "1"' in js
+    assert 'if (f.type === "bool") return;' in js
+    assert 'kind: "one", param: f.key, notSet: false,' in js
+    assert "__cbm_not_set__" not in js, "the page never writes the reserved value itself"
+
+
+def test_the_templates_list_finds_the_templates_with_no_category():
+    from core.config import Settings
+    from core.grid_filters import NOT_SET
+    crm = _TemplateCrm()
+    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, limit=1, settings=Settings(_env_file=None, filter_forms=True)))
+    assert crm.calls[0]["where"] == [{"type": "isNull", "attribute": "categoryId"}]
+    crm = _TemplateCrm()
+    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, settings=Settings(_env_file=None)))
+    assert crm.calls[0]["where"] == [{"type": "equals", "attribute": "categoryId", "value": NOT_SET}], (
+        "switched off, no blank is asked for")
+
+    class NoCategory(_TemplateCrm):
+        async def metadata(self, key):
+            return {"attachments": {}}
+    crm = NoCategory()
+    asyncio.run(template_editor.list_page(crm, category_id=NOT_SET, settings=Settings(_env_file=None, filter_forms=True)))
+    assert not crm.calls[0].get("where"), "a CRM whose templates have no category is asked nothing about it"
+    js = _read("frontend/shared/template-editor.js")
+    assert 'grid.bar.askNotSet("category", function (blank) {' in js and "__cbm_not_set__" not in js

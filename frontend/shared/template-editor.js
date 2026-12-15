@@ -233,6 +233,19 @@
     (c.categories || []).forEach(function (cat) { field.appendChild(new Option(cat.name, cat.id)); });
     // The same categories are the Category filter's choices.
     if (grid) grid.bar.setOptions("category", (c.categories || []).map(function (cat) { return { value: cat.id, label: cat.name }; }));
+    categoryBlanks();
+  }
+
+  // "Not set" (#137, ruling FC4): Category offers it while some template has
+  // no category. The server answers: one read of the list narrowed to those
+  // templates, for its count. The shared toolbar asks only while the two
+  // forms are switched on.
+  function categoryBlanks() {
+    if (!grid) return;
+    grid.bar.askNotSet("category", function (blank) {
+      return api("GET", "/templates?" + new URLSearchParams({ category: blank, limit: "1" }).toString())
+        .then(function (d) { return d.total || 0; });
+    });
   }
 
   function showList() {
