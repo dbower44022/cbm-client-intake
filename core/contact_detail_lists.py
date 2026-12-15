@@ -30,6 +30,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Awaitable, Callable, Optional
 
+from fastapi import HTTPException, Request
 from pydantic import BaseModel
 
 from core import contact_details
@@ -412,8 +413,6 @@ def register_routes(
     engine. A phone change is copied to the person's sign-in as every other
     Contact save is (User Administration U6), best-effort.
     """
-    from fastapi import HTTPException, Request
-
     from core.espo import EspoError
 
     async def _run(request: Request, action: str, body: Optional[ContactDetailIn] = None) -> dict:
@@ -629,6 +628,8 @@ def _history_item(row: dict[str, Any]) -> dict[str, Any]:
         text = _company_name(row)
     elif kind == contact_details.KIND_ADDRESS:
         text = ", ".join(address_lines(row.get("address")))
+    elif kind == contact_details.KIND_PHONE:
+        text = _plain_phone(row["value"])
     else:
         text = row["value"]
     label = str(row.get("label") or "").strip()
@@ -639,6 +640,15 @@ def _history_item(row: dict[str, Any]) -> dict[str, Any]:
     return {"name": "detail-" + row["id"], "kind": "parts", "always": False, "attention": None,
             "label": (f"{label} {word}" if label and label != "Other" else word.capitalize()),
             "value": {"parts": parts}, "detail": True}
+
+
+def _plain_phone(value: Any) -> str:
+    """A United States number as the screens show one, ``(216) 555-0123``;
+    any other number as it is stored."""
+    text = str(value or "")
+    if len(text) == 12 and text.startswith("+1") and text[2:].isdigit():
+        return f"({text[2:5]}) {text[5:8]}-{text[8:]}"
+    return text
 
 
 def view_parts(view: dict[str, Any]) -> dict[str, Any]:

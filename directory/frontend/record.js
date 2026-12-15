@@ -682,7 +682,8 @@
     // The person's lists, in their own pop-up (#136): the same lists and
     // actions as on the Contact page. A button, on the right (UI-9).
     if (d.id && d.contactLists) {
-      var acts = el("div", "cr__menuwrap");
+      var acts = el("div");
+      acts.style.cssText = "display:flex;justify-content:flex-end;margin:4px 0 8px";
       var b = el("button", "cbm-button cbm-button--secondary dir__sm", "Change contact details");
       b.type = "button";
       b.addEventListener("click", function () { openContactLists(d.id, d.name, refreshAfterLists); });
