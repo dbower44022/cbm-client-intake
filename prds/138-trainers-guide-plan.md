@@ -34,7 +34,7 @@ Each fact is marked verified (and how) or inferred.
     - 1 Chapter News item, a test record. No information requests, no survey responses, no Ambassador activity records.
     - Campaigns and leads: not read; the applications' CRM key is refused read on both.
     - **Consequence:** the test records must be removed before the baseline is captured, or the guide's counts are wrong from the first night. Business Evaluation and feedback surveys, the Ambassador Program and Chapter News have no training records, so a course or a side stop for them opens on empty screens.
-12. **The integrations are live at the Association** (its mailbox, Drive and members group), and containment rests on the `@bma.test` addresses and the setting `SANDBOX_ADDRESS_DOMAIN`. From memory of the 11-12-26 work, not re-read. What a trainee can send to a real address there is not verified. Open point P5.
+12. **The integrations are live at the Association** (its mailbox, Drive and members group), and containment rests on the `@bma.test` addresses and the setting `SANDBOX_ADDRESS_DOMAIN`. From memory of the 11-12-26 work, not re-read. What a trainee can send to a real address there is not verified. Checked in task 1 (ruling TG11).
 
 ## 3. The options considered
 
