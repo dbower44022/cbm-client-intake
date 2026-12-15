@@ -1,6 +1,6 @@
 # Filter consistency — plan (#137)
 
-Last Updated: 12-15-26 03:17 · Revision 1.0 — change log at the end.
+Last Updated: 12-15-26 13:38 · Revision 1.1 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -88,6 +88,7 @@ How many looks a filter that chooses from a list may have:
 - **FC3** (Doug, 12-15-26 02:02): "a", in answer to "in the open form, how is a filter that takes only one value drawn?" Round buttons, running down, with "Any" first. Tick boxes stay for a filter that takes several values. No drop-down list appears in an open panel.
 - **FC4** (Doug, 12-15-26 03:14): "a", in answer to "does a filter offer a choice for records whose value is blank?" A "Not set" choice, last in the list, shown only while some record is blank. On a grid the server filters, the server answers "blank" for each filter. The choice counts toward FC2's numbers. It settles open item 129's second question.
 - **FC5** (Doug, 12-15-26 03:17): "a", in answer to "is a filter with nothing to choose shown or left out?" Left out, as release 0.474.1 built it; a filter that still holds a remembered choice stays, so it can be turned off. `UI-STANDARDS.md` gains the sentence, as a recorded exception to UI-8. It settles open item 129's first question.
+- **FC6** (Doug, 12-15-26 13:38): "update docs and close. 137 passed". Doug's review on the Association's system, with `FILTER_FORMS` on (tasks 1 and 2, released to v0.484.2), passed. The pass covers what task 1's stop put to him: the closed form's details as built, the numbers 30 and 15, and "Any" as the one name for no filter. They are no longer proposals. Task 3 may run.
 
 Decided by the session as drafts, told to Doug 12-15-26 02:02, no objection yet: the "no filter" choice is named "Any" on every grid; the count for FC2 is taken from the choices a filter offers when the panel opens.
 
@@ -103,7 +104,7 @@ Decided by the session as drafts, told to Doug 12-15-26 02:02, no objection yet:
 - A filter with more than 8 choices runs its choices down two columns side by side, still under its one label. Choices never run across the panel in a row.
 - No drop-down list and no scrolling list appears in an open panel.
 
-**The closed form (FC1; details drawn in the mockup, https://claude.ai/artifact/3T8ueWUbiq7CFq9nagNRZn, and proposed by the session; Doug reviews them at task 1's stop).**
+**The closed form (FC1; details drawn in the mockup, https://claude.ai/artifact/3T8ueWUbiq7CFq9nagNRZn, proposed by the session, and passed by Doug as built, FC6).**
 - Each filter is one box, 36 pixels high, the same width, packed across the panel in rows.
 - The box says what is chosen: "Any" when nothing is; the chosen values in words while they fit; "3 chosen" beyond that. A filter that is on keeps the navy bar and bold label of UI-31, and its box takes a navy border.
 - Pressing a box opens its list directly under it: the same tick boxes or round buttons the open form uses. A several-value list stays open while the member ticks; a one-value list closes on the choice. A press outside or Escape closes the list; a second Escape closes the panel.
@@ -111,7 +112,7 @@ Decided by the session as drafts, told to Doug 12-15-26 02:02, no objection yet:
 - One list open at a time. Keyboard as a menu (UI-34): Enter or Space opens, arrow keys move, Space ticks.
 
 **In both forms.**
-- The "no filter" choice reads "Any" on every grid (draft told to Doug 12-15-26, no objection). A page's own wording ("All", "Anyone", "Everyone", "Any time", "All events") is no longer used.
+- The "no filter" choice reads "Any" on every grid (the session's draft, passed by Doug as built, FC6). A page's own wording ("All", "Anyone", "Everyone", "Any time", "All events") is no longer used.
 - "Not set" (FC4) is the last choice of a filter while some record's value for it is blank. In the browser, the shared toolbar adds it itself for a filter declared with `field`. A filter declared with its own `test`, and a filter the server answers, adds it by declaration.
 - A filter with nothing to choose is left out (FC5).
 - The grid still follows each choice at once; the label, the count, Clear, Show everything and Close are unchanged.
@@ -195,3 +196,4 @@ The Build paragraph's sentence "One declaration per filter gives its key, its la
 | 0.4 | 12-15-26 02:02 | Claude (Claude Code) | Ruling FC3: round buttons for a one-value filter in the open form. Two drafts noted. |
 | 0.5 | 12-15-26 03:14 | Claude (Claude Code) | Ruling FC4: a "Not set" choice for blank values. |
 | 1.0 | 12-15-26 03:17 | Claude (Claude Code) | Ruling FC5. The chosen design, the new UI-31 text, what is left out, and the tasks for the coordinator. "Where we stopped" removed: the plan is finished. |
+| 1.1 | 12-15-26 13:38 | Claude (Claude Code) | Ruling FC6: Doug's review on the Association's system passed; the closed form's details, the numbers 30 and 15 and "Any" are confirmed. Task 3 may run. |
