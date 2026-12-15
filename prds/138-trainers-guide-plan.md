@@ -1,15 +1,15 @@
 # 138 — A trainer's guide for the Association's system: plan
 
-Last Updated: 12-15-26 12:07 · Revision 0.3 — change log at the end.
+Last Updated: 12-15-26 12:09 · Revision 0.4 — change log at the end.
 
-Status: **in design.** Seven rulings are made. Four points are open (section 6). The tasks in section 8 are a draft until those points are settled.
+Status: **in design.** Seven rulings are made. Three points are open (section 6). The tasks in section 8 are a draft until those points are settled.
 
 ## Where we stopped
 
-- **Question last asked:** P4, the split between the guide and the course for Client Administration.
-- **Decided:** rulings TG1 to TG9 (section 4). P1 and P3 are closed.
-- **Still open:** points P2, P4, P5 and P6 (section 6).
-- **Next question after P4:** P5, what the trainer may promise the room about what can leave the system.
+- **Question last asked:** P5, what the trainer may promise the room about what can leave the system.
+- **Decided:** rulings TG1 to TG10 (section 4). P1, P3 and P4 are closed.
+- **Still open:** points P2, P5 and P6 (section 6).
+- **Next question after P5:** P6, the titles on the documentation site.
 
 ## 1. The problem, in Doug's words
 
@@ -99,6 +99,9 @@ Each decision was put to Doug with three options; the full wording is in section
 - Weakness: the audience does not see a request arrive.
 - Not chosen: a live submission. It depends on the delivery worker's speed, needs an address off `bma.test`, and a repeat within 24 hours is held as a near-duplicate.
 
+**TG10. A short Client Administration walkthrough in the guide; the course for new staff** (option A; Doug, 12-15-26: "a"). About ten minutes for a mixed audience: the queue, one assignment, Review Mentors. The trainer shows and nobody types. It says what the room sees, not how to do each action. New Client Administration staff are sent to the course.
+- Weakness: the Notes column and the right-click menu leave the guide; a small overlap with the course remains.
+
 ## 5. The chosen design
 
 **One new file,** `training/association-training-guide.md`. `training/training-guide.md` is left as it is until crm-test is shut down, apart from the notice of TG7.
@@ -116,7 +119,7 @@ Each decision was put to Doug with three options; the full wording is in section
 5. *Part one, training by role:*
    - Every member: the home page, My Profile, My Settings, the Directories, the Training button.
    - Mentors.
-   - Client Administration (short; points to its course, open point P4).
+   - Client Administration (short; points to its course, ruling TG10).
    - Mentor Administration.
    - Partner Management.
    - Funder Management.
@@ -135,7 +138,7 @@ Each decision was put to Doug with three options; the full wording is in section
 - **P1. Closed 12-15-26.** See fact 11.
 - **P2. Whether the Association's nightly reset also clears the applications' own database.** This belongs to the reset work, not this topic. The guide's reset section is written to match its decision and is marked as owed until then.
 - **P3. Closed 12-15-26** by ruling TG9.
-- **P4. The split for Client Administration:** a short walkthrough in the guide for a mixed audience, and the course for new Client Administration staff. Proposed, not confirmed by Doug.
+- **P4. Closed 12-15-26** by ruling TG10.
 - **P5. What can leave the Association's system during a session,** and so what the trainer may promise the room.
 - **P6. The book and page titles on the documentation site,** and whether the guide is for trainers other than Doug.
 
@@ -194,3 +197,4 @@ A draft until the open points are settled. No task changes application code, so 
 | 0.1 | 12-15-26 11:47 | Claude (Claude Code) | First version: the facts, rulings TG1 to TG7, the outline, six open points, draft tasks. |
 | 0.2 | 12-15-26 11:59 | Claude (Claude Code) | Ruling TG8; fact 11 verified by a read of the Association's CRM; P1 closed; the test records and the baseline named in section 7. |
 | 0.3 | 12-15-26 12:07 | Claude (Claude Code) | Ruling TG9: the demonstration shows the intake form and does not submit it; P3 closed. |
+| 0.4 | 12-15-26 12:09 | Claude (Claude Code) | Ruling TG10: a short Client Administration walkthrough, the course for new staff; P4 closed. |
