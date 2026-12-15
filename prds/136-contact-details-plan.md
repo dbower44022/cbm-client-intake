@@ -20,7 +20,7 @@ The case that raised it: mail from Claire Dorsett of the think[box] partner is s
 
 ## Facts
 
-From the kickoff prompt, `coordination/kickoff/136-contact-details.md` (read by the coordinator on 12-14-26; **not yet verified again by this session**): the Email Address and Phone Number record types take no custom field; a phone has a kind and an email has no label; one Email Address record is shared by every record using the address; a Contact links to several companies with a title and an inactive mark per company; a Contact has one postal address field; the mail sync already matches every address a contact holds; the record contact forms show one email, one phone, one address and one company.
+From the kickoff prompt, `coordination/kickoff/136-contact-details.md` (read by the coordinator on 12-14-26; those read again are under the two Facts sections below): the Email Address and Phone Number record types take no custom field; a phone has a kind and an email has no label; one Email Address record is shared by every record using the address; a Contact links to several companies with a title and an inactive mark per company; a Contact has one postal address field; the mail sync already matches every address a contact holds (**found untrue for a record's contacts: see fact 1 from the code and live fact 1**); the record contact forms show one email, one phone, one address and one company.
 
 ## Facts — from the code (two read-only helpers, 12-14-26, repository at `cb401beb`)
 
@@ -315,8 +315,8 @@ Switch names are proposals; the coordinator may rename them. "The Association" i
 
 - **Name** — mail (`feat/136-contact-details-mail`).
 - **What it delivers** — Mail is filed on a record by every address, current and ended, of its active contacts. In the composer a member can pick another current address of a contact, shown with its label. An ended address is never offered or accepted.
-- **Touches** — `comms/crm.py`, `comms/scopes.py`, `comms/service.py` (`_record_ref`, `contact_ref`, `lookup_address`, `add_contact_address` now through the engine), `comms/sync.py`; `frontend/shared/compose.js`; `directory/comms_router.py`; `sessions/service.py` (`_contact_row` only: the addresses offered); tests.
-- **Depends on** — 5 (it changes `sessions/service.py` and relies on active contacts) and 3.
+- **Touches** — `comms/crm.py`, `comms/scopes.py`, `comms/service.py` (`_record_ref`, `contact_ref`, `lookup_address`, `add_contact_address` now through the engine), `comms/sync.py`; `frontend/shared/compose.js`; `directory/comms_router.py`; `directory/frontend/record.js` (`collectContactEmails` only); `sessions/service.py` (`_contact_row` only: the addresses offered); tests.
+- **Depends on** — 5 (it changes `sessions/service.py` and relies on active contacts) and 8 (the Workspace Directories' contact page collects the composer's addresses in `directory/frontend/record.js`, which task 8 rewrites; task 7 then changes only that collection).
 - **Switch** — `CONTACT_DETAILS`. Off: task 1's behaviour where its switch is on, else today's.
 - **Changes to a chapter's system** — none.
 - **Checks** — Tests: the scope of a record holds every address of its active contacts and none of a former contact's; the send guard accepts a current second address and refuses an ended one in words; a new entry triggers the backfill. Live at the Association: with a training contact holding two current addresses, send to the second from the composer; receive mail from an ended address and see it filed.
