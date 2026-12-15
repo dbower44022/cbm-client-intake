@@ -124,7 +124,7 @@ AREAS: tuple[Area, ...] = (
     Area(AREA_EMAIL, (
         _h("Email",
            "gmail_sync gmail_sync_seconds gmail_backfill gmail_dead_letter_passes gmail_resync "
-           "comms_scope_rebuild_seconds comms_internal_domains mentor_email_domain "
+           "comms_scope_rebuild_seconds contact_all_addresses comms_internal_domains mentor_email_domain "
            "comms_engagement_statuses comms_partner_excluded_statuses comms_attachment_excluded_types",
            lead="gmail_sync"),
         _h("Shared mailbox",

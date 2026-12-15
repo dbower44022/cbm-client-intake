@@ -10,10 +10,11 @@ runs as the logged-in user, so EspoCRM enforces their ACL.
 
 from __future__ import annotations
 
-from core import engagement_close
+from core import contact_details, engagement_close
 
 from core.branding import abbr
 
+import asyncio
 import logging
 import re
 from datetime import datetime, timedelta, timezone
@@ -446,6 +447,9 @@ async def build_details(
         for c in contacts_data.get("list", [])
     ]
 
+    if contacts and contact_details.enabled():
+        await _add_other_emails(client, contacts)
+
     result: dict[str, Any] = {
         "id": parent_id, "sections": sections, "contacts": contacts,
         "contactSpec": contact_spec,
@@ -470,6 +474,10 @@ async def build_details(
                 log.warning("link-picker options for %s unavailable: %s", entity, exc)
         if options:
             result["linkOptions"] = options
+    if contact_details.enabled():
+        # The page draws each contact's "Other email addresses" list, with
+        # Add, only where this is set (CONTACT_ALL_ADDRESSES, #136).
+        result["allAddresses"] = True
     if contacts_restricted:
         result["contactsRestricted"] = True
     if await _svc_comanager_available(cfg, client):
@@ -483,6 +491,24 @@ async def build_details(
             cfg.parent_manager_link and cfg.parent_entity != "CEngagement"
         )
     return result
+
+
+async def _add_other_emails(client: SessionClient, contacts: list[dict[str, Any]]) -> None:
+    """Put ``otherEmails`` on each of the record's own contact sections: the
+    addresses the contact holds besides its primary (CONTACT_ALL_ADDRESSES,
+    #136). A list read never returns them, so each contact takes one single
+    read, as the member. Best-effort: a contact that cannot be read gets
+    ``None``, and the page says the list could not be read."""
+    fulls = await asyncio.gather(
+        *(contact_details.read_lists(client, c["id"]) for c in contacts),
+        return_exceptions=True,
+    )
+    for sec, full in zip(contacts, fulls):
+        if isinstance(full, BaseException):
+            log.warning("details: contact %s addresses unreadable: %s", sec.get("id"), full)
+            sec["otherEmails"] = None
+        else:
+            sec["otherEmails"] = contact_details.other_emails(full)
 
 
 async def _contact_section(
@@ -914,7 +940,12 @@ async def save_details(
     dropped: list[str] = []
     if payload:
         before = await _read_back(client, entity, record_id, spec, payload)
-        await client.update(entity, record_id, payload)
+        # CONTACT_ALL_ADDRESSES (#136): a changed email or phone of a contact
+        # is sent with the contact's full list, so the old value is kept as a
+        # further value. Off, or for any other record, the payload goes as is.
+        to_send = (await contact_details.with_kept_values(client, record_id, payload)
+                   if entity == CONTACT else payload)
+        await client.update(entity, record_id, to_send)
         after = await _read_back(client, entity, record_id, spec, payload) if before is not None else None
         dropped = _dropped_by_crm(spec, payload, before, after)
     result: dict[str, Any] = {"entity": entity, "id": record_id,

@@ -11,9 +11,11 @@ the intake API client, the same identity the sync worker uses.
 from __future__ import annotations
 from core.branding import abbr
 
+import asyncio
 import logging
 from typing import Any, Optional
 
+from core import contact_details
 from core.config import Settings, get_settings
 from core.espo import EspoError
 from core.member_kinds import is_member_contact
@@ -726,11 +728,29 @@ async def _record_ref(
         cfg.parent_entity, parent_id, cfg.parent_contacts_link,
         select="name,emailAddress", max_size=_PAGE,
     )
-    for c in contacts.get("list", []) or []:
+    rows = contacts.get("list", []) or []
+    for c in rows:
         ref.contact_ids.add(c["id"])
         for addr in crm._contact_addresses(c):
             ref.addresses.add(addr)
             ref.contact_by_address.setdefault(addr, c["id"])
+    if rows and contact_details.enabled():
+        # CONTACT_ALL_ADDRESSES (#136): a list read returns each contact's
+        # primary address only, so every further address takes one single
+        # read per contact. Added after the primaries, so a primary keeps its
+        # own contact where two contacts hold one address. Best-effort: a
+        # contact that cannot be read keeps its primary.
+        fulls = await asyncio.gather(
+            *(contact_details.read_lists(client, c["id"]) for c in rows),
+            return_exceptions=True,
+        )
+        for c, full in zip(rows, fulls):
+            if isinstance(full, BaseException):
+                log.warning("record ref: contact %s addresses unreadable: %s", c["id"], full)
+                continue
+            for addr in crm._contact_addresses(full):
+                ref.addresses.add(addr)
+                ref.contact_by_address.setdefault(addr, c["id"])
     return ref
 
 
@@ -1441,6 +1461,12 @@ async def add_contact_address(user_client: Any, contact_id: str, address: str) -
     address = (address or "").strip().lower()
     if "@" not in address:
         raise CommsError("That doesn't look like an email address.")
+    if contact_details.enabled():
+        # CONTACT_ALL_ADDRESSES (#136): the write keeps every address the
+        # contact holds with its opt-out and invalid marks; the code below
+        # rebuilds a primary without them when the list comes back empty.
+        await contact_details.add_email(user_client, contact_id, address)
+        return
     contact = await user_client.get(
         "Contact", contact_id, select="emailAddress,emailAddressData"
     )

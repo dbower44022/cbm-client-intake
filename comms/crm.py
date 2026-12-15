@@ -14,6 +14,7 @@ Record volumes are CBM-scale (tens), so the per-record related reads are fine.
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
@@ -23,6 +24,7 @@ from typing import Any, Iterable, Optional
 # crm), which broke any process whose FIRST comms import reached this module
 # (the worker's gmail cycle via comms.summarize, single-file test
 # collection). Live failure 2026-07-23; keep this import lazy.
+from core import contact_details
 from core.espo import EspoError, is_not_found
 
 log = logging.getLogger("cbm_intake.comms.crm")
@@ -161,9 +163,50 @@ def _contact_addresses(contact: dict[str, Any]) -> set[str]:
     return out
 
 
+# Every address of a record's contact (CONTACT_ALL_ADDRESSES, #136). A list
+# read never returns a contact's full list of addresses, so each contact costs
+# one single-record read; the answer is kept per contact and read again only
+# when the contact's modified time has changed. An entry is also read again
+# once it is a day old, so the cache is right even if some change to an
+# address were ever to leave the contact's modified time alone.
+# contact id -> (modifiedAt, addresses, monotonic time of the read)
+_address_cache: dict[str, tuple[str, frozenset[str], float]] = {}
+_ADDRESS_MAX_AGE = 24 * 3600
+
+
+def reset_address_cache() -> None:
+    """Forget every contact's cached addresses (tests; a restart does the same)."""
+    _address_cache.clear()
+
+
+async def _all_addresses(client: Any, row: dict[str, Any], seen: set[str]) -> set[str]:
+    """Every address of one record contact: the list row's primary plus the
+    full list from a single read, cached by the contact's modified time. A
+    failed read falls back to the primary and is tried again next build."""
+    contact_id = row["id"]
+    seen.add(contact_id)
+    stamp = str(row.get("modifiedAt") or "")
+    hit = _address_cache.get(contact_id)
+    now = time.monotonic()
+    if hit and stamp and hit[0] == stamp and now - hit[2] < _ADDRESS_MAX_AGE:
+        return set(hit[1]) | _contact_addresses(row)
+    try:
+        full = await contact_details.read_lists(client, contact_id)
+    except EspoError as exc:
+        log.warning("scope: contact %s addresses unreadable: %s", contact_id, exc)
+        return _contact_addresses(row)
+    addresses = _contact_addresses(row) | _contact_addresses(full)
+    _address_cache[contact_id] = (stamp, frozenset(addresses), now)
+    return addresses
+
+
 async def build_scopes(client: Any, settings: Any) -> list[MailboxScope]:
     """One :class:`MailboxScope` per manager with a CBM mailbox + active records."""
     from assignments.service import assigned_user_id  # lazy — see the note atop
+
+    # Read once per build (the worker's settings for this pass).
+    all_addresses = contact_details.enabled(settings)
+    seen_contacts: set[str] = set()
 
     data = await client.list(
         MENTOR_PROFILE,
@@ -220,25 +263,33 @@ async def build_scopes(client: Any, settings: Any) -> list[MailboxScope]:
                 try:
                     contacts = await client.list_related(
                         entity, rec["id"], contacts_link,
-                        select="name,emailAddress", max_size=_PAGE,
+                        select=("name,emailAddress,modifiedAt" if all_addresses
+                                else "name,emailAddress"),
+                        max_size=_PAGE,
                     )
                 except EspoError as exc:
                     log.warning("scope: %s/%s contacts unreadable: %s", entity, rec["id"], exc)
                     contacts = {}
                 for c in contacts.get("list", []) or []:
                     ref.contact_ids.add(c["id"])
+                    found = (await _all_addresses(client, c, seen_contacts)
+                             if all_addresses else _contact_addresses(c))
                     # Internal (staff) addresses never define the match scope:
                     # a mentor's own Contact linked to an engagement would
                     # otherwise sweep ALL internal mail with that mentor into
                     # the CRM (the cbmentor↔cbmentor noise, 2026-07-21).
                     ref.addresses |= {
                         a
-                        for a in _contact_addresses(c)
+                        for a in found
                         if a.rsplit("@", 1)[-1] not in internal
                     }
                 if ref.addresses:
                     scope.records.append(ref)
         scopes.append(scope)
+    if all_addresses:
+        # A contact no longer on any record leaves the cache.
+        for gone in set(_address_cache) - seen_contacts:
+            del _address_cache[gone]
     await _add_assigned_leads(client, settings, scopes, data.get("list", []),
                               internal=internal, member_contacts=member_contacts)
     # A manager with no active records still sweeps when other mapped

@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Awaitable, Callable, Optional, Protocol
 
-from core import login_guard
+from core import contact_details, login_guard
 from core.config import get_settings
 from core.espo import EspoError, EspoTransportError
 from core.phone import to_e164
@@ -576,7 +576,9 @@ async def update_mentor(
         warnings += await swap_contact_member_type(
             client, mentor_id, type_before, payload["mentorType"])
     if contact_payload:
-        await client.update(CONTACT_ENTITY, contact_id, contact_payload)
+        # CONTACT_ALL_ADDRESSES (#136): a changed email or phone keeps the old value.
+        await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
+            client, contact_id, contact_payload))
         # User Administration U6: the Contact owns the login's name and phone.
         from users.contact_link import FIELDS as _OWNED, copy_on_save
 
