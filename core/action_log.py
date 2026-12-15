@@ -99,6 +99,9 @@ ACT_CONTACT_CREATED = "Contact Created"
 ACT_COMPANY_CREATED = "Company Created"
 ACT_PARTNER_REFERRAL = "Referred to a Partner"
 ACT_CONTACT_EMAIL_ADDED = "Contact Email Added"
+# The nightly check of contact details and Check contact details now (#136):
+# an edit made in the CRM directly, adopted as a change (ruling CD8).
+ACT_CONTACT_DETAILS_ADOPTED = "Contact Details Adopted"
 ACT_PRIMARY_CONTACT_SET = "Primary Contact Set"
 ACT_SESSION_RECORDED = "Session Recorded"
 ACT_SESSION_EDITED = "Session Edited"

@@ -1145,6 +1145,17 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Add. Changing a contact's email or phone keeps the old value as a "
             "further value of the contact. Off, only the main address is matched "
             "and a changed value replaces the old one."),
+    _s("contact_details", GROUP_EMAIL, "Contact details", kind="bool",
+       component="both",
+       help="Keeps a dated history of each contact's emails, phones, postal "
+            "addresses, companies and place on a partner, funder or client "
+            "engagement. Every night the worker compares the CRM's own fields "
+            "with that history: a value added in the CRM starts an entry, a "
+            "value removed there ends one, and its report names each contact "
+            "it changed. Operations has Check contact details now. Needs the "
+            "Contact Detail record type in the CRM; without it, and while "
+            "this is off, nothing is checked and the application works from "
+            "the CRM's own fields alone."),
     _s("gmail_backfill", GROUP_EMAIL, "Initial sync window", component="worker"),
     _s("gmail_dead_letter_passes", GROUP_EMAIL, "Dead-letter after", kind="int",
        unit="passes", component="worker"),

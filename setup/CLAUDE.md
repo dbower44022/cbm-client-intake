@@ -1,6 +1,6 @@
 # setup/ — System Settings
 
-Last Updated: 12-14-26 02:25 · Revision 1.6
+Last Updated: 12-15-26 01:27 · Revision 1.7
 
 Detail for System Settings (`/setup`): the override model, the verified path, confirm-or-revert, restart-required settings, refresh, scoped rollout and the page's other panels.
 
@@ -195,6 +195,14 @@ filter control, count or search of its own.
   change of the file (`_step_file`), not once per integration. Before
   12-14-26 that was 198 parses inside the first request of each process.
 
+## Check contact details now — an operation of `core/contact_details_check.py`
+
+The Operations tab's *Check contact details now* (`contact_details_check` in `setup/jobs.py`; #136, `prds/136-contact-details-plan.md`) is the worker's nightly check of contact details, run over every contact on demand. Its two halves call `core.contact_details_check.job_dry_run` and `job_apply`; the code lives there, never in this folder.
+
+- **Its text is its plan.** The dry run's output holds no time and nothing that differs between two runs over the same data, and its lines are sorted, because the apply is refused when the text's fingerprint has moved. Keep it so when changing a line of the report.
+- **It refuses in words** while `CONTACT_DETAILS` is off and where the CRM has no Contact Detail record type; the refusal is the run's error, shown on the page.
+- **It writes Contact Detail records only**, under the organisation-wide key, and never a Contact.
+
 ## The Integrations tab — rules not to break
 
 Built v0.321.0 to v0.335.0, behind `INTEGRATIONS_TAB` (off by default).
@@ -253,6 +261,7 @@ Administrator guide: `SYSTEM-SETTINGS-SETUP.md` § 8. Design and rulings:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-15-26 01:27 | Claude (Claude Code) | *Check contact details now* (#136, task 3): where its code lives and the rule that its text is its plan. |
 | 1.6 | 12-14-26 02:25 | Claude (Claude Code) | The page's grids on the one toolbar: the Settings tab as one table, its filters, the sub-tabs as navigation with All areas, the server-filtered history; the first load's parse fixed. |
 | 1.5 | 11-18-26 01:39 | Claude (Claude Code) | The Settings tab's sub-tabs: every new setting is placed in `core/settings_areas.py` (v0.345.0). |
 | 1.4 | 11-18-26 01:38 | Claude (Claude Code) | Feature readiness reads the worker's switches; the Event hosting card. |
