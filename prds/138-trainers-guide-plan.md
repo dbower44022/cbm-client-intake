@@ -1,15 +1,15 @@
 # 138 — A trainer's guide for the Association's system: plan
 
-Last Updated: 12-15-26 11:59 · Revision 0.2 — change log at the end.
+Last Updated: 12-15-26 12:07 · Revision 0.3 — change log at the end.
 
-Status: **in design.** Seven rulings are made. Five points are open (section 6). The tasks in section 8 are a draft until those points are settled.
+Status: **in design.** Seven rulings are made. Four points are open (section 6). The tasks in section 8 are a draft until those points are settled.
 
 ## Where we stopped
 
-- **Question last asked:** P3, whether the demonstration submits a real intake form in front of the audience.
-- **Decided:** rulings TG1 to TG8 (section 4). P1 is closed by the read of 12-15-26 (fact 11).
-- **Still open:** points P2 to P6 (section 6).
-- **Next question after P3:** P4, the split between the guide and the course for Client Administration.
+- **Question last asked:** P4, the split between the guide and the course for Client Administration.
+- **Decided:** rulings TG1 to TG9 (section 4). P1 and P3 are closed.
+- **Still open:** points P2, P4, P5 and P6 (section 6).
+- **Next question after P4:** P5, what the trainer may promise the room about what can leave the system.
 
 ## 1. The problem, in Doug's words
 
@@ -94,6 +94,11 @@ Each decision was put to Doug with three options; the full wording is in section
 
 **TG8. The design session reads the Association's CRM with a read-only script** (option B; Doug, 12-15-26: "b"). The script is kept out of the repository and loads the Association's environment file itself. What each sign-in sees is checked in task 1, against the finished text.
 
+**TG9. The demonstration shows the intake form and does not submit it** (option B; Doug, 12-15-26: "show the form, do not submit"). The presenter walks through the form's steps, then opens `Ember Lane Florists` as a request like it, already received.
+- Benefit: nothing can fail and no record is made.
+- Weakness: the audience does not see a request arrive.
+- Not chosen: a live submission. It depends on the delivery worker's speed, needs an address off `bma.test`, and a repeat within 24 hours is held as a near-duplicate.
+
 ## 5. The chosen design
 
 **One new file,** `training/association-training-guide.md`. `training/training-guide.md` is left as it is until crm-test is shut down, apart from the notice of TG7.
@@ -129,7 +134,7 @@ Each decision was put to Doug with three options; the full wording is in section
 
 - **P1. Closed 12-15-26.** See fact 11.
 - **P2. Whether the Association's nightly reset also clears the applications' own database.** This belongs to the reset work, not this topic. The guide's reset section is written to match its decision and is marked as owed until then.
-- **P3. Whether the demonstration submits a real intake form in front of the audience,** or starts from a request already waiting. A live submission depends on the delivery worker finishing within the session; to be verified on the Association's system.
+- **P3. Closed 12-15-26** by ruling TG9.
 - **P4. The split for Client Administration:** a short walkthrough in the guide for a mixed audience, and the course for new Client Administration staff. Proposed, not confirmed by Doug.
 - **P5. What can leave the Association's system during a session,** and so what the trainer may promise the room.
 - **P6. The book and page titles on the documentation site,** and whether the guide is for trainers other than Doug.
@@ -188,3 +193,4 @@ A draft until the open points are settled. No task changes application code, so 
 |---|---|---|---|
 | 0.1 | 12-15-26 11:47 | Claude (Claude Code) | First version: the facts, rulings TG1 to TG7, the outline, six open points, draft tasks. |
 | 0.2 | 12-15-26 11:59 | Claude (Claude Code) | Ruling TG8; fact 11 verified by a read of the Association's CRM; P1 closed; the test records and the baseline named in section 7. |
+| 0.3 | 12-15-26 12:07 | Claude (Claude Code) | Ruling TG9: the demonstration shows the intake form and does not submit it; P3 closed. |
