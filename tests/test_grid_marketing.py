@@ -36,8 +36,8 @@ def _declared(name):
 
 def test_review_declares_its_filters_and_sends_them_to_the_server():
     assert _declared("Review") == [
-        ("source", "Lead Source", "one"), ("batch", "Batch", "one"), ("place", "ZIP or city", "typed"),
-        ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "one"), ("gate", "Service area", "one"),
+        ("source", "Lead Source", "several"), ("batch", "Batch", "several"), ("place", "ZIP or city", "typed"),
+        ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "one"), ("gate", "Service area", "several"),
         ("fit", "Fit at least", "steps")]
     part = _part(CONVERTED["Review"]["js"])
     # Each filter names the query parameter leads.LeadQuery already reads; the
@@ -78,7 +78,7 @@ def test_the_server_reads_every_parameter_review_sends():
                                      review_queue=True, mode="contacts")
     assert not lq.errors
     assert (lq.source, lq.batch, lq.place, lq.arrived_from, lq.in_campaign, lq.gate, lq.min_fit, lq.q) == (
-        "List", "b", "44107", "2026-11-14", "yes", "Passed", 70, "bakery")
+        ["List"], ["b"], "44107", "2026-11-14", "yes", ["Passed"], 70, "bakery")
     assert (lq.offset, lq.limit, lq.mode) == (50, 50, "contacts")
     assert leads.MAX_PAGE == 200, "a batch is never above the CRM's own limit"
 
@@ -249,7 +249,7 @@ def test_links_responses_and_touches_have_the_toolbar():
 
 
 def test_recipients_declares_status_without_counts_and_scrolls():
-    assert _declared("Campaign recipients") == [("status", "Status", "one")]
+    assert _declared("Campaign recipients") == [("status", "Status", "several")]
     part = _part(CONVERTED["Campaign recipients"]["js"])
     for text in ('param: "status"', 'host: $("rcBar"), noun: "recipient|recipients", server: true, filters: RECIPIENT_FILTERS',
                  "rc.scroll = CBMGridBar.scrollLoad($(\"rcGrid\"), loadMoreRecipients);",
@@ -383,3 +383,259 @@ def test_campaigns_event_partner_and_funder_show_the_same_campaigns_and_offer_no
     assert out["choices"] == ["Expo", "Fair", "Not set"]
     assert out["none"] == [3, 4] and out["either"] == [2, 3, 4, 5]
     assert out["after"] == ["Expo", "Fair"], "every campaign has an event: no Not set"
+
+
+# --- filters that take several values (#139, task 4: Leads, Review, Recipients) -------
+#
+# The declarations are read from the page script itself and run under node,
+# with the setting FILTER_SEVERAL off and on. Off, each marked filter is the
+# one-value filter it was at v0.486.0: one text, the same parameters. On, it
+# holds a list, and the request, the export, the body of "select all matching"
+# and the address after "#" repeat the parameter's name once for each value.
+
+import json
+
+from tests.test_grid_toolbar import SEVERAL_ON
+
+#: The seven Leads filters, the three Review filters and the one Recipients
+#: filter this task marks; every other filter of the three grids is untouched.
+MARKED = {
+    "Leads": ["assigned", "level", "status", "exit", "source", "batch", "gate"],
+    "Review": ["source", "batch", "gate"],
+    "Campaign recipients": ["status"],
+}
+COMMA = "Chamber, Spring 2026"
+
+
+def _between(src, start, end):
+    return src[src.index(start):src.index(end)]
+
+
+#: The page's own code for the three grids: the query, the address after "#",
+#: and the declarations, with stand-ins for what they reach on the page.
+PAGE_JS = (
+    "var state = { fields: { prospectOptions: { leadSource: ['Import', 'Website', 'Event'] } }, campaigns: [] };\n"
+    "var written = [];\n"
+    "globalThis.history = { replaceState: function (a, b, url) { written.push(url); } };\n"
+    "globalThis.location = { hash: '' };\n"
+    "function api() { return Promise.resolve({ batches: [] }); }\n"
+    "function $() { return null; }\n"
+    + _between(APP, "  var grids = {", "  async function loadGrid(px) {")
+    + _part(CONVERTED["Leads"]["js"]) + _part(CONVERTED["Review"]["js"])
+    + _part(CONVERTED["Campaign recipients"]["js"])
+    + r"""
+  var CBMGridBar = B;
+  function copies(list) { return list.map(function (f) { var c = {}; Object.keys(f).forEach(function (k) { c[k] = f[k]; }); return c; }); }
+  // A grid's toolbar as the page reads it: the model the shared toolbar makes.
+  function mount(px, filters) {
+    var m = B.model(copies(filters), new Date(2026, 11, 15));
+    grids[px].grid = { bar: { params: function () { return m.params(); }, view: function () { return { search: "" }; },
+                              fromAddress: function (a) { return m.fromAddress(a); } },
+                       sortParam: function () { return ""; } };
+    grids[px].sort = px === "pf" ? "createdAt:desc" : "createdAt:asc";
+    return m;
+  }
+"""
+)
+
+
+def _lead_page(script: str, on: bool):
+    return _pure((SEVERAL_ON if on else "") + PAGE_JS + script)
+
+
+def test_task_4_marks_its_filters_and_leaves_the_others():
+    declared = re.compile(r'\{ key: "(\w+)", label: "[^"]+", kind: "(\w+)"(?:, (was|why): "([\w-]+)")?')
+    for name, marked in MARKED.items():
+        found = {k: (kind, mark, what) for k, kind, mark, what in declared.findall(_part(CONVERTED[name]["js"]))}
+        for key in marked:
+            assert found[key] == ("several", "was", "one"), (name, key)
+        for key, (kind, mark, what) in found.items():
+            if key not in marked:
+                assert kind != "several" and mark != "was", (name, key)
+    leads_found = {k: (kind, mark, what) for k, kind, mark, what in declared.findall(_part(CONVERTED["Leads"]["js"]))}
+    # Replied, not yet converted has one choice, so it keeps one value and says why.
+    assert leads_found["replied"] == ("one", "why", "one-choice")
+    # In a campaign keeps one value until its own task; the steps are steps.
+    assert leads_found["camp"] == ("one", "", "") and leads_found["arrived"][0] == leads_found["fit"][0] == "steps"
+    review = {k: kind for k, kind, _, _ in declared.findall(_part(CONVERTED["Review"]["js"]))}
+    assert review["camp"] == "one"
+
+
+def test_with_the_setting_off_every_marked_filter_is_the_one_value_filter_it_was():
+    """Off: a remembered single choice loads unchanged, the value is one
+    text, and the request, the export and the address are what they were."""
+    out = _lead_page(r"""
+      var memory = { bar: 1, values: { assigned: "me", level: "Contactable", status: "Qualified", exit: "none",
+                                        source: "Import", batch: "Chamber, Spring 2026", gate: "Passed", replied: "1" } };
+      var m = mount("pf", LEAD_FILTERS);
+      m.fromMemory(memory);
+      var values = m.values(), params = m.params();
+      var request = qs(gridQuery("pf"));
+      writeHash("pf");
+      var body = JSON.stringify({ query: gridQuery("pf"), review: false });
+      // One filter at a time, as a member with one remembered choice has it.
+      var each = {};
+      Object.keys(memory.values).forEach(function (k) {
+        var one = B.model(copies(LEAD_FILTERS)), mem = { bar: 1, values: {} };
+        mem.values[k] = memory.values[k]; one.fromMemory(mem);
+        each[k] = [one.get(k), one.params(), one.names()];
+      });
+      // A remembered list (made with the setting on) loads as its first value.
+      var back = B.model(copies(LEAD_FILTERS));
+      back.fromMemory({ bar: 1, values: { status: ["Qualified", "Disqualified"], batch: ["A, B", "C"] } });
+      var r = mount("rf", REVIEW_FILTERS);
+      r.fromMemory({ bar: 1, values: { source: "Website", batch: "Chamber, Spring 2026", gate: "Out of area" } });
+      var rc = B.model(copies(RECIPIENT_FILTERS)); rc.fromMemory({ bar: 1, values: { status: "Delivered" } });
+      console.log(JSON.stringify({ values: values, params: params, request: request, hash: written[0], body: JSON.parse(body),
+        each: each, back: back.params(), review: [r.values(), qs(gridQuery("rf"))], recipients: [rc.get("status"), qs(rc.params())] }));
+    """, on=False)
+    assert out["values"]["status"] == "Qualified" and out["values"]["batch"] == COMMA and out["values"]["assigned"] == "me"
+    assert out["params"] == {"assigned": "me", "level": "Contactable", "replied": "1", "status": "Qualified", "exit": "none",
+                             "source": "Import", "batch": COMMA, "gate": "Passed"}
+    # One name for each filter, the comma inside the batch's one value.
+    assert out["request"] == ("assigned=me&level=Contactable&replied=1&status=Qualified&exit=none&source=Import"
+                              "&batch=Chamber%2C+Spring+2026&gate=Passed&sort=createdAt%3Adesc")
+    assert out["hash"] == "#prospects?" + out["request"]
+    assert out["body"]["query"]["status"] == "Qualified" and out["body"]["query"]["batch"] == COMMA
+    param = {"assigned": "assigned", "level": "level", "status": "status", "exit": "exit", "source": "source",
+             "batch": "batch", "gate": "gate", "replied": "replied"}
+    label = {"assigned": "Assigned to", "level": "Level", "status": "Lead status", "exit": "Stopped because",
+             "source": "Lead Source", "batch": "Batch", "gate": "Service area", "replied": "Replied, not yet converted"}
+    for key, (value, params, names) in out["each"].items():
+        assert isinstance(value, str) and params == {param[key]: value} and names == [label[key]], key
+    assert out["back"] == {"status": "Qualified", "batch": "A, B"}
+    assert out["review"] == [{"source": "Website", "batch": COMMA, "place": "", "arrived": "", "camp": "", "gate": "Out of area", "fit": ""},
+                             "source=Website&batch=Chamber%2C+Spring+2026&gate=Out+of+area&sort=createdAt%3Aasc"]
+    assert out["recipients"] == ["Delivered", "status=Delivered"]
+    # The server reads that request as it always did.
+    from urllib.parse import parse_qs
+
+    from campaigns import leads
+    lq = leads.LeadQuery.from_params({k: v[0] for k, v in parse_qs(out["request"]).items()}, me="user0001")
+    assert not lq.errors and lq.batch == [COMMA] and lq.status == ["Qualified"] and lq.assigned == ["user0001"]
+
+
+def test_with_the_setting_on_ticked_values_repeat_the_name_in_the_request_the_export_and_the_address():
+    out = _lead_page(r"""
+      var m = mount("pf", LEAD_FILTERS);
+      // A choice remembered before the setting was on arrives as one ticked box.
+      m.fromMemory({ bar: 1, values: { status: "Qualified", batch: "Chamber, Spring 2026", assigned: "me" } });
+      var remembered = m.values();
+      m.set("status", ["Qualified", "Disqualified"]); m.set("source", ["Import", "Event"]);
+      m.set("batch", ["Chamber, Spring 2026", "County filings"]); m.set("exit", ["none", "Stale"]);
+      m.set("assigned", ["me", "none"]); m.set("level", ["Identified", "Referred"]); m.set("gate", ["Passed", "Out of area"]);
+      var params = m.params(), names = m.names();
+      var request = qs(gridQuery("pf"));                        // the list's request, and the export's
+      writeHash("pf");                                           // the address after "#"
+      var body = JSON.parse(JSON.stringify({ query: gridQuery("pf"), review: false }));   // select all matching
+      // The address read back: a new visit holds the same ticks.
+      location.hash = written[0];
+      var h = hashParams(), again = B.model(copies(LEAD_FILTERS));
+      again.fromAddress(leadsAddress(h.params));
+      // Every box ticked. Level's list is whole, so it is no filter; Assigned
+      // to's is not (a lead may be another member's), so both ticks are sent.
+      var all = B.model(copies(LEAD_FILTERS));
+      all.set("level", ["Identified", "Contactable", "Referred"]); all.set("gate", ["Passed", "Location unknown", "Out of area"]);
+      all.set("assigned", ["me", "none"]);
+      // One box ticked is the single choice.
+      var single = B.model(copies(LEAD_FILTERS)); single.set("status", ["Qualified"]);
+      var r = mount("rf", REVIEW_FILTERS);
+      r.set("source", ["Import", "Website"]); r.set("batch", ["Chamber, Spring 2026", "County filings"]); r.set("gate", ["Passed", "Out of area"]);
+      grids.rf.mode = "contacts"; writeHash("rf");
+      var rc = B.model(copies(RECIPIENT_FILTERS)); rc.filter("status")._options = [{ value: "Delivered", label: "Delivered" },
+        { value: "Returned", label: "Returned" }, { value: "Planned", label: "Planned" }];
+      rc.set("status", ["Delivered", "Returned"]); var two = qs(rc.params());
+      rc.set("status", ["Delivered", "Returned", "Planned"]);
+      console.log(JSON.stringify({ remembered: remembered, params: params, names: names, request: request, hash: written[0],
+        body: body, section: h.section, again: again.values(), all: [all.names(), all.params()],
+        single: [single.params(), qs(single.params())], review: [qs(gridQuery("rf")), written[1]],
+        recipients: [two, rc.names(), qs(rc.params())] }));
+    """, on=True)
+    assert out["remembered"]["status"] == ["Qualified"] and out["remembered"]["batch"] == [COMMA]
+    assert out["remembered"]["assigned"] == ["me"] and out["remembered"]["replied"] == ""
+    assert out["params"]["batch"] == [COMMA, "County filings"] and out["params"]["assigned"] == ["me", "none"]
+    assert out["names"] == ["Assigned to", "Level", "Lead status", "Stopped because", "Lead Source", "Batch", "Service area"]
+    assert out["request"] == (
+        "assigned=me&assigned=none&level=Identified&level=Referred&status=Qualified&status=Disqualified"
+        "&exit=none&exit=Stale&source=Import&source=Event&batch=Chamber%2C+Spring+2026&batch=County+filings"
+        "&gate=Passed&gate=Out+of+area&sort=createdAt%3Adesc")
+    assert out["hash"] == "#prospects?" + out["request"], "the address after # carries what the request carries"
+    assert out["body"]["query"]["batch"] == [COMMA, "County filings"], "select all matching sends the list in its body"
+    assert out["body"]["query"]["status"] == ["Qualified", "Disqualified"]
+    assert out["section"] == "prospects"
+    for key in ("assigned", "level", "status", "exit", "source", "batch", "gate"):
+        assert out["again"][key] == out["params"][key], key
+    assert out["all"] == [["Assigned to"], {"assigned": ["me", "none"]}]
+    assert out["single"] == [{"status": ["Qualified"]}, "status=Qualified"]
+    assert out["review"][0] == ("source=Import&source=Website&batch=Chamber%2C+Spring+2026&batch=County+filings"
+                                "&gate=Passed&gate=Out+of+area&mode=contacts&sort=createdAt%3Aasc")
+    assert out["review"][1] == "#review?" + out["review"][0]
+    assert out["recipients"] == ["status=Delivered&status=Returned", [], ""], "every status ticked is no filter"
+    # The server reads the request the page sends: the same values, whole.
+    from urllib.parse import parse_qs
+
+    from campaigns import leads
+    lq = leads.LeadQuery.from_params(parse_qs(out["request"]), me="user0001")
+    assert not lq.errors
+    assert lq.batch == [COMMA, "County filings"] and lq.assigned == ["user0001", "none"]
+    assert lq.status == ["Qualified", "Disqualified"] and lq.exit == ["none", "Stale"]
+    assert leads.LeadQuery.from_params(out["body"]["query"], me="user0001").params() == lq.params()
+
+
+def test_the_address_after_the_hash_reads_one_value_or_several_and_drops_junk():
+    script = r"""
+      function visit(hash) {
+        location.hash = hash;
+        var h = hashParams(), m = B.model(copies(LEAD_FILTERS));
+        m.fromAddress(leadsAddress(h.params));
+        return [h.section, m.params(), h.params.mode === undefined ? null : h.params.mode, h.params.sort || null];
+      }
+      console.log(JSON.stringify({
+        // the Imports tab's link to one batch, its name holding a comma
+        batch: visit("#prospects?batch=" + encodeURIComponent("Chamber, Spring 2026")),
+        plus: visit("#prospects?batch=Chamber%2C+Spring+2026&status=Qualified"),
+        two: visit("#prospects?batch=A%2C+B&batch=C&status=Qualified&status=Disqualified"),
+        mine: visit("#prospects?assigned=me"),
+        member: visit("#prospects?assigned=abc123def"),
+        junk: visit("#prospects?assigned=not+an+id!&status=Qualified"),
+        mixed: visit("#prospects?assigned=me&assigned=%3Cb%3E&assigned=none"),
+        // a name that takes one value keeps its last, as before
+        mode: visit("#review?mode=judge&mode=contacts&sort=name%3Aasc&inCampaign=yes&inCampaign=no"),
+        none: visit("#prospects"),
+      }));
+    """
+    off, on = _lead_page(script, on=False), _lead_page(script, on=True)
+    # Off: one text, as at v0.486.0. The Imports link opens Leads on that one batch.
+    assert off["batch"] == ["prospects", {"batch": COMMA}, None, None]
+    assert off["plus"][1] == {"batch": COMMA, "status": "Qualified"}
+    assert off["two"][1] == {"batch": "A, B", "status": "Qualified"}, "off, a repeated name is its first value"
+    assert off["mine"][1] == {"assigned": "me"} and off["member"][1] == {"assigned": "abc123def"}
+    assert off["junk"][1] == {"status": "Qualified"}, "a value that is no choice and no id is dropped, as before"
+    assert off["mixed"][1] == {"assigned": "me"}
+    assert off["mode"] == ["review", {"inCampaign": "no"}, "contacts", "name:asc"]
+    assert off["none"] == ["prospects", {}, None, None]
+    # On: the same link is one ticked box; a repeated name is several.
+    assert on["batch"] == ["prospects", {"batch": [COMMA]}, None, None], "never split at its comma"
+    assert on["plus"][1] == {"batch": [COMMA], "status": ["Qualified"]}
+    assert on["two"][1] == {"batch": ["A, B", "C"], "status": ["Qualified", "Disqualified"]}
+    assert on["mine"][1] == {"assigned": ["me"]} and on["member"][1] == {"assigned": ["abc123def"]}
+    assert on["junk"][1] == {"status": ["Qualified"]}
+    assert on["mixed"][1] == {"assigned": ["me", "none"]}
+    assert on["mode"] == ["review", {"inCampaign": "no"}, "contacts", "name:asc"], "In a campaign keeps one value"
+    # The Imports tab still links to one batch by its whole name.
+    assert 'location.hash = "#prospects?batch=" + encodeURIComponent(batchName);' in IMPORTS
+
+
+def test_the_page_builds_every_lead_and_recipient_request_with_the_shared_helper():
+    assert "function qs(obj) { return CBMGridBar.query(obj).toString(); }" in APP
+    assert "encodeURIComponent(obj[k])" not in APP, "no joining by hand: a list would be joined by commas"
+    for text in ('api("/prospects?" + qs(q))', 'var s = qs(gridQuery("pf"));', 'body: { query: gridQuery(px), review: g.review }',
+                 'return "/campaigns/" + encodeURIComponent(c.id) + "/recipients?" + qs(query);',
+                 '"/recipients.csv?" + qs(query);', "var read = CBMGridBar.addressValues(h.slice(i + 1));"):
+        assert text in APP, text
+    # The server reads a repeated name on every route the page calls.
+    src = (ROOT / "campaigns" / "router.py").read_text()
+    assert src.count("leads.LeadQuery.from_params(_lead_params(request)") == 2 and "params = _lead_params(request)" in src
+    assert "dict(request.query_params)" not in _between(src, "# --- prospects (§ 3.8)", '@api_router.get("/prospects/imports")')
+    assert src.count("status: list[str] = Query(default=[])") == 2
+    assert json.dumps(sorted(MARKED)) == '["Campaign recipients", "Leads", "Review"]'

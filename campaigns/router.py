@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import re
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -1023,6 +1023,25 @@ async def responses(campaign_id: str, request: Request) -> dict[str, Any]:
 
 # --- prospects (§ 3.8) ------------------------------------------------------------------------------
 
+def _lead_params(request: Request) -> dict[str, Any]:
+    """The Leads query from a request's address. A name given once is its
+    text, as before; a name repeated is the list of its values, which is how
+    a filter's several ticked values arrive (#139). ``leads.LeadQuery`` reads
+    a list only for the filters that take several values."""
+    out: dict[str, Any] = {}
+    for key in request.query_params.keys():
+        got = request.query_params.getlist(key)
+        out[key] = got[0] if len(got) == 1 else got
+    return out
+
+
+def _one(value: Any) -> str:
+    """A parameter that takes one value: the last of a repeated name."""
+    if isinstance(value, (list, tuple)):
+        value = value[-1] if value else ""
+    return str(value or "")
+
+
 @api_router.get("/prospects")
 async def list_prospects(request: Request) -> dict[str, Any]:
     """One page of leads and the total the filter matches (build plan § 7b):
@@ -1031,9 +1050,9 @@ async def list_prospects(request: Request) -> dict[str, Any]:
     is ``judge`` (Unqualified; the default) or ``contacts`` (Qualified at
     Identified, build plan § 7e.6)."""
     user, client = _actor(request)
-    params = dict(request.query_params)
-    lq = leads.LeadQuery.from_params(params, review_queue=params.get("review") in ("1", "true"),
-                                     me=user.get("userId") or "", mode=str(params.get("mode") or ""))
+    params = _lead_params(request)
+    lq = leads.LeadQuery.from_params(params, review_queue=_one(params.get("review")) in ("1", "true"),
+                                     me=user.get("userId") or "", mode=_one(params.get("mode")))
     try:
         return await leads.search(client, lq)
     except CampaignError as exc:
@@ -1052,7 +1071,7 @@ async def prospect_counts(request: Request) -> dict[str, Any]:
     settings = get_settings()
     if not settings.lead_ladder:
         return {"ladder": False}
-    lq = leads.LeadQuery.from_params(dict(request.query_params), me=user.get("userId") or "")
+    lq = leads.LeadQuery.from_params(_lead_params(request), me=user.get("userId") or "")
     try:
         return await leads.counts(client, lq, me=user.get("userId") or "")
     except CampaignError as exc:
@@ -1085,7 +1104,7 @@ async def bulk_resolve(body: BulkResolveIn, request: Request) -> dict[str, Any]:
     # the id it was read as "Nobody yet", and a bulk action then reached the
     # unassigned leads.
     lq = leads.LeadQuery.from_params(body.query, review_queue=body.review, me=user.get("userId") or "",
-                                     mode=str(body.query.get("mode") or ""))
+                                     mode=_one(body.query.get("mode")))
     try:
         items = await leads.resolve(client, lq)
     except CampaignError as exc:
@@ -1146,7 +1165,7 @@ async def export_prospects(request: Request) -> StreamingResponse:
     """The matching leads as a CSV file, the filters the grid holds."""
     user, client = _actor(request)
     # "Mine" is the signed-in member, as on the list the export follows.
-    lq = leads.LeadQuery.from_params(dict(request.query_params), me=user.get("userId") or "")
+    lq = leads.LeadQuery.from_params(_lead_params(request), me=user.get("userId") or "")
     try:
         rows = await leads.export_rows(client, lq)
     except CampaignError as exc:
@@ -2295,8 +2314,11 @@ async def _recipients(request: Request, campaign_id: str) -> tuple[list[dict[str
     return out, opens
 
 
-def _match(r: dict[str, Any], q: str, status: str) -> bool:
-    if status and r["status"] != status:
+def _match(r: dict[str, Any], q: str, status: Any) -> bool:
+    """``status`` is one status or several (#139): a recipient passes when it
+    holds any of them; none named is no filter."""
+    wanted = leads.values_of(status)
+    if wanted and r["status"] not in wanted:
         return False
     return not q or q in f"{r['who']} {r['reachedAt']}".lower()
 
@@ -2323,10 +2345,11 @@ def _sort_recipients(rows: list[dict[str, Any]], sort: str) -> list[dict[str, An
 
 
 @api_router.get("/campaigns/{campaign_id}/recipients")
-async def recipients(campaign_id: str, request: Request, q: str = "", status: str = "",
+async def recipients(campaign_id: str, request: Request, q: str = "", status: list[str] = Query(default=[]),
                      offset: int = 0, limit: int = 50, sort: str = "") -> dict[str, Any]:
     """The campaign's touches as recipients: paged, searchable by name or
-    address, filtered by status (ruling 96's Recipients view), sorted on
+    address, filtered by status (ruling 96's Recipients view; ``status``
+    once or repeated, any of them), sorted on
     several columns (``sort=who:asc,clicks:desc``)."""
     rows, opens = await _recipients(request, campaign_id)
     q = q.strip().lower()
@@ -2342,7 +2365,8 @@ async def recipients(campaign_id: str, request: Request, q: str = "", status: st
 
 
 @api_router.get("/campaigns/{campaign_id}/recipients.csv")
-async def recipients_csv(campaign_id: str, request: Request, q: str = "", status: str = "") -> StreamingResponse:
+async def recipients_csv(campaign_id: str, request: Request, q: str = "",
+                         status: list[str] = Query(default=[])) -> StreamingResponse:
     import csv
     import io
 

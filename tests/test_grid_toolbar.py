@@ -1090,11 +1090,11 @@ def test_leads_declares_its_filters_and_sends_them_to_the_server():
     js = (ROOT / "campaigns/frontend/app.js").read_text()
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"', _part(CONVERTED["Leads"]["js"]))
     assert declared == [
-        ("assigned", "Assigned to", "one"), ("level", "Level", "one"),
-        ("replied", "Replied, not yet converted", "one"), ("status", "Lead status", "one"),
-        ("exit", "Stopped because", "one"), ("source", "Lead Source", "one"), ("batch", "Batch", "one"),
+        ("assigned", "Assigned to", "several"), ("level", "Level", "several"),
+        ("replied", "Replied, not yet converted", "one"), ("status", "Lead status", "several"),
+        ("exit", "Stopped because", "several"), ("source", "Lead Source", "several"), ("batch", "Batch", "several"),
         ("place", "ZIP or city", "typed"), ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "one"),
-        ("gate", "Service area", "one"), ("fit", "Fit at least", "steps")]
+        ("gate", "Service area", "several"), ("fit", "Fit at least", "steps")]
     # Each filter names the query parameter the server already reads.
     for param in ('param: "assigned"', 'param: "level"', 'param: "replied"', 'param: "status"', 'param: "exit"',
                   'param: "source"', 'param: "batch"', 'param: "place"', 'param: "inCampaign"', 'param: "gate"',
