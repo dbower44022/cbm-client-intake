@@ -5,6 +5,46 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.478.0] — 2026-12-15
+
+**feat: a person is recognised by any address or number the CRM has held
+for them** (`#136`, task 6 of `prds/136-contact-details-plan.md`). Behind
+`CONTACT_DETAILS`; with it off every place looks a person up exactly as
+before. No setting is added and no migration runs.
+
+**With the setting on, no second contact is made for a known person.** A
+person who submits a public form, registers for an event, is added as a
+registrant, is imported, is on a pasted list, replies STOP to a text
+message, unsubscribes from the mailing list or is named on an Ambassador
+report is found by an address or number the CRM knows as a second value or
+as an ended one. A current value is preferred to an ended one. The volunteer
+form's hold for a person who already has a mentor profile knows them the
+same way.
+
+**A lookup never loses a submission.** Where the new lookup fails, the old
+one runs and the failure is logged.
+
+**A filled-in phone or postal address is recorded as an entry.** Null-fill
+is unchanged: a value is only added where the contact has none.
+
+**Fixed on the way:** a member registering for an event whose contact could
+not be looked up met an error in the failure handler; they now register
+with no contact, as intended.
+
+**A test that failed at random is repaired** (`#133`). A test helper left
+Marketing Management switched on for the next test in the same parallel
+worker, so a test of a record's tabs saw one tab too many. The cached
+settings are now cleared around every test. Tests only.
+
+**Checked:** the full test run on the merged tree.
+
+**Owed:** a live check at the Association (the information request form
+with a training contact's ended address); the assumptions about the live
+CRM listed in open item 136; Doug's ruling on whether a STOP reply opts out
+every ended holder of a number; Client, Partner and Funder Management's
+quick add still looks up by the primary address until task 5.
+
+
 ## [0.477.0] — 2026-12-15
 
 **feat: the contact details engine, its nightly check and its conversion**
