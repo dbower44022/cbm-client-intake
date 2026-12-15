@@ -403,7 +403,7 @@
     return r.href || null;
   }
 
-  function renderTable(host, data, ctx, gridKey) {
+  function renderTable(host, data, ctx, gridKey, panel) {
     var cols = (data && data.columns) || [];
     var rows = (data && data.rows) || [];
     if (!rows.length) { host.appendChild(el("p", "anc-empty", "Nothing to show.")); return; }
@@ -446,7 +446,17 @@
     // toolbar (UI-31): no filter and no search, so it is the count and
     // Options, above the table, with nothing below it. A page without
     // gridbar.js, the home page among them, keeps the table as it was.
-    if (window.CBMGrid) {
+    // A panel that has its own Other actions ▾ (CBMDrill.panelMenu: the
+    // Analytics application's dashboards and a record's Analytics tab) hosts
+    // the grid instead (GS10: one drop-down, never two): no toolbar row, no
+    // drop-down and nothing below; its menu takes Clear sort and Reset
+    // columns, and the count follows its title.
+    var hostMenu = panel && panel._hostMenu;
+    if (window.CBMGrid && hostMenu && window.CBMGridBar) {
+      try {
+        hostMenu.grid(window.CBMGrid.enhance(table, { key: gridKey, toolbar: { hosted: true } }), rows.length);
+      } catch (_) { /* the plain table stays */ }
+    } else if (window.CBMGrid) {
       try {
         var grid = window.CBMGrid.enhance(table, { key: gridKey,
           toolbar: { noun: "record|records", search: false, address: false } });
@@ -557,7 +567,7 @@
     if (shape === "scalar") renderStat(host, data, drill);
     else if (shape === "series") renderSeries(host, data, viz, { earlier: cmp && cmp.points, baseline: base && base.points, drill: drill });
     else if (shape === "breakdown") renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill });
-    else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"));
+    else if (shape === "rows") renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"), panel);
     else if (shape === "matrix") renderMatrix(host, data, viz, drill);
     else host.appendChild(el("p", "anc-err", "Unsupported panel type."));
     renderBaseline(host, panel.baseline, data && data.format);

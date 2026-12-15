@@ -101,21 +101,39 @@
 
   // Other actions ▾ in the pop-up's header (Doug's rule: every action a
   // button or a menu item, never a link, nothing hidden or disabled).
+  // ``items`` is a list, or a function giving one, read each time the menu
+  // opens. An item { line: true } is a ruled line; items carrying a
+  // ``group`` name sit in a group of that name for screen readers (UI-34).
   function actionsMenu(host, items) {
     host.innerHTML = "";
-    if (!items.length) return;
+    var list = typeof items === "function" ? items : function () { return items; };
+    if (!list().length) return;
     var wrap = el("span", "and__menuwrap");
     var btn = el("button", "cbm-button cbm-button--secondary", "Other actions ▾");
     btn.type = "button"; btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
     var ul = el("ul", "and__menu"); ul.setAttribute("role", "menu"); ul.hidden = true;
-    items.forEach(function (it) {
-      var li = el("li"); li.setAttribute("role", "none");
-      var b = el("button", null, it.label); b.type = "button"; b.setAttribute("role", "menuitem");
-      b.addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); it.run(); });
-      li.appendChild(b); ul.appendChild(li);
-    });
+    function fill() {
+      ul.innerHTML = "";
+      var groups = {};
+      list().forEach(function (it) {
+        if (it.line) { var sep = el("li", "and__menuline"); sep.setAttribute("role", "separator"); ul.appendChild(sep); return; }
+        var li = el("li"); li.setAttribute("role", "none");
+        var b = el("button", null, it.label); b.type = "button"; b.setAttribute("role", "menuitem");
+        b.addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); it.run(); });
+        li.appendChild(b);
+        if (!it.group) { ul.appendChild(li); return; }
+        if (!groups[it.group]) {
+          var gli = el("li"); gli.setAttribute("role", "none");
+          var gul = el("ul", "and__menugroup"); gul.setAttribute("role", "group"); gul.setAttribute("aria-label", it.group);
+          gli.appendChild(gul); ul.appendChild(gli); groups[it.group] = gul;
+        }
+        groups[it.group].appendChild(li);
+      });
+    }
+    fill();
     btn.addEventListener("click", function (ev) {
       ev.stopPropagation();
+      if (ul.hidden) fill();
       ul.hidden = !ul.hidden; btn.setAttribute("aria-expanded", ul.hidden ? "false" : "true");
     });
     document.addEventListener("click", function () { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); });
@@ -292,17 +310,39 @@
 
   /* Other actions ▾ on a panel's header: Export to Excel (AU6), the panel's
    * figures as shown and the records behind them that the viewer could see. */
+  // A panel with this menu hosts its table's grid (UI-31, UI-38, ruling
+  // GS10: one drop-down, never two). The menu is drawn before the panel's
+  // chart, so it leaves panel._hostMenu for CBMCharts' table: given the
+  // grid, the menu ends with a ruled line, Clear sort and Reset columns
+  // (each silent when there is nothing to change, GS11), and the count
+  // follows the panel's title. A panel holding no table has neither.
   function panelMenu(headerEl, panel, base) {
     if (!headerEl || !base) return;
     var host = el("span", "and__panelacts");
     headerEl.appendChild(host);
+    var count = el("span", "and__panelcount"); count.hidden = true;
+    var title = headerEl.querySelector("h3");
+    if (title) title.insertAdjacentElement("afterend", count); else headerEl.insertBefore(count, host);
+    var grid = null;
     var items = [{ label: "Export to Excel", run: function () {
       var q = (base.query && base.query()) || (base.record ? { filters: recordFilterValues(base.record.entity) } : {});
       download("/export/panel", { page: base.page, panel: panel.key, item: {}, range: q.range || null,
         from: q.from || null, to: q.to || null, compare: q.compare || null, filters: q.filters || null,
         record: base.record || null }, host);
     } }].concat(base.extraItems ? base.extraItems(panel) : []);
-    actionsMenu(host, items);
+    actionsMenu(host, function () {
+      if (!grid) return items;
+      return items.concat([{ line: true }], grid.choices().map(function (c) {
+        return { label: c.label, run: c.run, group: "Grid" };
+      }));
+    });
+    panel._hostMenu = {
+      grid: function (g, n) {
+        grid = g;
+        count.textContent = n === 1 ? "1 record" : Number(n).toLocaleString() + " records";
+        count.hidden = false;
+      },
+    };
   }
 
   // --- a record tab's filters (AU7) -------------------------------------------
