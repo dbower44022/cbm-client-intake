@@ -10,7 +10,7 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Cause of issue 1, found 12-15-26 13:41:** Google refused the request that adds the invitees with "Rate Limit Exceeded"; the application did not try again (facts 15 to 17).
 - **Open:** Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
 - **Decided:** SI2, an outside invitee is always a Contact, found by email or made from a form.
-- **Next question:** to be asked once a helper has reported what find-or-create a Contact forms exist: which information the new contact form asks for. Then: what the member sees when the address matches a Contact; chapter members as outside invitees; change 2 (the invitation's message).
+- **Next question (asked 12-15-26 14:29):** after the meeting, is the outside person tied to that one session only, made a contact of the record, or offered again (unticked) on the record's later sessions because they attended an earlier one? Then: which information the new contact form asks for; what the member sees on a match; chapter members as outside invitees; change 2 (the invitation's message).
 
 ## The problem, in Doug's words
 
@@ -49,6 +49,18 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 15. **Helper, from Cleveland's production web log (read-only, ruling SI1).** The save was at 18:15:42 UTC on 12-15-26, session `eceb8ba4f8799a703`, on Doug's own calendar. Google created the event (HTTP 200), the application stored the event's id, and 1.04 seconds after the create the request that adds the invitees was refused: HTTP 403, `usageLimits` / `rateLimitExceeded`, "Rate Limit Exceeded". The refusal names no address and is not a refusal of permission or of an invitee.
 16. **Helper, same log.** The application made one attempt and did not try again. Thirteen minutes later the same two requests for another member's session both succeeded. The log reached back only to 17:50 UTC (an application start), so how often this happens is not known: one failure in two invitations is too few to call a rate.
 17. **Inferred, not checked.** Google documents `rateLimitExceeded` as a refusal to repeat after a short wait. Which of Google's limits was met (the member's calendar, the whole service account's project, or the limit on invitation email) cannot be told from the answer.
+
+### Change 1: what exists to build on (helper, 12-15-26; not re-read by the design session)
+
+18. **The attendee list on the form holds only the record's active contacts and its members** (`sessions/frontend/app.js:9441`), and the form sends the whole attendee list on every save (`:9603-9620`). An attendee outside that list is unlinked at the next edit (`sessions/service.py:1465`, `_sync_attendees`).
+19. **The server accepts any Contact as an attendee**: no check against the record (`sessions/service.py:1913`, `:2306`).
+20. **An attendee the member can read is invited**, whoever they are; only the record's former contacts are left out (`sessions/gcal.py:312`, `:342`).
+21. **Three screens already find or make a Contact by email address**, and all three also link the Contact to the record: the email composer's new-contact row (`frontend/shared/compose.js:1220-1400`; first name, last name, phone, company), the Contacts tab's *New contact* (`sessions/frontend/app.js:5688-5725`; the full Contact form), and the Add a partner / Add a funder dialog (`sessions/service.py:3879`). No screen links a person to a session only.
+22. **The lookup by email address exists**: `GET /contactlookup` → `comms/service.py:1477`, run as the member, matching every email entry of a contact, current or ended, then the primary address. It reports whether the person is a chapter member.
+23. **Access.** The Mentor Role reads every Contact. The Partner Manager and Funder Manager roles read only their *own* Contacts (`partner-manager-own-access-crm-handoff.md:44`). Nothing puts a manager on a Contact that is only a session's attendee. Inferred: a partner or funder manager could not read such a Contact back, so the person would be missing from the session's attendee list and from the invitation.
+24. **A chapter member from outside the record, added as an attendee, would be invited at the personal address** (inferred from `sessions/gcal.py:376-377`): the rule that members are invited at the chapter email address covers only the acting member, the record's manager and its co-managers (`sessions/service.py:1121`).
+25. **A follow-up session does not copy the closed session's attendees**; it takes the record's active contacts and members (`sessions/service.py:1731-1741`).
+26. **Other readers of attendees.** Transcript matching uses every attendee's address (`sessions/transcripts.py:521`). Analytics counts sessions per attending Contact (`analytics/records.py:487-542`). Mail is filed to a record by the record's contacts only (`comms/service.py:722`), so an outside attendee's mail would not be filed to the record (inferred).
 
 ## Faults visible so far (not yet discussed with Doug)
 
