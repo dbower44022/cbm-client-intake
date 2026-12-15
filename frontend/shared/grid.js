@@ -332,14 +332,36 @@
       });
     }
 
+    // The order the page drew its rows in, so a grid with no starting sort
+    // returns to it on Clear sort (#133): each row is stamped with its place
+    // the first time the grid sees it. When every row is new the page has
+    // redrawn, and the stamps start again; a row added to rows already seen
+    // goes after them, in the order the page put it.
+    var drawnAt = 0;
+    function stampRows(rows) {
+      var fresh = rows.filter(function (tr) { return typeof tr._cbmDrawn !== "number"; });
+      if (!fresh.length) return;
+      if (fresh.length === rows.length) drawnAt = 0;
+      fresh.forEach(function (tr) { tr._cbmDrawn = drawnAt++; });
+    }
+
     function sortRows() {
-      if (opts.onSort || !state.keys.length) return;
+      if (opts.onSort) return;
       var tb = table.tBodies[0];
       if (!tb) return;
+      var all = Array.prototype.slice.call(tb.rows);
+      stampRows(all);
+      // Rows level on every key keep the drawn order, so a sort gives the
+      // same result whatever order came before it.
+      var drawn = all.slice().sort(function (a, b) { return a._cbmDrawn - b._cbmDrawn; });
+      if (!state.keys.length) {
+        for (var j = 0; j < drawn.length; j++) if (drawn[j] !== all[j]) { drawn.forEach(function (tr) { tb.appendChild(tr); }); break; }
+        return;
+      }
+      all = drawn;
       var index = {};
       heads().forEach(function (th, i) { index[colOf(th, i)] = i; });
-      var rows = Array.prototype.slice.call(tb.rows);
-      var sorted = sortBy(rows, state.keys, function (tr, col) {
+      var sorted = sortBy(all, state.keys, function (tr, col) {
         var td = tr.cells[index[col]];
         if (!td) return "";
         return td.hasAttribute("data-sort") ? td.getAttribute("data-sort") : td.textContent;
