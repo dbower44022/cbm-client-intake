@@ -1,6 +1,6 @@
 # Plan — several emails, phones, companies and postal addresses per contact (#136)
 
-Last Updated: 12-14-26 22:21 · Revision 1.0 — change log at the end.
+Last Updated: 12-15-26 02:32 · Revision 1.1 — change log at the end.
 
 ## The problem, in Doug's words (12-14-26)
 
@@ -116,6 +116,7 @@ The seven options of the kickoff prompt (A to F, and A with worked-out chapter l
 - **CD9 (12-14-26 21:37).** A company changes its mail domain. Doug: "a". Option A: no bulk tool in this plan. Each contact is changed with Replace; the old address is ended and still matched, the new one starts. Deliberately left out: a tool on the company's page that applies Replace to every contact at once, to be built on its own if a large company ever makes the manual route painful.
 - **CD10 (12-14-26 22:07).** The contacts of a partner or funder. Doug, in answer to question 10: "We need to add a enhancement, that we can record the history of contacts on a partner of funder. We do not want to remove history, but we do want to know who is an active contact." Taken as: a contact's place on a partner or funder record carries a start date and an end date and is never removed; the record shows its active contacts, and its former contacts apart from them. Drafted by this session as what "active" means, for Doug's final review: only active contacts are offered by the composer, invited to sessions and used to file new mail on the record; a former contact's past conversations stay on the record.
 - **CD11 (12-14-26 22:13).** Whether a record's contact history covers client engagements. Doug: "A". Option A: partners, funders and client engagements alike, one rule in the one engine. Accepted cost: mentors see a "Former contacts" list on a client's Contacts tab, and their training course gains a line.
+- **CD12 (12-15-26 02:32).** Who sets the dates. Raised by Doug after seeing the released work: "I also do not see anywhere to define if the emails are active, or a start/end date for when they were active?" Asked whether a member can set the dates or they are always the day of the action, Doug: "b". Option B: each action's pop-up shows its date, set to today, and the member may change it. Add and Replace show **Started**; Replace and End show **Ended**. Correct can change either date of an existing entry, including a start date that reads "Not known". The form and the server refuse an end date before its start date. Drafted by this session, not ruled: a date after today is refused, as for the application's other dates of record. Until this ruling the design and the built task 4 set every date to the day of the action.
 
 ## The chosen design
 
@@ -149,7 +150,7 @@ The CRM's built-in fields stay and hold the current values only: the list of ema
 One module, `core/contact_details.py`, is the only code that reads or writes a contact's emails, phones, postal addresses, companies and place on a record. It offers:
 
 - **Read** — every entry for one contact or for many (one list read of Contact Detail for up to 200 contacts at a time).
-- **The actions** — Add, Correct, Replace, End, Make primary, and Remove (staff administrators only). Each writes Contact Detail and the built-in fields in one operation, and records old and new values for the History tab as `{"from", "to"}`.
+- **The actions** — Add, Correct, Replace, End, Make primary, and Remove (staff administrators only). Add, Replace and End take the date the member gives, today when none is given; Correct may change an entry's start and end dates (CD12). Each writes Contact Detail and the built-in fields in one operation, and records old and new values for the History tab as `{"from", "to"}`.
 - **The shared lookup** — find a contact by an email or a phone. It reads Contact Detail. A contact for whom the value is current wins over one for whom it is ended; among ended holders, the most recently ended wins (CD4). Every find-by-address in the application goes through it.
 - **A record's contacts** — active, or active and former.
 
@@ -183,6 +184,7 @@ A label is a reminder for people; nothing acts on it. The form offers a short li
 One shared piece, `frontend/shared/contact-details.js`, draws a contact's details in every form that edits a contact, so the screens cannot differ.
 
 - **Four lists:** Emails, Phones, Postal addresses, Companies. Each row shows the value, its label, "Primary" as a word where it applies, and the start date.
+- **Every action that starts or ends an entry shows its date, set to today, and the member may change it** (CD12): Started on Add and Replace, Ended on Replace and End. Correct can change an entry's dates. An end date before its start date, or a date after today, is refused in words under the field (UI-28).
 - **Each list has an Add button; each row has Other Actions ▾** with Correct, Replace, End and Make primary (`UI-STANDARDS.md` UI-9). Every action opens a pop-up that says what it will do (UI-10). No button is ever greyed out: an action that cannot run says why (UI-8).
 - **Ended entries are listed apart,** under the current ones, with both dates. A staff administrator's row there also offers Remove, which asks first and says what is lost.
 - **A postal address** takes a pasted address (UI-13). **A company** is chosen with the existing company picker and its rule for a name that is not known (rulings of 10-30-26).
@@ -282,12 +284,12 @@ Switch names are proposals; the coordinator may rename them. "The Association" i
 ### 4. contact-form
 
 - **Name** — contact-form (`feat/136-contact-details-contact-form`).
-- **What it delivers** — In Client, Partner and Funder Management a member sees a contact's emails, phones, postal addresses and companies as four lists with labels and dates, and uses Add, Correct, Replace, End and Make primary on each. Ended entries are listed apart. A staff administrator can remove an entry made by mistake.
-- **Touches** — new `frontend/shared/contact-details.js` and `contact-details.css`; `sessions/details.py`, `sessions/router.py` (the endpoints for the actions, action-logged at the router with old and new values), `sessions/frontend/app.js`, `sessions/frontend/ui-sessions.js`, `sessions/frontend/styles.css`; `sessions/CLAUDE.md`; tests, including the partner-and-funder-identical test and `ADDRESS_PAGES` in `tests/test_shared_address.py`.
+- **What it delivers** — In Client, Partner and Funder Management a member sees a contact's emails, phones, postal addresses and companies as four lists with labels and dates, and uses Add, Correct, Replace, End and Make primary on each. The member sets the date an entry started or ended, which is today unless changed (CD12). Ended entries are listed apart. A staff administrator can remove an entry made by mistake.
+- **Touches** — new `frontend/shared/contact-details.js` and `contact-details.css`; `sessions/details.py`, `sessions/router.py` (the endpoints for the actions, action-logged at the router with old and new values), `sessions/frontend/app.js`, `sessions/frontend/ui-sessions.js`, `sessions/frontend/styles.css`; `core/contact_details.py` (the actions accept a start date and an end date, and Correct may change them: CD12, added after task 3 was released); `sessions/CLAUDE.md`; tests, including the partner-and-funder-identical test and `ADDRESS_PAGES` in `tests/test_shared_address.py`.
 - **Depends on** — 3.
 - **Switch** — `CONTACT_DETAILS`. Off: the contact form is today's (with task 1's list where its switch is on).
 - **Changes to a chapter's system** — none.
-- **Checks** — Tests: every action has an endpoint that records old and new values; Remove refuses a member who is not a staff administrator, in words; no button is disabled; the labels offered per kind. Live at the Association as a real non-administrator in each of the three teams: each action on a training contact, then the same contact read in the CRM shows the built-in fields holding the current values only.
+- **Checks** — Tests: each action stores the date the member gives and today when none is given; Correct changes a date and fills a start date that was not known; an end date before its start date and a date after today are refused on the page and by the server in the same words; every action has an endpoint that records old and new values; Remove refuses a member who is not a staff administrator, in words; no button is disabled; the labels offered per kind. Live at the Association as a real non-administrator in each of the three teams: each action on a training contact, then the same contact read in the CRM shows the built-in fields holding the current values only.
 - **Stop for Doug** — He reviews the form on a local copy before it is merged, then on the Association. The arrangement of the lists and the label lists are his to change here.
 
 ### 5. record-contacts
@@ -363,3 +365,4 @@ Switch names are proposals; the coordinator may rename them. "The Association" i
 | 0.12 | 12-14-26 22:07 | Claude (Claude Code) | Ruling CD10, a record's contacts have a history; question 10 overtaken. |
 | 0.13 | 12-14-26 22:13 | Claude (Claude Code) | Ruling CD11. The affected places, the options, the chosen design, what is left out, and the tasks for the coordinator. Complete draft. |
 | 1.0 | 12-14-26 22:21 | Claude (Claude Code) | CD4 confirmed by Doug. "Where we stopped" removed; the drafted items listed with the stop at which each is reviewed. Finished. |
+| 1.1 | 12-15-26 02:32 | Claude (Claude Code) | Ruling CD12, made after tasks 1, 2, 3 and 6 were released and task 4 was built: the member sets the start and end dates. The form, the engine's actions and task 4 changed to match. Task 5's End on this record and task 8's screens use the same pop-ups, so they follow. |
