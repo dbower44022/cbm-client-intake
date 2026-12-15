@@ -4405,9 +4405,107 @@
       bar.appendChild(msg); bar.appendChild(restore); bar.appendChild(discard);
       wrap.appendChild(bar);
     }
-    wrap.appendChild(body); wrap.appendChild(notice);
+    wrap.appendChild(body);
+    // Every address of a contact (#136): the server sends the list only
+    // where the feature is switched on, and only for the record's own contacts.
+    if (sec.entity === "Contact" && currentDetails && currentDetails.allAddresses && ("otherEmails" in sec)) {
+      wrap.appendChild(otherEmailsBlock(sec));
+    }
+    wrap.appendChild(notice);
     wrap.appendChild(actionsRow("sx__dpanel-actions--sticky"));
     return wrap;
+  }
+
+  // A contact's other email addresses, one per line, with Add (#136). Mail
+  // from any of them is filed on the contact's records. Add writes at once,
+  // through the contact's own endpoint, and leaves the rest of the form and
+  // anything typed in it as it is; it is not one of the form's fields, so
+  // Save changes and the draft never carry it. The button is never greyed
+  // out: a press that cannot act says why under the box (UI-8, UI-28).
+  var otherEmailsSeq = 0;
+  function otherEmailsBlock(sec) {
+    // The form's own group markup (layoutForm), so the block reads as one
+    // more group of the form and stacks in a narrow window.
+    var block = document.createElement("div"); block.className = "sxf sxd__otheremails";
+    var group = document.createElement("div"); group.className = "sxf__group";
+    var glabel = document.createElement("div"); glabel.className = "sxf__glabel"; glabel.textContent = "Other email addresses";
+    var rowsEl = document.createElement("div"); rowsEl.className = "sxf__rows";
+    var row = document.createElement("div"); row.className = "sxf__row";
+    var have = document.createElement("div"); have.className = "sxf__c6";
+    var list = document.createElement("div");
+    have.appendChild(list);
+    function draw() {
+      list.textContent = "";
+      var rows = sec.otherEmails;
+      var line;
+      if (rows == null) {
+        line = document.createElement("p"); line.className = "sx__muted";
+        line.textContent = "This contact's other addresses could not be read. Close this form and open it again.";
+        list.appendChild(line);
+      } else if (!rows.length) {
+        line = document.createElement("p"); line.className = "sx__muted";
+        line.textContent = "None.";
+        list.appendChild(line);
+      } else {
+        rows.forEach(function (a) {
+          var d = document.createElement("div"); d.textContent = a; list.appendChild(d);
+        });
+      }
+    }
+    draw();
+    var add = document.createElement("div"); add.className = "cbm-field sxf__c6";
+    var id = "otherEmailAdd" + (++otherEmailsSeq);
+    var addLabel = document.createElement("label"); addLabel.textContent = "Add an email address"; addLabel.htmlFor = id;
+    var input = document.createElement("input"); input.type = "email"; input.id = id; input.autocomplete = "off";
+    var help = document.createElement("p"); help.className = "sxf__help";
+    help.textContent = "Mail from this address is filed on this contact's records, past mail included.";
+    var msg = document.createElement("p"); msg.className = "sxf__fielderr"; msg.hidden = true;
+    msg.setAttribute("role", "alert"); msg.setAttribute("data-cbm-inline", "");
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "sxd__btn";
+    btn.textContent = "Add email address";
+    function say(text) { msg.textContent = text || ""; msg.hidden = !text; }
+    var busy = false;
+    async function addAddress() {
+      if (busy) { say("Still saving…"); return; }
+      var v = input.value.trim().toLowerCase();
+      if (!v) { say("Type the email address to add first."); input.focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+        say("That does not look like an email address. Check it and try again."); input.focus(); return;
+      }
+      if (v === String((sec.values || {}).emailAddress || "").trim().toLowerCase()) {
+        say("That is already this contact's main email address."); input.focus(); return;
+      }
+      if ((sec.otherEmails || []).indexOf(v) >= 0) {
+        say("This contact already has that address."); input.focus(); return;
+      }
+      busy = true; say("");
+      try {
+        await api("/contacts/" + encodeURIComponent(sec.id) + "/addresses",
+          { method: "POST", body: JSON.stringify({ address: v }) });
+        sec.otherEmails = (sec.otherEmails || []).concat([v]);
+        input.value = ""; draw();
+        if (window.CBMDialog) window.CBMDialog.done(btn, "Added");
+      } catch (e) {
+        if (e.status === 401) { showLogin(); return; }
+        say(e.status === 403
+          ? "You don't have permission to change this contact. Ask {{abbr}} staff if you need it."
+          : "The address was not added. " + e.message);
+      } finally { busy = false; }
+    }
+    btn.addEventListener("click", addAddress);
+    // Enter in this box adds the address; it never saves the whole form.
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter" || ev.isComposing) return;
+      ev.preventDefault(); ev.stopPropagation(); addAddress();
+    });
+    // The button keeps its own width: a field's direct children stretch.
+    var btnRow = document.createElement("div"); btnRow.appendChild(btn);
+    add.appendChild(addLabel); add.appendChild(input); add.appendChild(help); add.appendChild(msg);
+    add.appendChild(btnRow);
+    row.appendChild(have); row.appendChild(add);
+    rowsEl.appendChild(row); group.appendChild(glabel); group.appendChild(rowsEl);
+    block.appendChild(group);
+    return block;
   }
 
   // A Details save can change what the read-only tabs show (Partner Notes on
