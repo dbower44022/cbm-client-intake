@@ -33,9 +33,12 @@
   // nothing-found are the shared ones (/shared/gridbar.js), in either
   // layout. This script declares the one filter, Campaign, and writes no
   // filter control of its own. Every call is read at once, so the filter and
-  // the search work here, in the browser.
+  // the search work here, in the browser. Campaign takes several values
+  // (#139): a call passes when its campaign is any of those ticked. It is
+  // compared by `field`, so the mark is the whole change; while the setting
+  // FILTER_SEVERAL is off it takes one value, as before.
   var CALL_FILTERS = [
-    { key: "campaign", label: "Campaign", kind: "one", field: "campaignId" },
+    { key: "campaign", label: "Campaign", kind: "several", was: "one", field: "campaignId" },
   ];
   // What the search reads: every column either layout shows, and the city.
   function callText(r) {
