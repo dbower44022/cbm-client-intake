@@ -99,6 +99,11 @@ def test_module_loads_before_the_app_script(page):
     (ROOT / "forms" / "volunteer" / "frontend" / "app.js", "window.CBMAddress.attach({"),
     (ROOT / "forms" / "client_intake" / "frontend" / "app.js", "window.CBMAddress.attach({"),
     (ROOT / "campaigns" / "landing_frontend" / "landing.js", "window.CBMAddress.attach({"),
+    # A contact's postal addresses (#136): the shared lists draw the form on
+    # every page that shows them. Client, Partner and Funder Management's page
+    # is sessions/frontend/index.html, already in ADDRESS_PAGES; a page that
+    # gains the lists later must be in ADDRESS_PAGES too.
+    (SHARED / "contact-details.js", "window.CBMAddress.attach({"),
 ])
 def test_each_surface_actually_attaches(script, call):
     assert call in script.read_text()
