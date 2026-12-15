@@ -32,6 +32,20 @@
  *   bar.view()                    // { filters: {key: value}, search: "…", words: […] }
  *   bar.drawn({ shown, total, tbody })   // after the rows are drawn: the label, the
  *                                 // count, the highlighting, nothing found
+ *   bar.visit(key, value)         // set a filter for this visit only (below)
+ *
+ * A filter set for this visit only. A page that chooses where the member lands,
+ * such as Event Administration opening on Needs review while an event waits,
+ * sets the filter with bar.visit; the member's remembered choice is kept. It is
+ * the address's rule (GS9) called from script, with one difference: a save of
+ * any other change still writes the remembered value for that filter, until the
+ * member changes that filter, Clear or Show everything themselves. It repaints
+ * the toolbar and an open panel but does not call onChange, so call it before
+ * the page draws its rows, or draw after it:
+ *
+ *   await grid.bar.ready;
+ *   if (events.some(needsReview)) grid.bar.visit("show", "review");
+ *   draw();
  *
  * One spec per filter:
  *   { key: "status",              // its name in the memory and in the address
@@ -351,6 +365,9 @@
     var id = "cbmBar" + (++serial);
     var last = { shown: null, total: null };
     var readyDone = false, addressed = false, readyResolve;
+    // Filters set for this visit only (bar.visit): key -> { value, kept },
+    // `kept` being the member's remembered value, which every save writes.
+    var visiting = {};
     var Drop = root.CBMDropMenu;
 
     function el(tag, cls, text) {
@@ -532,6 +549,7 @@
         if (single) c.name = name;
         c.checked = single ? String(v || "") === value : v.indexOf(value) >= 0;
         c.addEventListener("change", function () {
+          claim(f.key);
           if (single) m.set(f.key, value);
           else {
             var cur = m.get(f.key), at = cur.indexOf(value);
@@ -592,7 +610,7 @@
           var go = function () {
             clearTimeout(timer);
             if (m.get(f.key) === ctl.value.slice(0, 200)) return;
-            m.set(f.key, ctl.value); mark(wrap, f); changed(0, "filter");
+            claim(f.key); m.set(f.key, ctl.value); mark(wrap, f); changed(0, "filter");
           };
           ctl.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(go, t.server ? 500 : 250); });
           ctl.addEventListener("change", go);
@@ -607,7 +625,7 @@
           }
           ctl.value = v || "";
           ctl.addEventListener("change", function () {
-            m.set(f.key, ctl.value); mark(wrap, f); changed(t.server ? 250 : 0, "filter");
+            claim(f.key); m.set(f.key, ctl.value); mark(wrap, f); changed(t.server ? 250 : 0, "filter");
           });
         }
         wrap.appendChild(ctl);
@@ -681,7 +699,7 @@
         // At the starting view, Clear filters would change nothing: the way
         // out is Show everything.
         if (m.filtersAtStart() && m.hasStart()) acts.appendChild(button("Show everything", null, function () { showEverything(); }));
-        else acts.appendChild(button("Clear filters", null, function () { m.clearFilters(); afterSet("filter"); }));
+        else acts.appendChild(button("Clear filters", null, function () { visiting = {}; m.clearFilters(); afterSet("filter"); }));
       }
       if (!q && !on.length && t.emptyAction) acts.appendChild(button(t.emptyAction.label, null, t.emptyAction.run));
       if (acts.children.length) none.appendChild(acts);
@@ -692,12 +710,22 @@
     // --- changes -------------------------------------------------------------------
 
     var changeTimer = null;
+    /* The member's memory (GS9): what is on screen, except that a filter set
+     * for this visit only keeps the member's remembered value. */
+    function save() {
+      if (!readyDone) return;
+      var mem = m.toMemory();
+      Object.keys(visiting).forEach(function (k) { mem.values[k] = clone(visiting[k].kept); });
+      grid.saveFilters(mem);
+    }
+    /* The member chose this filter: from now on it is theirs to remember. */
+    function claim(key) { delete visiting[key]; }
     function fire(why) {
       clearTimeout(changeTimer); changeTimer = null;
       if (t.onChange) t.onChange(api.view(), { why: why });
     }
     function changed(delay, why) {
-      if (readyDone) grid.saveFilters(m.toMemory());
+      save();
       paint();
       clearTimeout(changeTimer);
       if (delay) changeTimer = setTimeout(function () { fire(why); }, delay);
@@ -721,11 +749,13 @@
     function clearAll(from) {
       clearTimeout(searchTimer);
       if (searchBox && searchBox.value !== m.search()) m.search(searchBox.value);
+      visiting = {};
       if (!m.atStart()) { m.clear(); afterSet("clear"); }
       else if (searchBox) searchBox.value = "";
       if (from && from.focus) from.focus();
     }
     function showEverything() {
+      visiting = {};
       if (m.active().length || m.search()) { m.showEverything(); afterSet("everything"); }
       if (pAll && !panel.hidden) pAll.focus();
     }
@@ -743,6 +773,12 @@
     function becomeReady(mem) {
       if (readyDone) return;
       if (!addressed && mem) m.fromMemory(mem);
+      // A filter set for the visit before the memory arrived: the memory's
+      // value is the one to keep, the visit's the one to show.
+      Object.keys(visiting).forEach(function (k) {
+        visiting[k].kept = m.get(k);
+        m.set(k, visiting[k].value);
+      });
       readyDone = true;
       if (!panel.hidden) drawPanel();
       paint();
@@ -806,9 +842,20 @@
       get: function (key) { return m.get(key); },
       /* Set a filter from the page (an address read late, a link on the page). */
       set: function (key, value, quiet) {
+        claim(key);
         m.set(key, value);
         if (!panel.hidden) drawPanel();
-        if (quiet) { if (readyDone) grid.saveFilters(m.toMemory()); paint(); } else changed(0, "filter");
+        if (quiet) { save(); paint(); } else changed(0, "filter");
+      },
+      /* Set a filter for this visit only (see the header): shown now, never
+       * written to the member's memory. No onChange; the page draws. */
+      visit: function (key, value) {
+        if (!m.filter(key)) return;
+        if (!visiting[key]) visiting[key] = { kept: m.get(key) };
+        m.set(key, value);
+        visiting[key].value = m.get(key);
+        if (!panel.hidden) drawPanel();
+        paint();
       },
       /* Filter values from the address, read after the page opened (a link
        * that changes only the address). True when it named a filter. */
