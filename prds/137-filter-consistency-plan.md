@@ -1,10 +1,10 @@
 # Filter consistency — plan (#137)
 
-Last Updated: 12-15-26 01:38 · Revision 0.1 — change log at the end.
+Last Updated: 12-15-26 01:48 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** who decides whether a grid's filter panel is drawn open (tick boxes) or closed (drop-downs), and at what sizes: the shared toolbar by counting (suggested: at most 4 list filters and at most 8 choices in each), or each page by declaration.
+- **Question last asked:** the rule that decides open or closed. Suggested after the inventory: open when the panel's choices total 30 or fewer and no one filter has more than 15; closed otherwise; decided by the shared toolbar, not the page. Doug has seen a mockup of both forms (https://claude.ai/artifact/3T8ueWUbiq7CFq9nagNRZn).
 - **Decided:** FC1.
 - **Still open:** the sizes; the open form's look for a single-choice filter; one name for the "no filter" choice ("Any", "All", "Anyone" today); the direction tick boxes run; what a remembered filter does when its control changes; the two questions carried in open item 129 (a filter with nothing to choose; a "(none)" choice for a blank status).
 - **Next question:** the one above.
@@ -22,7 +22,63 @@ Doug, 12-15-26: "The drop down filter pane seems to use random control types to 
 - Verified, same screens: the "no filter" choice is named "Any", "All" and "Anyone".
 - Verified, read from `frontend/shared/gridbar.js` at `4f73ff26`: a page declares each filter's kind, one of `several`, `one`, `steps`, `typed`, `long`. The page chooses; the shared toolbar does not.
 - Verified, read from `prds/grid-standard-plan.md` § 2: ruling GS6 (12-14-26) allows "one kind of control for each kind of question". The mixed panel follows GS6; GS6 is what changes.
-- Not yet done: a list of every filter declaration across the converted grids (key, label, kind, number of choices). Owed before the sizes are fixed.
+- Done 12-15-26: the inventory below.
+
+## Inventory of filters (12-15-26)
+
+Read from every grid's filter declaration in the working copy at `4f73ff26` by three read-only helpers; not checked on screen. "Exact" is a count read from the code. "Estimate" is a count taken from a copy of the chapter's list in the repository, or from the grid's own rows, and the live system decides the real number. Counts leave out the "Any" choice. A typed box is not counted as a list filter. About 60 further grids have no filter and are not listed.
+
+| Grid | List filters | Choices in each | Total choices | Largest |
+|---|---|---|---|---|
+| Marketing Management, Leads | 11, plus 1 typed | 2, 3, 1, 4, 5, 10 to 11, up to 25, 4, 2 + every campaign, 3, 5 | 65 or more | In a campaign, unbounded (estimate) |
+| Marketing Management, Review | 6, plus 1 typed | 10 to 11, up to 25, 4, 2 + every campaign, 3, 5 | 50 or more | In a campaign, unbounded (estimate) |
+| Central services, Reports | 6 | 2, 15, one per chapter, 5, 2 + owners, 3 + target dates | 30 or more, growing | Status 15 (exact) |
+| Workspace Directories, Mentors | 5 | about 11, 6, 28, 31, 2 | about 78 | Areas of expertise 31 (estimate) |
+| Client Administration, Available Mentors | 5 | up to 14, 6, 2, up to 28, up to 31 | about 81 | Area of expertise 31 (estimate) |
+| Analytics, metric library | 5 | up to 13, about 10, 3, 2, up to 8 | about 36 | Record type 13 (estimate) |
+| Marketing Management, Campaigns (lists only) | 5 | 5, 6, every event, every partner, every funder | unbounded | Event, unbounded |
+| System Settings, Settings tab | 5 | 2, 2, 2, 3, 2 | 11 | 3 (exact) |
+| Chapter News | 4 | 5, 3, about 12 to 18, 4 | about 27 | Audience 12 to 18 (estimate) |
+| Training center | 4 | 3, 4, up to 10, up to 7 | up to 24 | Application 10 (estimate) |
+| Activity page | 3 | every sign-in (40 to 60 or more), 5, up to 12 | 60 or more | Person (estimate) |
+| Mentor Administration, roster | 3 | up to 14, up to 3, 6 | up to 23 | Status 14 (estimate) |
+| Submission Admin, queue | 3 | 8, 9, 8 | 25 | Response status 9 (exact) |
+| History panel, on a record | 3 | 5, about 1 to 10, up to 12 | up to 27 | Kind of change 12 (estimate) |
+| My reports, Across the network | 3 | 2, up to 15, 3 | up to 20 | Status 15 |
+| Marketing Management, list of lists | 3 | 2, 2, 2 | 6 | 2 (exact) |
+| System Settings, change history | 2 | about 370, 4 | about 374 | Setting 370 (estimate) |
+| My reports, Mine | 2 | 2, up to 15 | up to 17 | Status 15 |
+| Client Management, record list | 2 | up to 12, 1 | up to 13 | Status 12 |
+| Analytics, pages list | 2 | about 2 to 10, 3 | up to 13 | 10 (estimate) |
+| Marketing Management, Campaigns | 2 | 6 intended, 5 | 11 | 6 |
+| Workspace Directories, Partners | 2 | about 3 to 5, 7 to 8 | about 12 | 8 (estimate) |
+| User Administration, accounts | 2 | 2, 4 | 6 | 4 (exact) |
+| Marketing Management, a list's members | 2 | 4, 2 to 4 | up to 8 | 4 (exact) |
+| Partner Management, record list | 2 | about 4, 1 | about 5 | 4 (estimate) |
+| Email templates | 2 | 1, about 2 | 3 | 2 (estimate) |
+| Client Administration, engagements | 1 | 12 | 12 | 12 (exact) |
+| Partner Management, referred clients | 1 | up to 12 | 12 | 12 |
+| Workspace Directories, Contacts | 1 | about 7 | 7 | 7 (estimate) |
+| Marketing Management, Recipients | 1 | up to 6 | 6 | 6 |
+| Event Administration, Registrants | 1 | 5 | 5 | 5 (exact) |
+| Event Administration, conversion report | 1 | 5 | 5 | 5 (exact) |
+| Training report | 1 | 5 | 5 | 5 (exact) |
+| Marketing Management, Calls (two layouts) | 1 | about 1 to 5 | 5 | 5 (estimate) |
+| Workspace Directories, Companies | 1 | 4 | 4 | 4 (estimate) |
+| Event Administration, events list | 1 | 4 | 4 | 4 (exact) |
+| User Administration, logins and their Contacts | 1 | 2 | 2 | 2 (exact) |
+| Mentor Administration, login faults | 1 | 2 | 2 | 2 (exact) |
+| My Email, inbox | 1 | 2 | 2 | 2 (exact) |
+| Funder Management, record list | 1 | 1 | 1 | 1 (exact) |
+
+What the inventory shows:
+
+- A status list routinely has 12 to 15 choices: an engagement's status 12 (exact), a mentor's status 14, a report's status 15. A limit of 8 choices would close most status filters.
+- The number of filters alone misleads. System Settings' Settings tab has 5 filters and 11 choices in all; the Activity page has 3 filters and more than 60 choices.
+- The shared toolbar already holds two size rules that `UI-STANDARDS.md` does not state: tick boxes move into columns across the panel above 8 choices (`gridbar.js`, about line 544), and the Workspace Directories switch a several-choice filter to the scrolling list above 24 choices (`directory/frontend/app.js`, `LONG_LIST`).
+- Many choice lists are built from the grid's own rows, so the count changes with the data.
+
+Found on the way, not part of this design: Marketing Management's Campaigns grid declares a Status filter whose choices the server probably never sends (`campaignStatus` is not in `CAMPAIGN_ENUM_NAMES`, `campaigns/config.py`). Reported by a helper, not verified. For the coordinator as a possible fault.
 
 ## Options considered
 
@@ -53,3 +109,4 @@ Not yet written.
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-15-26 01:38 | Claude (Claude Code) | First version: the problem, the facts from Doug's four screens, options A to C, ruling FC1. |
+| 0.2 | 12-15-26 01:48 | Claude (Claude Code) | The inventory of every grid's filters and choice counts, and what it shows. The mockup's link. |
