@@ -1,22 +1,22 @@
 # Coordinator handover
 
-Last Updated: 12-15-26 00:22 · Revision 0.6 — change log at the end.
+Last Updated: 12-15-26 01:01 · Revision 0.7 — change log at the end.
 
 What is in flight this hour, for a new coordinator. The queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a Claude Code session in `~/Dropbox/Projects/cbm-client-intake` and type: `Role: coordinator. Read coordination/coordinator.md and carry on.` (`coordination/README.md`, "For Doug: what to type", case 1).
 
-## State at 12-15-26 00:22
+## State at 12-15-26 01:01
 
-- **Live everywhere `main` deploys:** v0.474.1 (pushed 12-15-26 00:14, `ccd228bc`). Read on the Association's system and on Cleveland's production at 00:16. Its live check as Admin on the Association's system passed 12-15-26 00:22 (open item 129). Confirm from `/healthz` and `git log origin/main -1`, never from this page.
+- **Live everywhere `main` deploys:** v0.475.0 (pushed 12-15-26 01:01, `4f73ff26`), tasks 1 and 2 of topic 136; task 1 is dark behind `CONTACT_ALL_ADDRESSES`. Read on the Association's system and on Cleveland's production at 12-15-26 01:04: version, database ok, nothing waiting. No live check of 0.475.0 has been done. Confirm from `/healthz` and `git log origin/main -1`, never from this page.
 - **Chapters (the `release` branch):** v0.461.0.
-- **Running (since 12-15-26 00:45):** two helpers on topic 136, release 0.475.0. Task 1, all-addresses: worktree `~/work/136-contact-details-all-addresses`, branch `feat/136-contact-details-all-addresses`. Task 2, record-type: worktree `~/work/136-contact-details-record-type`, branch `feat/136-contact-details-record-type` (authoring only; nothing applied to any CRM). The release worktree `~/work/release-0.475.0` holds the merged design branch. The design worktree `~/work/136-contact-details-design` is merged and may be removed at the release. The plan's stops for Doug are in its last section.
-- **Uncommitted in the Dropbox checkout, to go with the next release:** this page; `OPEN-ITEMS.md` (item 129, the live check of 0.474.1).
-- **Also uncommitted, awaiting Doug's review of the diff (open item 133 (4), option A, 12-15-26 00:39):** the root `CLAUDE.md` cut from 99,388 to 79,984 characters; new `comms/CLAUDE.md`, `portal/CLAUDE.md`, `mentorprofile/CLAUDE.md` and `DOCUMENTATION-INDEX.md`; sections added to `analytics/CLAUDE.md`, `directory/CLAUDE.md` and `servers/CLAUDE.md`. The file as it was: `/tmp/claude-1000/s/917758733025/scratchpad/trim/CLAUDE.before.md` (lost at a reboot; `git diff` shows the same).
-- **A git stash in the Dropbox checkout**, "pre-0.474.1 pending documents (already in ccd228bc)": its content is in the release; drop it when Doug says.
+- **Running (since 12-15-26 01:06):** one helper on topic 129, the dashboard tables, for release 0.476.0: worktree `~/work/129-grid-standard-dashboard-tables`, branch `feat/129-grid-standard-dashboard-tables`. Doug's ruling 12-15-26 00:59 (to be recorded as GS12): the home page's dashboard tables are plain lists, with no sorting and nothing below; inside Analytics the ranked list and the two-field table are converted. Also a worktree: the finished design session's, `~/work/136-contact-details-design` (merged; remove it once Doug has closed that session). **Second helper, since 12-15-26 01:12:** topic 136, task 3, engine: worktree `~/work/136-contact-details-engine`, branch `feat/136-contact-details-engine`; it runs nothing against a live system.
+- **Topic 136:** the Contact Detail record type is on the Association's CRM (plan applied 12-15-26 01:08, read back from metadata; role grant on `CustomAppAPIRole` applied 01:12, read back; both with Doug's go). Owed there: a list read of Contact Detail as the application's key answering 200; each field's type and that none is Read-only, read from metadata. After the task 3 helper reports: the conversion's dry run on the Association and its numbers to Doug for his go (the plan's stop). Still owed: the live check of task 1 at the Association.
+- **Uncommitted in the Dropbox checkout, awaiting Doug's review of the diff (open item 133 (4), option A):** the root `CLAUDE.md` cut from 99,388 to 79,984 characters; new `comms/CLAUDE.md`, `portal/CLAUDE.md`, `mentorprofile/CLAUDE.md` and `DOCUMENTATION-INDEX.md`; sections added to `analytics/CLAUDE.md`, `directory/CLAUDE.md` and `servers/CLAUDE.md`. Not in 0.475.0.
+- **Two git stashes in the Dropbox checkout**, "pre-0.474.1" and "pre-0.475.0 pending documents": the content of each is in its release; drop them when Doug says.
 - **Untracked on purpose, leave it:** `scripts/export_client_contacts.py` (Doug's choice).
-- **Next version to give:** 0.474.2 for a repair, 0.475.0 for a feature. **Next open-item number:** 137.
+- **Next version to give:** 0.475.1 for a repair, 0.476.0 for a feature. **Next open-item number:** 138. Topic 137-filter-consistency was opened 12-15-26 01:15 (ready to design; its kickoff file, `OPEN-ITEMS.md` and `QUEUE.md` are uncommitted in the Dropbox checkout, to go with the next release).
 - **Open item 118:** the login repair is live; Doug saved Mia Membertest again and all three steps passed. Owed: the proof with a new test member (the temporary password must show), and Mia's mailbox reset or deleted in Google Workspace. Runbook: https://claude.ai/artifact/JeRDnd7Lr346XxBAjwNGSe
 - **Owed from 0.474.1's live check:** a mentor's Documents grid at 600 pixels (no training mentor has documents) and the Correct your report pop-up opened on a real report (needs a sign-in linked to a mentor profile, such as Joe Mentor).
-- **Waiting for Doug's rulings (open item 129):** whether UI-31 gains "a filter with nothing to choose is not offered"; the line and Clear sort button under dashboard tables on the home page and on Analytics' ranked lists (not yet converted); the roster's width with the UI switches off; the first line under the title on My activity and Login faults.
+- **Waiting for Doug's rulings (open item 129):** asked 12-15-26 00:50 and explained 00:55, not yet answered: the line under dashboard tables on the home page (options A, B, C; B recommended: home page tables become plain lists). Then: whether UI-31 gains "a filter with nothing to choose is not offered"; the roster's width with the UI switches off; the first line under the title on My activity and Login faults; a "(none)" choice for a blank status.
 - **Lessons:** helpers share the scratchpad, so each brief names a folder of its own there; the Dropbox checkout is caught up with `git stash push` of the pending documents and `git merge --ff-only origin/main`, which discards nothing and needs no `git reset --hard`; Doug's Chrome window may not resize, so a narrow-width live check loads the page in a 600-pixel frame.
 
 ## Live systems, as left
@@ -34,6 +34,7 @@ What is in flight this hour, for a new coordinator. The queue is `coordination/Q
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-15-26 01:01 | Claude (Claude Code) | Rewritten after release 0.475.0 was pushed. |
 | 0.6 | 12-15-26 00:22 | Claude (Claude Code) | Rewritten after release 0.474.1. |
 | 0.5 | 12-14-26 22:26 | Claude (Claude Code) | Rewritten after release 0.474.0. |
 | 0.2 | 12-14-26 18:11 | Claude (Claude Code) | Moved from `prompts/coordinator-handover.md`; the queue and the rules moved to `QUEUE.md` and `coordinator.md`. |

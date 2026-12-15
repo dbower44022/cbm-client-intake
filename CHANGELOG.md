@@ -5,6 +5,39 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.476.0] — 2026-12-15
+
+**feat: the last dashboard tables join the grid standard, and the home
+page's dashboard tables are plain lists** (`#129`, Doug's ruling GS12 of
+12-15-26: "make home page tables plain lists"). No setting is added and no
+migration runs.
+
+**On the home page, a table in Chapter Analytics or My Analytics is a plain
+list.** Its headings no longer sort, its columns no longer resize, and
+nothing sits below it: the line with Clear sort and Reset columns is gone.
+The rows stay in the order the figure gives, and the same figures, rows and
+panels are shown. A plain table has no alternating row shading. My clients
+is unchanged: it stays a grid, with its choices in the panel's Options.
+
+**In Analytics and on a record's Analytics tab, the ranked list and the
+two-field table have nothing below them.** In a panel with its own Other
+actions menu, Clear sort and Reset columns are at the foot of that menu and
+the count follows the panel's title; a panel with no menu has the toolbar
+with the count and Options. Each table now remembers its sort and widths
+for itself; a sort remembered under the old shared memory is not carried
+over.
+
+**Checked:** the full test run on the merged tree; the home page as an
+administrator and as a mentor, and an Analytics dashboard, on a local copy
+at 1,700 and 600 pixels wide.
+
+**Owed:** the live check on the Association's system; a record's Analytics
+tab and Marketing Management's campaign tab, not looked at on screen; the
+older home page, not looked at on screen; Doug's ruling on the count's
+noun, "records", for a ranked list and a two-field table; the sentence
+about these tables in `analytics/CLAUDE.md`.
+
+
 ## [0.475.0] — 2026-12-15
 
 **feat: a contact's other email addresses, and the Contact Detail record
