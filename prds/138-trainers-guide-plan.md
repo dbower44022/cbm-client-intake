@@ -1,0 +1,176 @@
+# 138 — A trainer's guide for the Association's system: plan
+
+Last Updated: 12-15-26 11:47 · Revision 0.1 — change log at the end.
+
+Status: **in design.** Seven rulings are made. Six points are open (section 6). The tasks in section 8 are a draft until those points are settled.
+
+## Where we stopped
+
+- **Question last asked:** may this design session read the Association's system, read-only, to confirm the training records the guide will name (open point P1)?
+- **Decided:** rulings TG1 to TG7 (section 4).
+- **Still open:** points P1 to P6 (section 6).
+- **Next question after P1:** P3, whether the demonstration submits a real intake form in front of the audience.
+
+## 1. The problem, in Doug's words
+
+Doug, 12-14-26: "Is there a users guide on how to use the new association system for demonstrations and or training?"
+
+Doug, 12-14-26: "Let's migrate the document to be specific to the new association system as we plan on shutting down the CBM-Test instance shortly. Lets discuss how to improve the guides usability and coverage."
+
+## 2. The facts
+
+Each fact is marked verified (and how) or inferred.
+
+1. **No trainer's guide exists for the Association's system.** Verified 12-14-26: `training/training-guide.md` never mentions the Association (text search).
+2. **The current guide is written for crm-test.** Verified by reading it, 12-14-26. It is published on Cleveland's documentation site, book *Training Sandbox*, page *Running a training session on the sandbox* (the `PUBLISHED` list in `scripts/publish_docs.py`).
+3. **The current guide's first check fails on the Association's system.** The guide says to stop if the footer reads `(Production)`. The Association's footer reads `(Production)`, because its CRM address does not contain `crm-test`. Verified from the root `CLAUDE.md`, section Deployment.
+4. **The Association's training sign-ins end in `@bma.test`.** Verified from `training/demo-records.md`, lines 44 to 49. The current guide tells the room that every address ends `@sandbox.cbmentors.org`.
+5. **The Association's restore runs on demand today, and resets the CRM only.** Verified from `SANDBOX-RESET.md`, section *A second training system*. It does not clear the applications' own database, as crm-test's nightly reset does.
+6. **The current guide has six walkthroughs:** mentors, Client Administration, Mentor Administration, Partner Management, Funder Management, Submission Admin. Verified by reading it.
+7. **The current guide has nothing on** the home page, Marketing Management, Events, Analytics, the Directories, My Email, the Ambassador Program, Business Evaluation and feedback surveys, Chapter News, My Settings, User Administration, Server Administration, the Training courses or the public forms. Verified by reading it.
+8. **Nine courses exist under `training/`:** ambassador, analytics-building, analytics-viewing, chapter-news, client-administration, email-templates, evaluation-staff, server-administration, user-administration. Verified by listing the folder, 12-14-26. Client Administration therefore has a course and a walkthrough in the current guide.
+9. **`training/demo-records.md` describes training data for Events and Marketing Management**, which have no walkthrough and no course. Verified from its headings.
+10. **One documentation site exists in the project, Cleveland's.** Verified: `scripts/publish_docs.py` knows one site, and the setting `DOCS_SITE_URL` defaults to it. No Association documentation site was found.
+11. **The record names and counts in the current guide hold on the Association's system.** Inferred, not checked. The Association was loaded from the same seeders, but it has since had review work, CRM changes and twelve finished mentor profiles added. Open point P1.
+12. **The integrations are live at the Association** (its mailbox, Drive and members group), and containment rests on the `@bma.test` addresses and the setting `SANDBOX_ADDRESS_DOMAIN`. From memory of the 11-12-26 work, not re-read. What a trainee can send to a real address there is not verified. Open point P5.
+
+## 3. The options considered
+
+Each decision was put to Doug with three options; the full wording is in section 4 under each ruling. In brief:
+
+- **Audiences:** training only; training plus one demonstration script; training plus two demonstration scripts.
+- **The demonstration's story:** one client's journey; a tour application by application; three people's days.
+- **The form of a walkthrough:** prose; fixed-shape steps; fixed-shape steps plus a tick-off page for each session.
+- **Training coverage:** the six current walkthroughs; core roles in the guide and courses for the rest; every application in the guide.
+- **Publication:** replace the page in place; a second page with the first retired at shutdown; hold until the Association has a documentation site.
+
+## 4. The rulings
+
+**TG1. The guide is rewritten for the Association's system; crm-test is to be shut down.** Doug, 12-14-26: "Let's migrate the document to be specific to the new association system as we plan on shutting down the CBM-Test instance shortly."
+
+**TG2. The guide is written against a fixed baseline, and the guide and the baseline change together.** Doug, 12-14-26: "The guide's promise 'every session starts from the same screens' will hold in the near future, as we will be turning on the nightly resets for the association system in the near future. Even though it is a test system, if data changes are made we will update the baseline and this guide to utilize the new feature/data."
+- The guide names exact records and counts.
+- The guide carries a line naming the baseline date it was checked against.
+- Until the nightly reset is on, the guide carries a status note telling the trainer to ask for a restore before a session. The note is removed the day the reset is armed.
+
+**TG3. Two parts: training by role, and one demonstration script for decision-makers** (option B; Doug, 12-14-26: "b"). The one script serves a prospective chapter's leaders and the Association's board, with a short version marked inside it.
+- Benefit: a decider sees breadth and a reason to care; a learner keeps depth.
+- Weakness: more to write and to keep in step with the baseline; the demonstration crosses several sign-ins and must be rehearsed live.
+- Not chosen: training only (a demonstration is improvised); two demonstration scripts (double the upkeep).
+
+**TG4. The demonstration follows one client's journey, with a tour appendix** (option A; Doug, 12-14-26: "one client's journey, with the tour appendix").
+- The journey: the public intake form, the request arriving, Client Administration assigning a mentor, the mentor's sessions and email, a completed engagement, and the Analytics figures the work produced.
+- Partners, funders, events and marketing are short side stops where the journey touches them.
+- The appendix: one paragraph for each application off the path, naming the sign-in and the record to open if someone asks.
+- Weakness: the journey breaks if any one of its records is out of state.
+
+**TG5. Every walkthrough is written as fixed-shape steps, in one document** (option B; Doug, 12-14-26: "b").
+- Each step has the same parts in the same order: the sign-in, the application and the record, what to click, what the room should see, and one line on what to say.
+- Each walkthrough opens with its duration and its starting check.
+- Weakness: longer and stiffer than prose; a data change breaks more lines.
+- Not chosen: a tick-off page for each session. It can be added later for a session that proves to need it.
+
+**TG6. Core roles in the guide; courses for the rest** (option B; Doug, 12-15-26: "b").
+- The guide keeps the six current walkthroughs.
+- It adds an opening walkthrough for what every member sees: the home page, My Profile, My Settings, the Directories and the Training button.
+- It adds walkthroughs for Events and Marketing Management.
+- For an application that has a course, the guide gives one paragraph: the sign-in, the audience and a pointer to the course.
+- Weakness: a trainer preparing a session on an application with a course works from two documents.
+
+**TG7. The new guide is published as a second page; the crm-test page is retired at shutdown** (option B; Doug, 12-15-26: "b").
+- The new guide goes on Cleveland's documentation site beside the current page.
+- The current page gets a notice at its top pointing to the new one.
+- The current page is removed when crm-test is shut down.
+- Weakness: two trainer guides on the site for a while; the guide sits under a Cleveland address until the Association has a documentation site.
+
+## 5. The chosen design
+
+**One new file,** `training/association-training-guide.md`. `training/training-guide.md` is left as it is until crm-test is shut down, apart from the notice of TG7.
+
+**The published copy names people, never addresses or passwords,** as now: the documentation site is readable without signing in. A trainer gets the sign-in addresses from an administrator.
+
+**The guide assumes a trainer other than Doug.** Every step names the sign-in, the application and the record. Assumed, not ruled (open point P6).
+
+**The outline:**
+
+1. *About this guide:* who it is for, the baseline date it was checked against, the status note of TG2.
+2. *Before any session:* the starting check written for the Association's system (the footer reads `(Production)` there and that is correct), one private browser window for each sign-in, and what to do if a count is off.
+3. *What to tell the room:* the system is for training, every person and business in it is invented, and what can and cannot leave it (wording waits on open point P5).
+4. *The sign-ins:* one named person for each audience.
+5. *Part one, training by role:*
+   - Every member: the home page, My Profile, My Settings, the Directories, the Training button.
+   - Mentors.
+   - Client Administration (short; points to its course, open point P4).
+   - Mentor Administration.
+   - Partner Management.
+   - Funder Management.
+   - Submission Admin.
+   - Events.
+   - Marketing Management.
+   - Applications taught by a course: one paragraph each.
+6. *Part two, the demonstration:* one client's journey, with its duration, its set-up, its short version, and its side stops.
+7. *Appendix, the tour:* one paragraph for each application off the journey's path.
+8. *How the reset works, and what to do when the training data needs changing:* the rule that the guide and the baseline change together.
+9. *If something looks wrong.*
+10. *Change log.*
+
+## 6. Open points
+
+- **P1. The training records on the Association's system.** Every record name and count the guide states must be read from the Association's system, read-only. This needs Doug's word, since no kickoff prompt grants it.
+- **P2. Whether the Association's nightly reset also clears the applications' own database.** This belongs to the reset work, not this topic. The guide's reset section is written to match its decision and is marked as owed until then.
+- **P3. Whether the demonstration submits a real intake form in front of the audience,** or starts from a request already waiting. A live submission depends on the delivery worker finishing within the session; to be verified on the Association's system.
+- **P4. The split for Client Administration:** a short walkthrough in the guide for a mixed audience, and the course for new Client Administration staff. Proposed, not confirmed by Doug.
+- **P5. What can leave the Association's system during a session,** and so what the trainer may promise the room.
+- **P6. The book and page titles on the documentation site,** and whether the guide is for trainers other than Doug.
+
+## 7. Deliberately left out
+
+- Arming the Association's nightly reset. The guide depends on it; this topic does not build it.
+- New training data. Where a walkthrough needs a record the baseline lacks, the plan names the record and the walkthrough waits.
+- A documentation site for the Association.
+- A tick-off page for each session (TG5).
+- Rewriting the nine courses.
+- Shutting down crm-test.
+
+## 8. Tasks for the coordinator — DRAFT
+
+A draft until the open points are settled. No task changes application code, so none has a feature switch.
+
+1. **Name:** guide-text.
+   - **What it delivers:** `training/association-training-guide.md`, written to the outline of section 5, every count and record name read from the Association's system.
+   - **Touches:** `training/association-training-guide.md` (new), `training/CLAUDE.md`, `training/demo-records.md`.
+   - **Depends on:** nothing.
+   - **Switch:** none; a document.
+   - **Changes to a chapter's system:** none.
+   - **Checks:** each step's "the room should see" line read against the Association's system by a helper, read-only.
+   - **Stop for Doug:** he reads the draft guide before it is published.
+2. **Name:** rehearsal.
+   - **What it delivers:** the demonstration of part two run once, start to finish, on the Association's system, with its timings recorded in the guide.
+   - **Touches:** `training/association-training-guide.md`.
+   - **Depends on:** task 1.
+   - **Switch:** none.
+   - **Changes to a chapter's system:** records made by the rehearsal on the Association's system; removed by a restore, which needs Doug's go.
+   - **Checks:** every stop of the journey opens the record the guide names, in the state the guide states.
+   - **Stop for Doug:** he approves the script after the rehearsal's report.
+3. **Name:** publish.
+   - **What it delivers:** the new guide on the documentation site, checked for drift by `scripts/publish_docs.py`; the notice at the top of the crm-test page.
+   - **Touches:** `scripts/publish_docs.py` (the `PUBLISHED` list), `training/training-guide.md` (the notice), the root `CLAUDE.md` documentation table (the coordinator's file).
+   - **Depends on:** tasks 1 and 2.
+   - **Switch:** none. Undone by removing the page and the notice.
+   - **Changes to a chapter's system:** none.
+   - **Checks:** `uv run python scripts/publish_docs.py` reports no drift; the published copy holds no sign-in address.
+   - **Stop for Doug:** he reads the published page.
+4. **Name:** retire-old-page.
+   - **What it delivers:** the crm-test page removed from the documentation site and `training/training-guide.md` removed from the repository, on the day crm-test is shut down.
+   - **Touches:** `scripts/publish_docs.py`, `training/training-guide.md`, `training/CLAUDE.md`, the root `CLAUDE.md`.
+   - **Depends on:** task 3, and the shutdown of crm-test.
+   - **Switch:** none.
+   - **Changes to a chapter's system:** none.
+   - **Checks:** the old address no longer answers; no document in the repository links to it.
+   - **Stop for Doug:** no stop.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-15-26 11:47 | Claude (Claude Code) | First version: the facts, rulings TG1 to TG7, the outline, six open points, draft tasks. |
