@@ -105,22 +105,56 @@ LADDER_EXPORT_COLUMNS = (("Level", "qualificationLevel"), ("Assigned to", "assig
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CRM_ID = re.compile(r"^[A-Za-z0-9]{6,32}$")
 
+#: The filters that take several values (#139, rulings FM1 to FM4): the
+#: attribute on :class:`LeadQuery` and the request parameter that carries it.
+#: Several values arrive as a repeated parameter, or as a list in the body of
+#: *select all matching*; one value arrives as it always did. Ticked values
+#: mean "any of these". *In a campaign* is not among them yet.
+SEVERAL = (("status", "status"), ("exit", "exit"), ("source", "source"), ("batch", "batch"),
+           ("gate", "gate"), ("level", "level"), ("assigned", "assigned"))
+#: At most this many values of one filter are read; a longer list is cut.
+VALUES_MAX = 50
+
+
+def values_of(raw: Any, *, limit: int = 0) -> list[str]:
+    """One filter's values from a request: a text, a list of texts, or
+    nothing. Trimmed, blanks dropped, each value once, in the order given."""
+    out: list[str] = []
+    for item in (raw if isinstance(raw, (list, tuple)) else [raw]):
+        if item is None or isinstance(item, (dict, list, tuple)):
+            continue
+        text = str(item).strip()
+        if limit:
+            text = text[:limit]
+        if text and text not in out:
+            out.append(text)
+    return out[:VALUES_MAX]
+
+
+def _one_or_all(values: list[str]) -> Any:
+    """A filter's values as a request parameter: the text for one value, as
+    before #139, and the list for several."""
+    return values[0] if len(values) == 1 else list(values)
+
 
 @dataclass
 class LeadQuery:
     q: str = ""
-    status: str = ""
-    exit: str = ""             # "" any, "none" still worked, or a reason
-    source: str = ""
-    batch: str = ""
+    # The seven filters below take several values (#139): each is a list,
+    # empty for "any". A text given here, or to ``replace``, becomes a list
+    # of that one text.
+    status: list = field(default_factory=list)
+    exit: list = field(default_factory=list)     # "none" still worked, or reasons
+    source: list = field(default_factory=list)
+    batch: list = field(default_factory=list)
     place: str = ""            # a ZIP (digits) or a city
     arrived_from: str = ""     # YYYY-MM-DD, inclusive
     arrived_to: str = ""       # YYYY-MM-DD, inclusive
     in_campaign: str = ""      # "", "yes", "no" or a campaign id
-    gate: str = ""             # "" any, or one of FIT_GATES (design E13)
+    gate: list = field(default_factory=list)     # of FIT_GATES (design E13)
     min_fit: Optional[int] = None   # 0-100, the fit score at least
-    level: str = ""            # "" any, or one of cfg.LEVELS (§ 7e.4; the ladder)
-    assigned: str = ""         # "" any, "none" unassigned, or a User id ("me" resolved by the router)
+    level: list = field(default_factory=list)    # of cfg.LEVELS (§ 7e.4; the ladder)
+    assigned: list = field(default_factory=list)  # "none" unassigned, or User ids ("me" resolved by the router)
     replied: str = ""          # "1": Replied, not yet converted
     mode: str = ""             # the Review queue's mode (judge / contacts), else ""
     sort: str = "createdAt"
@@ -131,21 +165,35 @@ class LeadQuery:
     offset: int = 0
     limit: int = PAGE
     errors: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        for attr, _ in SEVERAL:
+            setattr(self, attr, values_of(getattr(self, attr)))
+
     @classmethod
     def from_params(cls, params: dict[str, Any], *, review_queue: bool = False, me: str = "",
                     mode: str = "") -> "LeadQuery":
         g = lambda k: str(params.get(k) or "").strip()  # noqa: E731
-        lq = cls(q=g("q")[:200], status=g("status"), exit=g("exit"), source=g("source"),
-                 batch=g("batch")[:255], place=g("place")[:100], arrived_from=g("arrivedFrom"),
-                 arrived_to=g("arrivedTo"), in_campaign=g("inCampaign"), gate=g("gate"),
-                 level=g("level"), assigned=g("assigned"),
+        # A parameter that takes one value reads the last of a repeated name,
+        # as a request's own dict always did.
+        def g(k: str) -> str:
+            v = params.get(k)
+            if isinstance(v, (list, tuple)):
+                v = v[-1] if v else ""
+            return str(v or "").strip()
+
+        many = lambda k, limit=0: values_of(params.get(k), limit=limit)  # noqa: E731
+        lq = cls(q=g("q")[:200], status=many("status"), exit=many("exit"), source=many("source"),
+                 batch=many("batch", 255), place=g("place")[:100], arrived_from=g("arrivedFrom"),
+                 arrived_to=g("arrivedTo"), in_campaign=g("inCampaign"), gate=many("gate"),
+                 level=many("level"), assigned=many("assigned"),
                  replied="1" if g("replied").lower() in ("1", "true", "yes") else "",
                  sort=g("sort") or ("createdAt"), dir=(g("dir") or ("asc" if review_queue else "desc")).lower())
-        if lq.assigned == ASSIGN_ME:
-            lq.assigned = me or ASSIGN_UNASSIGNED
-        if lq.level and lq.level not in cfg.LEVELS:
+        # "Mine" is the signed-in member; each value once.
+        lq.assigned = values_of([(me or ASSIGN_UNASSIGNED) if a == ASSIGN_ME else a for a in lq.assigned])
+        if any(v not in cfg.LEVELS for v in lq.level):
             lq.errors.append("Unknown level.")
-        if lq.assigned and lq.assigned != ASSIGN_UNASSIGNED and not _CRM_ID.match(lq.assigned):
+        if any(a != ASSIGN_UNASSIGNED and not _CRM_ID.match(a) for a in lq.assigned):
             lq.errors.append("Unknown assignee.")
         try:
             lq.offset = max(0, int(params.get("offset") or 0))
@@ -159,10 +207,12 @@ class LeadQuery:
             # The Review queue (§ 7b.1, § 7e.6): no reason, oldest first. Judge
             # is Unqualified; contacts is Qualified at Identified.
             lq.mode = (mode or MODE_JUDGE).strip().lower()
+            # The queue forces its own status, reason and level, whatever
+            # the request named, one value or several.
             if lq.mode == MODE_CONTACTS:
-                lq.status, lq.exit, lq.level = cfg.LEAD_QUALIFIED, "none", cfg.LEVEL_IDENTIFIED
+                lq.status, lq.exit, lq.level = [cfg.LEAD_QUALIFIED], ["none"], [cfg.LEVEL_IDENTIFIED]
             elif lq.mode == MODE_JUDGE:
-                lq.status, lq.exit = cfg.LEAD_UNQUALIFIED, "none"
+                lq.status, lq.exit = [cfg.LEAD_UNQUALIFIED], ["none"]
             else:
                 lq.errors.append("Unknown review mode: choose judge or contacts.")
         lq.order = parse_order(g("sort"), lq.dir)
@@ -172,7 +222,7 @@ class LeadQuery:
                 lq.errors.append(f"{label} date must be a date (YYYY-MM-DD).")
         if lq.in_campaign not in ("", IN_CAMPAIGN_YES, IN_CAMPAIGN_NO) and not _CRM_ID.match(lq.in_campaign):
             lq.errors.append("Unknown campaign.")
-        if lq.gate and lq.gate not in FIT_GATES:
+        if any(v not in FIT_GATES for v in lq.gate):
             lq.errors.append("Unknown service-area value.")
         raw_fit = g("minFit")
         if raw_fit:
@@ -187,12 +237,12 @@ class LeadQuery:
 
     def without_fit(self) -> None:
         """Drop the fit filters and sort, for a CRM without the fit fields."""
-        self.gate, self.min_fit = "", None
+        self.gate, self.min_fit = [], None
         self._drop_sort({"fitScore"})
 
     def without_ladder(self) -> None:
         """Drop the ladder's filters and sort, for a CRM without its fields."""
-        self.level, self.assigned, self.replied = "", "", ""
+        self.level, self.assigned, self.replied = [], [], ""
         self._drop_sort(LADDER_SORT_FIELDS)
 
     def _drop_sort(self, fields) -> None:
@@ -200,12 +250,13 @@ class LeadQuery:
         self.sort, self.dir = self.order[0]
 
     def params(self) -> dict[str, str]:
-        """The query as request parameters (for a bulk resolve sent back)."""
-        out = {"q": self.q, "status": self.status, "exit": self.exit, "source": self.source,
-               "batch": self.batch, "place": self.place, "arrivedFrom": self.arrived_from,
+        """The query as request parameters (for a bulk resolve sent back). A
+        filter holding one value is that text; one holding several, the list."""
+        several = {name: _one_or_all(getattr(self, attr)) for attr, name in SEVERAL if getattr(self, attr)}
+        out = {"q": self.q, "place": self.place, "arrivedFrom": self.arrived_from,
                "arrivedTo": self.arrived_to, "inCampaign": self.in_campaign,
-               "gate": self.gate, "minFit": "" if self.min_fit is None else str(self.min_fit),
-               "level": self.level, "assigned": self.assigned, "replied": self.replied,
+               "minFit": "" if self.min_fit is None else str(self.min_fit),
+               "replied": self.replied, **several,
                "mode": self.mode, "sort": sort_param(self.order) if len(self.order) > 1 else self.sort,
                "dir": "" if len(self.order) > 1 else self.dir}
         return {k: v for k, v in out.items() if v}
@@ -259,28 +310,44 @@ def _search_clause(q: str) -> Optional[dict[str, Any]]:
     return {"type": "or", "value": ors}
 
 
+def _any_of(attribute: str, values: list[str], *, special: Optional[dict[str, dict[str, Any]]] = None,
+            match: str = "equals") -> Optional[dict[str, Any]]:
+    """The condition for one filter's ticked values: a lead that fits ANY of
+    them (#139, ruling FM2). ``special`` maps a value that is not a value of
+    the field (*Nobody yet*, *Still being worked*, "Not set") to its own
+    condition. One value gives exactly the condition it gave before #139;
+    several give an "or" of the plain values and each special one."""
+    special = special or {}
+    plain = [v for v in values if v not in special]
+    parts: list[dict[str, Any]] = []
+    if match != "equals":
+        parts += [{"type": match, "attribute": attribute, "value": v} for v in plain]
+    elif len(plain) == 1:
+        parts.append({"type": "equals", "attribute": attribute, "value": plain[0]})
+    elif plain:
+        parts.append({"type": "in", "attribute": attribute, "value": plain})
+    parts += [special[v] for v in values if v in special]
+    if not parts:
+        return None
+    return parts[0] if len(parts) == 1 else {"type": "or", "value": parts}
+
+
 def build_where(lq: LeadQuery) -> list[dict[str, Any]]:
     where: list[dict[str, Any]] = []
-    clause = _search_clause(lq.q)
-    if clause:
-        where.append(clause)
+
+    def add(clause: Optional[dict[str, Any]]) -> None:
+        if clause:
+            where.append(clause)
+
+    add(_search_clause(lq.q))
     # "Not set" (#137, ruling FC4): the reserved value asks for the leads
-    # with no Lead status, and below with no Lead Source.
-    if lq.status == grid_filters.NOT_SET:
-        where.append(grid_filters.empty_value("leadStatus"))
-    elif lq.status:
-        where.append({"type": "equals", "attribute": "leadStatus", "value": lq.status})
-    if lq.exit == "none":
-        where.append({"type": "isNull", "attribute": "sideExit"})
-    elif lq.exit:
-        where.append({"type": "equals", "attribute": "sideExit", "value": lq.exit})
-    if lq.source == grid_filters.NOT_SET:
-        where.append(grid_filters.empty_value("leadSource"))
-    elif lq.source:
-        where.append({"type": "equals", "attribute": "leadSource", "value": lq.source})
-    if lq.batch:
-        # Contains, not equals: a list batch is stored as "<list> — <name>".
-        where.append({"type": "contains", "attribute": "importBatch", "value": lq.batch})
+    # with no Lead status, and below with no Lead Source. Among several
+    # ticked values it joins them as "or" (#139).
+    add(_any_of("leadStatus", lq.status, special={grid_filters.NOT_SET: grid_filters.empty_value("leadStatus")}))
+    add(_any_of("sideExit", lq.exit, special={"none": {"type": "isNull", "attribute": "sideExit"}}))
+    add(_any_of("leadSource", lq.source, special={grid_filters.NOT_SET: grid_filters.empty_value("leadSource")}))
+    # Contains, not equals: a list batch is stored as "<list> — <name>".
+    add(_any_of("importBatch", lq.batch, match="contains"))
     if lq.place:
         if lq.place.isdigit():
             where.append({"type": "startsWith", "attribute": "mailingAddressPostalCode", "value": lq.place})
@@ -296,16 +363,12 @@ def build_where(lq: LeadQuery) -> list[dict[str, Any]]:
         where.append({"type": "isLinked", "attribute": "touches"})
     elif lq.in_campaign == IN_CAMPAIGN_NO:
         where.append({"type": "isNotLinked", "attribute": "touches"})
-    if lq.gate:
-        where.append({"type": "equals", "attribute": "fitGate", "value": lq.gate})
+    add(_any_of("fitGate", lq.gate))
     if lq.min_fit is not None:
         where.append({"type": "greaterThanOrEquals", "attribute": "fitScore", "value": lq.min_fit})
-    if lq.level:
-        where.append({"type": "equals", "attribute": "qualificationLevel", "value": lq.level})
-    if lq.assigned == ASSIGN_UNASSIGNED:
-        where.append({"type": "isNull", "attribute": "assignedUserId"})
-    elif lq.assigned:
-        where.append({"type": "equals", "attribute": "assignedUserId", "value": lq.assigned})
+    add(_any_of("qualificationLevel", lq.level))
+    add(_any_of("assignedUserId", lq.assigned,
+                special={ASSIGN_UNASSIGNED: {"type": "isNull", "attribute": "assignedUserId"}}))
     if lq.replied:
         where.append({"type": "isTrue", "attribute": "replied"})
         where.append({"type": "notEquals", "attribute": "leadStatus", "value": cfg.LEAD_CONVERTED})
@@ -426,7 +489,7 @@ def _count_queries(lq: LeadQuery, me: str = "") -> dict[str, LeadQuery]:
     """The counts across the top of the Leads tab (§ 7e.4), each the current
     filters with its own status, level or reply condition — plus *Mine*, the
     signed-in user's assigned leads (rulings 108, 115), when ``me`` is known."""
-    base = replace(lq, status="", level="", replied="", offset=0)
+    base = replace(lq, status=[], level=[], replied="", offset=0)
     out = {
         "unqualified": replace(base, status=cfg.LEAD_UNQUALIFIED),
         "identified": replace(base, status=cfg.LEAD_QUALIFIED, level=cfg.LEVEL_IDENTIFIED),
@@ -441,11 +504,15 @@ def _count_queries(lq: LeadQuery, me: str = "") -> dict[str, LeadQuery]:
 
 
 def _matches_count(row: dict[str, Any], q: LeadQuery) -> bool:
-    if q.status and (row.get("leadStatus") or "") != q.status:
+    if q.status and (row.get("leadStatus") or "") not in q.status:
         return False
-    if q.assigned and q.assigned != ASSIGN_UNASSIGNED and (row.get("assignedUserId") or "") != q.assigned:
+    # As before #139, Nobody yet alone is not tested here; beside a team
+    # member it lets the unassigned leads through.
+    ids = [a for a in q.assigned if a != ASSIGN_UNASSIGNED]
+    owner = row.get("assignedUserId") or ""
+    if ids and owner not in ids and not (ASSIGN_UNASSIGNED in q.assigned and not owner):
         return False
-    if q.level and (row.get("qualificationLevel") or "") != q.level:
+    if q.level and (row.get("qualificationLevel") or "") not in q.level:
         return False
     if q.replied and not (row.get("replied") and row.get("leadStatus") != cfg.LEAD_CONVERTED):
         return False
@@ -467,7 +534,7 @@ async def counts(client: EspoApi, lq: LeadQuery, me: str = "") -> dict[str, Any]
         queries = {k: v for k, v in queries.items() if k in ("unqualified", "disqualified")}
     out: dict[str, Any] = {"ladder": has_ladder}
     if _is_campaign(lq):
-        rows = await _campaign_rows(client, replace(lq, status="", level="", replied="", assigned=""),
+        rows = await _campaign_rows(client, replace(lq, status=[], level=[], replied="", assigned=[]),
                                     select="id,leadStatus,qualificationLevel,replied,assignedUserId" if has_ladder else "id,leadStatus")
         for key, q in queries.items():
             out[key] = sum(1 for r in rows if _matches_count(r, q))

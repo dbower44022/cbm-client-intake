@@ -97,17 +97,17 @@ def run(coro):
 
 def test_review_queue_is_fixed_to_unqualified_and_oldest_first():
     lq = leads.LeadQuery.from_params({"status": "Qualified", "exit": "Stale"}, review_queue=True)
-    assert (lq.status, lq.exit, lq.dir) == (cfg.LEAD_UNQUALIFIED, "none", "asc")
+    assert (lq.status, lq.exit, lq.dir) == ([cfg.LEAD_UNQUALIFIED], ["none"], "asc")
 
 
 def test_review_queue_has_two_modes_and_refuses_an_unknown_one():
     """Build plan § 7e.6: judge is today's queue; contacts is Qualified at
     Identified, no exit, oldest first; the mode rides the query parameters."""
     judge = leads.LeadQuery.from_params({}, review_queue=True, mode="judge")
-    assert (judge.mode, judge.status, judge.exit, judge.level, judge.dir) == ("judge", cfg.LEAD_UNQUALIFIED, "none", "", "asc")
+    assert (judge.mode, judge.status, judge.exit, judge.level, judge.dir) == ("judge", [cfg.LEAD_UNQUALIFIED], ["none"], [], "asc")
     contacts = leads.LeadQuery.from_params({"level": "Referred"}, review_queue=True, mode="contacts")
     assert (contacts.mode, contacts.status, contacts.exit, contacts.level, contacts.dir) == (
-        "contacts", cfg.LEAD_QUALIFIED, "none", cfg.LEVEL_IDENTIFIED, "asc")
+        "contacts", [cfg.LEAD_QUALIFIED], ["none"], [cfg.LEVEL_IDENTIFIED], "asc")
     assert contacts.params()["mode"] == "contacts"
     assert "mode" not in leads.LeadQuery.from_params({"mode": "contacts"}).params()   # not a Review query
     assert leads.LeadQuery.from_params({}, review_queue=True, mode="hot").errors == ["Unknown review mode: choose judge or contacts."]

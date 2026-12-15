@@ -107,7 +107,7 @@ def _crm():
 
 def test_the_ladder_filters_ride_the_query_and_mine_resolves_to_the_user():
     lq = leads.LeadQuery.from_params({"level": C, "assigned": "me", "replied": "true"}, me="u1")
-    assert (lq.level, lq.assigned, lq.replied) == (C, "u1", "1")
+    assert (lq.level, lq.assigned, lq.replied) == ([C], ["u1"], "1")
     assert lq.params()["assigned"] == "u1" and lq.params()["replied"] == "1"
     where = leads.build_where(lq)
     assert {"type": "equals", "attribute": "qualificationLevel", "value": C} in where
@@ -130,7 +130,7 @@ def test_search_adds_the_ladder_select_only_when_the_crm_has_the_fields():
     lq = leads.LeadQuery.from_params({"level": C, "assigned": "none", "sort": "qualificationLevel"})
     res = run(leads.search(bare, lq))
     assert res["ladder"] is False and len(res["prospects"]) == 1
-    assert (lq.level, lq.assigned, lq.sort) == ("", "", "createdAt")
+    assert (lq.level, lq.assigned, lq.sort) == ([], [], "createdAt")
     assert "qualificationLevel" not in bare.lists[-1]["select"]
 
 
