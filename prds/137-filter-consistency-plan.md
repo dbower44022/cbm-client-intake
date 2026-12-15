@@ -1,13 +1,6 @@
 # Filter consistency — plan (#137)
 
-Last Updated: 12-15-26 03:14 · Revision 0.5 — change log at the end.
-
-## Where we stopped
-
-- **Question last asked:** whether UI-31 gains the sentence "a filter with nothing to choose is not offered" (open item 129's first question; built in release 0.474.1). Recommended: yes.
-- **Decided:** FC1, FC2, FC3, FC4.
-- **Still open:** whether UI-31 gains "a filter with nothing to choose is not offered" (open item 129's first question); the closed form's details for Doug's review; what a remembered filter does (draft: unchanged, only the drawing changes).
-- **Next question:** the one above.
+Last Updated: 12-15-26 03:17 · Revision 1.0 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -94,20 +87,103 @@ How many looks a filter that chooses from a list may have:
 - **FC2** (Doug, 12-15-26 02:00): "a", in answer to "Which option, A or B, and do 30 and 15 suit you?", where the recommendation read "Option A, with 30 and 15". The rule counts the choices on the whole panel: open form when all the filters together hold 30 choices or fewer and no one filter holds more than 15; closed form otherwise. The shared toolbar decides, never the page. The numbers 30 and 15 are taken from the recommendation Doug chose; he did not restate them.
 - **FC3** (Doug, 12-15-26 02:02): "a", in answer to "in the open form, how is a filter that takes only one value drawn?" Round buttons, running down, with "Any" first. Tick boxes stay for a filter that takes several values. No drop-down list appears in an open panel.
 - **FC4** (Doug, 12-15-26 03:14): "a", in answer to "does a filter offer a choice for records whose value is blank?" A "Not set" choice, last in the list, shown only while some record is blank. On a grid the server filters, the server answers "blank" for each filter. The choice counts toward FC2's numbers. It settles open item 129's second question.
+- **FC5** (Doug, 12-15-26 03:17): "a", in answer to "is a filter with nothing to choose shown or left out?" Left out, as release 0.474.1 built it; a filter that still holds a remembered choice stays, so it can be turned off. `UI-STANDARDS.md` gains the sentence, as a recorded exception to UI-8. It settles open item 129's first question.
 
 Decided by the session as drafts, told to Doug 12-15-26 02:02, no objection yet: the "no filter" choice is named "Any" on every grid; the count for FC2 is taken from the choices a filter offers when the panel opens.
 
 ## Chosen design
 
-Not yet written.
+**One panel, one form.** The shared toolbar (`frontend/shared/gridbar.js`) draws a grid's filter panel in one of two forms and never mixes them. The page does not choose; it only declares its filters, as now.
+
+**The rule (FC2).** When the panel opens, the shared toolbar counts the choices each list filter offers, leaving out "Any" and counting "Not set". Open form when the filters together hold 30 choices or fewer and no one filter holds more than 15. Closed form otherwise. A typed box is not counted and appears in either form. A filter left out because it has nothing to choose (FC5) is not counted.
+
+**The open form (FC1, FC3).**
+- Each filter is one column: its label, then its choices running down.
+- A filter that takes several values is tick boxes. A filter that takes one value, a date or number step included, is round buttons with "Any" first.
+- A filter with more than 8 choices runs its choices down two columns side by side, still under its one label. Choices never run across the panel in a row.
+- No drop-down list and no scrolling list appears in an open panel.
+
+**The closed form (FC1; details drawn in the mockup, https://claude.ai/artifact/3T8ueWUbiq7CFq9nagNRZn, and proposed by the session; Doug reviews them at task 1's stop).**
+- Each filter is one box, 36 pixels high, the same width, packed across the panel in rows.
+- The box says what is chosen: "Any" when nothing is; the chosen values in words while they fit; "3 chosen" beyond that. A filter that is on keeps the navy bar and bold label of UI-31, and its box takes a navy border.
+- Pressing a box opens its list directly under it: the same tick boxes or round buttons the open form uses. A several-value list stays open while the member ticks; a one-value list closes on the choice. A press outside or Escape closes the list; a second Escape closes the panel.
+- A list with more than 12 choices has the "Type to narrow this list" box at its top and scrolls. A shorter list has neither.
+- One list open at a time. Keyboard as a menu (UI-34): Enter or Space opens, arrow keys move, Space ticks.
+
+**In both forms.**
+- The "no filter" choice reads "Any" on every grid (draft told to Doug 12-15-26, no objection). A page's own wording ("All", "Anyone", "Everyone", "Any time", "All events") is no longer used.
+- "Not set" (FC4) is the last choice of a filter while some record's value for it is blank. In the browser, the shared toolbar adds it itself for a filter declared with `field`. A filter declared with its own `test`, and a filter the server answers, adds it by declaration.
+- A filter with nothing to choose is left out (FC5).
+- The grid still follows each choice at once; the label, the count, Clear, Show everything and Close are unchanged.
+
+**What a member's remembered filters do.** Nothing changes for them. Filter keys and values are unchanged, so a remembered choice shows in the new drawing. "Not set" is stored as one reserved value that no real choice can equal.
+
+**What the declaration becomes.** A page declares what a filter is, never how it looks: several values or one, steps, or typed. `kind: "long"` is read as several (or one, with `many: false`), `wide` and `any` are ignored, and the Workspace Directories' `LONG_LIST = 24` rule goes. Task 1 reads the old declarations unchanged, so no page is touched until task 3 tidies them.
+
+### The new text for `UI-STANDARDS.md`, UI-31 (made by task 3, not by this session)
+
+Replace the bullet "**One kind of control for each kind of question, and no others:**" and its five sub-bullets with:
+
+> - **A panel has one of two forms, and never a mixture** (Doug, 12-15-26, rulings FC1 to FC5, `prds/137-filter-consistency-plan.md`, replacing ruling GS6's five kinds of control after four panels looked "random"). The shared toolbar chooses the form by counting; a page never does.
+>   - **The open form,** where the filters together offer 30 choices or fewer and no one filter offers more than 15: every choice is on the panel. Each filter is a column, its choices running down: tick boxes where several values may be chosen, round buttons with "Any" first where only one makes sense, a date or number step included. More than 8 choices run down two columns.
+>   - **The closed form,** for every other grid: each filter is one box of one size, which says what is chosen in words, "Any" when nothing is. Pressing the box opens the same tick boxes or round buttons under it. A list of more than 12 choices has a small box that narrows it as the member types.
+>   - **A typed box** only for a value no list could hold, such as a ZIP code or a city, in either form. Never two typed dates, never a typed number.
+> - **"Any" is the one name for no filter,** on every grid.
+> - **"Not set" finds the records with no value.** It is the last choice of a filter while some record's value is blank.
+> - **A filter with nothing to choose is not offered,** and returns when it has a choice. A filter that still holds a remembered choice stays, so it can be turned off. This is a recorded exception to UI-8.
+
+The Build paragraph's sentence "One declaration per filter gives its key, its label, its kind, …" keeps its words, with "its kind" read as: several values, one value, steps or typed. The Test line gains the new tests named in the tasks.
 
 ## Deliberately left out
 
-Not yet written.
+- **Tick boxes for every list** (the option not chosen at FC3): a one-value filter stays one-value. No server learns to take several values.
+- **The record Analytics tab's own row of drop-down lists** (`frontend/shared/analytics-drill.js`, `filterBar`, about line 359). It is hand-built, not declared to the shared toolbar. Reported by a helper, not verified. It is a matter for the grid conversion, open item 129.
+- **A home page panel's filters,** which are tick items of its Options ▾ (UI-38) and not a filter panel.
+- **Grids not yet converted** to the shared toolbar (open item 129).
+- **The possible fault in Marketing Management's Campaigns Status filter,** named under the inventory, for the coordinator.
+- **Changing which filters a grid has, their labels or their starting views.** Only the drawing changes.
 
 ## Tasks for the coordinator
 
-Not yet written.
+### 1. `forms` — the shared toolbar draws the two forms
+
+- **Name:** `forms` (branch `feat/137-filter-consistency-forms`).
+- **What it delivers:** with the switch on, every grid's filter panel is drawn in the open form or the closed form by the rule of FC2, with round buttons for a one-value filter (FC3), "Any" as the one name for no filter, and the closed form as described under "Chosen design". A member's remembered filters show unchanged. With the switch off, every panel is as it is at v0.476.0.
+- **Touches:** `frontend/shared/gridbar.js`, `frontend/shared/gridbar.css`, `tests/test_grid_toolbar.py`; for the switch, `core/config.py`, `core/settings_registry.py`, `core/settings_areas.py`, `core/branding.py` (how `UI_GRIDS` reaches the pages is the pattern; inferred, the builder confirms) and the System Settings test fixture that lists every setting. No page script and no application folder.
+- **Depends on:** nothing. The helper converting the dashboard tables for release 0.476.0 (`feat/129-grid-standard-dashboard-tables`) touches `frontend/shared/charts.js`; the coordinator checks it has merged, or does not touch `gridbar.js`, before starting.
+- **Switch:** `FILTER_FORMS`, off by default, read per request. Off restores today's panel.
+- **Changes to a chapter's system:** none.
+- **Checks:** tests under node for the count rule at its edges (30 and 31 in all; 15 and 16 in one filter; "Any" not counted; a typed box not counted; a left-out filter not counted), for each old `kind` mapping to tick boxes or round buttons, for the box's words ("Any", values, "3 chosen"), for the two columns above 8 and the narrowing box above 12, and that a remembered value survives. Keyboard and Escape behaviour by review (UI-34). On the Association's system with the switch on: Mentor Administration's roster and My reports open in the open form; Marketing Management's Leads and the Activity page in the closed form; no panel mixes forms.
+- **Stop for Doug:** first a local copy showing the four grids of his screenshots, where he reviews the closed form's details (the box's words, the opened list, the narrowing box) and the numbers 30 and 15; then the Association's system with the switch on. Task 2 may be built meanwhile; task 3 waits for his pass.
+
+### 2. `not-set` — a "Not set" choice for blank values
+
+- **Name:** `not-set` (branch `feat/137-filter-consistency-not-set`).
+- **What it delivers:** a member can filter any grid to the records whose status, type or other filtered value is blank (FC4). The choice shows only while some record is blank, last in its list, and counts toward FC2's numbers.
+- **Touches:** `frontend/shared/gridbar.js` and `tests/test_grid_toolbar.py` (the choice, its reserved value, the automatic case for a filter declared with `field`). For grids the server filters and whose filtered field can be blank: `directory/service.py` and `directory/frontend/app.js` (the four Workspace Directories); `campaigns/router.py`, `campaigns/service.py` and `campaigns/frontend/app.js` (Leads and Review: Lead status, Lead Source); `comms/template_editor.py` and `frontend/shared/template-editor.js` (Category). Which other server-filtered filters can hold a blank is inferred, not verified: the builder reads each (User Administration's accounts, a list's members, Recipients, Client Administration's engagements, Settings history, the Activity page) and adds none where the value is never blank.
+- **Depends on:** task 1 (the same shared file).
+- **Switch:** `FILTER_FORMS`, the same switch. Off, no "Not set" is offered and no server is asked for blanks.
+- **Changes to a chapter's system:** none. The server reads only.
+- **Checks:** tests that the choice appears only while a row is blank, is last, is counted, is remembered and restored, and never collides with a real value named "Not set"; for each server touched, a test that the blank request reaches the chapter's system of record as an "is empty" condition and that a filter the grid does not declare is still refused (the Workspace Directories' rule in the root `CLAUDE.md`). On the Association's system: Funder Management's list offers Status with "Not set" while funders have no status; the Mentors directory finds mentors with no type.
+- **Stop for Doug:** the Association's system, together with task 1's review. No separate stop.
+
+### 3. `rule` — the written rule and the tidy-up
+
+- **Name:** `rule` (branch `feat/137-filter-consistency-rule`).
+- **What it delivers:** the rule is written where every session reads it, the switch is gone so every chapter has the two forms, and no page declares a look.
+- **Touches:** `UI-STANDARDS.md` (UI-31, the exact text above, a new revision and change log row); `prds/grid-standard-plan.md` (GS6 marked replaced by FC1 to FC5; the recipe in § 5); `frontend/shared/gridbar.js`, `gridbar.css` and `tests/test_grid_toolbar.py` (the old drawing and the switch removed; the header comment's declaration format); the switch's lines in `core/config.py`, `core/settings_registry.py`, `core/settings_areas.py`, `core/branding.py` and the System Settings fixture; and every page script that declares `kind: "long"`, `wide` or `any`, to drop them: `activity/frontend/app.js`, `assignments/frontend/app.js`, `campaigns/frontend/app.js`, `campaigns/frontend/calls.js`, `campaigns/frontend/listview.js`, `campaigns/frontend/list-members.js`, `directory/frontend/app.js` (with `LONG_LIST`), `events/frontend/app.js`, `frontend/shared/history.js`, `frontend/shared/template-editor.js`, `myemail/frontend/app.js`, `news/frontend/app.js`, `ops/frontend/app.js`, `sessions/frontend/app.js`, `setup/frontend/app.js`, `users/frontend/app.js`, `users/frontend/contact-links.js`, `analytics/frontend/app.js`, `central/frontend/reports.js`, `reporting/frontend/app.js`. The list is from the inventory; the builder confirms it with a search. The root `CLAUDE.md`'s Conventions line on grids and `OPEN-ITEMS.md` item 129's two questions are the coordinator's to update.
+- **Depends on:** tasks 1 and 2 released, and Doug's pass at task 1's stop. It touches many page scripts, so it runs alone, not beside another helper in those files.
+- **Switch:** none after it; it removes `FILTER_FORMS`. To go back, revert the release.
+- **Changes to a chapter's system:** none.
+- **Checks:** a guard test that fails when a page script declares `wide`, `any` or `kind: "long"`; the existing `CONVERTED` guard still passes; the full suite. On the Association's system, the same four grids as task 1, with no switch set.
+- **Stop for Doug:** he reads the new UI-31 text before it is merged. No live stop beyond task 1's.
+
+### The section checked against the fixed list
+
+- FC1 and FC2: task 1. FC3: task 1. FC4: task 2. FC5: already built in release 0.474.1; its sentence is written by task 3. The "Any" draft: task 1, tidied in task 3.
+- No two tasks run side by side in the same files: 2 depends on 1, 3 on both.
+- No task changes a chapter's system.
+- Tasks 1 and 2 are switched off by `FILTER_FORMS`; task 3 by reverting its release.
 
 ## Change log
 
@@ -118,3 +194,4 @@ Not yet written.
 | 0.3 | 12-15-26 02:00 | Claude (Claude Code) | Ruling FC2: the rule counts the panel's choices, 30 in all and 15 in one filter. |
 | 0.4 | 12-15-26 02:02 | Claude (Claude Code) | Ruling FC3: round buttons for a one-value filter in the open form. Two drafts noted. |
 | 0.5 | 12-15-26 03:14 | Claude (Claude Code) | Ruling FC4: a "Not set" choice for blank values. |
+| 1.0 | 12-15-26 03:17 | Claude (Claude Code) | Ruling FC5. The chosen design, the new UI-31 text, what is left out, and the tasks for the coordinator. "Where we stopped" removed: the plan is finished. |
