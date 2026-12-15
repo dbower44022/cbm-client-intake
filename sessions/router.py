@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
-from core import action_log, assignment_declines, history
+from core import action_log, assignment_declines, contact_details, history
 from core.stream import post_stream_note
 from core.admin_client import admin_client_factory
 from comms import service as comms_service
@@ -258,6 +258,25 @@ class TemplateParseIn(BaseModel):
 
 class AddressIn(BaseModel):
     address: str
+
+
+class ContactDetailIn(BaseModel):
+    """One action on a contact's details (#136, task 4): what the member
+    entered for an email, a phone, a postal address or a company. ``kind`` is
+    read on Add only; an existing entry keeps its kind. ``newCompanyName`` is
+    a company name the member confirmed as new. ``newPrimaryId`` names the
+    entry that becomes primary when the primary is ended."""
+
+    kind: str = ""
+    value: str = ""
+    address: Optional[dict] = None
+    companyId: str = ""
+    newCompanyName: str = ""
+    title: str = ""
+    label: str = ""
+    note: str = ""
+    primary: bool = False
+    newPrimaryId: str = ""
 
 
 class ContactAddIn(BaseModel):
@@ -781,6 +800,116 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             return {"status": "ok"}
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not remove the contact")
+
+    # --- A contact's details: four lists and their actions (#136, task 4) -----
+    # One set of routes for Client, Partner and Funder Management alike: none
+    # of them reads the domain. Every action goes through the engine
+    # (core/contact_details.py), whose first step is the member's own read of
+    # the Contact, and is recorded here with its old and new values.
+
+    def _detail_failure(exc: Exception) -> HTTPException:
+        """A refusal in the engine's own words: 403 for Remove by a member
+        who is not a staff administrator, 409 where the feature is not
+        switched on or the CRM has no Contact Detail, else 400."""
+        if str(exc) == details_svc.REMOVE_REFUSED:
+            return HTTPException(status_code=403, detail=str(exc))
+        if isinstance(exc, contact_details.ContactDetailsUnavailable):
+            return HTTPException(status_code=409, detail=str(exc))
+        return HTTPException(status_code=400, detail=str(exc))
+
+    async def _detail_action(
+        request: Request, contact_id: str, action: str, entry_id: str = "",
+        body: Optional[ContactDetailIn] = None,
+    ) -> dict:
+        user = _require_user(request)
+        settings = get_settings()
+        client = client_for(settings, user)
+        try:
+            result = await details_svc.contact_list_action(
+                client, details_svc.detail_system(), _api_client(settings), contact_id, action,
+                entry_id=entry_id, body=body.model_dump() if body else {},
+                is_admin=bool(user.get("isAdmin")),
+            )
+        except contact_details.ContactDetailError as exc:
+            raise _detail_failure(exc)
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not change the contact's details")
+        fields = result.get("fields") or {}
+        # Audit: what was done and to which kind, never the value (PII).
+        log.info("contact detail %s (%s) on Contact/%s by %s", action, result.get("kind"),
+                 contact_id, user["userName"])
+        if fields or action == "remove":
+            # The action history only, on the Contact, as a Details save of a
+            # contact is; no stream note (review 5b). Best-effort.
+            await action_log.log_action(
+                app=cfg.title, category=action_log.CAT_CONTACT,
+                action=details_svc.DETAIL_ACTIONS[action][0],
+                parent_type="Contact", parent_id=contact_id,
+                summary=details_svc.detail_summary(action, result.get("kind") or "", result.get("name") or ""),
+                actor_id=user["userId"], actor_name=user["name"],
+                details={"kind": result.get("kind"), "fields": fields},
+            )
+        return result
+
+    @router.get("/contacts/{contact_id}/details")
+    async def contact_detail_lists(contact_id: str, request: Request) -> dict:
+        """A contact's emails, phones, postal addresses and companies, each
+        list with its current entries and, apart, its ended ones."""
+        user = _require_user(request)
+        client = client_for(get_settings(), user)
+        try:
+            return await details_svc.contact_lists(
+                client, details_svc.detail_system(), contact_id, is_admin=bool(user.get("isAdmin")))
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not load the contact's details")
+
+    @router.get("/contactcompanies")
+    async def contact_detail_companies(request: Request, q: str = "") -> dict:
+        """The company picker of a company entry: the companies the member
+        can read whose name contains ``q``."""
+        user = _require_user(request)
+        client = client_for(get_settings(), user)
+        try:
+            return {"companies": await details_svc.search_companies(client, q)}
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not load companies")
+
+    @router.post("/contacts/{contact_id}/details")
+    async def contact_detail_add(contact_id: str, body: ContactDetailIn, request: Request) -> dict:
+        """Add: a new current entry, starting today."""
+        return await _detail_action(request, contact_id, "add", body=body)
+
+    @router.put("/contacts/{contact_id}/details/{entry_id}")
+    async def contact_detail_correct(
+        contact_id: str, entry_id: str, body: ContactDetailIn, request: Request
+    ) -> dict:
+        """Correct: fix a mistake in place; no history is kept."""
+        return await _detail_action(request, contact_id, "correct", entry_id, body)
+
+    @router.post("/contacts/{contact_id}/details/{entry_id}/replace")
+    async def contact_detail_replace(
+        contact_id: str, entry_id: str, body: ContactDetailIn, request: Request
+    ) -> dict:
+        """Replace: the old entry ends today and a new one starts today."""
+        return await _detail_action(request, contact_id, "replace", entry_id, body)
+
+    @router.post("/contacts/{contact_id}/details/{entry_id}/end")
+    async def contact_detail_end(
+        contact_id: str, entry_id: str, body: ContactDetailIn, request: Request
+    ) -> dict:
+        """End: the entry is no longer used; it stays, with its end date."""
+        return await _detail_action(request, contact_id, "end", entry_id, body)
+
+    @router.post("/contacts/{contact_id}/details/{entry_id}/primary")
+    async def contact_detail_primary(contact_id: str, entry_id: str, request: Request) -> dict:
+        """Make primary: this current entry becomes the one written to."""
+        return await _detail_action(request, contact_id, "primary", entry_id)
+
+    @router.delete("/contacts/{contact_id}/details/{entry_id}")
+    async def contact_detail_remove(contact_id: str, entry_id: str, request: Request) -> dict:
+        """Remove: an entry made by mistake is deleted. Staff administrators
+        only; anyone else is told so, in words."""
+        return await _detail_action(request, contact_id, "remove", entry_id)
 
     if cfg.company_link_editable:
         # Registered only where the domain owns its company link (partner +
