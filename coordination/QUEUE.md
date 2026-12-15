@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-15-26 01:49 · Revision 0.6 — change log at the end.
+Last Updated: 12-15-26 03:18 · Revision 0.7 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,7 +8,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 136-contact-details | Building | Coordinator | Tasks 1, 2, 3, 4 and 6 released (to 0.479.0); the plan is at revision 1.1 (CD12). Both switches are on at the Association. Next: tasks 5 (record-contacts) and 8 (other-screens), then 7 (mail), then 9 (chapters, each with Doug's go). Doug reviews 5 and 8 on the Association. Plan: `prds/136-contact-details-plan.md`. |
+| 136-contact-details | Building | Coordinator | Tasks 1 to 6 released (to 0.480.0); the plan is at revision 1.1. Both switches are on at the Association. Task 8 (other-screens) is with a helper; then task 7 (mail); then task 9 (chapters, each with Doug's go). Doug reviews tasks 5 and 8 on the Association. Plan: `prds/136-contact-details-plan.md`. |
+| 137-filter-consistency | Building | Coordinator | Plan `prds/137-filter-consistency-plan.md` (rulings FC1 to FC5), three tasks, behind `FILTER_FORMS`. Task 1, forms, is with a helper since 12-15-26 03:18; **Doug reviews it on a local copy before it is merged**, then on the Association. Task 2, not-set, after task 1 (the same shared file). Task 3, rule, after Doug's pass: it removes the switch and he reads the new UI-31 text before it is merged. |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` is cut to under 80,000 characters, uncommitted, awaiting Doug's review of the diff; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Waiting on Doug | Doug | The dashboard tables are released in 0.476.0 (ruling GS12). Left: Marketing Management's three older Lists screens (the plan says they retire with the old screens: convert or leave?), then the clean-up of `grid.js`; Doug's rulings still open in the item. |
 
@@ -16,7 +17,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 137-filter-consistency | In design | Doug | In its design session (worktree `~/work/137-filter-consistency-design`). When the plan is written, type in the coordinator session: `137 is ready.` |
 | 138-trainers-guide | In design | Doug | A session already holds five rulings; no kickoff prompt. Plan to be `prds/138-trainers-guide-plan.md`. When it is written, type in the coordinator session: `138 is ready.` |
 
 ## Waiting on Doug
@@ -50,6 +50,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-15-26 03:18 | Claude (Claude Code) | 137 handed over by Doug ("137 is ready."): its design merged into `release-0.480.0`, task 1 started. |
 | 0.6 | 12-15-26 01:49 | Claude (Claude Code) | New topic 138-trainers-guide, in design with Doug (number only, no kickoff); 137 is in design. |
 | 0.5 | 12-15-26 01:15 | Claude (Claude Code) | New topic 137-filter-consistency, ready to design. |
 | 0.4 | 12-15-26 00:45 | Claude (Claude Code) | 136 handed over by Doug ("136 is ready."): its design merged into `release-0.475.0`, the line moved to building, tasks 1 and 2 started. 133: the root `CLAUDE.md` cut, awaiting review. |

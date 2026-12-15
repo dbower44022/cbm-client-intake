@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.480.0] — 2026-12-15
+
+**feat: a record's contacts have a history** (`#136`, task 5 of
+`prds/136-contact-details-plan.md`, rulings CD10 and CD12). Behind
+`CONTACT_DETAILS`; with it off Remove unlinks a contact as before. No
+setting is added and no migration runs. The plan for filter consistency
+(`#137`, `prds/137-filter-consistency-plan.md`) is in this release as a
+document only.
+
+**In Client, Partner and Funder Management, a contact is ended on a record,
+not removed.** *End on this record* stands where Remove stood. Its pop-up
+shows the end date, today unless changed, and says what follows: the person
+becomes a former contact, stays in the history with both dates, and is no
+longer offered for email, invited to a session or sent a survey or an
+evaluation. Ending a partner's or funder's primary contact asks who takes
+over.
+
+**Former contacts are listed apart,** in a card of their own under the
+contacts, with the dates they started and ended and a *Make active again*
+button, which asks for the new start date.
+
+**Ending a company on a contact asks about that company's records.** The
+pop-up lists the records on which the person is an active contact, each
+with a tick; a record the member may not change is named and left as it is.
+
+**Quick add finds a known person by any address,** as the public forms do
+since v0.478.0.
+
+**Checked:** the full test run on the merged tree; every action in the
+three applications on a local copy at 1,800 and 600 pixels wide.
+
+**Owed:** Doug's review of the Contacts on the Association in all three
+applications; the live check there (new mail from a former contact is
+still filed until task 7); the points listed in open item 136.
+
+
 ## [0.479.0] — 2026-12-15
 
 **feat: a contact's emails, phones, postal addresses and companies are four
