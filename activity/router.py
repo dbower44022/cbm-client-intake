@@ -74,12 +74,13 @@ async def people(request: Request) -> dict:
 @router.get("/changes")
 async def changes(
     request: Request,
-    person: str = Query(default=""),
+    person: list[str] = Query(default=[]),
     since: str = Query(default=""),
     until: str = Query(default=""),
 ) -> dict:
     """Every change by ``person`` (a login, or "__system__") and/or between
-    ``since`` and ``until`` (UTC, ``YYYY-MM-DD HH:MM:SS``)."""
+    ``since`` and ``until`` (UTC, ``YYYY-MM-DD HH:MM:SS``). ``person`` may be
+    given once or several times (#139): several mean "any of these"."""
     user = _require_user(request)
     try:
         return await service.activity(person_id=person, since=since, until=until,
