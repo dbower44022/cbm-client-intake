@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional
 
+from . import contact_details
 from .config import Settings
 from .espo import EspoApi, EspoError
 from .mailing import (
@@ -513,7 +514,11 @@ async def run_pull(
                "unsubscribed": len(found), "optedOut": 0, "alreadyOut": 0, "unknown": 0, "errors": 0}
     for email, _ in sorted(found):
         try:
-            match = await crm.find_one("Contact", "emailAddress", email, select="id,emailAddress")
+            # The shared lookup (#136): off, the find_one on emailAddress it always
+            # was. On, an address the contact holds only as ended still names them;
+            # mark_opted_out then finds nothing to mark, since nothing is sent to it.
+            match = await contact_details.find_person(crm, email=email, select="id,emailAddress",
+                                                      settings=settings)
         except EspoError as exc:
             summary["errors"] += 1
             lines.append(f"  ? {email} — CRM read failed: {exc}")

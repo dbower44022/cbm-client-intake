@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
+from core import contact_details
 from core.crm_upsert import create_dropping_invalid
 from core.espo import EspoApi
 
@@ -37,8 +38,9 @@ ENGAGED = campaign_cfg.STAGE_ENGAGED
 
 async def submit_signup(sub: NewsletterSignup, client: EspoApi) -> dict[str, str]:
     attr = await attrib.resolve(client, sub, entity=CONTACT)
-    existing = await client.find_one(
-        CONTACT, "emailAddress", str(sub.email),
+    # The shared lookup (#136): off, the find_one on emailAddress it always was.
+    existing = await contact_details.find_person(
+        client, email=str(sub.email),
         select=f"id,firstName,lastName,{C_MARKETING_OPT_IN},{attrib.FUNNEL_STAGE}",
     )
     if existing:

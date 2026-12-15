@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from core.config import Settings
+from core import contact_details
 from core.crm_upsert import website_key
 from core.espo import EspoApi, EspoError
 from core.phone import e164_or_none
@@ -473,8 +474,13 @@ async def _create_person(client: EspoApi, f: dict[str, Any], company_id: str, ac
     if email:
         page = await client.list(CONTACT, select="id,name", max_size=1,
                                  where=[{"type": "equals", "attribute": "emailAddress", "value": email}])
-        if page.get("list"):
-            raise EnrichmentError(f"{email} already belongs to the contact {page['list'][0].get('name')}; "
+        holder = (page.get("list") or [None])[0]
+        if holder is None and contact_details.on():
+            # The shared lookup (#136): an address a contact holds only as an
+            # ended value still names that contact (CD4), so no second one is made.
+            holder = await contact_details.find_person(client, email=email, select="id,name")
+        if holder:
+            raise EnrichmentError(f"{email} already belongs to the contact {holder.get('name')}; "
                                   "link them by hand if they belong to this company.")
     first, last = split_name(f.get("personName"))
     company = await client.get(ACCOUNT, company_id, select="id,assignedUsersIds,teamsIds")

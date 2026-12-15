@@ -37,6 +37,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from core.config import Settings
+from core import contact_details
 from core.espo import EspoApi, EspoError
 
 from . import config as cfg
@@ -190,6 +191,13 @@ async def contacts_for(crm: EspoApi, addresses: list[str], *, from_list: Optiona
     """Address (lower case) → Contact id: the campaign's list first, then a
     Contact's own email, then a mentor profile's chapter address."""
     out: dict[str, str] = {a: cid for a, cid in (from_list or {}).items() if a in set(addresses)}
+    left = [a for a in addresses if a not in out]
+    # The shared lookup (#136), with CONTACT_DETAILS on: an address a contact
+    # holds as a second or an ended value. The read below keys a contact by
+    # its primary address only; off, it is all there is, as before.
+    for address, contact in (await contact_details.find_people(crm, emails=left, select="id")).items():
+        if address in left:
+            out.setdefault(address, contact["id"])
     left = [a for a in addresses if a not in out]
     for i in range(0, len(left), _ID_BATCH):
         chunk = left[i:i + _ID_BATCH]

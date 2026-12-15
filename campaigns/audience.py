@@ -47,6 +47,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Optional
 
 from core.config import Settings
+from core import contact_details
 from core.crm_upsert import CONTACT_TYPE_FIELD
 from core.espo import EspoError
 from core.member_kinds import MEMBER_CONTACT_TYPES
@@ -716,6 +717,15 @@ async def _import_ids(client, type_: str, values: list[str]) -> tuple[list[str],
         found.extend(x for x in chunk if x in hit)
     if emails and type_ in ("lead", "contact"):
         attr = "email" if type_ == "lead" else "emailAddress"
+        if type_ == "contact":
+            # The shared lookup (#136), with CONTACT_DETAILS on: an address a
+            # contact holds as a second or an ended value. The read below counts
+            # a row as matched by the primary address only; off, it is all
+            # there is, as before.
+            known = await contact_details.find_people(client, emails=emails, select="id")
+            found.extend(c["id"] for c in known.values())
+            matched_rows += sum(1 for x in emails if x in known)
+            emails = [x for x in emails if x not in known]
         for i in range(0, len(emails), _ID_BATCH):
             chunk = emails[i:i + _ID_BATCH]
             page = await client.list(entity, select=f"id,{attr}", max_size=_PAGE,

@@ -704,6 +704,150 @@ async def find_contact(client: Any, system: Any, *, email: Any = None, phone: An
     return await client.find_one(CONTACT, attribute, value, select=select)
 
 
+# --- the lookup as every other place calls it (#136, task 6) ----------------------------
+# A public form, an event registration, an import, a text message reply: each
+# finds a person by an address or a number through one of the three functions
+# below, never through a ``find_one`` of its own (``tests/test_contact_lookups.py``
+# fails on a new one). Each is best-effort: with the switch off it is exactly
+# the read the place made before, and a lookup that fails falls back to that
+# read, logged, so a submission is never lost to it.
+
+#: Values per ``in`` filter on ``value``. An address is longer than an id.
+VALUE_BATCH = 40
+
+
+async def find_person(client: Any, *, email: Any = None, phone: Any = None, select: str = "id",
+                      system: Any = None, settings: Any = None) -> Optional[dict[str, Any]]:
+    """The contact an email or a phone identifies, or None.
+
+    **Switch off:** ``client.find_one("Contact", …)`` with the value exactly
+    as given, and nothing else: what every caller did before.
+
+    **Switch on:** :func:`find_contact` (Contact Detail first, current before
+    ended, then the built-in fields), read with ``client``, the entries under
+    ``system`` (the organisation-wide key's client when none is given). Any
+    failure there is logged and the plain read is made instead; what the
+    plain read raises is raised, as before."""
+    attribute, value = (EMAIL, email) if email is not None else (PHONE, phone)
+    if value and on(settings):
+        try:
+            if system is None:
+                system = system_client(settings)
+            if system is not None:
+                return await find_contact(client, system, email=email, phone=phone,
+                                          select=select, settings=settings)
+        except Exception as exc:  # noqa: BLE001 — the plain lookup still runs
+            log.warning("contact details: lookup by %s failed (%s); looking up as before",
+                        attribute, exc)
+    return await client.find_one(CONTACT, attribute, value, select=select)
+
+
+async def lookup_many(system: Any, *, emails: Any = (), phones: Any = (),
+                      settings: Any = None) -> dict[str, list[dict[str, Any]]]:
+    """:func:`lookup` for many values of one kind in a few list reads: each
+    value (an address in lower case, a number in international form) with the
+    entries that hold it, best first, one entry per contact. A value nobody
+    holds is absent. Empty where the engine is not active."""
+    if emails:
+        kind, values = KIND_EMAIL, [email_key(v) for v in emails]
+    else:
+        kind, values = KIND_PHONE, [phone_value(v) for v in phones]
+    values = [v for v in dict.fromkeys(values) if v]
+    if not values or not await active(system, settings):
+        return {}
+    found: dict[str, list[dict[str, Any]]] = {}
+    for n in range(0, len(values), VALUE_BATCH):
+        for entry in await list_entries(system, [
+            {"type": "equals", "attribute": "kind", "value": kind},
+            {"type": "in", "attribute": "value", "value": values[n:n + VALUE_BATCH]},
+        ]):
+            key = email_key(entry["value"]) if kind == KIND_EMAIL else phone_value(entry["value"])
+            found.setdefault(key, []).append(entry)
+    out: dict[str, list[dict[str, Any]]] = {}
+    for key, entries in found.items():
+        seen: set[str] = set()
+        for entry in sorted(entries, key=_rank):
+            if entry["contactId"] and entry["contactId"] not in seen:
+                seen.add(entry["contactId"])
+                out.setdefault(key, []).append(entry)
+    return out
+
+
+async def find_people(client: Any, *, emails: Any = (), phones: Any = (), select: str = "id,name",
+                      system: Any = None, settings: Any = None) -> dict[str, dict[str, Any]]:
+    """Many addresses (or numbers) to the contact each identifies, from
+    Contact Detail alone: ``{value: contact}``, the value keyed as
+    :func:`lookup_many` keys it, the contact read with ``client`` (a list
+    read by id, 200 a page at most; a deleted contact is not returned, so
+    the next holder is taken).
+
+    Best-effort and additive: ``{}`` with the switch off, where the engine is
+    not active, and on any failure (logged). The caller keeps the read it
+    made before for the values this does not return."""
+    if not on(settings):
+        return {}
+    try:
+        if system is None:
+            system = system_client(settings)
+        if system is None:
+            return {}
+        held = await lookup_many(system, emails=emails, phones=phones, settings=settings)
+        ids = list(dict.fromkeys(e["contactId"] for entries in held.values() for e in entries))
+        contacts: dict[str, dict[str, Any]] = {}
+        fields = ",".join(dict.fromkeys(["id", *[s for s in select.split(",") if s]]))
+        for n in range(0, len(ids), ID_BATCH):
+            page = await client.list(CONTACT, select=fields, max_size=PAGE,
+                                     where=[{"type": "in", "attribute": "id", "value": ids[n:n + ID_BATCH]}])
+            for row in page.get("list") or []:
+                if row.get("id") and not row.get("deleted"):
+                    contacts[row["id"]] = row
+        out: dict[str, dict[str, Any]] = {}
+        for value, entries in held.items():
+            best = next((contacts[e["contactId"]] for e in entries if e["contactId"] in contacts), None)
+            if best is not None:
+                out[value] = best
+        return out
+    except Exception as exc:  # noqa: BLE001 — the caller's own read still runs
+        log.warning("contact details: lookup of %s values failed (%s); looking up as before",
+                    len(list(emails or phones)), exc)
+        return {}
+
+
+async def holders(client: Any, *, email: Any = None, phone: Any = None, select: str = "id",
+                  system: Any = None, settings: Any = None) -> list[dict[str, Any]]:
+    """Every contact a value speaks for (CD4): each contact for whom it is
+    current; where it is current for nobody, the one contact for whom it
+    ended most recently. From Contact Detail alone, each contact read with
+    ``client``; a contact that is gone is passed over. Best-effort: ``[]``
+    with the switch off, where the engine is not active, and on any failure
+    (logged). For a place that acts on everyone holding a value, as a STOP
+    reply to a text message does."""
+    if not on(settings):
+        return []
+    try:
+        if system is None:
+            system = system_client(settings)
+        if system is None:
+            return []
+        entries = await lookup(system, email=email, phone=phone, settings=settings)
+        current = [e for e in entries if e["current"]]
+        out: list[dict[str, Any]] = []
+        for entry in current or entries:
+            try:
+                contact = await client.get(CONTACT, entry["contactId"], select=select)
+            except Exception as exc:  # noqa: BLE001 — gone or unreadable: passed over
+                log.debug("contact details: holder %s not read: %s", entry["contactId"], exc)
+                continue
+            if contact and not contact.get("deleted"):
+                out.append(contact)
+                if not current:        # ended for everyone: the latest readable holder alone
+                    break
+        return out
+    except Exception as exc:  # noqa: BLE001 — the caller's own read still runs
+        log.warning("contact details: holders of a value not read (%s); looking up as before", exc)
+        return []
+
+
 # --- a record's contacts (CD10, CD11) ---------------------------------------------------
 
 def _record_where(entity: str, record_id: Any) -> list[dict[str, Any]]:

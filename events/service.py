@@ -34,6 +34,7 @@ from typing import Any, Iterable, Optional
 from zoneinfo import ZoneInfo
 
 from core.crm_upsert import find_create_or_fill
+from core import contact_details
 from core.espo import EspoApi, EspoError, is_forbidden, is_not_found
 from core.youtube import thumbnail_url, video_id_from_url
 
@@ -1466,7 +1467,8 @@ async def add_registrant(
     contact_id = None
     email = (email or "").strip()
     if email:
-        existing = await client.find_one(CONTACT, "emailAddress", email, select="id")
+        # The shared lookup (#136): off, the find_one on emailAddress it always was.
+        existing = await contact_details.find_person(client, email=email, select="id")
         payload: dict[str, Any] = {
             "firstName": first_name, "lastName": last_name or "",
             "emailAddress": email,

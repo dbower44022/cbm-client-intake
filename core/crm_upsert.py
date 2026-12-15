@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Awaitable, Callable, Iterable, Optional
 
+from . import contact_details
 from .espo import EspoApi, EspoError, EspoTransportError, validation_field
 
 log = logging.getLogger("cbm_intake.crm_upsert")
@@ -234,7 +235,9 @@ async def existing_mentor_profile(
     from .branding import abbr
 
     try:
-        contact = await client.find_one("Contact", "emailAddress", email, select="id")
+        # The shared lookup (#136): with CONTACT_DETAILS on, a contact who holds
+        # this address as a second or an ended value is still the same person.
+        contact = await contact_details.find_person(client, email=email, select="id")
         if contact:
             prof = await client.find_one("CMentorProfile", "contactRecordId", contact["id"],
                                          select=_PROFILE_SELECT)
@@ -382,7 +385,14 @@ async def find_create_or_fill(
     """
     keys = list(fill_keys) if fill_keys is not None else list(create_payload.keys())
     select = ",".join(dict.fromkeys(["id", *keys, *select_extra]))
-    existing = await client.find_one(entity, match_attr, match_value, select=select)
+    by_detail = entity == "Contact" and match_attr in ("emailAddress", "phoneNumber")
+    if by_detail:
+        # The shared lookup (#136). Off, it is the find_one below, unchanged.
+        existing = await contact_details.find_person(
+            client, select=select,
+            **{"email" if match_attr == "emailAddress" else "phone": match_value})
+    else:
+        existing = await client.find_one(entity, match_attr, match_value, select=select)
     if existing is None:
         created = await create_dropping_invalid(
             client, entity, create_payload, droppable=droppable
@@ -402,6 +412,65 @@ async def find_create_or_fill(
         if create_payload.get(k) is True and existing.get(k) is False:
             fill[k] = True
     if fill:
-        await client.update(entity, existing["id"], fill)
+        rest = await _fill_details(client, existing["id"], fill) if entity == "Contact" else fill
+        if rest:
+            await client.update(entity, existing["id"], rest)
         return existing["id"], "updated"
     return existing["id"], "matched"
+
+
+_ADDRESS_KEYS = tuple("address" + part for part in contact_details.ADDRESS_PARTS)
+
+
+async def _fill_details(client: EspoApi, contact_id: str, fill: dict[str, Any]) -> dict[str, Any]:
+    """Null-fill a matched contact's phone and postal address through the
+    contact details engine (#136), so the value gets its dated entry in the
+    same write. Returns what is still to be written the plain way.
+
+    ``fill`` itself, untouched, when it holds neither, when ``CONTACT_DETAILS``
+    is off, or where the engine is not active: the update then goes exactly as
+    it always did. Best-effort per value: anything the engine refuses or fails
+    on stays in the plain update, and the nightly check adopts it."""
+    keys = [k for k in fill if k == "phoneNumber" or k in _ADDRESS_KEYS]
+    if not keys or not contact_details.on():
+        return fill
+    try:
+        system = contact_details.system_client()
+        if system is None or not await contact_details.active(system):
+            return fill
+    except Exception as exc:  # noqa: BLE001 — the plain update still goes
+        log.warning("contact details not asked for the null-fill of Contact/%s: %s", contact_id, exc)
+        return fill
+    rest = dict(fill)
+    if "phoneNumber" in rest:
+        try:
+            await contact_details.add(client, system, contact_id, contact_details.KIND_PHONE,
+                                      value=rest["phoneNumber"])
+            rest.pop("phoneNumber")
+        except Exception as exc:  # noqa: BLE001
+            log.warning("phone of Contact/%s not filled through contact details (%s); "
+                        "filling it as before", contact_id, exc)
+    parts = {k: rest[k] for k in _ADDRESS_KEYS if k in rest}
+    if parts:
+        try:
+            details = await contact_details.read(client, system, contact_id)
+            stored = contact_details.address_of(details["contact"], "address")
+            merged = {p: stored[p] or str(parts.get("address" + p) or "").strip()
+                      for p in contact_details.ADDRESS_PARTS}
+            current = [e for e in details["entries"]
+                       if e["kind"] == contact_details.KIND_ADDRESS and e["current"] and e["primary"]]
+            if not current:
+                await contact_details.add(client, system, contact_id, contact_details.KIND_ADDRESS,
+                                          address=merged, primary=True)
+            elif contact_details.address_key(current[0]["address"]) == contact_details.address_key(stored):
+                # The same address with a part it lacked: a correction in place, no history.
+                await contact_details.correct(client, system, contact_id, current[0]["id"], address=merged)
+            else:
+                raise contact_details.ContactDetailError(
+                    "the contact's built-in address and its current entry differ")
+            for k in parts:
+                rest.pop(k)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("address of Contact/%s not filled through contact details (%s); "
+                        "filling it as before", contact_id, exc)
+    return rest

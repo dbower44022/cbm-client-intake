@@ -36,6 +36,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from core.config import Settings
+from core import contact_details
 from core.crm_upsert import CONTACT_TYPE_FIELD, PROSPECT_TYPE
 from core.espo import EspoApi, EspoError
 from core.phone import e164_or_none
@@ -307,7 +308,17 @@ async def contacts_with_phone(client: EspoApi, phone: str) -> list[dict[str, Any
     digits = want[-10:]
     page = await client.list(cfg.CONTACT, select="id,name,phoneNumber,cSmsOptIn", max_size=_PAGE,
                              where=[{"type": "contains", "attribute": "phoneNumber", "value": digits[-4:]}])
-    return [c for c in page.get("list", []) if e164_or_none(c.get("phoneNumber")) == want]
+    found = [c for c in page.get("list", []) if e164_or_none(c.get("phoneNumber")) == want]
+    # The shared lookup (#136), with CONTACT_DETAILS on: a contact who holds the
+    # number as a second value, or only as an ended one when it is current for
+    # nobody (CD4). The read above compares with the primary number only; off,
+    # it is all there is, as before.
+    have = {c.get("id") for c in found}
+    for c in await contact_details.holders(client, phone=want, select="id,name,phoneNumber,cSmsOptIn"):
+        if c.get("id") not in have:
+            have.add(c.get("id"))
+            found.append(c)
+    return found
 
 
 async def apply_stop(client: EspoApi, phone: str) -> list[str]:
