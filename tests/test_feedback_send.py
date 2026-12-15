@@ -919,8 +919,13 @@ def test_opening_an_answer_takes_the_reminder_off_the_home_page(monkeypatch, _st
     assert item["url"] == f"/mentorsessions/record/{ENG}?tab=feedback&response=r-low"
     assert item["dismiss"] == "feedback:r-low" and item["dismissUrl"] == needs.FEEDBACK_DISMISS_URL
     # Never the score, never the client's words, and the same for a flagged answer.
+    # The reason is the kind and the day received, nothing else; the day is
+    # compared exactly, so a "3" in the date never passes or fails this (#133).
+    sent = datetime.strptime(when, "%Y-%m-%d %H:%M:%S")
+    day = f"{sent:%b} {sent.day}" + (f", {sent.year}" if sent.year != now.year else "")
+    assert item["reason"] == f"Mentoring feedback, received {day}"
     text = json.dumps(item)
-    assert "3" not in item["name"] + item["reason"] and "Answer my calls" not in text
+    assert "3" not in item["name"] and "Answer my calls" not in text
     assert "follow" not in text.lower() and "score" not in text.lower()
     assert needs.RANK["new"] < needs.RANK["feedback"] < needs.RANK["staff"]
     with TestClient(app) as c:
