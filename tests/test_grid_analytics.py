@@ -178,8 +178,10 @@ def test_a_rows_table_takes_the_toolbar_only_where_its_script_is_loaded():
         assert text in part, text
     assert "filters:" not in part
     grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
-    assert "var barOn = !!opts.toolbar && !!root.CBMGridBar;" in grid
-    assert "if (!barOn) host.insertAdjacentElement(\"afterend\", status);" in grid
+    # A hosted grid (My clients, toolbar: { hosted: true }) draws no toolbar
+    # either; tests/test_grid_nofilter.py.
+    assert "var barOn = !!opts.toolbar && !hosted && !!root.CBMGridBar;" in grid
+    assert "if (!barOn && !hosted) host.insertAdjacentElement(\"afterend\", status);" in grid
     home = (ROOT / "portal" / "frontend" / "index.html").read_text()
     assert "/shared/charts.js" in home and "/shared/gridbar.js" not in home
     # A dashboard's page-level controls are not grid filters and stay.
