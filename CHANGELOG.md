@@ -5,6 +5,47 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.481.0] — 2026-12-15
+
+**feat: a contact's lists on the Workspace Directories, Mentor
+Administration and My Profile** (`#136`, task 8 of
+`prds/136-contact-details-plan.md`). Behind `CONTACT_DETAILS`; with it off
+each screen is as before. No setting is added and no migration runs.
+
+**The Workspace Directories' Contact page shows every current value and a
+History.** After the primary email, phone and address come the others, each
+under its label; Company and Role come from the primary current company,
+then any other company; a History group lists what is no longer used, with
+its dates. *Change contact details*, under Other actions, opens the four
+lists with the same actions as Client, Partner and Funder Management. The
+Edit pop-up no longer holds Email, Phone, Address or Role.
+
+**A Company page lists its people with their dates,** current and former,
+and each person's lists open from the preview.
+
+**Mentor Administration's Edit pop-up holds the four lists** in place of
+the Email, Phone and address boxes, and its View shows the other current
+values with their labels.
+
+**In My Profile a member manages their own emails, phones and postal
+addresses** as three lists, with the same actions. Only the member's own
+contact can be reached. The chapter email address stays with staff and is
+not in the lists.
+
+**A save of a single email, phone or address from any of these screens is
+recorded as a Replace, Add or End,** so the old value is kept as ended.
+
+**The lists' code moved** from `sessions/details.py` to
+`core/contact_detail_lists.py`, word for word; later work on the actions
+goes there.
+
+**Checked:** the full test run on the merged tree; the same contact in all
+four places on a local copy at 1,800 and 600 pixels wide.
+
+**Owed:** Doug's review of the four screens on the Association; the points
+listed in open item 136.
+
+
 ## [0.480.0] — 2026-12-15
 
 **feat: a record's contacts have a history** (`#136`, task 5 of
