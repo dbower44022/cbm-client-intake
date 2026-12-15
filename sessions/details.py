@@ -28,6 +28,7 @@ from core.phone import to_e164
 from .config import CONTACT, MENTOR_PROFILE, DomainConfig
 from .service import (
     comanager_link_available as _svc_comanager_available,
+    record_contacts as _svc_record_contacts,
     SessionClient,
     SessionError,
     _find_or_create_company,
@@ -431,26 +432,36 @@ async def build_details(
     contact_spec = await meta.spec(CONTACT)
     contact_raw = await meta.raw(CONTACT)
     contacts_restricted = False
+    # Through the engine (#136, task 5; CD10, CD11): the record's active
+    # contacts and, apart, its former ones. With CONTACT_DETAILS off, or on a
+    # CRM without the Contact Detail record type, every linked contact is
+    # active and there is no former list: today's table.
     try:
-        contacts_data = await client.list_related(
-            cfg.parent_entity, parent_id, cfg.parent_contacts_link,
-            select=_select_for(contact_spec, contact_raw), max_size=200,
-        )
+        linked = await _svc_record_contacts(
+            cfg, client, parent_id, select=_select_for(contact_spec, contact_raw),
+            include_former=True)
     except EspoError as exc:
         if not _is_forbidden(exc):
             raise
-        contacts_data = {"list": []}
+        linked = []
         contacts_restricted = True
-    contacts = [
-        _section(c.get("name") or "Contact", CONTACT, c, contact_spec,
-                 _editable_for(levels.get(CONTACT), c, user_id))
-        for c in contacts_data.get("list", [])
-    ]
+    contacts, former_contacts = [], []
+    for c in linked:
+        sec = _section(c.get("name") or "Contact", CONTACT, c, contact_spec,
+                       _editable_for(levels.get(CONTACT), c, user_id))
+        sec["recordStartDate"] = c.get("startDate") or ""
+        if c.get("active", True):
+            contacts.append(sec)
+        else:
+            sec["recordEndDate"] = c.get("endDate") or ""
+            former_contacts.append(sec)
+    former_contacts.sort(key=lambda sec: sec["recordEndDate"], reverse=True)
 
     # CONTACT_DETAILS (#136, task 4): where the engine is active the contact's
     # form shows the four lists, read by the form itself when it opens. Else
     # the form is today's, with task 1's list where its switch is on.
-    lists_on = bool(contacts) and await contact_lists_on()
+    engine_on = await contact_lists_on()
+    lists_on = bool(contacts) and engine_on
     if lists_on:
         for sec in contacts:
             sec["contactDetails"] = True
@@ -464,6 +475,12 @@ async def build_details(
         # marks that row and omits "Make primary" on it.
         "primaryContactId": parent.get(cfg.primary_contact_id_attr),
     }
+    if engine_on:
+        # The Contacts table offers End on this record in place of Remove,
+        # and lists the former contacts apart, each with its two dates.
+        result["recordContacts"] = True
+        result["formerContacts"] = former_contacts
+        result["today"] = contact_details.today_iso()
     # Option lists for the curated link pickers (id+name of every foreign
     # record the USER can read, alphabetical). Best-effort: a forbidden or
     # failed list just omits the options — the picker renders read-only.
@@ -747,8 +764,27 @@ async def link_contact(cfg: DomainConfig, client: SessionClient, parent_id: str,
 async def _attach_contact(cfg: DomainConfig, client: SessionClient, parent_id: str, contact_id: str) -> None:
     """The writes of :func:`link_contact`, for a contact already checked."""
     await client.relate(cfg.parent_entity, parent_id, cfg.parent_contacts_link, contact_id)
+    await _start_entry(cfg, parent_id, contact_id)
     await _backfill_company(cfg, client, parent_id, contact_id)
     await _stamp_mentor_team(cfg, client, parent_id, contact_id)
+
+
+async def _start_entry(cfg: DomainConfig, parent_id: str, contact_id: str) -> None:
+    """A contact just linked to a record starts there today (#136, CD10): a
+    former contact added again is active again, and a new one has its start
+    date. Best-effort, after the link (the operation that matters): with the
+    switch off nothing is written, a contact already active is left as they
+    are, and a failure is logged (the nightly check adopts the link)."""
+    try:
+        system = detail_system()
+        if not await contact_details.active(system):
+            return
+        await contact_details.start_on_record(system, cfg.parent_entity, parent_id, contact_id)
+    except contact_details.ContactDetailError:
+        return      # already an active contact of this record
+    except Exception as exc:  # noqa: BLE001 — never fails the link
+        log.warning("could not start Contact/%s on %s/%s: %s; the nightly check adopts it",
+                    contact_id, cfg.parent_entity, parent_id, exc)
 
 
 async def unlink_contact(cfg: DomainConfig, client: SessionClient, parent_id: str, contact_id: str) -> None:
@@ -833,6 +869,7 @@ async def create_contact(
             f"The contact was created (id {created['id']}) but could not be linked "
             f"to this record: {exc}"
         ) from exc
+    await _start_entry(cfg, parent_id, created["id"])
     await _stamp_mentor_team(cfg, client, parent_id, created["id"])
     return {"id": created["id"]}
 
@@ -1163,10 +1200,15 @@ async def _detail_kind(system: Any, contact_id: str, entry_id: str) -> str:
 async def contact_list_action(
     client: SessionClient, system: Any, api_client: Any, contact_id: str, action: str, *,
     entry_id: str = "", body: Optional[dict[str, Any]] = None, is_admin: bool = False,
+    user_id: str = "",
 ) -> dict[str, Any]:
     """Run one of the six actions through the engine and return what the
     router records and the form redraws: ``fields`` (old and new values as
     ``{"from", "to"}``), ``kind``, ``warning`` and the fresh ``lists``.
+
+    Ending a company (task 5) may name, in ``endRecords``, that company's
+    records on which the person is to become a former contact as well; what
+    was done there comes back as ``recordsEnded`` and ``recordsLeft``.
 
     Raises ``contact_details.ContactDetailError`` in words a member can read
     (a refused entry, Remove by a member who is not a staff administrator,
@@ -1208,9 +1250,21 @@ async def contact_list_action(
         result = await contact_details.remove(client, system, contact_id, entry_id, is_admin=is_admin)
     else:
         raise contact_details.ContactDetailError("That action is not one of the contact details actions.")
+    more: dict[str, Any] = {}
+    warning = result.get("warning")
+    ended = result.get("entry") or {}
+    if (action == "end" and result["kind"] == contact_details.KIND_COMPANY
+            and body.get("endRecords") and ended.get("companyId")):
+        more = await end_company_records(
+            client, system, contact_id, ended["companyId"], list(body["endRecords"]),
+            end_date=ended.get("endDate") or None, user_id=user_id, is_admin=is_admin)
+        if more["recordsLeft"]:
+            left = "\n".join(f"{r['name']}: {r['reason']}" for r in more["recordsLeft"])
+            warning = "\n\n".join(filter(None, [
+                warning, "The company was ended. These records were left as they are:\n" + left]))
     view = await contact_lists(client, system, contact_id, is_admin=is_admin)
-    return {**view, "status": "ok", "action": action, "kind": result["kind"],
-            "fields": result.get("fields") or {}, "warning": result.get("warning")}
+    return {**view, **more, "status": "ok", "action": action, "kind": result["kind"],
+            "fields": result.get("fields") or {}, "warning": warning}
 
 
 def detail_summary(action: str, kind: str, name: str) -> str:
@@ -1236,3 +1290,257 @@ async def search_companies(client: SessionClient, query: str) -> list[dict[str, 
     if not q:
         return []
     return await comms_service.search_companies(client, q)
+
+
+# =====================================================================================
+# A record's contacts have a history (#136, task 5; rulings CD10, CD11, CD12)
+# =====================================================================================
+# A contact's place on a partner, funder or client engagement is never
+# removed. *End on this record* makes them a former contact, with the date;
+# a former contact can be made active again, which starts a new entry. The
+# record's own link stays: nothing here unrelates. One code path for the
+# three applications, keyed by ``DomainConfig``.
+#
+# **The gate.** Ending and starting write Contact Detail under the
+# organisation-wide key, so the CRM itself checks nothing of the member. The
+# member's own read of the record comes first, then the member's right to
+# edit that record, read from their own access table (the verdict the page
+# shows on the record's Edit buttons). Remove used to be an unrelate as the
+# member, which the CRM refused without edit on the record: the same right.
+
+ACT_RECORD_CONTACT_ENDED = "Record Contact Ended"
+ACT_RECORD_CONTACT_STARTED = "Record Contact Made Active"
+#: What the member reads where they may not change a record's contacts.
+RECORD_REFUSED = "You do not have permission to change this record's contacts. Ask {{abbr}} staff if you need it."
+RECORD_GONE = "This record does not exist or you do not have access to it."
+PRIMARY_NEEDED = "Choose who becomes the primary contact."
+
+
+class RecordContactRefused(SessionError):
+    """The member may not change this record's contacts (the router answers 403)."""
+
+
+def _refused() -> RecordContactRefused:
+    from core.branding import render_text
+
+    return RecordContactRefused(render_text(RECORD_REFUSED))
+
+
+async def _may_edit_record(client: SessionClient, entity: str, record_id: str, *,
+                           user_id: str, is_admin: bool = False) -> dict[str, Any]:
+    """The record, read as the member, when the member may edit it; else
+    :class:`RecordContactRefused`. ``no`` never; ``own`` when they are an
+    assigned user; ``team`` when they are an assigned user or share one of
+    the record's teams; anything else (``all``, ``yes``) yes. A sign-in whose
+    rights cannot be read is refused: this gate has no save behind it that
+    the CRM would refuse."""
+    raw = await client.metadata(f"entityDefs.{entity}.fields") or {}
+    select = ["id", "name"]
+    for field, attr in (("assignedUser", "assignedUserId"), ("assignedUsers", "assignedUsersIds"),
+                        ("teams", "teamsIds")):
+        if field in raw:
+            select.append(attr)
+    record = await client.get(entity, record_id, select=",".join(select))     # the member's read
+    if is_admin:
+        return record
+    try:
+        who = await client.app_user()
+    except Exception as exc:  # noqa: BLE001 — unreadable rights are no rights here
+        log.warning("record contacts: rights of %s unreadable: %s", user_id, exc)
+        raise _refused() from exc
+    perm = ((who or {}).get("acl") or {}).get("table", {}).get(entity)
+    level = perm.get("edit") if isinstance(perm, dict) else perm
+    if level == "team":
+        mine = set(((who or {}).get("user") or {}).get("teamsIds") or [])
+        if mine & set(record.get("teamsIds") or []) or _editable_for("own", record, user_id):
+            return record
+        raise _refused()
+    if not _editable_for(level, record, user_id):
+        raise _refused()
+    return record
+
+
+async def _on_record(cfg: DomainConfig, client: SessionClient, parent_id: str,
+                     contact_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The contact as the record holds them, and every contact of the record
+    (the member's own read of the record's contacts, through the engine)."""
+    everyone = await _svc_record_contacts(cfg, client, parent_id, select="name", include_former=True)
+    row = next((c for c in everyone if c.get("id") == contact_id), None)
+    if row is None:
+        raise SessionError("That person is not a contact of this record.")
+    return row, everyone
+
+
+async def end_record_contact(
+    cfg: DomainConfig, client: SessionClient, system: Any, parent_id: str, contact_id: str, *,
+    user_id: str, is_admin: bool = False, end_date: Optional[str] = None,
+    new_primary_id: str = "", actor: Optional[str] = None,
+) -> dict[str, Any]:
+    """*End on this record*: the contact becomes a former contact, with the
+    date the member gave (today when none). **Nobody is unlinked.**
+
+    Where the contact is the record's primary contact and the application
+    can change the primary (partner, funder) and another active contact
+    exists, ``new_primary_id`` names who takes over; it is written first, as
+    the member, so a refusal there ends nobody. Otherwise the record keeps
+    naming its primary contact (``primaryKept``); nothing is sent to them
+    while they are a former contact."""
+    record = await _may_edit_record(client, cfg.parent_entity, parent_id,
+                                    user_id=user_id, is_admin=is_admin)
+    row, everyone = await _on_record(cfg, client, parent_id, contact_id)
+    if not row.get("active", True):
+        raise contact_details.ContactDetailError("This person is already a former contact of this record.")
+    if end_date:        # a date the engine will refuse is refused before the primary is touched
+        contact_details.check_dates(row.get("startDate") or None, end_date)
+    parent = await client.get(cfg.parent_entity, parent_id, select=cfg.primary_contact_id_attr)
+    is_primary = parent.get(cfg.primary_contact_id_attr) == contact_id
+    others = [c for c in everyone if c.get("active", True) and c.get("id") != contact_id]
+    primary: dict[str, Any] = {}
+    if is_primary and cfg.primary_contact_settable and others:
+        if not new_primary_id or not any(c["id"] == new_primary_id for c in others):
+            raise SessionError(PRIMARY_NEEDED)
+        from .service import set_primary_contact
+
+        primary = await set_primary_contact(cfg, client, parent_id, new_primary_id, actor=actor)
+    done = await contact_details.end_on_record(
+        system, cfg.parent_entity, parent_id, contact_id,
+        contact_name=row.get("name") or "", record_name=record.get("name") or "",
+        end_date=end_date or None, member_dates=bool(end_date))
+    fields = dict(done["fields"])
+    if primary.get("changed"):
+        fields["Primary contact"] = {"from": row.get("name") or None, "to": primary.get("contactName")}
+    return {"status": "ok", "contactId": contact_id, "contactName": row.get("name") or "",
+            "recordName": record.get("name") or "", "endDate": done["endDate"], "fields": fields,
+            "newPrimaryName": primary.get("contactName") if primary.get("changed") else None,
+            "primaryKept": bool(is_primary and not primary.get("changed"))}
+
+
+async def start_record_contact(
+    cfg: DomainConfig, client: SessionClient, system: Any, parent_id: str, contact_id: str, *,
+    user_id: str, is_admin: bool = False, start_date: Optional[str] = None,
+) -> dict[str, Any]:
+    """A former contact is made active again: a new entry starts, on the
+    date the member gave (today when none). The earlier entry stays, with
+    its two dates."""
+    record = await _may_edit_record(client, cfg.parent_entity, parent_id,
+                                    user_id=user_id, is_admin=is_admin)
+    row, _everyone = await _on_record(cfg, client, parent_id, contact_id)
+    if row.get("active", True):
+        raise contact_details.ContactDetailError("This person is already an active contact of this record.")
+    done = await contact_details.start_on_record(
+        system, cfg.parent_entity, parent_id, contact_id,
+        contact_name=row.get("name") or "", record_name=record.get("name") or "",
+        start_date=start_date or None, member_dates=bool(start_date))
+    return {"status": "ok", "contactId": contact_id, "contactName": row.get("name") or "",
+            "recordName": record.get("name") or "", "startDate": done["startDate"],
+            "fields": done["fields"]}
+
+
+def record_contact_summary(ended: bool, name: str, when: str) -> str:
+    """The action log's one line."""
+    who = name or "A contact"
+    return (f"{who} became a former contact, ended {when}." if ended
+            else f"{who} was made an active contact again, started {when}.")
+
+
+# --- ending a company asks about that company's records ---------------------------------
+
+def _record_domains() -> dict[str, DomainConfig]:
+    from .config import DOMAINS
+
+    return {d.parent_entity: d for d in DOMAINS.values()}
+
+
+async def company_records(
+    client: SessionClient, system: Any, contact_id: str, company_id: str, *,
+    user_id: str, is_admin: bool = False,
+) -> dict[str, Any]:
+    """The records of one company on which a contact is an ACTIVE contact:
+    what the End pop-up of a company entry lists, each with a tick.
+
+    ``records``: ``{key, recordType, recordId, name, where, canEnd, reason}``
+    for each record the member can read; one the member may not change has
+    ``canEnd`` False and the reason. ``hidden`` counts the records the
+    member cannot read at all, which are never named. The contact's records
+    come from the contact's own entries; each record's company is read under
+    the organisation-wide key; the verdict is the member's own."""
+    out: dict[str, Any] = {"records": [], "hidden": 0}
+    if not company_id:
+        return out
+    domains = _record_domains()
+    for item in await contact_details.contact_records(system, contact_id):
+        cfg = domains.get(item["recordType"])
+        if cfg is None:
+            continue
+        try:
+            if await _resolve_company_id(cfg, system, item["recordId"]) != company_id:
+                continue
+        except EspoError as exc:
+            log.warning("company records: company of %s/%s unreadable: %s",
+                        item["recordType"], item["recordId"], exc)
+            continue
+        row = {"key": f"{item['recordType']}:{item['recordId']}", "recordType": item["recordType"],
+               "recordId": item["recordId"], "name": item["recordName"], "where": cfg.title,
+               "startDate": item["startDate"], "canEnd": True, "reason": ""}
+        try:
+            record = await _may_edit_record(client, item["recordType"], item["recordId"],
+                                            user_id=user_id, is_admin=is_admin)
+            row["name"] = record.get("name") or row["name"]
+        except RecordContactRefused:
+            row.update(canEnd=False, reason="You do not have permission to change this record's contacts.")
+        except EspoError:
+            out["hidden"] += 1          # a record the member cannot read is never named
+            continue
+        out["records"].append(row)
+    out["records"].sort(key=lambda r: (r["where"], r["name"] or ""))
+    return out
+
+
+async def company_records_for_entry(
+    client: SessionClient, system: Any, contact_id: str, entry_id: str, *,
+    user_id: str, is_admin: bool = False,
+) -> dict[str, Any]:
+    """:func:`company_records` for a company entry of the contact. The
+    member's own read of the Contact comes first and is the gate."""
+    data = await contact_details.read(client, system, contact_id)
+    entry = next((e for e in data["entries"] if e.get("id") == entry_id
+                  and e["kind"] == contact_details.KIND_COMPANY), None)
+    if data["source"] != "entries" or entry is None:
+        return {"records": [], "hidden": 0}
+    return await company_records(client, system, contact_id, entry["companyId"],
+                                 user_id=user_id, is_admin=is_admin)
+
+
+async def end_company_records(
+    client: SessionClient, system: Any, contact_id: str, company_id: str, keys: list[str], *,
+    end_date: Optional[str], user_id: str, is_admin: bool = False,
+) -> dict[str, Any]:
+    """End the contact on the ticked records of a company just ended. The
+    list is worked out again here (never taken from the page): only a record
+    of that company on which the person is active, and which the member may
+    change, is ended. Each record stands alone: one that cannot be ended is
+    named with its reason in ``recordsLeft`` and the others still are."""
+    wanted = {str(k) for k in keys or []}
+    choices = await company_records(client, system, contact_id, company_id,
+                                    user_id=user_id, is_admin=is_admin)
+    ended, left = [], []
+    for row in choices["records"]:
+        if row["key"] not in wanted:
+            continue
+        if not row["canEnd"]:
+            left.append({"name": row["name"], "reason": row["reason"]})
+            continue
+        try:
+            done = await contact_details.end_on_record(
+                system, row["recordType"], row["recordId"], contact_id,
+                record_name=row["name"] or "", end_date=end_date or None, member_dates=bool(end_date))
+        except contact_details.ContactDetailError as exc:
+            left.append({"name": row["name"], "reason": str(exc)})
+            continue
+        except EspoError as exc:
+            log.warning("company records: %s not ended for Contact/%s: %s", row["key"], contact_id, exc)
+            left.append({"name": row["name"], "reason": "The CRM did not answer. Try again from the record."})
+            continue
+        ended.append({"recordType": row["recordType"], "recordId": row["recordId"], "name": row["name"],
+                      "where": row["where"], "endDate": done["endDate"], "fields": done["fields"]})
+    return {"recordsEnded": ended, "recordsLeft": left}

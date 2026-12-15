@@ -282,6 +282,20 @@ class ContactDetailIn(BaseModel):
     # An empty start date on Correct means the date is not known.
     startDate: Optional[str] = None
     endDate: Optional[str] = None
+    # Ending a company (task 5): the keys of that company's records on which
+    # the person is to become a former contact too, as the pop-up ticked them.
+    endRecords: Optional[list[str]] = None
+
+
+class RecordContactIn(BaseModel):
+    """End on this record, or make a former contact active again (#136,
+    task 5). The date the member set (ruling CD12) as YYYY-MM-DD; not sent,
+    it is today. ``newPrimaryId`` names who becomes the record's primary
+    contact when the primary contact is ended."""
+
+    endDate: Optional[str] = None
+    startDate: Optional[str] = None
+    newPrimaryId: str = ""
 
 
 class ContactAddIn(BaseModel):
@@ -794,12 +808,85 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not add the contact")
 
-    @router.delete("/records/{parent_id}/contacts/{contact_id}")
-    async def remove_contact(parent_id: str, contact_id: str, request: Request) -> dict:
-        """Detach a contact from this record (removes the link only — the contact
-        record itself stays in the CRM)."""
+    # --- A record's contacts have a history (#136, task 5; CD10 to CD12) ------
+    # One set of routes for Client, Partner and Funder Management alike, keyed
+    # by the domain's own record type and nothing else. Where CONTACT_DETAILS
+    # is on and the CRM has the Contact Detail record type, no route here
+    # unlinks a contact: Remove is End on this record.
+
+    def _record_contact_failure(request: Request, exc: Exception, what: str) -> HTTPException:
+        if isinstance(exc, details_svc.RecordContactRefused):
+            return HTTPException(status_code=403, detail=str(exc))
+        if isinstance(exc, contact_details.ContactDetailsUnavailable):
+            return HTTPException(status_code=409, detail=str(exc))
+        if isinstance(exc, (contact_details.ContactDetailError, service.SessionError)):
+            return HTTPException(status_code=400, detail=str(exc))
+        return _crm_failure(request, exc, what)
+
+    async def _record_contact_action(
+        request: Request, parent_id: str, contact_id: str, ended: bool, body: RecordContactIn,
+    ) -> dict:
         user = _require_user(request)
         client = client_for(get_settings(), user)
+        system = details_svc.detail_system()
+        try:
+            if not await contact_details.active(system):
+                raise contact_details.ContactDetailsUnavailable(
+                    "Contact details with a history are not switched on here.")
+            if ended:
+                result = await details_svc.end_record_contact(
+                    cfg, client, system, parent_id, contact_id,
+                    user_id=user["userId"], is_admin=bool(user.get("isAdmin")),
+                    end_date=body.endDate or None, new_primary_id=body.newPrimaryId or "",
+                    actor=user.get("name") or user.get("userName"))
+            else:
+                result = await details_svc.start_record_contact(
+                    cfg, client, system, parent_id, contact_id,
+                    user_id=user["userId"], is_admin=bool(user.get("isAdmin")),
+                    start_date=body.startDate or None)
+        except (contact_details.ContactDetailError, service.SessionError, EspoError) as exc:
+            raise _record_contact_failure(
+                request, exc, "Could not change this record's contacts")
+        when = result.get("endDate") if ended else result.get("startDate")
+        log.info("record contact %s: Contact/%s on %s/%s by %s", "ended" if ended else "started",
+                 contact_id, cfg.parent_entity, parent_id, user["userName"])
+        # The action history, on the record, with old and new values.
+        await action_log.log_action(
+            app=cfg.title, category=action_log.CAT_CONTACT,
+            action=(details_svc.ACT_RECORD_CONTACT_ENDED if ended
+                    else details_svc.ACT_RECORD_CONTACT_STARTED),
+            parent_type=cfg.parent_entity, parent_id=parent_id,
+            summary=details_svc.record_contact_summary(ended, result.get("contactName") or "", when or ""),
+            actor_id=user["userId"], actor_name=user["name"],
+            details={"contactId": contact_id, "fields": result.get("fields") or {}},
+        )
+        return result
+
+    @router.post("/records/{parent_id}/contacts/{contact_id}/end")
+    async def end_record_contact(
+        parent_id: str, contact_id: str, body: RecordContactIn, request: Request
+    ) -> dict:
+        """End on this record: the contact becomes a former contact, with its
+        end date. Nobody is unlinked."""
+        return await _record_contact_action(request, parent_id, contact_id, True, body)
+
+    @router.post("/records/{parent_id}/contacts/{contact_id}/start")
+    async def start_record_contact(
+        parent_id: str, contact_id: str, body: RecordContactIn, request: Request
+    ) -> dict:
+        """Make a former contact active again: a new entry starts."""
+        return await _record_contact_action(request, parent_id, contact_id, False, body)
+
+    @router.delete("/records/{parent_id}/contacts/{contact_id}")
+    async def remove_contact(parent_id: str, contact_id: str, request: Request) -> dict:
+        """With CONTACT_DETAILS off (or no Contact Detail record type): detach
+        the contact from this record, as before (the link only; the contact
+        record stays in the CRM). With it on: End on this record, dated
+        today. Nothing unlinks a contact then."""
+        user = _require_user(request)
+        client = client_for(get_settings(), user)
+        if await details_svc.contact_lists_on():
+            return await _record_contact_action(request, parent_id, contact_id, True, RecordContactIn())
         try:
             await details_svc.unlink_contact(cfg, client, parent_id, contact_id)
             return {"status": "ok"}
@@ -833,7 +920,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             result = await details_svc.contact_list_action(
                 client, details_svc.detail_system(), _api_client(settings), contact_id, action,
                 entry_id=entry_id, body=body.model_dump() if body else {},
-                is_admin=bool(user.get("isAdmin")),
+                is_admin=bool(user.get("isAdmin")), user_id=user["userId"],
             )
         except contact_details.ContactDetailError as exc:
             raise _detail_failure(exc)
@@ -853,6 +940,17 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 summary=details_svc.detail_summary(action, result.get("kind") or "", result.get("name") or ""),
                 actor_id=user["userId"], actor_name=user["name"],
                 details={"kind": result.get("kind"), "fields": fields},
+            )
+        # Ending a company may have ended the person on that company's
+        # records too (task 5): each is recorded on its own record.
+        for done in result.get("recordsEnded") or []:
+            await action_log.log_action(
+                app=cfg.title, category=action_log.CAT_CONTACT,
+                action=details_svc.ACT_RECORD_CONTACT_ENDED,
+                parent_type=done["recordType"], parent_id=done["recordId"],
+                summary=details_svc.record_contact_summary(True, result.get("name") or "", done["endDate"]),
+                actor_id=user["userId"], actor_name=user["name"],
+                details={"contactId": contact_id, "fields": done["fields"]},
             )
         return result
 
@@ -878,6 +976,20 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             return {"companies": await details_svc.search_companies(client, q)}
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not load companies")
+
+    @router.get("/contacts/{contact_id}/details/{entry_id}/records")
+    async def contact_detail_company_records(contact_id: str, entry_id: str, request: Request) -> dict:
+        """What ending a company asks about: that company's records on which
+        the person is an active contact, each with whether the member may
+        change it. A record the member cannot read is counted, never named."""
+        user = _require_user(request)
+        client = client_for(get_settings(), user)
+        try:
+            return await details_svc.company_records_for_entry(
+                client, details_svc.detail_system(), contact_id, entry_id,
+                user_id=user["userId"], is_admin=bool(user.get("isAdmin")))
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not load the company's records")
 
     @router.post("/contacts/{contact_id}/details")
     async def contact_detail_add(contact_id: str, body: ContactDetailIn, request: Request) -> dict:
@@ -2051,6 +2163,9 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             # contact's Events tab in the directory and the partner / funder
             # one below): the Mentor Role reads no CEventRegistration, so as
             # the user this tab 403'd for every mentor.
+            # The record's own link on purpose (#136): the events its former
+            # contacts attended while they were a contact are part of its
+            # history, and the link holds active and former contacts alike.
             try:
                 contacts = await client.list_related(
                     cfg.parent_entity, parent_id, cfg.parent_contacts_link,

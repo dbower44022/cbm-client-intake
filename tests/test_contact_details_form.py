@@ -381,7 +381,7 @@ def test_partner_and_funder_management_never_differ(monkeypatch, world):
                            and ("details" in r.path or "contactcompanies" in r.path))
               for slug in SLUGS}
     assert routes["partnersessions"] == routes["sponsorsessions"] == routes["mentorsessions"]
-    assert len(routes["partnersessions"]) == 8
+    assert len(routes["partnersessions"]) == 9      # task 5 added a company's records
     # The page's code for the lists never asks which application it is in.
     start = APP_JS.index("// === Contact details: four lists")
     block = APP_JS[start:APP_JS.index("// A contact's other email addresses, one per line", start)]
