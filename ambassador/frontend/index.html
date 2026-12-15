@@ -176,7 +176,6 @@
           <tbody id="mineBody"></tbody>
         </table>
       </div>
-      <p class="cbm-help">A contact, company or record created from your report cannot be undone here: ask the program team.</p>
     </section>
 
     <div class="am__dialog" id="editDialog" hidden>
@@ -205,6 +204,9 @@
         <div class="cbm-field">
           <label for="editNote">Note</label>
           <textarea id="editNote" rows="4"></textarea>
+          <!-- Moved here from below the My activity grid (UI-31: nothing sits
+               below a grid): it concerns what a correction can change. -->
+          <p class="cbm-help">A contact, company or record created from your report cannot be undone here: ask the program team.</p>
         </div>
         <p class="am__error" id="editError" role="alert" hidden></p>
         <div class="am__dialogactions">
