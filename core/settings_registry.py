@@ -1137,6 +1137,14 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="How long the sync may reuse its map of who handles which records "
             "before rebuilding it from the CRM. Between rebuilds each pass only "
             "asks the CRM whether anything changed. 0 rebuilds every pass."),
+    _s("contact_all_addresses", GROUP_EMAIL, "Every address of a contact", kind="bool",
+       component="both",
+       help="Mail is filed on a record by every email address its contacts hold, "
+            "not only each contact's main one. A contact's form in Client, Partner "
+            "and Funder Management lists the contact's other email addresses, with "
+            "Add. Changing a contact's email or phone keeps the old value as a "
+            "further value of the contact. Off, only the main address is matched "
+            "and a changed value replaces the old one."),
     _s("gmail_backfill", GROUP_EMAIL, "Initial sync window", component="worker"),
     _s("gmail_dead_letter_passes", GROUP_EMAIL, "Dead-letter after", kind="int",
        unit="passes", component="worker"),

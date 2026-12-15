@@ -658,6 +658,15 @@ class Settings(BaseSettings):
     # rebuild. In between, each pass asks the CRM only whether any watched
     # record changed (comms/scopes.py). 0 = rebuild every pass.
     comms_scope_rebuild_seconds: int = 3600
+    # Every address of a contact (#136, prds/136-contact-details-plan.md,
+    # task 1). On: the mail sync matches a record's mail by every email
+    # address its contacts hold (one read per contact, repeated only when
+    # the contact changes); a contact's form in Client, Partner and Funder
+    # Management lists the contact's other addresses with Add; and a changed
+    # email or phone of a contact keeps the old value as a further value.
+    # Off: exactly the behaviour before it. Read per request by the web
+    # process and per pass by the worker; set it on both components.
+    contact_all_addresses: bool = False
     # One-shot ops lever: on worker start, clear every mailbox's sync cursor so
     # the next pass re-runs the initial backfill (Message-ID dedup makes that
     # idempotent — already-stored mail is skipped). Set true, deploy, let one

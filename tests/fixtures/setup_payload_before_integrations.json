@@ -3113,6 +3113,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Email",
+     "help": "Mail is filed on a record by every email address its contacts hold, not only each contact's main one. A contact's form in Client, Partner and Funder Management lists the contact's other email addresses, with Add. Changing a contact's email or phone keeps the old value as a further value of the contact. Off, only the main address is matched and a changed value replaces the old one.",
+     "key": "contact_all_addresses",
+     "kind": "bool",
+     "label": "Every address of a contact",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Email",

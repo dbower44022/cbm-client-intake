@@ -35,7 +35,7 @@ from core.branding import abbr
 import logging
 from typing import Any, Optional, Protocol
 
-from core import inline_images, login_guard, member_kinds
+from core import contact_details, inline_images, login_guard, member_kinds
 from core.espo import EspoError, is_forbidden, is_not_found
 from core.phone import e164_or_none, to_e164
 from sessions.service import (
@@ -551,7 +551,9 @@ async def update_own_profile(
     if payload:
         await client.update(MENTOR_PROFILE, profile_id, payload)
     if contact_payload:
-        await client.update(CONTACT_ENTITY, contact_id, contact_payload)
+        # CONTACT_ALL_ADDRESSES (#136): a changed email or phone keeps the old value.
+        await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
+            client, contact_id, contact_payload))
         warnings += await _copy_owned(contact_id, contact_payload)
 
     result = await get_own_profile(client, user_id)
@@ -586,7 +588,8 @@ async def _update_own_signin(
         if isinstance(phone, str) and phone.strip():
             asked["phoneNumber"] = to_e164(phone)
         if asked:
-            await client.update(CONTACT_ENTITY, contact_id, asked)
+            await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
+                client, contact_id, asked))
             warnings += await _copy_owned(contact_id, asked)
         result = await get_own_profile(client, user_id)
     else:
