@@ -37,7 +37,7 @@ def _declared(name):
 def test_review_declares_its_filters_and_sends_them_to_the_server():
     assert _declared("Review") == [
         ("source", "Lead Source", "several"), ("batch", "Batch", "several"), ("place", "ZIP or city", "typed"),
-        ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "one"), ("gate", "Service area", "several"),
+        ("arrived", "Arrived", "steps"), ("camp", "In a campaign", "several"), ("gate", "Service area", "several"),
         ("fit", "Fit at least", "steps")]
     part = _part(CONVERTED["Review"]["js"])
     # Each filter names the query parameter leads.LeadQuery already reads; the
@@ -78,7 +78,7 @@ def test_the_server_reads_every_parameter_review_sends():
                                      review_queue=True, mode="contacts")
     assert not lq.errors
     assert (lq.source, lq.batch, lq.place, lq.arrived_from, lq.in_campaign, lq.gate, lq.min_fit, lq.q) == (
-        ["List"], ["b"], "44107", "2026-11-14", "yes", ["Passed"], 70, "bakery")
+        ["List"], ["b"], "44107", "2026-11-14", ["yes"], ["Passed"], 70, "bakery")
     assert (lq.offset, lq.limit, lq.mode) == (50, 50, "contacts")
     assert leads.MAX_PAGE == 200, "a batch is never above the CRM's own limit"
 
@@ -398,10 +398,11 @@ import json
 from tests.test_grid_toolbar import SEVERAL_ON
 
 #: The seven Leads filters, the three Review filters and the one Recipients
-#: filter this task marks; every other filter of the three grids is untouched.
+#: filter task 4 marks, and In a campaign on Leads and Review, marked by
+#: task 5; every other filter of the three grids is untouched.
 MARKED = {
-    "Leads": ["assigned", "level", "status", "exit", "source", "batch", "gate"],
-    "Review": ["source", "batch", "gate"],
+    "Leads": ["assigned", "level", "status", "exit", "source", "batch", "gate", "camp"],
+    "Review": ["source", "batch", "gate", "camp"],
     "Campaign recipients": ["status"],
 }
 COMMA = "Chamber, Spring 2026"
@@ -455,10 +456,10 @@ def test_task_4_marks_its_filters_and_leaves_the_others():
     leads_found = {k: (kind, mark, what) for k, kind, mark, what in declared.findall(_part(CONVERTED["Leads"]["js"]))}
     # Replied, not yet converted has one choice, so it keeps one value and says why.
     assert leads_found["replied"] == ("one", "why", "one-choice")
-    # In a campaign keeps one value until its own task; the steps are steps.
-    assert leads_found["camp"] == ("one", "", "") and leads_found["arrived"][0] == leads_found["fit"][0] == "steps"
-    review = {k: kind for k, kind, _, _ in declared.findall(_part(CONVERTED["Review"]["js"]))}
-    assert review["camp"] == "one"
+    # In a campaign is marked by its own task (task 5); the steps are steps.
+    assert leads_found["camp"] == ("several", "was", "one") and leads_found["arrived"][0] == leads_found["fit"][0] == "steps"
+    review = {k: (kind, mark, what) for k, kind, mark, what in declared.findall(_part(CONVERTED["Review"]["js"]))}
+    assert review["camp"] == ("several", "was", "one")
 
 
 def test_with_the_setting_off_every_marked_filter_is_the_one_value_filter_it_was():
@@ -599,8 +600,10 @@ def test_the_address_after_the_hash_reads_one_value_or_several_and_drops_junk():
         member: visit("#prospects?assigned=abc123def"),
         junk: visit("#prospects?assigned=not+an+id!&status=Qualified"),
         mixed: visit("#prospects?assigned=me&assigned=%3Cb%3E&assigned=none"),
-        // a name that takes one value keeps its last, as before
+        // a name that takes one value (the mode) keeps its last, as before;
+        // In a campaign takes several (task 5)
         mode: visit("#review?mode=judge&mode=contacts&sort=name%3Aasc&inCampaign=yes&inCampaign=no"),
+        camp: visit("#prospects?inCampaign=no"),
         none: visit("#prospects"),
       }));
     """
@@ -612,7 +615,8 @@ def test_the_address_after_the_hash_reads_one_value_or_several_and_drops_junk():
     assert off["mine"][1] == {"assigned": "me"} and off["member"][1] == {"assigned": "abc123def"}
     assert off["junk"][1] == {"status": "Qualified"}, "a value that is no choice and no id is dropped, as before"
     assert off["mixed"][1] == {"assigned": "me"}
-    assert off["mode"] == ["review", {"inCampaign": "no"}, "contacts", "name:asc"]
+    assert off["mode"] == ["review", {"inCampaign": "yes"}, "contacts", "name:asc"], "off, a repeated name is its first value"
+    assert off["camp"][1] == {"inCampaign": "no"}
     assert off["none"] == ["prospects", {}, None, None]
     # On: the same link is one ticked box; a repeated name is several.
     assert on["batch"] == ["prospects", {"batch": [COMMA]}, None, None], "never split at its comma"
@@ -621,7 +625,9 @@ def test_the_address_after_the_hash_reads_one_value_or_several_and_drops_junk():
     assert on["mine"][1] == {"assigned": ["me"]} and on["member"][1] == {"assigned": ["abc123def"]}
     assert on["junk"][1] == {"status": ["Qualified"]}
     assert on["mixed"][1] == {"assigned": ["me", "none"]}
-    assert on["mode"] == ["review", {"inCampaign": "no"}, "contacts", "name:asc"], "In a campaign keeps one value"
+    # Yes with No, every choice this list has, is no filter (UI-31); the mode keeps its last value.
+    assert on["mode"] == ["review", {}, "contacts", "name:asc"]
+    assert on["camp"][1] == {"inCampaign": ["no"]}
     # The Imports tab still links to one batch by its whole name.
     assert 'location.hash = "#prospects?batch=" + encodeURIComponent(batchName);' in IMPORTS
 

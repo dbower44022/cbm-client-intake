@@ -212,9 +212,11 @@ def test_an_unknown_value_among_several_is_still_refused():
     assert leads.LeadQuery.from_params({"level": [C, "Hot"]}).errors == ["Unknown level."]
     assert leads.LeadQuery.from_params({"gate": ["Passed", "Mars"]}).errors == ["Unknown service-area value."]
     assert not leads.LeadQuery.from_params({"level": [C, I, RF], "gate": list(leads.FIT_GATES)}).errors
-    # In a campaign keeps one value: a list is read as its last value.
+    # In a campaign takes several values too (task 5): every value is read,
+    # and one that is no choice and no campaign id is refused as before.
     lq = leads.LeadQuery.from_params({"inCampaign": ["yes", "no"]})
-    assert lq.in_campaign == "no" and not lq.errors
+    assert lq.in_campaign == ["yes", "no"] and not lq.errors
+    assert leads.LeadQuery.from_params({"inCampaign": ["camp0001", "x y"]}).errors == ["Unknown campaign."]
 
 
 # --- the Review queue still forces its own status --------------------------------------------------
