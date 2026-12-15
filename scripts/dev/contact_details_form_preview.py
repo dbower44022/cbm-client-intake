@@ -14,7 +14,10 @@ Start it (from the repository root)::
 It prints its links. On each page press **Edit** on Rosa Rivera: under the
 form's boxes are her Emails, Phones, Postal addresses and Companies, several
 of each, with ended entries listed apart. Luis Rivera has one email and one
-phone and nothing else.
+phone and nothing else. Each action's pop-up shows its date, set to today,
+which the member may change (ruling CD12): Rosa's mobile phone has a start
+date that reads "Not known", for Correct to set; her office phone started
+Jan 15, 2025, so an end date before that is refused.
 
 **Who is signed in** is chosen by the link: ``?as=member`` is Joe Mentor, an
 ordinary member; ``?as=admin`` is Avery Admin, a staff administrator, whose

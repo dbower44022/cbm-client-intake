@@ -167,6 +167,8 @@
   font: inherit;
   font-size: 15px;
 }
+/* A date box holds a date and no more (UI-4: sized to what it holds). */
+.cbm-cd__field:has(.cbm-cd__date) { flex: 0 1 13rem; }
 .cbm-cd__fhelp { margin: 0; font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
 .cbm-cd__ferr { margin: 0; font-size: 13px; font-weight: 600; color: var(--cbm-marker-red, #9b1c1c); }
 .cbm-cd__options {

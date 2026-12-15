@@ -25,7 +25,9 @@
  * What the member sees. Four lists: Emails, Phones, Postal addresses,
  * Companies. Each row shows the value, its label, the word Primary where it
  * applies, and its start date. Ended entries are listed apart, under the
- * current ones, with both dates. Each list has an Add button; each row has
+ * current ones, with both dates. The member sets the dates (ruling CD12):
+ * each action's pop-up shows its date, set to today, and Correct can change
+ * an entry's dates. Each list has an Add button; each row has
  * Other Actions ▾ with Correct, Replace, End, Make primary and Remove. Every
  * action opens a pop-up that says what it will do. No button is ever greyed
  * out or left out for want of a permission: a press that cannot act says why
@@ -477,6 +479,87 @@
     };
   }
 
+  // --- the dates a member sets (ruling CD12) ----------------------------------
+  // Each action's pop-up shows its date, set to today, and the member may
+  // change it: Started on Add and Replace, Ended on Replace and End; Correct
+  // can change either date of an existing entry. The box is the shared
+  // date-only control (UI-11): a date input, which /shared/datefield.js
+  // turns into the one date box wherever the page loads it.
+  var END_BEFORE_START = "The end date cannot be before the start date.";
+  // Drafted with CD12 and not yet ruled: a date after today is refused. This
+  // function is the whole of that rule on the page; return "" to remove it.
+  function afterToday(iso, today, which) {
+    return iso && today && iso > today ? "The " + which + " date cannot be after today." : "";
+  }
+  // The box the member sees: the shared date control's own, where it has
+  // taken the date input's place.
+  function seen(input) { return doc.getElementById(input.id + "-shown") || input; }
+  function dateInput(value) {
+    var i = el("input", "cbm-cd__input cbm-cd__date");
+    i.type = "date"; i.value = value || "";
+    return i;
+  }
+  function datesPart(action, row, data) {
+    var today = data.today || "", fields = [], start = null, end = null;
+    var correcting = action === "correct";
+    if (action === "add" || action === "replace" || correcting) {
+      start = field("Started", dateInput(correcting ? row.startDate : today), {
+        required: !correcting,
+        help: correcting ? "Leave it empty when the date is not known."
+          : action === "replace" ? "The day the new one came into use." : "",
+      });
+    }
+    if (action === "replace" || action === "end" || (correcting && !row.current)) {
+      end = field("Ended", dateInput(correcting ? row.endDate : today), {
+        required: true,
+        help: action === "replace" ? "The day the old one stopped being used." : "",
+      });
+    }
+    // Replace reads in the order things happened: the old one ended, the new one started.
+    if (action === "replace") fields = [end, start]; else fields = [start, end].filter(Boolean);
+    function problems() {
+      var bad = [], s = start ? start.input.value : "", e = end ? end.input.value : "";
+      var sText = "", eText = "";
+      if (start) {
+        if (!s && !correcting) sText = "Enter the date it started.";
+        else sText = afterToday(s, today, "start");
+        start.fail(sText);
+        if (sText) bad.push(start.input);
+      }
+      if (end) {
+        // On Replace the end date belongs to the old entry, so it is checked
+        // against the old entry's own start date.
+        var from = action === "replace" || action === "end" ? (row.startDate || "") : s;
+        if (!e) eText = "Enter the date it ended.";
+        else if (from && e < from) eText = END_BEFORE_START;
+        else eText = afterToday(e, today, "end");
+        end.fail(eText);
+        if (eText) bad.push(end.input);
+      }
+      return bad;
+    }
+    // Checked when the member leaves a box (UI-28), and again at the press.
+    fields.forEach(function (f) { f.input.addEventListener("change", problems); });
+    return {
+      nodes: fields.map(function (f) { return f.wrap; }),
+      check: problems,
+      read: function (body) {
+        if (start) body.startDate = start.input.value;
+        if (end) body.endDate = end.input.value;
+        return body;
+      },
+      // What the server refused, shown under the field it names; false when
+      // the words name neither date.
+      fail: function (message) {
+        var f = /end date|still current|ended entry/i.test(message) ? end : /start date/i.test(message) ? start : null;
+        if (!f) f = /complete date/i.test(message) ? (end || start) : null;
+        if (!f) return false;
+        f.fail(message); seen(f.input).focus();
+        return true;
+      },
+    };
+  }
+
   // --- mount -----------------------------------------------------------------
   function mount(host, opts) {
     opts = opts || {};
@@ -637,26 +720,28 @@
         var others = list.current.filter(function (r) { return !row || r.id !== row.id; });
         if (action === "add") {
           title = "Add " + list.noun; label = "Add " + noun;
-          text = "This adds " + list.noun + " to " + who + ". It starts today, " + today + "." +
+          text = "This adds " + list.noun + " to " + who + ". Its start date is today, " + today +
+            ", unless you change it." +
             (others.length ? "" : " It becomes the primary " + noun + ", because " + who + " has no other.");
           form = entryForm(list, null, data, opts);
         } else if (action === "correct") {
           title = "Correct " + list.noun; label = "Save correction";
-          text = "This fixes a mistake in " + words(row) + ". No history is kept: the old value is not remembered. " +
-            "If " + who + " has changed to a new " + noun + ", use Replace.";
+          text = "This fixes a mistake in " + words(row) + ", or in its dates. No history is kept: the old value " +
+            "is not remembered. If " + who + " has changed to a new " + noun + ", use Replace.";
           form = entryForm(list, row, data, opts);
         } else if (action === "replace") {
           title = "Replace " + list.noun; label = "Replace " + noun;
-          text = "This ends " + words(row) + " today, " + today + ", and starts the new " + noun + " below. " +
+          text = "This ends " + words(row) + " and starts the new " + noun + " below. Each date is today, " + today +
+            ", unless you change it. " +
             "The old one stays in the history and still identifies " + who + ". Nothing is sent to it." +
             (row.primary ? " The new one becomes the primary " + noun + "." : "");
           form = entryForm(list, row.kind === "Company" ? null : { label: row.label, address: {}, value: "" }, data, opts);
         } else if (action === "end") {
-          title = "End " + list.noun; label = "End " + noun; size = "compact";
-          text = "This ends " + words(row) + " today, " + today + ", with nothing taking its place. " +
+          title = "End " + list.noun; label = "End " + noun;
+          text = "This ends " + words(row) + ", with nothing taking its place. Its end date is today, " + today +
+            ", unless you change it. " +
             "It stays in the history and still identifies " + who + ". Nothing is sent to it.";
           if (row.primary && others.length) {
-            size = "large";
             choice = el("fieldset", "cbm-cd__choice");
             choice.appendChild(el("legend", "cbm-cd__flabel", "Which " + noun + " becomes the primary?"));
             others.forEach(function (o, n) {
@@ -679,7 +764,13 @@
             "Remove only an entry that was made by mistake. For a value that is no longer used, use End.";
         }
         body.appendChild(el("p", "cbm-cd__say", text));
+        // The dates the member may set (CD12), after the entry's own boxes.
+        var dates = action === "primary" || action === "remove" ? null : datesPart(action, row, data);
         if (form) body.appendChild(form.el);
+        if (dates) {
+          var grid = form ? form.el : body.appendChild(el("div", "cbm-cd__form"));
+          dates.nodes.forEach(function (n) { grid.appendChild(n); });
+        }
         if (choice) body.appendChild(choice);
 
         var handle = popup({
@@ -693,16 +784,18 @@
           // A second press while the first is still on its way says so.
           if (busy) { h.say("Still saving…"); return; }
           h.say("");
-          var bad = form ? form.check() : null;
+          var bad = (form ? form.check() || [] : []).concat(dates ? dates.check() : []);
+          if (!bad.length) bad = null;
           if (bad) {
             h.say(bad.length === 1 ? "1 field needs attention." : bad.length + " fields need attention.");
-            bad[0].focus();
+            seen(bad[0]).focus();
             return;
           }
           var reading = form ? form.read(label, h.say) : Promise.resolve({});
           busy = true;
           reading.then(function (body) {
             if (!body) { busy = false; return null; }
+            if (dates) dates.read(body);
             var method = "POST", path = "";
             if (action === "add") { body.kind = list.kind; }
             else if (action === "correct") { method = "PUT"; path = "/" + encodeURIComponent(row.id); }
@@ -722,7 +815,10 @@
           }).catch(function (e) {
             busy = false;
             if (e && e.status === 401 && opts.signIn) { opts.signIn(); return; }
-            h.say((e && e.message) || "That did not work. Please try again.");
+            var said = (e && e.message) || "That did not work. Please try again.";
+            // A date the server refused is said under its field (UI-28).
+            if (dates && e && e.status === 400 && dates.fail(said)) h.say("1 field needs attention.");
+            else h.say(said);
           });
         }
       }

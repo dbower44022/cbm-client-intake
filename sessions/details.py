@@ -1181,14 +1181,26 @@ async def contact_list_action(
         kind = str(body.get("kind") or "")
         entered = await _detail_entered(client, api_client, kind, body)
         result = await contact_details.add(client, system, contact_id, kind,
-                                           primary=bool(body.get("primary")), **entered)
+                                           primary=bool(body.get("primary")),
+                                           start_date=body.get("startDate") or None,
+                                           member_dates=bool(body.get("startDate")),
+                                           **entered)
     elif action in ("correct", "replace"):
         kind = await _detail_kind(system, contact_id, entry_id)
         entered = await _detail_entered(client, api_client, kind, body)
-        run = contact_details.correct if action == "correct" else contact_details.replace
-        result = await run(client, system, contact_id, entry_id, **entered)
+        if action == "correct":
+            # A date not sent stays as it is; an empty start date means "not known".
+            dates = {name: body[key] for name, key in (("start_date", "startDate"), ("end_date", "endDate"))
+                     if body.get(key) is not None}
+            result = await contact_details.correct(client, system, contact_id, entry_id, **dates, **entered)
+        else:
+            result = await contact_details.replace(
+                client, system, contact_id, entry_id, start_date=body.get("startDate") or None,
+                end_date=body.get("endDate") or None, **entered)
     elif action == "end":
         result = await contact_details.end(client, system, contact_id, entry_id,
+                                           end_date=body.get("endDate") or None,
+                                           member_dates=bool(body.get("endDate")),
                                            new_primary_id=str(body.get("newPrimaryId") or "") or None)
     elif action == "primary":
         result = await contact_details.make_primary(client, system, contact_id, entry_id)

@@ -277,6 +277,11 @@ class ContactDetailIn(BaseModel):
     note: str = ""
     primary: bool = False
     newPrimaryId: str = ""
+    # The dates the member set (ruling CD12), as YYYY-MM-DD. None: not sent,
+    # so the date is today (Add, Replace, End) or stays as it is (Correct).
+    # An empty start date on Correct means the date is not known.
+    startDate: Optional[str] = None
+    endDate: Optional[str] = None
 
 
 class ContactAddIn(BaseModel):

@@ -663,3 +663,126 @@ def test_the_screen_text_is_plain_and_names_no_internal_word():
         assert word not in shown, word
     words = " ".join([details.REMOVE_REFUSED, *(v[1] for v in details.DETAIL_ACTIONS.values())])
     assert "CContactDetail" not in words
+
+
+# --- the member sets the dates (ruling CD12) ----------------------------------------------------
+
+def _entry_of(world, eid):
+    return world.crm.records[cdcrm.ENTITY][eid]
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_cd12_add_and_replace_take_started_and_replace_and_end_take_ended(world, slug):
+    base = f"/{slug}/api/contacts/rosa/details"
+    view = world.http.get(base).json()
+    added = world.http.post(base, json={"kind": "Email", "value": "rosa@summer.example", "startDate": "2026-06-01"})
+    assert added.status_code == 200
+    row = next(r for r in _rows(added.json(), "Email") if r["value"] == "rosa@summer.example")
+    assert row["startDate"] == "2026-06-01"
+    office = _id(view, "Phone", "0140")
+    replaced = world.http.post(f"{base}/{office}/replace", json={
+        "value": "216-555-0155", "label": "Office", "endDate": "2026-11-30", "startDate": "2026-12-01"})
+    assert replaced.status_code == 200
+    assert _entry_of(world, office)["endDate"] == "2026-11-30"
+    assert [r["startDate"] for r in _rows(replaced.json(), "Phone") if r["value"] == "+12165550155"] == ["2026-12-01"]
+    chamber = _id(view, "Company", "Lakewood")
+    ended = world.http.post(f"{base}/{chamber}/end", json={"endDate": "2026-10-15"})
+    assert ended.status_code == 200 and _entry_of(world, chamber)["endDate"] == "2026-10-15"
+    # The history row records each date the member set as {"from", "to"}.
+    by = {row["action"]: row["details"]["fields"] for row in world.logged}
+    assert by["Contact Detail Added"]["Start date"] == {"from": None, "to": "2026-06-01"}
+    assert by["Contact Detail Replaced"]["End date"] == {"from": None, "to": "2026-11-30"}
+    assert by["Contact Detail Replaced"]["Start date"] == {"from": None, "to": "2026-12-01"}
+    assert by["Contact Detail Ended"]["Company"]["to"].endswith("ended 2026-10-15")
+    # A past end date leaves the built-in fields with the current values only.
+    rosa = world.crm.records["Contact"]["rosa"]
+    assert "+12165550140" not in [r["phoneNumber"] for r in rosa["phoneNumberData"]]
+    assert rosa["accountsColumns"]["chamber"]["isInactive"] is True
+    # No date sent: today, as before the ruling.
+    plain = world.http.post(base, json={"kind": "Email", "value": "rosa@today.example"}).json()
+    assert [r["startDate"] for r in _rows(plain, "Email") if r["value"] == "rosa@today.example"] == [TODAY]
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_cd12_correct_changes_either_date_including_one_that_reads_not_known(world, slug):
+    base = f"/{slug}/api/contacts/rosa/details"
+    view = world.http.get(base).json()
+    mobile = _id(view, "Phone", "0112")
+    assert _rows(view, "Phone")[0]["startDate"] == ""                 # reads "Not known"
+    r = world.http.put(f"{base}/{mobile}", json={"value": "+12165550112", "label": "Mobile", "startDate": "2019-03-03"})
+    assert r.status_code == 200 and _entry_of(world, mobile)["startDate"] == "2019-03-03"
+    assert world.logged[-1]["details"]["fields"] == {"Start date": {"from": "Not known", "to": "2019-03-03"}}
+    old = _id(view, "Email", "oldmill", "ended")
+    r = world.http.put(f"{base}/{old}", json={"value": "rosa@oldmill.example", "label": "Work",
+                                              "startDate": "", "endDate": "2017-12-29"})
+    assert r.status_code == 200
+    assert (_entry_of(world, old).get("startDate"), _entry_of(world, old)["endDate"]) == (None, "2017-12-29")
+    fields = world.logged[-1]["details"]["fields"]
+    assert fields["Start date"] == {"from": "2012-04-02", "to": "Not known"}
+    assert fields["End date"] == {"from": "2017-12-22", "to": "2017-12-29"}
+    # A correction that sends no date leaves both as they are.
+    r = world.http.put(f"{base}/{old}", json={"value": "rosa@oldmill.example", "label": "Personal"})
+    assert r.status_code == 200 and _entry_of(world, old)["endDate"] == "2017-12-29"
+    assert set(world.logged[-1]["details"]["fields"]) == {"Email"}
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_cd12_the_server_refuses_dates_that_cannot_be_in_words(world, slug):
+    base = f"/{slug}/api/contacts/rosa/details"
+    view = world.http.get(base).json()
+    office, old = _id(view, "Phone", "0140"), _id(view, "Email", "oldmill", "ended")
+    world.crm.calls.clear()
+    cases = [
+        (world.http.post(f"{base}/{office}/end", json={"endDate": "2025-01-14"}),
+         "The end date cannot be before the start date."),                         # it started 2025-01-15
+        (world.http.post(f"{base}/{office}/replace", json={"value": "216-555-0155", "endDate": "2025-01-01"}),
+         "The end date cannot be before the start date."),
+        (world.http.put(f"{base}/{old}", json={"value": "rosa@oldmill.example", "endDate": "2012-04-01"}),
+         "The end date cannot be before the start date."),
+        (world.http.post(base, json={"kind": "Email", "value": "a@b.example", "startDate": "2026-12-16"}),
+         "The start date cannot be after today."),
+        (world.http.post(f"{base}/{office}/end", json={"endDate": "2026-12-16"}),
+         "The end date cannot be after today."),
+        (world.http.post(f"{base}/{office}/replace", json={"value": "216-555-0155", "startDate": "2027-01-01"}),
+         "The start date cannot be after today."),
+        (world.http.post(base, json={"kind": "Email", "value": "a@b.example", "startDate": "next week"}),
+         "Enter a complete date, such as 12/09/2026."),
+        (world.http.put(f"{base}/{office}", json={"value": "+12165550140", "endDate": "2026-01-01"}),
+         "This entry is still current. Use End to give it an end date."),
+        (world.http.put(f"{base}/{old}", json={"value": "rosa@oldmill.example", "endDate": ""}),
+         "An ended entry keeps an end date. To use it again, add it as a new entry."),
+    ]
+    for r, words in cases:
+        assert (r.status_code, r.json()["detail"]) == (400, words)
+    assert not world.logged
+    assert not [c for c in world.crm.calls if c[0] in ("create", "update", "delete")]
+
+
+def test_cd12_each_pop_up_shows_its_date_in_the_shared_date_box():
+    code = _code(PIECE)
+    part = code[code.index("function datesPart(action, row, data)"):code.index("function mount(host, opts)")]
+    # Started on Add and Replace (and Correct); Ended on Replace and End (and Correct of an ended entry).
+    assert 'if (action === "add" || action === "replace" || correcting) {' in part
+    assert 'if (action === "replace" || action === "end" || (correcting && !row.current)) {' in part
+    assert 'field("Started", dateInput(correcting ? row.startDate : today)' in part       # set to today
+    assert 'field("Ended", dateInput(correcting ? row.endDate : today)' in part
+    assert 'var dates = action === "primary" || action === "remove" ? null : datesPart(action, row, data);' in code
+    # The shared date-only control (UI-11): a date input, enhanced by /shared/datefield.js; never a date and time box.
+    assert 'i.type = "date";' in code and "datetime-local" not in PIECE
+    assert "CBMDateField" in (ROOT / "frontend/shared/datefield.js").read_text()
+    # Refused under the field, in the server's own words (UI-28).
+    assert 'var END_BEFORE_START = "The end date cannot be before the start date.";' in code
+    assert cd.END_BEFORE_START == "The end date cannot be before the start date."
+    assert '"The " + which + " date cannot be after today."' in code
+    assert (cd.START_AFTER_TODAY, cd.END_AFTER_TODAY) == (
+        "The start date cannot be after today.", "The end date cannot be after today.")
+    assert "if (dates && e && e.status === 400 && dates.fail(said))" in code
+    assert 'fields.forEach(function (f) { f.input.addEventListener("change", problems); });' in part
+    # On Replace and End the end date is checked against the entry's own start date.
+    assert 'var from = action === "replace" || action === "end" ? (row.startDate || "") : s;' in part
+    # The date-after-today rule is one function on the page too.
+    assert code.count("function afterToday(") == 1 and part.count("afterToday(") == 2
+    # A date shown follows UI-32, through the shared formatter.
+    assert "root.CBMFormat.date(s)" in code
+    for said in ("Its start date is today, ", "Each date is today, ", "Its end date is today, ", "unless you change it"):
+        assert said in code

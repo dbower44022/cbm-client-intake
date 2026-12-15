@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-15-26 02:06 · Revision 1.27
+Last Updated: 12-15-26 02:42 · Revision 1.28
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -272,6 +272,18 @@ one shared frontend that derives its domain from the first segment of its URL.
     from. With `UI_SESSIONS` off the form is on the page and stays there.
     Without the shared pop-up (`UI_POPUPS` off) the lists use a pop-up of
     their own that keeps the same rules.
+  - **The member sets the dates** (ruling CD12): each action's pop-up
+    shows its date, set to today, in the shared date box (a date input,
+    which `/shared/datefield.js` enhances): Started on Add and Replace,
+    Ended on Replace and End; Correct can change either date of an entry,
+    and an empty start date reads "Not known". An end date before its start
+    date is refused under the field and by the engine in the same words
+    (`contact_details.END_BEFORE_START`). **A date after today is refused
+    too, drafted and not yet ruled**: the rule is one function in the engine
+    (`_not_after_today`, one call) and one on the page (`afterToday`). A
+    date the member set is recorded as `{"from", "to"}` under *Start date*
+    or *End date*. The routes take `startDate` and `endDate`; not sent, the
+    date is today (or, on Correct, stays).
   - **A company** is chosen by typing; a name never picked follows the
     rulings of 10-30-26 (`companyIntent` in the shared piece, kept
     identical to `qaddCompanyIntent` by a test): one exact match is used,
@@ -505,6 +517,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.28 | 12-15-26 02:42 | Claude (Claude Code) | The member sets an entry's start and end dates (ruling CD12, #136). |
 | 1.27 | 12-15-26 02:06 | Claude (Claude Code) | A contact's form shows its emails, phones, postal addresses and companies as four lists with their actions (#136, task 4). Written on its branch; renumber at the merge if 1.27 is taken. |
 | 1.26 | 12-14-26 21:25 | Claude (Claude Code) | Every grid on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11, #129). Written on its branch; renumber at the merge if 1.26 is taken. |
 | 1.25 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send rebuilt: one pop-up, no composer, the list of surveys sent, no figures (rulings FS1 to FS7). |
