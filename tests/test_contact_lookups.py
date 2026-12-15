@@ -744,9 +744,7 @@ def test_enrichment_never_makes_a_second_contact_for_a_known_address(monkeypatch
 _FIND_ONE = re.compile(r"""find_one\(\s*[^,()]+,\s*["'](emailAddress|phoneNumber)["']""")
 #: Files that still hold a lookup of their own, with how many and which task
 #: of #136 takes each away. Nothing is added here without a ruling.
-_NOT_YET = {
-    "sessions/service.py": (1, "the quick add of a partner or funder: task 5, record-contacts"),
-}
+_NOT_YET: dict[str, tuple[int, str]] = {}
 _SKIP_DIRS = {"tests", "scripts", ".venv", ".git", "node_modules", "alembic"}
 
 

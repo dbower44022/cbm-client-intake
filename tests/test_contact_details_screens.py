@@ -141,10 +141,17 @@ def test_sessions_uses_the_moved_lists_labels_and_actions_under_the_same_names()
     from sessions import details, router
 
     for name in ("DETAIL_LISTS", "DETAIL_LABELS", "DETAIL_ACTIONS", "REMOVE_REFUSED", "contact_lists",
-                 "contact_list_action", "detail_labels", "detail_summary", "search_companies",
+                 "detail_labels", "detail_summary", "search_companies",
                  "ACT_DETAIL_ADDED", "ACT_DETAIL_REMOVED", "_detail_row", "_detail_kind"):
         assert getattr(details, name) is getattr(lists, name), name
     assert router.ContactDetailIn is lists.ContactDetailIn
+    # The action itself is the shared one, given this package's own way to end
+    # the person on a company's records (task 5).
+    import inspect
+
+    wrapper = inspect.getsource(details.contact_list_action)
+    assert "_contact_list_action(" in wrapper and "end_records=end_company_records" in wrapper
+    assert details._contact_list_action is lists.contact_list_action
     # Where Client, Partner and Funder Management find the key's client stays theirs.
     assert details.detail_system.__module__ == "sessions.details"
     assert details.contact_lists_on.__module__ == "sessions.details"
@@ -749,7 +756,8 @@ def test_no_button_is_disabled_and_no_browser_dialog_is_used(page):
 
 def test_the_lists_pop_up_of_the_shared_piece_is_one_pop_up_at_a_time():
     piece = (SHARED / "contact-details.js").read_text()
-    assert "root.CBMContactDetails = { mount: mount, companyIntent: companyIntent, open: open };" in piece
+    assert re.search(r"root\.CBMContactDetails = \{[^}]*\bopen: open\b[^}]*\};", piece)
+    assert "recordContact: recordContact" in piece            # task 5's export is kept
     opened = piece[piece.index("  function open(opts) {"):piece.index("  root.CBMContactDetails = ")]
     # The lists' pop-up closes before an action's pop-up opens, and comes back after.
     assert "before: function () { acting = true; handle.close(); }" in opened
@@ -786,3 +794,42 @@ def test_the_action_log_words_are_plain():
     assert lists.failure(cd.ContactDetailError(lists.REMOVE_REFUSED))[0] == 403
     assert lists.failure(cd.ContactDetailsUnavailable("x"))[0] == 409
     assert lists.failure(cd.ContactDetailDateError(cd.END_BEFORE_START, "endDate")) == (400, cd.END_BEFORE_START)
+
+
+# --- ending a company asks about that company's records (task 5's rule) ----------------
+
+def test_ending_a_company_asks_about_its_records_where_the_page_shows_companies(world):
+    chamber = _id(world.crm, contactId="rosa", kind="Company", companyId="chamber")
+    r = world.http.get(f"{DIR}/{chamber}/records")
+    assert r.status_code == 200 and set(r.json()) == {"records", "hidden"}
+    world.user = STAFF
+    r = world.http.get(f"{MA}/{chamber}/records")
+    assert r.status_code == 200 and set(r.json()) == {"records", "hidden"}
+    # My Profile shows no companies, so it has no such question.
+    world.user = ROSA
+    assert world.http.get(f"{MP}/{chamber}/records").status_code in (404, 405)
+    for page in ("the Directories' record page", "the Directories' grid page", "Mentor Administration"):
+        assert 'companyRecords: function (row) { return api(base + "/" + encodeURIComponent(row.id) + "/records"); }' \
+            in PAGES[page].read_text(), page
+    assert "companyRecords" not in PAGES["My Profile"].read_text()
+    # The lists' own pop-up hands the question on to the lists it holds.
+    assert "companyRecords: opts.companyRecords" in (SHARED / "contact-details.js").read_text()
+
+
+def test_the_shared_action_ends_a_companys_records_only_through_the_applications_own_function(world):
+    crm = world.crm
+    chamber = _id(crm, contactId="rosa", kind="Company", companyId="chamber")
+    asked = []
+
+    async def end_records(client, system, contact_id, company_id, keys, **kw):
+        asked.append((contact_id, company_id, keys, kw["user_id"]))
+        return {"recordsEnded": [], "recordsLeft": [{"name": "A record", "reason": "No."}]}
+
+    out = run(lists.act(crm, crm, crm, "rosa", "end", entry_id=chamber, body={"endRecords": ["CPartnerProfile:r1"]},
+                        user_id="u-joe", end_records=end_records))
+    assert asked == [("rosa", "chamber", ["CPartnerProfile:r1"], "u-joe")]
+    assert "A record: No." in out["warning"] and out["recordsLeft"]
+    # With none given (My Profile), the entry's End does nothing more.
+    bake = _id(crm, contactId="rosa", kind="Company", companyId="bake")
+    out = run(lists.act(crm, crm, crm, "rosa", "end", entry_id=bake, body={"endRecords": ["CPartnerProfile:r1"]}))
+    assert "recordsEnded" not in out and len(asked) == 1

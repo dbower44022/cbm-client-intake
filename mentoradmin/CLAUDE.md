@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-14-26 21:49 · Revision 1.14
+Last Updated: 12-15-26 03:25 · Revision 1.15
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -226,10 +226,22 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   `users.contact_link.copy_on_save`.
 - Functional reference for staff: `mentor-administration.md`.
 
+## The linked Contact's emails, phones, postal addresses and companies (#136, task 8)
+
+Behind `CONTACT_DETAILS`, and only where the CRM has the Contact Detail record type; the record's `contactLists` says so. Off, the form is as it was. The lists, labels, actions, words and endpoints are `core/contact_detail_lists.py`'s; the page script is the one shared piece, `frontend/shared/contact-details.js`. Never write a second set here.
+
+- **The form** leaves out Email, Phone and the four address boxes (`CONTACT_LIST_FIELDS` in `app.js`) and draws the Contact's four lists in their place: under the Contact tab's boxes, or, with the designed View screen, in the Edit pop-up's section *Emails, phones, postal addresses and companies*. An action's pop-up never opens over the Edit pop-up: the Edit pop-up steps aside, keeping what was typed, and comes back.
+- **The View screen** (`views._contact_details`, `details=True` on `MENTOR_VIEW`; Client Administration's mentor pop-up shares it): in the header, the other current emails, phones and addresses follow the personal email, the phone and the home address, each tagged with its label; a **Companies** group and a **History** group (ended entries, as text with their dates) come before Record. The chapter email (`cbmEmail`) is the profile's field and is not one of the entries.
+- **Endpoints**: `GET|POST /mentors/{mentor_id}/contactdetails`, `PUT|DELETE …/{entry_id}`, `POST …/{entry_id}/replace|end|primary`, `GET …/contactdetails/companies`, `GET …/{entry_id}/records`. The page names the mentor; `service.contact_of` finds the Contact. Remove is for a staff administrator and says so.
+- **History**: every action is recorded on the mentor profile through `_record`, with old and new values in `details["fields"]`; the stream note names what was done, never a value.
+- **A save that still sends an email, phone or address** (`update_mentor`) goes through the engine (`save_single_values`): a changed value is a Replace, the old one kept as ended.
+- **Ending a company asks about that company's records** (task 5's rule): the page passes `companyRecords`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.15 | 12-15-26 03:25 | Claude (Claude Code) | The linked Contact's emails, phones, postal addresses and companies as lists, from the engine (#136, task 8). |
 | 1.14 | 12-14-26 21:49 | Claude (Claude Code) | Provisioning: a slow CRM during the login create is checked by user name before it is a failure; every ending of a run that made the mailbox carries its temporary password; a failed existing-login read creates nothing (#118). |
 | 1.13 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send goes through the shared pop-up, renamed Send feedback survey; the list of surveys sent (rulings FS1 to FS5). |
 | 1.12 | 12-14-26 02:33 | Claude (Claude Code) | Every grid but the Feedback tab on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11): the roster, Update Mentor Status results, Login faults, Documents, the Ambassador tab and the History tab. Written on its branch; renumber at the merge if 1.12 is taken. |

@@ -730,7 +730,8 @@ detail_lists.register_routes(
     router, "/mentors/{mentor_id}/contactdetails",
     require_user=_require_user,
     client_of=lambda request, user: client_for(get_settings(), user),
-    crm_failure=_crm_failure, contact_of=_detail_contact, record=_record_detail)
+    crm_failure=_crm_failure, contact_of=_detail_contact, record=_record_detail,
+    company_records=True, app=action_log.APP_MENTOR_ADMIN)
 
 
 @router.get("/mentors/{mentor_id}/photo")

@@ -418,6 +418,8 @@
         companies: function (text) {
           return api(base + "/companies?q=" + encodeURIComponent(text)).then(function (r) { return (r && r.companies) || []; });
         },
+        // Ending a company asks about that company's records (task 5's rule).
+        companyRecords: function (row) { return api(base + "/" + encodeURIComponent(row.id) + "/records"); },
         signIn: function () { location.href = "/?next=" + encodeURIComponent(location.pathname); },
         onClose: function (changed) {
           if (changed) {

@@ -192,10 +192,18 @@ async def _detail_kind(system: Any, contact_id: str, entry_id: str) -> str:
 async def contact_list_action(
     client: Any, system: Any, api_client: Any, contact_id: str, action: str, *,
     entry_id: str = "", body: Optional[dict[str, Any]] = None, is_admin: bool = False,
+    user_id: str = "", end_records: Any = None,
 ) -> dict[str, Any]:
     """Run one of the six actions through the engine and return what the
     router records and the form redraws: ``fields`` (old and new values as
     ``{"from", "to"}``), ``kind``, ``warning`` and the fresh ``lists``.
+
+    Ending a company (task 5) may name, in ``endRecords``, that company's
+    records on which the person is to become a former contact as well; what
+    was done there comes back as ``recordsEnded`` and ``recordsLeft``.
+    ``end_records`` is the application's own function that ends them
+    (``sessions.details.end_company_records``, which knows the three kinds
+    of record); an application that gives none ends the company alone.
 
     Raises ``contact_details.ContactDetailError`` in words a member can read
     (a refused entry, Remove by a member who is not a staff administrator,
@@ -237,9 +245,21 @@ async def contact_list_action(
         result = await contact_details.remove(client, system, contact_id, entry_id, is_admin=is_admin)
     else:
         raise contact_details.ContactDetailError("That action is not one of the contact details actions.")
+    more: dict[str, Any] = {}
+    warning = result.get("warning")
+    ended = result.get("entry") or {}
+    if (action == "end" and result["kind"] == contact_details.KIND_COMPANY
+            and body.get("endRecords") and ended.get("companyId") and end_records is not None):
+        more = await end_records(
+            client, system, contact_id, ended["companyId"], list(body["endRecords"]),
+            end_date=ended.get("endDate") or None, user_id=user_id, is_admin=is_admin)
+        if more["recordsLeft"]:
+            left = "\n".join(f"{r['name']}: {r['reason']}" for r in more["recordsLeft"])
+            warning = "\n\n".join(filter(None, [
+                warning, "The company was ended. These records were left as they are:\n" + left]))
     view = await contact_lists(client, system, contact_id, is_admin=is_admin)
-    return {**view, "status": "ok", "action": action, "kind": result["kind"],
-            "fields": result.get("fields") or {}, "warning": result.get("warning")}
+    return {**view, **more, "status": "ok", "action": action, "kind": result["kind"],
+            "fields": result.get("fields") or {}, "warning": warning}
 
 
 def detail_summary(action: str, kind: str, name: str) -> str:
@@ -293,6 +313,9 @@ class ContactDetailIn(BaseModel):
     # An empty start date on Correct means the date is not known.
     startDate: Optional[str] = None
     endDate: Optional[str] = None
+    # Ending a company (task 5): the keys of that company's records on which
+    # the person is to become a former contact too, as the pop-up ticked them.
+    endRecords: Optional[list[str]] = None
 
 
 #: What the organisation-wide key's client is called by every screen but
@@ -353,7 +376,8 @@ async def lists_for(client: Any, system: Any, contact_id: str, *, is_admin: bool
 
 async def act(client: Any, system: Any, api: Any, contact_id: str, action: str, *,
               entry_id: str = "", body: Optional[dict[str, Any]] = None, is_admin: bool = False,
-              kinds: Optional[tuple[str, ...]] = None) -> dict[str, Any]:
+              kinds: Optional[tuple[str, ...]] = None, user_id: str = "",
+              end_records: Any = None) -> dict[str, Any]:
     """:func:`contact_list_action`, kept to ``kinds``: a kind the page does
     not show is refused in words before anything is read or written."""
     body = body or {}
@@ -365,7 +389,8 @@ async def act(client: Any, system: Any, api: Any, contact_id: str, action: str, 
             if await _detail_kind(system, contact_id, entry_id) not in kinds:
                 raise contact_details.ContactDetailError(KIND_REFUSED)
     result = await contact_list_action(client, system, api, contact_id, action,
-                                       entry_id=entry_id, body=body, is_admin=is_admin)
+                                       entry_id=entry_id, body=body, is_admin=is_admin,
+                                       user_id=user_id, end_records=end_records)
     return _only(result, kinds)
 
 
@@ -390,6 +415,8 @@ def register_routes(
     record: Callable[..., Awaitable[None]],
     kinds: Optional[tuple[str, ...]] = None,
     companies: bool = True,
+    company_records: bool = False,
+    app: str = "",
 ) -> None:
     """The endpoints of a contact's lists and their six actions, for an
     application that is not ``sessions/``. The paths under ``prefix``, the
@@ -408,6 +435,12 @@ def register_routes(
       the application's own action history, with ``result["fields"]`` as the
       old and new values (``{"from", "to"}``).
     - ``kinds`` keeps the page to some of the four lists.
+    - ``company_records`` (task 5's rule, for a page that shows companies):
+      ending a company asks about that company's records on which the person
+      is an active contact, and ends the person there as ticked. The list
+      and the ending are ``sessions.details``' own (they know the three
+      kinds of record and the member's right to change each); each record
+      ended is recorded on that record, under ``app``.
 
     The member's own read of the Contact is the gate, made first by the
     engine. A phone change is copied to the person's sign-in as every other
@@ -421,9 +454,15 @@ def register_routes(
         entry_id = str(request.path_params.get("entry_id") or "")
         try:
             contact_id = await contact_of(request, user, client)
+            end_records = None
+            if company_records:
+                from sessions import details as record_side
+
+                end_records = record_side.end_company_records
             result = await act(client, detail_system(), api_client(), contact_id, action,
                                entry_id=entry_id, body=body.model_dump() if body else {},
-                               is_admin=bool(user.get("isAdmin")), kinds=kinds)
+                               is_admin=bool(user.get("isAdmin")), kinds=kinds,
+                               user_id=str(user.get("userId") or ""), end_records=end_records)
         except contact_details.ContactDetailError as exc:
             status, words = failure(exc)
             raise HTTPException(status_code=status, detail=words)
@@ -437,6 +476,17 @@ def register_routes(
                 await record(request, user, client, contact_id, action, result)
             except Exception as exc:  # noqa: BLE001 — the action already succeeded
                 log.warning("contact detail %s on Contact/%s not recorded: %s", action, contact_id, exc)
+        for done in result.get("recordsEnded") or []:
+            # Each record the person was ended on, in that record's own history.
+            from core import action_log
+            from sessions import details as record_side
+
+            await action_log.log_action(
+                app=app, category=action_log.CAT_CONTACT, action=record_side.ACT_RECORD_CONTACT_ENDED,
+                parent_type=done["recordType"], parent_id=done["recordId"],
+                summary=record_side.record_contact_summary(True, result.get("name") or "", done["endDate"]),
+                actor_id=str(user.get("userId") or ""), actor_name=user.get("name") or "",
+                details={"contactId": contact_id, "fields": done["fields"]})
         if result.get("kind") == contact_details.KIND_PHONE:
             from users.contact_link import copy_on_save
 
@@ -467,6 +517,23 @@ def register_routes(
                 return {"companies": await search_companies(client, q)}
             except EspoError as exc:
                 raise crm_failure(request, exc, "Could not load companies")
+
+    if company_records:
+        @router.get(prefix + "/{entry_id}/records")
+        async def contact_detail_company_records(request: Request) -> dict:
+            """What ending a company asks about: that company's records on
+            which the person is an active contact."""
+            from sessions import details as record_side
+
+            user = require_user(request)
+            client = client_of(request, user)
+            try:
+                contact_id = await contact_of(request, user, client)
+                return await record_side.company_records_for_entry(
+                    client, detail_system(), contact_id, str(request.path_params["entry_id"]),
+                    user_id=str(user.get("userId") or ""), is_admin=bool(user.get("isAdmin")))
+            except EspoError as exc:
+                raise crm_failure(request, exc, "Could not load the company's records")
 
     @router.post(prefix)
     async def contact_detail_add(body: ContactDetailIn, request: Request) -> dict:

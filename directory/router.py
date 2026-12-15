@@ -411,7 +411,8 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             router, "/contacts/{contact_id}/details",
             require_user=_require_user,
             client_of=lambda request, user: client_for(get_settings(), user),
-            crm_failure=_crm_failure, contact_of=_contact_of, record=_record_detail)
+            crm_failure=_crm_failure, contact_of=_contact_of, record=_record_detail,
+            company_records=True, app=action_log.APP_DIRECTORIES)
 
     # The designed View screen and its Edit pop-up (UI_PILOT; UI-STANDARDS.md
     # UI-25, UI-28). Only kinds with an arrangement in directory/views.py.

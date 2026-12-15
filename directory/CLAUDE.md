@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-14-26 02:30 · Revision 0.5 — change log at the end.
+Last Updated: 12-15-26 03:25 · Revision 0.6 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -48,10 +48,25 @@ Left out on purpose, with the reason in `views.py`: the name and address parts (
 
 **Check:** `uv run python scripts/check_view_fields.py`, where the CRM settings are set, lists any Account field that is neither shown nor left out.
 
+## A contact's emails, phones, postal addresses and companies (#136, task 8)
+
+Behind `CONTACT_DETAILS`, and only where the CRM has the Contact Detail record type (`core.contact_detail_lists.lists_on`). Off, every screen here is as it was. The lists, their labels, the six actions, the words and the endpoints are `core/contact_detail_lists.py`'s; the page script is the one shared piece, `frontend/shared/contact-details.js`. Never write a second list, label list or action here.
+
+- **The Contact View screen** (`viewservice._contact_details`, marked `details=True` on `CONTACT_VIEW`): Email, Phone and Address show the primary value as before, each followed by the contact's other current ones under their own label ("Work email", "Home phone", "Seasonal address"; "Other email" with no label). Company and Role at the company come from the primary current company entry, followed by the other current companies ("Other company", with the title); `cPrimaryCompany` and `title` are not shown then. A **History** group, before Record, holds every ended entry as text with its two dates, never a compose link: nothing is sent to an ended address.
+- **Its Edit pop-up** has no Email, Phone, Address or Role box: `REPLACED_FIELDS`. They are changed in the lists' own pop-up, opened by **Change contact details** in Other actions ▾ (`record.js` `openContactLists`, the piece's `CBMContactDetails.open`). An action's pop-up never opens over the lists' pop-up: it closes and comes back.
+- **A save that still sends one email, phone or address** (a page opened before the switch, the older pop-up) goes through the engine: `detail_lists.save_single_values` in `service.save` and `viewservice.save_view_edit`. A changed value is a Replace, so the old one is kept as ended. The router records its old and new values.
+- **The Company page's people** come from the engine (`service.company_people`): the contacts with a current company entry naming the company, each with their title there, then the former ones with their dates, in one table (columns Title and At the company, added by `record.js`). The selected person's preview has **Change contact details**. Analytics counts a company's contacts the same way (`analytics/records.py` `_company_people`).
+- **The older pop-up and preview** (`service.detail`, `_with_contact_lists`): the same for reading as two panels, "Other emails, phones, addresses and companies" and "History", each field marked `detail`; the Edit form loses the same boxes; the grid's View pop-up has **Change contact details**. `record.js` `collectContactEmails` skips `detail` fields: the composer's addresses stay the record's own until task 7.
+- **Endpoints**, on the Contacts and Companies directories only (never Mentors or Partners): `GET|POST /contacts/{contact_id}/details`, `PUT|DELETE …/{entry_id}`, `POST …/{entry_id}/replace|end|primary`, `GET …/details/companies`, `GET …/{entry_id}/records`. The member's own read of the Contact is the gate; Remove is for a staff administrator and says so; every action is in the action history (`Directories`, on the Contact) with old and new values.
+- **Ending a company asks about that company's records** (task 5's rule), here as in Client, Partner and Funder Management: the pages pass `companyRecords`.
+- **A staff-only field stays out**: the lists send an entry's own fields and nothing of a record, and the Mentors directory has no lists.
+- **The field check** covers the record type too: `views.CONTACT_DETAIL_VIEW` marks every Contact Detail field as shown in the lists or left out.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-15-26 03:25 | Claude (Claude Code) | A contact's emails, phones, postal addresses and companies on the Contact and Company pages, from the engine (#136, task 8). |
 | 0.5 | 12-14-26 02:30 | Claude (Claude Code) | The four grids, the record pages' tables and a company's contacts converted to the grid standard: declared filters, scroll-loading, one version; a staff-only field kept out of the filters. |
 | 0.4 | 12-13-26 01:19 | Claude (Claude Code) | The grids' search and filters (v0.442.0, v0.453.0); the field check's address and currency parts. |
 | 0.3 | 12-11-26 23:07 | Claude (Claude Code) | The Company screen's remaining Account fields placed, approved by Doug 12-11-26 (v0.440.0). |

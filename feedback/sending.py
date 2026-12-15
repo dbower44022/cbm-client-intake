@@ -112,6 +112,16 @@ def is_member(settings: Any, who: dict[str, Any]) -> bool:
     return bool(domain) and norm_email(who.get("email") or "").endswith("@" + domain)
 
 
+async def former_contacts(engagement_id: str) -> set[str]:
+    """The ids of the engagement's former contacts, through the engine
+    (``core/contact_details.former_on_record``): empty with
+    ``CONTACT_DETAILS`` off or where the entries cannot be read, so the
+    recipients are then exactly who they were before."""
+    from core import contact_details
+
+    return await contact_details.former_on_record(cfg.ENGAGEMENT, engagement_id)
+
+
 async def engagement_recipient(client: Any, engagement_id: str,
                                settings: Any) -> tuple[dict[str, Any], dict[str, Any]]:
     """The engagement, and its survey recipient (decision 7): the primary
@@ -121,7 +131,11 @@ async def engagement_recipient(client: Any, engagement_id: str,
     eng = await client.get(cfg.ENGAGEMENT, engagement_id, select=(
         "name,engagementStatus,clientOrganizationName,mentorProfileId,mentorProfileName,"
         "assignedUsersIds,primaryEngagementContactId,engagementClientId"))
-    who = await contact_recipient(client, eng.get("primaryEngagementContactId") or "")
+    # A former contact of the engagement is never surveyed (#136, CD10): a
+    # former primary contact is passed over as a member is.
+    former = await former_contacts(engagement_id)
+    primary_id = eng.get("primaryEngagementContactId") or ""
+    who = await contact_recipient(client, "" if primary_id in former else primary_id)
     if who["email"] and not is_member(settings, who):
         return eng, who
     try:
@@ -131,7 +145,7 @@ async def engagement_recipient(client: Any, engagement_id: str,
         log.warning("feedback: contacts of engagement %s not read: %s", engagement_id, exc)
         related = {}
     for row in related.get("list", []):
-        if row.get("id") == eng.get("primaryEngagementContactId"):
+        if row.get("id") == eng.get("primaryEngagementContactId") or row.get("id") in former:
             continue
         other = await contact_recipient(client, row["id"])
         if other["email"] and not is_member(settings, other):

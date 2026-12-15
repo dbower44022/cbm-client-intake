@@ -914,42 +914,142 @@ async def record_contacts(client: Any, system: Any, entity: str, record_id: str,
 
 async def end_on_record(system: Any, entity: str, record_id: str, contact_id: str, *,
                         contact_name: str = "", record_name: str = "", today: Optional[str] = None,
-                        settings: Any = None) -> dict[str, Any]:
+                        settings: Any = None, end_date: Optional[str] = None,
+                        member_dates: bool = False) -> dict[str, Any]:
     """*End on this record*: the contact becomes a former contact. Nobody is
     unlinked. A contact with no entry yet gets one, already ended, so the
-    record remembers them. Returns the History values."""
+    record remembers them. Returns the History values.
+
+    ``end_date`` is the day it ended, today when not given (``today`` is the
+    older name of the same argument). ``member_dates`` says a member gave it
+    (CD12): it is then checked against the start date of the contact's
+    current entry on the record, and recorded."""
     await _require(system, settings)
-    today = today or today_iso()
+    if member_dates and end_date:
+        _, end_date = _check_dates(None, end_date)   # before anything is read
+    today = end_date or today or today_iso()
     entries = [e for e in await list_entries(system, _record_where(entity, record_id))
                if e["contactId"] == contact_id]
     current = [e for e in entries if e["current"]]
     if entries and not current:
         raise ContactDetailError("This person is already a former contact of this record.")
+    if member_dates and end_date:
+        for entry in current:
+            _check_dates(entry["startDate"], end_date)
     for entry in current:
         await system.update(ENTITY, entry["id"], {"endDate": today, "isPrimary": False})
     if not entries:
         await system.create(ENTITY, entry_payload(contact_id, KIND_RECORD, {
             "recordType": entity, "recordId": record_id, "recordName": record_name, "endDate": today,
         }, contact_name))
-    return {"fields": {"Contact on this record": {"from": "Active", "to": f"Former, ended {today}"}}}
+    fields: dict[str, Any] = {RECORD_FIELD: {"from": "Active", "to": f"Former, ended {today}"}}
+    if member_dates and end_date:
+        _date_history(fields, END_FIELD, None, today)
+    return {"fields": fields, "endDate": today}
 
 
 async def start_on_record(system: Any, entity: str, record_id: str, contact_id: str, *,
                           contact_name: str = "", record_name: str = "", today: Optional[str] = None,
-                          settings: Any = None) -> dict[str, Any]:
+                          settings: Any = None, start_date: Optional[str] = None,
+                          member_dates: bool = False) -> dict[str, Any]:
     """A contact added to a record, or a former contact made active again:
-    a new entry starts today. The caller writes the record's own link."""
+    a new entry starts today. The caller writes the record's own link.
+
+    ``start_date`` is the day it started, today when not given (``today`` is
+    the older name of the same argument). ``member_dates`` says a member gave
+    it (CD12): it is then checked (a complete date, not after today, and not
+    before the day the contact last ended on this record), and recorded."""
     await _require(system, settings)
-    today = today or today_iso()
+    if member_dates and start_date:
+        start_date, _ = _check_dates(start_date, None)       # before anything is read
+    today = start_date or today or today_iso()
     entries = [e for e in await list_entries(system, _record_where(entity, record_id))
                if e["contactId"] == contact_id]
     if any(e["current"] for e in entries):
         raise ContactDetailError("This person is already an active contact of this record.")
+    if member_dates and start_date:
+        last_end = max((e["endDate"] for e in entries), default="")
+        if last_end and start_date < last_end:
+            raise ContactDetailDateError(START_BEFORE_LAST_END, "startDate")
     await system.create(ENTITY, entry_payload(contact_id, KIND_RECORD, {
         "recordType": entity, "recordId": record_id, "recordName": record_name, "startDate": today,
     }, contact_name))
-    return {"fields": {"Contact on this record": {"from": "Former" if entries else None,
-                                                  "to": f"Active, started {today}"}}}
+    fields: dict[str, Any] = {RECORD_FIELD: {"from": "Former" if entries else None,
+                                             "to": f"Active, started {today}"}}
+    if member_dates and start_date:
+        _date_history(fields, START_FIELD, None, today)
+    return {"fields": fields, "startDate": today}
+
+
+# --- a record's contacts, for the readers of task 5 (#136) --------------------------------
+# Added for the Contacts tab and the places that write to a record's contacts
+# (the composer's list, session invitations, surveys). Nothing above changed
+# its behaviour: these are new functions.
+
+#: The History tab's name for a contact's place on a record.
+RECORD_FIELD = "Contact on this record"
+#: Making a former contact active again with a start date before the day
+#: they last ended on the record is refused (the two entries would overlap).
+START_BEFORE_LAST_END = "The start date cannot be before the day this person last ended on this record."
+
+
+async def record_standings(system: Any, entity: str, record_id: str, *,
+                           settings: Any = None) -> Optional[dict[str, dict[str, Any]]]:
+    """Where each contact stands on one record, from its entries alone:
+    ``{contact id: standing}`` (see :func:`standing`). None where the engine
+    is not active. A contact with no entry is absent, and is active."""
+    if not await active(system, settings):
+        return None
+    by_contact: dict[str, list[dict[str, Any]]] = {}
+    for entry in await list_entries(system, _record_where(entity, record_id)):
+        by_contact.setdefault(entry["contactId"], []).append(entry)
+    return {contact_id: standing(entries) for contact_id, entries in by_contact.items()}
+
+
+async def former_on_record(entity: str, record_id: str, *, system: Any = None,
+                           settings: Any = None) -> set[str]:
+    """The ids of a record's former contacts (CD10): the people nothing is
+    sent to on this record's account. Best-effort, for a place that already
+    holds the contacts and only needs to leave the former ones out: an empty
+    set with the switch off, where the engine is not active, and on any
+    failure (logged), so the place then does exactly what it did before."""
+    if not record_id or not on(settings):
+        return set()
+    try:
+        if system is None:
+            system = system_client(settings)
+        standings = await record_standings(system, entity, record_id, settings=settings)
+    except Exception as exc:  # noqa: BLE001 — the caller carries on as before
+        log.warning("contact details: former contacts of %s/%s not read (%s); treating every "
+                    "contact as active", entity, record_id, exc)
+        return set()
+    return {cid for cid, where in (standings or {}).items() if not where["active"]}
+
+
+async def contact_records(system: Any, contact_id: str, *, settings: Any = None) -> list[dict[str, Any]]:
+    """The records on which one contact is an ACTIVE contact, from the
+    contact's own record-contact entries: ``[{"recordType", "recordId",
+    "recordName", "startDate", "entryId"}]``. Empty where the engine is not
+    active. A contact linked to a record with no entry yet (not adopted by
+    the nightly check) is not listed."""
+    if not await active(system, settings):
+        return []
+    found = await list_entries(system, [
+        {"type": "equals", "attribute": "kind", "value": KIND_RECORD},
+        {"type": "equals", "attribute": "contactId", "value": contact_id},
+    ])
+    by_record: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for entry in found:
+        if entry["recordType"] and entry["recordId"]:
+            by_record.setdefault((entry["recordType"], entry["recordId"]), []).append(entry)
+    out = []
+    for (record_type, record_id), entries in by_record.items():
+        where = standing(entries)
+        if where["active"]:
+            out.append({"recordType": record_type, "recordId": record_id,
+                        "recordName": entries[-1]["recordName"], "startDate": where["startDate"],
+                        "entryId": where["entryId"]})
+    return out
 
 
 # --- the copy to the built-in fields ----------------------------------------------------
@@ -1267,6 +1367,13 @@ def _check_dates(start: Any, end: Any) -> tuple[str, str]:
         raise ContactDetailDateError(END_BEFORE_START, "endDate")
     _not_after_today(start, end)        # drafted, not ruled: the one line to remove
     return start, end
+
+
+def check_dates(start: Any, end: Any) -> tuple[str, str]:
+    """The engine's own checks of a start and an end date a member gave
+    (:func:`_check_dates`), for a caller that must refuse a date before it
+    writes anything else. Raises :class:`ContactDetailDateError`."""
+    return _check_dates(start, end)
 
 
 def _date_history(fields: dict[str, Any], name: str, was: Any, now: Any) -> None:

@@ -202,6 +202,13 @@
 .cbm-cd__choice { margin: 4px 0 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
 .cbm-cd__radio { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; color: var(--cbm-text-strong, #111827); }
 
+/* Ending a company asks about that company's records (#136, task 5): the
+   ticks, and under them the records left as they are, each with its reason. */
+.cbm-cd__records { margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.cbm-cd__records .cbm-cd__say { margin: 0; }
+.cbm-cd__leftl { margin: 4px 0 0; }
+.cbm-cd__left { margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--cbm-text-muted, #4B5563); }
+
 /* The pop-up of this file's own, for a page without the shared one. It
    keeps the same rules (UI-18): no corner x, the title and the buttons never
    scroll away, Cancel or Close rightmost. Heights use --cbm-vh (UI-2). */

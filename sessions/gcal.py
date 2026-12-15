@@ -203,7 +203,9 @@ async def _sync(
         "start": start,
         "end": end,
         "attendees": [
-            {"email": e} for e in _attendee_emails(session, cal.mailbox, members)
+            {"email": e} for e in _attendee_emails(
+                session, cal.mailbox, members,
+                await _former_contact_ids(cfg, client, session, parent_id))
         ],
     })
     return {"ok": True, "eventId": event_id, "updated": True}
@@ -307,10 +309,41 @@ def _summary(session: dict[str, Any]) -> str:
     return session.get("name") or f"{abbr()} {session.get('sessionType') or 'Session'}"
 
 
+async def _former_contact_ids(
+    cfg: DomainConfig, client: SessionClient, session: dict[str, Any], parent_id: Optional[str],
+) -> set[str]:
+    """The record's former contacts (#136, CD10), who are never invited: a
+    session may still list one as an attendee, as it did when they were
+    active. Empty with ``CONTACT_DETAILS`` off, where nothing is read and
+    nothing changes. Best-effort: the calendar sync never fails over this.
+
+    The update path does not know the parent id, so it is read off the
+    session record when missing (as :func:`_member_email_map` does)."""
+    from core import contact_details
+
+    if not contact_details.on():
+        return set()
+    pid = parent_id
+    try:
+        if not pid:
+            rec = await client.get(SESSION, session["id"], select=cfg.session_parent_fk)
+            pid = rec.get(cfg.session_parent_fk)
+        if not pid:
+            return set()
+        from .service import contacts_system
+
+        return await contact_details.former_on_record(
+            cfg.parent_entity, pid, system=contacts_system())
+    except Exception as exc:  # noqa: BLE001 — never break the calendar sync
+        log.warning("former contacts not read for session %s: %s", session.get("id"), exc)
+        return set()
+
+
 def _attendee_emails(
     session: dict[str, Any],
     organizer: str,
     member_emails: Optional[dict[str, str]] = None,
+    former: Optional[set[str]] = None,
 ) -> list[str]:
     """The attendee contacts' emails, deduped, without the organizer (Google
     adds the organizer implicitly) or blank addresses.
@@ -321,11 +354,17 @@ def _attendee_emails(
     2026-07-20: CBM members are invited ONLY at ``@cbmentors.org``. A member
     with no mailbox is skipped, never invited personally; the acting
     organizer's own contact resolves to the organizer mailbox and drops out
-    here (the fix for the self-invite duplicate-event report)."""
+    here (the fix for the self-invite duplicate-event report).
+
+    ``former`` holds the ids of the record's former contacts: none of them
+    is invited."""
     members = member_emails or {}
     seen: list[str] = []
     for d in session.get("attendeeDetails") or []:
         contact_id = str(d.get("id") or "")
+        if former and contact_id in former:
+            log.info("attendee %s is a former contact of the record — not invited", contact_id)
+            continue
         if contact_id in members:
             email = members[contact_id]
             if not email:
@@ -410,6 +449,7 @@ async def _create(
     attendee_emails = _attendee_emails(
         session, cal.mailbox,
         await _member_email_map(cfg, client, session, parent_id, user_id),
+        await _former_contact_ids(cfg, client, session, parent_id),
     )
     body = build_event_body(
         summary=_summary(session),
