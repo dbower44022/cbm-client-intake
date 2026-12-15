@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.475.0] — 2026-12-15
+
+**feat: a contact's other email addresses, and the Contact Detail record
+type's plan** (`#136`, tasks 1 and 2 of `prds/136-contact-details-plan.md`).
+One new setting, `CONTACT_ALL_ADDRESSES`, off by default, for the web
+process and the worker; with it off nothing changes. No migration runs.
+
+**With the setting on, a contact can hold a second email address, and mail
+from it is filed.** In Client, Partner and Funder Management the contact's
+form gains *Other email addresses*, with Add. Mail from an added address is
+filed on the contact's records, past mail included. Add needs the email
+integration; without it the form says so in words.
+
+**With the setting on, changing a contact's email or phone keeps the old
+value.** The old value stays on the contact as a further value, from the
+contact's form in Client, Partner and Funder Management, the Workspace
+Directories, Mentor Administration and My Profile alike. A corrected typing
+mistake is kept too, and cannot be removed until the contact form of task 4.
+Adding an address also keeps the contact's opt-out and invalid marks.
+
+**The Contact Detail record type is authored, not applied.**
+`scripts/plans/contact-detail.json`, `scripts/migrate_contact_detail_roles.py`
+and `contact-detail-crm-handoff.md`. Nothing reads the record type yet.
+
+**Checked:** the full test run on the merged tree; the form on a local copy
+at 1,900 and 600 pixels wide; the plan's dry run on the Association's CRM
+(one record type, nine fields, five links, nothing changed).
+
+**Owed:** the live check at the Association as a real non-administrator,
+with the plan's two unverified facts and a phone list written by a
+non-administrator; Doug's go for the Association's CRM change; an action
+log entry for an added address; `sessions/CLAUDE.md` and the guides.
+
+
 ## [0.474.1] — 2026-12-15
 
 **fix: the small faults found in the live check of v0.474.0** (`#129`,

@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-15-26 00:09 · Revision 0.3 — change log at the end.
+Last Updated: 12-15-26 00:45 · Revision 0.4 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,14 +8,13 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` over its size limit; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
+| 136-contact-details | Building | Coordinator | Tasks 1 and 2 released in 0.475.0, task 1 dark behind `CONTACT_ALL_ADDRESSES`. Next: Doug's go for the Association's CRM change (task 2; dry run fingerprint `9b8a3e37d7f5`); the live check of task 1 at the Association; then task 3, engine. Plan: `prds/136-contact-details-plan.md`. |
+| 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` is cut to under 80,000 characters, uncommitted, awaiting Doug's review of the diff; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Ready to build | Coordinator | The ranked list and the two-field table in dashboards; Marketing Management's three older Lists screens; the final clean-up of `grid.js`. |
 
 ## Design
 
-| Topic | State | Held by | Next step |
-|---|---|---|---|
-| 136-contact-details | In design | Doug | The plan is at revision 1.0 on the branch `design/136-contact-details` (worktree `~/work/136-contact-details-design`). When the design is finished, type in the coordinator session: `136 is ready.` |
+Nothing in design.
 
 ## Waiting on Doug
 
@@ -47,6 +46,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-15-26 00:45 | Claude (Claude Code) | 136 handed over by Doug ("136 is ready."): its design merged into `release-0.475.0`, the line moved to building, tasks 1 and 2 started. 133: the root `CLAUDE.md` cut, awaiting review. |
 | 0.3 | 12-15-26 00:09 | Claude (Claude Code) | Release 0.474.1: the repairs from the live check of 0.474.0; 136 is in design with its plan at revision 1.0; 118's line brought up to date. |
 | 0.2 | 12-14-26 21:56 | Claude (Claude Code) | Release 0.474.0: the grid standard's second wave moved to *Released, check owed*; 118's failed proof and its repair; what is left of 129 and 133. |
 | 0.1 | 12-14-26 18:11 | Claude (Claude Code) | First version, from the coordinator's state on 12-14-26. Draft for Doug's review. |
