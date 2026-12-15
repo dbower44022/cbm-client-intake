@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-15-26 03:18 · Revision 0.7 — change log at the end.
+Last Updated: 12-15-26 14:20 · Revision 0.9 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -9,7 +9,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
 | 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 released (to 0.482.0), behind `CONTACT_ALL_ADDRESSES` and `CONTACT_DETAILS`, both on at the Association only. Owed: Doug's review on the Association of tasks 5, 7 and 8; the live checks listed in the item. Then task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with Doug's go, and the guides. Plan: `prds/136-contact-details-plan.md`. |
-| 137-filter-consistency | Waiting on Doug | Doug | Tasks 1 and 2 released (to 0.484.1); `FILTER_FORMS` is on at the Association since 12-15-26 12:11 and the first live look passed after one repair. Next: Doug's review on the Association; on his pass, task 3, rule, which removes the setting, runs alone, and whose new UI-31 text he reads before it is merged. Plan: `prds/137-filter-consistency-plan.md`. |
+| 138-trainers-guide | Building | Coordinator | Plan `prds/138-trainers-guide-plan.md` (TG1 to TG11), four tasks, documents only. Task 1, guide-text, is with a helper. Stops: Doug reads the draft before task 2 (the rehearsal on the Association); he reads the rehearsal's report before task 3 (publishing); he reads the published page. Task 4 waits for the shutdown of crm-test. |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` is cut to under 80,000 characters, uncommitted, awaiting Doug's review of the diff; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Waiting on Doug | Doug | The dashboard tables are released in 0.476.0 (ruling GS12). Left: Marketing Management's three older Lists screens (the plan says they retire with the old screens: convert or leave?), then the clean-up of `grid.js`; Doug's rulings still open in the item. |
 
@@ -17,7 +17,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 138-trainers-guide | In design | Doug | A session already holds five rulings; no kickoff prompt. Plan to be `prds/138-trainers-guide-plan.md`. When it is written, type in the coordinator session: `138 is ready.` |
+| 139-filter-multi-select | In design | Doug | In its design session (worktree `~/work/139-filter-multi-select-design`). When the plan is written, type in the coordinator session: `139 is ready.` It follows 137's task 3 in the same page scripts. |
+| 140-session-invitations | In design | Doug | In its design session (worktree `~/work/140-session-invitations-design`). When the plan is written, type in the coordinator session: `140 is ready.` |
 
 ## Waiting on Doug
 
@@ -34,6 +35,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 137-filter-consistency | Released, check owed | Coordinator | All three tasks released (to 0.485.0); the setting is gone. Owed: the live check on the Association and on Cleveland's production; the chapters at the next cut of `release`. |
 | 129-grid-standard (second wave, 0.474.0, and its repairs, 0.474.1) | Released, check owed | Coordinator | Live check of 0.474.1's repairs on the Association's system; the check as real non-administrators; Doug's review of the helpers' judgement calls. |
 | 129-grid-standard (dashboard tables, 0.476.0) | Released, check owed | Coordinator | Live check on the Association's system: the home page's two analytics panels, an Analytics dashboard, a record's Analytics tab. |
 | 135-live-check-faults | Released, check owed | Coordinator | (2) closed in 0.474.0; (1), (3), (4), (5) still owed. |
@@ -50,6 +52,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-15-26 14:20 | Claude (Claude Code) | Release 0.485.0: 137's task 3; 137 moved to *Released, check owed*. |
+| 0.8 | 12-15-26 13:40 | Claude (Claude Code) | 137 passed Doug's review, task 3 started; 138 handed over, task 1 started; new topics 139 and 140, in design. |
 | 0.7 | 12-15-26 03:18 | Claude (Claude Code) | 137 handed over by Doug ("137 is ready."): its design merged into `release-0.480.0`, task 1 started. |
 | 0.6 | 12-15-26 01:49 | Claude (Claude Code) | New topic 138-trainers-guide, in design with Doug (number only, no kickoff); 137 is in design. |
 | 0.5 | 12-15-26 01:15 | Claude (Claude Code) | New topic 137-filter-consistency, ready to design. |

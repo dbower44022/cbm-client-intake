@@ -1434,7 +1434,15 @@ ordered do-this-next list for the grant build on crm-test.
   (`frontend/shared/gridbar.js`, through `CBMGrid.enhance(table, {toolbar})`)
   and writes no filter control, count, Clear or drop-down of its own; nothing
   sits below a grid, there are no count chips, and a large list scrolls,
-  never pages. The rule is `UI-STANDARDS.md` UI-31 (rulings GS1 to GS11); the
+  never pages. A declaration says what a filter is (`several`, `one`,
+  `steps` or `typed`), never how it looks: the shared toolbar draws the
+  whole panel in one of two forms by counting the choices, names the
+  no-filter choice "Any", and offers "Not set" while a record's value is
+  blank (rulings FC1 to FC5, `prds/137-filter-consistency-plan.md`).
+  Declare a filter by `field` wherever the row holds the value, so "Not
+  set" comes by itself; a test fails on a page script that declares
+  `kind: "long"`, `wide`, `any` or `many`. The rule is `UI-STANDARDS.md`
+  UI-31 (rulings GS1 to GS11, FC1 to FC5); the
   recipe is `prds/grid-standard-plan.md` § 5, and its § 6 says which grids
   are converted. A converted grid has one version whatever the UI switches
   say, and joins `CONVERTED` in `tests/test_grid_toolbar.py`.

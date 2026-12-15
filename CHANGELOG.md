@@ -5,6 +5,49 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.485.0] — 2026-12-15
+
+**feat: every grid's filter panel has one of two forms, on every system**
+(`#137`, task 3 of `prds/137-filter-consistency-plan.md`; Doug passed the
+two forms on the Association's system on 12-15-26 and approved the new
+UI-31 text). The setting `FILTER_FORMS` is removed. No migration runs.
+
+**What a member sees, at every chapter.** A grid's filter panel is in the
+open form, every choice visible, where its list filters together offer 30
+choices or fewer and none offers more than 15; otherwise it is in the
+closed form, one box per filter, each opening its own list. Several values
+are tick boxes; one value is round buttons with "Any" first. "Any" is the
+one name for no filter. A list filter offers "Not set" as its last choice
+while some record has no value there. Until now only the Association's
+system had this, behind the setting.
+
+**Four more filters offer "Not set":** Type on Client Administration's
+Available Mentors, and Event, Partner and Funder on Marketing Management's
+Campaigns, where a campaign with none of them is the ordinary case.
+
+**The rule is written.** `UI-STANDARDS.md` UI-31 holds rulings FC1 to FC5
+in place of ruling GS6's five kinds of control; no page script declares how
+a filter looks, and a test fails on one that does.
+
+**A saved value for the removed setting is ignored.** The Association's
+System Settings holds one; the settings page, the start-up and the health
+page are tested with it in place.
+
+**To go back,** this release is reverted; there is no switch.
+
+**Also in this release, as documents:** the plan for the trainer's guide
+(`#138`, `prds/138-trainers-guide-plan.md`) and the kickoff files for
+`#139` and `#140`.
+
+**Checked:** the full test run on the merged tree; seven pages on a local
+copy at 1,600 and 600 pixels wide with no setting.
+
+**Owed:** the live check on the Association's system and on Cleveland's
+production, which sees the two forms for the first time; keyboard use, the
+Large and Larger text sizes, a screen reader; the chapters, which get this
+when the `release` branch is next cut.
+
+
 ## [0.484.2] — 2026-12-15
 
 **fix: Funder Management's list has a Status filter** (`#137`; v0.484.1

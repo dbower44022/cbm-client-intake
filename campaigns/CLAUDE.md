@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-14-26 02:26 · Revision 1.26
+Last Updated: 12-15-26 14:20 · Revision 1.27
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -626,10 +626,15 @@ the reason.
   account and A2P 10DLC before any real text; questions 2, 4, 5 before the
   first real card (`OPEN-ITEMS.md` #51).
 
+## Filters and "Not set" (UI-31, #137)
+
+On **Campaigns**, Event, Partner and Funder are declared by `field` (`relationIds`), so each offers "Not set" while a campaign has none, which is the ordinary case. On Leads and Review, the server turns "Not set" into an is-empty condition on Lead status and Lead Source (`campaigns/leads.py` `build_where`, `core/grid_filters.py`). A filter's declaration says what it is, never how it looks.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.27 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |
 | 1.26 | 12-14-26 02:26 | Claude (Claude Code) | Every other grid on the shared toolbar (the grid standard's roll-out): Review, Campaigns, Calls and Done today, the list of lists, Edit list's members, a list's members page, the Imports grids, a campaign's Links, Responses, Touches and Recipients. The old Lists screens left for retirement; `uilist.js` deleted. |
 | 1.25 | 12-14-26 01:22 | Claude (Claude Code) | The Leads bullet names ruling 138. |
 | 1.24 | 12-14-26 00:53 | Claude (Claude Code) | The Leads list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9): declared filters, no counts strip, no pager. |

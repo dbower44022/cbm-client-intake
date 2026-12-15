@@ -659,7 +659,7 @@ Built 12-14-26: the shared piece, and the grids below converted to it, each in o
 - **Server Administration and the Ambassador pages (v0.474.0):** the list of servers, a server's actions, My activity and the review list, with no filter.
 - **My clients on the home page (v0.474.0)** draws no toolbar row: its panel's Options ▾ holds the grid's choices (UI-38).
 
-Built 12-15-26 (#137, `prds/137-filter-consistency-plan.md`): the two forms of a panel, "Any" as the one name, "Not set", and a filter with nothing to choose left out, in the shared piece for every grid on the toolbar. Released behind a switch in v0.484.0 and passed by Doug on the Association's system on 12-15-26; the switch is removed in the release after v0.484.2, so every system has them with no setting, and no page script declares how a filter looks.
+Built 12-15-26 (#137, `prds/137-filter-consistency-plan.md`): the two forms of a panel, "Any" as the one name, "Not set", and a filter with nothing to choose left out, in the shared piece for every grid on the toolbar. Released behind a switch in v0.484.0 and passed by Doug on the Association's system on 12-15-26; the switch is removed in v0.485.0, so every system has them with no setting, and no page script declares how a filter looks.
 
 **Not yet converted:** Marketing Management's three older Lists screens; the System Settings Integrations tables are left as they are, by decision. A table not converted keeps the shared grid's status line below it. `prds/grid-standard-plan.md` § 6 is the list.
 

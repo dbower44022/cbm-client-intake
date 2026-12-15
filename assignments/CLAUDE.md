@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-14-26 02:33 · Revision 1.11
+Last Updated: 12-15-26 14:20 · Revision 1.12
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -192,10 +192,15 @@ full-height grid with a Status filter, and assigns each to a mentor.
   listed and every earlier mark stays on that engagement's mentor lists. The History tab shows the decline with the
   reason as a recorded value. Reminders: `portal/needs.py`, kind `declined`.
 
+## Filters and "Not set" (UI-31, #137)
+
+Available Mentors' Type is declared by `field`, so it offers "Not set" while a mentor has no type. Has capacity is a computed Yes or No and is never blank. A filter's declaration says what it is (`several`, `one`, `steps`, `typed`), never how it looks.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.12 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |
 | 1.11 | 12-14-26 02:33 | Claude (Claude Code) | Available Mentors on the shared toolbar and filter panel (the grid standard): five declared filters, a starting view of Active, and the members rule of the context stated in words. Written on its branch; renumber at the merge if 1.11 is taken. |
 | 1.10 | 12-14-26 01:21 | Claude (Claude Code) | The engagement list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9). Written on its branch as 1.7; renumbered at the merge. |
 | 1.9 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined returns the engagement to Pending Acceptance (ruling D10). |
