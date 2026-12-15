@@ -100,6 +100,57 @@
 }
 .cbm-bar__narrow { min-height: 32px; margin-bottom: 4px; }
 .cbm-bar__nochoice { margin: 4px 0; font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
+
+/* --- the two forms of the panel (#137, prds/137-filter-consistency-plan.md,
+   rulings FC1 to FC5). The shared toolbar puts one of the two classes on the
+   panel only while the FILTER_FORMS switch is on; without them every rule
+   above draws the panel as before. --------------------------------------- */
+.cbm-bar__choices { display: flex; flex-direction: column; min-width: 0; }
+.cbm-bar__group--typed .cbm-bar__typed { width: 100%; }
+/* The open form: every choice is on the panel. Each filter is a column as
+   wide as its words, its choices running down; the columns pack across the
+   panel and wrap to a further row. */
+.cbm-bar__panel--open .cbm-bar__filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; }
+.cbm-bar__panel--open .cbm-bar__group { flex: 0 1 auto; }
+.cbm-bar__panel--open .cbm-bar__group--typed { flex-basis: 14rem; }
+/* More than eight choices run down two columns, side by side under the one
+   label; the script sets how many rows the first column holds. */
+.cbm-bar__choices--two { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); column-gap: 24px; }
+/* The closed form: each filter is one box of one size, packed across the
+   panel in rows. A list opens over what is under it, the grid included, so
+   the panel is as tall as its boxes and never scrolls inside itself. */
+.cbm-bar__panel--closed { max-height: none; }
+.cbm-bar__panel--closed .cbm-bar__filters { overflow: visible; }
+.cbm-bar__group--box { position: relative; }
+.cbm-bar__box {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box;
+  width: 100%; height: var(--cbm-button-height, 36px); min-height: var(--cbm-button-height, 36px); margin: 0; padding: 0 10px;
+  border: 1px solid var(--cbm-c-blue-300, #9fb3c8); border-radius: 6px;
+  background: var(--cbm-panel, #FFFFFF); color: var(--cbm-text-strong, #111827); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 400; line-height: 1.2; text-align: left; text-transform: none; letter-spacing: 0;
+}
+.cbm-bar__box:hover { background: var(--cbm-page, #F4F6F9); }
+.cbm-bar__boxwords { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cbm-bar__boxcaret { flex: none; color: var(--cbm-navy, #173B60); }
+/* A filter that is on: the navy bar and bold label of every form, and a navy
+   border on its box (drawn two pixels wide without moving the words). */
+.cbm-bar__group.is-on .cbm-bar__box {
+  border-color: var(--cbm-navy, #173B60); box-shadow: inset 0 0 0 1px var(--cbm-navy, #173B60);
+  color: var(--cbm-navy, #173B60); font-weight: 600;
+}
+.cbm-bar__group.is-open .cbm-bar__box { border-color: var(--cbm-navy, #173B60); }
+/* The list of a box, directly under it and as wide as it. */
+.cbm-bar__drop {
+  position: absolute; top: 100%; left: 10px; right: 0; z-index: 30; box-sizing: border-box; margin-top: 4px; padding: 6px 10px;
+  border: 1px solid var(--cbm-navy, #173B60); border-radius: 6px; background: var(--cbm-panel, #FFFFFF);
+  box-shadow: 0 6px 16px var(--cbm-c-black-a12, rgba(0,0,0,0.12));
+}
+.cbm-bar__drop[hidden] { display: none; }
+.cbm-bar__drop .cbm-bar__narrow { margin: 2px 0 6px; }
+/* More than twelve choices: the list scrolls under its narrowing box. */
+.cbm-bar__choices--scroll { max-height: 15rem; overflow-y: auto; }
+.cbm-bar__box:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: 2px; }
+
 .cbm-bar__panelfoot {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
   padding: 10px 16px; border-top: 1px solid var(--cbm-panel-border, #E3E8EF);
@@ -120,6 +171,8 @@
   .cbm-bar__search { flex: 1 1 100%; }
   .cbm-bar__actions { flex: 1 1 100%; justify-content: flex-start; }
   .cbm-bar__filters { grid-template-columns: 1fr; }
+  .cbm-bar__panel--open .cbm-bar__filters { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .cbm-bar__panel--open .cbm-bar__group--typed { flex-basis: auto; }
   .cbm-bar__panel { max-height: calc(80 * var(--cbm-vh, 1vh)); }
   .cbm-bar__panelbtns { margin-left: 0; }
 }

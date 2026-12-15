@@ -103,7 +103,9 @@ function mount(extra) {
 def _node(script: str, env: dict | None = None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    res = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30, env=env)
+    # The script goes in on standard input: with the two forms (#137) the
+    # shared files together passed the longest single argument Linux allows.
+    res = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, timeout=30, env=env)
     assert res.returncode == 0, res.stderr[-3000:]
     return json.loads(res.stdout.strip().splitlines()[-1])
 
@@ -1206,3 +1208,360 @@ def test_the_rule_book_states_the_standard_and_only_what_is_built():
     plan = (ROOT / "prds/grid-standard-plan.md").read_text()
     for n in range(1, 13):
         assert f"GS{n}" in plan
+
+
+# --- the two forms of the panel (#137, rulings FC1 to FC5; FILTER_FORMS) -----------------
+
+#: The body class the FILTER_FORMS switch puts on a staff page.
+FORMS = "cbm-filter-forms"
+
+#: Helpers for a panel drawn in one of the two forms.
+FORMS_JS = r"""
+function inputs(key) { return group(key).querySelectorAll("input"); }
+function types(key) { return inputs(key).map(function (i) { return i.type; }).filter(function (t, n, a) { return a.indexOf(t) === n; }); }
+function rowsOf(key) { return group(key).querySelectorAll("label").filter(function (l) { return l.classList.contains("cbm-bar__tick"); }); }
+function texts(key) { return rowsOf(key).map(function (l) { return l.textContent; }); }
+function on(key) { return inputs(key).filter(function (i) { return i.checked; }).map(function (i) { return i.value; }); }
+function boxOf(key) { return group(key).querySelectorAll("button").filter(function (b) { return b.classList.contains("cbm-bar__box"); })[0]; }
+function words(key) { return byClass("cbm-bar__boxwords").filter(function (w) { return group(key).contains(w); })[0].textContent; }
+function dropOf(key) { return byClass("cbm-bar__drop").filter(function (d) { return group(key).contains(d); })[0]; }
+function formNow(grid) { var c = grid.bar.panel.className; return c.indexOf("cbm-bar__panel--open") >= 0 ? "open" : c.indexOf("cbm-bar__panel--closed") >= 0 ? "closed" : "as before"; }
+function list(n, word) { var out = []; for (var i = 1; i <= n; i++) out.push((word || "Choice") + " " + i); return out; }
+function pick(key, value) { var b = box(key, value); b.checked = true; b.fire("change"); b.fire("click"); }
+function openPanel(filters, key) {
+  var grid = CBMGrid.enhance(table, { key: key || "test.forms", toolbar: { host: barHost, noun: "item|items", filters: filters } });
+  return grid.bar.ready.then(function () { grid.bar.drawn({ shown: 5, total: 5 }); press("Filter")[0].click(); return wait(20); }).then(function () { return grid; });
+}
+var CLOSED = [
+  { key: "status", label: "Status", kind: "several", options: ["Draft", "Published", "Expired", "Withdrawn"], field: "status" },
+  { key: "team", label: "Audience", kind: "one", any: "Everyone", options: ["Mentor Team", "Staff"], field: "team" },
+  { key: "twelve", label: "Twelve", kind: "several", wide: true, options: list(12), field: "x" },
+  { key: "person", label: "Person", kind: "long", options: list(16, "Person"), field: "y" },
+  { key: "zip", label: "ZIP code", kind: "typed", field: "zip" },
+];
+"""
+
+
+def _forms(steps: str, body_class: str = FORMS, answers: dict | None = None):
+    return _page(steps, body_class=body_class, answers=answers, before=FORMS_JS)
+
+
+def test_the_switch_puts_one_class_on_a_staff_page_and_nothing_else():
+    """FILTER_FORMS reaches the page as UI_GRIDS does: a body class the shared
+    script reads. Off by default; off, the page is untouched; no file is added."""
+    from core import branding, settings_areas, settings_registry
+    from core.config import Settings
+
+    staff = '<html><head><script src="/shared/textsize.js"></script></head><body><p>x</p></body></html>'
+    public = "<html><head></head><body><p>x</p></body></html>"
+    assert Settings(_env_file=None).filter_forms is False, "off by default"
+    off = branding.render_page(staff, Settings(_env_file=None))
+    on = branding.render_page(staff, Settings(_env_file=None, filter_forms=True))
+    assert FORMS not in off
+    assert f'<body class="{FORMS}">' in on
+    assert on.replace(f' class="{FORMS}"', "") == off, "the class is the only difference: no script, no stylesheet"
+    assert FORMS not in branding.render_page(public, Settings(_env_file=None, filter_forms=True)), "never a public page"
+    assert branding.brand_key(Settings(_env_file=None)) != branding.brand_key(Settings(_env_file=None, filter_forms=True)), (
+        "a cached page is drawn again when the switch changes")
+    spec = [s for s in settings_registry.SETTINGS if s.key == "filter_forms"]
+    assert len(spec) == 1 and spec[0].kind == "bool" and spec[0].group == settings_registry.GROUP_FEATURES
+    assert "filter_forms" in Path(settings_areas.__file__).read_text()
+    fixture = (ROOT / "tests/fixtures/setup_payload_before_integrations.json").read_text()
+    assert '"key": "filter_forms"' in fixture
+    assert f'classList.contains("{FORMS}")' in BAR_JS.read_text()
+
+
+def test_the_rule_counts_thirty_in_all_and_fifteen_in_one():
+    """FC2, at its edges. "Any" is not counted, a typed box is not counted,
+    and a value a filter holds outside its list is a choice it shows."""
+    out = _pure("""
+      function f(key, n, more) { var o = []; for (var i = 1; i <= n; i++) o.push("v" + i);
+        var s = { key: key, label: key, kind: "several", options: o }; Object.keys(more || {}).forEach(function (k) { s[k] = more[k]; }); return s; }
+      var typed = { key: "t", label: "ZIP", kind: "typed" };
+      console.log(JSON.stringify({
+        numbers: B.FORM,
+        thirty: B.formOf([f("a", 15), f("b", 15)], {}),
+        thirtyOne: B.formOf([f("a", 15), f("b", 15), f("c", 1)], {}),
+        fifteen: B.formOf([f("a", 15)], {}),
+        sixteen: B.formOf([f("a", 16)], {}),
+        anyNotCounted: [B.formOf([f("a", 15, { kind: "one" })], {}), B.formOf([f("a", 15, { kind: "one" }), f("b", 15, { kind: "steps" })], {}),
+                        B.choicesOf(f("a", 3, { kind: "one" }), "").length],
+        typedNotCounted: B.formOf([f("a", 15), f("b", 15), typed], { t: "44107" }),
+        heldOutside: B.formOf([f("a", 15, { options: function () { return this_; } })], { a: ["gone"] }),
+        dates: B.choicesOf({ key: "d", kind: "steps", dates: true }, "").length,
+        none: B.formOf([], {}),
+      }));
+      """.replace("this_", '["v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13","v14","v15"]'))
+    assert out["numbers"]["total"] == 30 and out["numbers"]["one"] == 15
+    assert out["numbers"]["columns"] == 8 and out["numbers"]["narrow"] == 12
+    assert out["thirty"] == "open" and out["thirtyOne"] == "closed"
+    assert out["fifteen"] == "open" and out["sixteen"] == "closed"
+    assert out["anyNotCounted"] == ["open", "open", 3], '"Any" is not a choice that is counted'
+    assert out["typedNotCounted"] == "open", "a typed box is not counted"
+    assert out["heldOutside"] == "closed", "a remembered value the list no longer holds is shown, so it is counted"
+    assert out["dates"] == 4 and out["none"] == "open"
+
+
+def test_a_filter_left_out_is_not_counted():
+    """FC5 with FC2: a filter with nothing to choose is not in the panel and
+    not in the count; when it gains a choice it is counted from the next opening."""
+    out = _forms("""
+      var extra = [];
+      var grid = await openPanel([
+        { key: "a", label: "A", kind: "several", options: list(15), field: "a" },
+        { key: "b", label: "B", kind: "several", options: list(15), field: "b" },
+        { key: "c", label: "C", kind: "several", options: function () { return extra; }, field: "c" },
+        { key: "zip", label: "ZIP code", kind: "typed", field: "zip" },
+      ]);
+      var first = [formNow(grid), byClass("cbm-bar__group").map(function (g) { return g.getAttribute("data-filter"); })];
+      extra = ["One"];
+      grid.bar.refresh();
+      var stays = formNow(grid);                 // counted when the panel opens, not under the member's hand
+      press("Close")[0].click(); press("Filter")[0].click();
+      out = { first: first, stays: stays, reopened: formNow(grid) };
+    """)
+    assert out["first"] == ["open", ["a", "b", "zip"]]
+    assert out["stays"] == "open" and out["reopened"] == "closed"
+
+
+def test_each_old_kind_is_tick_boxes_or_round_buttons_and_any_is_the_one_name():
+    """FC3 and the plan's "What the declaration becomes": several and long are
+    tick boxes; one, steps and long with many: false are round buttons with
+    "Any" first; typed is the typed box. No drop-down list, no scrolling list
+    and no narrowing box in an open panel; a page's own word for "Any" is not used."""
+    out = _forms("""
+      var filters = FILTERS.concat([{ key: "areas", label: "Areas", kind: "long", options: ["North", "South"], field: "x" },
+                                    { key: "mail", label: "Mail", kind: "one", any: "All", wide: true, options: ["Unread"], field: "m" }]);
+      var grid = await openPanel(filters, "test.kinds");
+      await wait(20);
+      out = { form: formNow(grid),
+              types: filters.map(function (f) { return [f.key, types(f.key)]; }),
+              texts: { team: texts("team"), when: texts("when"), batch: texts("batch"), mail: texts("mail"), status: texts("status") },
+              selects: document.querySelectorAll("select").length,
+              scroll: byClass("cbm-bar__ticks--scroll").length + byClass("cbm-bar__choices--scroll").length,
+              narrow: byClass("cbm-bar__narrow").length, boxes: byClass("cbm-bar__box").length,
+              wide: byClass("cbm-bar__group--wide").length + byClass("cbm-bar__ticks--wide").length,
+              tags: ["status", "team", "zip"].map(function (k) { return group(k).tagName; }) };
+    """)
+    assert out["form"] == "open"
+    assert dict(out["types"]) == {"status": ["checkbox"], "team": ["radio"], "when": ["radio"], "zip": ["text"],
+                                  "batch": ["radio"], "areas": ["checkbox"], "mail": ["radio"]}
+    assert out["texts"]["team"] == ["Any", "Mentor Team", "Staff"]
+    assert out["texts"]["when"] == ["Any", "Last 7 days", "Last 30 days", "Last 90 days", "This year"], 'never "Any time"'
+    assert out["texts"]["batch"] == ["Any", "Spring", "Summer", "Autumn"]
+    assert out["texts"]["mail"] == ["Any", "Unread"], 'never "All"'
+    assert out["texts"]["status"] == ["Draft", "Published", "Expired", "Withdrawn"], "tick boxes have no Any"
+    assert out["selects"] == 0 and out["scroll"] == 0 and out["narrow"] == 0 and out["boxes"] == 0
+    assert out["wide"] == 0, "choices never run across the panel in a row"
+    assert out["tags"] == ["FIELDSET", "FIELDSET", "LABEL"]
+
+
+def test_an_open_filter_runs_down_two_columns_above_eight_choices():
+    out = _forms("""
+      var grid = await openPanel([
+        { key: "eight", label: "Eight", kind: "several", options: list(8), field: "a" },
+        { key: "nine", label: "Nine", kind: "several", options: list(9), field: "b" },
+        { key: "ten", label: "Ten", kind: "one", options: list(10), field: "c" },
+      ]);
+      function two(key) { var l = byClass("cbm-bar__choices").filter(function (c) { return group(key).contains(c); })[0];
+        return [l.classList.contains("cbm-bar__choices--two"), l.style.gridTemplateRows || ""]; }
+      out = { form: formNow(grid), eight: two("eight"), nine: two("nine"), ten: two("ten") };
+    """)
+    assert out["form"] == "open"
+    assert out["eight"] == [False, ""]
+    assert out["nine"] == [True, "repeat(5, auto)"], "nine choices: five down, then four"
+    assert out["ten"] == [True, "repeat(6, auto)"], '"Any" and ten choices: six down, then five'
+    css = BAR_CSS.read_text()
+    assert ".cbm-bar__choices--two { display: grid; grid-auto-flow: column;" in css, "the choices run down, never across"
+
+
+def test_a_closed_box_says_what_is_chosen_in_words():
+    """The closed form: "Any", then the values in words while they fit, then
+    "3 chosen". One value is always said in words."""
+    pure = _pure("""
+      var fits = function (t) { return t.length <= 12; };
+      console.log(JSON.stringify([B.boxWords([], fits), B.boxWords(["Active"], fits), B.boxWords(["A very long single value"], fits),
+        B.boxWords(["New", "Replied"], fits), B.boxWords(["New", "Replied", "Stopped"], fits),
+        B.boxWords(["Draft", "Published"]), B.boxWords(["Draft", "Published", "Expired"])]));
+    """)
+    assert pure == ["Any", "Active", "A very long single value", "New, Replied", "3 chosen", "Draft, Published", "3 chosen"]
+    out = _forms("""
+      var grid = await openPanel(CLOSED, "test.words");
+      var seen = [formNow(grid), words("status"), words("team"), words("person")];
+      boxOf("status").click();
+      tick("status", "Draft", true); seen.push(words("status"));
+      tick("status", "Published", true); seen.push(words("status"));
+      tick("status", "Expired", true); seen.push(words("status"));
+      var marked = [group("status").classList.contains("is-on"), group("team").classList.contains("is-on")];
+      boxOf("team").click();
+      pick("team", "Staff"); seen.push(words("team"));
+      out = { seen: seen, marked: marked, title: boxOf("status").getAttribute("title"), spoken: boxOf("status").getAttribute("aria-label"),
+              typed: inputs("zip").map(function (i) { return i.type; }), selects: document.querySelectorAll("select").length,
+              active: grid.bar.active() };
+    """)
+    assert out["seen"] == ["closed", "Any", "Any", "Any", "Draft", "Draft, Published", "3 chosen", "Staff"]
+    assert out["marked"] == [True, False], "a filter that is on keeps the navy bar and bold label"
+    assert out["title"] == "Draft, Published, Expired" and out["spoken"] == "Status: Draft, Published, Expired"
+    assert out["typed"] == ["text"], "a typed box appears in either form"
+    assert out["selects"] == 0
+    assert out["active"] == ["status", "team"], "the label names the same filters as before"
+
+
+def test_a_closed_list_opens_under_its_box_one_at_a_time():
+    """Pressing a box opens the same tick boxes or round buttons; a
+    several-value list stays open while the member ticks, a one-value list
+    closes on the choice; one list open at a time; a press outside or Escape
+    closes the list, and a second Escape closes the panel."""
+    out = _forms("""
+      var grid = await openPanel(CLOSED, "test.lists");
+      function shown() { return ["status", "team", "twelve", "person"].filter(function (k) { return !dropOf(k).hidden; }); }
+      var steps = [shown().slice()];
+      boxOf("status").click(); steps.push(shown().slice());
+      var expanded = boxOf("status").getAttribute("aria-expanded");
+      tick("status", "Draft", true); box("status", "Draft").fire("click"); steps.push(shown().slice());   // stays open
+      boxOf("team").click(); steps.push(shown().slice());                                                  // one at a time
+      var radios = [types("team"), texts("team")];
+      pick("team", "Staff"); steps.push(shown().slice());                                                  // closes on the choice
+      var back = document.activeElement === boxOf("team");
+      boxOf("person").click(); host.fire("click"); steps.push(shown().slice());                            // a press outside
+      boxOf("person").click();
+      boxOf("person").fire("keydown", { key: "Escape" });
+      var afterOne = [shown().slice(), grid.bar.panel.hidden, document.activeElement === boxOf("person")];
+      boxOf("person").fire("keydown", { key: "Escape" });
+      var afterTwo = [grid.bar.panel.hidden, document.activeElement === press("Filter")[0]];
+      out = { steps: steps, expanded: expanded, radios: radios, back: back, afterOne: afterOne, afterTwo: afterTwo,
+              values: grid.bar.view().filters };
+    """)
+    assert out["steps"] == [[], ["status"], ["status"], ["team"], [], []]
+    assert out["expanded"] == "true"
+    assert out["radios"] == [["radio"], ["Any", "Mentor Team", "Staff"]], 'the page\'s "Everyone" is not used'
+    assert out["back"] is True, "after a one-value choice the keyboard is back on the box"
+    assert out["afterOne"] == [[], False, True], "the first Escape closes the list and leaves the panel open"
+    assert out["afterTwo"] == [True, True], "the second Escape closes the panel, the keyboard back on Filter"
+    assert out["values"]["status"] == ["Draft"] and out["values"]["team"] == "Staff"
+
+
+def test_a_closed_list_has_the_narrowing_box_above_twelve_choices():
+    out = _forms("""
+      var grid = await openPanel(CLOSED, "test.narrow");
+      function narrow(key) { return dropOf(key).querySelectorAll("input").filter(function (i) { return i.type === "search"; }); }
+      function scrolls(key) { return byClass("cbm-bar__choices--scroll").some(function (l) { return dropOf(key).contains(l); }); }
+      var twelve = [narrow("twelve").length, scrolls("twelve")], sixteen = [narrow("person").length, scrolls("person")];
+      boxOf("person").click();
+      var focused = document.activeElement === narrow("person")[0];
+      tick("person", "Person 3", true);
+      var n = narrow("person")[0]; n.value = "person 1"; n.fire("input");
+      var left = rowsOf("person").filter(function (l) { return !l.hidden; }).map(function (l) { return l.textContent; });
+      out = { twelve: twelve, sixteen: sixteen, focused: focused, placeholder: n.placeholder, left: left };
+    """)
+    assert out["twelve"] == [0, False], "twelve choices: neither the box nor a scrolling list"
+    assert out["sixteen"] == [1, True] and out["placeholder"] == "Type to narrow this list"
+    assert out["focused"] is True
+    assert out["left"] == ["Person 1", "Person 3", "Person 10", "Person 11", "Person 12", "Person 13", "Person 14",
+                           "Person 15", "Person 16"], "the list narrows as the member types; a ticked choice stays"
+
+
+REMEMBERED = {"/api/portal/preferences/grid.test.grid": {"value": {
+    "sort": [{"col": "status", "dir": "desc"}], "widths": {},
+    "filters": {"bar": 1, "values": {"status": ["Withdrawn", "Draft"], "team": "Staff", "when": "30",
+                                     "zip": "441", "batch": "Summer"}}}}}
+
+
+def test_a_remembered_filter_shows_unchanged_in_either_form():
+    """The plan's "What a member's remembered filters do": keys and values are
+    unchanged, so the same stored memory gives the same view with the switch
+    off, in the open form and in the closed form, and opening the panel
+    changes nothing in the memory."""
+    steps = """
+      var filters = FILTERS.concat(typeof MORE === "undefined" ? [] : MORE);
+      var grid = CBMGrid.enhance(table, { key: "test.grid", toolbar: { host: barHost, noun: "item|items", filters: filters } });
+      await grid.bar.ready;
+      var shown = ROWS.filter(function (r) { return grid.bar.test(r); }).map(function (r) { return r.name; });
+      grid.bar.drawn({ shown: shown.length, total: ROWS.length });
+      press("Filter")[0].click();
+      await wait(20);
+      var view = grid.bar.view().filters, line = label(), names = grid.bar.active(), params = grid.bar.params();
+      await wait(900);
+      var puts = PUTS.map(function (p) { return p.body.value.filters; });
+      out = { view: view, line: line, names: names, params: params, shown: shown, puts: puts, form: formNow(grid),
+              marked: byClass("cbm-bar__group").filter(function (g) { return g.classList.contains("is-on"); })
+                        .map(function (g) { return g.getAttribute("data-filter"); }),
+              zip: inputs("zip").filter(function (i) { return i.type === "text"; })[0].value };
+      if (out.form !== "as before") out.on = { status: on("status"), team: on("team"), when: on("when"), batch: on("batch") };
+      if (out.form === "closed") out.words = ["status", "team", "when", "batch"].map(words);
+      if (out.form !== "as before") {                       // a further choice is saved in the same shape
+        if (out.form === "closed") boxOf("status").click();
+        tick("status", "Published", true);
+        await wait(900);
+        out.saved = PUTS[PUTS.length - 1].body.value;
+      }
+    """
+    off = _forms(steps, body_class="", answers=REMEMBERED)
+    opened = _forms(steps, answers=REMEMBERED)
+    closed = _page(steps, body_class=FORMS, answers=REMEMBERED, before=FORMS_JS + """
+      var MORE = [{ key: "person", label: "Person", kind: "long", options: list(16, "Person"), field: "y" }];""")
+    assert (off["form"], opened["form"], closed["form"]) == ("as before", "open", "closed")
+    for run in (opened, closed):
+        for what in ("line", "names", "params", "shown", "marked", "zip"):
+            assert run[what] == off[what], what
+        assert {k: v for k, v in run["view"].items() if k != "person"} == off["view"]
+        assert run["puts"] == off["puts"], "opening the panel writes to the member's memory what it wrote before"
+        assert run["on"] == {"status": ["Draft", "Withdrawn"], "team": ["Staff"], "when": ["30"], "batch": ["Summer"]}
+        saved = run["saved"]["filters"]
+        assert saved["bar"] == 1 and saved["values"]["status"] == ["Withdrawn", "Draft", "Published"]
+        assert {k: saved["values"][k] for k in ("team", "when", "zip", "batch")} == {
+            "team": "Staff", "when": "30", "zip": "441", "batch": "Summer"}, "the stored keys and values are as before"
+        assert run["saved"]["sort"] == [{"col": "status", "dir": "desc"}]
+    assert all(p == REMEMBERED["/api/portal/preferences/grid.test.grid"]["value"]["filters"] for p in off["puts"]), (
+        "and that is the remembered value itself")
+    assert off["view"] == {"status": ["Withdrawn", "Draft"], "team": "Staff", "when": "30", "zip": "441", "batch": "Summer"}
+    assert off["line"] == "Filtered by: Status, Audience, Date and 2 more · 0 of 5 items"
+    assert closed["words"] == ["Draft, Withdrawn", "Staff", "Last 30 days", "Summer"]
+
+
+def test_with_the_switch_off_the_panel_is_drawn_as_before():
+    """Off, nothing of the two forms is drawn: the same declarations give the
+    list, the page's own word for "Any", the wide layout, the scrolling list
+    and its narrowing box, and the panel carries neither form's class. The
+    switch is read each time the panel opens."""
+    out = _forms("""
+      var grid = await openPanel(CLOSED.concat([{ key: "when", label: "Date", kind: "steps", dates: true, any: "Any time", field: "day" }]), "test.off");
+      function snap() { return {
+        form: formNow(grid), selects: document.querySelectorAll("select").length,
+        first: document.querySelectorAll("select").map(function (s) { return s.children[0].textContent; }),
+        wide: byClass("cbm-bar__ticks--wide").length, scroll: byClass("cbm-bar__ticks--scroll").length,
+        narrow: byClass("cbm-bar__narrow").length, boxes: byClass("cbm-bar__box").length,
+        choices: byClass("cbm-bar__choices").length, radios: document.querySelectorAll("input").filter(function (i) { return i.type === "radio"; }).length }; }
+      var off = snap();
+      press("Close")[0].click();
+      document.body.className = "cbm-filter-forms";
+      press("Filter")[0].click();
+      var onNow = snap();
+      press("Close")[0].click();
+      document.body.className = "";
+      press("Filter")[0].click();
+      out = { off: off, on: onNow, offAgain: snap() };
+    """, body_class="")
+    before = {"form": "as before", "selects": 2, "first": ["Everyone", "Any time"], "wide": 1, "scroll": 1, "narrow": 1,
+              "boxes": 0, "choices": 0, "radios": 0}
+    assert out["off"] == before
+    assert out["on"]["form"] == "closed" and out["on"]["selects"] == 0 and out["on"]["boxes"] == 5
+    assert out["offAgain"] == before, "switched off again, the panel is as before"
+
+
+def test_the_two_forms_keep_the_ui_rules():
+    """UI-6: every colour a token (tests/test_ui_tokens.py reads the whole
+    file). UI-8: nothing greyed out. UI-34: a focus ring on the box. UI-35: in
+    a narrow window the open form's filters stack. UI-4: no width cap."""
+    css = BAR_CSS.read_text()
+    forms = css[css.index("the two forms of the panel"):css.index(".cbm-bar__panelfoot {")]
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b(?![^(]*\))", re.sub(r"var\([^()]*(\([^()]*\))?[^()]*\)", "", forms)), (
+        "a colour outside a token")
+    assert ".cbm-bar__box:focus-visible { outline: 2px solid" in forms
+    assert "max-width" not in forms
+    assert "height: var(--cbm-button-height, 36px)" in forms, "a box is 36 pixels high, as a button is"
+    narrow = css[css.index("@media (max-width: 699px)"):]
+    assert ".cbm-bar__panel--open .cbm-bar__filters { flex-direction: column;" in narrow
+    js = BAR_JS.read_text()
+    assert "disabled" not in js
+    assert 'narrow.placeholder = "Type to narrow this list"' in js
