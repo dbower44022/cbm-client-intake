@@ -8,7 +8,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 136-contact-details | Building | Coordinator | Tasks 1 and 2 released in 0.475.0, task 1 dark behind `CONTACT_ALL_ADDRESSES`. Next: Doug's go for the Association's CRM change (task 2; dry run fingerprint `9b8a3e37d7f5`); the live check of task 1 at the Association; then task 3, engine. Plan: `prds/136-contact-details-plan.md`. |
+| 136-contact-details | Building | Coordinator | Tasks 1 to 3 released (0.475.0, 0.477.0), dark behind `CONTACT_ALL_ADDRESSES` and `CONTACT_DETAILS`; the record type is on the Association's CRM. Next: the conversion's dry run on the Association and Doug's go; the live checks of tasks 1 and 3 there; then task 4, contact-form (Doug reviews it on a local copy before it is merged), with task 6, lookups, beside it. Plan: `prds/136-contact-details-plan.md`. |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` is cut to under 80,000 characters, uncommitted, awaiting Doug's review of the diff; the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (needs Doug's approval); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Waiting on Doug | Doug | The dashboard tables are released in 0.476.0 (ruling GS12). Left: Marketing Management's three older Lists screens (the plan says they retire with the old screens: convert or leave?), then the clean-up of `grid.js`; Doug's rulings still open in the item. |
 

@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.477.0] — 2026-12-15
+
+**feat: the contact details engine, its nightly check and its conversion**
+(`#136`, task 3 of `prds/136-contact-details-plan.md`). One new setting,
+`CONTACT_DETAILS`, off by default, for the web process and the worker. With
+it off, or on a CRM without the Contact Detail record type, nothing
+changes. No migration runs. No member screen uses the engine yet.
+
+**With the setting on, the worker checks contact details each night.** It
+compares each contact's emails, phones, postal address and companies, and
+each partner, funder and engagement record's contacts, with their Contact
+Detail entries: a value with no entry gets one, and an entry whose value is
+gone is ended. A change made in the CRM directly is adopted this way and
+recorded in the action history. Contacts changed since the last pass are
+read each night, every contact once a week. A contact the check changes
+three nights in a row raises an alert.
+
+**An administrator can run *Check contact details now*** from System
+Settings, Operations: a dry run lists what would start and end, and Apply
+does exactly that.
+
+**`scripts/convert_contact_details.py` gives every contact its entries.**
+It is a dry run unless told to apply, creates Contact Detail records only,
+changes no Contact, and a second run creates nothing.
+
+**Checked:** the full test run on the merged tree; the operation on a local
+copy at 1,600 and 420 pixels wide, over an in-memory CRM.
+
+**Owed:** the conversion's dry run on the Association and Doug's go before
+it is applied; the fourteen assumptions about the live CRM listed in open
+item 136, as live checks; the nightly pass inside a real worker; the
+feature readiness card for a web and worker mismatch of this setting.
+
+
 ## [0.476.0] — 2026-12-15
 
 **feat: the last dashboard tables join the grid standard, and the home
