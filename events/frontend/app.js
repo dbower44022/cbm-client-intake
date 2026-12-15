@@ -173,10 +173,8 @@
     if (showSettled) return;
     showSettled = true;
     if (new URLSearchParams(window.location.search).has("show")) return;
-    var model = eventGrid.bar.model;
-    if (state.events.some(needsReview)) model.set("show", "review");
-    else if (model.get("show") === "review") model.set("show", SHOW_START);
-    eventGrid.bar.refresh();
+    if (state.events.some(needsReview)) eventGrid.bar.visit("show", "review");
+    else if (eventGrid.bar.get("show") === "review") eventGrid.bar.visit("show", SHOW_START);
   }
 
   function visibleEvents() {

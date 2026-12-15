@@ -271,7 +271,7 @@ def test_the_grid_opens_on_the_work_but_yields_to_the_user():
     """Switch once, and never yank someone back out of the view they chose."""
     js = _events_app_js()
     # Once a visit (showSettled), and any choice of the member's own settles it.
-    assert 'if (state.events.some(needsReview)) model.set("show", "review");' in js
+    assert 'if (state.events.some(needsReview)) eventGrid.bar.visit("show", "review");' in js
     assert "if (showSettled) return;\n    showSettled = true;" in js
     assert "onChange: function () { showSettled = true; renderList(); }" in js
     assert "var showSettled = false;" in js

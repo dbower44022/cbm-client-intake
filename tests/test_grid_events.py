@@ -134,11 +134,12 @@ def test_needs_review_takes_over_once_a_visit_and_is_never_written_to_the_memory
     part = _part(GRIDS["Events list"]["js"])
     choose = part[part.index("  function chooseShow() {"):part.index("  function visibleEvents() {")]
     # Over the remembered choice, when an event waits; never again once chosen.
-    assert choose.index("if (showSettled) return;") < choose.index('model.set("show", "review")')
-    # The model is set directly: bar.set would save the switch as the member's own choice.
-    assert "eventGrid.bar.set(" not in part and "var model = eventGrid.bar.model;" in choose
+    assert choose.index("if (showSettled) return;") < choose.index('eventGrid.bar.visit("show", "review")')
+    # Set for this visit only (bar.visit): bar.set would save the switch as the member's own choice.
+    assert "eventGrid.bar.set(" not in part and "bar.model" not in choose
+    assert 'if (state.events.some(needsReview)) eventGrid.bar.visit("show", "review");' in choose
     # A remembered Needs review with nothing to review opens on the starting view.
-    assert 'else if (model.get("show") === "review") model.set("show", SHOW_START);' in choose
+    assert 'else if (eventGrid.bar.get("show") === "review") eventGrid.bar.visit("show", SHOW_START);' in choose
     # An address that names Show wins (UI-31).
     assert 'if (new URLSearchParams(window.location.search).has("show")) return;' in choose
     assert "onChange: function () { showSettled = true; renderList(); }" in part

@@ -53,7 +53,7 @@ def test_event_administration_lists():
     # the shared toolbar draws the filter, the search, the count and the ways
     # out, and the page's own UI_GRIDS versions are gone.
     for text in ('noun: "event|events", filters: EVENT_FILTERS', 'noun: "registrant|registrants", filters: REG_FILTERS',
-                 'if (state.events.some(needsReview)) model.set("show", "review");'):
+                 'if (state.events.some(needsReview)) eventGrid.bar.visit("show", "review");'):
         assert text in ev, text
     for gone in ("CBMGrid.filterChips(", "CBMGrid.countText(", "saveFilters(", "uiOn()", '"Clear search"', '"Clear filters"'):
         assert gone not in ev, gone
