@@ -223,7 +223,7 @@
     return function (row, value) { return !!flag(row) === (value === "yes"); };
   }
   var SETTINGS_FILTERS = [
-    { key: "overridden", label: "Overridden", kind: "one", options: YES_NO,
+    { key: "overridden", label: "Overridden", kind: "one", why: "yes-no", options: YES_NO,
       test: yesNo(function (r) { return r.overridden; }) },
     { key: "overrideKind", label: "Kind of override", kind: "several",
       options: [{ value: "temporary", label: "Temporary" }, { value: "scoped", label: "For some teams or people only" }],
@@ -231,11 +231,13 @@
         var o = row.override || {};
         return (chosen.indexOf("temporary") >= 0 && !!o.temporary) || (chosen.indexOf("scoped") >= 0 && !!o.scoped);
       } },
-    { key: "restart", label: "Needs a restart", kind: "one", options: YES_NO,
+    { key: "restart", label: "Needs a restart", kind: "one", why: "yes-no", options: YES_NO,
       test: yesNo(function (r) { return r.restart; }) },
-    { key: "component", label: "Read by", kind: "one", field: "component",
+    // Read by takes several values while FILTER_SEVERAL is on (#139): a
+    // setting is shown when its own value is any ticked one.
+    { key: "component", label: "Read by", kind: "several", was: "one", field: "component",
       options: [{ value: "web", label: "The web part" }, { value: "worker", label: "The worker" }, { value: "both", label: "Both" }] },
-    { key: "readonly", label: "Read-only", kind: "one", options: YES_NO,
+    { key: "readonly", label: "Read-only", kind: "one", why: "yes-no", options: YES_NO,
       test: yesNo(function (r) { return r.editable === false; }) },
   ];
   var SOURCE_WORDS = { override: "Override", overlay: "Deployment", "default": "Default" };
@@ -1600,7 +1602,9 @@
     return out.sort(function (a, b) { return a.label.localeCompare(b.label); });
   }
   var HISTORY_FILTERS = [
-    { key: "setting", label: "Setting", kind: "one", options: settingChoices, param: "key" },
+    // Setting takes several values while FILTER_SEVERAL is on (#139): the
+    // changes to any ticked setting. The server reads `key` once or several times.
+    { key: "setting", label: "Setting", kind: "several", was: "one", options: settingChoices, param: "key" },
     { key: "when", label: "When", kind: "steps", dates: true,
       // The instant the step's first day began, in the administrator's own time.
       param: function (value, range) { return { since: new Date(range.from + "T00:00:00").toISOString() }; } },
@@ -1619,13 +1623,10 @@
     return historyGrid;
   }
   function historyPath(offset) {
-    var bar = historyGrid.bar, query = bar.params();
-    if (bar.view().search) query.q = bar.view().search;
-    query.limit = HISTORY_BATCH;
-    query.offset = offset;
-    return "/history?" + Object.keys(query).map(function (k) {
-      return encodeURIComponent(k) + "=" + encodeURIComponent(query[k]);
-    }).join("&");
+    // The filters first, then the search, the batch and where it starts, as
+    // before #139; several ticked settings repeat `key` once for each.
+    var bar = historyGrid.bar;
+    return "/history?" + bar.query({ q: bar.view().search, limit: HISTORY_BATCH, offset: offset }).toString();
   }
   function historyRow(h) {
     var change = h.action === "clear"
