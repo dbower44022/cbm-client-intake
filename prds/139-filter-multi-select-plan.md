@@ -1,13 +1,14 @@
 # Filters that take several values — plan (#139)
 
-Last Updated: 12-15-26 13:25 · Revision 0.5 — change log at the end.
+Last Updated: 12-15-26 13:40 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked** (12-15-26 13:23, restated 13:31): does this work wait for topic 137's task 3 (option A), go ahead of it (option B), or fold into it (option C)? Recommendation: A.
-- **Decided:** FM1, the rule. FM2, two reasons only (a Yes or No question; a date or number step); ticked choices mean "any of these".
-- **Open:** the order with topic 137's task 3; the four filters that are neither plainly a list nor plainly Yes or No (see "The filters in question"); how a server-applied filter's several values are sent (see the facts); whether the hard server filters (the activity page's Person, Leads' In a campaign) are in the first release.
-- **Next question:** the one above; then the four borderline filters.
+- **Question last asked** (12-15-26 13:40): are the two hard filters (the activity page's Person; Leads' and Review's In a campaign) built in this topic, as its last tasks (option A), or left at one value as recorded exceptions with their own open item (option B)? Recommendation: A.
+- **Decided:** FM1, the rule. FM2, two reasons only; ticked choices mean "any of these". FM3, this topic starts after topic 137's task 3 is released.
+- **Drafts told to Doug 12-15-26 13:40, no answer yet:** a filter with one choice, and a filter that asks a Yes or No question in other words, stay at one value; the work is built behind a setting, off by default; several values reach a server as a repeated parameter.
+- **Open:** the two hard filters; then the plan's tasks.
+- **Next question:** the one above. After it, write the chosen design and "Tasks for the coordinator".
 
 ## The problem, in Doug's words
 
@@ -51,7 +52,7 @@ Read on 12-15-26 by a read-only helper from the page scripts and the server code
 - Leads and Review (Level, Lead status, Lead Source, Service area: easy. Stopped because, Batch, Assigned to: moderate, each mixes "has none" with values, and Batch matches by "contains"). All pass through one reader, `LeadQuery.from_params`, which keeps one text per filter; the same reader serves the export, "select all matching" and the address after `#`. All of it changes together.
 - Hard: Leads' and Review's In a campaign (Yes, No and a campaign each run a different query); the activity page's Person (one person is resolved to a set of names, and the system sign-in runs a different query).
 
-**Neither plainly a list nor plainly Yes or No — Doug to rule:** the email templates' Template set (one choice, Event emails); Client, Partner and Funder Management's Mail (one choice, Unread only); Analytics' On a page (Used on a page, Not on any page); User Administration's Status (Active, Inactive).
+**Neither plainly a list nor plainly Yes or No — settled as drafts, see Rulings:** the email templates' Template set (one choice, Event emails); Client, Partner and Funder Management's Mail (one choice, Unread only); Analytics' On a page (Used on a page, Not on any page); User Administration's Status (Active, Inactive).
 
 ## Rulings
 
@@ -59,6 +60,14 @@ Prefix: FM.
 
 - **FM1** (Doug, 12-15-26 13:10): "a", in answer to "Which option, A or B?", where option A read "A rule. A filter that chooses from a list takes several values, unless a stated reason makes one value the only sensible answer. The reasons are written into `UI-STANDARDS.md` UI-31, and every one-value filter must fit one of them." His own words for the rule, 12-15-26 13:03: "multi-select more useful and should be the default unless there is a reason why a user would not want to see a list containing two values".
 - **FM2** (Doug, 12-15-26 13:20): "a", in answer to "Which option, A or B?", where option A read "two reasons only. These filters take several values too. Ticked choices always mean 'any of these'." The two reasons that keep a filter at one value: a Yes or No question; a date or number step. A filter whose choices are views or groups (Event Administration's Show, My Email's Show, Central services' Reports' Status, Leads' Assigned to, My reports' Following) takes several values. Doug did not object to the two reasons, which were put to him as settled unless he objected.
+- **FM3** (Doug, 12-15-26 13:38): "a", in answer to "Which option, A, B or C?", where option A read "after task 3. This topic starts once task 3 is released." This topic is built after topic 137's task 3 is released, against the one drawing of the panel, with the setting `FILTER_FORMS` gone.
+
+Decided by the session as drafts, told to Doug 12-15-26 13:40, no objection yet:
+
+- **A filter with one choice stays at one value** (the email templates' Template set; Client, Partner and Funder Management's Mail; Leads' Replied, not yet converted). Forced by the shared toolbar: verified, `frontend/shared/gridbar.js` lines 299 to 304, a several-value filter with every box ticked counts as no filter, so a single tick box could never filter.
+- **A Yes or No question asked in other words stays at one value** (User Administration's Status: Active, Inactive, which the server reads as one true-or-false field; Analytics' On a page: Used on a page, Not on any page). It falls under FM2's first reason. A filter over a field's values takes several values however few they are today (Kind: Problem, Idea; Type: Dynamic, Static), because the count of values can grow and the rule must not change with the data.
+- **Built behind a setting, off by default,** as this repository requires of every change, switched on at the Association's system for Doug's review, then at Cleveland's production.
+- **Several values reach a server as a repeated parameter,** the form User Administration's Type already uses, never joined by commas, so a value that holds a comma survives.
 
 ## Change log
 
@@ -69,3 +78,4 @@ Prefix: FM.
 | 0.3 | 12-15-26 13:16 | Claude (Claude Code) | Ruling FM1 (the rule). Facts on filters whose choices are views or groups. The question of the reasons. |
 | 0.4 | 12-15-26 13:21 | Claude (Claude Code) | Ruling FM2 (two reasons only). |
 | 0.5 | 12-15-26 13:25 | Claude (Claude Code) | The helper's inventory: "The filters in question", and the facts on the shared toolbar. |
+| 0.6 | 12-15-26 13:40 | Claude (Claude Code) | Ruling FM3 (after topic 137's task 3). Four drafts by the session. The question of the two hard filters. |
