@@ -293,10 +293,10 @@ def test_the_activity_page_has_one_toolbar_and_no_form():
                  'id="notice"'):
         assert gone not in html, gone
     js = ACTIVITY_JS.read_text()
-    for text in ('{ key: "person", label: "Person", kind: "one", param: "person"',
+    for text in ('{ key: "person", label: "Person", kind: "several", was: "one", param: "person"',
                  '{ key: "period", label: "Period", kind: "steps", dates: true, options: CBMHistory.WHEN_STEPS',
                  'start: STARTING_PERIOD', 'var STARTING_PERIOD = "7";',
-                 "if (!params.person && !(params.since && params.until)) return null;",
+                 "if (!people.length && !(params.since && params.until)) return null;",
                  'exportBtn.className = "cbm-bar__btn"', 'exportBtn.textContent = "Export CSV"',
                  'key: "activity", withRecord: true, actions: exportBtn'):
         assert text in js, text

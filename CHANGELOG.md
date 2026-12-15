@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.487.0] — 2026-12-15
+
+**feat: the activity page's Person filter can take several people** (`#139`,
+task 6 of `prds/139-filter-multi-select-plan.md`). Behind `FILTER_SEVERAL`,
+which is off everywhere; with it off the page and its requests are exactly
+as before. No migration runs.
+
+**With the setting on, a member of the System Management Team ticks several
+people** and sees what any of them changed, the system sign-in among them.
+The server answers them in one request to each source, so the limit of
+lines is one limit over all the ticked people, most recent first. One
+unknown person among several refuses the whole request, as one alone does.
+
+**Also in this release, as documents:** the draft trainer's guide for the
+Association's system, approved by Doug at revision 0.3
+(`training/association-training-guide.md`, `#138`; 41 of its lines still
+wait for the live check), and revision 1.2 of the contact details plan
+(`#136`, ruling CD13, a planned future end date; not yet built).
+
+**Checked:** the full test run on the merged tree; the page on a local
+copy at 1,700 and 600 pixels wide, with the setting on and off.
+
+**Owed:** Doug's review on the Association with the setting on; against a
+live CRM, an "or" of a starts-with and an "in" on the action history's
+actor, and an "in" on a note's author, neither tried; the time many people
+ticked takes.
+
+
 ## [0.486.1] — 2026-12-15
 
 **fix: on Leads, Export and "select all matching" read Mine as the
