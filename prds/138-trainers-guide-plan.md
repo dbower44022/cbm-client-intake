@@ -1,15 +1,8 @@
 # 138 — A trainer's guide for the Association's system: plan
 
-Last Updated: 12-15-26 12:09 · Revision 0.4 — change log at the end.
+Last Updated: 12-15-26 12:55 · Revision 1.0 — change log at the end.
 
-Status: **in design.** Seven rulings are made. Three points are open (section 6). The tasks in section 8 are a draft until those points are settled.
-
-## Where we stopped
-
-- **Question last asked:** P5, what the trainer may promise the room about what can leave the system.
-- **Decided:** rulings TG1 to TG10 (section 4). P1, P3 and P4 are closed.
-- **Still open:** points P2, P5 and P6 (section 6).
-- **Next question after P5:** P6, the titles on the documentation site.
+Status: **finished, for Doug's approval.** Eleven rulings, TG1 to TG11. One point stays open, P2, and belongs to the reset work; the guide is written around it.
 
 ## 1. The problem, in Doug's words
 
@@ -102,19 +95,26 @@ Each decision was put to Doug with three options; the full wording is in section
 **TG10. A short Client Administration walkthrough in the guide; the course for new staff** (option A; Doug, 12-15-26: "a"). About ten minutes for a mixed audience: the queue, one assignment, Review Mentors. The trainer shows and nobody types. It says what the room sees, not how to do each action. New Client Administration staff are sent to the course.
 - Weakness: the Notes column and the right-click menu leave the guide; a small overlap with the course remains.
 
+**TG11. The trainer says what is true, with one rule for the room** (option B; Doug, 12-15-26: "b"). "Every person and business here is invented, and nothing you do reaches them. One rule: never type a real email address into this system." The guide tells the trainer which sign-ins can send from the shared mailbox.
+- Benefit: accurate today, with no change to the application.
+- Weakness: it relies on people keeping a rule; a real message can still leave if someone ignores it.
+- Not chosen: "Nothing can escape", which is false at the Association; and closing the gap in the application first, which needs its own topic. Doug did not ask for that topic.
+
 ## 5. The chosen design
+
+**The titles.** Book *Training Sandbox*, the existing book; page *Training sessions and demonstrations on the Association's system*. Decided by the design session, not ruled; Doug sees the title at task 1's stop.
 
 **One new file,** `training/association-training-guide.md`. `training/training-guide.md` is left as it is until crm-test is shut down, apart from the notice of TG7.
 
 **The published copy names people, never addresses or passwords,** as now: the documentation site is readable without signing in. A trainer gets the sign-in addresses from an administrator.
 
-**The guide assumes a trainer other than Doug.** Every step names the sign-in, the application and the record. Assumed, not ruled (open point P6).
+**The guide assumes a trainer other than Doug.** Every step names the sign-in, the application and the record. Put to Doug on 12-14-26 as an assumption and not objected to; not a ruling.
 
 **The outline:**
 
 1. *About this guide:* who it is for, the baseline date it was checked against, the status note of TG2.
 2. *Before any session:* the starting check written for the Association's system (the footer reads `(Production)` there and that is correct), one private browser window for each sign-in, and what to do if a count is off.
-3. *What to tell the room:* the system is for training, every person and business in it is invented, and what can and cannot leave it (wording waits on open point P5).
+3. *What to tell the room:* the system is for training, every person and business in it is invented, and and the one rule of ruling TG11.
 4. *The sign-ins:* one named person for each audience.
 5. *Part one, training by role:*
    - Every member: the home page, My Profile, My Settings, the Directories, the Training button.
@@ -136,11 +136,11 @@ Each decision was put to Doug with three options; the full wording is in section
 ## 6. Open points
 
 - **P1. Closed 12-15-26.** See fact 11.
-- **P2. Whether the Association's nightly reset also clears the applications' own database.** This belongs to the reset work, not this topic. The guide's reset section is written to match its decision and is marked as owed until then.
+- **P2. Open, and outside this topic: whether the Association's nightly reset also clears the applications' own database.** The guide's reset section is written to match the reset work's decision. Until then the section says what a restore does today (the CRM only, fact 5) and is marked as owed.
 - **P3. Closed 12-15-26** by ruling TG9.
 - **P4. Closed 12-15-26** by ruling TG10.
-- **P5. What can leave the Association's system during a session,** and so what the trainer may promise the room.
-- **P6. The book and page titles on the documentation site,** and whether the guide is for trainers other than Doug.
+- **P5. Closed 12-15-26** by ruling TG11. Two facts behind its wording are checked in task 1: that the setting *Sandbox address domain* at the Association holds `bma.test`, and that a send to an invented address is refused in the guard's words.
+- **P6. Closed 12-15-26:** the titles and the reader are in section 5, decided by the design session.
 
 ## 7. Deliberately left out
 
@@ -148,47 +148,51 @@ Each decision was put to Doug with three options; the full wording is in section
 - New training data. Where a walkthrough needs a record the baseline lacks, the plan names the record and the walkthrough waits.
 - A documentation site for the Association.
 - A tick-off page for each session (TG5).
+- A change to the application that stops a training sign-in sending to a real address (TG11).
+- Training records for Business Evaluation and feedback surveys, the Ambassador Program and Chapter News (fact 11). The guide's paragraph for each says the screens open empty.
 - Rewriting the nine courses.
 - Shutting down crm-test.
 
 - Removing the test records from the Association's system and capturing a new baseline. Fact 11 shows it is needed before the guide's counts can hold; it is a change to a live system and belongs to the reset work.
 
-## 8. Tasks for the coordinator — DRAFT
+## 8. Tasks for the coordinator
 
-A draft until the open points are settled. No task changes application code, so none has a feature switch.
+No task changes application code, so none is built behind a feature switch. The tasks run one after another; none can run beside another, because all four touch the guide or the publishing list.
 
 1. **Name:** guide-text.
-   - **What it delivers:** `training/association-training-guide.md`, written to the outline of section 5, every count and record name read from the Association's system.
-   - **Touches:** `training/association-training-guide.md` (new), `training/CLAUDE.md`, `training/demo-records.md`.
-   - **Depends on:** nothing.
-   - **Switch:** none; a document.
-   - **Changes to a chapter's system:** none.
-   - **Checks:** each step's "the room should see" line read against the Association's system by a helper, read-only.
-   - **Stop for Doug:** he reads the draft guide before it is published.
+   - **What it delivers:** `training/association-training-guide.md`, written to the outline of section 5 and rulings TG2 to TG11. A trainer can prepare and give a training session for any core role, and a presenter can give the demonstration, from this one file.
+   - **Touches:** `training/association-training-guide.md` (new), `training/CLAUDE.md` (the list of training documents), `training/demo-records.md` (a pointer to the new guide). Nothing else.
+   - **Depends on:** nothing to be written. Its counts are final only after the test records of fact 11 are removed and a baseline is captured, which is outside this topic; until then the guide's baseline line reads "checked against the system as read on" with the date.
+   - **Switch:** none; a document. Undone by deleting the file.
+   - **Changes to a chapter's system:** none. Every check is a read.
+   - **Checks:** a helper reads the Association's system through Doug's Chrome, signed in as each training person (Doug types each password), and confirms every "the room should see" line. It also confirms: the footer's wording; that *Sandbox address domain* in System Settings holds `bma.test`; that a send to an invented address is refused in the guard's words; what Marketing Management holds, which the design session could not read. No real address is typed during the check.
+   - **Stop for Doug:** he reads the draft guide, its title included, before task 2 starts.
 2. **Name:** rehearsal.
-   - **What it delivers:** the demonstration of part two run once, start to finish, on the Association's system, with its timings recorded in the guide.
+   - **What it delivers:** the demonstration of part two run once, start to finish, on the Association's system, with the time of each stop and of the short version written into the guide.
    - **Touches:** `training/association-training-guide.md`.
    - **Depends on:** task 1.
    - **Switch:** none.
-   - **Changes to a chapter's system:** records made by the rehearsal on the Association's system; removed by a restore, which needs Doug's go.
-   - **Checks:** every stop of the journey opens the record the guide names, in the state the guide states.
-   - **Stop for Doug:** he approves the script after the rehearsal's report.
+   - **Changes to a chapter's system:** the journey assigns a mentor to `Ember Lane Florists`, which changes that engagement and its mentor's records. With the nightly reset armed, the next reset undoes it. Before then it is undone by a restore of the Association's CRM, which Doug runs and which needs his go.
+   - **Checks:** every stop of the journey opens the record the guide names, in the state the guide states; the intake form is shown and not submitted (TG9); each change of sign-in works in its own private window.
+   - **Stop for Doug:** he reads the rehearsal's report and approves the script before task 3 starts.
 3. **Name:** publish.
-   - **What it delivers:** the new guide on the documentation site, checked for drift by `scripts/publish_docs.py`; the notice at the top of the crm-test page.
-   - **Touches:** `scripts/publish_docs.py` (the `PUBLISHED` list), `training/training-guide.md` (the notice), the root `CLAUDE.md` documentation table (the coordinator's file).
+   - **What it delivers:** the new guide on the documentation site, in the book *Training Sandbox*, as *Training sessions and demonstrations on the Association's system*; a notice at the top of the crm-test page pointing to it (TG7).
+   - **Touches:** `scripts/publish_docs.py` (one entry in the `PUBLISHED` list), `training/training-guide.md` (the notice). The coordinator adds the guide's row to the documentation table in the root `CLAUDE.md` and opens an open item for task 4.
    - **Depends on:** tasks 1 and 2.
-   - **Switch:** none. Undone by removing the page and the notice.
-   - **Changes to a chapter's system:** none.
-   - **Checks:** `uv run python scripts/publish_docs.py` reports no drift; the published copy holds no sign-in address.
+   - **Switch:** none. Undone by removing the page, the list entry and the notice.
+   - **Changes to a chapter's system:** none. The documentation site is not a chapter's system; publishing to it is the coordinator's act.
+   - **Checks:** `uv run python scripts/publish_docs.py` reports no drift for either guide; the published copy holds no sign-in address and no password.
    - **Stop for Doug:** he reads the published page.
 4. **Name:** retire-old-page.
-   - **What it delivers:** the crm-test page removed from the documentation site and `training/training-guide.md` removed from the repository, on the day crm-test is shut down.
-   - **Touches:** `scripts/publish_docs.py`, `training/training-guide.md`, `training/CLAUDE.md`, the root `CLAUDE.md`.
+   - **What it delivers:** on the day crm-test is shut down, the crm-test page removed from the documentation site and `training/training-guide.md` removed from the repository.
+   - **Touches:** `scripts/publish_docs.py`, `training/training-guide.md`, `training/CLAUDE.md`, `training/demo-records.md`. The coordinator removes the row from the root `CLAUDE.md`.
    - **Depends on:** task 3, and the shutdown of crm-test.
-   - **Switch:** none.
+   - **Switch:** none. Undone by restoring the file from git and publishing it again.
    - **Changes to a chapter's system:** none.
-   - **Checks:** the old address no longer answers; no document in the repository links to it.
+   - **Checks:** the old page's address no longer answers; no document in the repository links to it.
    - **Stop for Doug:** no stop.
+
+**Where each ruling is carried:** TG1, TG2, TG3, TG4, TG5, TG6, TG9, TG10 and TG11 by task 1; TG4 and TG9 again by task 2; TG7 by tasks 3 and 4; TG8 was the design session's own read.
 
 ## Change log
 
@@ -198,3 +202,5 @@ A draft until the open points are settled. No task changes application code, so 
 | 0.2 | 12-15-26 11:59 | Claude (Claude Code) | Ruling TG8; fact 11 verified by a read of the Association's CRM; P1 closed; the test records and the baseline named in section 7. |
 | 0.3 | 12-15-26 12:07 | Claude (Claude Code) | Ruling TG9: the demonstration shows the intake form and does not submit it; P3 closed. |
 | 0.4 | 12-15-26 12:09 | Claude (Claude Code) | Ruling TG10: a short Client Administration walkthrough, the course for new staff; P4 closed. |
+| 0.5 | 12-15-26 12:55 | Claude (Claude Code) | Ruling TG11: the trainer says what is true, with one rule for the room; P5 closed. |
+| 1.0 | 12-15-26 12:55 | Claude (Claude Code) | Finished: P6 closed by the design session; the tasks for the coordinator in final form; "Where we stopped" removed. P2 stays open with the reset work. |
