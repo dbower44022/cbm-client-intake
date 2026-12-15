@@ -15,7 +15,8 @@ Start it (from the repository root)::
 
 It prints its links. ``--plain`` starts it with the UI standards switches
 off: a converted grid has one version either way. ``?list=empty`` on a list
-link shows a list with no records.
+link shows a list with no records; ``?list=blank`` one where every status is
+blank and no record has unread mail, so no filter has a choice.
 """
 from __future__ import annotations
 
@@ -273,12 +274,16 @@ def build(plain: bool = False):
 
     async def record_list(request):
         slug = slug_of(request)
-        empty = request.cookies.get("gs_list") == "empty"
-        return JSONResponse({"records": [] if empty else records(slug), "profileFound": True, "profileId": "mp-joe"})
+        mode = request.cookies.get("gs_list")
+        rows = [] if mode == "empty" else records(slug)
+        if mode == "blank":     # every status blank (as Funder Management on 12-14-26)
+            rows = [dict(r, status="") for r in rows]
+        return JSONResponse({"records": rows, "profileFound": True, "profileId": "mp-joe"})
 
     async def unread(request):
         rows = records(slug_of(request))
-        return JSONResponse({"records": {r["id"]: {"unread": 2 if i % 4 == 0 else 0, "awaiting": i % 6 == 1}
+        none = request.cookies.get("gs_list") == "blank"     # and no unread mail
+        return JSONResponse({"records": {r["id"]: {"unread": 0 if none else (2 if i % 4 == 0 else 0), "awaiting": i % 6 == 1}
                                          for i, r in enumerate(rows)}})
 
     async def record(request):
@@ -390,6 +395,7 @@ def main() -> None:
         print(f"  {base}/{slug}/                      {name}, the record list")
         print(f"  {base}/{slug}/record/E1?tab=sessions  {name}, a record (every tab)")
     print(f"  {base}/mentorsessions/?list=empty        a list with no records (?list=full puts them back)")
+    print(f"  {base}/sponsorsessions/?list=blank       every status blank and no unread mail: no Filter, no Clear")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 

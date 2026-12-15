@@ -581,6 +581,54 @@ def test_a_grid_with_no_filter_has_the_toolbar_without_filter_and_clear():
     assert out == {"buttons": ["Options▾"], "label": "3 servers", "search": 0}
 
 
+def test_a_filter_with_nothing_to_choose_is_not_offered_and_never_opens_an_empty_panel():
+    """Funder Management, 12-14-26: every funder's status was blank and no
+    record had unread mail, so Filter opened a panel with nothing in it. A
+    filter whose choices follow the rows and come out empty is not offered;
+    with no filter left the toolbar is that of a grid with no filter (no
+    Filter, no Clear); both come back when a row gives a choice. A
+    remembered value keeps its filter offered, so it can be unticked."""
+    out = _page("""
+      var rows = [{ name: "A", status: "" }, { name: "B", status: "" }], unread = false;
+      var filters = [
+        { key: "status", label: "Status", kind: "several", field: "status",
+          options: function () { return rows.map(function (r) { return r.status; }).filter(Boolean); } },
+        { key: "mail", label: "Mail", kind: "one", any: "All", options: [{ value: "unread", label: "Unread only" }],
+          when: function () { return unread; }, test: function () { return true; } },
+      ];
+      var grid = CBMGrid.enhance(table, { key: "test.empty", toolbar: { host: barHost, noun: "funder|funders", filters: filters } });
+      await grid.bar.ready;
+      grid.bar.drawn({ shown: 2, total: 2 });
+      function seen() { return [press("Filter")[0].hidden, press("Clear")[0].hidden]; }
+      var blank = seen();
+      grid.bar.open();
+      var opened = !grid.bar.panel.hidden;
+      press("Filter")[0].click();
+      var clicked = !grid.bar.panel.hidden;
+      rows[1].status = "Active";
+      grid.bar.drawn({ shown: 2, total: 2 });
+      var some = seen();
+      press("Filter")[0].click();
+      var groupsShown = byClass("cbm-bar__group").map(function (g) { return g.getAttribute("data-filter"); });
+      tick("status", "Active", true);
+      rows[1].status = "";                       // the last status goes: the remembered tick stays offered
+      grid.bar.drawn({ shown: 0, total: 2 });
+      var kept = [seen(), !grid.bar.panel.hidden];
+      tick("status", "Active", false);
+      var gone = [seen(), grid.bar.panel.hidden];
+      unread = true; grid.bar.refresh();
+      var mail = seen();
+      out = { blank: blank, opened: opened, clicked: clicked, some: some, groups: groupsShown, kept: kept, gone: gone, mail: mail };
+    """)
+    assert out["blank"] == [True, True], "no filter has a choice: no Filter and no Clear"
+    assert out["opened"] is False and out["clicked"] is False, "the panel never opens empty"
+    assert out["some"] == [False, False], "a row with a status brings Filter and Clear back"
+    assert out["groups"] == ["status"], "Mail is not offered while no record has unread mail"
+    assert out["kept"] == [[False, False], True], "a remembered tick keeps its filter, so it can be unticked"
+    assert out["gone"] == [[True, True], True], "once unticked, nothing is left to choose and the panel closes"
+    assert out["mail"] == [False, False], "a filter offered later brings Filter back"
+
+
 def test_an_unconverted_grid_keeps_its_footer_and_is_untouched():
     """The toolbar is opt-in: without ``opts.toolbar`` the status line with
     Clear sort and Reset columns is still drawn below the grid."""

@@ -638,6 +638,22 @@
     // at a glance.
     function mark(wrap, f) { wrap.classList.toggle("is-on", isActive(f, m.get(f.key))); }
 
+    /* A filter is offered in the panel only when it has something to choose
+     * (UI-31: a grid with no filter has no Filter and no Clear). A list whose
+     * choices follow the rows, such as a Status filter where no row has a
+     * status, has none, and is left out. It stays while it holds a value, so
+     * a remembered choice that now hides every row can still be unticked,
+     * and while its choices are loading. A typed box and the date steps
+     * always have something to choose. */
+    function usable(f) {
+      if (!m.offered(f)) return false;
+      if (f.kind === "typed" || f._loading) return true;
+      // A page's function for its choices may read data not loaded yet; if
+      // it fails, the filter is offered, as it was before this rule.
+      try { return optionsOf(f).length > 0 || isActive(f, m.get(f.key)); } catch (_) { return true; }
+    }
+    function anyUsable() { return filters.some(usable); }
+
     function drawPanel() {
       // Keep the keyboard where it was when the groups are drawn again.
       var held = null, a = doc.activeElement;
@@ -646,7 +662,7 @@
         held = g ? { key: g.getAttribute("data-filter"), value: a.value, type: a.type } : null;
       }
       groups.textContent = "";
-      filters.forEach(function (f) { if (m.offered(f)) groups.appendChild(group(f)); });
+      filters.forEach(function (f) { if (usable(f)) groups.appendChild(group(f)); });
       if (held) {
         var back = groups.querySelector('[data-filter="' + held.key + '"]');
         var ctl = back && Array.prototype.filter.call(back.querySelectorAll("input, select"), function (c) {
@@ -658,6 +674,7 @@
     function toggle(open) {
       if (!filterBtn) return;
       if (open === undefined) open = panel.hidden;
+      if (open && !anyUsable()) open = false;     // never an empty panel
       if (open) drawPanel();
       panel.hidden = !open;
       filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
@@ -675,7 +692,19 @@
         shown: last.shown, total: last.total, noun: noun, names: on, searching: m.words().length > 0 });
       label.textContent = line;
       label.classList.toggle("is-filtered", line.indexOf("Filtered by:") === 0);
-      if (filterBtn) filterBtn.classList.toggle("is-on", on.length > 0);
+      if (filterBtn) {
+        filterBtn.classList.toggle("is-on", on.length > 0);
+        // With nothing to choose in any filter just now, the toolbar is that
+        // of a grid with no filter (UI-31): no Filter and no Clear, and the
+        // panel closes. They come back as soon as a filter has a choice.
+        var any = anyUsable();
+        filterBtn.hidden = clearBtn.hidden = !any;
+        if (!any && !panel.hidden) {
+          var inside = panel.contains(doc.activeElement);
+          toggle(false);
+          if (inside && searchBox) searchBox.focus();
+        }
+      }
       panelCount.textContent = last.shown == null ? "" :
         (last.total == null || last.shown >= last.total ? plural(last.shown, noun)
           : "Showing " + num(last.shown) + " of " + plural(last.total, noun));
@@ -798,6 +827,9 @@
         paint();
       });
     });
+    // Filter and Clear show from the first moment only where a filter has a
+    // choice (above, in paint).
+    paint();
 
     function unmark(tr) {
       Array.prototype.forEach.call(tr.querySelectorAll("mark.cbm-grid__hit"), function (mk) {
