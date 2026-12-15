@@ -8,10 +8,17 @@
  *              pages: { CEngagement: "/mentorsessions/record/{id}" } (optional) }
  *
  * A pop-up lists the records with the CRM's own list layout in the shared grid,
- * a page at a time (Show more), says how many lie outside the viewer's access,
- * and opens each row's page in the applications, never the CRM. A figure that
- * cannot name its records answers in words. Other actions ▾ holds Export to
- * Excel (AU6). CBMDrill.panelMenu puts the same menu on a panel's header.
+ * says how many lie outside the viewer's access, and opens each row's page in
+ * the applications, never the CRM. A figure that cannot name its records
+ * answers in words. Other Actions ▾ holds Export to Excel (AU6).
+ * CBMDrill.panelMenu puts the same menu on a panel's header.
+ *
+ * The list is on the grid standard (UI-22, UI-31) wherever the page loads
+ * gridbar.js: the one toolbar above the table, with no filter and no search
+ * (the count, and Other Actions ▾ holding Export to Excel and the grid's own
+ * choices), and further rows load as the member scrolls. On a page without
+ * gridbar.js, the home page among them, the pop-up is as it was: Other
+ * actions ▾ in its header and Show more under the list.
  */
 (function () {
   "use strict";
@@ -58,6 +65,7 @@
 
   // One pop-up at a time, reused.
   var dlg = null;
+  var loader = null;   // the open list's scroll-loading, where the toolbar is loaded
   function dialog() {
     if (dlg) return dlg;
     dlg = el("dialog", "and__dialog");
@@ -80,6 +88,13 @@
     foot.appendChild(close);
     dlg.appendChild(foot);
     dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
+    // Escape with the toolbar's drop-down open closes the drop-down, not the
+    // pop-up with it (UI-34).
+    var menuWasOpen = false;
+    dlg.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") menuWasOpen = !!dlg.querySelector(".cbm-drop__menu:not([hidden])");
+    }, true);
+    dlg.addEventListener("cancel", function (ev) { if (menuWasOpen) { ev.preventDefault(); menuWasOpen = false; } });
     document.body.appendChild(dlg);
     return dlg;
   }
@@ -119,6 +134,8 @@
     var body = d.querySelector(".and__body"), acts = d.querySelector(".and__acts");
     title.textContent = panel.title + (itemWords(item) ? " — " + itemWords(item) : "");
     sub.textContent = ""; body.innerHTML = ""; acts.innerHTML = "";
+    // A list still loading for an earlier figure stops here.
+    if (loader) { loader.done(); loader = null; }
     if (!d.open) d.showModal();
     var q = (base.query && base.query()) || (base.record ? { filters: recordFilterValues(base.record.entity) } : {});
     var req = { page: base.page, panel: panel.key, item: item || {}, range: q.range || null,
@@ -174,11 +191,44 @@
     thead.appendChild(htr); table.appendChild(thead);
     tbody = el("tbody"); table.appendChild(tbody);
     if (first.rows.length) body.appendChild(table);
-    if (window.CBMGrid && first.rows.length) {
-      try { grid = window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity }); } catch (_) { grid = null; }
+    var next = first.nextOffset;
+    function exportRows() { download("/export/drill", Object.assign({}, req, { offset: 0 }), acts); }
+    // --- the drill-down's list on the grid standard ---------------------------
+    var barOn = !!(window.CBMGrid && window.CBMGridBar && first.rows.length);
+    if (barOn) {
+      try {
+        grid = window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity,
+          toolbar: { noun: "record|records", search: false, address: false,
+            menu: { label: "Other Actions", items: function () { return [{ label: "Export to Excel", run: exportRows }]; } } } });
+      } catch (_) { grid = null; }
+      barOn = !!(grid && grid.bar);
     }
     addRows(first.rows);
-    var next = first.nextOffset;
+    if (barOn) {
+      // The count is of the whole list, never of the rows loaded so far (UI-22).
+      var whole = first.total != null ? first.total : null;
+      var counted = function () { grid.bar.drawn({ shown: whole != null ? whole : tbody.rows.length, total: whole }); };
+      counted();
+      if (next != null) {
+        loader = window.CBMGridBar.scrollLoad(table, async function () {
+          if (next == null || tbody !== table.tBodies[0] || !table.isConnected) return false;
+          req.offset = next;
+          try {
+            var page = await post("/drill", req);
+            addRows(page.rows || []);
+            next = page.nextOffset;
+            counted();
+          } catch (e) { body.appendChild(el("p", "anc-err", e.message)); return false; }
+          return next != null;
+        });
+      }
+      return;
+    }
+    // --- a page without the toolbar's script: as it was -----------------------
+    if (window.CBMGrid && first.rows.length) {
+      try { grid = window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity }); } catch (_) { grid = null; }
+      if (grid) grid.refresh();
+    }
     if (next != null) {
       more = el("button", "cbm-button cbm-button--secondary and__more", "Show more");
       more.type = "button";
@@ -196,9 +246,7 @@
       });
       body.appendChild(more);
     }
-    actionsMenu(acts, [{ label: "Export to Excel", run: function () {
-      download("/export/drill", Object.assign({}, req, { offset: 0 }), acts);
-    } }]);
+    actionsMenu(acts, [{ label: "Export to Excel", run: exportRows }]);
   }
 
   function handler(base) {

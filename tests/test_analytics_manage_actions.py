@@ -22,6 +22,11 @@ def test_no_browser_dialogs_or_link_buttons():
 
 
 def test_pages_tab_has_search_and_filters():
+    # Since the grid standard (12-14-26) the Pages tab's search and filters
+    # are the shared toolbar's, declared in app.js as the Metric library's
+    # are (tests/test_grid_analytics.py); the page gives each its place.
     html = (FRONT / "index.html").read_text()
-    for el_id in ("pfSearch", "pfScope", "pfSource", "pfClear", "pfCount", "editorMsg", "manageNotice"):
+    for el_id in ("pageBar", "metricBar", "editorMsg", "manageNotice"):
         assert f'id="{el_id}"' in html, el_id
+    js = (FRONT / "app.js").read_text()
+    assert "filters: PAGE_FILTERS" in js and "filters: METRIC_FILTERS" in js

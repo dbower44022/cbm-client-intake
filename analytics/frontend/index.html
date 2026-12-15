@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/shared/charts.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -82,43 +83,51 @@
 
       <p class="an__notice" id="manageNotice" role="status" hidden></p>
 
+      <!-- The three lists below are on the one shared toolbar and filter panel
+           (UI-31, /shared/gridbar.js): app.js and agent.js declare each
+           grid's filters; this page only gives each toolbar its place and
+           holds the page's own buttons, which the toolbar takes in. -->
       <div id="mPanelMetrics">
-        <div class="an__mtoolbar">
-          <h2>Metric library</h2>
+        <div class="an__mtoolbar"><h2>Metric library</h2></div>
+        <div id="metricBar"></div>
+        <div class="an__mactions" id="metricActions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="deletedBuiltinsBtn">Deleted built-ins</button>
           <button type="button" class="cbm-button" id="newMetricBtn">+ New metric</button>
         </div>
-        <div class="an__mfilter" id="metricFilter" role="search" aria-label="Search and filter the metric library">
-          <input type="search" id="mfSearch" placeholder="Search name, key or record type…" autocomplete="off" aria-label="Search metrics" />
-          <label class="an__mf"><span>Record type</span><select id="mfEntity"></select></label>
-          <label class="an__mf"><span>Applies to</span><select id="mfApplies"></select></label>
-          <label class="an__mf"><span>Source</span><select id="mfSource"></select></label>
-          <label class="an__mf"><span>On a page</span><select id="mfUsed"></select></label>
-          <label class="an__mf"><span>Shape</span><select id="mfShape"></select></label>
-          <button type="button" class="cbm-button cbm-button--secondary" id="mfClear">Clear</button>
-          <span class="an__hint" id="mfCount" role="status"></span>
-        </div>
-        <div id="metricList"></div>
+        <table class="an__mtable" id="metricTable">
+          <thead><tr>
+            <th data-col="name">Name</th><th data-col="key">Key</th><th data-col="entity">Record type</th>
+            <th data-col="shape">Shape</th><th data-col="usedBy">Used by</th><th data-col="actions"></th>
+          </tr></thead>
+          <tbody id="metricBody"></tbody>
+        </table>
       </div>
 
       <div id="mPanelPages" hidden>
-        <div class="an__mtoolbar">
-          <h2>Pages</h2>
+        <div class="an__mtoolbar"><h2>Pages</h2></div>
+        <div id="pageBar"></div>
+        <div class="an__mactions" id="pageActions">
           <button type="button" class="cbm-button" id="newPageBtn">+ New page</button>
         </div>
-        <div class="an__mfilter" id="pageFilter" role="search" aria-label="Search and filter the pages">
-          <input type="search" id="pfSearch" placeholder="Search title or key…" autocomplete="off" aria-label="Search pages" />
-          <label class="an__mf"><span>Where it appears</span><select id="pfScope"></select></label>
-          <label class="an__mf"><span>Source</span><select id="pfSource"></select></label>
-          <button type="button" class="cbm-button cbm-button--secondary" id="pfClear">Clear</button>
-          <span class="an__hint" id="pfCount" role="status"></span>
-        </div>
-        <div id="pageList"></div>
+        <table class="an__mtable" id="pageTable">
+          <thead><tr>
+            <th data-col="title">Title</th><th data-col="key">Key</th><th data-col="where">Where it appears</th>
+            <th data-col="panels">Panels</th><th data-col="actions"></th>
+          </tr></thead>
+          <tbody id="pageBody"></tbody>
+        </table>
       </div>
 
       <!-- Charts viewers asked an author to add (the Analytics agent, AU9). -->
       <div id="mPanelSuggestions" hidden>
         <div class="an__mtoolbar"><h2>Suggestions</h2></div>
-        <div id="suggestionList"></div>
+        <div id="suggestionBar"></div>
+        <table class="an__mtable" id="suggestionTable">
+          <thead><tr>
+            <th data-col="title">Chart</th><th data-col="from">Asked by</th><th data-col="when">Sent</th><th data-col="actions"></th>
+          </tr></thead>
+          <tbody id="suggestionBody"></tbody>
+        </table>
       </div>
     </section>
 
@@ -166,6 +175,8 @@
   <script src="/shared/textsize.js"></script>
   <script src="/shared/training.js"></script>
   <link rel="stylesheet" href="/shared/grid.css" />
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
   <script src="/shared/charts.js"></script>
   <script src="/shared/analytics-drill.js"></script>

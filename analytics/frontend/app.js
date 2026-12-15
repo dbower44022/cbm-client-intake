@@ -79,13 +79,6 @@
     }
     return e;
   }
-  // The shared grid (prds/shared-grid-plan.md § 12) on the two library
-  // lists: resizable columns, shading and a sort in place (every row is
-  // here; a row's buttons move with it). The actions column has no heading,
-  // so it never sorts. The lists open in their own order until someone sorts.
-  function fitGrid(table, key, onFilters) {
-    return window.CBMGrid ? window.CBMGrid.enhance(table, { key: key, onFilters: onFilters }) : null;
-  }
   function busyOver(el, promise) {
     return window.CBMBusy && window.CBMBusy.loading ? window.CBMBusy.loading(el, promise) : promise;
   }
@@ -291,45 +284,101 @@
     else loadPagesAdmin();
   }
 
-  // --- metrics list ---
+  // --- the metric library's toolbar and filters ------------------------------
+  // The grid standard (UI-31, prds/grid-standard-plan.md): the library
+  // declares its five filters to the one shared toolbar and writes no
+  // control, count or Clear of its own. The whole library is read at once, so
+  // the filters and the search run in the browser. The member's filters, sort
+  // and column widths are remembered; every visit starts with an empty search.
+  var SOURCE_CHOICES = [{ value: "yours", label: SOURCE_LABELS.yours }, { value: "builtin", label: SOURCE_LABELS.builtin },
+    { value: "changed", label: SOURCE_LABELS.changed }];
+  var SHAPE_ORDER = ["scalar", "series", "breakdown", "rows", "ranking", "matrix", "ratio", "funnel"];
+  function typeLabelOf(entity) {
+    var hit = (state.recordTypes || []).filter(function (rt) { return rt.entity === entity; })[0];
+    return hit ? hit.label : entity;
+  }
+  function byLabel(a, b) { return a.label.localeCompare(b.label); }
+  function systemFirst(a, b) { return a.value === "system" ? -1 : b.value === "system" ? 1 : byLabel(a, b); }
+  // The values the rows hold for one of their fields, once each.
+  function heldBy(rows, field) {
+    var seen = {};
+    (rows || []).forEach(function (r) { [].concat(r[field]).forEach(function (v) { seen[v] = 1; }); });
+    return Object.keys(seen);
+  }
+  function metricEntityChoices() {
+    var held = heldBy(state.metricRows, "entity");
+    var out = held.filter(function (e) { return e !== NO_ENTITY; })
+      .map(function (e) { return { value: e, label: typeLabelOf(e) }; }).sort(byLabel);
+    if (held.indexOf(NO_ENTITY) >= 0) out.push({ value: NO_ENTITY, label: NO_ENTITY_LABEL });
+    return out;
+  }
+  function metricAppliesChoices() {
+    return heldBy(state.metricRows, "applies").map(function (a) {
+      return { value: a, label: a === "system" ? "System (org-wide)" : a === HOME_SCOPE ? HOME_SCOPE_LABEL : typeLabelOf(a) };
+    }).sort(systemFirst);
+  }
+  function metricShapeChoices() {
+    var held = heldBy(state.metricRows, "shape");
+    return SHAPE_ORDER.filter(function (k) { return held.indexOf(k) >= 0; })
+      .map(function (k) { return { value: k, label: SHAPE_LABELS[k] }; });
+  }
+  var METRIC_FILTERS = [
+    { key: "entity", label: "Record type", kind: "one", any: "All record types", options: metricEntityChoices, field: "entity" },
+    { key: "applies", label: "Applies to", kind: "one", any: "Anywhere", options: metricAppliesChoices, field: "applies" },
+    { key: "source", label: "Source", kind: "one", any: "All sources", options: SOURCE_CHOICES, field: "source" },
+    { key: "used", label: "On a page", kind: "one", any: "Used or not",
+      options: [{ value: "yes", label: "Used on a page" }, { value: "no", label: "Not on any page" }], field: "used" },
+    { key: "shape", label: "Shape", kind: "one", any: "All shapes", options: metricShapeChoices, field: "shape" },
+  ];
+  // What the search reads of a row: every column shown but its buttons.
+  function libraryText(row) { return row.text; }
+  function metricGridOn() {
+    if (!state.metricGrid && window.CBMGrid) {
+      state.metricGrid = CBMGrid.enhance($("metricTable"), { key: "analytics.metrics",
+        toolbar: { host: $("metricBar"), noun: "metric|metrics", filters: METRIC_FILTERS, text: libraryText,
+          actions: $("metricActions"), empty: "No metrics yet. Choose + New metric to build the first one.",
+          onChange: drawMetrics } });
+    }
+    return state.metricGrid;
+  }
+  // Rows that do not pass are taken out, not hidden, so the grid's
+  // alternating colours and its sort stay right.
+  function drawMetrics() {
+    var grid = state.metricGrid, bar = grid && grid.bar, all = state.metricRows || [], tb = $("metricBody");
+    var rows = all.filter(function (r) { return !bar || bar.test(r); });
+    tb.textContent = "";
+    rows.forEach(function (r) { tb.appendChild(r.tr); });
+    if (grid) grid.refresh();
+    if (bar) bar.drawn({ shown: rows.length, total: all.length, tbody: tb });
+  }
   async function loadMetrics() {
-    var host = $("metricList"); host.innerHTML = "Loading…";
+    var grid = metricGridOn();
     var data;
-    try { data = await busyOver(host, api("/admin/metrics")); } catch (e) { host.innerHTML = ""; host.appendChild(h("p", { class: "an__empty" }, e.message)); return; }
+    try { data = await busyOver($("metricTable"), api("/admin/metrics")); }
+    catch (e) { if (e.message !== "unauth") notice(e.message); return; }
     state.metricShapes = {}; state.allMetrics = [];
     (data.builtins || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.allMetrics.push({ key: m.key, name: m.name, builtin: true, applies_to: m.applies_to || ["system"] }); });
     state.metricKinds = state.metricKinds || {};
     (data.metrics || []).forEach(function (m) { state.metricShapes[m.key] = m.result_shape; state.metricKinds[m.key] = ((m.definition || {}).aggregation || {}).kind; state.allMetrics.push({ key: m.key, name: m.name, applies_to: m.applies_to || ["system"] }); });
     state.recordTypes = data.recordTypes || [];
-    host.innerHTML = "";
-    var typeLabel = {};
-    state.recordTypes.forEach(function (rt) { typeLabel[rt.entity] = rt.label; });
-    var table = h("table", { class: "an__mtable" }, h("thead", {}, h("tr", {},
-      h("th", { "data-col": "name" }, "Name"), h("th", { "data-col": "key" }, "Key"),
-      h("th", { "data-col": "entity" }, "Record type"), h("th", { "data-col": "shape" }, "Shape"),
-      h("th", { "data-col": "usedBy" }, "Used by"), h("th", { "data-col": "actions" }, ""))));
-    var tb = h("tbody");
+    state.hiddenBuiltins = data.hiddenBuiltins || [];
     var rows = [];
-    // One row of the library, carrying what the search and filters read.
+    // One row of the library, carrying what the search and the filters read.
     function libRow(m, source, nameCell, actions) {
-      var entity = m.entity || NO_ENTITY;
-      var entityText = m.entity ? (typeLabel[m.entity] || m.entity) : NO_ENTITY_LABEL;
+      var entityText = m.entity ? typeLabelOf(m.entity) : NO_ENTITY_LABEL;
       var used = m.usedBy || [];
       var mk = ((m.definition || {}).aggregation || {}).kind;
       var shapeKey = mk === "rank" ? "ranking" : (mk === "ratio" || mk === "funnel") ? mk : m.result_shape;
+      var shapeText = SHAPE_LABELS[shapeKey] || shapeKey || "—";
       var tr = h("tr", {},
         h("td", {}, nameCell), h("td", { class: "an__mono" }, m.key),
         h("td", {}, entityText),
-        h("td", {}, SHAPE_LABELS[shapeKey] || shapeKey || "—"),
+        h("td", {}, shapeText),
         h("td", {}, used.join(", ") || "—"),
         h("td", { class: "an__row-actions" }, actions));
-      tr._mf = {
-        text: [m.name, m.key, entityText].join(" ").toLowerCase(),
-        entity: entity, applies: m.applies_to || ["system"], source: source,
-        used: used.length ? "yes" : "no", shape: shapeKey || "",
-      };
-      rows.push(tr);
-      return tr;
+      rows.push({ tr: tr, text: [m.name, m.key, entityText, shapeText, used.join(" ")].join(" "),
+        entity: m.entity || NO_ENTITY, applies: m.applies_to || ["system"], source: source,
+        used: used.length ? "yes" : "no", shape: shapeKey || "" });
     }
     // Authored + customized-built-in metrics: Edit + Delete (a customized
     // built-in also offers "Reset to default").
@@ -339,7 +388,7 @@
         ? [{ label: "Reset to default", run: function () { resetMetric(m); } },
            { label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]
         : [{ label: "Delete", danger: true, run: function () { deleteMetric(m); } }]));
-      tb.appendChild(libRow(m, m.overridesBuiltin ? "changed" : "yours", name, actions));
+      libRow(m, m.overridesBuiltin ? "changed" : "yours", name, actions);
     });
     // Built-in metrics behave like the rest: Edit (if it fits the builder) +
     // Delete. A built-in that reads the app's operational data can't be redefined
@@ -349,114 +398,28 @@
       // says why it cannot be redefined, in a pop-up (buttons never hidden).
       var actions = rowActions("Edit", function () { m.editable ? customizeMetric(m) : explainAppData(m); },
         withUpgrade(m, [{ label: "Delete", danger: true, run: function () { suppressBuiltin(m.key, m.name); } }]));
-      tb.appendChild(libRow(m, "builtin",
-        h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")), actions));
+      libRow(m, "builtin", h("span", {}, m.name, h("span", { class: "an__tag" }, "built-in")), actions);
     });
-    table.appendChild(tb); host.appendChild(table);
     state.metricRows = rows;
-    state.metricTable = table;
-    state.metricGrid = fitGrid(table, "analytics.metrics", uiRestorer(UI_LISTS.metrics));
-    fillMetricFilter(rows, typeLabel);
-    applyMetricFilter();
-    // Restore deleted built-ins.
-    var hidden = data.hiddenBuiltins || [];
-    if (hidden.length) {
-      var box = h("div", { class: "an__restore" }, h("span", { class: "an__hint" }, "Deleted built-ins:"));
-      hidden.forEach(function (m) {
-        box.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
-          onClick: function () { restoreBuiltin(m.key, m.name); } }, "Restore " + m.name));
-      });
-      host.appendChild(box);
+    // The member's remembered filters are in place before the first drawing.
+    if (grid && grid.bar) { await grid.bar.ready; grid.bar.refresh(); }
+    drawMetrics();
+  }
+  // Deleted built-ins: nothing sits below a grid, so the list of them opens
+  // from a button in the toolbar, as a pop-up, and each has its Restore.
+  function openDeletedBuiltins() {
+    var hidden = state.hiddenBuiltins || [];
+    if (!hidden.length) {
+      openModal("Deleted built-ins", h("p", {}, "No built-in metric is deleted. A built-in metric you delete from the library is listed here, and Restore brings it back."), []);
+      return;
     }
-  }
-
-  // --- the library's search and filters ---------------------------------------
-  // The whole library is read at once, so searching and filtering run in the
-  // browser. The choices last until Clear or leaving the page, and survive the
-  // list's reload after a save or a delete.
-  var MF_SELECTS = ["mfEntity", "mfApplies", "mfSource", "mfUsed", "mfShape"];
-
-  function fillSelect(id, anyLabel, pairs) {
-    var sel = $(id); if (!sel) return;
-    var cur = (state.metricFilter || {})[id] || "";
-    sel.innerHTML = "";
-    sel.appendChild(opt("", anyLabel, !cur));
-    var found = false;
-    pairs.forEach(function (p) { if (p[0] === cur) found = true; sel.appendChild(opt(p[0], p[1], p[0] === cur)); });
-    // A choice that no longer matches any metric stays shown, so the empty
-    // result explains itself rather than silently resetting.
-    if (cur && !found) sel.appendChild(opt(cur, cur, true));
-  }
-
-  function fillMetricFilter(rows, typeLabel) {
-    var ents = {}, applies = {}, shapes = {};
-    rows.forEach(function (tr) {
-      ents[tr._mf.entity] = 1; shapes[tr._mf.shape] = 1;
-      tr._mf.applies.forEach(function (a) { applies[a] = 1; });
+    var list = h("ul", { class: "an__restore" });
+    hidden.forEach(function (m) {
+      list.appendChild(h("li", {}, h("span", {}, m.name || m.key),
+        h("button", { type: "button", class: "cbm-button cbm-button--secondary an__rowbtn",
+          onClick: function () { restoreBuiltin(m.key, m.name); } }, "Restore")));
     });
-    function scopeLabel(a) { return a === "system" ? "System (org-wide)" : a === HOME_SCOPE ? HOME_SCOPE_LABEL : (typeLabel[a] || a); }
-    function byLabel(a, b) { return a[1].localeCompare(b[1]); }
-    var entPairs = Object.keys(ents).filter(function (e) { return e !== NO_ENTITY; })
-      .map(function (e) { return [e, typeLabel[e] || e]; }).sort(byLabel);
-    if (ents[NO_ENTITY]) entPairs.push([NO_ENTITY, NO_ENTITY_LABEL]);
-    var appliesPairs = Object.keys(applies).map(function (a) { return [a, scopeLabel(a)]; }).sort(function (a, b) {
-      return a[0] === "system" ? -1 : b[0] === "system" ? 1 : byLabel(a, b);
-    });
-    fillSelect("mfEntity", "All record types", entPairs);
-    fillSelect("mfApplies", "Anywhere", appliesPairs);
-    fillSelect("mfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
-    fillSelect("mfUsed", "Used or not", [["yes", "Used on a page"], ["no", "Not on any page"]]);
-    fillSelect("mfShape", "All shapes", ["scalar", "series", "breakdown", "rows", "ranking", "matrix", "ratio", "funnel"].filter(function (k) { return shapes[k]; })
-      .map(function (k) { return [k, SHAPE_LABELS[k]]; }));
-    var search = $("mfSearch"); if (search) search.value = (state.metricFilter || {}).search || "";
-  }
-
-  function readMetricFilter() {
-    var f = { search: ($("mfSearch").value || "").trim().toLowerCase() };
-    MF_SELECTS.forEach(function (id) { f[id] = $(id).value; });
-    state.metricFilter = f;
-    return f;
-  }
-
-  function applyMetricFilter() {
-    var rows = state.metricRows || [], table = state.metricTable;
-    if (!table) return;
-    var f = readMetricFilter(), ui = uiOn();
-    if (ui) uiSetupList(UI_LISTS.metrics);
-    var words = f.search ? f.search.split(/\s+/) : [];
-    var shown = rows.filter(function (tr) {
-      var d = tr._mf;
-      if (ui ? !CBMGrid.matches(uiRowText(tr), f.search) : words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
-      if (f.mfEntity && d.entity !== f.mfEntity) return false;
-      if (f.mfApplies && d.applies.indexOf(f.mfApplies) < 0) return false;
-      if (f.mfSource && d.source !== f.mfSource) return false;
-      if (f.mfUsed && d.used !== f.mfUsed) return false;
-      if (f.mfShape && d.shape !== f.mfShape) return false;
-      return true;
-    });
-    // Rows that do not match are taken out, not hidden, so the grid's
-    // alternating colours and its sort stay right.
-    var tb = table.tBodies[0];
-    while (tb.firstChild) tb.removeChild(tb.firstChild);
-    shown.forEach(function (tr) { tb.appendChild(tr); });
-    if (state.metricGrid) state.metricGrid.refresh();
-    if (ui) { uiAfterFilter(UI_LISTS.metrics, shown, rows, f.search); return; }
-    MF_SELECTS.forEach(function (id) { $(id).classList.toggle("is-set", !!f[id]); });
-    var filtered = !!f.search || MF_SELECTS.some(function (id) { return !!f[id]; });
-    var empty = $("metricEmpty");
-    if (!shown.length && rows.length) {
-      if (!empty) { empty = h("p", { class: "an__empty", id: "metricEmpty" }, "No metric matches. Change the search or the filters, or click Clear."); table.parentNode.insertBefore(empty, table.nextSibling); }
-    } else if (empty) empty.remove();
-    $("mfCount").textContent = filtered
-      ? shown.length + " of " + rows.length + " metrics"
-      : rows.length + " metric" + (rows.length === 1 ? "" : "s");
-  }
-
-  function clearMetricFilter() {
-    $("mfSearch").value = "";
-    MF_SELECTS.forEach(function (id) { $(id).value = ""; });
-    applyMetricFilter();
-    $("mfSearch").focus();
+    openModal("Deleted built-ins", list, []);
   }
 
   // --- row actions: a button, an Other actions menu, and pop-ups ------------
@@ -599,7 +562,7 @@
     } catch (e) { notice(e.message); }
   }
   function suppressBuiltin(key, name) {
-    confirmAction("Delete “" + name + "”", "The built-in metric is hidden from the library and from every dashboard. It is listed under Deleted built-ins below the library, where Restore brings it back.",
+    confirmAction("Delete “" + name + "”", "The built-in metric is hidden from the library and from every dashboard. The Deleted built-ins button above the library lists it, and Restore there brings it back.",
       "Delete metric", true, async function () { await api("/admin/metrics/" + encodeURIComponent(key) + "/suppress", { method: "POST" }); loadMetrics(); });
   }
   function restoreBuiltin(key, name) {
@@ -1000,32 +963,52 @@
     ]);
   }
 
-  // --- pages list ---
+  // --- the pages list's toolbar and filters ------------------------------------
+  // As the metric library: two declared filters, the shared toolbar, and no
+  // control of the page's own (UI-31).
+  function whereText(scope) {
+    if (!scope || scope === "system") return "System dashboard";
+    return scope === HOME_SCOPE ? HOME_SCOPE_LABEL : "Record tab: " + typeLabelOf(scope);
+  }
+  // The system page chosen for the home page says so, and who sees it.
+  function whereOf(p) { return p.portal_dashboard && (!p.scope || p.scope === "system") ? "Home page: Chapter Analytics, shown to every member" : whereText(p.scope); }
+  function pageScopeChoices() {
+    return heldBy(state.pageRows, "scope").map(function (k) { return { value: k, label: whereText(k) }; }).sort(systemFirst);
+  }
+  var PAGE_FILTERS = [
+    { key: "scope", label: "Where it appears", kind: "one", any: "Anywhere", options: pageScopeChoices, field: "scope" },
+    { key: "source", label: "Source", kind: "one", any: "All sources", options: SOURCE_CHOICES, field: "source" },
+  ];
+  function pageGridOn() {
+    if (!state.pageGrid && window.CBMGrid) {
+      state.pageGrid = CBMGrid.enhance($("pageTable"), { key: "analytics.pages",
+        toolbar: { host: $("pageBar"), noun: "page|pages", filters: PAGE_FILTERS, text: libraryText,
+          actions: $("pageActions"), empty: "No pages yet. Choose + New page to make the first one.",
+          onChange: drawPages } });
+    }
+    return state.pageGrid;
+  }
+  function drawPages() {
+    var grid = state.pageGrid, bar = grid && grid.bar, all = state.pageRows || [], tb = $("pageBody");
+    var rows = all.filter(function (r) { return !bar || bar.test(r); });
+    tb.textContent = "";
+    rows.forEach(function (r) { tb.appendChild(r.tr); });
+    if (grid) grid.refresh();
+    if (bar) bar.drawn({ shown: rows.length, total: all.length, tbody: tb });
+  }
   async function loadPagesAdmin() {
-    var host = $("pageList"); host.innerHTML = "Loading…";
+    var grid = pageGridOn();
     // ensure the metric map is populated (for the page editor's viz options)
     if (!state.allMetrics.length) { try { await primeMetrics(); } catch (e) { /* ignore */ } }
     var data;
-    try { data = await busyOver(host, api("/admin/pages")); } catch (e) { host.innerHTML = ""; host.appendChild(h("p", { class: "an__empty" }, e.message)); return; }
-    host.innerHTML = "";
-    var scopeLabel = {};
-    (state.recordTypes || []).forEach(function (rt) { scopeLabel[rt.entity] = "Record tab: " + rt.label; });
-    scopeLabel[HOME_SCOPE] = HOME_SCOPE_LABEL;
-    function whereText(scope) { return !scope || scope === "system" ? "System dashboard" : (scopeLabel[scope] || "Record tab: " + scope); }
-    // The system page chosen for the home page says so, and who sees it.
-    function whereOf(p) { return p.portal_dashboard && (!p.scope || p.scope === "system") ? "Home page: Chapter Analytics, shown to every member" : whereText(p.scope); }
-    var table = h("table", { class: "an__mtable" }, h("thead", {}, h("tr", {}, h("th", { "data-col": "title" }, "Title"),
-      h("th", { "data-col": "key" }, "Key"), h("th", { "data-col": "where" }, "Where it appears"),
-      h("th", { "data-col": "panels" }, "Panels"), h("th", { "data-col": "actions" }, ""))));
-    var tb = h("tbody");
+    try { data = await busyOver($("pageTable"), api("/admin/pages")); }
+    catch (e) { if (e.message !== "unauth") notice(e.message); return; }
     var rows = [];
     function pageRow(p, source, titleCell, panels, actions) {
       var tr = h("tr", {},
         h("td", {}, titleCell), h("td", { class: "an__mono" }, p.key), h("td", {}, whereOf(p)),
         h("td", {}, panels), h("td", { class: "an__row-actions" }, actions));
-      tr._pf = { text: [p.title, p.key, whereOf(p)].join(" ").toLowerCase(), scope: p.scope || "system", source: source };
-      rows.push(tr);
-      return tr;
+      rows.push({ tr: tr, text: [p.title, p.key, whereOf(p), panels].join(" "), scope: p.scope || "system", source: source });
     }
     var customKeys = {};
     (data.pages || []).forEach(function (p) { customKeys[p.key] = 1; });
@@ -1034,176 +1017,20 @@
       var actions = rowActions("Edit", function () { openPageEditor(p); }, p.overridesBuiltin
         ? [{ label: "Reset to default", run: function () { resetPage(p); } }]
         : [{ label: "Delete", danger: true, run: function () { deletePage(p); } }]);
-      tb.appendChild(pageRow(p, p.overridesBuiltin ? "changed" : "yours", title, String((p.panels || []).length), actions));
+      pageRow(p, p.overridesBuiltin ? "changed" : "yours", title, String((p.panels || []).length), actions);
     });
     (data.builtins || []).forEach(function (p) {
       if (customKeys[p.key]) return;  // represented by its customized DB row above
       // A built-in page has nothing else to do: Edit makes the editable copy.
       var actions = rowActions("Edit", function () { customizePage(p); }, []);
-      tb.appendChild(pageRow(p, "builtin", h("span", {}, p.title, h("span", { class: "an__tag" }, "built-in")),
-        p.panelCount != null ? String(p.panelCount) : "—", actions));
+      pageRow(p, "builtin", h("span", {}, p.title, h("span", { class: "an__tag" }, "built-in")),
+        p.panelCount != null ? String(p.panelCount) : "—", actions);
     });
-    table.appendChild(tb); host.appendChild(table);
-    state.pageRows = rows; state.pageTable = table;
-    state.pageGrid = fitGrid(table, "analytics.pages", uiRestorer(UI_LISTS.pages));
-    fillPageFilter(rows, whereText);
-    applyPageFilter();
-    host.appendChild(h("p", { class: "an__hint" }, "Tip: Edit a built-in page (e.g. Chapter Analytics) to add, remove, or reorder its panels — including your own metrics."));
+    state.pageRows = rows;
+    if (grid && grid.bar) { await grid.bar.ready; grid.bar.refresh(); }
+    drawPages();
   }
 
-  // --- the Pages tab's search and filters (as the Metric library's) ---------
-  var PF_SELECTS = ["pfScope", "pfSource"];
-  function fillPageFilter(rows, whereText) {
-    var scopes = {};
-    rows.forEach(function (tr) { scopes[tr._pf.scope] = 1; });
-    var cur = state.pageFilter || {};
-    function fill(id, anyLabel, pairs) {
-      var sel = $(id); sel.innerHTML = "";
-      sel.appendChild(opt("", anyLabel, !cur[id]));
-      var found = false;
-      pairs.forEach(function (p) { if (p[0] === cur[id]) found = true; sel.appendChild(opt(p[0], p[1], p[0] === cur[id])); });
-      if (cur[id] && !found) sel.appendChild(opt(cur[id], cur[id], true));
-    }
-    fill("pfScope", "Anywhere", Object.keys(scopes).map(function (k) { return [k, whereText(k)]; })
-      .sort(function (a, b) { return a[0] === "system" ? -1 : b[0] === "system" ? 1 : a[1].localeCompare(b[1]); }));
-    fill("pfSource", "All sources", [["yours", SOURCE_LABELS.yours], ["builtin", SOURCE_LABELS.builtin], ["changed", SOURCE_LABELS.changed]]);
-    $("pfSearch").value = cur.search || "";
-  }
-  function applyPageFilter() {
-    var rows = state.pageRows || [], table = state.pageTable;
-    if (!table) return;
-    var f = { search: ($("pfSearch").value || "").trim().toLowerCase() }, ui = uiOn();
-    if (ui) uiSetupList(UI_LISTS.pages);
-    PF_SELECTS.forEach(function (id) { f[id] = $(id).value; });
-    state.pageFilter = f;
-    var words = f.search ? f.search.split(/\s+/) : [];
-    var shown = rows.filter(function (tr) {
-      var d = tr._pf;
-      if (ui ? !CBMGrid.matches(uiRowText(tr), f.search) : words.some(function (w) { return d.text.indexOf(w) < 0; })) return false;
-      if (f.pfScope && d.scope !== f.pfScope) return false;
-      if (f.pfSource && d.source !== f.pfSource) return false;
-      return true;
-    });
-    var tb = table.tBodies[0];
-    while (tb.firstChild) tb.removeChild(tb.firstChild);
-    shown.forEach(function (tr) { tb.appendChild(tr); });
-    if (state.pageGrid) state.pageGrid.refresh();
-    if (ui) { uiAfterFilter(UI_LISTS.pages, shown, rows, f.search); return; }
-    PF_SELECTS.forEach(function (id) { $(id).classList.toggle("is-set", !!f[id]); });
-    var filtered = !!f.search || PF_SELECTS.some(function (id) { return !!f[id]; });
-    var empty = $("pageEmpty");
-    if (!shown.length && rows.length) {
-      if (!empty) { empty = h("p", { class: "an__empty", id: "pageEmpty" }, "No page matches. Change the search or the filters, or click Clear."); table.parentNode.insertBefore(empty, table.nextSibling); }
-    } else if (empty) empty.remove();
-    $("pfCount").textContent = filtered ? shown.length + " of " + rows.length + " pages"
-      : rows.length + " page" + (rows.length === 1 ? "" : "s");
-  }
-  function clearPageFilter() {
-    $("pfSearch").value = "";
-    PF_SELECTS.forEach(function (id) { $(id).value = ""; });
-    applyPageFilter();
-    $("pfSearch").focus();
-  }
-  // --- UI-31 (UI_GRIDS) on the two library lists ------------------------------
-  // Filters first, then the search with its Clear (UI-5); a forgiving search
-  // over every column shown, highlighted; each set filter marked where it is,
-  // with one Clear filters button; a named count ("3 of 40 metrics,
-  // filtered"); the member's filters remembered on any computer, the search
-  // empty on arrival; UI-29's nothing-found line. Off, both lists behave as
-  // before.
-  function uiOn() { return document.body.classList.contains("cbm-ui-grids") && window.CBMGrid && CBMGrid.filterChips; }
-  var UI_LISTS = {
-    metrics: { bar: "metricFilter", search: "mfSearch", oldClear: "mfClear", count: "mfCount", empty: "metricEmpty",
-      selects: MF_SELECTS, noun: "metric|metrics", grid: function () { return state.metricGrid; },
-      table: function () { return state.metricTable; }, apply: function () { applyMetricFilter(); } },
-    pages: { bar: "pageFilter", search: "pfSearch", oldClear: "pfClear", count: "pfCount", empty: "pageEmpty",
-      selects: PF_SELECTS, noun: "page|pages", grid: function () { return state.pageGrid; },
-      table: function () { return state.pageTable; }, apply: function () { applyPageFilter(); } },
-  };
-  // A row's text for the search: every column shown but its buttons.
-  function uiRowText(tr) {
-    return Array.prototype.filter.call(tr.cells, function (td) { return !td.classList.contains("an__row-actions"); })
-      .map(function (td) { return td.textContent; }).join(" ");
-  }
-  function uiFilterLabel(id) {
-    var sel = $(id), lab = sel.closest("label"), span = lab && lab.querySelector("span");
-    return (span ? span.textContent : id) + ": " + (sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value);
-  }
-  function uiActive(cfg) {
-    return cfg.selects.filter(function (id) { return !!$(id).value; })
-      .map(function (id) { return { key: id, label: uiFilterLabel(id), el: $(id) }; });
-  }
-  function uiSave(cfg) {
-    var g = cfg.grid(); if (!g || !g.saveFilters) return;
-    var f = {}; cfg.selects.forEach(function (id) { f[id] = $(id).value; });
-    g.saveFilters(f);
-  }
-  function uiClearFilters(cfg) {
-    cfg.selects.forEach(function (id) { $(id).value = ""; });
-    uiSave(cfg); cfg.apply();
-  }
-  function uiClearSearch(cfg) { $(cfg.search).value = ""; cfg.apply(); $(cfg.search).focus(); }
-  // The member's remembered filters, once a visit (the list reloads after
-  // every save and delete; by then the member's own choices are in force).
-  function uiRestorer(cfg) {
-    if (!uiOn()) return undefined;
-    return function (f) {
-      if (cfg.restored || !f || typeof f !== "object") return;
-      cfg.restored = true;
-      cfg.selects.forEach(function (id) {
-        if (typeof f[id] !== "string") return;
-        var sel = $(id);
-        if (f[id] && !Array.prototype.some.call(sel.options, function (o) { return o.value === f[id]; })) sel.appendChild(opt(f[id], f[id], false));
-        sel.value = f[id];
-      });
-      cfg.apply();
-    };
-  }
-  function uiSetupList(cfg) {
-    if (cfg.ready) return;
-    cfg.ready = true;
-    var bar = $(cfg.bar), search = $(cfg.search), old = $(cfg.oldClear);
-    search.placeholder = "Search every column";
-    search.value = "";
-    var clear = h("button", { type: "button", class: "cbm-button cbm-button--secondary", id: cfg.search + "Clear",
-      onClick: function () { uiClearSearch(cfg); } }, "Clear");
-    cfg.host = h("span", { id: cfg.bar + "Clear" });
-    // Filters first, then the search and its Clear, then Clear filters.
-    bar.insertBefore(search, old);
-    bar.insertBefore(clear, old);
-    bar.insertBefore(cfg.host, old);
-    old.remove();   // its two jobs are now the search's Clear and Clear filters
-    cfg.selects.forEach(function (id) { $(id).addEventListener("change", function () { uiSave(cfg); }); });
-  }
-  function uiUnmark(tr) {
-    Array.prototype.forEach.call(tr.querySelectorAll("mark.cbm-grid__hit"), function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
-    tr.normalize();
-  }
-  function uiAfterFilter(cfg, shown, rows, q) {
-    var words = CBMGrid.queryWords(q || "");
-    rows.forEach(uiUnmark);
-    if (words.length) shown.forEach(function (tr) { CBMGrid.highlightRow(tr, words); });
-    var act = uiActive(cfg);
-    CBMGrid.filterChips(cfg.host, act, function () {}, function () { uiClearFilters(cfg); });
-    $(cfg.count).textContent = CBMGrid.countText(shown.length, rows.length, cfg.noun);
-    var empty = $(cfg.empty), table = cfg.table();
-    if (empty) empty.remove();
-    if (!shown.length && rows.length) {
-      // UI-29: what was searched, with the ways out.
-      var text = (q || "").trim();
-      empty = h("p", { class: "an__empty", id: cfg.empty },
-        "No " + cfg.noun.split("|")[1] + " match" + (text ? " “" + text + "”" : "") +
-        (act.length ? " with " + act.map(function (a) { return a.label; }).join(" and ") : "") + ". ");
-      if (text) empty.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary", onClick: function () { uiClearSearch(cfg); } }, "Clear search"));
-      if (act.length) empty.appendChild(h("button", { type: "button", class: "cbm-button cbm-button--secondary", onClick: function () { uiClearFilters(cfg); } }, "Clear filters"));
-      table.parentNode.insertBefore(empty, table.nextSibling);
-    }
-  }
-  // The search narrows after a pause of a fraction of a second (UI-31).
-  function onSearchInput(fn) {
-    var t = null;
-    return function () { clearTimeout(t); if (!uiOn()) { fn(); return; } t = setTimeout(fn, 200); };
-  }
   function resetPage(p) {
     confirmAction("Reset “" + p.title + "” to its default", "Your changes to this built-in page are discarded and the shipped version comes back.",
       "Reset to default", false, async function () { await api("/admin/pages/" + p.id, { method: "DELETE" }); loadPagesAdmin(); });
@@ -1468,6 +1295,7 @@
     window.CBMAnalytics = {
       view: function () { return viewQuery(); },
       pages: function () { return state.pages; },
+      notice: notice,
       openBuilder: function (m) {
         if (!m) return;
         if (!state.allMetrics.length) primeMetrics().then(function () { openMetricEditor(agentMetric(m)); }).catch(function () { openMetricEditor(agentMetric(m)); });
@@ -1483,12 +1311,7 @@
     $("backToView").onclick = showViewer;
     document.querySelectorAll(".an__mtab").forEach(function (b) { b.onclick = function () { switchMTab(b.dataset.mtab); }; });
     $("newMetricBtn").onclick = function () { openMetricEditor(null); };
-    $("mfSearch").addEventListener("input", onSearchInput(applyMetricFilter));
-    MF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyMetricFilter); });
-    $("mfClear").onclick = clearMetricFilter;
-    $("pfSearch").addEventListener("input", onSearchInput(applyPageFilter));
-    PF_SELECTS.forEach(function (id) { $(id).addEventListener("change", applyPageFilter); });
-    $("pfClear").onclick = clearPageFilter;
+    $("deletedBuiltinsBtn").onclick = openDeletedBuiltins;
     $("newPageBtn").onclick = function () { openPageEditor(null); };
     $("editorBackdrop").onclick = closeModal;
     $("editorClose").onclick = closeModal;

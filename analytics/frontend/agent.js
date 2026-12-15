@@ -161,17 +161,24 @@
   }
 
   // --- the Manage view's Suggestions tab ---------------------------------
+  // On the one shared toolbar (UI-31): no filter and no search, so the
+  // toolbar is the count and the drop-down at its right end.
+  var suggestionGrid = null;
+  function suggestionGridOn() {
+    if (!suggestionGrid && window.CBMGrid) {
+      suggestionGrid = CBMGrid.enhance($("suggestionTable"), { key: "analytics.suggestions",
+        toolbar: { host: $("suggestionBar"), noun: "suggestion|suggestions", search: false,
+          empty: "No suggestions. When a viewer asks an author to add an agent chart, it is listed here." } });
+    }
+    return suggestionGrid;
+  }
   async function loadSuggestions() {
-    var host = $("suggestionList"); host.innerHTML = "";
+    var grid = suggestionGridOn(), table = $("suggestionTable"), tb = $("suggestionBody");
     var data;
-    try { data = await (window.CBMBusy && CBMBusy.loading ? CBMBusy.loading(host, api("/admin/suggestions")) : api("/admin/suggestions")); }
-    catch (e) { host.appendChild(el("p", "an__empty", e.message)); return; }
+    try { data = await (window.CBMBusy && CBMBusy.loading ? CBMBusy.loading(table, api("/admin/suggestions")) : api("/admin/suggestions")); }
+    catch (e) { if (e.message !== "unauth" && window.CBMAnalytics && CBMAnalytics.notice) CBMAnalytics.notice(e.message); return; }
     var rows = data.suggestions || [];
-    if (!rows.length) { host.appendChild(el("p", "an__empty", "No suggestions. When a viewer asks an author to add an agent chart, it is listed here.")); return; }
-    var table = el("table", "an__mtable");
-    var hr = el("tr"); [["title", "Chart"], ["from", "Asked by"], ["when", "Sent"], ["actions", ""]].forEach(function (c) { var th = el("th", null, c[1]); th.setAttribute("data-col", c[0]); hr.appendChild(th); });
-    var th = el("thead"); th.appendChild(hr); table.appendChild(th);
-    var tb = el("tbody");
+    tb.textContent = "";
     rows.forEach(function (s) {
       var tr = el("tr");
       tr.appendChild(el("td", null, (s.metric && s.metric.name) || s.title));
@@ -189,8 +196,8 @@
       } }]);
       tr.appendChild(act); tb.appendChild(tr);
     });
-    table.appendChild(tb); host.appendChild(table);
-    if (window.CBMGrid) { try { CBMGrid.enhance(table, { key: "analytics.suggestions" }); } catch (e) { /* plain */ } }
+    if (grid) grid.refresh();
+    if (grid && grid.bar) grid.bar.drawn({ shown: rows.length, total: rows.length, tbody: tb });
   }
 
   function boot(session) {

@@ -1,0 +1,240 @@
+"""Analytics' grids on the one shared toolbar and filter panel
+(UI-STANDARDS.md UI-5, UI-31, UI-38; prds/grid-standard-plan.md, rulings GS1
+to GS11).
+
+The Manage view's metric library and pages list declare their filters; its
+Suggestions list and a dashboard's tables (the ``rows`` result shape) have no
+filter, so their toolbar is the count and Options. The Manage view keeps
+Doug's action rules (``tests/test_analytics_manage_actions.py``).
+
+The parts of the page and its scripts each grid owns are named here, in the
+shape ``tests/test_grid_toolbar.py`` keeps in ``CONVERTED``; the guard that
+runs over that list is repeated here for these three, so it holds before they
+are added there."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from tests.test_grid_toolbar import _part
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONT = ROOT / "analytics" / "frontend"
+PAGE = (FRONT / "index.html").read_text()
+APP = (FRONT / "app.js").read_text()
+AGENT = (FRONT / "agent.js").read_text()
+CSS = (FRONT / "styles.css").read_text()
+CHARTS = (ROOT / "frontend" / "shared" / "charts.js").read_text()
+
+#: The entries for ``CONVERTED`` in tests/test_grid_toolbar.py.
+GRIDS = {
+    "Analytics metric library": {
+        "html": ("analytics/frontend/index.html", '<div id="mPanelMetrics">', '<div id="mPanelPages"'),
+        "js": ("analytics/frontend/app.js", "// --- the metric library's toolbar and filters", "// --- row actions: a button"),
+    },
+    "Analytics pages": {
+        "html": ("analytics/frontend/index.html", '<div id="mPanelPages"', "<!-- Charts viewers asked an author to add"),
+        "js": ("analytics/frontend/app.js", "// --- the pages list's toolbar and filters", "function resetPage(p) {"),
+    },
+    "Analytics suggestions": {
+        "html": ("analytics/frontend/index.html", '<div id="mPanelSuggestions"', "<!-- The Analytics agent's chat pane"),
+        "js": ("analytics/frontend/agent.js", "// --- the Manage view's Suggestions tab", "function boot(session) {"),
+    },
+}
+
+DECLARED = re.compile(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"')
+
+
+def _declared(name):
+    return DECLARED.findall(_part(GRIDS[name]["js"]))
+
+
+def test_the_page_loads_the_shared_piece():
+    assert 'href="/shared/gridbar.css"' in PAGE
+    assert PAGE.index('src="/shared/dropmenu.js"') < PAGE.index('src="/shared/gridbar.js"') < PAGE.index('src="/shared/grid.js"')
+    assert PAGE.index('src="/shared/grid.js"') < PAGE.index('src="/shared/charts.js"')
+
+
+@pytest.mark.parametrize("name", sorted(GRIDS))
+def test_a_grid_writes_no_filter_control_or_footer_button_of_its_own(name):
+    """The guard of tests/test_grid_toolbar.py, word for word."""
+    html = _part(GRIDS[name]["html"])
+    for banned in ("<select", "<details", 'type="search"', 'type="text"', 'type="date"', 'type="number"',
+                   "<datalist", "Clear filters", "Reset filters", "More filters", "Previous", "Next ›"):
+        assert banned not in html, f"{name}: the page has its own {banned}"
+    js = _part(GRIDS[name]["js"])
+    for banned in ("CBMGrid.filterChips(", "CBMGrid.multiFilter(", "CBMGrid.countText(", "CMList.", "localStorage.setItem",
+                   '"Clear filters"', '"Clear search"', '"Clear sort"', '"Reset columns"', '"Reset filters"',
+                   'el("select"', 'createElement("select")', 'type = "checkbox"', 'type = "search"', 'type = "date"',
+                   "cbm-filter--on", "saveFilters(", "onFilters"):
+        assert banned not in js, f"{name}: the script writes its own {banned}"
+    assert "▾" not in html and "aria-haspopup" not in html
+
+
+# --- the metric library ---------------------------------------------------------------
+
+def test_the_metric_library_declares_its_five_filters():
+    assert _declared("Analytics metric library") == [
+        ("entity", "Record type", "one"), ("applies", "Applies to", "one"), ("source", "Source", "one"),
+        ("used", "On a page", "one"), ("shape", "Shape", "one")]
+    part = _part(GRIDS["Analytics metric library"]["js"])
+    for text in ('CBMGrid.enhance($("metricTable"), { key: "analytics.metrics"',
+                 'host: $("metricBar"), noun: "metric|metrics", filters: METRIC_FILTERS, text: libraryText',
+                 'actions: $("metricActions")', "onChange: drawMetrics",
+                 # the choices come from the rows; a metric's every "applies to" is matched
+                 "options: metricEntityChoices", "options: metricAppliesChoices", "options: metricShapeChoices",
+                 'field: "applies"', "applies: m.applies_to || [\"system\"]",
+                 "var rows = all.filter(function (r) { return !bar || bar.test(r); });",
+                 "bar.drawn({ shown: rows.length, total: all.length, tbody: tb });",
+                 # the remembered filters are in place before the first drawing
+                 "await grid.bar.ready; grid.bar.refresh();"):
+        assert text in part, text
+
+
+def test_the_metric_library_lost_its_own_controls():
+    panel = _part(GRIDS["Analytics metric library"]["html"])
+    assert panel.index('id="metricBar"') < panel.index('id="metricActions"') < panel.index('id="metricTable"')
+    assert 'id="newMetricBtn"' in panel and 'id="deletedBuiltinsBtn"' in panel
+    for gone in ('id="metricFilter"', 'id="mfSearch"', 'id="mfEntity"', 'id="mfApplies"', 'id="mfSource"', 'id="mfUsed"',
+                 'id="mfShape"', 'id="mfClear"', 'id="mfCount"', 'id="metricList"'):
+        assert gone not in PAGE, gone
+    for gone in ("MF_SELECTS", "applyMetricFilter", "clearMetricFilter", "fillMetricFilter", "function fillSelect",
+                 "metricEmpty", "UI_LISTS", "uiOn()", "uiRestorer", "uiSetupList", "onSearchInput", "function fitGrid",
+                 "CBMGrid.matches(", "cbm-ui-grids"):
+        assert gone not in APP, gone
+    assert "an__mfilter" not in CSS and ".an__mf " not in CSS and "is-set" not in CSS
+
+
+def test_deleted_built_ins_open_from_the_toolbar_and_nothing_sits_below_the_grid():
+    """Nothing sits below a grid (UI-5): the list of deleted built-ins is a
+    pop-up opened from a button that is always there (UI-8, UI-10)."""
+    for text in ('$("deletedBuiltinsBtn").onclick = openDeletedBuiltins;', "function openDeletedBuiltins() {",
+                 "No built-in metric is deleted.", 'openModal("Deleted built-ins", list, []);',
+                 "restoreBuiltin(m.key, m.name);"):
+        assert text in APP, text
+    part = _part(GRIDS["Analytics metric library"]["js"])
+    assert "host.appendChild(" not in part and "insertBefore(" not in part
+    assert "below the library" not in APP
+
+
+# --- the pages list -------------------------------------------------------------------
+
+def test_the_pages_list_declares_its_two_filters():
+    assert _declared("Analytics pages") == [("scope", "Where it appears", "one"), ("source", "Source", "one")]
+    part = _part(GRIDS["Analytics pages"]["js"])
+    for text in ('CBMGrid.enhance($("pageTable"), { key: "analytics.pages"',
+                 'host: $("pageBar"), noun: "page|pages", filters: PAGE_FILTERS, text: libraryText',
+                 'actions: $("pageActions")', "onChange: drawPages", "options: pageScopeChoices", "options: SOURCE_CHOICES",
+                 "bar.drawn({ shown: rows.length, total: all.length, tbody: tb });"):
+        assert text in part, text
+    panel = _part(GRIDS["Analytics pages"]["html"])
+    assert panel.index('id="pageBar"') < panel.index('id="newPageBtn"') < panel.index('id="pageTable"')
+    for gone in ('id="pageFilter"', 'id="pfSearch"', 'id="pfScope"', 'id="pfSource"', 'id="pfClear"', 'id="pfCount"',
+                 'id="pageList"'):
+        assert gone not in PAGE, gone
+    for gone in ("PF_SELECTS", "applyPageFilter", "clearPageFilter", "fillPageFilter", "pageEmpty", "Tip: Edit a built-in page"):
+        assert gone not in APP, gone
+
+
+def test_the_manage_view_keeps_its_row_actions():
+    """Doug's action rules stand: each row an Edit button and Other actions,
+    every action a pop-up, messages through notice()."""
+    for text in ('rowActions("Edit", function () { openMetricEditor(m); }', 'rowActions("Edit", function () { openPageEditor(p); }',
+                 '"Other actions ▾"', "function confirmAction(", "function notice(msg) {"):
+        assert text in APP, text
+    assert "confirm(" not in APP.replace("confirmAction(", "") and "alert(" not in APP
+
+
+# --- Suggestions ----------------------------------------------------------------------
+
+def test_suggestions_has_the_count_and_options_and_no_filter():
+    assert _declared("Analytics suggestions") == []
+    part = _part(GRIDS["Analytics suggestions"]["js"])
+    for text in ('CBMGrid.enhance($("suggestionTable"), { key: "analytics.suggestions"',
+                 'host: $("suggestionBar"), noun: "suggestion|suggestions", search: false',
+                 'empty: "No suggestions. When a viewer asks an author to add an agent chart, it is listed here."',
+                 "grid.bar.drawn({ shown: rows.length, total: rows.length, tbody: tb });",
+                 "CBMAnalytics.notice(e.message)"):
+        assert text in part, text
+    assert "filters:" not in part
+    panel = _part(GRIDS["Analytics suggestions"]["html"])
+    assert panel.index('id="suggestionBar"') < panel.index('id="suggestionTable"')
+    assert 'id="suggestionList"' not in PAGE and "notice: notice," in APP
+
+
+# --- a dashboard's tables -------------------------------------------------------------
+
+def test_a_rows_table_takes_the_toolbar_only_where_its_script_is_loaded():
+    """One drawing serves every host. grid.js gives a grid the toolbar only
+    when gridbar.js is on the page, so the home page, which does not load it,
+    keeps its tables as they were."""
+    part = CHARTS[CHARTS.index("function renderTable("):CHARTS.index("// --- several lines on one time axis")]
+    for text in ("window.CBMGrid.enhance(table, { key: gridKey,",
+                 'toolbar: { noun: "record|records", search: false, address: false } });',
+                 "if (grid && grid.bar) grid.bar.drawn({ shown: rows.length, total: rows.length });"):
+        assert text in part, text
+    assert "filters:" not in part
+    grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
+    assert "var barOn = !!opts.toolbar && !!root.CBMGridBar;" in grid
+    assert "if (!barOn) host.insertAdjacentElement(\"afterend\", status);" in grid
+    home = (ROOT / "portal" / "frontend" / "index.html").read_text()
+    assert "/shared/charts.js" in home and "/shared/gridbar.js" not in home
+    # A dashboard's page-level controls are not grid filters and stay.
+    for kept in ('id="rangeSelect"', 'id="compareSelect"', 'id="filterBar"', 'id="refreshBtn"'):
+        assert kept in PAGE, kept
+
+
+# --- the drill-down pop-up ------------------------------------------------------------
+
+DRILL = (ROOT / "frontend" / "shared" / "analytics-drill.js").read_text()
+
+
+def _drill(start, end):
+    return DRILL[DRILL.index(start):DRILL.index(end)]
+
+
+def test_the_drill_down_has_the_toolbar_and_scrolls_where_the_script_is_loaded():
+    part = _drill("// --- the drill-down's list on the grid standard", "// --- a page without the toolbar's script")
+    for text in ("var barOn = !!(window.CBMGrid && window.CBMGridBar && first.rows.length);",
+                 'window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity,',
+                 'toolbar: { noun: "record|records", search: false, address: false,',
+                 # GS10: one drop-down; Export to Excel is its record action
+                 'menu: { label: "Other Actions", items: function () { return [{ label: "Export to Excel", run: exportRows }]; } }',
+                 # UI-22: the count is of the whole list, and further rows load on scrolling
+                 "grid.bar.drawn({ shown: whole != null ? whole : tbody.rows.length, total: whole });",
+                 "loader = window.CBMGridBar.scrollLoad(table, async function () {",
+                 "req.offset = next;", "return next != null;"):
+        assert text in part, text
+    for gone in ("Show more", "and__more", "actionsMenu(", "filters:", "saveFilters", "localStorage"):
+        assert gone not in part, gone
+    # A list still loading for an earlier figure stops when another opens.
+    assert "if (loader) { loader.done(); loader = null; }" in DRILL
+
+
+def test_the_drill_down_is_as_it_was_where_the_script_is_not_loaded():
+    """The home page and Server Administration load the grid without
+    gridbar.js: Show more and the header's Other actions stay."""
+    part = _drill("// --- a page without the toolbar's script", "  function handler(base) {")
+    for text in ('window.CBMGrid.enhance(table, { key: "analytics.drill." + first.entity });',
+                 'el("button", "cbm-button cbm-button--secondary and__more", "Show more")',
+                 'more.textContent = "Every record is shown"',
+                 'actionsMenu(acts, [{ label: "Export to Excel", run: exportRows }]);'):
+        assert text in part, text
+    assert "toolbar:" not in part and "scrollLoad" not in part
+
+
+def test_escape_closes_the_drop_down_before_the_pop_up():
+    for text in ('menuWasOpen = !!dlg.querySelector(".cbm-drop__menu:not([hidden])");',
+                 'dlg.addEventListener("cancel", function (ev) { if (menuWasOpen) { ev.preventDefault(); menuWasOpen = false; } });'):
+        assert text in DRILL, text
+
+
+def test_the_drill_down_answer_carries_the_whole_lists_size():
+    from analytics import drill
+    import inspect
+    src = inspect.getsource(drill)
+    assert '"total": self.total' in src and '"nextOffset": self.next_offset' in src
+    assert drill.PAGE_SIZE <= 200, "a batch is never above the CRM's own limit"
