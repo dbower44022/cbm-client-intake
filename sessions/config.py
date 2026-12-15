@@ -1000,6 +1000,10 @@ SPONSOR = DomainConfig(
     list_optional_select=("funderStatus",),
     list_contact_key="contact",
     list_contact_id_attr="sponsorContactId",
+    # The Funder status column is the list's status (#137): without this the
+    # page is told no status key, and the list's Status filter, with its
+    # "Not set" choice for funders with no status, is never offered.
+    list_status_key="status",
     list_manager_id_attr="cBMSponsorManagerId",
     list_company_key="company",
     list_company_aggregate=(("Account", "sponsorCompanyId"),
