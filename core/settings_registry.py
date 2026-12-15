@@ -801,6 +801,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "the arrow keys. A double-click on a value or its label copies it, in a "
             "form that pastes cleanly elsewhere. Dates and numbers follow one style. "
             "Off keeps today's grids."),
+    _s("filter_several", GROUP_FEATURES, "Grids: filters that take several values", kind="bool",
+       help="A grid's filter that chooses from a list takes several values: its "
+            "choices are tick boxes, and a record is shown when it fits any ticked "
+            "choice. A filter keeps one value only where it asks a Yes or No "
+            "question, steps through dates or numbers, or has one choice. A member's "
+            "remembered filters are unchanged. Off keeps each filter as it is today."),
     _s("ui_pilot", GROUP_FEATURES, "UI standards: the Company record", kind="bool",
        help="The first screen rebuilt to the UI standards: a company's record in the "
             "Workspace Directories opens on a View screen designed for reading, with "

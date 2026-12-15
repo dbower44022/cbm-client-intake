@@ -1076,6 +1076,15 @@ class Settings(BaseSettings):
     # Injects /shared/format.js and /shared/copy.js and the body class
     # `cbm-ui-grids`, which the shared grid reads.
     ui_grids: bool = False
+    # Filters that take several values (#139,
+    # prds/139-filter-multi-select-plan.md, rulings FM1 to FM4): a grid's
+    # filter that chooses from a list takes several values. A page marks each
+    # filter it converts (`was: "one"`); the shared toolbar
+    # (frontend/shared/gridbar.js) reads a marked filter as several values
+    # only while this is on. Read per request; core/branding.render_page puts
+    # the body class `cbm-filter-several` on a staff page only while it is on.
+    # Off, every filter is as it was.
+    filter_several: bool = False
     # Phase 5: the pilot screen, the Workspace Directories' Company record
     # (UI-24, UI-25, UI-28, UI-36): its designed View screen, the Edit pop-up
     # with drafts, and the tabs. Injects /shared/viewscreen.js, editform.js
