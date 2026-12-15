@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from assignments.auth import clear_session, current_user, is_member, session_expired, team_requirement
 from assignments.espo_user import client_for
-from core import inline_images, member_kinds
+from core import action_log, contact_detail_lists as detail_lists, inline_images, member_kinds
 from core.config import Settings, get_settings
 from core.espo import EspoClient, EspoError, forbidden_hint, is_forbidden, validation_message
 
@@ -46,6 +46,10 @@ def _system_client(settings: Settings) -> Optional[EspoClient]:
 
 class SaveIn(BaseModel):
     changes: dict = {}
+
+
+#: The directories whose pages show a contact's lists (#136, task 8).
+_DETAIL_KINDS = ("contacts", "companies")
 
 
 def make_router(cfg: DirectoryConfig) -> APIRouter:
@@ -130,6 +134,11 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             # the lead code fields and a deployment with the org-wide key.
             "leadCodeAdmin": bool(cfg.contact_page and _lead_code_admin(user)
                                   and _system_client(get_settings()) is not None),
+            # A contact's emails, phones, postal addresses and companies are
+            # kept as lists with a history (#136; CONTACT_DETAILS on and the
+            # CRM has Contact Detail): the Contact and Company pages offer
+            # them in their own pop-up.
+            "contactLists": bool(cfg.slug in _DETAIL_KINDS and await detail_lists.lists_on()),
         }
 
     def _lead_code_admin(user: dict) -> bool:
@@ -357,7 +366,7 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
         client = client_for(get_settings(), user)
         try:
             result = await service.save(client, cfg, record_id, body.changes)
-        except service.DirectoryError as exc:
+        except (service.DirectoryError, detail_lists.contact_details.ContactDetailError) as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not save the record")
@@ -367,7 +376,43 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             cfg.slug, cfg.entity, record_id, user["userName"],
             ", ".join(sorted(body.changes)) or "-",
         )
+        await _log_single_values(user, record_id, result)
         return result
+
+    async def _log_single_values(user: dict, contact_id: str, result: dict) -> None:
+        """A save that changed a contact's email, phone or postal address
+        through the engine: its old and new values, in the action history."""
+        fields = result.pop("detailFields", None)
+        if not fields:
+            return
+        await action_log.log_action(
+            app=action_log.APP_DIRECTORIES, category=action_log.CAT_CONTACT,
+            action=action_log.ACT_RECORD_EDITED, parent_type="Contact", parent_id=contact_id,
+            summary="Changed a contact's email, phone or postal address.",
+            actor_id=user["userId"], actor_name=user["name"], details={"fields": fields})
+
+    # A contact's lists and their six actions (#136, task 8), on the Contact
+    # page and, for a company's people, on the Company page. The contact is
+    # the one the path names; the member's own read of it is the gate, made
+    # first by the engine. Every action is recorded with old and new values.
+    if cfg.slug in _DETAIL_KINDS:
+        async def _contact_of(request: Request, user: dict, client) -> str:
+            return str(request.path_params["contact_id"])
+
+        async def _record_detail(request: Request, user: dict, client, contact_id: str,
+                                 action: str, result: dict) -> None:
+            word, summary, details = detail_lists.log_details(action, result)
+            await action_log.log_action(
+                app=action_log.APP_DIRECTORIES, category=action_log.CAT_CONTACT, action=word,
+                parent_type="Contact", parent_id=contact_id, summary=summary,
+                actor_id=user["userId"], actor_name=user["name"], details=details)
+
+        detail_lists.register_routes(
+            router, "/contacts/{contact_id}/details",
+            require_user=_require_user,
+            client_of=lambda request, user: client_for(get_settings(), user),
+            crm_failure=_crm_failure, contact_of=_contact_of, record=_record_detail,
+            company_records=True, app=action_log.APP_DIRECTORIES)
 
     # The designed View screen and its Edit pop-up (UI_PILOT; UI-STANDARDS.md
     # UI-25, UI-28). Only kinds with an arrangement in directory/views.py.
@@ -396,12 +441,13 @@ def make_router(cfg: DirectoryConfig) -> APIRouter:
             client = client_for(get_settings(), user)
             try:
                 result = await viewservice.save_view_edit(client, cfg, arrangement, record_id, body.changes)
-            except service.DirectoryError as exc:
+            except (service.DirectoryError, detail_lists.contact_details.ContactDetailError) as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the record")
             log.info("directory %s view save %s/%s by %s (fields: %s)", cfg.slug, cfg.entity,
                      record_id, user["userName"], ", ".join(sorted(body.changes)) or "-")
+            await _log_single_values(user, record_id, result)
             return result
 
     # /mailbox + /sendmail + /emailwriteback — the shared quick-compose behind

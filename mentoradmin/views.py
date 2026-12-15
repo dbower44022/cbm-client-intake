@@ -39,6 +39,7 @@ MENTOR_VIEW = ViewArrangement(
     entity="CMentorProfile",
     status_field="mentorStatus",
     facts=("mentorType", "maximumClientCapacity", "acceptingNewClients"),
+    details=True,
     groups=(
         # Drawn in the header as three columns with almost no labels (Doug,
         # 12-13-26: everything about the mentor at a glance): how to reach
@@ -380,7 +381,66 @@ async def load_view(client: Any, mentor_id: str, rec: dict[str, Any], *,
                     rec[k] = c.get(k)
             except EspoError as exc:
                 log.warning("mentor %s: birthday and spouse unavailable: %s", mentor_id, exc)
-    return build_view(rec, fdefs, mentor_id, base=base)
+    view = build_view(rec, fdefs, mentor_id, base=base)
+    if rec.get("contactRecordId"):
+        await _contact_details(client, rec["contactRecordId"], view)
+    return view
+
+
+# The header items the linked Contact's lists stand behind (#136, task 8).
+_AFTER = {"Email": "emailAddress", "Phone": "phoneNumber", "Postal address": "address"}
+
+
+async def _contact_details(client: Any, contact_id: str, view: dict[str, Any]) -> None:
+    """Where the linked Contact's details are kept as lists
+    (``CONTACT_DETAILS`` on and the CRM has Contact Detail), the screen shows
+    them for reading (UI-25): in the header, under the personal email, the
+    phone and the home address, the contact's other current ones, each
+    tagged with its label; a Companies group with the current companies;
+    and a History group, before the bookkeeping, with every ended entry.
+    Best-effort: a failed read leaves the screen as it was."""
+    import logging
+
+    from core import contact_detail_lists as detail_lists
+    from core.espo import EspoError
+
+    system = detail_lists.detail_system()
+    if not await detail_lists.lists_on(system):
+        return
+    try:
+        lists = await detail_lists.contact_lists(client, system, contact_id)
+    except EspoError as exc:
+        logging.getLogger(__name__).warning("contact %s: details unavailable for the View screen: %s",
+                                            contact_id, exc)
+        return
+    if not lists.get("available"):
+        return
+    parts = detail_lists.view_parts(lists)
+    header: list[dict[str, Any]] = []
+    for item in view["header"]:
+        header.append(item)
+        for kind, name in _AFTER.items():
+            if item["name"] == name:
+                for other in parts["others"].get(kind, []):
+                    label = other["label"]
+                    # The tag is the entry's own label ("Home", "Sends from").
+                    tag = label.rsplit(" ", 1)[0] if not label.startswith("Other ") else "Other"
+                    header.append({**other, "col": item.get("col", 1), "tag": tag})
+    view["header"] = header
+    at = next((n for n, g in enumerate(view["groups"]) if g.get("muted")), len(view["groups"]))
+    company = parts["primary"].get("Company")
+    companies = ([{"name": "company", "label": "Company", "kind": "link", "always": False, "attention": None,
+                   "value": {"id": company["companyId"],
+                             "name": (company["companyName"] or "(no name)")
+                             + (f", {company['title']}" if company.get("title") else "")},
+                   "href": detail_lists.COMPANY_PAGE.replace("{id}", company["companyId"])}] if company else [])
+    companies += parts["others"].get("Company", [])
+    extra = []
+    if companies:
+        extra.append({"title": "Companies", "long": False, "muted": False, "items": companies})
+    if parts["history"]:
+        extra.append({"title": "History", "long": False, "muted": False, "items": parts["history"]})
+    view["groups"][at:at] = extra
 
 
 def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str, *,

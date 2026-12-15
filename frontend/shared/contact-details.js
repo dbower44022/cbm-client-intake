@@ -986,5 +986,45 @@
     });
   }
 
-  root.CBMContactDetails = { mount: mount, companyIntent: companyIntent, recordContact: recordContact };
+  // --- the lists in a pop-up of their own (added in task 8) -------------------
+  // For a screen whose form has no room for the lists (a View screen, a row
+  // of a table): one pop-up that holds a contact's lists, with Close. An
+  // action's pop-up never opens over it (UI-18: one pop-up at a time): it
+  // closes first and opens again, on the list the action came from, when the
+  // action is over.
+  //
+  //   CBMContactDetails.open({
+  //     title: "Contact details of Rosa Rivera",
+  //     contactName, request, companies, signIn, companyRecords,   // as for mount()
+  //     note: "…",                                  // optional: one line under the lists
+  //     onClose: function (changed) {},             // the member pressed Close
+  //   });
+  function open(opts) {
+    opts = opts || {};
+    var changedAny = false, focus = null;
+    function show() {
+      var acting = false;
+      var body = el("div", "cbm-cd__pop");
+      var host = el("div");
+      body.appendChild(host);
+      body.appendChild(el("p", "cbm-cd__fhelp", opts.note || "A change to these lists is saved when you confirm it."));
+      var handle = popup({
+        title: opts.title || "Contact details", body: body, size: "large", close: "Close", actions: [],
+        onClose: function () { if (!acting && opts.onClose) opts.onClose(changedAny); },
+      });
+      mount(host, {
+        contactName: opts.contactName, request: opts.request, companies: opts.companies,
+        signIn: opts.signIn, focus: focus, companyRecords: opts.companyRecords,
+        before: function () { acting = true; handle.close(); },
+        after: function (changed, data, kind) {
+          if (changed) changedAny = true;
+          focus = kind;
+          show();
+        },
+      });
+    }
+    show();
+  }
+
+  root.CBMContactDetails = { mount: mount, companyIntent: companyIntent, recordContact: recordContact, open: open };
 })(window);

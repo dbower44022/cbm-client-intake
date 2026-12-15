@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from assignments.auth import clear_session, current_user, session_expired
 from assignments.espo_user import client_for
-from core import action_log
+from core import action_log, contact_detail_lists as detail_lists
 from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, validation_message
 
@@ -182,6 +182,41 @@ async def profile_update(body: UpdateIn, request: Request) -> dict:
     if changed:
         await _log_own(user, "Own details changed", "changed their own details", {"fields": changed})
     return result
+
+
+# --- The member's own emails, phones and postal addresses (#136, task 8) -------
+# The same lists and actions as on every screen that edits a contact, kept to
+# three kinds (a company is staff's to record). The contact is ALWAYS the
+# member's own, resolved here from the sign-in: no path, query or body names a
+# contact, so there is nothing for a page to change. A member who is not a
+# staff administrator cannot Remove; the refusal is in words. The member's
+# chapter address (cbmEmail) is a field of the mentor profile, not a contact
+# detail, and is never reachable from these endpoints.
+
+async def _own_contact(request: Request, user: dict, client) -> str:
+    try:
+        return await service.own_contact_id(client, user["userId"], get_settings(),
+                                            writing=request.method != "GET")
+    except service.MentorProfileError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+async def _record_detail(request: Request, user: dict, client, contact_id: str,
+                         action: str, result: dict) -> None:
+    word, summary, details = detail_lists.log_details(action, result)
+    who = user.get("name") or user.get("userName") or ""
+    await action_log.log_action(
+        app=action_log.APP_MENTOR_PROFILE, category=action_log.CAT_CONTACT, action=word,
+        parent_type="Contact", parent_id=contact_id, summary=summary,
+        actor_id=user.get("userId") or "", actor_name=who, details=details)
+
+
+detail_lists.register_routes(
+    router, "/contactdetails",
+    require_user=_require_user,
+    client_of=lambda request, user: client_for(get_settings(), user),
+    crm_failure=_crm_failure, contact_of=_own_contact, record=_record_detail,
+    kinds=detail_lists.OWN_KINDS, companies=False)
 
 
 @router.get("/signature")

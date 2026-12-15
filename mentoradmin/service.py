@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Awaitable, Callable, Optional, Protocol
 
-from core import contact_details, login_guard
+from core import contact_detail_lists as detail_lists, contact_details, login_guard
 from core.config import get_settings
 from core.espo import EspoError, EspoTransportError
 from core.phone import to_e164
@@ -456,6 +456,20 @@ async def _check_cbm_email_change(client: MentorClient, mentor_id: str, value: A
     return address
 
 
+async def contact_of(client: MentorClient, mentor_id: str) -> str:
+    """The Contact linked to a mentor profile, read as the staff member: the
+    contact whose emails, phones, postal addresses and companies Mentor
+    Administration shows (#136, task 8). The page never names a contact;
+    the profile does. Raises :class:`MentorAdminError` when none is linked."""
+    prof = await client.get(MENTOR_PROFILE, mentor_id, select="contactRecordId")
+    contact_id = (prof or {}).get("contactRecordId")
+    if not contact_id:
+        raise MentorAdminError(
+            "This mentor has no linked Contact record, so there are no contact "
+            "details to show. Link a Contact in the CRM first.")
+    return contact_id
+
+
 async def swap_contact_member_type(
     client: MentorClient, mentor_id: str, before: Any, after: Any,
 ) -> list[str]:
@@ -576,9 +590,18 @@ async def update_mentor(
         warnings += await swap_contact_member_type(
             client, mentor_id, type_before, payload["mentorType"])
     if contact_payload:
-        # CONTACT_ALL_ADDRESSES (#136): a changed email or phone keeps the old value.
-        await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
-            client, contact_id, contact_payload))
+        # CONTACT_DETAILS (#136, task 8): the email, the phone and the postal
+        # address are changed through the engine, which keeps the old value
+        # as ended. Where no history is kept nothing is taken out.
+        try:
+            rest, _moved = await detail_lists.save_single_values(
+                client, detail_lists.detail_system(), contact_id, contact_payload)
+        except contact_details.ContactDetailError as exc:
+            raise MentorAdminError(str(exc))
+        if rest:
+            # CONTACT_ALL_ADDRESSES (#136): a changed email or phone keeps the old value.
+            await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
+                client, contact_id, rest))
         # User Administration U6: the Contact owns the login's name and phone.
         from users.contact_link import FIELDS as _OWNED, copy_on_save
 

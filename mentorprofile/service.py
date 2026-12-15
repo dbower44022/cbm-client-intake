@@ -35,7 +35,7 @@ from core.branding import abbr
 import logging
 from typing import Any, Optional, Protocol
 
-from core import contact_details, inline_images, login_guard, member_kinds
+from core import contact_detail_lists as detail_lists, contact_details, inline_images, login_guard, member_kinds
 from core.espo import EspoError, is_forbidden, is_not_found
 from core.phone import e164_or_none, to_e164
 from sessions.service import (
@@ -406,15 +406,64 @@ async def _own_signin(client: ProfileClient, user_id: str) -> tuple[str, Optiona
     return SOURCE_USER, None, rec
 
 
+#: What a member reads when their record has no Contact to hold the lists.
+NO_OWN_CONTACT = ("Your record has no linked Contact, so there are no emails, phones or postal "
+                  "addresses to keep. Please contact {abbr} staff.")
+
+
+async def own_contact(client: ProfileClient, user_id: str) -> tuple[Optional[str], Optional[str]]:
+    """(the caller's own Contact, their mentor profile), resolved on the
+    server from the sign-in and from nothing else (#136, task 8): the
+    Contact linked to the member's own mentor profile, or, for a sign-in
+    with no member record, the Contact its own User record links. Either may
+    be None. No contact id sent by the page is ever read."""
+    profile_id = await _own(client, user_id)
+    if profile_id:
+        prof = await client.get(MENTOR_PROFILE, profile_id, select="contactRecordId")
+        return (prof or {}).get("contactRecordId") or None, profile_id
+    me = await _own_user(client, user_id)
+    return me.get(f"{CONTACT_LINK}Id") or None, None
+
+
+async def own_contact_id(client: ProfileClient, user_id: str, settings: Any = None,
+                         *, writing: bool = False) -> str:
+    """The contact whose lists My Profile shows: always the member's own.
+    Raises :class:`MentorProfileError` in words when the member has none.
+    Before a write, a Contact missing the member's stamp is healed, as
+    every other own-Contact save does."""
+    contact_id, profile_id = await own_contact(client, user_id)
+    if not contact_id:
+        raise MentorProfileError(NO_OWN_CONTACT.format(abbr=abbr()))
+    if writing and profile_id:
+        await heal_own_contact_stamp(settings, contact_id, user_id, profile_id)
+    return contact_id
+
+
+async def own_lists_on(contact_id: Optional[str]) -> bool:
+    """Whether the page shows the member's emails, phones and postal
+    addresses as lists: they have a Contact, ``CONTACT_DETAILS`` is on and
+    this CRM has the Contact Detail record type."""
+    return bool(contact_id) and await detail_lists.lists_on()
+
+
 async def own_fields(client: ProfileClient, user_id: str) -> list[dict[str, Any]]:
     """The caller's own field spec, resolved from their record on the server
-    (never from anything the page sends)."""
+    (never from anything the page sends). Where the member's emails, phones
+    and postal addresses are kept as lists (#136), the page is not sent
+    their single boxes; the save's own whitelist (:func:`fields_for`) keeps
+    them, and takes them through the engine."""
     profile_id = await _own(client, user_id)
     if not profile_id:
-        source, _cid, _rec = await _own_signin(client, user_id)
-        return fields_for(KIND_SIGNIN, source)
-    prof = await client.get(MENTOR_PROFILE, profile_id, select=member_kinds.FIELD)
-    return await field_spec_live(client, fields_for(kind_of(prof)))
+        source, contact_id, _rec = await _own_signin(client, user_id)
+        spec = fields_for(KIND_SIGNIN, source)
+    else:
+        prof = await client.get(MENTOR_PROFILE, profile_id,
+                                select=f"{member_kinds.FIELD},contactRecordId")
+        contact_id = prof.get("contactRecordId")
+        spec = await field_spec_live(client, fields_for(kind_of(prof)))
+    if await own_lists_on(contact_id):
+        spec = [f for f in spec if f["name"] not in detail_lists.REPLACED_FIELDS]
+    return spec
 
 
 async def get_own_profile(
@@ -435,7 +484,8 @@ async def get_own_profile(
             # not guess (mentor login integrity plan § 4.3) — the page says so.
             return {"profileFound": False, "ambiguous": True}
         source, _cid, rec = await _own_signin(client, user_id)
-        return {"profileFound": False, "kind": KIND_SIGNIN, "source": source, "record": rec}
+        return {"profileFound": False, "kind": KIND_SIGNIN, "source": source, "record": rec,
+                "contactLists": await own_lists_on(_cid)}
     select = ",".join([_DETAIL_SELECT, member_kinds.FIELD])
     gated = await gated_fields_present(client)
     if gated:
@@ -455,7 +505,10 @@ async def get_own_profile(
         # A member is sent none of the mentoring fields (MP2).
         hidden = (EDIT_NAMES | set(READ_ONLY_FIELDS)) - _names(fields_for(kind))
         rec = {k: v for k, v in rec.items() if k not in hidden}
-    return {"profileFound": True, "kind": kind, "record": rec}
+    # The member's own emails, phones and postal addresses are kept as lists
+    # here (#136): the page draws them in place of the single boxes.
+    return {"profileFound": True, "kind": kind, "record": rec,
+            "contactLists": await own_lists_on(contact_id)}
 
 
 async def _sanitize_enum_changes(
@@ -551,15 +604,31 @@ async def update_own_profile(
     if payload:
         await client.update(MENTOR_PROFILE, profile_id, payload)
     if contact_payload:
-        # CONTACT_ALL_ADDRESSES (#136): a changed email or phone keeps the old value.
-        await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
-            client, contact_id, contact_payload))
+        rest = await _through_engine(client, contact_id, contact_payload)
+        if rest:
+            # CONTACT_ALL_ADDRESSES (#136): a changed email or phone keeps the old value.
+            await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
+                client, contact_id, rest))
         warnings += await _copy_owned(contact_id, contact_payload)
 
     result = await get_own_profile(client, user_id)
     if warnings:
         result["warnings"] = warnings
     return result
+
+
+async def _through_engine(client: ProfileClient, contact_id: str,
+                          contact_payload: dict[str, Any]) -> dict[str, Any]:
+    """CONTACT_DETAILS (#136, task 8): the email, the phone and the postal
+    address of the member's own Contact are changed through the engine,
+    which keeps the old value as ended. Returns what is left to save the
+    ordinary way; where no history is kept, everything."""
+    try:
+        rest, _moved = await detail_lists.save_single_values(
+            client, detail_lists.detail_system(), contact_id, contact_payload)
+    except contact_details.ContactDetailError as exc:
+        raise MentorProfileError(str(exc))
+    return rest
 
 
 async def _copy_owned(contact_id: str, contact_payload: dict[str, Any]) -> list[str]:
@@ -588,8 +657,10 @@ async def _update_own_signin(
         if isinstance(phone, str) and phone.strip():
             asked["phoneNumber"] = to_e164(phone)
         if asked:
-            await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
-                client, contact_id, asked))
+            rest = await _through_engine(client, contact_id, asked)
+            if rest:
+                await client.update(CONTACT_ENTITY, contact_id, await contact_details.with_kept_values(
+                    client, contact_id, rest))
             warnings += await _copy_owned(contact_id, asked)
         result = await get_own_profile(client, user_id)
     else:

@@ -260,31 +260,10 @@ class AddressIn(BaseModel):
     address: str
 
 
-class ContactDetailIn(BaseModel):
-    """One action on a contact's details (#136, task 4): what the member
-    entered for an email, a phone, a postal address or a company. ``kind`` is
-    read on Add only; an existing entry keeps its kind. ``newCompanyName`` is
-    a company name the member confirmed as new. ``newPrimaryId`` names the
-    entry that becomes primary when the primary is ended."""
-
-    kind: str = ""
-    value: str = ""
-    address: Optional[dict] = None
-    companyId: str = ""
-    newCompanyName: str = ""
-    title: str = ""
-    label: str = ""
-    note: str = ""
-    primary: bool = False
-    newPrimaryId: str = ""
-    # The dates the member set (ruling CD12), as YYYY-MM-DD. None: not sent,
-    # so the date is today (Add, Replace, End) or stays as it is (Correct).
-    # An empty start date on Correct means the date is not known.
-    startDate: Optional[str] = None
-    endDate: Optional[str] = None
-    # Ending a company (task 5): the keys of that company's records on which
-    # the person is to become a former contact too, as the pop-up ticked them.
-    endRecords: Optional[list[str]] = None
+# One action on a contact's details (#136, task 4). The model moved to
+# core/contact_detail_lists.py in task 8, unchanged, so every application's
+# endpoints take the same body.
+from core.contact_detail_lists import ContactDetailIn  # noqa: E402
 
 
 class RecordContactIn(BaseModel):

@@ -548,6 +548,24 @@ async def entries_for(system: Any, contact_ids: Any) -> dict[str, list[dict[str,
     return out
 
 
+async def company_entries(system: Any, company_id: str) -> list[dict[str, Any]]:
+    """Every company entry, current and ended, that names one company (#136,
+    task 8): the people of a company as the engine knows them. One list
+    read per page of 200."""
+    if not company_id:
+        return []
+    return await list_entries(system, [
+        {"type": "equals", "attribute": "kind", "value": KIND_COMPANY},
+        {"type": "equals", "attribute": "companyId", "value": company_id},
+    ])
+
+
+def primary_entry(entries: list[dict[str, Any]], kind: str) -> Optional[dict[str, Any]]:
+    """The primary current entry of ``kind`` among a contact's entries, or
+    None (#136, task 8)."""
+    return next((e for e in entries if e["kind"] == kind and e["current"] and e["primary"]), None)
+
+
 async def read_builtin(client: Any, contact_id: str) -> dict[str, Any]:
     """One contact's built-in values, by a single-record read. Raises what
     the client raises: a member who may not read the Contact stops here."""

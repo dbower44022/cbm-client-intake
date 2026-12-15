@@ -634,14 +634,33 @@ async def _client_engagements_list(ctx: MetricContext):
     name="Contacts at this company",
     shape=SHAPE_SCALAR, default_viz=VIZ_STAT, cache_mode="live",
     applies_to=(ACCOUNT,),
-    description="People whose Account is this company.",
+    description="People at this company: those whose contact details name it as a current company; "
+                "where no history is kept, people whose Account is this company.",
 )
 async def _company_contacts_count(ctx: MetricContext):
     rid = _rid(ctx)
     if not rid:
         return _no_record(SHAPE_SCALAR)
+    people = await _company_people(ctx, rid)
+    if people is not None:
+        return scalar(len(people), unit="contacts")
     return scalar(await crm.count(ctx.espo, CONTACT, [_eq("accountId", rid)]),
                   unit="contacts")
+
+
+async def _company_people(ctx: MetricContext, company_id: str) -> Optional[list[dict[str, Any]]]:
+    """A company's current people, through the engine (#136, task 8): the
+    contacts with a current company entry naming this company, read as the
+    member. This is the list the Workspace Directories' Company page shows
+    (``directory.service.company_people``), so the count and the page
+    agree; a count by the contact's one built-in company missed a person
+    whose primary company is another. None where contact details with a
+    history are not kept: the caller counts as before."""
+    from core import contact_detail_lists as detail_lists
+
+    people = await detail_lists.company_contacts(
+        ctx.espo, detail_lists.detail_system(), company_id, select="name,createdAt")
+    return None if people is None else people["current"]
 
 
 @metric(
@@ -693,8 +712,10 @@ async def _company_contacts_list(ctx: MetricContext):
     rid = _rid(ctx)
     if not rid:
         return _no_record(SHAPE_ROWS)
-    recs = await crm.sweep(ctx.espo, CONTACT, "name,title,createdAt",
-                           where=[_eq("accountId", rid)])
+    recs = await _company_people(ctx, rid)      # each with its title at this company
+    if recs is None:
+        recs = await crm.sweep(ctx.espo, CONTACT, "name,title,createdAt",
+                               where=[_eq("accountId", rid)])
     recs = sorted(recs, key=lambda r: str(r.get("createdAt") or ""), reverse=True)[:10]
     columns = [
         {"key": "name", "label": "Contact", "link": "record"},

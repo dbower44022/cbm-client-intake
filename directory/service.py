@@ -13,7 +13,7 @@ import logging
 from datetime import date
 from typing import Any, Optional, Protocol
 
-from core import member_kinds
+from core import contact_detail_lists as detail_lists, member_kinds
 from core.espo import EspoError
 from sessions.details import (
     _acl_edit_levels,
@@ -629,6 +629,55 @@ async def _company_contacts(
     ]
 
 
+async def company_people(
+    client: DirClient, cfg: DirectoryConfig, record_id: str
+) -> dict[str, Any]:
+    """A company's people for its page (#136, task 8): ``contacts`` (current)
+    and ``former`` (each with the dates they started and ended). Where
+    contact details with a history are kept, both come from the engine, with
+    each person's title at the company; elsewhere ``contacts`` is the
+    company's own contacts link, as before, and ``former`` is None."""
+    if cfg.contacts_link and cfg.entity == "Account":
+        try:
+            people = await detail_lists.company_contacts(client, detail_lists.detail_system(), record_id)
+        except EspoError as exc:
+            log.warning("could not read %s people for %s through the engine: %s", cfg.entity, record_id, exc)
+            people = None
+        if people is not None:
+            def row(p: dict[str, Any]) -> dict[str, Any]:
+                return {"id": p["id"], "name": p.get("name"), "email": p.get("email"),
+                        "phone": p.get("phone"), "title": p.get("title") or "",
+                        "startDate": p.get("startDate") or "", "endDate": p.get("endDate") or ""}
+            return {"contacts": [row(p) for p in people["current"]],
+                    "former": [row(p) for p in people["former"]]}
+    return {"contacts": await _company_contacts(client, cfg, record_id), "former": None}
+
+
+async def _with_contact_lists(client: DirClient, cfg: DirectoryConfig, record_id: str,
+                              panels: list[dict[str, Any]]) -> bool:
+    """Where a contact's details are kept as lists (#136, task 8): the one
+    email, phone, postal address and title leave the Edit form (the lists
+    take their place), and the other current values and the ended ones are
+    added for reading. Returns whether the lists are kept here."""
+    if cfg.entity != "Contact":
+        return False
+    system = detail_lists.detail_system()
+    if not await detail_lists.lists_on(system):
+        return False
+    for panel in panels:
+        for f in panel["fields"]:
+            if f.get("key") in detail_lists.REPLACED_FIELDS:
+                f["editable"] = False
+                f["subFields"] = []
+    try:
+        view = await detail_lists.contact_lists(client, system, record_id)
+    except EspoError as exc:
+        log.warning("contact %s: details unavailable for reading: %s", record_id, exc)
+        return True
+    panels.extend(detail_lists.history_panels(view))
+    return True
+
+
 async def detail(
     client: DirClient, cfg: DirectoryConfig, record_id: str,
     user_id: Optional[str] = None, *, include_unplaced: bool = False,
@@ -692,12 +741,19 @@ async def detail(
         extra = await _unplaced_panel(meta, rec, unplaced)
         if extra:
             panels.append(extra)
+    contact_lists = await _with_contact_lists(client, cfg, record_id, panels)
+    people = await company_people(client, cfg, record_id)
     return {
         "id": record_id,
         "entity": cfg.entity,
         "name": rec.get("name"),
         "panels": panels,
-        "contacts": await _company_contacts(client, cfg, record_id),
+        "contacts": people["contacts"],
+        # A company's former people, apart (None where no history is kept).
+        "formerContacts": people["former"],
+        # A contact's emails, phones, postal addresses and companies are
+        # kept as lists here: the page offers them in their own pop-up.
+        "contactLists": contact_lists,
         "editable": record_editable,   # inline edit allowed (owned + ACL + kind)
         "isOwn": is_own,               # for the mentor edit-handoff decision
         "editHandoff": cfg.edit_handoff,
@@ -717,7 +773,18 @@ async def save(
         raise DirectoryError("Records in this directory are edited in their own tool.")
     from sessions.details import save_details
 
-    return await save_details(client, cfg.entity, record_id, changes)
+    # #136, task 8: a contact's email, phone and postal address are changed
+    # through the engine, which keeps the old value as ended. Where no
+    # history is kept nothing is taken out and the save is today's.
+    fields: dict[str, Any] = {}
+    if cfg.entity == "Contact":
+        changes, fields = await detail_lists.save_single_values(
+            client, detail_lists.detail_system(), record_id, changes)
+    result = await save_details(client, cfg.entity, record_id, changes) if changes or not fields else {
+        "entity": cfg.entity, "id": record_id, "saved": []}
+    if fields:
+        result["detailFields"] = fields
+    return result
 
 
 # --- the rich mentor profile page -------------------------------------------

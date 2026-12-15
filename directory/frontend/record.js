@@ -469,8 +469,70 @@
     go.focus();
   }
 
+  // ---- A contact's lists (#136, task 8; CONTACT_DETAILS) --------------------
+  // A contact's emails, phones, postal addresses and companies, each with its
+  // label and dates, ended entries apart, in a pop-up of their own drawn by
+  // the shared piece /shared/contact-details.js: the same lists and the same
+  // actions as in Client, Partner and Funder Management, Mentor
+  // Administration and My Profile. The piece and its stylesheet load the
+  // first time they are needed, so a chapter with the feature off loads
+  // neither.
+  var contactDetailsPiece = null;
+  function loadContactDetailsPiece() {
+    if (window.CBMContactDetails) return Promise.resolve();
+    if (contactDetailsPiece) return contactDetailsPiece;
+    contactDetailsPiece = new Promise(function (resolve, reject) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/shared/contact-details.css";
+      document.head.appendChild(css);
+      var js = document.createElement("script"); js.src = "/shared/contact-details.js";
+      js.onload = function () { resolve(); };
+      js.onerror = function () { contactDetailsPiece = null; reject(new Error("not loaded")); };
+      document.head.appendChild(js);
+    });
+    return contactDetailsPiece;
+  }
+  function openContactLists(contactId, name, changed) {
+    var base = "/contacts/" + encodeURIComponent(contactId) + "/details";
+    loadContactDetailsPiece().then(function () {
+      window.CBMContactDetails.open({
+        title: "Contact details of " + (name || "this contact"),
+        contactName: name || "",
+        request: function (method, path, body) {
+          return api(base + (path || ""), { method: method, body: body ? JSON.stringify(body) : undefined });
+        },
+        companies: function (text) {
+          return api(base + "/companies?q=" + encodeURIComponent(text)).then(function (r) { return (r && r.companies) || []; });
+        },
+        // Ending a company asks about that company's records (task 5's rule).
+        companyRecords: function (row) { return api(base + "/" + encodeURIComponent(row.id) + "/records"); },
+        signIn: goLogin,
+        onClose: function (any) { if (any && changed) changed(); },
+      });
+    }, function () {
+      notify("This contact's emails, phones, postal addresses and companies could not load. Reload the page and try again.");
+    });
+  }
+  // After a change in the lists, the page reads the record again.
+  async function refreshAfterLists() {
+    try {
+      detail = await api("/records/" + encodeURIComponent(RECORD_ID));
+      contactEmails = collectContactEmails();
+      if (pilotView) await loadPilot();
+      renderOverview();
+      if (KIND === "companies") {
+        contactsPreviewCache = {}; contactsRendered = false;
+        if (!document.querySelector('[data-crpanel="contacts"]').hidden) renderContacts();
+      }
+    } catch (e) { notify(e.message); }
+  }
+
   function otherItems() {
     var out = [];
+    if (KIND === "contacts" && session && session.contactLists) {
+      out.push({ label: "Change contact details", run: function () {
+        openContactLists(RECORD_ID, (pilotView && pilotView.name) || (detail && detail.name), refreshAfterLists);
+      } });
+    }
     if (KIND === "contacts" && session && session.leadCodeAdmin) {
       out.push({ label: "New code", run: newCodeDialog });
     }
@@ -514,6 +576,12 @@
   var contactsRendered = false;
   var contactsPreviewCache = {};
   var contactsSelectedId = null;
+  var contactsById = {};
+  // A date in the member's own format where the page has the shared formats (UI-32).
+  function listDate(v) {
+    var day = String(v || "").slice(0, 10);
+    return window.CBMFormat && window.CBMFormat.date ? window.CBMFormat.date(day) : R.fmtDate(day);
+  }
 
   function openContactWindow(contactId) {
     var url = "/directory/contacts/record/" + encodeURIComponent(contactId);
@@ -524,7 +592,20 @@
   function renderContacts() {
     if (contactsRendered) return;
     contactsRendered = true;
-    var list = (detail && detail.contacts) || [];
+    // Where a history is kept (#136), the people come from the engine: each
+    // with their title here, the current ones first, then the former ones
+    // with the dates they were here.
+    var lists = !!(session && session.contactLists && detail && detail.formerContacts);
+    var list = ((detail && detail.contacts) || []).map(function (c) { return Object.assign({ former: false }, c); })
+      .concat(lists ? detail.formerContacts.map(function (c) { return Object.assign({ former: true }, c); }) : []);
+    contactsById = {};
+    list.forEach(function (c) { contactsById[c.id] = c; });
+    var headRow = $("crContactsTable").querySelector("thead tr");
+    if (lists && !headRow.querySelector("[data-col=title]")) {
+      [["title", "Title"], ["here", "At the company"]].forEach(function (h) {
+        var th = el("th", null, h[1]); th.setAttribute("data-col", h[0]); th.scope = "col"; headRow.appendChild(th);
+      });
+    }
     var tbody = $("crContactsBody");
     tbody.innerHTML = "";
     list.forEach(function (c) {
@@ -540,6 +621,13 @@
       nameTd.appendChild(a); tr.appendChild(nameTd);
       var phoneTd = el("td"); R.renderValue(phoneTd, "phone", c.phone); tr.appendChild(phoneTd);
       var emailTd = el("td"); R.renderValue(emailTd, "email", c.email); tr.appendChild(emailTd);
+      if (lists) {
+        tr.appendChild(el("td", null, c.title || ""));
+        var from = c.startDate ? listDate(c.startDate) : "start not known";
+        tr.appendChild(el("td", null, c.former
+          ? "Former: " + from + " to " + listDate(c.endDate)
+          : "Current" + (c.startDate ? ", since " + from : "")));
+      }
       tr.addEventListener("click", function () { selectContact(c.id); });
       tbody.appendChild(tr);
     });
@@ -593,6 +681,16 @@
       head.innerHTML = ""; head.appendChild(link);
     }
     pane.appendChild(head);
+    // The person's lists, in their own pop-up (#136): the same lists and
+    // actions as on the Contact page. A button, on the right (UI-9).
+    if (d.id && d.contactLists) {
+      var acts = el("div");
+      acts.style.cssText = "display:flex;justify-content:flex-end;margin:4px 0 8px";
+      var b = el("button", "cbm-button cbm-button--secondary dir__sm", "Change contact details");
+      b.type = "button";
+      b.addEventListener("click", function () { openContactLists(d.id, d.name, refreshAfterLists); });
+      acts.appendChild(b); pane.appendChild(acts);
+    }
     R.panelsInto(pane, d.panels);
   }
 
@@ -602,7 +700,9 @@
     var seen = {}, out = [];
     (detail.panels || []).forEach(function (p) {
       (p.fields || []).forEach(function (f) {
-        if (f.type !== "email" || !f.value) return;
+        // A value shown from the contact's lists (#136) is for reading; the
+        // composer's addresses are the record's own email fields.
+        if (f.type !== "email" || !f.value || f.detail) return;
         (Array.isArray(f.value) ? f.value : [f.value]).forEach(function (v) {
           var a = String(v).trim();
           var k = a.toLowerCase();

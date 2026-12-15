@@ -67,6 +67,11 @@ class ViewArrangement:
     people: bool = False
     # A header fact's label, when the attribute is not a field (a link's name).
     fact_labels: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    # The screen shows a contact's emails, phones, postal addresses and
+    # companies from the engine (#136, core/contact_detail_lists.py): the
+    # primary values, the other current ones beneath them with their labels,
+    # and the ended ones under History.
+    details: bool = False
 
     def fields(self) -> list[ViewField]:
         return [f for g in self.groups for f in g.fields]
@@ -175,6 +180,7 @@ CONTACT_VIEW = ViewArrangement(
     facts=("cContactType", "cPrimaryCompanyName", "title"),
     fact_labels=(("cPrimaryCompanyName", "Company"),),
     person=True,
+    details=True,
     groups=(
         ViewGroup("How to reach them", (
             ViewField("emailAddress", "Email", ALWAYS, "email", attention="Missing: email"),
@@ -236,7 +242,9 @@ CONTACT_VIEW = ViewArrangement(
         ("addressStreet", "part of Address"), ("addressCity", "part of Address"),
         ("addressState", "part of Address"), ("addressPostalCode", "part of Address"),
         ("addressCountry", "part of Address"), ("addressMap", "computed by the CRM"),
-        ("account", "Company (cPrimaryCompany) is the person's company"),
+        ("account", "Company shows it: the primary current company of the contact's details, "
+                    "where they are kept (cPrimaryCompany elsewhere)"),
+        ("accounts", "the contact's companies, shown from the contact's details where they are kept"),
         ("accountType", "a mirror of the CRM's own Account link"),
         ("accountAnyId", "computed by the CRM"), ("accountIsInactive", "computed by the CRM"),
         ("accountRole", "Role at the company (title) shows it"),
@@ -249,6 +257,44 @@ CONTACT_VIEW = ViewArrangement(
         ("portalUser", "computed by the CRM"),
         ("teams", "access, not information for the reader"),
         ("assignedUsers", "access, not information for the reader"),
+    ),
+)
+
+# One entry of a contact's details (the Contact Detail record type, #136), as
+# the lists show it on every screen: the shared page script
+# frontend/shared/contact-details.js for editing, core/contact_detail_lists.
+# view_parts for reading. It has no page of its own and is not in VIEWS; it is
+# declared here so scripts/check_view_fields.py notices a field added to the
+# record type that no list shows.
+CONTACT_DETAIL_VIEW = ViewArrangement(
+    entity="CContactDetail",
+    status_field=None,
+    facts=(),
+    groups=(
+        ViewGroup("An entry", (
+            ViewField("kind", "Which list it is in", ALWAYS, "enum"),
+            ViewField("value", "Email address or phone number", ALWAYS),
+            ViewField("postalAddress", "Postal address", ALWAYS, "address"),
+            ViewField("company", "Company", ALWAYS, "link"),
+            ViewField("title", "Job title", FILLED),
+            ViewField("label", "Label", FILLED),
+            ViewField("isPrimary", "Primary", FILLED, "flag"),
+            ViewField("startDate", "Started", ALWAYS, "date"),
+            ViewField("endDate", "Ended", FILLED, "date"),
+            ViewField("note", "Note", FILLED),
+        )),
+    ),
+    left_out=(
+        ("name", "a readable name for the CRM's own screens; the lists show the value"),
+        ("description", "the CRM's own text box on every record type; an entry's note is Note"),
+        ("contact", "the contact whose lists these are"),
+        ("partnerProfile", "a record's contacts, shown on the record's Contacts tab"),
+        ("sponsorProfile", "a record's contacts, shown on the record's Contacts tab"),
+        ("engagement", "a record's contacts, shown on the record's Contacts tab"),
+        ("createdAt", "bookkeeping; the entry's own dates are Started and Ended"),
+        ("modifiedAt", "bookkeeping"), ("createdBy", "bookkeeping"), ("modifiedBy", "bookkeeping"),
+        ("assignedUser", "access, not information for the reader"),
+        ("teams", "access, not information for the reader"),
     ),
 )
 

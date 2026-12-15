@@ -389,7 +389,16 @@
       order.forEach(function (r) { sec.appendChild(rows[r]); });
       if (order.length) body.appendChild(sec);
     }
-    PILOT_SECTIONS.forEach(function (sx) { section(sx[0], sx[1]); });
+    var cdBlock = form.querySelector("[data-cdetails]");
+    PILOT_SECTIONS.forEach(function (sx) {
+      section(sx[0], sx[1]);
+      // The Contact's lists follow the section whose boxes they replace.
+      if (sx[0] === "Contact and personal" && cdBlock) {
+        var cs = document.createElement("section"); cs.className = "ma__editsec";
+        var ct = document.createElement("h3"); ct.textContent = "Emails, phones, postal addresses and companies";
+        cs.appendChild(ct); cs.appendChild(cdBlock); body.appendChild(cs);
+      }
+    });
     section("Other", Object.keys(wraps));   // anything the sections do not name
     if (teamCtl) {
       var ts = document.createElement("section"); ts.className = "ma__editsec";
@@ -725,11 +734,88 @@
 
   // Editable fields, one tab per major area; all panels stay in the DOM (hidden
   // when inactive) so Save still reads every field across all tabs.
+  // === The linked Contact's lists (#136, task 8; CONTACT_DETAILS) ============
+  // Where the server says a contact's details are kept as lists
+  // (m.contactLists), the form leaves out its single Email, Phone and
+  // address boxes, and the Contact's emails, phones, postal addresses and
+  // companies are drawn in their place by the shared piece
+  // /shared/contact-details.js: the same lists and the same actions as in
+  // Client, Partner and Funder Management. Each action saves at once through
+  // the mentor's own endpoints; none is one of the form's fields, so Save
+  // changes never carries them. The piece and its stylesheet load the first
+  // time they are needed, so a chapter with the feature off loads neither.
+  var CONTACT_LIST_FIELDS = { emailAddress: 1, phoneNumber: 1, addressStreet: 1, addressCity: 1,
+    addressState: 1, addressPostalCode: 1 };
+  var contactDetailsPiece = null;
+  function loadContactDetailsPiece() {
+    if (window.CBMContactDetails) return Promise.resolve();
+    if (contactDetailsPiece) return contactDetailsPiece;
+    contactDetailsPiece = new Promise(function (resolve, reject) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/shared/contact-details.css";
+      document.head.appendChild(css);
+      var js = document.createElement("script"); js.src = "/shared/contact-details.js";
+      js.onload = function () { resolve(); };
+      js.onerror = function () { contactDetailsPiece = null; reject(new Error("not loaded")); };
+      document.head.appendChild(js);
+    });
+    return contactDetailsPiece;
+  }
+  function contactListsBlock(m) {
+    var block = document.createElement("div"); block.className = "ma__cdetails"; block.setAttribute("data-cdetails", "");
+    var host = document.createElement("div");
+    var help = document.createElement("p"); help.className = "ma__cdetails-help";
+    help.textContent = "A change to these lists is saved when you confirm it. Save changes is for the boxes above.";
+    block.appendChild(host); block.appendChild(help);
+    var base = "/mentors/" + encodeURIComponent(m.id) + "/contactdetails";
+    // An action's pop-up never opens over the Edit pop-up (UI-18: one pop-up
+    // at a time). The Edit pop-up steps aside, keeping what was typed in it,
+    // and comes back when the action is over.
+    var reopen = false;
+    loadContactDetailsPiece().then(function () {
+      window.CBMContactDetails.mount(host, {
+        contactName: m.name || "",
+        request: function (method, path, body) {
+          return api(base + (path || ""), { method: method, body: body ? JSON.stringify(body) : undefined });
+        },
+        companies: function (text) {
+          return api(base + "/companies?q=" + encodeURIComponent(text)).then(function (r) { return (r && r.companies) || []; });
+        },
+        // Ending a company asks about that company's records (task 5's rule).
+        companyRecords: function (row) { return api(base + "/" + encodeURIComponent(row.id) + "/records"); },
+        signIn: showLogin,
+        before: function () {
+          reopen = !!(pilotPop && !pilotPop.hidden);
+          if (reopen) pilotPop.hidden = true;
+        },
+        after: function (changed) {
+          var back = reopen; reopen = false;
+          var done = function () { if (back && pilotPop) pilotPop.hidden = false; };
+          if (!changed || !current || current.id !== m.id) { done(); return; }
+          listDirty = true;       // the roster's email and phone may have changed
+          // The View screen behind the pop-up is read again; the form and
+          // anything typed in it stay as they are.
+          api("/mentors/" + encodeURIComponent(m.id)).then(function (fresh) {
+            if (fresh && fresh.view && current && current.id === m.id) { current.view = fresh.view; pilotDraw(); }
+          }, function () { /* the View screen catches up at the next open */ }).then(done);
+        },
+      });
+    }, function () {
+      var p = document.createElement("p"); p.className = "ro-muted";
+      p.textContent = "This contact's emails, phones, postal addresses and companies could not load. Reload the page and try again.";
+      host.appendChild(p);
+    });
+    return block;
+  }
+
   function renderForm(m) {
     var form = $("editForm"); form.innerHTML = "";
     var tabs = $("editTabs"); tabs.innerHTML = "";
     var groups = {}, order = [];
-    fieldSpec.forEach(function (f) { if (!groups[f.group]) { groups[f.group] = []; order.push(f.group); } groups[f.group].push(f); });
+    var lists = !!(m && m.contactLists);
+    fieldSpec.forEach(function (f) {
+      if (lists && CONTACT_LIST_FIELDS[f.name]) return;     // the lists take their place
+      if (!groups[f.group]) { groups[f.group] = []; order.push(f.group); } groups[f.group].push(f);
+    });
     order.forEach(function (group) {
       var btn = document.createElement("button");
       btn.type = "button"; btn.className = "ma__tab"; btn.textContent = group;
@@ -753,6 +839,9 @@
     // has its own load + Save and is not part of the field-diff save).
     var statusPanel = form.querySelector('[data-panel="Status"]');
     if (statusPanel) statusPanel.appendChild(buildTeamControl());
+    // The linked Contact's lists, under the Contact tab's own boxes.
+    var contactPanel = form.querySelector('[data-panel="Contact"]');
+    if (lists && contactPanel) contactPanel.appendChild(contactListsBlock(m));
     // Documents (Google Drive, DOC-MGMT) — a non-field tab anchored to the
     // mentor's linked Contact; only when the integration is on server-side.
     if (docsEnabled) {
