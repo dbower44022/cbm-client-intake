@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.filter_several_pages import both, cut, marks
 from tests.test_grid_toolbar import _part
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,10 +80,14 @@ def test_a_grid_writes_no_filter_control_or_footer_button_of_its_own(name):
 # --- the metric library ---------------------------------------------------------------
 
 def test_the_metric_library_declares_its_five_filters():
+    # Four take several values, marked with what they were; On a page is a
+    # Yes or No question in other words and keeps one value (#139).
     assert _declared("Analytics metric library") == [
-        ("entity", "Record type", "one"), ("applies", "Applies to", "one"), ("source", "Source", "one"),
-        ("used", "On a page", "one"), ("shape", "Shape", "one")]
+        ("entity", "Record type", "several"), ("applies", "Applies to", "several"), ("source", "Source", "several"),
+        ("used", "On a page", "one"), ("shape", "Shape", "several")]
     part = _part(GRIDS["Analytics metric library"]["js"])
+    assert [(m[0], m[2], m[3]) for m in marks(part)] == [
+        ("entity", "one", ""), ("applies", "one", ""), ("source", "one", ""), ("used", "", "yes-no"), ("shape", "one", "")]
     for text in ('CBMGrid.enhance($("metricTable"), { key: "analytics.metrics"',
                  'host: $("metricBar"), noun: "metric|metrics", filters: METRIC_FILTERS, text: libraryText',
                  'actions: $("metricActions")', "onChange: drawMetrics",
@@ -125,8 +130,9 @@ def test_deleted_built_ins_open_from_the_toolbar_and_nothing_sits_below_the_grid
 # --- the pages list -------------------------------------------------------------------
 
 def test_the_pages_list_declares_its_two_filters():
-    assert _declared("Analytics pages") == [("scope", "Where it appears", "one"), ("source", "Source", "one")]
+    assert _declared("Analytics pages") == [("scope", "Where it appears", "several"), ("source", "Source", "several")]
     part = _part(GRIDS["Analytics pages"]["js"])
+    assert [(m[0], m[2]) for m in marks(part)] == [("scope", "one"), ("source", "one")]
     for text in ('CBMGrid.enhance($("pageTable"), { key: "analytics.pages"',
                  'host: $("pageBar"), noun: "page|pages", filters: PAGE_FILTERS, text: libraryText',
                  'actions: $("pageActions")', "onChange: drawPages", "options: pageScopeChoices", "options: SOURCE_CHOICES",
@@ -399,3 +405,83 @@ def test_the_drill_down_answer_carries_the_whole_lists_size():
     src = inspect.getsource(drill)
     assert '"total": self.total' in src and '"nextOffset": self.next_offset' in src
     assert drill.PAGE_SIZE <= 200, "a batch is never above the CRM's own limit"
+
+
+# --- filters that take several values (#139, task 2; FILTER_SEVERAL) ----------------------
+#
+# The metric library's and the pages list's own declarations on the shared
+# toolbar's model, the setting off and on. All are compared by `field`.
+
+def _library_filters() -> str:
+    return """
+var NO_ENTITY = "(none)", NO_ENTITY_LABEL = "No record type", HOME_SCOPE = "My home page", HOME_SCOPE_LABEL = "My home page";
+var SOURCE_CHOICES = [{ value: "builtin", label: "Built-in" }, { value: "custom", label: "Custom" }, { value: "override", label: "Changed built-in" }];
+var SHAPE_LABELS = { scalar: "Number", series: "Trend", breakdown: "Breakdown", rows: "List" };
+var state = { recordTypes: [{ entity: "CEngagement", label: "Engagement" }, { entity: "CSession", label: "Session" }],
+  metricRows: [
+    { id: "m1", entity: "CEngagement", applies: ["system"], source: "builtin", used: "yes", shape: "scalar" },
+    { id: "m2", entity: "CSession", applies: ["system", "CMentorProfile"], source: "custom", used: "no", shape: "series" },
+    { id: "m3", entity: "(none)", applies: ["CMentorProfile"], source: "builtin", used: "yes", shape: "rows" },
+    { id: "m4", entity: "CSession", applies: ["My home page"], source: "override", used: "no", shape: "scalar" }],
+  pageRows: [
+    { id: "p1", scope: "system", source: "builtin" }, { id: "p2", scope: "CMentorProfile", source: "custom" },
+    { id: "p3", scope: "My home page", source: "builtin" }, { id: "p4", scope: "CEngagement", source: "override" }] };
+""" + cut("analytics/frontend/app.js", "  var SHAPE_ORDER", "  // What the search reads of a row") \
+        + cut("analytics/frontend/app.js", "  function whereText(scope)", "  function pageGridOn()")
+
+
+LIBRARY_SINGLE = {
+    "entity": {"CEngagement": ["m1"], "CSession": ["m2", "m4"], "(none)": ["m3"]},
+    "applies": {"system": ["m1", "m2"], "CMentorProfile": ["m2", "m3"], "My home page": ["m4"]},
+    "source": {"builtin": ["m1", "m3"], "custom": ["m2"], "override": ["m4"]},
+    "shape": {"scalar": ["m1", "m4"], "series": ["m2"], "rows": ["m3"]},
+}
+PAGES_SINGLE = {
+    "scope": {"system": ["p1"], "CMentorProfile": ["p2"], "My home page": ["p3"], "CEngagement": ["p4"]},
+    "source": {"builtin": ["p1", "p3"], "custom": ["p2"], "override": ["p4"]},
+}
+
+LIBRARY_STEPS = """
+const single = %s, pages = %s;
+out = { single: {}, pages: {}, used: {} };
+for (const key of Object.keys(single)) out.single[key] = each(METRIC_FILTERS, key, Object.keys(single[key]), state.metricRows);
+for (const key of Object.keys(pages)) out.pages[key] = each(PAGE_FILTERS, key, Object.keys(pages[key]), state.pageRows);
+for (const v of ["yes", "no"]) { const m = pick(METRIC_FILTERS, "used", v); out.used[v] = [m.get("used"), shown(m, state.metricRows)]; }
+if (MANY) {
+  const two = (filters, rows, key, values) => shown(pick(filters, key, values), rows);
+  out.two = { entity: two(METRIC_FILTERS, state.metricRows, "entity", ["CEngagement", "(none)"]),
+              applies: two(METRIC_FILTERS, state.metricRows, "applies", ["CMentorProfile", "My home page"]),
+              source: two(METRIC_FILTERS, state.metricRows, "source", ["custom", "override"]),
+              shape: two(METRIC_FILTERS, state.metricRows, "shape", ["series", "rows"]),
+              scope: two(PAGE_FILTERS, state.pageRows, "scope", ["system", "CEngagement"]),
+              pageSource: two(PAGE_FILTERS, state.pageRows, "source", ["builtin", "override"]) };
+}
+"""
+
+
+def _library():
+    import json
+    return both(_library_filters(), LIBRARY_STEPS % (json.dumps(LIBRARY_SINGLE), json.dumps(PAGES_SINGLE)))
+
+
+def test_the_metric_library_and_pages_take_one_value_as_before_with_the_setting_off():
+    off, on = _library()
+    for got in (off, on):
+        assert got["single"] == LIBRARY_SINGLE and got["pages"] == PAGES_SINGLE
+        # On a page keeps one value in both states.
+        assert got["used"] == {"yes": ["yes", ["m1", "m3"]], "no": ["no", ["m2", "m4"]]}
+    assert "two" not in off
+
+
+def test_the_metric_library_shows_a_metric_of_any_ticked_value():
+    two = _library()[1]["two"]
+    assert two["entity"] == ["m1", "m3"]
+    assert two["applies"] == ["m2", "m3", "m4"], "a metric's every 'applies to' is matched"
+    assert two["source"] == ["m2", "m4"]
+    assert two["shape"] == ["m2", "m3"]
+
+
+def test_the_pages_list_shows_a_page_of_any_ticked_value():
+    two = _library()[1]["two"]
+    assert two["scope"] == ["p1", "p4"]
+    assert two["pageSource"] == ["p1", "p3", "p4"]
