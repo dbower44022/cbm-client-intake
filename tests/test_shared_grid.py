@@ -161,7 +161,7 @@ def test_the_session_tools_load_the_grid_and_drop_their_own_sort():
     for table in ("recordsTable", "sessionsTable", "inboxTable", "docsTable", "rclTable", "evtTable",
                   "speTable", "spcTable", "ctbTable", "ctbPeriodTable", "grtTable", "grtDelivTable"):
         assert f'"{table}"' in js, table
-    assert 'SLUG + ".attendees"' in js and 'SLUG + ".contacts.' in js
+    assert 'gridFresh(table, "attendees"' in js and 'gridFresh(table, "contacts."' in js
     # Buttons are never disabled: Open in Drive explains itself instead.
     assert "has no Google Drive address on record" in js
 

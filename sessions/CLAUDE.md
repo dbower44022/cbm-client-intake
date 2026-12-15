@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-14-26 02:45 · Revision 1.25
+Last Updated: 12-14-26 21:25 · Revision 1.26
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -356,13 +356,37 @@ Watch for these when touching this package:
   (`ifThen(name == null || name == '', …)`) or it clobbers the supplied title.
 - **One record, one tab** — records open in a stable per-record window and a
   `BroadcastChannel` elects one owner tab ([[single-tab-record-guard]]).
-- **Every grid is the shared grid** (v0.298.0, `prds/shared-grid-plan.md`
-  § 10): `fitGrid(id, key, repaint, sort)` once per table, keyed by `SLUG`;
-  a painter that draws from an array orders its rows with
-  `gridOrder(id, rows, sortVal)` (a blank sorts last), and a table sorted in
-  place calls `gridRefresh(id)` after it paints. The record list's heading
-  is rebuilt only when the domain's columns change. The Contacts tables
-  never sort (their edit row follows the contact).
+- **Every grid is the shared grid under the one shared toolbar** (the grid
+  standard, `UI-STANDARDS.md` UI-31, rulings GS1 to GS11; `tests/test_grid_sessions.py`).
+  One block in `app.js`, "the grids' toolbars and filters", declares every
+  grid with `declareGrid(id, {key, repaint, sort, bar})`: its memory key
+  (kept per application, by `SLUG`), its noun, its filters, its own buttons
+  and its own choices. A grid is enhanced the first time it is used
+  (`fitGrid(id)`), so a page never asks for the memory of a grid it does not
+  show. A painter orders its rows with `gridOrder(id, rows, sortVal)` (a
+  blank sorts last), keeps the rows `gridTest(id, row)` passes, draws them
+  and ends with `gridDrawn(id, total)`, which writes the count, runs the
+  search over the rows as drawn and shows the grid or its one line.
+  `gridWait(id)` is for a load in progress or failed (the toolbar and its
+  buttons stay); `gridOff(id)` is for a feature the CRM or the chapter does
+  not have (nothing shows); `gridEmpty(id, text)` changes the one line.
+  **Never write a filter control, a search box, a count, a Clear, a
+  drop-down or an empty line for a grid here; declare it.** The page has one
+  version of every grid, whatever `UI_SESSIONS` and `UI_GRIDS` say.
+  - **The record list** declares Status (several values, its choices the
+    statuses the list holds) and Mail (All or Unread only, offered only
+    while a record has unread mail), with a search. Refresh and the add
+    button ride in the toolbar.
+  - **Referred clients** declares Status and a search; **a client's Events**
+    a search. Every other grid has no filter: the count and Options ▾.
+  - **Documents: Include archived** and **Who attended: Show names** are
+    items of Options ▾ (GS7), ticked while on (`docArchived`, `attNames`).
+  - A table built afresh at each paint (a record's contacts, a session's
+    attendees) takes the toolbar through `gridFresh`. The Contacts tables
+    never sort (their edit row follows the contact). The record list's
+    heading is rebuilt only when the domain's columns change.
+  - The Feedback tab's answers are a grid of `frontend/shared/feedback.js`,
+    with the count and Options ▾ on every host.
 - **The History tab — Partner and Funder Management only** (v0.312.0,
   mentor login integrity step 5b, `RECORD_HISTORY_TAB`):
   `DomainConfig.history_tab` adds it last in the tab bar, and
@@ -424,16 +448,14 @@ Watch for these when touching this package:
   sit in `uiOtherActions` and ask first, + Add's panels open through
   `uiAddSync`; no row button is greyed out (`uiRowBusy` says "Still saving…").
   `uiTabsMore` and `uiTabsFit` put only the tabs that would wrap
-  under More ▾ (v0.438.1, by width). The record list follows UI-31 through
-  `uiListSetup` and the shared grid's list pieces (v0.441.0): filters
-  first, a search over every column shown, a named count, memory; since
-  v0.453.0 no chips: the filtered list is marked in place, one Clear filters
-  button sits beside the filters, and the count says "filtered".
+  under More ▾ (v0.438.1, by width). The record list's filters are no longer
+  part of this switch: every grid is on the shared toolbar (above).
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.26 | 12-14-26 21:25 | Claude (Claude Code) | Every grid on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11, #129). Written on its branch; renumber at the merge if 1.26 is taken. |
 | 1.25 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send rebuilt: one pop-up, no composer, the list of surveys sent, no figures (rulings FS1 to FS7). |
 | 1.24 | 12-14-26 00:29 | Claude (Claude Code) | Reassign from Assignment Declined restarts the acceptance flow (ruling D10). |
 | 1.23 | 12-14-26 00:24 | Claude (Claude Code) | Decline an assignment, with a reason (rulings D1 to D9). |

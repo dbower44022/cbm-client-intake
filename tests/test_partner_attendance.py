@@ -166,10 +166,14 @@ def test_route_explains_a_crm_without_the_link(monkeypatch):
 
 def test_page_has_the_attendance_panel_and_buttons():
     page = (ROOT / "sessions" / "frontend" / "index.html").read_text()
-    for el in ("speAttAll", "speAtt", "speAttNames", "speAttCopy", "speAttCsv",
-               "speAttTable", "speAttEmpty", "speAttSummary"):
+    for el in ("speAttAll", "speAtt", "speAttCopy", "speAttCsv", "speAttTable", "speAttSummary"):
         assert f'id="{el}"' in page
-    assert "Nobody was marked as attended at this event." in page
+    # Show names is an item of the grid's Options, and the empty line is the
+    # shared toolbar's (UI-31, rulings GS7 and GS10).
+    js = (ROOT / "sessions" / "frontend" / "app.js").read_text()
+    assert 'id="speAttNames"' not in page and 'id="speAttEmpty"' not in page
+    assert '{ label: "Show names", ticked: attNames,' in js
+    assert "Nobody was marked as attended at this event." in js
     # The actions column has no heading text and never sorts.
     assert re.search(r'<th data-sortable="false" scope="col"><span class="sx__sr">', page)
 

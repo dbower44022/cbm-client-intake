@@ -50,32 +50,26 @@
       <button type="button" class="cbm-button" id="blockedReloadBtn">Reload this tab</button>
     </section>
 
-    <!-- List of the records the user owns -->
+    <!-- List of the records the user owns. The one shared toolbar (UI-31,
+         /shared/gridbar.js) is drawn into recordsBar: the page script declares
+         the Status and Mail filters; the count, the search and Options are the
+         toolbar's own. The page's own buttons ride in it. -->
     <section id="listView" hidden>
-      <div class="sx__filters">
-        <input type="search" id="search" class="sx__search" placeholder="Search…" aria-label="Search records" autocomplete="off" />
-        <label class="sx__statusfilter" id="statusFilterWrap" hidden>
-          <span>Status</span>
-          <select id="statusFilter"><option value="">All</option></select>
-        </label>
-        <label class="sx__unreadfilter" id="unreadFilterWrap" hidden>
-          <input type="checkbox" id="unreadOnly" /> <span>Unread only</span>
-        </label>
+      <p class="sx__notice" id="listNotice" role="status" hidden></p>
+      <!-- One login on several mentor profiles: names them (data fault). -->
+      <p class="sx__notice is-warn" id="profileNotice" role="status" hidden></p>
+      <div id="recordsBar"></div>
+      <div id="recordsActions">
         <button type="button" class="cbm-button cbm-button--secondary sx__sm" id="refreshBtn">Refresh</button>
         <!-- Quick add (partner + funder). Absent, not disabled, when the domain
              or the deployment doesn't have the feature — there'd be nothing the
              user could do about it. -->
         <button type="button" class="cbm-button sx__sm sx__addrecord" id="addRecordBtn" hidden>+ Add</button>
       </div>
-      <p class="sx__notice" id="listNotice" role="status" hidden></p>
-      <!-- One login on several mentor profiles: names them (data fault). -->
-      <p class="sx__notice is-warn" id="profileNotice" role="status" hidden></p>
-      <p class="sx__count" id="count"></p>
       <table class="sx__table" id="recordsTable" hidden>
         <thead id="recordsHead"></thead>
         <tbody id="recordsBody"></tbody>
       </table>
-      <p class="sx__empty" id="emptyState" hidden>No records found.</p>
       <p class="sx__loading" id="loadingState">Loading…</p>
     </section>
 
@@ -151,7 +145,6 @@
           </tr></thead>
           <tbody id="sessionsBody"></tbody>
         </table>
-        <p class="sx__muted" id="noSessions" hidden>No sessions recorded yet.</p>
       </div>
 
       <!-- Analytics: this record's own dashboard, rendered by the analytics app
@@ -170,20 +163,13 @@
       </div>
 
       <!-- Referred Clients: the client engagements that name this partner as
-           their referring partner (partner domain only). Status filter (left)
-           + search (middle); clicking the engagement name opens the engagement
+           their referring partner (partner domain only). The shared
+           toolbar holds its Status filter and its search; clicking the engagement name opens the engagement
            in the mentor domain's own record page (a stable, single-tab-guarded
            window). Read-only. -->
       <div class="sx__dpanel" data-dpanel="referredClients" hidden>
         <div class="sx__comm-head">
           <h3>Referred Clients</h3>
-        </div>
-        <div class="rcl__bar">
-          <label class="sx__statusfilter">Status
-            <select id="rclStatus"></select>
-          </label>
-          <input type="search" id="rclSearch" class="sx__search" placeholder="Search referred clients…" aria-label="Search referred clients">
-          <span class="rcl__count" id="rclCount"></span>
         </div>
         <p class="sx__notice" id="rclNotice" role="status" hidden></p>
         <p class="sx__loading" id="rclLoading" hidden>Loading…</p>
@@ -198,7 +184,6 @@
           </tr></thead>
           <tbody id="rclBody"></tbody>
         </table>
-        <p class="sx__muted" id="noRcl" hidden>No referred clients.</p>
       </div>
 
       <!-- Feedback (feedback surveys, phases 8 and 9, Client Management only,
@@ -234,9 +219,6 @@
           </tr></thead>
           <tbody id="evlBody"></tbody>
         </table>
-        <p class="sx__muted" id="noEvl" hidden>
-          No evaluation has been sent to this client yet. Send Evaluation offers one.
-        </p>
         <!-- Action items (phase 5, ruling BE20): what the client agreed to at
              release, one CActionItem record each. Status is changed here. -->
         <div class="evl__items" id="evlItems" hidden>
@@ -252,9 +234,6 @@
             </tr></thead>
             <tbody id="evlItemsBody"></tbody>
           </table>
-          <p class="sx__muted" id="noEvlItems" hidden>
-            No action items yet. They are agreed when a report is released to the client.
-          </p>
         </div>
       </div>
 
@@ -267,10 +246,6 @@
         <div class="sx__comm-head">
           <h3>Events</h3>
         </div>
-        <div class="evt__bar">
-          <input type="search" id="evtSearch" class="sx__search" placeholder="Search events…" aria-label="Search events">
-          <span class="evt__count" id="evtCount"></span>
-        </div>
         <p class="sx__notice" id="evtNotice" role="status" hidden></p>
         <p class="sx__loading" id="evtLoading" hidden>Loading…</p>
         <table class="sx__table" id="evtTable" hidden>
@@ -282,9 +257,6 @@
           </tr></thead>
           <tbody id="evtBody"></tbody>
         </table>
-        <p class="sx__muted" id="noEvt" hidden>
-          Nobody from this client has attended a {{abbr}} event yet.
-        </p>
       </div>
 
       <!-- Events (Phase B of the mailing-list and event-sponsorship plan;
@@ -316,18 +288,14 @@
           </tr></thead>
           <tbody id="speBody"></tbody>
         </table>
-        <p class="sx__muted" id="noSpe" hidden>
-          No {{abbr}} event is linked to this record yet. Partners and funders are
-          added to an event in Event Administration.
-        </p>
         <!-- Who attended, by company (prds/partner-attendance-report-plan.md):
-             attended registrations only; names hidden until Show names. Copy
-             and Download are built in the browser from the rows. -->
+             attended registrations only; names hidden until Show names is
+             chosen in the grid's Options. Copy and Download are built in the
+             browser from the rows, and ride in the grid's toolbar. -->
         <section class="att" id="speAtt" hidden aria-labelledby="speAttTitle">
           <div class="sx__comm-head">
             <h3 id="speAttTitle">Who attended</h3>
             <span class="sx__comm-acts">
-              <label class="att__names"><input type="checkbox" id="speAttNames"> Show names</label>
               <button type="button" class="cbm-button cbm-button--secondary sx__sm" id="speAttCopy">Copy</button>
               <button type="button" class="cbm-button cbm-button--secondary sx__sm" id="speAttCsv">Download (CSV)</button>
               <button type="button" class="cbm-button cbm-button--secondary sx__sm" id="speAttClose">Close</button>
@@ -339,7 +307,6 @@
             <thead id="speAttHead"></thead>
             <tbody id="speAttBody"></tbody>
           </table>
-          <p class="sx__muted" id="speAttEmpty" hidden>Nobody was marked as attended at this event.</p>
         </section>
       </div>
 
@@ -366,10 +333,6 @@
           </tr></thead>
           <tbody id="spcBody"></tbody>
         </table>
-        <p class="sx__muted" id="noSpc" hidden>
-          No campaign names this record yet. Partners and funders are named on a
-          campaign in Marketing Management.
-        </p>
       </div>
 
       <!-- Contributions: the funder ledger (sponsor domain only —
@@ -416,7 +379,6 @@
           </tr></thead>
           <tbody id="ctbBody"></tbody>
         </table>
-        <p class="sx__muted" id="noCtb" hidden>No contributions recorded.</p>
       </div>
 
       <!-- Grants: the funder grant book (sponsor domain only —
@@ -455,7 +417,6 @@
           </tr></thead>
           <tbody id="grtBody"></tbody>
         </table>
-        <p class="sx__muted" id="noGrt" hidden>No grants recorded.</p>
       </div>
 
       <!-- Communications: email inbox for this record. UI only for now — no CRM
@@ -488,12 +449,12 @@
         <div class="sx__comm-head">
           <h3>Documents</h3>
           <span class="sx__comm-acts">
-            <label class="sx__doc-archtoggle" id="docArchivedToggle" hidden>
-              <input type="checkbox" id="docIncludeArchived" /> Include archived
-            </label>
             <button type="button" class="cbm-button" id="docPickBtn" hidden>⬆ Upload document…</button>
           </span>
         </div>
+        <!-- The shared toolbar: the count, Upload document, and Options with
+             Include archived (GS7). -->
+        <div id="docsBar"></div>
         <input type="file" id="docFile" hidden />
         <div class="sx__doc-pending" id="docPending" hidden>
           <span class="sx__doc-pending-name" id="docPendingName"></span>
@@ -508,7 +469,7 @@
           <thead><tr><th scope="col">File</th><th scope="col">Type</th><th scope="col">Uploaded by</th><th scope="col">Uploaded</th><th scope="col"></th></tr></thead>
           <tbody id="docsBody"></tbody>
         </table>
-        <p class="sx__muted" id="noDocs" hidden>No documents yet.</p>
+        <p class="sx__muted" id="noDocs" hidden>Document management is coming soon.</p>
         <p class="form-error" id="docsError" hidden></p>
       </div>
     </section>
@@ -617,7 +578,6 @@
             </tr></thead>
             <tbody id="grtDelivBody"></tbody>
           </table>
-          <p class="sx__muted" id="noGrtDeliv" hidden>No deliverables on this grant yet.</p>
           <p class="sx__notice" id="grtDelivNotice" role="status" hidden></p>
           <form id="grtDelivForm" class="ctb__form grt__deliv-form" hidden></form>
           <div class="grt__deliv-actions" id="grtDelivActions" hidden>

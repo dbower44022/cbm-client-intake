@@ -67,9 +67,12 @@ def test_filters_have_no_chips():
     assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
     assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
     assert "Nothing is filtered" in grid
-    for rel in ("sessions/frontend/app.js",):   # Event Administration is on the grid standard now
+    # The pages that drew their own count line here have all left: Event
+    # Administration and Client, Partner and Funder Management are on the
+    # one shared toolbar (tests/test_grid_events.py, tests/test_grid_sessions.py).
+    for rel in ("events/frontend/app.js", "sessions/frontend/app.js"):
         src = (ROOT / rel).read_text()
-        assert "CBMGrid.countText(" in src and "el: " in src, rel
+        assert "CBMGrid.countText(" not in src, rel
 
 
 def test_analytics_manage_lists():

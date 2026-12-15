@@ -133,14 +133,15 @@ def test_more_tabs_past_eight():
 
 
 def test_the_record_list_follows_ui_31():
-    # Filters first and a several-choice Status; chips; search of every column
-    # shown with highlighting; a count with a noun; the member's memory; UI-29.
-    for text in ("function uiListSetup()", "CBMGrid.multiFilter(", "CBMGrid.filterChips(",
-                 "CBMGrid.highlightRow(", "g.saveFilters({ status:", "onFilters: uiListRestore",
-                 '"engagement|engagements"', '"partner|partners"', '"funder|funders"',
-                 'cs.textContent = "Clear search"', 'cf.textContent = "Clear filters"'):
+    # The record list is on the one shared toolbar (UI-31 as rewritten 12-14-26,
+    # rulings GS1 to GS11): the page declares its filters and writes no control
+    # of its own. Each grid's own test is tests/test_grid_sessions.py.
+    for gone in ("function uiListSetup()", "CBMGrid.multiFilter(", "CBMGrid.filterChips(", "CBMGrid.countText(",
+                 "saveFilters(", "onFilters", "uiStatusBox"):
+        assert gone not in APP, gone
+    for text in ('declareGrid("recordsTable"', '"engagement|engagements"', '"partner|partners"', '"funder|funders"',
+                 '{ key: "status", label: "Status", kind: "several"'):
         assert text in APP, text
-    assert "bar.insertBefore(uiStatusBox, searchEl);" in APP
 
 
 def test_the_shared_grid_offers_list_pieces():
