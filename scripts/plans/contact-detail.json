@@ -1,0 +1,45 @@
+{
+  "name": "contact-detail",
+  "description": "Contact Detail (#136, prds/136-contact-details-plan.md, ruling CD6): one record per dated email, phone, postal address, company or record-contact entry of a contact. The CRM's built-in fields keep the current values; ended entries live only here. Typed 'ContactDetail', stored 'CContactDetail' (one C). The record the entry belongs to is three separate links (partner, funder, engagement), as CPartnerAssociation does, because the applier creates no parent link. Additive only; no field Read-only (the application writes every field under the org-wide API key). Roles: scripts/migrate_contact_detail_roles.py. Handoff: contact-detail-crm-handoff.md.",
+  "entities": [
+    {"name": "ContactDetail", "type": "Base",
+     "labelSingular": "Contact Detail", "labelPlural": "Contact Details", "stream": false}
+  ],
+  "fields": [
+    {"entity": "CContactDetail", "name": "kind", "type": "enum", "required": true, "label": "Kind",
+     "options": ["Email", "Phone", "Postal address", "Company", "Record contact"], "default": "Email",
+     "tooltipText": "What this entry records: an email address, a phone number, a postal address, the contact's place at a company, or the contact's place on a partner, funder or client engagement."},
+    {"entity": "CContactDetail", "name": "value", "type": "varchar", "maxLength": 255, "label": "Value",
+     "tooltipText": "For an email, the address in lower case; for a phone, the number in international form. Empty for the other kinds."},
+    {"entity": "CContactDetail", "name": "postalAddress", "type": "address", "label": "Postal address",
+     "tooltipText": "For a postal address: street, city, state, postal code, country."},
+    {"entity": "CContactDetail", "name": "title", "type": "varchar", "maxLength": 100, "label": "Title",
+     "tooltipText": "For a company: the person's job title there."},
+    {"entity": "CContactDetail", "name": "label", "type": "varchar", "maxLength": 50, "label": "Label",
+     "tooltipText": "A reminder for people, such as Work or Boston chapter. Nothing in the application acts on it (ruling CD1)."},
+    {"entity": "CContactDetail", "name": "isPrimary", "type": "bool", "default": false, "label": "Primary",
+     "tooltipText": "The one current entry of its kind the application writes to. Kept equal to the CRM's own primary by the application and its nightly check."},
+    {"entity": "CContactDetail", "name": "startDate", "type": "date", "label": "Start date",
+     "tooltipText": "When the entry started. Empty means not known."},
+    {"entity": "CContactDetail", "name": "endDate", "type": "date", "label": "End date",
+     "tooltipText": "When the entry stopped being used. Empty means current. An ended entry still identifies its contact and is never sent to (ruling CD4)."},
+    {"entity": "CContactDetail", "name": "note", "type": "text", "label": "Note"}
+  ],
+  "links": [
+    {"entity": "CContactDetail", "link": "contact", "linkType": "manyToOne",
+     "entityForeign": "Contact", "linkForeign": "contactDetails",
+     "label": "Contact", "labelForeign": "Contact details"},
+    {"entity": "CContactDetail", "link": "company", "linkType": "manyToOne",
+     "entityForeign": "Account", "linkForeign": "contactDetails",
+     "label": "Company", "labelForeign": "People's company entries"},
+    {"entity": "CContactDetail", "link": "partnerProfile", "linkType": "manyToOne",
+     "entityForeign": "CPartnerProfile", "linkForeign": "contactDetails",
+     "label": "Partner", "labelForeign": "Contact entries"},
+    {"entity": "CContactDetail", "link": "sponsorProfile", "linkType": "manyToOne",
+     "entityForeign": "CSponsorProfile", "linkForeign": "contactDetails",
+     "label": "Funder", "labelForeign": "Contact entries"},
+    {"entity": "CContactDetail", "link": "engagement", "linkType": "manyToOne",
+     "entityForeign": "CEngagement", "linkForeign": "contactDetails",
+     "label": "Engagement", "labelForeign": "Contact entries"}
+  ]
+}
