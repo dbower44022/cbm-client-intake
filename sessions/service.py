@@ -745,6 +745,49 @@ async def _attach_sessions_near_now(
             r["upcomingSessions"] = near
 
 
+def contacts_system() -> Any:
+    """The organisation-wide key's client, which reads Contact Detail (None
+    in dry-run mode). It is ``details.detail_system``, so a test and a local
+    copy put one CRM kept in memory in its place for the whole package."""
+    from . import details
+
+    return details.detail_system()
+
+
+async def record_contacts(
+    cfg: DomainConfig, client: SessionClient, parent_id: str, *,
+    select: str = "name", include_former: bool = False,
+) -> list[dict[str, Any]]:
+    """The contacts of one partner, funder or client engagement, through the
+    engine (#136, task 5; rulings CD10, CD11): the ACTIVE contacts, and the
+    former ones too when asked for. Each row gains ``active``, ``startDate``
+    and ``endDate``. Every reader of a record's contacts in this package
+    calls this; none reads the record's own link itself.
+
+    The read of the link is the member's own, as it always was, and what it
+    raises is raised. Where ``CONTACT_DETAILS`` is off or the CRM has no
+    Contact Detail record type, every linked contact is active: exactly the
+    list each reader had before. The same holds when the entries cannot be
+    read (logged): a page still opens."""
+    from core import contact_details
+
+    system = contacts_system()
+    try:
+        return await contact_details.record_contacts(
+            client, system, cfg.parent_entity, parent_id,
+            include_former=include_former, select=select)
+    except EspoError as exc:
+        if system is None:
+            raise
+        log.warning("record contacts: %s/%s not read through the engine (%s); "
+                    "reading the record's own contacts", cfg.parent_entity, parent_id, exc)
+        # With no client for the entries the engine reads the link alone; a
+        # link the member may not read raises here, as before.
+        return await contact_details.record_contacts(
+            client, None, cfg.parent_entity, parent_id,
+            include_former=include_former, select=select)
+
+
 def _contact_row(c: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": c["id"],
@@ -910,11 +953,11 @@ async def get_detail(
     absent = set(cfg.detail_optional_select) - set(present)
     overview = _overview_items(cfg, parent, absent=absent)
 
-    contacts_data = await client.list_related(
-        cfg.parent_entity, parent_id, cfg.parent_contacts_link,
-        select="name,emailAddress,phoneNumber,title", max_size=_PAGE,
-    )
-    contacts = [_contact_row(c) for c in contacts_data.get("list", [])]
+    # Active contacts only (#136, CD10): this list feeds the Overview, the
+    # composer's To list and a session's attendee choices, and a former
+    # contact is offered by none of them.
+    contacts = [_contact_row(c) for c in await record_contacts(
+        cfg, client, parent_id, select="name,emailAddress,phoneNumber,title")]
 
     sessions_data = await client.list_related(
         cfg.parent_entity, parent_id, cfg.parent_sessions_link,
@@ -1677,11 +1720,8 @@ async def _maybe_create_follow_up(
         if cfg.parent_manager_link:
             select += f",{cfg.parent_manager_link}Id"
         parent = await client.get(cfg.parent_entity, parent_id, select=select)
-        contacts = await client.list_related(
-            cfg.parent_entity, parent_id, cfg.parent_contacts_link,
-            select="name", max_size=_PAGE,
-        )
-        attendee_ids = [str(c["id"]) for c in contacts.get("list", [])]
+        # The record's active contacts are invited; a former contact never is.
+        attendee_ids = [str(c["id"]) for c in await record_contacts(cfg, client, parent_id)]
         co_mentors: list[dict[str, Any]] = []
         if await comanager_link_available(cfg, client):
             co_data = await client.list_related(
@@ -1836,14 +1876,16 @@ async def set_primary_contact(
     if not cfg.primary_contact_settable:
         raise SessionError("This record's primary contact cannot be changed here.")
     attr = cfg.primary_contact_id_attr
-    related = await client.list_related(
-        cfg.parent_entity, parent_id, cfg.parent_contacts_link,
-        select="name", max_size=_PAGE,
-    )
-    match = next((c for c in related.get("list", []) if c.get("id") == contact_id), None)
+    related = await record_contacts(cfg, client, parent_id, include_former=True)
+    match = next((c for c in related if c.get("id") == contact_id), None)
     if match is None:
         raise SessionError(
             "That contact isn't on this record — add it to the contacts list first."
+        )
+    if not match.get("active", True):
+        raise SessionError(
+            f"{match.get('name') or 'This person'} is a former contact of this record. "
+            "Make them an active contact again first."
         )
     rec = await client.get(cfg.parent_entity, parent_id, select=attr)
     current = rec.get(attr)
@@ -3885,8 +3927,12 @@ async def _create_quick_contact(
         # No natural key to match on — create outright.
         created = await create_dropping_invalid(client, CONTACT, payload)
         return created["id"], True
-    existing = await api_client.find_one(
-        CONTACT, "emailAddress", email,
+    # The shared lookup (#136, CD4): a person known by a second or an ended
+    # address is found, never made twice. Off, it is the read made before.
+    from core import contact_details
+
+    existing = await contact_details.find_person(
+        api_client, email=email,
         select="id," + ",".join(_CONTACT_FILL_KEYS) + ",teamsIds,assignedUsersIds",
     )
     if existing is None:

@@ -106,6 +106,22 @@ def advice(count: int) -> Optional[str]:
             "more often than more. You can still send all of them.")
 
 
+async def _refuse_former_primary(engagement_id: str, eng: dict[str, Any]) -> None:
+    """A former contact is never sent an evaluation link (#136, ruling CD10):
+    where the engagement's primary contact is now a former contact of it, the
+    send is refused in words. The former contacts come from the engine
+    (``core/contact_details.former_on_record``), which answers nobody with
+    ``CONTACT_DETAILS`` off: the send is then exactly what it was."""
+    from core import contact_details
+
+    primary_id = eng.get("primaryEngagementContactId") or ""
+    if primary_id and primary_id in await contact_details.former_on_record(ENGAGEMENT, engagement_id):
+        who = eng.get("primaryEngagementContactName") or "The primary contact"
+        raise SendError(f"{who} is the primary contact of this client and is now a former contact, "
+                        "so an evaluation cannot be sent to them. Make them an active contact "
+                        "again in the client's contacts, then send the evaluation.")
+
+
 async def engagement_context(client: Any, engagement_id: str) -> dict[str, Any]:
     """What a send needs from the CRM, read as the user: the engagement, its
     client profile, the company name, whether the business profile is still
@@ -117,6 +133,7 @@ async def engagement_context(client: Any, engagement_id: str) -> dict[str, Any]:
     if not profile_id:
         raise SendError("This engagement has no client business profile, so an "
                         "evaluation cannot be sent. Ask Client Administration to link one.")
+    await _refuse_former_primary(engagement_id, eng)
     prof = await client.get(service.CLIENT_PROFILE, profile_id,
                             select="name,linkedCompanyName,evaluationProfile")
     company = (eng.get("clientOrganizationName") or prof.get("linkedCompanyName")
@@ -438,6 +455,11 @@ async def resend(client: Any, store: Any, *, engagement_id: str, round_no: int,
         raise SendError(f"Round {round_no} has no link to resend. Use Send Evaluation.")
     if not any(r.get("status") in OPEN_STATUSES + (STATUS_EXPIRED,) for r in records):
         raise SendError(f"Nothing in round {round_no} is left for the client to answer.")
+    from core import contact_details
+
+    if contact_details.on():        # off: no read, the resend is exactly what it was
+        await _refuse_former_primary(engagement_id, await client.get(
+            ENGAGEMENT, engagement_id, select="primaryEngagementContactId,primaryEngagementContactName"))
     now = now or service.utcnow()
     new = await store.replace_link(old, created_by=created_by, days=days, now=now)
     started = {row.get("crm_record_id") for row in await store.answers_for(new["id"])

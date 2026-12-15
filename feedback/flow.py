@@ -263,6 +263,9 @@ async def engagement_people(client: Any, engagement_id: str) -> tuple[dict[str, 
         log.warning("feedback: contacts of engagement %s not read: %s", engagement_id, exc)
         related = {}
     ids += [r["id"] for r in related.get("list", []) if r.get("id") and r["id"] != primary]
+    # A former contact of the engagement is not offered a survey (#136, CD10).
+    former = await sending.former_contacts(engagement_id)
+    ids = [cid for cid in ids if cid not in former]
     people = []
     for cid in ids:
         who = await sending.contact_recipient(client, cid)

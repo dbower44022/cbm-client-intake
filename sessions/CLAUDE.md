@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-15-26 02:42 · Revision 1.28
+Last Updated: 12-15-26 03:12 · Revision 1.29
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -291,8 +291,90 @@ one shared frontend that derives its domain from the first segment of its URL.
     only on a second press, through `comms.service.resolve_company`.
   - **Not changed by task 4**: the new-contact form and the CBM contacts
     card keep their single fields (the nightly check adopts what they
-    write); the Contacts tab's Remove still unlinks (task 5).
+    write).
   - Local copy: `scripts/dev/contact_details_form_preview.py`.
+- **A record's contacts have a history** (#136, task 5, `CONTACT_DETAILS`;
+  rulings CD10, CD11, CD12). Where the switch is on and the CRM has the
+  Contact Detail record type, a contact's place on a partner, funder or
+  client engagement is never removed: the record's own link stays, and
+  Contact Detail says who is active and who is former.
+  - **Every reader of a record's contacts calls `service.record_contacts`**
+    (the engine's `record_contacts`, active unless former ones are asked
+    for), never the record's own link: `get_detail` (the Overview, the
+    composer's To list and a session's attendee choices, active only), the
+    follow-up session's attendees, `set_primary_contact` (a former contact
+    is refused) and `details.build_details` (with former contacts).
+    `tests/test_record_contacts.py` fails on a new read of
+    `cfg.parent_contacts_link` in `service.py`. Left on the link on
+    purpose: the Events tab's read in `router.py` (the events a former
+    contact attended are part of the record's history, and the link holds
+    active and former alike) and `manager_access.py` (who may read a
+    contact is not who is written to). Off, or where the entries cannot be
+    read (logged), every linked contact is active, as before.
+  - **The table.** `build_details` sends `recordContacts: true`, `today`,
+    each active contact's `recordStartDate`, and `formerContacts` (each with
+    `recordStartDate` and `recordEndDate`, latest ended first). The page
+    draws the former contacts in a card of their own under the contacts
+    card, *Former Client / Partner / Funder Contacts*, a grid on the grid
+    standard (`gridFresh`, key `contacts.former`), with **Make active
+    again** on each row. A former contact's address is plain text there,
+    never a compose link: nothing is sent to a former contact.
+  - **Remove is End on this record** (`POST
+    /records/{id}/contacts/{contact}/end`, `details.end_record_contact`):
+    the engine's `end_on_record`, which writes Contact Detail only. **No
+    route unrelates a contact while the engine is active**: the old `DELETE
+    /records/{id}/contacts/{contact}` ends the contact, dated today. **Make
+    active again** is `POST …/start` (`start_record_contact`), a new entry;
+    the earlier one stays with its two dates. Adding a contact (`+ Add`,
+    existing or new) starts an entry too (`_start_entry`, best-effort), so
+    a former contact added again is active again.
+  - **The gate is the member's right to edit the record**
+    (`details._may_edit_record`): Contact Detail is written under the
+    organisation-wide key, so the CRM checks nothing of the member here. The
+    member's own read of the record comes first, then their edit level from
+    their own access table (*no* never; *own* an assigned user; *team* an
+    assigned user or a shared team; a sign-in whose rights cannot be read is
+    refused). Refused, the answer is 403 in words. Remove used to be an
+    unrelate as the member, which needed the same right.
+  - **The member sets the date** (CD12): one pop-up of the shared piece
+    (`CBMContactDetails.recordContact`, used with `UI_SESSIONS` on or off)
+    shows Ended or Started, set to today. An end date before the start
+    date, a start date before the day the person last ended on the record,
+    and a date after today are refused under the field and by the engine in
+    the same words (`contact_details.END_BEFORE_START`,
+    `START_BEFORE_LAST_END`).
+  - **The record's primary contact.** Ending the primary contact of a
+    partner or funder asks who takes over when another active contact
+    exists; that is written first, as the member
+    (`service.set_primary_contact`), so a refusal there ends nobody. On a
+    client engagement, whose primary contact the application cannot change,
+    the record keeps naming them (`primaryKept`), and the pop-up says so.
+    The primary link is never cleared.
+  - **Ending a company on a contact asks about that company's records**
+    (`GET /contacts/{id}/details/{entry}/records`,
+    `details.company_records`): the records of that company on which the
+    person is an active contact, from the contact's own record-contact
+    entries, each record's company read under the organisation-wide key.
+    Each has a tick, on by default; a record the member may not change is
+    named with the reason and left; one the member cannot read is counted,
+    never named. The ticked keys ride with the End as `endRecords`, and the
+    server works the list out again before it ends anyone
+    (`end_company_records`).
+  - **Recorded at the router** with `action_log.log_action` on the record
+    (*Record Contact Ended*, *Record Contact Made Active*), old and new
+    values as `{"from", "to"}` under *Contact on this record*, plus *End
+    date* or *Start date* when the member set it and *Primary contact* when
+    it changed; in all three applications, with no stream note.
+  - **Who a former contact is not.** Not offered by the composer or as an
+    attendee (`get_detail`); not invited (`gcal._attendee_emails` leaves out
+    the record's former contacts even where a session still lists one); not
+    sent a feedback survey (`feedback/sending.py`, `feedback/flow.py`) or an
+    evaluation link (`evaluation/sending.py` refuses in words when the
+    primary contact is former). Mail filing by active contacts is task 7.
+  - **Switch off**: Remove unlinks as before and there is no former card.
+    A contact ended while the switch was on is still linked, so they show
+    as a contact again until it is switched back on.
+  - Local copy: `scripts/dev/record_contacts_preview.py`.
 - **Client Management's add buttons say what they add** (v0.318.2–v0.318.3,
   Doug 11-11-26): *Add Client Contacts* (select existing or create new) and
   *Add Co-Mentors*, which opens the co-mentor picker directly. Partner and
@@ -517,6 +599,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.29 | 12-15-26 03:12 | Claude (Claude Code) | A record's contacts have a history: End on this record, former contacts apart, Make active again, and ending a company asks about that company's records (#136, task 5). Written on its branch; renumber at the merge if 1.29 is taken. |
 | 1.28 | 12-15-26 02:42 | Claude (Claude Code) | The member sets an entry's start and end dates (ruling CD12, #136). |
 | 1.27 | 12-15-26 02:06 | Claude (Claude Code) | A contact's form shows its emails, phones, postal addresses and companies as four lists with their actions (#136, task 4). Written on its branch; renumber at the merge if 1.27 is taken. |
 | 1.26 | 12-14-26 21:25 | Claude (Claude Code) | Every grid on the shared toolbar and filter panel (the grid standard, rulings GS1 to GS11, #129). Written on its branch; renumber at the merge if 1.26 is taken. |

@@ -3414,6 +3414,8 @@
     });
     if (currentDetails.intakeLink) host.appendChild(intakeLinkCard());
     host.appendChild(clientContactsCard());
+    var formerCard = formerContactsCard();
+    if (formerCard) host.appendChild(formerCard);
     if (currentDetails.cbmContacts) host.appendChild(cbmContactsCard());
   }
 
@@ -3679,6 +3681,7 @@
       return secs[idx] ? orgCard(secs[idx], key) : null;
     }
     if (key === "clientContacts") return clientContactsCard();
+    if (key === "formerContacts") return formerContactsCard();
     if (key === "cbmContacts") return cbmContactsCard();
     if (key === "intakeLink") return currentDetails.intakeLink ? intakeLinkCard() : null;
     return null;
@@ -4508,6 +4511,10 @@
           return api("/contactcompanies?q=" + encodeURIComponent(text)).then(function (r) { return (r && r.companies) || []; });
         },
         signIn: showLogin,
+        // Ending a company asks about that company's records (task 5).
+        companyRecords: function (row) {
+          return api("/contacts/" + encodeURIComponent(sec.id) + "/details/" + encodeURIComponent(row.id) + "/records");
+        },
         before: function () {
           stash = unsaved();
           var d = uiEditDlgs[key];
@@ -4517,6 +4524,13 @@
         after: function (changed, data, kind) {
           var back = reopen, typed = stash;
           stash = null; reopen = false;
+          // Ending a company may have ended this person on the record that
+          // is open (task 5): they are a former contact now, so the page
+          // reloads its contacts and their form does not open again.
+          var endedHere = changed && data && currentDetail && (data.recordsEnded || []).some(function (r) {
+            return r.recordId === currentDetail.id;
+          });
+          if (endedHere) { loadDetails(currentDetail.id).then(function () { refreshRecordViews(); }); return; }
           (changed ? refreshContactValues() : Promise.resolve()).then(function () {
             if (!back) return;          // the form is on the page and never left
             if (changed) repaintDetails("clientContacts");
@@ -5197,7 +5211,13 @@
       // parent still SEES Remove and gets the permission message on click.
       var removable = !editing &&
         (isClient ? !!(sec && sec.id) : item.role !== "Mentor" && !!item.profileId);
-      if (removable) {
+      if (removable && isClient && currentDetails.recordContacts) {
+        // A record's contacts have a history (#136, CD10): Remove is End on
+        // this record. Nobody is unlinked; the person moves to the former
+        // contacts, with the date.
+        if (uiOn()) others.push({ label: "End on this record", run: function () { endOnRecord(sec); } });
+        else act.appendChild(recordContactBtn("End on this record", function () { endOnRecord(sec); }));
+      } else if (removable) {
         if (uiOn()) others.push({ label: "Remove", run: function () { uiRemoveContact(item, sec, isClient); } });
         else act.appendChild(removeContactBtn(item, sec, isClient));
       }
@@ -5215,6 +5235,99 @@
     gridFresh(table, "contacts." + (isClient ? "client" : "cbm"), "contact|contacts", "No contacts on file.");
     return wrap;
   }
+
+  // === Former contacts (#136, task 5; rulings CD10, CD11, CD12) ================
+  // A contact ended on this record is listed apart from the active ones, in
+  // a card of its own, with the dates they started and ended, and can be
+  // made active again. One code for Client, Partner and Funder Management:
+  // nothing here asks which application it is in. The card is there only
+  // where the server sends former contacts (CONTACT_DETAILS on, and a CRM
+  // with the Contact Detail record type).
+  function formerContactsCard() {
+    var former = (currentDetails && currentDetails.formerContacts) || [];
+    if (!currentDetails || !currentDetails.recordContacts || !former.length) return null;
+    var card = document.createElement("div"); card.className = "sxd__card"; card.dataset.dkey = "formerContacts";
+    card.appendChild(cardHeadEl("Former " + (contactsCfg().label || "Client Contacts")));
+    var wrap = document.createElement("div"); wrap.className = "sxd__scroll";
+    var table = document.createElement("table"); table.className = "sxd__contacts";
+    var thead = document.createElement("thead"); var htr = document.createElement("tr");
+    ["Name", "Phone", "Email", "Started", "Ended", ""].forEach(function (c) {
+      var th = document.createElement("th"); th.textContent = c; th.setAttribute("data-sortable", "false"); htr.appendChild(th);
+    });
+    thead.appendChild(htr); table.appendChild(thead);
+    var tb = document.createElement("tbody");
+    former.forEach(function (sec) {
+      var vals = sec.values || {};
+      var tr = document.createElement("tr");
+      tr.appendChild(nameCell(sec, sec, true));
+      tr.appendChild(tdText(fmtPhone(vals.phoneNumber)));
+      // Plain text, never a compose link: nothing is sent to a former contact.
+      tr.appendChild(tdText(vals.emailAddress || ""));
+      tr.appendChild(tdText(sec.recordStartDate ? recordDate(sec.recordStartDate) : "Not known"));
+      tr.appendChild(tdText(sec.recordEndDate ? recordDate(sec.recordEndDate) : ""));
+      var act = document.createElement("td"); act.className = "sxd__actions";
+      act.appendChild(recordContactBtn("Make active again", function () { makeActiveAgain(sec); }));
+      tr.appendChild(act);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb); wrap.appendChild(table);
+    gridFresh(table, "contacts.former", "former contact|former contacts", "No former contacts.");
+    card.appendChild(wrap);
+    return card;
+  }
+  function recordDate(v) {
+    return window.CBMFormat && CBMFormat.date ? CBMFormat.date(String(v).slice(0, 10)) : String(v).slice(0, 10);
+  }
+  // A row's own button. Never greyed out: a press that cannot act says why.
+  function recordContactBtn(label, run) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "sxd__rowedit";
+    b.textContent = label;
+    b.addEventListener("click", run);
+    return b;
+  }
+  var recordContactBusy = false;
+  // One pop-up, the shared piece's own, for End on this record and for Make
+  // active again: it says what will happen and shows the date, set to today,
+  // which the member may change (CD12).
+  async function recordContactAction(action, sec) {
+    var failed = function (text) { notice("detailsNotice", text, "error"); };
+    if (recordContactBusy || uiRowBusy) { failed("Still saving. Wait a moment; the table updates when it is done."); return; }
+    if (!parentEditable()) {
+      failed("You don't have permission to change this record's contacts. Ask {{abbr}} staff if you need it.");
+      return;
+    }
+    recordContactBusy = true;
+    try {
+      try { await loadContactDetailsPiece(); }
+      catch (e) { failed("This could not open. Reload the page and try again."); return; }
+      var ending = action === "end";
+      var primaryId = currentDetails.primaryContactId;
+      var takeOver = ending && contactsCfg().primarySettable
+        ? (currentDetails.contacts || []).filter(function (c) { return c.id !== sec.id; })
+            .map(function (c) { return { id: c.id, name: uiContactName(c) }; })
+        : [];
+      var done = await window.CBMContactDetails.recordContact({
+        action: action, who: uiContactName(sec), record: (currentDetail && currentDetail.name) || "this record",
+        today: currentDetails.today || "", startDate: ending ? (sec.recordStartDate || "") : "",
+        lastEnded: ending ? "" : (sec.recordEndDate || ""),
+        primary: { is: ending && !!primaryId && sec.id === primaryId, others: takeOver },
+        signIn: showLogin,
+        run: function (body) {
+          return api("/records/" + encodeURIComponent(currentDetail.id) + "/contacts/" +
+            encodeURIComponent(sec.id) + "/" + action, { method: "POST", body: JSON.stringify(body) });
+        },
+      });
+      if (done && done.changed) {
+        await loadDetails(currentDetail.id);
+        refreshRecordViews();   // the Overview, the composer's list and the attendee choices follow
+      }
+    } catch (e) {
+      if (e && e.status === 401) { showLogin(); return; }
+      failed((e && e.message) || "That did not work. Please try again.");
+    } finally { recordContactBusy = false; }
+  }
+  function endOnRecord(sec) { return recordContactAction("end", sec); }
+  function makeActiveAgain(sec) { return recordContactAction("start", sec); }
 
   function nameCell(item, sec, isClient) {
     var td = document.createElement("td"); td.className = "sxd__cname";

@@ -19,8 +19,22 @@
  *     focus: "Email",                             // optional: the list to return the keyboard to
  *                                                 // once drawn (the kind `after` was given)
  *     signIn: function () {},                     // optional: the sign-in has ended (401)
+ *     companyRecords: function (row) {},          // optional: ending a company asks about that company's
+ *                                                 // records. -> Promise of {records: [{key, name, where,
+ *                                                 // canEnd, reason}], hidden: n}; the ticked keys are
+ *                                                 // sent with the End as `endRecords`
  *   });
  *   cd.reload()
+ *
+ *   // A contact's place on a record (ruling CD10): one pop-up for "End on
+ *   // this record" and for "Make active again", with its date (CD12).
+ *   CBMContactDetails.recordContact({
+ *     action: "end" | "start", who: "Rosa Rivera", record: "Lakewood Chamber",
+ *     today: "2026-12-15", startDate: "", lastEnded: "",
+ *     primary: { is: true, others: [{id, name}] },   // "end" only; others: who may take over
+ *     run: function (body) {},                    // -> Promise; body is {endDate|startDate, newPrimaryId}
+ *     signIn: function () {},
+ *   })                                            // -> Promise of {changed, result}
  *
  * What the member sees. Four lists: Emails, Phones, Postal addresses,
  * Companies. Each row shows the value, its label, the word Primary where it
@@ -700,6 +714,12 @@
 
       Promise.resolve(opts.before ? opts.before() : null).then(function () {
         if (refusal) return tell(refusal[0], refusal[1]).then(finish);
+        // Ending a company asks about that company's records (CD10): they
+        // are read before the pop-up opens, so it opens complete.
+        if (action === "end" && row.kind === "Company" && opts.companyRecords) {
+          return Promise.resolve().then(function () { return opts.companyRecords(row); })
+            .then(function (found) { open(found || {}); }, function () { open({ failed: true }); });
+        }
         open();
       });
 
@@ -714,9 +734,10 @@
         });
       }
 
-      function open() {
+      function open(found) {
         var body = el("div", "cbm-cd__act");
         var form = null, label, title, text, choice = null, danger = false, size = "large";
+        var records = null;
         var others = list.current.filter(function (r) { return !row || r.id !== row.id; });
         if (action === "add") {
           title = "Add " + list.noun; label = "Add " + noun;
@@ -753,6 +774,7 @@
           } else if (row.primary) {
             text += " " + who + " will have no current " + noun + ".";
           }
+          if (found) records = recordsPart(found, who, words(row));
         } else if (action === "primary") {
           title = "Make primary"; label = "Make primary"; size = "compact";
           var was = list.current.filter(function (r) { return r.primary; })[0];
@@ -772,6 +794,7 @@
           dates.nodes.forEach(function (n) { grid.appendChild(n); });
         }
         if (choice) body.appendChild(choice);
+        if (records) body.appendChild(records.el);
 
         var handle = popup({
           title: title, body: body, size: size, close: "Cancel",
@@ -806,6 +829,7 @@
                 var picked = choice.querySelector("input:checked");
                 body.newPrimaryId = picked ? picked.value : "";
               }
+              if (action === "end" && records) body.endRecords = records.ticked();
             }
             return opts.request(method, path, body).then(function (res) {
               busy = false; changed = true; fresh = res;
@@ -828,5 +852,139 @@
     return { reload: load, data: function () { return data; } };
   }
 
-  root.CBMContactDetails = { mount: mount, companyIntent: companyIntent };
+  // --- a contact's place on a record (rulings CD10, CD11) ----------------------
+  // Ending a company on a contact lists that company's records on which the
+  // person is an active contact, each with a tick, on by default. A record
+  // the member may not change is listed with the reason and left as it is.
+  function recordsPart(found, who, company) {
+    var box = el("div", "cbm-cd__records");
+    var ticks = [];
+    var rows = found.records || [];
+    if (found.failed) {
+      box.appendChild(el("p", "cbm-cd__say", "The records of " + company + " could not be read. " + who +
+        " stays a contact of them; end them from each record."));
+      return { el: box, ticked: function () { return []; } };
+    }
+    var can = rows.filter(function (r) { return r.canEnd; });
+    var cannot = rows.filter(function (r) { return !r.canEnd; });
+    if (can.length) {
+      var set = el("fieldset", "cbm-cd__choice");
+      set.appendChild(el("legend", "cbm-cd__flabel", who + " is an active contact of " +
+        (can.length === 1 ? "this record" : "these records") + " of " + company +
+        ". Leave a tick where they stop being a contact:"));
+      can.forEach(function (r) {
+        var l = el("label", "cbm-cd__radio cbm-cd__tick");
+        var c = el("input"); c.type = "checkbox"; c.value = r.key; c.checked = true;
+        l.appendChild(c);
+        l.appendChild(doc.createTextNode(" " + (r.name || "A record") + (r.where ? " (" + r.where + ")" : "")));
+        set.appendChild(l); ticks.push(c);
+      });
+      box.appendChild(set);
+    }
+    if (cannot.length || found.hidden) {
+      box.appendChild(el("p", "cbm-cd__flabel cbm-cd__leftl", "Left as they are:"));
+      var ul = el("ul", "cbm-cd__left");
+      cannot.forEach(function (r) {
+        ul.appendChild(el("li", null, (r.name || "A record") + (r.where ? " (" + r.where + ")" : "") + ": " +
+          (r.reason || "You cannot change this record's contacts.")));
+      });
+      if (found.hidden) {
+        ul.appendChild(el("li", null, found.hidden === 1
+          ? "1 other record, which you do not have access to."
+          : found.hidden + " other records, which you do not have access to."));
+      }
+      box.appendChild(ul);
+    }
+    return { el: box, ticked: function () {
+      return ticks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    } };
+  }
+
+  // "End on this record" and "Make active again": one pop-up that says what
+  // will happen and shows the date, set to today, which the member may
+  // change (CD12). An end date before the start date, a start date before
+  // the day the person last ended on the record, and a date after today are
+  // refused in words under the field, as the server refuses them.
+  var START_BEFORE_LAST_END = "The start date cannot be before the day this person last ended on this record.";
+  function recordContact(o) {
+    o = o || {};
+    return new Promise(function (resolve) {
+      var ending = o.action === "end";
+      var who = o.who || "This person", record = o.record || "this record";
+      var today = o.today || "", busy = false, changed = false, result = null;
+      var primary = o.primary || {};
+      var others = primary.others || [];
+      var body = el("div", "cbm-cd__act");
+      var text = ending
+        ? "This makes " + who + " a former contact of " + record + ". The end date is today, " + fmtDate(today) +
+          ", unless you change it. " + who + " stays in the history of " + record + " with both dates, and past " +
+          "conversations stay where they are. A former contact is not offered when you write an email, " +
+          "is not invited to a session and is not sent a survey."
+        : "This makes " + who + " an active contact of " + record + " again. The new start date is today, " +
+          fmtDate(today) + ", unless you change it. The earlier dates stay in the history.";
+      var choice = null;
+      if (ending && primary.is && others.length) {
+        choice = el("fieldset", "cbm-cd__choice");
+        choice.appendChild(el("legend", "cbm-cd__flabel", who + " is the primary contact. Who becomes the primary contact?"));
+        others.forEach(function (p, n) {
+          var l = el("label", "cbm-cd__radio");
+          var r = el("input"); r.type = "radio"; r.name = "cbmCdRecPrimary"; r.value = p.id; r.checked = n === 0;
+          l.appendChild(r); l.appendChild(doc.createTextNode(" " + (p.name || "A contact")));
+          choice.appendChild(l);
+        });
+      } else if (ending && primary.is) {
+        text += " " + who + " is still shown as the primary contact of " + record + ".";
+      }
+      body.appendChild(el("p", "cbm-cd__say", text));
+      var date = field(ending ? "Ended" : "Started", dateInput(today), { required: true });
+      var grid = el("div", "cbm-cd__form");
+      grid.appendChild(date.wrap);
+      body.appendChild(grid);
+      if (choice) body.appendChild(choice);
+      function problem() {
+        var v = date.input.value, bad = "";
+        if (!v) bad = ending ? "Enter the date it ended." : "Enter the date it started.";
+        else if (ending && o.startDate && v < o.startDate) bad = END_BEFORE_START;
+        else if (!ending && o.lastEnded && v < o.lastEnded) bad = START_BEFORE_LAST_END;
+        else bad = afterToday(v, today, ending ? "end" : "start");
+        date.fail(bad);
+        return bad;
+      }
+      date.input.addEventListener("change", problem);
+      var label = ending ? "End on this record" : "Make active again";
+      var handle = popup({
+        title: label, body: body, close: "Cancel",
+        actions: [{ label: label, main: true, run: run }],
+        onClose: function () { resolve({ changed: changed, result: result }); },
+      });
+      function run(h) {
+        h = h || handle;
+        // A second press while the first is still on its way says so.
+        if (busy) { h.say("Still saving…"); return; }
+        h.say("");
+        if (problem()) { h.say("1 field needs attention."); seen(date.input).focus(); return; }
+        var sent = {};
+        sent[ending ? "endDate" : "startDate"] = date.input.value;
+        if (choice) {
+          var picked = choice.querySelector("input:checked");
+          sent.newPrimaryId = picked ? picked.value : "";
+        }
+        busy = true;
+        Promise.resolve().then(function () { return o.run(sent); }).then(function (res) {
+          busy = false; changed = true; result = res || {};
+          handle.close();
+        }, function (e) {
+          busy = false;
+          if (e && e.status === 401 && o.signIn) { o.signIn(); return; }
+          var said = (e && e.message) || "That did not work. Please try again.";
+          // A date the server refused is said under its field (UI-28).
+          if (e && e.status === 400 && / date /i.test(said)) {
+            date.fail(said); h.say("1 field needs attention."); seen(date.input).focus();
+          } else h.say(said);
+        });
+      }
+    });
+  }
+
+  root.CBMContactDetails = { mount: mount, companyIntent: companyIntent, recordContact: recordContact };
 })(window);
