@@ -14,7 +14,7 @@ and My clients** (rulings GS1 to GS11, `prds/grid-standard-plan.md` 1.6;
 `UI-STANDARDS.md` 0.44, UI-31 and UI-38; `#129`, `#133`, `#135`). Each of
 these grids now has the one toolbar and, where it has filters, the one
 filter panel, in one version whatever the UI switches say. No setting is
-added and no migration runs. Built by seven helper sessions side by side and
+added and no migration runs. Built by helper sessions side by side and
 merged as one release.
 
 **Client, Partner and Funder Management.** The record list declares Status
@@ -39,9 +39,13 @@ statuses it shows (not the search). My training record has the toolbar.
 
 **Analytics.** The metric library (five filters) and the pages list (two)
 declare their filters; Deleted built-ins opens as a pop-up from the toolbar.
-Suggestions, a dashboard's rows table and the drill-down pop-up have the
-count and Options or Other Actions; the drill-down loads further rows as the
-member scrolls, with Export to Excel in its Other Actions. The home page does
+Suggestions and the drill-down pop-up have the count and Options or Other
+Actions; the drill-down loads further rows as the member scrolls, with
+Export to Excel in its Other Actions. A dashboard's rows table in a panel
+that has its own Other actions draws no toolbar row: the count follows the
+panel's title, and the panel's one menu ends with Clear sort and Reset
+columns under a ruled line (GS10: one drop-down, never two); a rows table
+with no panel menu has the count and Options. The home page does
 not load the toolbar's script, so its dashboard tables and its drill-down are
 as they were.
 
@@ -64,6 +68,22 @@ so its open list stays inside the window (measured off-screen by 38 to 83
 pixels before); the two page-level copies of that fix in Central services and
 My reports are removed.
 
+**fix(mentoradmin): a slow CRM no longer loses a new member's login or
+password (`#118`).** Found by Doug on the Association's system 12-14-26: the
+CRM made the login, then spent about a minute failing to send its welcome
+email (that server's mail ports are blocked, `#76` (6)), and the pop-up said
+"could not reach the CRM … ReadTimeout". Now a timeout while creating the
+login is followed by a lookup by user name: a login that was made is linked
+to the profile and the Contact, and the pop-up says so; where it cannot be
+confirmed, the message says the login may have been made and that saving
+again links or creates it. The mailbox's temporary password, with the
+sign-in address, is shown at every ending of a run that created the mailbox
+(it was lost on a login error). A failed read of an existing login stops the
+run with nothing created, where it could have made a login under a second
+name. The CRM's welcome email is still requested: replacing it is phase 3 of
+`#107`. Checked by tests against stand-ins only; the proof on the
+Association's system is owed.
+
 **Tests repaired (`#133`):** the home page reminder's no-score check no longer
 fails on a date holding a 3, and Central's reporter's-words check no longer
 fails on a random id or date. **`#135` (2) closed:** the list of lists says
@@ -76,8 +96,7 @@ two central services guides, `event-administration.md`,
 `email-management.md`, `GDRIVE-DOCS-SETUP.md`, `DEPLOYMENT.md`,
 `training/training-guide.md` and `training/demo-records.md`.
 
-**Checked:** the full suite, once, on the merged release (6257 passed, 68
-skipped); on local copies at 1600 and 600 pixels, the home page's My clients
+**Checked:** the full suite on the final tree (6265 passed, 68 skipped); on local copies at 1600 and 600 pixels, the home page's My clients
 (one Options, no toolbar row, no toolbar anywhere on the page), the rows
 tables on a Client Management record's Analytics tab, the Feedback tab's
 answers in Mentor Administration, and the Options list of the Central

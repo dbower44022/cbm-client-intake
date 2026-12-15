@@ -1,8 +1,8 @@
 # Coordination — how work runs in this repository
 
-Last Updated: 12-14-26 18:26 · Revision 0.3 — change log at the end.
+Last Updated: 12-14-26 21:23 · Revision 0.4 — change log at the end.
 
-Work in this repository runs through three kinds of session, called roles. Every session is told its role and its topic in its first instruction, then reads the one file for that role. Decided by Doug on 12-14-26 (rulings CO1 to CO5 below), after thirteen parallel sessions each held plans and half-built work and nobody could tell what was ready.
+Work in this repository runs through three kinds of session, called roles. Every session is told its role and its topic in its first instruction, then reads the one file for that role. Decided by Doug on 12-14-26 (rulings CO1 to CO6 below), after thirteen parallel sessions each held plans and half-built work and nobody could tell what was ready.
 
 ## The roles
 
@@ -180,7 +180,7 @@ A topic is named by its `OPEN-ITEMS.md` number and a short name in lower-case wo
 - Plan: `prds/136-contact-details-plan.md`
 - Design branch and worktree: `design/136-contact-details`, `~/work/136-contact-details-design`
 - Build branches and worktrees: `feat/136-contact-details-<piece>`, `~/work/136-contact-details-<piece>` (`fix/` for a repair)
-- Release worktree: `~/work/release-<version>`, branch `release/<version>`
+- Release worktree: `~/work/release-<version>`, branch `release-<version>` (a hyphen: the branch `release` exists, so git refuses `release/<version>`)
 - Commit messages and changelog entries cite `#136`.
 
 A file's revision is in its "Last Updated" line and its change log, never in its name.
@@ -207,11 +207,13 @@ Waiting on Doug · Ready to design · In design · Ready to build · Building ·
 - **CO3.** A topic is named by its open-item number and a short name; the coordinator gives the number. (Option B.)
 - **CO4.** The queue is `coordination/QUEUE.md`, one line per topic with a fixed list of states, beside `OPEN-ITEMS.md`; the coordinator changes both in one commit. (Option A.)
 - **CO5.** One short file per role, with this page for what they share. (Option B.) Finished design reaches the coordinator as the plan's last section, "Tasks for the coordinator", and nothing else. (Option A.)
+- **CO6.** The coordinator names each helper's model by the kind of task. Haiku for fetching and reporting only. Sonnet for a defined procedure with a clear pass or fail. Opus or Fable for building new behaviour, shared code, diagnosing a fault, any live change, or any task that needs judgement. When in doubt, the stronger model; a helper that reports uncertainty, or whose work fails the test run, is run again on the stronger model. The detail is in `coordination/coordinator.md`, "Which model a helper runs on".
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-14-26 21:23 | Claude (Claude Code) | Ruling CO6: the coordinator names each helper's model by the kind of task. The release branch is named `release-<version>`. |
 | 0.3 | 12-14-26 18:26 | Claude (Claude Code) | Case 3a: a design session in the Claude desktop application (Code, Local, the project folder, Worktree off), with a first-run check that both `CLAUDE.md` files load. Facts from the application's documentation, read 12-14-26; control names not yet seen on screen. |
 | 0.2 | 12-14-26 18:21 | Claude (Claude Code) | New section "For Doug: what to type": opening a session, and the exact line for each case (start the coordinator, start a topic, start and continue its design, hand it over, report a fault, ask for status, restart the coordinator, helpers). Doug, 12-14-26: "We should give a precise example". |
 | 0.1 | 12-14-26 18:11 | Claude (Claude Code) | First version, from Doug's five rulings of 12-14-26. Draft for his review. |

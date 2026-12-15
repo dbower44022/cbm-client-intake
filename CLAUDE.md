@@ -29,7 +29,7 @@ size or it costs every future session. The rule that keeps it small:
 
 ## How work runs here — read `coordination/README.md`
 
-Work runs through three roles, a coordinator, design sessions and helpers (Doug's rulings CO1 to CO5, 12-14-26). A session's first instruction names its role and topic; it then reads `coordination/README.md` and its role's file (`coordinator.md`, `design-session.md`, `helper.md`). Only the coordinator pushes or edits this file, `CHANGELOG.md`, `OPEN-ITEMS.md` and the version.
+Work runs through three roles, a coordinator, design sessions and helpers (Doug's rulings CO1 to CO6, 12-14-26). A session's first instruction names its role and topic; it then reads `coordination/README.md` and its role's file (`coordinator.md`, `design-session.md`, `helper.md`). Only the coordinator pushes or edits this file, `CHANGELOG.md`, `OPEN-ITEMS.md` and the version.
 
 ## UI standards — read before any user interface work
 
