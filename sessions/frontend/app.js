@@ -805,7 +805,9 @@
         options: function () { return gridStatuses(records, config && config.statusKey); },
         when: function () { return !!(config && config.statusKey); },
         field: function (r) { return r[config && config.statusKey]; } },
-      { key: "mail", label: "Mail", kind: "one", options: [{ value: "unread", label: "Unread only" }],
+      // One choice only, so it keeps one value (#139): a single tick box
+      // could never filter, because every box ticked is no filter.
+      { key: "mail", label: "Mail", kind: "one", why: "one-choice", options: [{ value: "unread", label: "Unread only" }],
         when: function () { return anyUnread; },
         test: function (r) { return (recordUnread[r.id] || {}).unread > 0; } },
     ],

@@ -96,21 +96,25 @@
   // declares its filters here, from the fields the session names
   // (directory/config.py, resolved against the CRM), and writes no filter
   // control of its own. A field with several values on one record takes
-  // several values; a field with one value takes one, and so does a Yes or
-  // No field. How each is drawn is the shared toolbar's business (UI-31).
+  // several values; so does a field with one value (#139; one value while
+  // the setting FILTER_SEVERAL is off): a record whose value is any of those
+  // ticked passes. A Yes or No field keeps one value. How each is drawn is
+  // the shared toolbar's business (UI-31). The server already reads each
+  // filter as a list (directory/service.py `_where`: "in"), and dirApplied
+  // sends one text or several as a list alike.
   var NOUNS = { companies: "company|companies", contacts: "contact|contacts", mentors: "mentor|mentors",
                 partners: "partner|partners" };
   function dirFilters() {
     return (state.session.filters || []).map(function (f) {
       if (f.type === "bool") {
         // A Yes or No field is never blank in the CRM: no "Not set".
-        return { key: f.key, label: f.label, kind: "one", param: f.key, notSet: false,
+        return { key: f.key, label: f.label, kind: "one", why: "yes-no", param: f.key, notSet: false,
                  options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] };
       }
       if (f.type === "multi") {
         return { key: f.key, label: f.label, kind: "several", options: f.options, param: f.key };
       }
-      return { key: f.key, label: f.label, kind: "one", options: f.options, param: f.key };
+      return { key: f.key, label: f.label, kind: "several", was: "one", options: f.options, param: f.key };
     });
   }
   // The filters that are on, in the one value the server reads: a list of
