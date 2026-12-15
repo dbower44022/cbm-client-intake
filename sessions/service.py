@@ -958,6 +958,13 @@ async def get_detail(
     # contact is offered by none of them.
     contacts = [_contact_row(c) for c in await record_contacts(
         cfg, client, parent_id, select="name,emailAddress,phoneNumber,title")]
+    # #136, task 7: a contact with more than one CURRENT email address gains
+    # ``emails`` (address, label, primary), which the composer offers as a
+    # choice; an ended address is never among them. Best-effort, and nothing
+    # is added where no history of contact details is kept.
+    from comms import service as comms_service  # lazy: comms reaches this package's peers
+
+    await comms_service.offer_addresses(contacts_system(), contacts)
 
     sessions_data = await client.list_related(
         cfg.parent_entity, parent_id, cfg.parent_sessions_link,
