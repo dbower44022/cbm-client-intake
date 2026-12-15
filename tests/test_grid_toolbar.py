@@ -2250,3 +2250,442 @@ def test_every_domain_tells_the_page_which_column_is_its_status():
       out = { shown: shown, seen: seen, open: !grid.bar.panel.hidden, status: grid.bar.panel.hidden ? null : texts("status") };
     """.replace("STATUS_KEY", json.dumps(domains.SPONSOR.list_status_key)))
     assert out == {"shown": 6, "seen": [False, False], "open": True, "status": ["Not set"]}
+
+
+# --- filters that take several values (#139, rulings FM1 to FM4; FILTER_SEVERAL) ---------
+#
+# Task 1 of prds/139-filter-multi-select-plan.md: the setting, the mark
+# `was: "one"`, and the two helpers. No page declares the mark yet, so with the
+# setting on or off every grid is as it was at v0.485.0.
+
+#: The body class the FILTER_SEVERAL setting puts on a staff page.
+SEVERAL = "cbm-filter-several"
+
+#: The setting on, for the pure part under node: the stand-in body has the class.
+SEVERAL_ON = 'globalThis.document = { body: { classList: { contains: (c) => c === "cbm-filter-several" } } };\n'
+
+#: Filters as tasks 2 to 6 will declare them: marked ones the browser applies
+#: by `field` and by the page's own test, a marked one the server applies, and
+#: beside them filters with no mark, which the setting must never touch.
+MARKED_JS = r"""
+var SEEN = [];
+function marked() { return [
+  { key: "kind", label: "Kind", kind: "several", was: "one", options: ["Draft", "Published", "Expired", "Withdrawn"], field: "status", param: "kind" },
+  { key: "show", label: "Show", kind: "several", was: "one", start: "mentors", param: "show",
+    options: [{ value: "mentors", label: "Mentor Team" }, { value: "staff", label: "Staff" }, { value: "recent", label: "This December" }],
+    test: function (row, value) {
+      SEEN.push(JSON.parse(JSON.stringify(value)));
+      return CBMGridBar.listOf(value).some(function (v) {
+        return v === "recent" ? row.day >= "2026-12-01" : row.team === (v === "mentors" ? "Mentor Team" : "Staff");
+      });
+    } },
+  { key: "batch", label: "Batch", kind: "several", was: "one", param: "batch", options: function () { return ["Spring, 2026", "Summer"]; } },
+  { key: "status", label: "Status", kind: "several", options: ["Draft", "Published", "Expired", "Withdrawn"], field: "status", param: "status" },
+  { key: "team", label: "Audience", kind: "one", why: "yes-no", options: ["Mentor Team", "Staff"], field: "team", param: "team" },
+]; }
+function mountMarked(key) {
+  var grid = CBMGrid.enhance(table, { key: key || "test.grid", toolbar: { host: barHost, noun: "item|items", filters: marked(),
+    onChange: function () { grid.draw(); } } });
+  grid.draw = function () {
+    var shown = ROWS.filter(function (r) { return grid.bar.test(r); });
+    grid.bar.drawn({ shown: shown.length, total: ROWS.length });
+    return shown.map(function (r) { return r.name; });
+  };
+  return grid;
+}
+"""
+
+
+def _several(steps: str, on: bool, answers: dict | None = None, before: str = ""):
+    """A toolbar with marked filters, the setting on or off."""
+    return _page(steps, body_class=SEVERAL if on else "", answers=answers, before=FORMS_JS + MARKED_JS + before)
+
+
+def test_the_setting_puts_one_class_on_a_staff_page_and_nothing_else():
+    """FILTER_SEVERAL reaches the page as FILTER_FORMS did: a body class the
+    shared toolbar reads. Off by default; off, the page is untouched; no file
+    is added; read per request, so a cached page is drawn again when it changes."""
+    from core import branding, settings_areas, settings_registry
+    from core.config import Settings
+
+    staff = '<html><head><script src="/shared/textsize.js"></script></head><body><p>x</p></body></html>'
+    public = "<html><head></head><body><p>x</p></body></html>"
+    assert Settings(_env_file=None).filter_several is False, "off by default"
+    off = branding.render_page(staff, Settings(_env_file=None))
+    on = branding.render_page(staff, Settings(_env_file=None, filter_several=True))
+    assert SEVERAL not in off
+    assert f'<body class="{SEVERAL}">' in on
+    assert on.replace(f' class="{SEVERAL}"', "") == off, "the class is the only difference: no script, no stylesheet"
+    assert SEVERAL not in branding.render_page(public, Settings(_env_file=None, filter_several=True)), "never a public page"
+    assert branding.brand_key(Settings(_env_file=None)) != branding.brand_key(Settings(_env_file=None, filter_several=True)), (
+        "a cached page is drawn again when the setting changes")
+    assert branding.FILTER_SEVERAL_CLASS == SEVERAL
+    spec = [s for s in settings_registry.SETTINGS if s.key == "filter_several"]
+    assert len(spec) == 1 and spec[0].kind == "bool" and spec[0].group == settings_registry.GROUP_FEATURES
+    assert spec[0].restart is False, "read per request"
+    assert "filter_several" in Path(settings_areas.__file__).read_text()
+    fixture = json.loads((ROOT / "tests/fixtures/setup_payload_before_integrations.json").read_text())
+    rows = [r for g in _walk(fixture) for r in [g] if isinstance(g, dict) and g.get("key") == "filter_several"]
+    assert len(rows) == 1 and rows[0]["help"] == spec[0].help and rows[0]["label"] == spec[0].label
+    js = BAR_JS.read_text()
+    assert f'SEVERAL_CLASS = "{SEVERAL}"' in js and "classList.contains(SEVERAL_CLASS)" in js
+    assert _pure("console.log(JSON.stringify(B.SEVERAL_CLASS));") == SEVERAL
+
+
+def _walk(node):
+    """Every dict and list inside a JSON value."""
+    yield node
+    for child in (node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()):
+        yield from _walk(child)
+
+
+def test_a_marked_filter_is_round_buttons_with_the_setting_off_and_tick_boxes_with_it_on():
+    """The plan's first check. Off, a filter marked `was: "one"` is in every
+    way a one-value filter: round buttons with "Any" first, one text. On, it
+    is tick boxes with no "Any", and a list. A filter with no mark is the same
+    in both states. The closed form follows the same rule."""
+    steps = """
+      var grid = mountMarked();
+      await grid.bar.ready; grid.draw();
+      press("Filter")[0].click();
+      await wait(20);
+      out = { form: formNow(grid),
+              types: { kind: types("kind"), show: types("show"), batch: types("batch"), status: types("status"), team: types("team") },
+              texts: { kind: texts("kind"), show: texts("show"), batch: texts("batch") },
+              on: { kind: on("kind"), show: on("show") }, view: grid.bar.view().filters, label: label() };
+    """
+    off, on = _several(steps, on=False), _several(steps, on=True)
+    assert off["form"] == on["form"] == "open"
+    assert off["types"] == {"kind": ["radio"], "show": ["radio"], "batch": ["radio"], "status": ["checkbox"], "team": ["radio"]}
+    assert on["types"] == {"kind": ["checkbox"], "show": ["checkbox"], "batch": ["checkbox"], "status": ["checkbox"], "team": ["radio"]}
+    assert off["texts"]["kind"] == ["Any", "Draft", "Published", "Expired", "Withdrawn"]
+    assert on["texts"]["kind"] == ["Draft", "Published", "Expired", "Withdrawn"], 'tick boxes have no "Any"'
+    assert off["texts"]["batch"] == ["Any", "Spring, 2026", "Summer"] and on["texts"]["batch"] == ["Spring, 2026", "Summer"]
+    assert off["view"] == {"kind": "", "show": "mentors", "batch": "", "status": [], "team": ""}
+    assert on["view"] == {"kind": [], "show": ["mentors"], "batch": [], "status": [], "team": ""}
+    assert off["on"] == {"kind": [""], "show": ["mentors"]}, 'off: "Any" is on, and the starting round button'
+    assert on["on"] == {"kind": [], "show": ["mentors"]}, "on: nothing ticked, and the starting value as one ticked box"
+    assert off["label"] == on["label"] == "Filtered by: Show · 2 of 5 items", "the grid opens narrowed the same in both states"
+    closed = """
+      var filters = marked().concat([{ key: "person", label: "Person", kind: "several", was: "one", options: list(16, "Person"), field: "y" }]);
+      var grid = await openPanel(filters, "test.closed");
+      boxOf("person").click();
+      out = { form: formNow(grid), person: types("person"), kind: types("kind"), status: types("status"), words: words("show") };
+    """
+    assert _several(closed, on=False) == {"form": "closed", "person": ["search", "radio"], "kind": ["radio"],
+                                         "status": ["checkbox"], "words": "Mentor Team"}
+    assert _several(closed, on=True) == {"form": "closed", "person": ["search", "checkbox"], "kind": ["checkbox"],
+                                        "status": ["checkbox"], "words": "Mentor Team"}
+
+
+def test_a_remembered_single_text_is_one_ticked_box_and_a_remembered_list_is_its_first_value_when_off():
+    """The plan's "Remembered filters": no conversion. A single text stored
+    while the filter took one value arrives, with the setting on, as one
+    ticked box. A list stored with the setting on arrives, with it off (the
+    setting switched back), as its first value. Each shape loads unchanged in
+    its own state, and loading never rewrites what was stored."""
+    def remembered(values):
+        return {"/api/portal/preferences/grid.test.grid": {"value": {"sort": [], "widths": {}, "filters": {"bar": 1, "values": values}}}}
+    steps = """
+      var grid = mountMarked();
+      await grid.bar.ready;
+      var shown = grid.draw();
+      press("Filter")[0].click();
+      await wait(900);
+      out = { view: grid.bar.view().filters, on: { kind: on("kind"), show: on("show"), batch: on("batch"), status: on("status"), team: on("team") },
+              types: types("kind"), shown: shown, params: grid.bar.params(), active: grid.bar.active(),
+              puts: PUTS.map(function (p) { return p.body.value.filters.values; }) };
+    """
+    text = {"kind": "Published", "show": "staff", "batch": "Spring, 2026", "status": ["Draft"], "team": "Staff"}
+    lists = {"kind": ["Published", "Draft"], "show": ["staff", "recent"], "batch": ["Spring, 2026", "Summer"], "status": ["Draft"], "team": "Staff"}
+
+    text_off = _several(steps, on=False, answers=remembered(text))
+    assert text_off["view"] == text, "a single text, the setting off: exactly as stored"
+    assert text_off["on"] == {"kind": ["Published"], "show": ["staff"], "batch": ["Spring, 2026"], "status": ["Draft"], "team": ["Staff"]}
+    assert text_off["types"] == ["radio"]
+
+    text_on = _several(steps, on=True, answers=remembered(text))
+    assert text_on["view"] == {"kind": ["Published"], "show": ["staff"], "batch": ["Spring, 2026"], "status": ["Draft"], "team": "Staff"}, (
+        "a single text, the setting on: a list of that one text; a value holding a comma stays whole")
+    assert text_on["on"] == text_off["on"] and text_on["types"] == ["checkbox"], "one ticked box for each"
+    assert text_on["shown"] == text_off["shown"], "the same rows either way"
+    assert text_on["active"] == text_off["active"] == ["kind", "show", "batch", "status", "team"]
+
+    lists_on = _several(steps, on=True, answers=remembered(lists))
+    assert lists_on["view"] == lists, "a list, the setting on: exactly as stored"
+    assert lists_on["on"]["kind"] == ["Draft", "Published"] and lists_on["on"]["show"] == ["staff", "recent"]
+    assert lists_on["params"] == {"kind": ["Published", "Draft"], "show": ["staff", "recent"], "batch": ["Spring, 2026", "Summer"],
+                                  "status": ["Draft"], "team": "Staff"}
+
+    lists_off = _several(steps, on=False, answers=remembered(lists))
+    assert lists_off["view"] == {"kind": "Published", "show": "staff", "batch": "Spring, 2026", "status": ["Draft"], "team": "Staff"}, (
+        "a list, the setting off: its first value")
+    assert lists_off["on"]["kind"] == ["Published"] and lists_off["types"] == ["radio"]
+    assert lists_off["params"]["kind"] == "Published" and lists_off["params"]["batch"] == "Spring, 2026"
+
+    for run, stored in ((text_off, text), (text_on, text), (lists_on, lists), (lists_off, lists)):
+        assert all(put == stored for put in run["puts"]), (
+            "loading never rewrites a stored value: what the grid saves for itself carries the filters exactly as stored")
+        assert run["view"]["status"] == ["Draft"] and run["view"]["team"] == "Staff", "a filter with no mark is untouched"
+
+
+def test_a_marked_filter_saves_one_text_when_off_and_a_list_when_on():
+    steps = """
+      var grid = mountMarked();
+      await grid.bar.ready; grid.draw();
+      press("Filter")[0].click();
+      if (MANY) { tick("kind", "Draft", true); tick("kind", "Expired", true); } else choose("kind", "Draft");
+      await wait(900);
+      out = PUTS[PUTS.length - 1].body.value.filters;
+    """
+    assert _several(steps, on=False, before="var MANY = false;") == {
+        "bar": 1, "values": {"kind": "Draft", "show": "mentors", "batch": "", "status": [], "team": ""}}, "off: the shape of v0.485.0"
+    assert _several(steps, on=True, before="var MANY = true;") == {
+        "bar": 1, "values": {"kind": ["Draft", "Expired"], "show": ["mentors"], "batch": [], "status": [], "team": ""}}
+
+
+def test_a_starting_value_written_as_one_text_starts_as_one_ticked_box():
+    """The plan's check, with Clear and Show everything: a grid that opens
+    narrowed still does, Clear returns there, Show everything removes it."""
+    def run(on):
+        return _pure((SEVERAL_ON if on else "") + """
+          const f = () => [{ key: "show", label: "Show", kind: "several", was: "one", start: "shown",
+                             options: ["review", "shown", "upcoming", "past"], field: "show" },
+                           { key: "one", label: "One", kind: "several", was: "one", start: ["shown"], options: ["review", "shown"], field: "show" }];
+          const m = B.model(f());
+          const start = [m.get("show"), m.get("one"), m.atStart(), m.hasStart(), m.names()];
+          m.set("show", MANY ? ["review", "past"] : "review");
+          const changed = [m.get("show"), m.atStart()];
+          m.clear();
+          const cleared = [m.get("show"), m.atStart()];
+          m.showEverything();
+          const all = [m.get("show"), m.names(), m.passes({ show: "past" })];
+          console.log(JSON.stringify({ start, changed, cleared, all }));
+        """.replace("MANY", "true" if on else "false"))
+    off, on = run(False), run(True)
+    assert off["start"] == ["shown", "shown", True, True, ["Show", "One"]]
+    assert on["start"] == [["shown"], ["shown"], True, True, ["Show", "One"]], "one text, or a list of one: one ticked box"
+    assert off["changed"] == ["review", False] and on["changed"] == [["review", "past"], False]
+    assert off["cleared"] == ["shown", True] and on["cleared"] == [["shown"], True]
+    assert off["all"] == ["", [], True]
+    assert on["all"] == [["review", "shown", "upcoming", "past"], [], True], "Show everything ticks every box, which is no filter"
+
+
+def test_a_pages_own_test_receives_one_text_when_off_and_the_whole_list_when_on():
+    """The plan's "A page's own test": off, the test is handed one text; on,
+    the whole list of ticked values, once for each row. A test written with
+    CBMGridBar.listOf passes a row that fits any ticked choice, a group and a
+    value together included, and is right in both states. A filter the
+    browser applies by `field` needs the mark alone."""
+    steps = """
+      var grid = mountMarked();
+      await grid.bar.ready;
+      grid.bar.set("show", "staff", true);
+      SEEN.length = 0;
+      var one = grid.draw(), seenOne = SEEN.slice(0, 1), calls = SEEN.length;
+      var two = null, seenTwo = null;
+      if (MANY) { grid.bar.set("show", ["mentors", "recent"], true); SEEN.length = 0; two = grid.draw(); seenTwo = SEEN.slice(0, 1); }
+      grid.bar.set("show", MANY ? [] : "", true);
+      grid.bar.set("kind", MANY ? ["Draft", "Withdrawn"] : "Draft", true);
+      var byField = grid.draw();
+      grid.bar.set("kind", MANY ? ["Published"] : "Published", true);
+      out = { one: one, seenOne: seenOne, calls: calls, two: two, seenTwo: seenTwo, byField: byField, single: grid.draw(),
+              get: grid.bar.get("kind"), params: grid.bar.params() };
+    """
+    off = _several(steps, on=False, before="var MANY = false;")
+    on = _several(steps, on=True, before="var MANY = true;")
+    assert off["seenOne"] == ["staff"], "off: one text"
+    assert on["seenOne"] == [["staff"]], "on: a list, also for one ticked value"
+    assert off["calls"] == on["calls"] == 5, "once for each row, never once for each value"
+    assert off["one"] == on["one"] == ["Gamma", "Delta", "José"], "one ticked value shows what the one value showed"
+    assert on["seenTwo"] == [["mentors", "recent"]]
+    assert on["two"] == ["Alpha", "Beta", "Gamma"], "a row that fits any ticked choice: the Mentor Team, or this December"
+    assert off["byField"] == ["Alpha"] and on["byField"] == ["Alpha", "Delta"], "by field: any of the ticked values"
+    assert off["single"] == on["single"] == ["Beta", "Gamma"]
+    assert (off["get"], on["get"]) == ("Published", ["Published"])
+    assert (off["params"], on["params"]) == ({"kind": "Published"}, {"kind": ["Published"]})
+
+
+def test_the_list_helper_takes_one_text_or_a_list():
+    out = _pure("""
+      console.log(JSON.stringify([B.listOf("Fixed"), B.listOf(["open", "Fixed"]), B.listOf(""), B.listOf(null), B.listOf(undefined),
+        B.listOf([]), B.listOf(["a", "", null, "b"]), B.listOf(7), B.listOf("Spring, 2026"), B.listOf(B.NOT_SET), B.listOf({ a: 1 })]));
+    """)
+    assert out == [["Fixed"], ["open", "Fixed"], [], [], [], [], ["a", "b"], ["7"], ["Spring, 2026"], ["__cbm_not_set__"], []]
+
+
+def test_the_request_helper_repeats_a_parameter_and_keeps_a_comma_whole():
+    """The plan's "To a server": several values travel as a repeated
+    parameter, the form User Administration's Type already uses, never joined
+    by commas. One text travels as it always did, so a server sees the same
+    request with the setting off."""
+    out = _pure("""
+      const q = (...a) => B.query(...a).toString();
+      const repeated = q({ kind: ["Problem", "Idea"], batch: ["Spring, 2026", "Summer"], status: "Active" });
+      console.log(JSON.stringify({
+        repeated,
+        back: B.addressValues("?" + repeated),
+        one: q({ kind: "Problem" }), listOfOne: q({ kind: ["Problem"] }),
+        blanks: q({ a: "", b: null, c: undefined, d: [], e: ["", null, "x"], f: 0, g: false }),
+        more: q({ kind: ["A", "B"] }, { q: "smith jones", offset: 200 }, null, { kind: "C" }),
+        isParams: B.query({}) instanceof URLSearchParams,
+        accident: new URLSearchParams({ batch: ["Spring, 2026", "Summer"] }).toString(),
+        notSet: q({ type: ["Mentor", B.NOT_SET] }),
+      }));
+    """)
+    assert out["repeated"] == "kind=Problem&kind=Idea&batch=Spring%2C+2026&batch=Summer&status=Active"
+    assert out["back"] == {"kind": ["Problem", "Idea"], "batch": ["Spring, 2026", "Summer"], "status": "Active"}, (
+        "a server, or the page's own address, reads each value back whole")
+    assert out["one"] == out["listOfOne"] == "kind=Problem", "one ticked value is the request one value always was"
+    assert out["blanks"] == "e=x&f=0&g=false", "null, undefined and empty text are left out"
+    assert out["more"] == "kind=A&kind=B&q=smith+jones&offset=200&kind=C"
+    assert out["isParams"] is True
+    assert out["accident"] == "batch=Spring%2C+2026%2CSummer", "what a page sent by accident before: two batches run into one text"
+    assert out["notSet"] == "type=Mentor&type=__cbm_not_set__"
+    page = _several("""
+      var grid = mountMarked();
+      await grid.bar.ready;
+      grid.bar.set("kind", ["Draft", "Expired"], true); grid.bar.set("batch", "Spring, 2026", true); grid.bar.set("status", ["Draft"], true);
+      grid.bar.set("show", [], true);
+      out = { query: grid.bar.query({ q: grid.bar.view().search, offset: 0, limit: 200 }).toString(),
+              same: grid.bar.query().toString() === CBMGridBar.query(grid.bar.params()).toString() };
+    """, on=True)
+    assert page["query"] == "kind=Draft&kind=Expired&batch=Spring%2C+2026&status=Draft&offset=0&limit=200"
+    assert page["same"] is True
+    off = _several("""
+      var grid = mountMarked();
+      await grid.bar.ready;
+      grid.bar.set("kind", "Draft", true); grid.bar.set("batch", "Spring, 2026", true); grid.bar.set("show", "", true);
+      out = grid.bar.query({ offset: 0 }).toString();
+    """, on=False)
+    assert off == "kind=Draft&batch=Spring%2C+2026&offset=0", "the setting off: the request of v0.485.0"
+
+
+def test_an_address_with_a_repeated_name_is_read_as_a_list():
+    """A page's address: a repeated name is a list (on), its first value
+    (off). One text for a marked filter is ONE value, never split at commas,
+    so a link to a batch named "Spring, 2026" still works in both states. A
+    several-value filter with no mark still splits at commas, as before."""
+    def run(on, address):
+        return _pure((SEVERAL_ON if on else "") + """
+          const m = B.model([
+            { key: "kind", label: "Kind", kind: "several", was: "one", options: ["Problem", "Idea", "Praise"], field: "kind" },
+            { key: "batch", label: "Batch", kind: "several", was: "one", param: "batch" },
+            { key: "app", label: "Application", kind: "several", was: "one", address: "app", field: "app" },
+            { key: "status", label: "Status", kind: "several", options: ["A", "B", "C"], field: "s" },
+          ]);
+          const addr = B.addressValues(ADDRESS);
+          console.log(JSON.stringify({ addr, took: m.fromAddress(addr), values: m.values() }));
+        """.replace("ADDRESS", json.dumps(address)))
+    repeated = "?kind=Problem&kind=Idea&batch=Spring%2C+2026&batch=Summer&status=A&status=C"
+    on = run(True, repeated)
+    assert on["addr"]["kind"] == ["Problem", "Idea"] and on["took"] is True
+    assert on["values"] == {"kind": ["Problem", "Idea"], "batch": ["Spring, 2026", "Summer"], "app": [], "status": ["A", "C"]}
+    assert run(False, repeated)["values"] == {"kind": "Problem", "batch": "Spring, 2026", "app": "", "status": ["A", "C"]}, (
+        "the setting off: the first value")
+    single = "?kind=Idea&batch=Spring%2C+2026&app=Client+Management&status=A,C"
+    assert run(True, single)["values"] == {"kind": ["Idea"], "batch": ["Spring, 2026"], "app": ["Client Management"], "status": ["A", "C"]}, (
+        "a link that carries one value: one ticked box, the comma kept; a filter with no mark splits as before")
+    assert run(False, single)["values"] == {"kind": "Idea", "batch": "Spring, 2026", "app": "Client Management", "status": ["A", "C"]}
+    # Through the page: the address wins over the memory, in the right shape.
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"filters": {"bar": 1, "values": {"kind": "Draft", "batch": "Summer"}}}}}
+    page = _several("""
+      var grid = mountMarked();
+      await grid.bar.ready;
+      out = { values: grid.bar.view().filters, puts: PUTS.length };
+    """, on=True, answers=remembered, before='window.location = { search: "?kind=Draft&kind=Expired&batch=Spring%2C+2026" };')
+    assert page["values"]["kind"] == ["Draft", "Expired"] and page["values"]["batch"] == ["Spring, 2026"]
+    assert page["values"]["show"] == ["mentors"], "a filter the address does not name is at its start"
+    assert page["puts"] == 0
+
+
+def test_not_set_and_a_visit_follow_the_marked_filters_shape():
+    """"Not set" (FC4) is one more box and joins the same "any of these";
+    bar.visit, which Event Administration uses for Needs review, sets one
+    value in either state and is still not remembered."""
+    steps = """
+      var grid = mountMarked();
+      await grid.bar.ready;
+      ROWS.push({ name: "Blank", status: "", team: "Staff", day: "2026-01-01" });
+      grid.bar.set("show", MANY ? [] : "", true);
+      grid.draw(); grid.draw();
+      grid.bar.set("kind", MANY ? ["Draft", CBMGridBar.NOT_SET] : CBMGridBar.NOT_SET, true);
+      var blank = grid.draw();
+      grid.bar.set("kind", MANY ? [] : "", true);
+      grid.bar.visit("show", "staff");
+      var visit = grid.bar.get("show"), shown = grid.draw();
+      press("Filter")[0].click();
+      tick("status", "Draft", true);
+      await wait(900);
+      out = { blank: blank, visit: visit, shown: shown, texts: texts("kind"),
+              saved: PUTS[PUTS.length - 1].body.value.filters.values.show };
+    """
+    off = _several(steps, on=False, before="var MANY = false;")
+    on = _several(steps, on=True, before="var MANY = true;")
+    assert off["blank"] == ["Blank"] and on["blank"] == ["Alpha", "Blank"]
+    assert off["texts"][-1] == on["texts"][-1] == "Not set"
+    assert (off["visit"], on["visit"]) == ("staff", ["staff"])
+    assert off["shown"] == on["shown"] == ["Gamma", "Delta", "José", "Blank"]
+    assert (off["saved"], on["saved"]) == ("", []), "the visit's value is not the remembered one"
+
+
+def test_a_grid_with_no_marked_filter_is_the_same_with_the_setting_on_or_off():
+    """No page declares the mark yet (tasks 2 to 6 add them), so the setting
+    changes nothing on any grid: the panel, the values, the parameters, the
+    label, the address, the memory read and the memory written are identical."""
+    remembered = {"/api/portal/preferences/grid.test.grid": {"value": {"sort": [], "widths": {}, "filters": {"bar": 1, "values": {
+        "status": ["Withdrawn", "Draft"], "team": "Staff", "when": "30", "zip": "441", "batch": "Summer"}}}}}
+    steps = """
+      var grid = mount();
+      await grid.bar.ready;
+      var first = { shown: grid.draw(), view: grid.bar.view().filters, params: grid.bar.params(), label: label() };
+      press("Filter")[0].click();
+      await wait(20);
+      var panel = { form: formNow(grid), types: FILTERS.map(function (f) { return [f.key, types(f.key)]; }),
+                    texts: FILTERS.filter(function (f) { return f.kind !== "typed"; }).map(function (f) { return [f.key, texts(f.key), on(f.key)]; }) };
+      tick("status", "Published", true); choose("team", "Mentor Team"); choose("batch", "Spring");
+      await wait(900);
+      var after = { shown: grid.draw(), view: grid.bar.view().filters, params: grid.bar.params(), label: label(),
+                    query: grid.bar.query().toString(), saved: PUTS[PUTS.length - 1].body.value.filters };
+      press("Clear")[0].click();
+      var cleared = { view: grid.bar.view().filters, label: label() };
+      press("Show everything")[0].click();
+      out = { first: first, panel: panel, after: after, cleared: cleared, all: { view: grid.bar.view().filters, label: label() },
+              address: (function () { var m = CBMGridBar.model(FILTERS.map(function (f) { return Object.assign({}, f); }));
+                         m.fromAddress(CBMGridBar.addressValues("?status=Draft,Expired&team=Staff&batch=Autumn")); return m.values(); })() };
+    """
+    off = _page(steps, answers=remembered, before=FORMS_JS)
+    on = _page(steps, body_class=SEVERAL, answers=remembered, before=FORMS_JS)
+    assert on == off
+    assert off["first"]["view"] == {"status": ["Withdrawn", "Draft"], "team": "Staff", "when": "30", "zip": "441", "batch": "Summer"}
+    assert dict(off["panel"]["types"])["team"] == ["radio"] and dict(off["panel"]["types"])["status"] == ["checkbox"]
+    assert off["address"]["status"] == ["Draft", "Expired"] and off["address"]["team"] == "Staff"
+
+
+def test_the_header_documents_the_mark_and_the_two_helpers():
+    """Tasks 2, 3, 4 and 6 are built from the plan and this file's header
+    alone, so the header names the mark, both helpers, what a page test
+    receives in each state, and a worked example of each kind. The comment
+    that said the toolbar sends a repeated parameter is corrected."""
+    js = BAR_JS.read_text()
+    head = js[:js.index("(function (root) {")]
+    for text in ('was: "one"', "FILTER_SEVERAL", "cbm-filter-several", "CBMGridBar.listOf(value)", "CBMGridBar.query(params, more…)",
+                 "bar.query(more…)", "setting off: one text", "setting on: the list of ticked values",
+                 "WORKED EXAMPLE, a filter the browser applies", "WORKED EXAMPLE, a filter the server applies",
+                 "THE MEMORY AND THE ADDRESS", "never joined by commas", "yes-no | steps | one-choice",
+                 "prds/139-filter-multi-select-plan.md"):
+        assert text in head, text
+    assert "sent as a repeated parameter" not in js, "the toolbar sends nothing"
+    assert "The toolbar sends\n       * nothing itself: the page builds its request with CBMGridBar.query" in js
+    # The header's own examples are true.
+    out = _pure("""
+      console.log(JSON.stringify([
+        B.query({ kind: ["Problem", "Idea"], batch: "Spring, 2026", q: "" }).toString(),
+        B.query({ category: "News" }, { q: "", offset: 0, limit: 200 }).toString(),
+        B.query({ category: ["News", "Events, 2027"] }, { q: "", offset: 0, limit: 200 }).toString(),
+      ]));
+    """)
+    assert out == ["kind=Problem&kind=Idea&batch=Spring%2C+2026", "category=News&offset=0&limit=200",
+                   "category=News&category=Events%2C+2027&offset=0&limit=200"]
+    for line in out:
+        assert line in head, line

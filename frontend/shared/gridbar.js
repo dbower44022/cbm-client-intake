@@ -53,6 +53,12 @@
  *     label: "Status",            // plain words; this is what "Filtered by:" names
  *     kind: "several",            // several | one | steps | typed: what the
  *                                 // filter IS, never how it looks (below)
+ *     was: "one",                 // #139: this several-value filter took one value
+ *                                 // before; read as one value while the setting
+ *                                 // FILTER_SEVERAL is off (below)
+ *     why: "yes-no",              // #139: why a `one` filter keeps one value:
+ *                                 // yes-no | steps | one-choice. The toolbar reads
+ *                                 // nothing from it; it is there for the reader
  *     options: ["Draft", …]       // fixed; or [{value, label}]; or a function
  *                                 // returning either (from the rows); or
  *     load: function () { return fetch(…).then(…); },   // from the server
@@ -129,8 +135,113 @@
  * A filter that holds "Not set" keeps the choice while no record is blank, so
  * it can be turned off.
  *
- * The pure part (model, names, countLine, dateRange, formOf, boxWords) runs
- * under node. */
+ * Filters that take several values (#139, rulings FM1 to FM4;
+ * prds/139-filter-multi-select-plan.md), behind the setting FILTER_SEVERAL.
+ * A filter that chooses from a list takes several values; ticked choices mean
+ * "any of these". A page converts a one-value filter by declaring it
+ * kind: "several" and marking what it was:
+ *
+ *   { key: "kind", label: "Kind", kind: "several", was: "one", … }
+ *
+ * THE MARK. `was: "one"` is read only on a filter of kind "several", and only
+ * to answer one question: is the setting on? The setting reaches the page as
+ * the body class `cbm-filter-several` (core/branding.py), read once when the
+ * grid's toolbar is made.
+ *   - Setting OFF: the marked filter is in every way a filter of kind "one",
+ *     exactly as before #139: round buttons with "Any" first, one text as its
+ *     value, one text in the memory and in bar.params().
+ *   - Setting ON: the marked filter is a filter of kind "several": tick boxes,
+ *     a list as its value. Nothing ticked, or every box ticked, is no filter.
+ * A filter with no mark is untouched by the setting. A marked filter's `start`
+ * is written as ONE value (a text, or a list of one), so the grid opens the
+ * same in both states: one round button on, or one box ticked.
+ *
+ * WHAT A PAGE RECEIVES for a marked filter, in its own `test(row, value)`, in
+ * a `param(value)` function, in bar.get(key), bar.view().filters[key] and
+ * bar.params():
+ *   - setting off: one text, such as "Fixed". Never a list.
+ *   - setting on: the list of ticked values, such as ["open", "Fixed"]. Never
+ *     one text.
+ * A `test` and a `param` function are called only while the filter is on, so
+ * neither ever receives "" or an empty list. The test is called once for each
+ * row with the WHOLE list, never once for each value: a test written for one
+ * text, such as `row.status === value`, fails silently on a list. So a page
+ * never reads the value directly. It calls one of the two helpers:
+ *
+ *   CBMGridBar.listOf(value)  ->  a list of texts, whatever it was given
+ *       "Fixed" -> ["Fixed"]     ["open", "Fixed"] -> ["open", "Fixed"]
+ *       "", null, undefined, [] -> []     (blank entries are dropped)
+ *   CBMGridBar.query(params, more…)  ->  a URLSearchParams
+ *       Each argument is an object of name -> text or list. A list is sent as
+ *       a REPEATED name, one for each value, never joined by commas, so a
+ *       value that holds a comma stays whole. null, undefined and "" are left
+ *       out. Use it in place of `new URLSearchParams(bar.params())` and of
+ *       any joining by hand.
+ *       CBMGridBar.query({ kind: ["Problem", "Idea"], batch: "Spring, 2026", q: "" })
+ *         .toString()  ->  "kind=Problem&kind=Idea&batch=Spring%2C+2026"
+ *   bar.query(more…)  ->  CBMGridBar.query(bar.params(), more…)
+ *
+ * WORKED EXAMPLE, a filter the browser applies. By `field`, the mark alone is
+ * the whole change (the toolbar compares the row's value with one text or
+ * with any of the list):
+ *
+ *   { key: "kind", label: "Kind", kind: "several", was: "one",
+ *     options: ["Problem", "Idea"], field: "kind" }
+ *
+ * By the page's own `test`, the test passes a row that fits ANY ticked choice,
+ * and takes one text as well as a list, so it is right in both states:
+ *
+ *   { key: "status", label: "Status", kind: "several", was: "one",
+ *     options: [{ value: "open", label: "Open" }, { value: "New", label: "New" },
+ *               { value: "Fixed", label: "Fixed" }],
+ *     test: function (row, value) {
+ *       return CBMGridBar.listOf(value).some(function (v) {
+ *         return v === "open" ? !row.closed : row.status === v;   // a group, or a value
+ *       });
+ *     } }
+ *
+ * WORKED EXAMPLE, a filter the server applies. The declaration names the
+ * parameter; the page's request is built by the helper; the server reads the
+ * name once or several times alike (in FastAPI,
+ * `category: list[str] = Query(default=[])`) and applies "one of":
+ *
+ *   { key: "category", label: "Category", kind: "several", was: "one",
+ *     param: "category", load: loadCategories }
+ *
+ *   function listUrl(offset) {
+ *     return "/api/templates?" + grid.bar.query({
+ *       q: grid.bar.view().search, offset: offset, limit: 200 }).toString();
+ *   }
+ *   // off, Category "News":             category=News&offset=0&limit=200
+ *   // on, "News" and "Events, 2027":    category=News&category=Events%2C+2027&offset=0&limit=200
+ *
+ * A `param` function does the same with the list:
+ *     param: function (value) { return { reach: CBMGridBar.listOf(value) }; }
+ * The toolbar itself sends nothing to a server: bar.params() is an object,
+ * and a list in it reaches the server only through CBMGridBar.query.
+ *
+ * THE MEMORY AND THE ADDRESS need no conversion; either shape loads in either
+ * state:
+ *   - a remembered single text, "Fixed": off, the round button Fixed; on,
+ *     the one ticked box Fixed;
+ *   - a remembered list, ["New", "Fixed"]: on, both boxes ticked; off, its
+ *     first value, the round button New;
+ *   - an address that names the filter once, ?kind=Idea: off, "Idea"; on,
+ *     ["Idea"]. For a marked filter the one text is ONE value and is never
+ *     split at commas (?batch=Spring%2C+2026 is the batch "Spring, 2026"). A
+ *     several-value filter with no mark still reads ?status=A,C as two values,
+ *     as before #139;
+ *   - an address that repeats the name, ?kind=Problem&kind=Idea
+ *     (CBMGridBar.addressValues gives a list): on, both; off, the first.
+ * A value outside a fixed list is dropped, as for every filter.
+ *
+ * In a test under node the setting is on when the stand-in document's body
+ * has the class: `document.body.className = "cbm-filter-several"` before the
+ * toolbar or the model is made. Task 7 of the plan removes the setting and
+ * the marks; `listOf` and `query` stay.
+ *
+ * The pure part (model, names, countLine, dateRange, formOf, boxWords, listOf,
+ * query) runs under node. */
 (function (root) {
   "use strict";
 
@@ -201,7 +312,48 @@
     return o.searching ? count + ", filtered" : count;
   }
 
-  function isMany(f) { return f.kind === "several"; }
+  // --- filters that take several values (#139; the header says it in full) -----
+
+  /* The body class the setting FILTER_SEVERAL puts on a staff page
+   * (core/branding.py). */
+  var SEVERAL_CLASS = "cbm-filter-several";
+  function severalOn() {
+    var body = root.document && root.document.body;
+    return !!(body && body.classList && body.classList.contains(SEVERAL_CLASS));
+  }
+  /* A several-value filter that took one value before #139 (`was: "one"`). */
+  function marked(f) { return f.kind === "several" && f.was === "one"; }
+  /* Whether a filter takes several values NOW. A marked filter does only
+   * while the setting is on; a model pins the answer when it is made
+   * (`_several`), so a filter never changes shape under a page. */
+  function isMany(f) {
+    if (f.kind !== "several") return false;
+    if (f.was !== "one") return true;
+    return f._several === undefined ? severalOn() : f._several;
+  }
+  /* A filter's value as a list of texts, whatever shape it has: one text
+   * (the setting off) or a list (the setting on). Blank entries are dropped. */
+  function listOf(value) {
+    return (Array.isArray(value) ? value : [value]).filter(function (x) {
+      return x != null && typeof x !== "object" && String(x) !== "";
+    }).map(String);
+  }
+  /* A request's query from objects of name -> text or list. A list is a
+   * repeated name, one for each value, never joined by commas, so a value
+   * that holds a comma stays whole. null, undefined and "" are left out. */
+  function query() {
+    var qs = new root.URLSearchParams();
+    Array.prototype.forEach.call(arguments, function (params) {
+      Object.keys(params || {}).forEach(function (name) {
+        var v = params[name];
+        (Array.isArray(v) ? v : [v]).forEach(function (x) {
+          if (x == null || String(x) === "") return;
+          qs.append(name, String(x));
+        });
+      });
+    });
+    return qs;
+  }
   function pairs(list) {
     return (list || []).map(function (o) {
       if (o && typeof o === "object") return { value: String(o.value), label: String(o.label == null ? o.value : o.label) };
@@ -368,6 +520,9 @@
     var values = {}, search = "";
     // What the rows a page tests say about blanks (FC4), until m.swept.
     var pending = {}, tested = 0;
+    // #139: whether a marked filter takes several values is settled here,
+    // once, for this model's life.
+    filters.forEach(function (f) { if (marked(f)) f._several = severalOn(); });
     function offered(f) { return !f.when || !!f.when(); }
     function startOf(f) { return f.start === undefined ? (isMany(f) ? [] : "") : normalize(f, f.start); }
     function emptyOf(f) { return isMany(f) ? [] : ""; }
@@ -463,8 +618,10 @@
         var w = m.words();
         return !w.length || text == null || textMatches(text, w);
       },
-      /* Server: the filters that are on as query parameters. A several-choice
-       * value is an array, sent as a repeated parameter. */
+      /* Server: the filters that are on, as an object of parameter name ->
+       * value. A several-value filter's value is a list. The toolbar sends
+       * nothing itself: the page builds its request with CBMGridBar.query,
+       * which repeats the name once for each value of a list. */
       params: function () {
         var out = {};
         m.active().forEach(function (f) {
@@ -497,7 +654,11 @@
         reset();
         named.forEach(function (f) {
           var raw = addr[f.address || f.key];
-          if (isMany(f) && typeof raw === "string") raw = raw.split(",");
+          // One text for a several-value filter is split at commas, as it
+          // always was. For a filter that took one value before (#139) the
+          // text is one value, so a link to "Spring, 2026" still works;
+          // several values arrive as a repeated name (addressValues).
+          if (isMany(f) && typeof raw === "string" && !marked(f)) raw = raw.split(",");
           values[f.key] = normalize(f, raw);
         });
         return true;
@@ -1181,6 +1342,11 @@
         return kept;
       },
       params: function () { return m.params(); },
+      /* Server: the request's query, the filters first, then the page's own
+       * names; a list is a repeated name (#139, CBMGridBar.query). */
+      query: function () {
+        return query.apply(null, [m.params()].concat(Array.prototype.slice.call(arguments)));
+      },
       active: function () { return m.active().map(function (f) { return f.key; }); },
       get: function (key) { return m.get(key); },
       /* Set a filter from the page (an address read late, a link on the page). */
@@ -1329,5 +1495,8 @@
     formOf: formOf,
     choicesOf: choicesOf,
     boxWords: boxWords,
+    listOf: listOf,
+    query: query,
+    SEVERAL_CLASS: SEVERAL_CLASS,
   };
 })(typeof window !== "undefined" ? window : globalThis);
