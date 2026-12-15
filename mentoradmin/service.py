@@ -17,7 +17,7 @@ from typing import Any, AsyncIterator, Awaitable, Callable, Optional, Protocol
 
 from core import login_guard
 from core.config import get_settings
-from core.espo import EspoError
+from core.espo import EspoError, EspoTransportError
 from core.phone import to_e164
 from core.google_directory import (
     GoogleDirectoryError,
@@ -886,14 +886,24 @@ class MailboxOutcome:
     # Member (never called a mentor, core/member_kinds.py), else "mentor".
     who: str = "mentor"
 
+    def credentials(self) -> dict[str, Any]:
+        """What the browser needs to relay a mailbox THIS run created: the
+        address, the temporary password and the recovery address. Empty when no
+        mailbox was created. Every ending of a run that created one carries
+        these (#118), because the password exists nowhere else: the router logs
+        only step, status and message, and the action log strips it."""
+        if not self.created:
+            return {}
+        return {
+            "email": self.address, "mailboxCreated": True,
+            "tempPassword": self.temp_password, "recoveryEmail": self.recovery_email,
+        }
+
     def result(self) -> dict[str, Any]:
         """The parts of the outcome the browser needs (temp password included —
         it is the one credential a human must relay to the mentor)."""
         out: dict[str, Any] = {"email": self.address}
-        if self.created:
-            out["mailboxCreated"] = True
-            out["tempPassword"] = self.temp_password
-            out["recoveryEmail"] = self.recovery_email
+        out.update(self.credentials())
         if self.group_added is not None:
             out["groupAdded"] = self.group_added
         if self.group_error:
@@ -1022,7 +1032,7 @@ async def provision_mentor_mailbox_steps(
                 "mailbox", "error",
                 f"The mailbox {cbm} was created but is not active yet. Save this "
                 f"{who} again in a few minutes to finish setting them up.",
-                mailboxCreated=True, tempPassword=temp_password, recoveryEmail=recovery_email,
+                **outcome.credentials(),
             )
             return
         outcome.confirmed = True
@@ -1045,8 +1055,7 @@ async def provision_mentor_mailbox_steps(
                 "mailbox", "error",
                 f"The account {cbm} exists, but the address could not be saved to "
                 f"the {who}'s record ({exc}). Nothing else was changed — try again.",
-                mailboxCreated=outcome.created, tempPassword=outcome.temp_password,
-                recoveryEmail=recovery_email,
+                **outcome.credentials(),
             )
             return
 
@@ -1238,35 +1247,60 @@ async def provision_mentor_user_steps(
     # `_reserve_cbm_email` only stores an address that no User and no OTHER mentor
     # profile holds. Without that check, "has a cbmEmail" would no longer mean
     # "this login is theirs" and two same-named mentors would share one login.
+    # Every ending of this run carries the mailbox's temporary password when
+    # this run created the mailbox (#118): it exists nowhere else.
+    creds = outcome.credentials()
+
     existing_user = None
     if existing_cbm:
         try:
             existing_user = await admin_client.find_one("User", "userName", cbm, select="id")
-        except Exception:
-            existing_user = None  # fall through to create on a lookup failure
-
-    # LOGIN_REPAIR_GUARDS (plan § 4.3): never link a login another mentor
-    # profile already carries — that is how one login ends up on two people.
-    # Nothing is linked and nothing is created (a new suffixed login would only
-    # hide the conflict); staff decide whose login it is.
-    if existing_user and login_guard.enabled():
-        try:
-            other = await login_guard.refuse_login_reuse(
-                admin_client, mentor_id, existing_user["id"])
-        except Exception as exc:  # noqa: BLE001 — fail closed
-            other = {"name": f"(the check could not run: {exc})"}
-        if other:
-            login_guard.fault("login reuse refused", profile=mentor_id, login=cbm,
-                              other_profile=other.get("id"), other_name=other.get("name"))
+        except Exception as exc:  # noqa: BLE001 — stop; never create a second name
+            # A failed read must not fall through to creating a login: if one
+            # exists, the create would mint name2@… beside it (#118).
             yield _step(
                 "login", "error",
-                f"The login {cbm} is already linked to another mentor profile "
-                f"({other.get('name') or 'unnamed'}). Nothing was linked or created: "
-                f"staff need to decide which {who} this login belongs to.",
+                f"The CRM could not be read to check whether {cbm} already has a "
+                f"login, so nothing was created. Save this {who} again to try "
+                f"once more. ({exc})",
+                **creds,
             )
             return
 
+    async def _linked_elsewhere(user_id: str, login: str) -> Optional[dict[str, Any]]:
+        """LOGIN_REPAIR_GUARDS (plan § 4.3): never link a login another mentor
+        profile already carries — that is how one login ends up on two people.
+        Returns the error event to yield, or None when the link may go ahead."""
+        if not login_guard.enabled():
+            return None
+        try:
+            other = await login_guard.refuse_login_reuse(admin_client, mentor_id, user_id)
+        except Exception as exc:  # noqa: BLE001 — fail closed
+            other = {"name": f"(the check could not run: {exc})"}
+        if not other:
+            return None
+        login_guard.fault("login reuse refused", profile=mentor_id, login=login,
+                          other_profile=other.get("id"), other_name=other.get("name"))
+        return _step(
+            "login", "error",
+            f"The login {login} is already linked to another mentor profile "
+            f"({other.get('name') or 'unnamed'}). Nothing was linked or created: "
+            f"staff need to decide which {who} this login belongs to.",
+            **creds,
+        )
+
+    # Nothing is linked and nothing is created when the guard refuses (a new
+    # suffixed login would only hide the conflict); staff decide whose it is.
+    if existing_user:
+        refused = await _linked_elsewhere(existing_user["id"], cbm)
+        if refused:
+            yield refused
+            return
+
     reused = bool(existing_user)
+    # True when the create call timed out but the User was found by its user
+    # name afterwards — the CRM saved it, then failed to answer (#118).
+    recovered = False
     try:
         if existing_user:
             user_id = existing_user["id"]
@@ -1297,8 +1331,48 @@ async def provision_mentor_user_steps(
             }
             if first:
                 user_payload["firstName"] = first
-            user = await admin_client.create("User", user_payload)
-            user_id = user.get("id")
+            try:
+                user = await admin_client.create("User", user_payload)
+                user_id = user.get("id")
+            except EspoTransportError as exc:
+                # The CRM may have saved the User and then failed to answer —
+                # on 12-15-26 the Association's CRM spent a minute failing to
+                # send its welcome email and the 20-second read timeout fired
+                # with the User already made. Look it up by the user name just
+                # sent before calling this a failure (#118).
+                yield _step(
+                    "login", "running",
+                    f"The CRM did not answer in time. Checking whether the login "
+                    f"{user_name} was made anyway…",
+                )
+                try:
+                    found = await admin_client.find_one(
+                        "User", "userName", user_name, select="id"
+                    )
+                except Exception:  # noqa: BLE001 — reported below
+                    found = None
+                if not found or not found.get("id"):
+                    yield _step(
+                        "login", "error",
+                        f"The CRM did not answer while creating the login "
+                        f"{user_name}, and it could not be confirmed afterwards. "
+                        f"The login may have been made. Save this {who} again: "
+                        f"if the login is there, saving links it; if not, saving "
+                        f"creates it. ({exc})",
+                        **creds,
+                    )
+                    return
+                refused = await _linked_elsewhere(found["id"], user_name)
+                if refused:
+                    yield refused
+                    return
+                user_id = found["id"]
+                recovered = True
+                yield _step(
+                    "login", "running",
+                    f"Found the login {user_name}: the CRM made it but answered "
+                    f"too slowly. Linking it to the {who}…",
+                )
 
         # Link the User to the member. CMentorProfile.assignedUser is DISABLED on
         # prod (it uses the multi-user assignedUsers collaborators field), where a
@@ -1341,10 +1415,10 @@ async def provision_mentor_user_steps(
                     f"finish, or it self-heals overnight.",
                 )
     except MentorAdminError as exc:
-        yield _step("login", "error", str(exc))
+        yield _step("login", "error", str(exc), **creds)
         return
     except Exception as exc:  # EspoError etc. — surface, don't crash the stream
-        yield _step("login", "error", f"Could not provision the EspoCRM login: {exc}")
+        yield _step("login", "error", f"Could not provision the EspoCRM login: {exc}", **creds)
         return
 
     result = {
@@ -1352,11 +1426,18 @@ async def provision_mentor_user_steps(
         "userId": user_id, "userName": user_name,
         "team": team_name, "reused": reused,
     }
-    done_msg = (
-        f"Linked the existing login {user_name} to the {who}."
-        if reused
-        else f"Created login {user_name} in {team_name} and sent a welcome email."
-    )
+    if recovered:
+        result["recovered"] = True
+    if reused:
+        done_msg = f"Linked the existing login {user_name} to the {who}."
+    elif recovered:
+        done_msg = (
+            f"Created login {user_name} in {team_name}. The CRM answered too "
+            f"slowly, so the login was found by its user name and linked; the "
+            f"CRM's welcome email may not have been sent."
+        )
+    else:
+        done_msg = f"Created login {user_name} in {team_name} and sent a welcome email."
     yield _step("login", "done", done_msg)
     yield {"step": "done", "status": "done", "message": "Provisioning complete", "result": result}
 
