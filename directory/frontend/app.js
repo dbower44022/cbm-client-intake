@@ -104,7 +104,8 @@
   function dirFilters() {
     return (state.session.filters || []).map(function (f) {
       if (f.type === "bool") {
-        return { key: f.key, label: f.label, kind: "one", param: f.key,
+        // A Yes or No field is never blank in the CRM: no "Not set".
+        return { key: f.key, label: f.label, kind: "one", param: f.key, notSet: false,
                  options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] };
       }
       if (f.type === "multi") {
@@ -131,6 +132,20 @@
     var applied = dirApplied();
     if (Object.keys(applied).length) params.set("filters", JSON.stringify(applied));
     return "/records?" + params.toString();
+  }
+  // "Not set" (#137, ruling FC4): each list filter offers it while some record
+  // of the directory has no value for that field. The server answers: one
+  // read of the list per filter, narrowed to the blank records, for its
+  // count. The shared toolbar asks only while the two forms are switched on.
+  function dirBlanks() {
+    (state.session.filters || []).forEach(function (f) {
+      if (f.type === "bool") return;
+      grid.bar.askNotSet(f.key, function (blank) {
+        var applied = {}; applied[f.key] = [blank];
+        var params = new URLSearchParams({ page: "1", pageSize: "1", filters: JSON.stringify(applied) });
+        return api("/records?" + params.toString()).then(function (d) { return d.total || 0; });
+      });
+    });
   }
   function setupGrid() {
     var nouns = (NOUNS[KIND] || "record|records").split("|")[1];
@@ -670,6 +685,7 @@
       wire();
       await setupGrid();    // before the first read, so the remembered sort and filters are used
       await loadRecords();
+      dirBlanks();
     } catch (e) { fail(e); }
   })();
 })();

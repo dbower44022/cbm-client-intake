@@ -28,6 +28,7 @@ import logging
 import re
 from typing import Any, Optional
 
+from core import grid_filters
 from core.config import Settings, get_settings
 
 from .templates import _neutralize_fonts, parse_template, sanitize_template_html
@@ -206,7 +207,11 @@ async def list_page(
             {"type": "contains", "attribute": "name", "value": q.strip()},
             {"type": "contains", "attribute": "subject", "value": q.strip()}]})
     if category_id and has["category"]:
-        where.append({"type": "equals", "attribute": "categoryId", "value": category_id})
+        if category_id == grid_filters.NOT_SET and grid_filters.on(settings):
+            # "Not set" (#137, ruling FC4): the templates with no category.
+            where.append(grid_filters.empty_link("categoryId"))
+        else:
+            where.append({"type": "equals", "attribute": "categoryId", "value": category_id})
     names = set_names(which)
     if names is not None:
         where.append({"type": "in", "attribute": "name", "value": list(names)})

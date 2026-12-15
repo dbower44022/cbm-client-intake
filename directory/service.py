@@ -13,7 +13,7 @@ import logging
 from datetime import date
 from typing import Any, Optional, Protocol
 
-from core import contact_detail_lists as detail_lists, member_kinds
+from core import contact_detail_lists as detail_lists, grid_filters, member_kinds
 from core.espo import EspoError
 from sessions.details import (
     _acl_edit_levels,
@@ -307,7 +307,14 @@ def _where(
     cfg: DirectoryConfig, q: str, applied: dict[str, Any],
     filter_types: dict[str, str], search_fields: list[str],
     words: bool = False,
+    blanks: bool = False,
 ) -> list[dict[str, Any]]:
+    """The CRM conditions of a search and the declared filters that are on.
+
+    ``blanks`` (the ``FILTER_FORMS`` switch, #137 ruling FC4): the reserved
+    value ``grid_filters.NOT_SET`` among a declared filter's values asks for
+    the records whose value is empty, alone or beside the real values. Off,
+    it is read as any other value and no "is empty" condition is sent."""
     where: list[dict[str, Any]] = []
     q = (q or "").strip()
     if words and q:
@@ -335,12 +342,19 @@ def _where(
         elif value:
             values = value if isinstance(value, list) else [value]
             values = [v for v in values if v]
-            if not values:
+            blank = False
+            if blanks:
+                values, blank = grid_filters.split(values)
+            if not values and not blank:
                 continue
-            where.append({
+            chosen = {
                 "type": "arrayAnyOf" if ftype == "multi" else "in",
                 "attribute": name, "value": values,
-            })
+            } if values else None
+            empty = None
+            if blank:
+                empty = grid_filters.empty_list(name) if ftype == "multi" else grid_filters.empty_value(name)
+            where.append(grid_filters.either(chosen, empty))
     return where
 
 
@@ -390,7 +404,8 @@ async def list_records(
     filter_defs = {f["key"]: f["type"] for f in await filters(client, cfg)}
     # UI-31 (UI_GRIDS): each word matched in any column shown.
     search_fields = (await _shown_search_fields(meta, cfg, cols)) if words else await _search_fields(meta, cfg)
-    where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields, words=words)
+    where = _where(cfg, q, applied_filters or {}, filter_defs, search_fields, words=words,
+                   blanks=grid_filters.on())
     if cfg.mentoring_only:
         where.append(member_kinds.where_mentoring_profile())
 
