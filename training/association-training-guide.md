@@ -1,6 +1,6 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-15-26 14:32 · Revision 0.2 — change log at the end.
+Last Updated: 12-15-26 14:33 · Revision 0.3 — change log at the end.
 
 **Draft, for Doug's review (topic 138, task 1).** Every line marked *To be confirmed at the live check* is read on the training system, signed in as the training person named, before this guide is used or published. Every "You should see" line is checked at the same time.
 
@@ -125,7 +125,7 @@ Email written in Client Management, Partner Management or Funder Management goes
 
 Each audience has one training person. Nobody trains on their own sign-in: your own sign-in puts your real mailbox behind every Send button. Passwords are given by an administrator, are never written in this guide, and stay the same from session to session.
 
-Each address below is what you type in the user name box to sign in, and it is also that person's email address in the system: the two are the same address. Every one ends `@bma.test`, so no mail can reach it. *To be confirmed at the live check: whether the chapter email address shown on each person's mentor profile is the same address.*
+Each address below is what you type in the user name box to sign in. Every one of these sign-in user names ends `@bma.test`. *To be confirmed at the live check: the email address shown on each training person's contact and on their mentor profile; for Joe Mentor the contact's address read on 12-15-26 was `j.mentor@bma.test`.*
 
 <!-- sign-in addresses: begin (left out of the published copy unless Doug rules otherwise) -->
 **Joe Mentor** — every member, and mentors.
@@ -1033,5 +1033,6 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-15-26 14:33 | Claude (Claude Code) | Section 4 no longer says a sign-in user name is also the person's email address: the coordinator's read of the Association's CRM on 12-15-26 found Joe Mentor's contact at `j.mentor@bma.test`. Section 4 now states only that each address is typed in the user name box to sign in; the contact's and mentor profile's email addresses are marked for the live check. |
 | 0.2 | 12-15-26 14:32 | Claude (Claude Code) | Section 4 gives each training person's sign-in address beside their name, at Doug's word, 12-15-26 14:31: "In section 4, provide the email addresses for each of the signins in addition to their names. It is redundant, but this assuress they will remember each user/email." This reverses, for section 4 only, the plan's rule of no sign-in address. The addresses sit between two marker comments so the publishing step can leave them out; whether the public documentation site carries them is put to Doug at task 3. Step 2.3 gives Joe Mentor's address too, between the same two marker comments. Still no password. |
 | 0.1 | 12-15-26 13:46 | Claude (Claude Code) | First draft, topic 138 task 1: written to the plan's outline and rulings TG2 to TG11, against the system as read on 12-15-26. Lines marked *To be confirmed* await the live check and the rehearsal. For Doug's review, title included. |
