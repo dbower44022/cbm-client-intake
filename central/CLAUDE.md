@@ -203,6 +203,17 @@ frozen record `tests/fixtures/central_api_v1.json`.
   (phase 6), for administrators. The grid's filter memory goes through
   `/api/portal/preferences`, which on the central system alone keys it by
   the central session.
+- **Every grid here is on the grid standard** (`UI-STANDARDS.md` UI-31,
+  `prds/grid-standard-plan.md`): Reports declares six filters
+  (`REPORT_FILTERS` in `reports.js`: Kind, Status, Chapter, Priority, Owner,
+  Target release); Chapters, People and History declare none. A grid's
+  Other Actions is declared to the toolbar as `menu`; only a record's page
+  (a chapter, a report) keeps `wireMenu`. **The filters run in the browser
+  over the list the page already has**: a filter never becomes a parameter
+  of `/central/api/reports` or of the chapter API. The Chapter filter is
+  `reportChapter` in the page's address, because `?chapter=<id>` opens a
+  chapter's page. Local copy: `scripts/dev/grid_central_preview.py`; tests:
+  `tests/test_grid_central.py`.
 - Tests: `tests/test_central.py` (phase 1), `tests/test_central_signin.py`
   (phase 2), `tests/test_central_reports.py` (phase 3), `tests/test_central_triage.py`
   (phase 4: every move by every role), `tests/test_central_members.py` (phase 5),

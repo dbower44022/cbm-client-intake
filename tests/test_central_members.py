@@ -374,5 +374,28 @@ def test_every_new_answer_keeps_the_reporters_words_from_others(monkeypatch):
                                           transport=w.transport))["reports"]
     text = repr(following)
     assert [r["id"] for r in following] == [prob]
-    for secret in ("Mark's problem", "The button spun", "Mark Marketing", "0123456789abcdef0", "502"):
+    # The reporter's words, name and page, and the error line's own words. The
+    # error's status, 502, is checked as a value below: as bare characters it
+    # also turns up by chance inside a random id or a time stamp (#133).
+    for secret in ("Mark's problem", "The button spun", "Mark Marketing", "0123456789abcdef0", "Bad Gateway", "/api/x"):
         assert secret not in text
+    keys, values = set(), []
+
+    def walk(x):
+        if isinstance(x, dict):
+            keys.update(x)
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v)
+        else:
+            values.append(x)
+
+    walk(following)
+    # No answer carries the error lines, under any name the report keeps them
+    # by, and no field of any answer is the error's status.
+    assert not keys & {"failures", "context", "requests", "page", "happened", "trying", "expected", "title", "reporter"}
+    assert 502 not in values and "502" not in values
+    # The dates and ids the old check tripped over are still there to trip it.
+    assert any(isinstance(v, str) and v == prob for v in values)

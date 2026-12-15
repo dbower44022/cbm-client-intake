@@ -1,6 +1,8 @@
 /* My reports (prds/central-services-plan.md CS18 to CS20; phase 5).
  *
- * Two tabs over the shared grid (UI-5, UI-22, UI-31):
+ * Two tabs over the shared grid, each with the one shared toolbar and filter
+ * panel (UI-5, UI-22, UI-31, /shared/gridbar.js): this file declares the
+ * filters and writes no filter control, count, Clear or drop-down of its own.
  *   My reports: the member's own reports in full, those saved here and not
  *     yet sent shown as "Waiting to send" (CS20). A double-click, the title
  *     or View report opens one: what they wrote, where it stands, and the
@@ -33,8 +35,6 @@
   var view = "mine";
   var current = null;    // the open report
   var selected = { mine: null, network: null };
-  var query = { mine: "", network: "" };
-  var filters = { mine: { kind: "", status: "" }, network: { kind: "", status: "", follow: "" } };
   var grids = {};
 
   function $(id) { return document.getElementById(id); }
@@ -166,24 +166,53 @@
     else { note(net && net.unavailable); drawNetwork(); }
   }
 
-  /* --- the grids (UI-5, UI-22, UI-31) -------------------------------------------------------- */
-  function fillSelect(sel, label, options, value) {
-    sel.innerHTML = "";
-    var all = el("option", null, label + ": All"); all.value = ""; sel.appendChild(all);
-    options.forEach(function (o) { var opt = el("option", null, label + ": " + o[1]); opt.value = o[0]; sel.appendChild(opt); });
-    sel.value = options.some(function (o) { return o[0] === value; }) ? value : "";
-    sel.classList.toggle("is-filtered", !!sel.value);
-  }
+  /* --- the grids' toolbars and filters (UI-5, UI-22, UI-31: declared here, drawn by gridbar.js) --- */
+  function mineRows() { return mine ? (mine.waiting || []).concat(mine.reports || []) : []; }
+  function netRows() { return (net && net.reports) || []; }
+  function canFollow() { return !!(net && net.features && net.features.follow); }
+
+  var KIND_OPTIONS = [{ value: "problem", label: "Problem" }, { value: "idea", label: "Idea" }];
+  /* Open and Closed, then each status the list holds, in the central system's words. */
   function statusOptions(list) {
     var seen = {};
     list.forEach(function (r) { seen[r.status] = r.statusWords || r.status; });
-    return [["open", "Open"], ["closed", "Closed"]].concat(Object.keys(seen).sort().map(function (k) { return [k, seen[k]]; }));
+    return [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }]
+      .concat(Object.keys(seen).sort().map(function (k) { return { value: k, label: seen[k] }; }));
   }
-  function statusPasses(r, f) {
-    if (!f) return true;
-    if (f === "open") return !closed(r);
-    if (f === "closed") return closed(r);
-    return r.status === f;
+  function statusPasses(r, v) { return v === "open" ? !closed(r) : v === "closed" ? closed(r) : r.status === v; }
+  var MINE_FILTERS = [
+    { key: "kind", label: "Kind", kind: "one", field: "kind", options: KIND_OPTIONS },
+    { key: "status", label: "Status", kind: "one", test: statusPasses,
+      options: function () { return statusOptions(mineRows()); } },
+  ];
+  var NETWORK_FILTERS = [
+    { key: "kind", label: "Kind", kind: "one", field: "kind", options: KIND_OPTIONS },
+    { key: "status", label: "Status", kind: "one", test: statusPasses,
+      options: function () { return statusOptions(netRows()); } },
+    // Offered only where the central system offers following (API 1.4).
+    { key: "follow", label: "Following", kind: "one", when: canFollow,
+      options: [{ value: "following", label: "Reports I follow" }, { value: "supporting", label: "Reports I support" },
+        { value: "mine", label: "My own reports" }],
+      test: function (r, v) { return v === "following" ? !!r.following : v === "supporting" ? !!r.supporting : !!r.yours; } },
+  ];
+  var specs = {};
+  function gridOf(which) {
+    if (!grids[which]) {
+      specs[which] = { host: $(which + "Bar"), noun: "report|reports", actions: $(which + "Actions"),
+        filters: which === "mine" ? MINE_FILTERS : NETWORK_FILTERS,
+        onChange: function () { which === "mine" ? drawMine() : drawNetwork(); } };
+      grids[which] = CBMGrid.enhance($(which + "Grid"), { key: "reporting." + which, toolbar: specs[which] });
+    }
+    return grids[which];
+  }
+  /* After a grid's rows are drawn: the search reads what the grid shows, and
+     the toolbar says the count and, where nothing is left, why (UI-29). */
+  function drawn(which, body, total, emptyText) {
+    var g = grids[which];
+    specs[which].empty = emptyText;
+    var shown = g.bar.prune(body);
+    g.refresh();
+    g.bar.drawn({ shown: shown, total: total, tbody: body });
   }
   function cell(tr, content, sortValue) {
     var td = el("td");
@@ -192,89 +221,18 @@
     tr.appendChild(td);
     return td;
   }
-  function matches(tr, words) {
-    if (!words.length) return true;
-    var hit = window.CBMGrid && CBMGrid.rowMatches ? CBMGrid.rowMatches(tr, words)
-      : words.every(function (w) { return tr.textContent.toLowerCase().indexOf(w) >= 0; });
-    if (hit && window.CBMGrid && CBMGrid.highlightRow) CBMGrid.highlightRow(tr, words);
-    return hit;
-  }
-  function words(which) {
-    return window.CBMGrid && CBMGrid.queryWords ? CBMGrid.queryWords(query[which])
-      : query[which].toLowerCase().split(/\s+/).filter(Boolean);
-  }
-  function active(which) {
-    var f = filters[which], labels = { kind: "Kind", status: "Status", follow: "Following" };
-    return Object.keys(f).filter(function (k) { return f[k]; }).map(function (k) {
-      var sel = $((which === "mine" ? "m" : "n") + k.charAt(0).toUpperCase() + k.slice(1));
-      return { key: k, label: sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text : labels[k] };
-    });
-  }
-  function clearFilters(which) {
-    Object.keys(filters[which]).forEach(function (k) { filters[which][k] = ""; });
-    saveFilters(which);
-    which === "mine" ? drawMine() : drawNetwork();
-  }
-  function saveFilters(which) {
-    var g = grids[which];
-    if (g && g.saveFilters) g.saveFilters(Object.assign({}, filters[which]));
-  }
-  function clearButton(which) {
-    var host = $(which + "Clear");
-    var act = active(which);
-    if (window.CBMGrid && CBMGrid.filterChips) { CBMGrid.filterChips(host, act, function () {}, function () { clearFilters(which); }); return; }
-    if (!host.firstChild) { var b = el("button", "cbm-button cbm-button--secondary", "Clear filters"); b.type = "button"; host.appendChild(b); }
-    host.firstChild.onclick = function () {
-      if (active(which).length) clearFilters(which);
-      else message("Clear filters", "Nothing is filtered: the list already shows every report.");
-    };
-  }
-  function empty(which, seen, total, emptyText) {
-    var box = $(which + "Empty");
-    box.innerHTML = ""; box.hidden = seen > 0;
-    $(which + "Grid").hidden = seen === 0;
-    if (seen) return;
-    if (!total) { box.appendChild(el("p", null, emptyText)); return; }
-    var act = active(which);
-    box.appendChild(el("p", null, "No reports match" + (query[which] ? " “" + query[which] + "”" : "")
-      + (act.length ? (query[which] ? " with " : " ") + act.map(function (f) { return f.label; }).join(" and ") : "") + "."));
-    if (query[which]) {
-      var cs = el("button", "cbm-button cbm-button--secondary", "Clear search"); cs.type = "button";
-      cs.addEventListener("click", function () { query[which] = ""; $(which + "Search").value = ""; which === "mine" ? drawMine() : drawNetwork(); });
-      box.appendChild(cs);
-    }
-    if (act.length) {
-      var cf = el("button", "cbm-button cbm-button--secondary", "Clear filters"); cf.type = "button";
-      cf.addEventListener("click", function () { clearFilters(which); });
-      box.appendChild(cf);
-    }
-  }
-  function enhance(which, key, total) {
-    if (!window.CBMGrid) return;
-    if (!grids[which]) {
-      grids[which] = CBMGrid.enhance($(which + "Grid"), { key: key, noun: "report|reports", total: total,
-        onFilters: function (f) {
-          if (!f || typeof f !== "object") return;
-          Object.keys(filters[which]).forEach(function (k) { filters[which][k] = f[k] || ""; });
-          which === "mine" ? drawMine() : drawNetwork();
-        } });
-    } else if (grids[which].refresh) grids[which].refresh();
-  }
   function choose(which, id) {
     selected[which] = id;
     $(which + "Rows").querySelectorAll("tr").forEach(function (tr) { tr.classList.toggle("is-selected", tr.dataset.id === id); });
   }
 
-  function mineRows() { return mine ? (mine.waiting || []).concat(mine.reports || []) : []; }
-  function drawMine() {
-    var list = mineRows(), f = filters.mine;
-    fillSelect($("mKind"), "Kind", [["problem", "Problem"], ["idea", "Idea"]], f.kind);
-    fillSelect($("mStatus"), "Status", statusOptions(list), f.status);
-    var body = $("mineRows"), w = words("mine"), seen = 0;
+  /* The member's remembered filters are in place before the rows are drawn. */
+  function drawMine() { gridOf("mine").bar.ready.then(paintMine); }
+  function paintMine() {
+    var list = mineRows(), g = grids.mine, body = $("mineRows");
     body.innerHTML = "";
     list.forEach(function (r) {
-      if (f.kind && r.kind !== f.kind) return;
-      if (!statusPasses(r, f.status)) return;
+      if (!g.bar.test(r)) return;
       var tr = el("tr"); tr.dataset.id = r.id;
       if (r.id === selected.mine) tr.classList.add("is-selected");
       var a = el("a", "rr__name", r.title || r.reference); a.href = "?report=" + encodeURIComponent(r.id);
@@ -288,34 +246,21 @@
       cell(tr, when(r.filedAt || r.receivedAt), r.filedAt || r.receivedAt || "");
       cell(tr, r.reference);
       cell(tr, r.summary || (r.waiting ? "" : r.status === "new" ? "Not triaged yet" : ""));
-      if (!matches(tr, w)) return;
       tr.addEventListener("click", function () { choose("mine", r.id); });
       tr.addEventListener("dblclick", function () { openReport(r.id); });
       body.appendChild(tr);
-      seen++;
     });
-    clearButton("mine");
-    empty("mine", seen, list.length, mine && mine.unavailable && !(mine.waiting || []).length
+    drawn("mine", body, list.length, mine && mine.unavailable && !(mine.waiting || []).length
       ? "Your reports cannot be shown while central services are unavailable."
       : "You have not sent a report yet. To send one, open Help on any page, or press F1, and click Report a defect or Request an enhancement.");
-    enhance("mine", "reporting.mine", function () { return mineRows().length; });
   }
 
-  function netRows() { return (net && net.reports) || []; }
-  function drawNetwork() {
-    var list = netRows(), f = filters.network, canFollow = !!(net && net.features && net.features.follow);
-    fillSelect($("nKind"), "Kind", [["problem", "Problem"], ["idea", "Idea"]], f.kind);
-    fillSelect($("nStatus"), "Status", statusOptions(list), f.status);
-    $("nFollow").hidden = !canFollow;
-    fillSelect($("nFollow"), "Following", [["following", "Reports I follow"], ["supporting", "Reports I support"], ["mine", "My own reports"]], f.follow);
-    var body = $("networkRows"), w = words("network"), seen = 0;
+  function drawNetwork() { gridOf("network").bar.ready.then(paintNetwork); }
+  function paintNetwork() {
+    var list = netRows(), g = grids.network, body = $("networkRows");
     body.innerHTML = "";
     list.forEach(function (r) {
-      if (f.kind && r.kind !== f.kind) return;
-      if (!statusPasses(r, f.status)) return;
-      if (f.follow === "following" && !r.following) return;
-      if (f.follow === "supporting" && !r.supporting) return;
-      if (f.follow === "mine" && !r.yours) return;
+      if (!g.bar.test(r)) return;
       var tr = el("tr"); tr.dataset.id = r.id;
       if (r.id === selected.network) tr.classList.add("is-selected");
       var a = el("a", "rr__name", r.summary); a.href = "#";
@@ -326,17 +271,13 @@
       cell(tr, release(r), r.targetDate || r.shippedVersion || "");
       cell(tr, r.yours ? "Your report" : r.supporting ? "You support this" : r.following ? "Following" : "");
       cell(tr, r.reference);
-      if (!matches(tr, w)) return;
       tr.addEventListener("click", function () { choose("network", r.id); });
       tr.addEventListener("dblclick", function () { openSummary(r.id); });
       body.appendChild(tr);
-      seen++;
     });
-    clearButton("network");
-    empty("network", seen, list.length, net && net.unavailable
+    drawn("network", body, list.length, net && net.unavailable
       ? "The network's reports cannot be shown while central services are unavailable."
       : "No report has been triaged yet. A report appears here once the support team has written its summary.");
-    enhance("network", "reporting.network", function () { return netRows().length; });
   }
 
   /* --- one of the member's own reports (CS18) ------------------------------------------------ */
@@ -444,11 +385,10 @@
       : r.supporting ? "You support this report, so you also follow it."
       : r.following ? "You follow this report." : "";
     if (state) box.appendChild(el("p", "rr__state", state));
-    var canFollow = !!(net && net.features && net.features.follow);
     var actions = [];
     if (r.yours) {
       actions.push({ label: "Open my report", main: true, run: function () { show("mine", true); openReport(id); } });
-    } else if (!canFollow) {
+    } else if (!canFollow()) {
       box.appendChild(el("p", "rr__state", "Following reports arrives when the central system is updated."));
     } else if (r.supporting) {
       actions.push({ label: "Withdraw my support", run: function () { return follow(id, true, false); } });
@@ -464,23 +404,6 @@
   }
 
   /* --- wiring -------------------------------------------------------------------------------- */
-  function wireBar(which, prefix) {
-    $(which + "Search").addEventListener("input", function () {
-      query[which] = this.value; clearTimeout(this._t);
-      var self = this;
-      this._t = setTimeout(function () { which === "mine" ? drawMine() : drawNetwork(); self._t = null; }, 200);
-    });
-    $(which + "SearchClear").addEventListener("click", function () {
-      query[which] = ""; $(which + "Search").value = ""; which === "mine" ? drawMine() : drawNetwork();
-    });
-    Object.keys(filters[which]).forEach(function (k) {
-      var sel = $(prefix + k.charAt(0).toUpperCase() + k.slice(1));
-      sel.addEventListener("change", function () {
-        filters[which][k] = sel.value; saveFilters(which);
-        which === "mine" ? drawMine() : drawNetwork();
-      });
-    });
-  }
   function init() {
     $("tabMine").addEventListener("click", function () { show("mine"); });
     $("tabNetwork").addEventListener("click", function () { show("network"); });
@@ -495,8 +418,6 @@
       if (!selected.network) message("View report", "Choose a report in the list first.");
       else openSummary(selected.network);
     });
-    wireBar("mine", "m");
-    wireBar("network", "n");
     window.addEventListener("popstate", function () {
       var q = new URLSearchParams(location.search);
       if (q.get("report")) openReport(q.get("report"), true);

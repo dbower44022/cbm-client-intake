@@ -10,7 +10,10 @@
  *
  * Two views on one page. The chapters, in the shared grid: a click chooses a
  * row, a double-click or the name opens it; Add a chapter, View chapter and
- * Other Actions ▾ on the right. One chapter, opened at ?chapter=<id>: its
+ * Other Actions ▾ on the right. Every grid here has the one shared toolbar
+ * (UI-31, /shared/gridbar.js): this file declares each grid's actions and
+ * menu and writes no count, search or drop-down of its own. One chapter,
+ * opened at ?chapter=<id>: its
  * record, with Edit and Other Actions ▾ (Issue an enrollment code, Revoke the
  * token, Suspend, Restore, Mark as left).
  *
@@ -257,7 +260,7 @@
     document.title = (chapterId ? current().name + " · " : "") + "Central services";
   }
 
-  // --- the list ----------------------------------------------------------------------
+  // --- the chapters grid (UI-31: the shared toolbar, no filter) -----------------------
 
   function cell(tr, content, sort) {
     var td = el("td");
@@ -287,12 +290,18 @@
       tr.addEventListener("dblclick", function () { openChapter(c.id); });
       body.appendChild(tr);
     });
-    $("empty").hidden = rows.length > 0;
-    $("count").textContent = rows.length === 1 ? "1 chapter" : rows.length + " chapters";
-    if (window.CBMGrid) {
-      if (!grid) grid = CBMGrid.enhance($("grid"), { key: "central.chapters" });
-      else if (grid.refresh) grid.refresh();
-    }
+    if (!window.CBMGrid) return;
+    // A handful of rows: the count, the page's buttons and Other Actions,
+    // which the shared toolbar draws with the grid's own choices at its foot
+    // (GS10). No search: the list is never long.
+    if (!grid) grid = CBMGrid.enhance($("grid"), { key: "central.chapters", toolbar: {
+      host: $("chaptersBar"), noun: "chapter|chapters", search: false, actions: $("chaptersActions"),
+      menu: { label: "Other Actions", items: function () {
+        return [{ label: "Edit", run: function () { var c = chosen(); if (c) openEdit(c); } }].concat(chapterItems(chosen));
+      } },
+      empty: "No chapter is listed yet. Click Add a chapter to add the first one." } });
+    else grid.refresh();
+    grid.bar.drawn({ shown: rows.length, total: rows.length, tbody: body });
   }
   function choose(id) {
     selectedId = id;
@@ -585,6 +594,7 @@
   // --- the central system's own history (phase 6) ------------------------------------
 
   var historyGrid = null;
+  var historyRows = [];
   function changesText(fields) {
     return Object.keys(fields || {}).map(function (k) {
       var f = fields[k] || {};
@@ -593,6 +603,7 @@
     }).join("; ");
   }
   function drawHistory(rows) {
+    if (rows) historyRows = rows; else rows = historyRows;
     var body = $("historyBody"); body.innerHTML = "";
     rows.forEach(function (r) {
       var tr = el("tr");
@@ -604,12 +615,15 @@
       cell(tr, r.summary);
       body.appendChild(tr);
     });
-    $("historyEmpty").hidden = rows.length > 0;
-    $("historyCount").textContent = rows.length === 1 ? "1 entry" : rows.length + " entries";
-    if (window.CBMGrid) {
-      if (!historyGrid) historyGrid = CBMGrid.enhance($("historyGrid"), { key: "central.history" });
-      else if (historyGrid.refresh) historyGrid.refresh();
-    }
+    if (!window.CBMGrid) return;
+    // The shared toolbar (UI-31), with no filter: the count, the search over
+    // what the grid shows, and the drop-down at the right end.
+    if (!historyGrid) historyGrid = CBMGrid.enhance($("historyGrid"), { key: "central.history", toolbar: {
+      host: $("historyBar"), noun: "entry|entries", onChange: function () { drawHistory(); },
+      empty: "Nothing has been recorded yet. Every action on the Chapters and People tabs, and every use of the deployment's console, appears here." } });
+    var shown = historyGrid.bar.prune(body);
+    historyGrid.refresh();
+    historyGrid.bar.drawn({ shown: shown, total: rows.length, tbody: body });
   }
   function reloadHistory() {
     var loading = api("/history").then(function (d) { drawHistory(d.history || []); });
@@ -642,6 +656,8 @@
     m.button("Cancel", "close", m.close);
     m.show();
   }
+
+  // --- the people grid (UI-31: the shared toolbar, no filter) --------------------------
 
   async function loadPeople() {
     people = await api("/people");
@@ -677,17 +693,26 @@
       tr.addEventListener("dblclick", function () { choosePerson(personKey(p)); askGrant(p); });
       body.appendChild(tr);
     });
-    $("peopleEmpty").hidden = rows.length > 0;
-    $("peopleCount").textContent = rows.length === 1 ? "1 person" : rows.length + " people";
-    if (window.CBMGrid) {
-      if (!peopleGrid) peopleGrid = CBMGrid.enhance($("peopleGrid"), { key: "central.people" });
-      else if (peopleGrid.refresh) peopleGrid.refresh();
-    }
+    if (!window.CBMGrid) return;
+    // The count, the search over what the grid shows, Grant a role, and
+    // Other Actions with the grid's own choices at its foot (GS10).
+    if (!peopleGrid) peopleGrid = CBMGrid.enhance($("peopleGrid"), { key: "central.people", toolbar: {
+      host: $("peopleBar"), noun: "person|people", actions: $("peopleActions"), onChange: drawPeople,
+      menu: { label: "Other Actions", items: function () {
+        return [{ label: "Remove a role", run: function () { var p = chosenPerson(); if (p) askRemove(p); } },
+          { label: "Hand over their reports", run: function () { var p = chosenPerson(); if (p) askHandOver(p); } }];
+      } },
+      empty: "No one has opened central services yet. A person appears here the first time they click Central services on their chapter's home page." } });
+    var shown = peopleGrid.bar.prune(body);
+    peopleGrid.refresh();
+    peopleGrid.bar.drawn({ shown: shown, total: rows.length, tbody: body });
   }
   function choosePerson(key) {
     selectedPerson = key;
     $("peopleBody").querySelectorAll("tr").forEach(function (tr) { tr.classList.toggle("is-selected", tr.dataset.key === key); });
   }
+
+  // --- granting and removing roles ---------------------------------------------------
 
   function roleForm(m, p, choices, intro) {
     m.body.appendChild(el("p", null, intro));
@@ -825,17 +850,10 @@
     $("tabPeople").addEventListener("click", function () { showView("people"); });
     $("tabHistory").addEventListener("click", function () { showView("history"); });
     $("grantBtn").addEventListener("click", function () { var p = chosenPerson(); if (p) askGrant(p); });
-    wireMenu($("peopleMenuBtn"), $("peopleMenu"), function () {
-      return [{ label: "Remove a role", run: function () { var p = chosenPerson(); if (p) askRemove(p); } },
-        { label: "Hand over their reports", run: function () { var p = chosenPerson(); if (p) askHandOver(p); } }];
-    });
     $("addBtn").addEventListener("click", openAdd);
     $("viewBtn").addEventListener("click", function () { var c = chosen(); if (c) openChapter(c.id); });
     $("backBtn").addEventListener("click", function () { showList(); });
     $("editBtn").addEventListener("click", function () { var c = current(); if (c) openEdit(c); });
-    wireMenu($("listMenuBtn"), $("listMenu"), function () {
-      return [{ label: "Edit", run: function () { var c = chosen(); if (c) openEdit(c); } }].concat(chapterItems(chosen));
-    });
     wireMenu($("chMenuBtn"), $("chMenu"), function () { return chapterItems(current); });
     chapterId = new URLSearchParams(location.search).get("chapter");
     var asked = new URLSearchParams(location.search).get("view");

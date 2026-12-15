@@ -1,10 +1,11 @@
 /* Central services, phase 4 (prds/central-services-plan.md CS11, CS13 to
  * CS19): the report grid, a report's page and the committee's review.
  *
- * The grid: filters by kind, status, chapter, priority, owner and target
- * release, then one search over every column, then View report (UI-5,
- * UI-31); the member's filters, sort and widths come back on the next visit
- * through the shared grid. A report's page (UI-25, UI-36): its header with
+ * The grid: the one shared toolbar (UI-5, UI-31, /shared/gridbar.js), with
+ * six declared filters (kind, status, chapter, priority, owner and target
+ * release) in its Filter panel, one search over every column, and View
+ * report; the member's filters, sort and widths come back on the next visit.
+ * This file writes no filter control, count, Clear or drop-down of its own. A report's page (UI-25, UI-36): its header with
  * the status as a coloured word and its key facts, Change status and Other
  * Actions ▾ on the right, and the tabs Overview, Details, Conversation,
  * Internal notes and History. Every action opens a pop-up; the server
@@ -23,8 +24,6 @@
   var page = null;          // one report's payload
   var tab = "overview";
   var from = "reports";     // where Back returns
-  var filters = { kind: "", status: "", chapter: "", priority: "", owner: "", target: "" };
-  var query = "";
 
   var STATUS_TONE = { new: "navy", needs_info: "amber", confirmed: "navy", under_review: "navy",
     approved: "navy", scheduled: "navy", planned: "navy", fixed: "green", built: "green",
@@ -64,13 +63,64 @@
     return false;
   }
 
-  // --- the grid ---------------------------------------------------------------------
+  // --- the grid's toolbar and filters (UI-31: declared here, drawn by gridbar.js) ----
 
   function rows() { return (data && data.reports) || []; }
   function find(id) { return rows().filter(function (r) { return r.id === id; })[0] || null; }
 
+  function uniq(list) { return list.filter(function (x, i) { return x && list.indexOf(x) === i; }); }
+  /* The six filters, each a single-choice list with its label in the panel.
+     Chapter, Owner and Target release take their choices from the reports
+     themselves, worked out each time the panel is drawn. */
+  var REPORT_FILTERS = [
+    { key: "kind", label: "Kind", kind: "one", field: "kind",
+      options: [{ value: "problem", label: "Problem" }, { value: "idea", label: "Idea" }] },
+    { key: "status", label: "Status", kind: "one",
+      options: [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }]
+        .concat(Object.keys(STATUS_WORDS).map(function (k) { return { value: k, label: STATUS_WORDS[k] }; })),
+      test: function (r, v) { return v === "open" ? !r.closed : v === "closed" ? !!r.closed : r.status === v; } },
+    // "?chapter=<id>" in this page's address opens a chapter's page, so this
+    // filter goes by another name there.
+    { key: "chapter", label: "Chapter", kind: "one", field: "chapterName", address: "reportChapter",
+      options: function () { return uniq(rows().map(function (r) { return r.chapterName; })).sort(); } },
+    { key: "priority", label: "Priority", kind: "one",
+      options: Object.keys(PRIORITY_WORDS).map(function (k) { return { value: k, label: PRIORITY_WORDS[k] }; })
+        .concat([{ value: "none", label: "No priority" }]),
+      test: function (r, v) { return v === "none" ? !r.priority : r.priority === v; } },
+    { key: "owner", label: "Owner", kind: "one",
+      options: function () {
+        var names = {};
+        rows().forEach(function (r) { if (r.owner) names[r.owner] = r.ownerName || "Not named"; });
+        return [{ value: "me", label: "Me" }, { value: "none", label: "No owner" }].concat(Object.keys(names)
+          .map(function (k) { return { value: k, label: names[k] }; })
+          .sort(function (a, b) { return a.label.localeCompare(b.label); }));
+      },
+      test: function (r, v) { return v === "me" ? r.owner === data.me : v === "none" ? !r.owner : r.owner === v; } },
+    { key: "target", label: "Target release", kind: "one",
+      options: function () {
+        return [{ value: "missed", label: "Missed its target" }, { value: "outofturn", label: "Out of turn" },
+          { value: "none", label: "No target" }].concat(uniq(rows().map(function (r) { return r.targetDate; })).sort()
+          .map(function (d) { return { value: d, label: dayWords(d) }; }));
+      },
+      test: function (r, v) {
+        return v === "missed" ? !!r.missedTarget : v === "outofturn" ? !!r.outOfTurn
+          : v === "none" ? !r.targetDate : r.targetDate === v;
+      } },
+  ];
+  function ensureGrid() {
+    if (!grid) grid = CBMGrid.enhance($("reportsGrid"), { key: "central.reports", toolbar: {
+      host: $("reportsBar"), noun: "report|reports", filters: REPORT_FILTERS, actions: $("reportsActions"),
+      empty: "No report has arrived yet. A report appears here once a member sends one from Help in their chapter's application.",
+      onChange: function () { drawGrid(); } } });
+    return grid;
+  }
+
   function load() {
-    return CS.api("/reports").then(function (d) { data = d; drawGrid(); });
+    // The member's remembered filters are in place before the first rows are drawn.
+    return Promise.all([CS.api("/reports"), ensureGrid().bar.ready]).then(function (got) {
+      data = got[0];
+      drawGrid();
+    });
   }
   function reload() {
     var me = CS.me();
@@ -84,57 +134,6 @@
       CS.message("The reports could not load", e.message);
     });
   }
-
-  function uniq(list) { return list.filter(function (x, i) { return x && list.indexOf(x) === i; }); }
-  function fillSelect(sel, label, options, value) {
-    sel.innerHTML = "";
-    var all = el("option", null, label + ": All"); all.value = ""; sel.appendChild(all);
-    options.forEach(function (o) { var opt = el("option", null, label + ": " + o[1]); opt.value = o[0]; sel.appendChild(opt); });
-    sel.value = options.some(function (o) { return o[0] === value; }) ? value : "";
-    filters[sel.dataset.key] = sel.value;
-  }
-  function fillFilters() {
-    var list = rows();
-    fillSelect($("fKind"), "Kind", [["problem", "Problem"], ["idea", "Idea"]], filters.kind);
-    var statuses = [["open", "Open"], ["closed", "Closed"]].concat(Object.keys(STATUS_WORDS).map(function (k) { return [k, STATUS_WORDS[k]]; }));
-    fillSelect($("fStatus"), "Status", statuses, filters.status);
-    fillSelect($("fChapter"), "Chapter", uniq(list.map(function (r) { return r.chapterName; })).sort()
-      .map(function (n) { return [n, n]; }), filters.chapter);
-    fillSelect($("fPriority"), "Priority", Object.keys(PRIORITY_WORDS).map(function (k) { return [k, PRIORITY_WORDS[k]]; })
-      .concat([["none", "No priority"]]), filters.priority);
-    var owners = uniq(list.map(function (r) { return r.owner ? r.owner + "|" + r.ownerName : ""; }))
-      .map(function (x) { var p = x.split("|"); return [p[0], p[1] || "Not named"]; })
-      .sort(function (a, b) { return a[1].localeCompare(b[1]); });
-    fillSelect($("fOwner"), "Owner", [["me", "Me"], ["none", "No owner"]].concat(owners), filters.owner);
-    var targets = uniq(list.map(function (r) { return r.targetDate; })).sort()
-      .map(function (d) { return [d, dayWords(d)]; });
-    fillSelect($("fTarget"), "Target release", [["missed", "Missed its target"], ["outofturn", "Out of turn"],
-      ["none", "No target"]].concat(targets), filters.target);
-  }
-  function passes(r) {
-    if (filters.kind && r.kind !== filters.kind) return false;
-    if (filters.status === "open" ? r.closed : filters.status === "closed" ? !r.closed
-      : filters.status && r.status !== filters.status) return false;
-    if (filters.chapter && r.chapterName !== filters.chapter) return false;
-    if (filters.priority && (filters.priority === "none" ? r.priority : r.priority !== filters.priority)) return false;
-    if (filters.owner === "me" ? r.owner !== data.me : filters.owner === "none" ? r.owner
-      : filters.owner && r.owner !== filters.owner) return false;
-    if (filters.target === "missed" ? !r.missedTarget : filters.target === "outofturn" ? !r.outOfTurn
-      : filters.target === "none" ? r.targetDate : filters.target && r.targetDate !== filters.target) return false;
-    return true;
-  }
-  function activeFilters() {
-    var ids = { kind: "fKind", status: "fStatus", chapter: "fChapter", priority: "fPriority", owner: "fOwner", target: "fTarget" };
-    return Object.keys(ids).filter(function (k) { return filters[k]; }).map(function (k) {
-      var sel = $(ids[k]);
-      return { key: k, label: sel.options[sel.selectedIndex].text, el: sel };
-    });
-  }
-  function clearFilters() {
-    Object.keys(filters).forEach(function (k) { filters[k] = ""; });
-    save(); drawGrid();
-  }
-  function save() { if (grid && grid.saveFilters) grid.saveFilters(Object.assign({}, filters)); }
 
   function targetCell(r) {
     if (!r.targetDate) return r.closed ? "" : "Not set";
@@ -172,15 +171,15 @@
     box.appendChild(ul);
   }
 
+  /* Every report the filters pass is drawn; the search then reads what the
+     grid shows, and the toolbar says the count (UI-31). */
   function drawGrid() {
+    if (!data || !grid) return;
     drawAlerts();
-    fillFilters();
     var list = rows(), body = $("reportsRows");
     body.innerHTML = "";
-    var words = window.CBMGrid && CBMGrid.queryWords ? CBMGrid.queryWords(query) : query.toLowerCase().split(/\s+/).filter(Boolean);
-    var seen = 0;
     list.forEach(function (r) {
-      if (!passes(r)) return;
+      if (!grid.bar.test(r)) return;
       var tr = el("tr"); tr.dataset.id = r.id;
       if (r.id === selected) tr.classList.add("is-selected");
       var a = el("a", "cs__name", r.title); a.href = "?report=" + encodeURIComponent(r.id);
@@ -197,69 +196,13 @@
       CS.cell(tr, when(r.receivedAt), r.receivedAt || "");
       CS.cell(tr, r.reference);
       CS.cell(tr, r.summary || (r.status === "new" ? "Not written yet" : ""));
-      if (words.length) {
-        var hit = window.CBMGrid && CBMGrid.rowMatches ? CBMGrid.rowMatches(tr, words)
-          : words.every(function (w) { return tr.textContent.toLowerCase().indexOf(w) >= 0; });
-        if (!hit) return;
-        if (window.CBMGrid && CBMGrid.highlightRow) CBMGrid.highlightRow(tr, words);
-      }
       tr.addEventListener("click", function () { choose(r.id); });
       tr.addEventListener("dblclick", function () { open(r.id, "reports"); });
       body.appendChild(tr);
-      seen++;
     });
-    var total = list.length;
-    var act = activeFilters();
-    if (window.CBMGrid && CBMGrid.filterChips) CBMGrid.filterChips($("reportsClear"), act, function () {}, clearFilters);
-    else drawClearButton(act);
-    drawEmpty(seen, total, act);
-    if (window.CBMGrid) {
-      if (!grid) {
-        // The footer's count names the whole list: "2 of 4 reports" (UI-31).
-        grid = CBMGrid.enhance($("reportsGrid"), { key: "central.reports", noun: "report|reports",
-          total: function () { return rows().length; }, onFilters: function (f) {
-          if (!f || typeof f !== "object") return;
-          Object.keys(filters).forEach(function (k) { filters[k] = f[k] || ""; });
-          drawGrid();
-        } });
-      } else if (grid.refresh) grid.refresh();
-    }
-  }
-  function drawClearButton(act) {
-    var host = $("reportsClear");
-    if (!host.firstChild) {
-      var b = el("button", "cbm-button cbm-button--secondary", "Clear filters"); b.type = "button";
-      host.appendChild(b);
-    }
-    host.firstChild.onclick = function () {
-      if (activeFilters().length) clearFilters();
-      else CS.message("Clear filters", "Nothing is filtered: the list already shows every report.");
-    };
-  }
-  /* UI-29: what would be here, or what was searched with the ways out. */
-  function drawEmpty(seen, total, act) {
-    var box = $("reportsEmpty");
-    box.innerHTML = "";
-    box.hidden = seen > 0;
-    $("reportsGrid").hidden = seen === 0;
-    if (seen) return;
-    if (!total) {
-      box.appendChild(el("p", null, "No report has arrived yet. A report appears here once a member sends one from Help in their chapter's application."));
-      return;
-    }
-    var p = el("p", null, "No reports match" + (query ? " “" + query + "”" : "")
-      + (act.length ? (query ? " with " : " ") + act.map(function (f) { return f.label; }).join(" and ") : "") + ".");
-    box.appendChild(p);
-    if (query) {
-      var cs = el("button", "cbm-button cbm-button--secondary", "Clear search"); cs.type = "button";
-      cs.addEventListener("click", function () { query = ""; $("reportsSearch").value = ""; drawGrid(); });
-      box.appendChild(cs);
-    }
-    if (act.length) {
-      var cf = el("button", "cbm-button cbm-button--secondary", "Clear filters"); cf.type = "button";
-      cf.addEventListener("click", clearFilters);
-      box.appendChild(cf);
-    }
+    var shown = grid.bar.prune(body);
+    grid.refresh();
+    grid.bar.drawn({ shown: shown, total: list.length, tbody: body });
   }
   function choose(id) {
     selected = id;
@@ -918,18 +861,6 @@
     return reload();
   }
   function wire() {
-    [["fKind", "kind"], ["fStatus", "status"], ["fChapter", "chapter"], ["fPriority", "priority"], ["fOwner", "owner"], ["fTarget", "target"]]
-      .forEach(function (f) {
-        var s = $(f[0]); s.dataset.key = f[1];
-        s.addEventListener("change", function () { filters[f[1]] = s.value; save(); drawGrid(); });
-      });
-    var t = null;
-    $("reportsSearch").value = "";
-    $("reportsSearch").addEventListener("input", function () {
-      clearTimeout(t);
-      t = setTimeout(function () { query = $("reportsSearch").value.trim(); drawGrid(); }, 200);
-    });
-    $("reportsSearchClear").addEventListener("click", function () { $("reportsSearch").value = ""; query = ""; drawGrid(); $("reportsSearch").focus(); });
     $("viewReportBtn").addEventListener("click", function () {
       var r = selected && find(selected);
       if (!r) { CS.message("Choose a report", "Choose a report in the list first: click its row."); return; }

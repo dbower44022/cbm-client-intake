@@ -10,7 +10,14 @@
 
 .cs__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0 .6rem; }
 .cs__spacer { flex: 1 1 auto; }
-.cs__count { margin: 0; color: var(--cbm-slate-700, #4B5563); font-size: .9rem; }
+/* A grid's toolbar is the shared one (UI-31, /shared/gridbar.css); these hold
+   its place above the grid and its own buttons. */
+.cs .cbm-bar { margin-top: 1rem; }
+.cs__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* In a narrow window the toolbar wraps and its drop-down lands at the left,
+   where its list, which opens leftward, would leave the screen: keep the
+   drop-down at the right end. */
+@media (max-width: 720px) { .cs .cbm-bar > .cbm-drop { margin-left: auto; } }
 .cs__title { margin: 0 0 0 .4rem; font-size: 1.4rem; display: inline-flex; align-items: baseline; gap: .6rem; }
 .cs__empty { color: var(--cbm-slate-700, #4B5563); }
 
@@ -106,9 +113,7 @@
 .cs__shot { max-width: 100%; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 6px; }
 .cs__fails { margin: 0; padding-left: 1.2rem; font-size: .9rem; }
 
-/* Phase 4: the report grid's filters, a report's page, the review. */
-.cs__filters select, .cs__filters input[type=search] { font: inherit; font-size: .92rem; padding: .4rem .55rem; border: 1px solid #C9D3DE; border-radius: 4px; background: #fff; }
-.cs__filters input[type=search] { min-width: 16rem; }
+/* Phase 4: a report's page, the review. */
 .cs__status--grey { color: var(--cbm-slate-700, #4B5563); }
 .cs__facts-line { margin: 0 0 .4rem; color: var(--cbm-slate-700, #4B5563); font-size: .95rem; }
 .cs__facts dd.cs__missing { font-weight: 600; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
@@ -139,7 +144,7 @@
 
 @media (max-width: 700px) {
   .cs { padding: 1rem; }
-  .cs__ta, .cs__filters input[type=search] { min-width: 0; width: 100%; }
+  .cs__ta { min-width: 0; width: 100%; }
   .cs__dlg, .cs__dlg--compact { width: 100%; min-width: 0; max-height: calc(100 * var(--cbm-vh, 1vh)); }
 }
 /* What the page sent and received (#121): one fold per request. */
