@@ -1,10 +1,10 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-14-26 21:36 · Revision 1.6 — see the change log at the end.
+Last Updated: 12-15-26 01:13 · Revision 1.7 — see the change log at the end.
 
-**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. What is left is three tables in Analytics and Marketing Management's three old Lists screens, and the System Settings Integrations tables are left by decision.**
+**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. A dashboard's ranked list and two-field table are converted on their branch (12-15-26, not yet released), and the home page's dashboard tables are plain lists (ruling GS12). What is left is Marketing Management's three old Lists screens, and the System Settings Integrations tables are left by decision.**
 
-This plan records Doug's rulings GS1 to GS11 of 12-14-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
+This plan records Doug's rulings GS1 to GS11 of 12-14-26 and GS12 of 12-15-26, the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
 ## 1. Why
 
@@ -33,6 +33,8 @@ Two reviews on 12-13-26 listed every grid in the product, 99 of them. Every page
 **GS10. One drop-down at the toolbar's right end, never two** (Doug, 12-14-26 01:08, option A; it changes GS7). A grid's own choices live inside the grid's existing Other Actions ▾ menu, as a separate group at the bottom under a ruled line: the record's actions first, then the line, then the page's own grid choices (such as "Include archived"), Clear sort and Reset columns. A grid with no Other Actions ▾ menu gets Options ▾ at the right end, holding only those choices. A page whose actions are plain buttons is not given an Other Actions ▾ to hold them. Doug's reason: a second drop-down on every toolbar for two rarely used items is clutter; the line keeps actions and grid choices apart.
 
 **GS11. Clear resets the grid to its starting view, every time, and never shows a message** (Doug, 12-14-26 01:14, after using the pilot; it amends GS3 and GS7). Pressed when the grid is already there it leaves it there and says nothing. Doug: "It keeps popping up a message saying that it was already at that condition, but that is not helpful and costs extra clicks." The button stays always present and live (UI-8): the press does act, since the grid is at its standard setting afterwards. For one behaviour across the toolbar, Clear sort, Reset columns, the search's own Clear, the panel's Clear and Show everything also act silently when there is nothing to change. Feedback is kept only where it tells a member something they cannot see; here, only "This list has one order" on a grid whose order is fixed. Focus stays on the pressed button.
+
+**GS12. On the home page, a table drawn by a dashboard panel is a plain list** (Doug, 12-15-26 00:59: "make home page tables plain lists"). In Chapter Analytics and My Analytics, the rows table, the ranked list and the two-field table are not grids: their headings are not clickable and do not sort, their columns do not resize, and nothing sits below them, no status line, no Clear sort and no Reset columns. The rows stay in the order the metric gives, and the same figures, rows and panels are shown. My clients is not a dashboard table: it keeps its grid and its panel's Options ▾ (UI-38). Inside the Analytics application, and on every other page that shows a dashboard, the ranked list and the two-field table are converted to the standard exactly as the rows table was: hosted by the panel's own Other actions ▾ where the panel has one, else under the toolbar with the count and Options ▾; no filter; nothing below the table.
 
 **Also settled.** A control that switches what a grid is, such as a mode switch, is not a filter and stays where it is. A grid with no filter gets the same toolbar without Filter and Clear: the count, the search where the list is long, Options ▾.
 
@@ -316,9 +318,10 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 ### Analytics
 
 - The metric library and the pages list: **Done.** Five and two single-choice lists. Decided while building: **Deleted built-ins opens as a pop-up** from a toolbar button, so nothing sits below the grid.
-- Suggestions, and a dashboard's rows table: **Done.** No filter: the count and Options ▾; a dashboard's page-level controls are not grid filters and stay. Decided while building: **the rows table takes the toolbar only where `gridbar.js` is loaded**, so the home page's dashboard tables are as they were.
+- Suggestions, and a dashboard's rows table: **Done.** No filter: the count and Options ▾; a dashboard's page-level controls are not grid filters and stay. Decided while building: **the rows table takes the toolbar only where `gridbar.js` is loaded**; on the home page it is a plain list (GS12).
 - The drill-down pop-up: **Done.** No filter: the count of the whole list and Other Actions ▾ (Export to Excel and the grid's choices); further rows load as the member scrolls, in place of Show more. On a page without `gridbar.js`, the home page, it is as it was.
-- The ranked list and the two-field table (`frontend/shared/charts.js`): easy. Not converted; each keeps the shared grid's status line.
+- The ranked list and the two-field table (`frontend/shared/charts.js`): **Done on its branch, 12-15-26, not yet released.** As the rows table: hosted by the panel's Other actions ▾ where it has one, else the toolbar with the count and Options ▾; no filter. Decided while building: **one function in `charts.js`, `tableGrid`, serves the three kinds of table**, so none can differ from the others; **each panel's table has its own memory** (`analytics.rank.<panel>`, `analytics.matrix.<panel>`, where one key had served every ranked list and one every two-field table), so a sort chosen on one panel does not reorder another; **the count reads "N records" for all three kinds**, the wording the rows table and the panel's menu already had, although a ranked list's and a two-field table's rows are groups, not records: left for Doug.
+- The home page's dashboard tables: **plain lists (GS12), on the same branch.** `charts.js` makes a table a grid only where `gridbar.js` is loaded, and the home page is the one page that shows a dashboard without it; a test fails if a second such page appears. Both views of the home page are covered, the older one (`HOME_V2` off) included, since they are one page.
 
 ### Central services and reporting
 
@@ -333,25 +336,29 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 ### Suggested order
 
-Every step of the order is done (v0.473.0 and v0.474.0). What is left:
+Every step of the order is done (v0.473.0 and v0.474.0; the ranked list and the two-field table on their branch, 12-15-26). What is left:
 
-1. The ranked list and the two-field table in `frontend/shared/charts.js`.
-2. Marketing Management's three old Lists screens, unless they retire first.
+1. Marketing Management's three old Lists screens, unless they retire first.
 
 The System Settings Integrations tables stay as they are, by decision.
+
+The clean-up below waits for those three screens; it was not run with the dashboard tables.
 
 When the last grid is converted: remove `filterChips`, `countText`, `multiFilter`, the `search` option, the status line and the `UI_GRIDS` test on the memory from `grid.js`; remove `campaigns/frontend/uilist.js`; and correct UI-31's Built paragraph.
 
 ## 7. What remains
 
 - A live check on the Association's system: the three pilot grids and the grids marked Done in § 6, as a real non-administrator, with `UI_GRIDS` on and off.
-- The conversions of § 6 that carry no mark.
+- The conversions of § 6 that carry no mark: Marketing Management's three old Lists screens.
+- The release of the dashboard tables' conversion and of ruling GS12, and their live check: the home page's two analytics panels, and a dashboard holding a ranked list and a two-field table.
+- Doug's answer on the count's wording for a ranked list and a two-field table (§ 6, Analytics).
 - The staff guides and courses that describe the old controls on a converted page, where the session that converted it did not already correct them.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-15-26 01:13 | Claude (Claude Code) | Ruling GS12 (Doug, 12-15-26 00:59): on the home page a dashboard panel's table is a plain list; elsewhere the ranked list and the two-field table are converted as the rows table was. § 6 Analytics marks both Done on their branch, with the decisions made while building; the suggested order and § 7 say what is left. The clean-up of `grid.js` was not run. |
 | 1.6 | 12-14-26 21:36 | Claude (Claude Code) | § 6 marks the grids converted in v0.474.0 as Done: Event Administration, Client, Partner and Funder Management with the Feedback tab, Training, Analytics, Central services and reporting, Server Administration, the Ambassador pages, and My clients through its panel's Options ▾. The decisions made while building are recorded; the suggested order and the status line say what is left. |
 | 1.5 | 12-14-26 03:02 | Claude (Claude Code) | § 6: Marketing Management's grids are Done in v0.473.0, but the three old Lists screens. |
 | 1.4 | 12-14-26 02:46 | Claude (Claude Code) | § 6 marks the grids converted in the release after v0.471.0 as Done, with the decisions made while building: System Settings' Settings tab became one table with an All areas sub-tab; the Integrations tables are left as they are; Settings history is filtered by the server; the Directories needed a full-height layout; Login faults gained an Acknowledged filter; the activity page opens on the last 7 days. § 3 retitled: Doug accepted its decisions. § 5.2: `wide: true`. The status line, the suggested order and § 7 follow. |
