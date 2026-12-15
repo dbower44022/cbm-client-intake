@@ -1,6 +1,7 @@
 /* CBMGridBar — the one toolbar and the one filter panel of every grid
  * (UI-STANDARDS.md UI-5, UI-31, UI-38; prds/grid-standard-plan.md, Doug's
- * rulings GS1 to GS9 of 12-14-26).
+ * rulings GS1 to GS12 of 12-14-26, and prds/137-filter-consistency-plan.md,
+ * his rulings FC1 to FC5 of 12-15-26, which replace GS6).
  *
  * A page DECLARES its grid's filters as data and writes no filter control,
  * count line, label, Clear button, Options menu or "nothing found" message of
@@ -50,7 +51,8 @@
  * One spec per filter:
  *   { key: "status",              // its name in the memory and in the address
  *     label: "Status",            // plain words; this is what "Filtered by:" names
- *     kind: "several",            // several | one | steps | typed | long
+ *     kind: "several",            // several | one | steps | typed: what the
+ *                                 // filter IS, never how it looks (below)
  *     options: ["Draft", …]       // fixed; or [{value, label}]; or a function
  *                                 // returning either (from the rows); or
  *     load: function () { return fetch(…).then(…); },   // from the server
@@ -59,25 +61,24 @@
  *     test: function (row, value) { return true; },     // the page's own test
  *     param: "status",            // server: the query parameter's name, or
  *     param: function (value, range) { return { arrivedFrom: range.from }; },
- *     any: "Any time",            // the "no filter" choice of a one / steps list
  *     dates: true,                // steps: the standard date steps, tested on `field`
- *     many: false,                // long: one choice instead of several
- *     wide: true,                 // several: a row of its own, in columns, also
- *                                 // with eight boxes or fewer
+ *     placeholder: "44102 or Lakewood",     // typed: the hint inside the empty box
  *     keep: function (value) { return "From 2026-01-01"; },  // names a value no
  *                                 // list holds (an address's custom date)
  *     when: function () { return true; },   // offered right now (a CRM feature)
-     notSet: function () { return true; }, // "Not set" is offered right now (below);
-                                 // false: never offered for this filter
+ *     notSet: function () { return true; }, // "Not set" is offered right now (below);
+ *                                 // false: never offered for this filter
  *     address: "app" }            // its name in the address when not `key`
  *
- * The kinds (GS6): several — tick boxes; one — a single-choice list, Yes / No
- * included; steps — a single-choice list of steps for a date or a number,
- * never two typed dates or a typed number; typed — a typed box, only for a
- * value no list could hold; long — a list that scrolls inside the panel with
- * a small box that narrows it.
+ * The kinds say what a filter is: several — several values may be chosen;
+ * one — only one value makes sense, a Yes or No question included; steps — one
+ * step for a date or a number, never two typed dates or a typed number; typed —
+ * a typed box, only for a value no list could hold. A page never declares a
+ * look: there is no `long` kind and no `wide`, `any` or `many`, and a test
+ * fails on a page script that writes one. The "no filter" choice reads "Any"
+ * on every grid.
  *
- * What the member sees (GS1 to GS9): one toolbar, in one order — Filter,
+ * What the member sees (GS1 to GS12): one toolbar, in one order — Filter,
  * Clear, the label and the count, the search with its own Clear, the page's
  * own actions, and one drop-down at the right end — and nothing below the grid.
  * That drop-down is the page's Other Actions ▾ where it declares one, with the
@@ -92,11 +93,9 @@
  * with an empty search; values in the page's address replace the remembered
  * filters for that visit.
  *
- * The two forms of the panel (#137, prds/137-filter-consistency-plan.md,
- * Doug's rulings FC1 to FC5 of 12-15-26; behind the FILTER_FORMS switch,
- * which reaches the page as the body class `cbm-filter-forms`). With the
- * switch on, the panel is drawn in ONE form, chosen here by counting when the
- * panel opens, never by the page:
+ * The two forms of the panel (#137, rulings FC1 to FC5; UI-31). On every
+ * system, with no setting, the panel is drawn in ONE form, chosen here by
+ * counting when the panel opens, never by the page:
  *   the open form — the list filters together offer 30 choices or fewer and
  *     no one filter offers more than 15: every choice is on the panel, each
  *     filter a column, its choices running down (two columns above 8);
@@ -104,19 +103,19 @@
  *     is chosen ("Any", the values in words, "3 chosen") and opens its list
  *     under it (a narrowing box and a scrolling list above 12 choices).
  * In both, a filter that takes several values is tick boxes and a filter that
- * takes one value, steps included, is round buttons with "Any" first. The
- * declaration is read unchanged: `long` is several (or one, with many: false),
- * and `wide` and `any` are ignored. "Any" is not counted, a typed box is not
- * counted and is drawn the same in both forms, and a filter left out because
- * it has nothing to choose is not counted. Keys and values are unchanged, so a
- * remembered filter shows as before. With the switch off, the panel is drawn
- * by the kinds above (GS6), exactly as before.
+ * takes one value, steps included, is round buttons with "Any" first. "Any"
+ * is not counted, a typed box is not counted and is drawn the same in both
+ * forms, and a filter left out because it has nothing to choose (FC5) is not
+ * counted; it stays while it holds a remembered choice, so that it can be
+ * turned off. A member's remembered filters are keyed by `key` and hold the
+ * values alone, so a choice remembered under the drawing before #137 loads
+ * unchanged.
  *
- * "Not set" (#137, ruling FC4; the same switch). A list filter offers one more
- * choice, "Not set", last in its list, while some record's value for it is
- * blank; it finds those records, and it counts toward the rule above. Its
- * value is CBMGridBar.NOT_SET, one reserved value that is never a record's own
- * value, so a real choice named "Not set" stays a different choice.
+ * "Not set" (ruling FC4). A list filter offers one more choice, "Not set",
+ * last in its list, while some record's value for it is blank; it finds those
+ * records, and it counts toward the rule above. Its value is
+ * CBMGridBar.NOT_SET, one reserved value that is never a record's own value,
+ * so a real choice named "Not set" stays a different choice.
  *   - A filter the browser tests by `field` gets it by itself: the toolbar
  *     looks at every row the page tests (bar.test) and offers the choice from
  *     the next bar.drawn while a row's value is empty.
@@ -128,8 +127,7 @@
  *     The page's `test`, or the server, receives CBMGridBar.NOT_SET as the
  *     value (alone, or among the values of a several-value filter).
  * A filter that holds "Not set" keeps the choice while no record is blank, so
- * it can be turned off. With the switch off the choice is never offered, a
- * remembered "Not set" is dropped, and no server is sent the value.
+ * it can be turned off.
  *
  * The pure part (model, names, countLine, dateRange, formOf, boxWords) runs
  * under node. */
@@ -203,7 +201,7 @@
     return o.searching ? count + ", filtered" : count;
   }
 
-  function isMany(f) { return f.kind === "several" || (f.kind === "long" && f.many !== false); }
+  function isMany(f) { return f.kind === "several"; }
   function pairs(list) {
     return (list || []).map(function (o) {
       if (o && typeof o === "object") return { value: String(o.value), label: String(o.label == null ? o.value : o.label) };
@@ -225,12 +223,12 @@
   /* The one reserved value of the "Not set" choice. It is never a record's
    * own value: a real choice named "Not set" has the value "Not set". */
   var NOT_SET = "__cbm_not_set__";
-  /* Whether a filter may ever hold "Not set": the FILTER_FORMS switch is on
-   * (`_forms`, set by the model), the page did not refuse it, and the filter
-   * chooses from a list. A list of steps takes it only by declaration. */
+  /* Whether a filter may ever hold "Not set": the page did not refuse it,
+   * and the filter chooses from a list. A list of steps takes it only by
+   * declaration. */
   function mayBeBlank(f) {
-    if (!f._forms || f.notSet === false) return false;
-    if (f.kind === "several" || f.kind === "one" || f.kind === "long") return true;
+    if (f.notSet === false) return false;
+    if (f.kind === "several" || f.kind === "one") return true;
     return f.kind === "steps" && !f.dates && !!f.notSet;
   }
   /* A filter the toolbar watches by itself: the browser compares the row's
@@ -276,7 +274,7 @@
     var strict = fixedOptions(f) && known.length > 0;
     function ok(x) {
       // "Not set" is kept wherever the filter may hold it, also while no
-      // record is blank; elsewhere (the switch off) it is dropped.
+      // record is blank; a filter that never takes it drops it.
       if (x === NOT_SET) return mayBeBlank(f);
       return !strict || known.indexOf(x) >= 0 || !!(f.keep && f.keep(x));
     }
@@ -366,12 +364,10 @@
   }
 
   /* The filters' state and rules, with no document: every toolbar has one. */
-  function model(filters, today, o) {
+  function model(filters, today) {
     var values = {}, search = "";
-    // "Not set" (FC4) is offered only while the FILTER_FORMS switch is on.
+    // What the rows a page tests say about blanks (FC4), until m.swept.
     var pending = {}, tested = 0;
-    function forms(on) { filters.forEach(function (f) { f._forms = !!on; }); }
-    forms(o && o.notSet);
     function offered(f) { return !f.when || !!f.when(); }
     function startOf(f) { return f.start === undefined ? (isMany(f) ? [] : "") : normalize(f, f.start); }
     function emptyOf(f) { return isMany(f) ? [] : ""; }
@@ -435,8 +431,6 @@
           return String(v) === NOT_SET ? isBlank(rv) : have.indexOf(String(v)) >= 0;
         });
       },
-      /* "Not set" (FC4): the switch, as the page has it now. */
-      notSet: function (on) { forms(on); },
       /* The rows were drawn: each watched filter offers "Not set" while a row
        * tested since the last drawing was blank. With no row tested the
        * answer stands, unless the list is empty (total 0). True when a
@@ -537,7 +531,7 @@
     var filters = (t.filters || []).map(function (f) {
       var c = {}; Object.keys(f).forEach(function (k) { c[k] = f[k]; }); return c;
     });
-    var m = model(filters, undefined, { notSet: !!(doc.body && doc.body.classList.contains("cbm-filter-forms")) });
+    var m = model(filters);
     var noun = t.noun || opts.noun || table.getAttribute("data-noun") || "row|rows";
     var searchOn = t.search !== false;
     var sOpts = t.search && typeof t.search === "object" ? t.search : {};
@@ -548,12 +542,10 @@
     // `kept` being the member's remembered value, which every save writes.
     var visiting = {};
     var Drop = root.CBMDropMenu;
-    // The form of the panel (#137): "open" or "closed" while the FILTER_FORMS
-    // switch is on, null while it is off (the panel is then drawn as before).
-    // It is chosen when the panel opens. `boxes` are the closed form's
-    // filters by key, `openKey` the one whose list is open.
+    // The form of the panel (#137, FC2): "open" or "closed", chosen each time
+    // the panel opens; null until then. `boxes` are the closed form's filters
+    // by key, `openKey` the one whose list is open.
     var form = null, formSettled = true, boxes = {}, openKey = null;
-    function formsOn() { return !!(doc.body && doc.body.classList.contains("cbm-filter-forms")); }
 
     function el(tag, cls, text) {
       var e = doc.createElement(tag);
@@ -678,7 +670,7 @@
       host.appendChild(options.wrap);
     }
 
-    // --- the panel (GS2, GS6): in the page, under the toolbar. One group
+    // --- the panel (GS2; FC1 to FC5): in the page, under the toolbar. One group
     // per filter; a foot with the count, Clear, Show everything and Close.
     var panel = el("div", "cbm-bar__panel");
     panel.id = id + "p";
@@ -718,109 +710,6 @@
     none.hidden = true;
     box.insertAdjacentElement("afterend", none);
 
-    // --- one group per filter ------------------------------------------------
-
-    function tickList(f, wrap, single) {
-      var opts = optionsOf(f), v = m.get(f.key), name = id + "r" + f.key;
-      var list = el("div", "cbm-bar__ticks");
-      // A long list scrolls inside the panel; a list of more than eight tick
-      // boxes takes a row of its own and flows into columns across it.
-      if (f.kind === "long") list.classList.add("cbm-bar__ticks--scroll");
-      // A page may ask for that layout for a shorter list (wide: true), so
-      // that several tick-box filters of one panel read alike.
-      else if (opts.length > 8 || f.wide) { list.classList.add("cbm-bar__ticks--wide"); wrap.classList.add("cbm-bar__group--wide"); }
-      function row(value, text) {
-        var lab = el("label", "cbm-bar__tick");
-        var c = el("input");
-        c.type = single ? "radio" : "checkbox"; c.value = value;
-        if (single) c.name = name;
-        c.checked = single ? String(v || "") === value : v.indexOf(value) >= 0;
-        c.addEventListener("change", function () {
-          claim(f.key);
-          if (single) m.set(f.key, value);
-          else {
-            var cur = m.get(f.key), at = cur.indexOf(value);
-            if (c.checked && at < 0) cur.push(value);
-            if (!c.checked && at >= 0) cur.splice(at, 1);
-            m.set(f.key, cur);
-          }
-          mark(wrap, f); changed(t.server ? 250 : 0, "filter");
-        });
-        lab.appendChild(c); lab.appendChild(el("span", null, text));
-        lab.setAttribute("data-text", fold(text));
-        list.appendChild(lab);
-      }
-      if (single) row("", f.any || "Any");
-      opts.forEach(function (o) { row(o.value, o.label); });
-      // A value the list does not hold (an address's own) stays a choice.
-      var extra = single ? [String(v || "")] : v;
-      extra.forEach(function (x) {
-        if (x && !opts.some(function (o) { return o.value === x; })) row(x, (f.keep && f.keep(x)) || x);
-      });
-      if (!opts.length && !extra.filter(Boolean).length) list.appendChild(el("p", "cbm-bar__nochoice", f._loading ? "Loading…" : "Nothing to choose from yet."));
-      return list;
-    }
-    function group(f) {
-      var v = m.get(f.key), wrap;
-      if (f.kind === "several" || f.kind === "long") {
-        wrap = el("fieldset", "cbm-bar__group");
-        wrap.appendChild(el("legend", "cbm-bar__flabel", f.label));
-        var list = tickList(f, wrap, !isMany(f));
-        if (f.kind === "long") {
-          var narrow = el("input", "cbm-bar__narrow");
-          narrow.type = "search"; narrow.autocomplete = "off";
-          narrow.placeholder = "Type to narrow this list";
-          narrow.setAttribute("aria-label", "Narrow the " + f.label + " list");
-          narrow.addEventListener("input", function () {
-            var w = wordsOf(narrow.value);
-            Array.prototype.forEach.call(list.children, function (lab) {
-              var c = lab.querySelector("input");
-              if (!c) return;
-              lab.hidden = !!w.length && !c.checked && !textMatches(lab.getAttribute("data-text"), w);
-            });
-          });
-          narrow.addEventListener("keydown", function (ev) { if (ev.key === "Enter") ev.preventDefault(); });
-          wrap.appendChild(narrow);
-        }
-        wrap.appendChild(list);
-      } else {
-        wrap = el("label", "cbm-bar__group");
-        wrap.appendChild(el("span", "cbm-bar__flabel", f.label));
-        var ctl;
-        if (f.kind === "typed") {
-          ctl = el("input", "cbm-bar__typed");
-          ctl.type = "text"; ctl.autocomplete = "off";
-          if (f.placeholder) ctl.placeholder = f.placeholder;
-          if (f.size) ctl.size = f.size;
-          ctl.value = v || "";
-          var timer = null;
-          var go = function () {
-            clearTimeout(timer);
-            if (m.get(f.key) === ctl.value.slice(0, 200)) return;
-            claim(f.key); m.set(f.key, ctl.value); mark(wrap, f); changed(0, "filter");
-          };
-          ctl.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(go, t.server ? 500 : 250); });
-          ctl.addEventListener("change", go);
-          ctl.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
-        } else {
-          ctl = el("select", "cbm-bar__select");
-          var first = el("option", null, f.any || "Any"); first.value = ""; ctl.appendChild(first);
-          var opts = optionsOf(f);
-          opts.forEach(function (o) { var op = el("option", null, o.label); op.value = o.value; ctl.appendChild(op); });
-          if (v && !opts.some(function (o) { return o.value === v; })) {
-            var own = el("option", null, (f.keep && f.keep(v)) || v); own.value = v; ctl.appendChild(own);
-          }
-          ctl.value = v || "";
-          ctl.addEventListener("change", function () {
-            claim(f.key); m.set(f.key, ctl.value); mark(wrap, f); changed(t.server ? 250 : 0, "filter");
-          });
-        }
-        wrap.appendChild(ctl);
-      }
-      wrap.setAttribute("data-filter", f.key);
-      mark(wrap, f);
-      return wrap;
-    }
     // A filter that is on is marked inside the panel, so twelve can be read
     // at a glance.
     function mark(wrap, f) {
@@ -828,7 +717,7 @@
       if (boxes[f.key] && boxes[f.key].wrap === wrap) reword(f.key);
     }
 
-    // --- the two forms (#137): one group per filter, drawn for the form ------
+    // --- one group per filter, drawn for the panel's form (#137) -------------
 
     function narrowList(list, text) {
       var w = wordsOf(text);
@@ -1087,41 +976,21 @@
     function anyUsable() { return filters.some(usable); }
 
     function drawPanel() {
-      if (form) { drawForms(); return; }
-      // Keep the keyboard where it was when the groups are drawn again.
-      var held = null, a = doc.activeElement;
-      if (a && groups.contains(a)) {
-        var g = a.closest("[data-filter]");
-        held = g ? { key: g.getAttribute("data-filter"), value: a.value, type: a.type } : null;
-      }
-      groups.textContent = "";
-      filters.forEach(function (f) { if (usable(f)) groups.appendChild(group(f)); });
-      if (held) {
-        var back = groups.querySelector('[data-filter="' + held.key + '"]');
-        var ctl = back && Array.prototype.filter.call(back.querySelectorAll("input, select"), function (c) {
-          return (held.type !== "checkbox" && held.type !== "radio") || c.value === held.value;
-        })[0];
-        if (ctl) ctl.focus();
-      }
+      if (!form) chooseForm();
+      drawForms();
     }
     function toggle(open) {
       if (!filterBtn) return;
       if (open === undefined) open = panel.hidden;
       if (open && !anyUsable()) open = false;     // never an empty panel
-      // The form is chosen each time the panel opens (#137, FC2), and only
-      // while the FILTER_FORMS switch is on; off, the panel is as before.
-      var was = form;
+      // The form is chosen each time the panel opens (#137, FC2).
       closeList(false);
-      form = null;
-      m.notSet(formsOn());
-      if (open && formsOn()) chooseForm();
-      if (was && !form) { panel.classList.remove("cbm-bar__panel--open"); panel.classList.remove("cbm-bar__panel--closed"); boxes = {}; }
-      if (open) drawPanel();
+      if (open) { chooseForm(); drawPanel(); }
       panel.hidden = !open;
       filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
       if (open) {
-        if (form) rewordAll();     // the boxes can be measured now
-        var first = form ? firstStop() : groups.querySelector("input, select");
+        rewordAll();     // the boxes can be measured now
+        var first = firstStop();
         if (first) first.focus();
       }
     }
@@ -1353,11 +1222,10 @@
       },
       /* "Not set" for a filter the server answers: ask(value) is the page's
        * own read of its list narrowed to that filter's blank records (the
-       * filter's value is `value`), resolving to how many there are. It is
-       * asked only while the FILTER_FORMS switch is on; off, no server is
-       * asked for blanks. A read that fails offers nothing. */
+       * filter's value is `value`), resolving to how many there are. A read
+       * that fails offers nothing. */
       askNotSet: function (key, ask) {
-        if (!formsOn() || !m.filter(key)) return Promise.resolve(false);
+        if (!m.filter(key)) return Promise.resolve(false);
         return Promise.resolve().then(function () { return ask(NOT_SET); }).then(function (n) {
           api.setNotSet(key, Number(n) > 0);
           return Number(n) > 0;
