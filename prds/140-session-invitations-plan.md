@@ -8,8 +8,9 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 
 - **Question last asked (12-15-26 13:21):** may a helper read Cleveland's production web process log, read-only, for the failure Doug saw? Doug answered "a" (yes). Ruling SI1.
 - **Decided:** SI1 only.
-- **Open:** the cause of the failure in issue 1 (a helper is reading the log); Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
-- **Next question:** after the log is read, report the cause, then ask Doug for his next issue.
+- **Cause of issue 1, found 12-15-26 13:41:** Google refused the request that adds the invitees with "Rate Limit Exceeded"; the application did not try again (facts 15 to 17).
+- **Open:** Doug's remaining issues (he called the first one "the first issue", so more are expected); every design question.
+- **Next question:** what is Doug's next issue with session invitations?
 
 ## The problem, in Doug's words
 
@@ -40,13 +41,16 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 ### Issue 1
 
 14. **Verified.** The message Doug saw is written only on the create path (fact 3). So the session had no calendar event before that save; the save created the event, stored its id, and failed to add the invitees. The event is on Doug's calendar with nobody invited.
-15. **Not known yet.** Why Google refused. A helper is reading production's web log (ruling SI1).
+15. **Helper, from Cleveland's production web log (read-only, ruling SI1).** The save was at 18:15:42 UTC on 12-15-26, session `eceb8ba4f8799a703`, on Doug's own calendar. Google created the event (HTTP 200), the application stored the event's id, and 1.04 seconds after the create the request that adds the invitees was refused: HTTP 403, `usageLimits` / `rateLimitExceeded`, "Rate Limit Exceeded". The refusal names no address and is not a refusal of permission or of an invitee.
+16. **Helper, same log.** The application made one attempt and did not try again. Thirteen minutes later the same two requests for another member's session both succeeded. The log reached back only to 17:50 UTC (an application start), so how often this happens is not known: one failure in two invitations is too few to call a rate.
+17. **Inferred, not checked.** Google documents `rateLimitExceeded` as a refusal to repeat after a short wait. Which of Google's limits was met (the member's calendar, the whole service account's project, or the limit on invitation email) cannot be told from the answer.
 
 ## Faults visible so far (not yet discussed with Doug)
 
 - The reason for a failed invitation is hidden from the member (fact 4).
 - "Edit and re-save the session to retry" repeats the same failure when the cause is in the invitee list, and then shows a different message (facts 4 and 5).
 - Nothing on the session afterwards shows that no one was invited (fact 8).
+- A refusal Google means as "wait and repeat" is treated as final after one attempt (facts 15 to 17).
 
 ## Rulings
 
