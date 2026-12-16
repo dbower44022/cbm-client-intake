@@ -1,12 +1,12 @@
 # Adding contact fields to a marketing list — plan (#141)
 
-Last Updated: 12-16-26 16:20 · Revision 0.12 — change log at the end.
+Last Updated: 12-16-26 16:22 · Revision 0.13 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 16:20):** how a staff member writes a complex query: A, today's Include and Leave out groups, unchanged in shape, with any field; B, the same Include and Leave out groups, where the conditions inside a group can be nested: sub-groups joined by "all of" or "any of", to any depth; C, B plus a box where a query can be typed as text. This session recommends B.
-- **Decided:** LF1, per list. LF2, every field. LF4, lists read the CRM's database directly, read-only. LF5, by a direct, encrypted connection with a read-only database user. LF6, over DigitalOcean's private network. LF7, every field less those a CRM administrator names in a new setting. LF8, all five kinds of member (replaces LF3). The three-part requirement (any field, any query, any column at any size) is taken as confirmed, not yet in Doug's words.
-- **Open, in order:** the query builder (above); the columns, sort and filter of the result; the export; what the campaign build and the mailing service copy read; what becomes of the curated list (the setting "Campaign list fields").
+- **Question last asked (12-16-26 16:22):** what decides a list's columns: A, the columns every list shows today stay on every list, and the list's editor adds further fields after them; B, the list's editor chooses the whole set and its order, starting from today's columns, and may remove any but the name. This session recommends B.
+- **Decided:** LF1, per list. LF2, every field. LF4, lists read the CRM's database directly, read-only. LF5, by a direct, encrypted connection with a read-only database user. LF6, over DigitalOcean's private network. LF7, every field less those a CRM administrator names in a new setting. LF8, all five kinds of member (replaces LF3). LF9, nested conditions inside the Include and Leave out groups. The three-part requirement (any field, any query, any column at any size) is taken as confirmed, not yet in Doug's words.
+- **Open, in order:** the columns (above); sort and filter on every column at any size (follows from LF4, to be stated to Doug, not asked); the export; what the campaign build and the mailing service copy read; what becomes of the curated list (the setting "Campaign list fields").
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -63,6 +63,7 @@ Prefix: LF.
 - **LF6 (12-16-26 13:29). The connection runs over DigitalOcean's private network.** Asked by which path the direct connection runs (A, the private network: no monthly charge, the database's port never opened on the public internet, one redeploy of each application, a link between two private networks for the Association and for Boston, Lakeside left out; B, the public address with a paid fixed outbound address, up to $25.00 a month for each application), Doug: "a". Cost stated to him: Lakeside gets no lists by direct read unless its CRM server is moved or a paid address is bought for it. This refines LF5: the firewall rule admits the application's private address, not a public one.
 - **LF7 (12-16-26 16:19). Every field is offered, less those a CRM administrator names.** Asked who may see which fields now that a direct read does not apply the CRM's access rules (A, every field, to everyone who may open Marketing Management; B, the same, less the fields a CRM administrator names in a new setting at System Settings, empty by default; C, each person's own CRM role rules, worked out by the application), Doug: "b". Cost stated to him: one new setting, and the risk that a private field is seen before anyone names it. This settles what "may read" in LF2 means: the Marketing Admin Team's gate on the application, less the named fields; the CRM's own field rules play no part.
 - **LF8 (12-16-26 16:20). All five kinds of member; replaces LF3.** LF3 was put again because the direct read removed the cost that argued for it. Asked whether "any field, any query, any column" applies to a lead and a Contact only (A) or to all five kinds of member, each with the fields of the records it links to (B), Doug: "b". Cost stated to him: a larger test effort, and a longer field picker that needs a search box.
+- **LF9 (12-16-26 16:22). Nested conditions inside a group.** Asked how a staff member writes a complex query (A, today's Include and Leave out groups with any field, every condition in a group must hold; B, the same groups, where the conditions inside a group can be gathered into sub-groups joined by "all of" or "any of", to any depth; C, B plus a box for a typed query), Doug: "b". The outer shape of rulings 90 to 92 stays: a list is everyone in any Include group, less everyone in any Leave out group, and a saved group opens as one "all of". Cost stated to him: a new builder screen, reviewed by him on a local copy before anything else is built on it.
 
 ## Change log
 
@@ -80,3 +81,4 @@ Prefix: LF.
 | 0.10 | 12-16-26 13:29 | Claude (Claude Code) | Ruling LF6 (the private network, no paid address). The question on who may see which fields, put again. |
 | 0.11 | 12-16-26 16:19 | Claude (Claude Code) | Ruling LF7 (every field less a named few). LF3 put again. |
 | 0.12 | 12-16-26 16:20 | Claude (Claude Code) | Ruling LF8 (all five kinds of member; replaces LF3). The question on the query builder. |
+| 0.13 | 12-16-26 16:22 | Claude (Claude Code) | Ruling LF9 (nested conditions). The question on what decides a list's columns. |
