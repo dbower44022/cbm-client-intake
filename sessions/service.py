@@ -816,7 +816,8 @@ _ATTENDEE_SELECT = "name,emailAddress,phoneNumber,accountName,accountId,cContact
 
 def _attendee_row(c: dict[str, Any]) -> dict[str, Any]:
     """One attendee as the session view's grid reads it. ``memberContact`` is
-    present (and true) only for a Contact typed as one of the chapter's own
+    present (and true) only where :func:`chapter_address_for_every_member`
+    holds, and only for a Contact typed as one of the chapter's own
     people (``core.member_kinds.is_member_contact``): the mark the invitation
     rule reads to invite a chapter member at the chapter email address
     whether the member is on the record or not (#140, ruling SI3)."""
@@ -828,7 +829,10 @@ def _attendee_row(c: dict[str, Any]) -> dict[str, Any]:
         "companyName": c.get("accountName"),
         "companyId": c.get("accountId"),
     }
-    if member_kinds.is_member_contact(c.get("cContactType")):
+    # Only where the chapter-address rule is in force: with it held behind
+    # the switch, a row with the switch off is exactly the row of v0.493.0.
+    if chapter_address_for_every_member() and member_kinds.is_member_contact(
+            c.get("cContactType")):
         row["memberContact"] = True
     return row
 
@@ -1148,10 +1152,20 @@ def chapter_address_for_every_member() -> bool:
     the chapter email address only (#140, ruling SI3, which applies the
     ruling of 07-20-26 to every attendee).
 
-    **This is the one condition to move.** The plan applies the rule with
-    ``SESSION_INVITATIONS`` off as well. To hold it behind the switch, return
-    ``invitations_switch_on()`` here; nothing else changes."""
-    return True
+    **This is the one condition to move.** It is held behind
+    ``SESSION_INVITATIONS`` pending Doug's ruling (the coordinator, 12-16-26):
+    with the switch off a system invites exactly whom it invited at v0.493.0,
+    at the same addresses, and reads no mentor profile for this purpose.
+    Applied with the switch off, the rule would change who receives an
+    invitation today, and a Contact typed Mentor with no chapter email
+    address (a volunteer applicant who is a contact of a client record)
+    would stop being invited with nothing on screen saying so.
+
+    Returning ``True`` here applies the rule on every system, switch on or
+    off; nothing else changes."""
+    # Held behind the switch pending Doug's ruling, 12-16-26. ``return True``
+    # applies the rule on every system.
+    return invitations_switch_on()
 
 
 def _internal_address(address: str) -> bool:

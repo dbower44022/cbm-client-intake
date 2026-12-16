@@ -1602,29 +1602,73 @@ async def test_a_chapter_member_is_found_and_one_with_no_chapter_address_is_refu
     assert got["contact"]["inviteAt"] == MORGAN and crm.made() == []
 
 
+V0493_ADDRESSES = ["pat@x.com", "morgan.home@gmail.com", "noel.home@gmail.com"]
+
+
 @pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
-async def test_the_chapter_address_rule_holds_with_the_switch_off_and_is_one_condition(
-        cfg, google, monkeypatch):
-    """The switch is off: the page and the engine are as before, yet a
-    chapter member who is not on the record is invited at the chapter email
-    address (the ruling of 07-20-26). ``chapter_address_for_every_member`` is
-    the one condition that holds it behind the switch."""
+async def test_with_the_switch_off_the_addresses_and_the_reads_are_those_of_v0_493_0(
+        cfg, google):
+    """Held behind the switch pending Doug's ruling (12-16-26): with
+    ``SESSION_INVITATIONS`` off a chapter member who is not on the record is
+    invited exactly as at v0.493.0, at the address on the Contact, and no
+    mentor profile is read for the chapter-address rule. The session's answer
+    is the one of v0.493.0: no row carries ``memberContact``."""
+    assert service.chapter_address_for_every_member() is False
     crm = Outside(cfg)
     session = await _create(cfg, crm, attendees=("c1", "cM", "cN"))
     assert "invitationsEnabled" not in session
-    assert _invited(google, DANA, "ev1") == ["pat@x.com", MORGAN]
+    assert _invited(google, DANA, "ev1") == V0493_ADDRESSES
+    assert _profile_reads(crm) == 0
+    assert all(set(d) == {"id", "name", "email", "phone", "companyName", "companyId"}
+               for d in session["attendeeDetails"])
+    # A later save that changes the time invites the same people at the same addresses.
+    google.calls.clear()
+    await _update(cfg, crm, session["id"], {"dateStart": MOVED, "dateEnd": MOVED_END},
+                  ["c1", "cM", "cN"])
+    assert [a["email"] for a in google.ops("patch")[-1][3]["attendees"]] == V0493_ADDRESSES
+    assert _profile_reads(crm) == 0
+    # The member map itself is the one of v0.493.0, attendees given or not.
+    with_rows = await service.cbm_member_email_map(
+        crm, cfg, "R1", acting_user_id="u1", attendees=session["attendeeDetails"])
+    assert with_rows == await service.cbm_member_email_map(crm, cfg, "R1", acting_user_id="u1")
+    assert set(with_rows) == {"cD", "cC"} and _profile_reads(crm) == 0
 
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_the_chapter_address_rule_is_one_condition(cfg, google, monkeypatch):
+    """``service.chapter_address_for_every_member`` is the only thing to
+    move. It follows the switch; made to answer True with the switch still
+    off, the rule applies on a system where nothing else of the feature is
+    present; made to answer False with the switch on, the addresses are the
+    old ones."""
+    assert not service.invitations_switch_on()
+    monkeypatch.setattr(service, "chapter_address_for_every_member", lambda: True)
+    crm = Outside(cfg)
+    session = await _create(cfg, crm, attendees=("c1", "cM", "cN"))
+    assert "invitationsEnabled" not in session            # the switch is still off
+    assert _invited(google, DANA, "ev1") == ["pat@x.com", MORGAN]
+    assert _profile_reads(crm) == 1
+
+    monkeypatch.setenv("SESSION_INVITATIONS", "true")
+    get_settings.cache_clear()
     monkeypatch.setattr(service, "chapter_address_for_every_member", lambda: False)
     google.calendars.clear()
     crm = Outside(cfg)
-    await _create(cfg, crm, attendees=("c1", "cM", "cN"))
+    session = await _create(cfg, crm, attendees=("c1", "cM", "cN"))
+    assert session["invitationsEnabled"] is True
     (event,) = google.calendars[DANA].values()
-    assert [a["email"] for a in event["attendees"]] == [      # the behaviour before
-        "pat@x.com", "morgan.home@gmail.com", "noel.home@gmail.com"]
+    assert [a["email"] for a in event["attendees"]] == V0493_ADDRESSES
     assert _profile_reads(crm) == 0
 
 
-async def test_the_member_profiles_are_read_only_when_an_attendee_needs_them(google):
+async def test_the_condition_follows_the_switch(monkeypatch):
+    assert service.chapter_address_for_every_member() is False
+    monkeypatch.setenv("SESSION_INVITATIONS", "true")
+    get_settings.cache_clear()
+    assert service.chapter_address_for_every_member() is True
+
+
+async def test_the_member_profiles_are_read_only_when_an_attendee_needs_them(on, google):
     crm = Outside(PARTNER)
     await _create(PARTNER, crm, attendees=("c1", "c9"))
     assert _profile_reads(crm) == 0
