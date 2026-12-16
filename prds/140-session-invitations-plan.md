@@ -65,12 +65,25 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 25. **A follow-up session does not copy the closed session's attendees**; it takes the record's active contacts and members (`sessions/service.py:1731-1741`).
 26. **Other readers of attendees.** Transcript matching uses every attendee's address (`sessions/transcripts.py:521`). Analytics counts sessions per attending Contact (`analytics/records.py:487-542`). Mail is filed to a record by the record's contacts only (`comms/service.py:722`), so an outside attendee's mail would not be filed to the record (inferred).
 
+### Facts the chosen design depends on (helper, 12-15-26; not re-read by the design session)
+
+27. **The event belongs to whoever saved first, and nothing records who that was.** Every create, patch and cancel acts on the primary calendar of the member saving now (`sessions/gcal.py:161`, `:188`, `:196`, `:279-305`). `CSession` holds no organizer; `assignedUserId`, set to the creator on create (`sessions/service.py:1950-1955`), is the only stand-in, and the transcript job already uses it as the organizer (`sessions/transcripts.py:571-583`).
+28. **A second member's edit fails or misleads.** A patch by a co-mentor or co-manager is sent to that member's calendar and shows "Session saved, but the Google Calendar invitation failed: Calendar PATCH … HTTP 404 …". A cancel by a second member is taken as success, because a missing event counts as deleted (`core/gcalendar.py:165-175`): the application clears the event's id and says the event was cancelled, while the organizer's event may still stand (the last part inferred). No test covers a second person editing.
+29. **"Save without invite" is forgotten at once.** The choice is sent on the first save only and is stored nowhere (`sessions/service.py:2022-2023`). Any later save of that future *Scheduled* session, a change to its notes included, creates the event and emails the invitations with no question (`sessions/gcal.py:156`, `:180-192`).
+30. **Being an attendee gives no access in the application.** Only the creator, the record's mentor and co-mentors or its managers are put on a session; Google Drive grants go to the same people; the home page's My Events lists the records a member manages. (Check (a) under SI3: met in the application's own code. The system of record's roles are not read here.)
+31. **Transcripts.** The application switches on automatic transcription for a Google Meet it generated and changes no sharing setting (`core/gmeet.py:122-147`). The transcript text and its link are written to the session, readable by whoever can read the session. `prds/meet-transcript-integration.md:48-50` says participants get no automatic access; Google's own documentation is being checked (check (b) under SI3).
+32. **The calendar client never retries** (`core/gcalendar.py:95-101`). The Gmail client retries 429 and 5xx up to four times (`core/gmail.py:86-102`); the Google Drive client also retries a 403 whose body says `rateLimitExceeded` (`core/gdrive.py:101`, `:129-135`). Neither is shared code.
+33. **Fields.** The session's editable fields are `SESSION_FIELDS` in `sessions/config.py:422-469`. Fields the application manages are detected from the system of record's metadata on each read (`sessions/service.py:1314-1353`), so a feature stays dark until its field exists. `scripts/migrate_event_audience_schema.py` is the pattern for adding a field by script: a plan file, a dry run unless `--apply`, skip what exists, read back.
+34. **A chapter-wide text in System Settings exists as a pattern:** `chapter_postal_address` (`core/config.py:58-62`, `core/settings_registry.py:1352`), and texts that take the chapter's name, `events_hero_tagline` (`core/config.py:1242-1248`). Email templates are used for email only.
+
 ## Faults visible so far (not yet discussed with Doug)
 
 - The reason for a failed invitation is hidden from the member (fact 4).
 - "Edit and re-save the session to retry" repeats the same failure when the cause is in the invitee list, and then shows a different message (facts 4 and 5).
 - Nothing on the session afterwards shows that no one was invited (fact 8).
 - A refusal Google means as "wait and repeat" is treated as final after one attempt (facts 15 to 17).
+- A session saved without an invitation invites everyone at its next save, unasked (fact 29).
+- A co-mentor or co-manager cannot change or cancel the invitation, and a cancel by one reports success (facts 27 and 28).
 
 ## Rulings
 
