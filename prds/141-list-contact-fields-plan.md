@@ -1,12 +1,12 @@
 # Adding contact fields to a marketing list — plan (#141)
 
-Last Updated: 12-16-26 02:57 · Revision 0.9 — change log at the end.
+Last Updated: 12-16-26 13:29 · Revision 0.10 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:57):** by which path the direct connection of LF5 runs: A, DigitalOcean's private network (no monthly charge; about $0.01 a gibibyte where the CRM server is in another datacenter); B, the public address with a paid fixed outbound address (up to $25.00 a month for each application).
-- **Decided:** LF1, per list. LF2, every field. LF3, a lead and a Contact (to be put again). LF4, lists read the CRM's database directly, read-only. LF5, by a direct, encrypted connection with a read-only database user. The three-part requirement (any field, any query, any column at any size) is taken as confirmed, not yet in Doug's words.
-- **Open, in order:** the path (above); then who may see which fields (asked twice, set aside by Doug for the cost question: A, every field; B, every field less those a CRM administrator names in a new setting; C, each person's own CRM rules; this session recommends B); then which record types; the query builder; the columns, sort and filter of the result; the export; what the campaign build and the mailing service copy read.
+- **Question last asked (12-16-26 13:29):** who may see which fields, now that a direct read does not apply the CRM's access rules: A, everyone who may open Marketing Management sees every field of the records a list can reach; B, the same, less the fields a CRM administrator names in a new setting, empty by default; C, each person sees only the fields their own CRM role allows, worked out by the application from the CRM's roles. This session recommends B. Asked for the third time; Doug set it aside twice for the cost question, now settled.
+- **Decided:** LF1, per list. LF2, every field. LF3, a lead and a Contact (to be put again). LF4, lists read the CRM's database directly, read-only. LF5, by a direct, encrypted connection with a read-only database user. LF6, over DigitalOcean's private network, with no paid fixed outbound address. The three-part requirement (any field, any query, any column at any size) is taken as confirmed, not yet in Doug's words.
+- **Open, in order:** who may see which fields (above); which record types; the query builder; the columns, sort and filter of the result; the export; what the campaign build and the mailing service copy read.
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -60,6 +60,7 @@ Prefix: LF.
 - **LF3 (12-16-26 02:35). Fields can be added for a lead and a Contact.** Asked for which kinds of member fields can be added (A, a Contact only; B, a lead and a Contact; C, all five: lead, Contact, client, partner, funder), Doug: "b". Cost stated to him: a list of clients, partners or funders gains no fields from this work and would need a later topic.
 - **LF4 (12-16-26 02:47). Lists read the CRM's database directly, read-only.** Doug: "Go directly to the database. We control it, and it is read only. Why are we being limited by a shitty crm api?" This replaces the idea of an application-held copy of the records, and removes the 200-rows-a-request limit as a reason to narrow any answer in this plan. It bears on ruling 64 of the marketing arc ("no CRM change" for lists) only in that a chapter's CRM server gains a read-only database user and a way in; no CRM record or field changes.
 - **LF5 (12-16-26 02:53). The application connects to the CRM's database directly.** Asked how the application reaches a chapter's CRM database (A, a direct, encrypted connection with a read-only database user, the server's firewall admitting the application alone; B, a replica the application queries; C, queries passed through the agent on the CRM server), and after asking whether the CRM itself reaches the database through a port (it does, on a network private to the CRM server), Doug: "A". Cost stated to him: a new opening on each chapter's CRM server made by script with his go, heavy queries share the CRM's machine so every query carries a time limit, and possibly a paid fixed outbound address for the application.
+- **LF6 (12-16-26 13:29). The connection runs over DigitalOcean's private network.** Asked by which path the direct connection runs (A, the private network: no monthly charge, the database's port never opened on the public internet, one redeploy of each application, a link between two private networks for the Association and for Boston, Lakeside left out; B, the public address with a paid fixed outbound address, up to $25.00 a month for each application), Doug: "a". Cost stated to him: Lakeside gets no lists by direct read unless its CRM server is moved or a paid address is bought for it. This refines LF5: the firewall rule admits the application's private address, not a public one.
 
 ## Change log
 
@@ -74,3 +75,4 @@ Prefix: LF.
 | 0.7 | 12-16-26 02:48 | Claude (Claude Code) | Ruling LF4 (read the CRM's database directly, read-only). Fact 14, where the CRM's database runs. The question on the path to the database. |
 | 0.8 | 12-16-26 02:53 | Claude (Claude Code) | Ruling LF5 (a direct, encrypted, read-only connection). The question on who may see which fields. |
 | 0.9 | 12-16-26 02:57 | Claude (Claude Code) | Fact 15, the cost of the direct connection, read from DigitalOcean's listings and documentation at Doug's instruction. The question on the path. |
+| 0.10 | 12-16-26 13:29 | Claude (Claude Code) | Ruling LF6 (the private network, no paid address). The question on who may see which fields, put again. |
