@@ -15,8 +15,9 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Decided:** SI5, Google's own invitation with a message box, a pop-up before every send, the choice to notify on each change, an Invitation section on the session, and automatic retry.
 - **Decided:** SI6, the standard message is a chapter-wide text in System Settings.
 - **Decided:** SI7, an outside chapter member: warn, and the inviting member chooses whether the meeting is transcribed.
-- **Next question (asked 12-16-26 00:00):** the wording of the built-in standard message: the draft proposed, Doug's own wording, or today's two lines.
-- **Queued:** what the member sees when the address matches a Contact (proposed: as the composer shows it); what is left out (a repeating series, a separate email); whether Doug has further issues; live tests owed (facts 38 and 39); the tasks.
+- **Decided:** SI8, the built-in standard message.
+- **Next question (asked 12-16-26 00:01):** is the scope complete (the draft decisions and the left-out list put to Doug), or does Doug have further issues or changes?
+- **Queued:** live tests owed (facts 38 and 39); the chosen design written out; the tasks.
 
 ## The problem, in Doug's words
 
@@ -121,6 +122,14 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
 - **SI6 (12-15-26 23:57). The standard message is one text per chapter, edited in System Settings.** The options were: one text per chapter in System Settings, with placeholders the application fills; a fixed text built into the application; an email template. Doug: "a". An empty setting falls back to a built-in text, whose wording Doug is still to give.
 
 - **SI7 (12-16-26 00:00). When a chapter member is invited to one session as an outsider, the member inviting is warned and decides about the transcript.** The options were: no automatic transcript for that meeting; warn, and let the member decide; accept it and say nothing. Doug: "b". So the "Send invitation" pop-up says that the named chapter member will be able to open the meeting's transcript in Google, and offers **Invite and transcribe** or **Invite without a transcript**. Cost Doug accepted: SI3 then rests, for the transcript, on the member's choice. To verify before building: that automatic transcription can be switched off on a Google Meet already created, for a member added after the first invitation.
+
+- **SI8 (12-16-26 00:01). The built-in standard message** is the draft below; the words in square brackets are filled in by the application. The options were: this draft; Doug's own wording; today's two lines. Doug: "a". Cost accepted: the message no longer names the partner, funder or client.
+
+  > [Member's name] of [chapter's name] has scheduled this meeting with you.
+  >
+  > Use the meeting link in this invitation to join.
+  >
+  > To change the time, or to add someone to the meeting, reply to [member's name] at [member's chapter email address].
 
 ## Change log
 
