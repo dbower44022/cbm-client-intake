@@ -1,14 +1,14 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 16:21 · Revision 0.9 — change log at the end.
+Last Updated: 12-16-26 16:22 · Revision 0.10 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
 - **Question last asked (12-16-26 16:21):** the reset's hours: (A) crm-test's, the CRM at 04:00 UTC (11:00 PM Eastern in winter) and the applications an hour or two later; (B) later, the CRM at 09:00 UTC and the applications at 10:00 UTC (4:00 and 5:00 AM Eastern in winter). Recommended: B.
-- **Decided:** AB1, AB2, AB3, AB4. Drafted for Doug to correct: D1 to D3 in section 6.
-- **Open:** the reset's hours; which training data is loaded before the capture; how new CRM record types and fields reach the baseline; whether the encryption key rule of crm-test applies; whether the CRM database's root password is replaced (it was printed into a helper's transcript on Doug's desktop computer, 12-16-26).
+- **Decided:** AB1, AB2, AB3, AB4, AB5. Drafted for Doug to correct: D1 to D3 in section 6.
+- **Open:** which training data is loaded before the capture; how new CRM record types and fields reach the baseline; whether the encryption key rule of crm-test applies; whether the CRM database's root password is replaced (it was printed into a helper's transcript on Doug's desktop computer, 12-16-26).
 - **Next question:** which training data is loaded before the capture (census group 5), then how new CRM record types and fields reach the baseline.
 
 ## 1. The problem, in Doug's words
@@ -103,6 +103,8 @@ Prefix: AB.
 
 **AB4. A night's reset is paused by one hold, set in System Settings with an end date, obeyed by both halves.** Doug, 12-16-26 16:21: "a" (option A of two: one hold in System Settings; or two separate pauses as on crm-test). The worker reads the setting and skips its half. The reset script on the CRM server asks the application before it restores, and skips when a hold is set or when the application cannot be reached. Both skips are logged. The hold ends on its date. Accepted costs: new code in the application and in the server's script, which is installed on the CRM server again; on a night the application is down the CRM is not restored; the application's public health address says whether a hold is set.
 
+**AB5. The CRM is restored at 09:00 UTC and the applications' record tables are emptied at 10:00 UTC.** Doug, 12-16-26 16:22: "b" (option B of two: crm-test's hours, 04:00 UTC and 1:00 AM Eastern; or later and both in UTC). That is 4:00 and 5:00 AM Eastern in winter, 5:00 and 6:00 AM in summer. Accepted costs: the login integrity check's quiet hours follow the reset's settings in place of fixed hours; in summer the gap between the halves runs from 5:00 to 6:00 AM Eastern.
+
 ## 6. The chosen design
 
 Unfinished. Three choices that follow from AB3, made by the session and shown to Doug as drafts on 12-16-26; he corrects any that is wrong.
@@ -132,3 +134,4 @@ Not yet.
 | 0.7 | 12-16-26 13:32 | Claude (Claude Code) | Fact 24: the three sign-ins made since the capture, and the five changed since it. |
 | 0.8 | 12-16-26 16:20 | Claude (Claude Code) | Ruling AB3: both halves every night. Drafts D1 to D3. |
 | 0.9 | 12-16-26 16:21 | Claude (Claude Code) | Ruling AB4: one hold in System Settings, obeyed by both halves. |
+| 0.10 | 12-16-26 16:22 | Claude (Claude Code) | Ruling AB5: the reset's hours, 09:00 and 10:00 UTC. |
