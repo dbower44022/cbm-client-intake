@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -203,6 +203,10 @@ def page():
     load_surveys()
     _deliver(_settings(), crm, store, Outbox())
     [link] = store.links.values()
+    # The page reads the real clock, and the link above was made at the fixed
+    # NOW with 30 days: it expired on 12-16-26 and these tests began to fail
+    # that morning. Keep the link open whenever the suite runs.
+    link["expires_at"] = datetime.now(timezone.utc) + timedelta(days=30)
     yield TestClient(app), store, crm, link
     apply_overrides({})
 

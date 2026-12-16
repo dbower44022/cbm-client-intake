@@ -5,6 +5,51 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.496.0] — 2026-12-16
+
+**feat: the first pieces of two topics, both dark** (`#141`, `#142`). No
+member sees a change on any system, and no migration runs.
+
+**A read-only connection to the CRM's own database** (`#141`, task 1 of
+`prds/141-list-contact-fields-plan.md`, rulings LF4 to LF6). New
+`core/crm_db.py`: one pool per process, encrypted or nothing, every
+connection read-only, every query under a time limit set in the database.
+Seven settings at System Settings under a new heading, "CRM database":
+address, port, name, user, password (a secret), query time limit, and
+`CAMPAIGN_LIST_QUERY`, which is off and read by nothing yet. With the
+connection's settings empty, nothing connects. On Save a probe says whether
+the application connected and refuses a user that can write. New
+`scripts/crm_db_reader.py`, run on a CRM server, dry run by default: the
+database user and its table-by-table grants, the firewall rule, the port on
+the private address. Nothing on any server is changed by this release; the
+four live changes are written out in `prds/141-crm-database-access-plan.md`
+and each waits for Doug's go. New dependency: `aiomysql`.
+
+**The nightly reset's guard, and one hold for both halves** (`#142`, tasks 1
+and 2 of `prds/142-association-baseline-plan.md`, rulings AB3 to AB5 and
+drafts D2 and D3). "This is a training sandbox" is now one function,
+`core.sandbox_reset.is_sandbox`: a CRM address that holds `crm-test`, or the
+Association's CRM host on a fixed list in the code. No setting and no label
+widens it; Cleveland's and Boston's hosts are refused, and tests pin that.
+The reset stays unarmed everywhere it is unarmed today: only the worker's
+environment arms it. A dry run needs a sandbox but not the arming switch.
+The integrations set-up wizard's two tables are kept by a reset. The login
+integrity check's quiet hours follow a new setting,
+`SANDBOX_CRM_RESET_HOUR_UTC` (default 4; crm-test is unchanged with every
+default). New setting `SANDBOX_RESET_HOLD_THROUGH`, "Hold the nightly reset
+through", a date typed as YYYY-MM-DD and read in UTC: both halves skip
+through that date. `/healthz` gains `resetHold` on a sandbox only; off a
+sandbox its answer is byte for byte what it was. The server script
+`scripts/sandbox/reset_crm_sandbox.py` asks the application before it
+restores and does nothing when held or unanswered; a failed statement
+prints the database's own message only. The script on any server is
+unchanged until it is installed there.
+
+**Also in this release, as documents:** the plans of `#141` and `#142`, the
+read of the Association's server and database of 12-16-26, and the
+withdrawal of `#143`.
+
+
 ## [0.495.0] — 2026-12-16
 
 **feat: three filters of views still filter with every box ticked** (`#139`,

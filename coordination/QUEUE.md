@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-16-26 02:10 · Revision 1.4 — change log at the end.
+Last Updated: 12-16-26 17:29 · Revision 1.7 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -9,6 +9,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
 | 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 and ruling CD13 released (to 0.492.0), both settings on at the Association only. Owed: Doug's review on the Association of tasks 5, 7 and 8 and of the planned end; the live checks listed in the item. Then task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with his go, and the guides. |
+| 141-list-contact-fields | Building | Coordinator | Plan `prds/141-list-contact-fields-plan.md` (LF1 to LF11), six tasks one after another behind `CAMPAIGN_LIST_QUERY`. Task 1, connection, with a helper since 12-16-26 17:28. Then Doug's go for each of four live changes on the Association. |
+| 142-association-baseline | Building | Coordinator | Plan `prds/142-association-baseline-plan.md` (AB1 to AB8), seven tasks. Task 1, reset-guard, with a helper since 12-16-26 17:28; tasks 2 and 3 follow it. Task 4, run-sheet, waits for Doug's leave for the administrator sign-in. |
 | 140-session-invitations | Building | Coordinator | Plan `prds/140-session-invitations-plan.md` (SI1 to SI9), seven tasks. Tasks 1 (retry) and 2 (fields, authoring) are with helpers since 12-16-26 00:57. Then 3 to 7 one after another. Stops: Doug's go before task 2 is applied to the Association; after task 3's live tests; after task 5; after task 7. |
 | 139-filter-multi-select | Waiting on Doug | Doug | Tasks 1 to 6 released (to 0.490.0) behind `FILTER_SEVERAL`, off everywhere. Waiting: his ruling on ticking every box (My Email's Show, Logins and their Contacts' Show, Following); then his go to switch the setting on at the Association and his review there; then his go for Cleveland's production; then task 7, rule, alone, with his reading of the new UI-31 text. |
 | 138-trainers-guide | Building | Coordinator | Task 1's draft is approved by Doug (revision 0.3, 12-15-26 14:57) and merged for the next release. Next: the live check of its marked lines on the Association, Doug signing in as each training person in turn; then task 2, the rehearsal (it assigns a mentor to Ember Lane Florists on the Association's CRM); task 3, publishing; task 4 at the shutdown of crm-test. |
@@ -19,8 +21,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 142-association-baseline | Ready to design | Doug | Open a new session and type: `Role: design session. Topic: 142-association-baseline. Read coordination/design-session.md, then coordination/kickoff/142-association-baseline.md, and begin.` |
-| 141-list-contact-fields | Ready to design | Doug | Open a new session and type: `Role: design session. Topic: 141-list-contact-fields. Read coordination/design-session.md, then coordination/kickoff/141-list-contact-fields.md, and begin.` |
 
 ## Waiting on Doug
 
@@ -54,6 +54,9 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-16-26 17:29 | Claude (Claude Code) | 141 and 142 handed over by Doug; task 1 of each started. |
+| 1.6 | 12-16-26 13:29 | Claude (Claude Code) | Topic 143-training-ui withdrawn by Doug; its line removed. |
+| 1.5 | 12-16-26 12:51 | Claude (Claude Code) | New topic 143-training-ui, ready to design. |
 | 1.4 | 12-16-26 02:10 | Claude (Claude Code) | New topic 142-association-baseline, ready to design. |
 | 1.3 | 12-16-26 02:08 | Claude (Claude Code) | New topic 141-list-contact-fields, ready to design. |
 | 1.2 | 12-16-26 00:57 | Claude (Claude Code) | 140 handed over by Doug ("140 is ready"): its design merged into `release-0.491.0`, tasks 1 and 2 started. 139: tasks 1 to 6 released, waiting on Doug. |
