@@ -127,11 +127,13 @@ def test_the_demo_links_job_is_allowed_where_a_sandbox_domain_is_set():
     from campaigns import sandbox_demo as demo
     from core.sandbox_reset import SandboxResetRefused
 
-    elsewhere = Settings(espo_base_url="https://crm.businessmentorsassociation.org",
+    # A host that is not a sandbox: the Association's own host is one since
+    # core.sandbox_reset.is_sandbox (#142).
+    elsewhere = Settings(espo_base_url="https://crm.bbmentors.org",
                          espo_api_key="k", espo_dry_run=False)
     with pytest.raises(SandboxResetRefused):
         demo._parts(elsewhere)
-    marked = Settings(espo_base_url="https://crm.businessmentorsassociation.org",
+    marked = Settings(espo_base_url="https://crm.bbmentors.org",
                       espo_api_key="k", espo_dry_run=False, sandbox_address_domain=DOMAIN)
     try:
         demo._parts(marked)

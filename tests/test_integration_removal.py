@@ -139,11 +139,13 @@ def test_fix_with_the_wizard_starts_at_the_first_failing_screen(monkeypatch):
 
 
 def test_the_tables_are_dropped_and_no_longer_reset():
-    from core.sandbox_reset import RESET_TABLES
+    from core.sandbox_reset import KEEP_TABLES, RESET_TABLES
 
     assert "integration_checklist_tick" not in RESET_TABLES
     assert "integration_fix_plan" not in RESET_TABLES
-    assert {"integration_event", "integration_wizard", "integration_agent_call"} <= set(RESET_TABLES)
+    assert "integration_event" in RESET_TABLES
+    # Kept since draft D2 of prds/142-association-baseline-plan.md.
+    assert {"integration_wizard", "integration_agent_call"} <= set(KEEP_TABLES)
     text = (ROOT / "alembic" / "versions" / "0049_drop_checklist_fix_plans.py").read_text()
     assert 'down_revision = "0048_integration_wizard"' in text
     assert "INSERT INTO integration_agent_call" in text
