@@ -1,15 +1,15 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 16:23 · Revision 0.11 — change log at the end.
+Last Updated: 12-16-26 16:25 · Revision 0.12 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 16:23):** the training data's dates age after the capture (fact 25): (A) every night after the restore, the reset moves every date in the restored records forward by the whole weeks passed since the capture; (B) a new baseline is captured on a schedule, monthly, after the scripts re-date the records; (C) nothing now, recorded as left out. Recommended: A.
-- **Decided:** AB1, AB2, AB3, AB4, AB5, AB6. Drafted for Doug to correct: D1 to D3 in section 6.
-- **Open:** which training data is loaded before the capture; how new CRM record types and fields reach the baseline; whether the encryption key rule of crm-test applies; whether the CRM database's root password is replaced (it was printed into a helper's transcript on Doug's desktop computer, 12-16-26).
-- **Next question:** how new CRM record types and fields reach the baseline from then on.
+- **Question last asked (12-16-26 16:25):** the root password of the CRM's database on the Association's CRM server was printed into a helper's transcript on Doug's desktop computer: (A) leave it; (B) replace it, as a task of this plan. Recommended: A.
+- **Decided:** AB1, AB2, AB3, AB4, AB5, AB6, AB7. Drafted for Doug to correct: D1 to D4 in section 6.
+- **Open:** the password question; then sections 6 to 8 are written in full.
+- **Next question:** none planned. After the answer, the chosen design, what is left out and the tasks for the coordinator are written, and the plan is finished.
 
 ## 1. The problem, in Doug's words
 
@@ -49,6 +49,7 @@ Each fact says how it was established. "Read" means read in the repository at co
 23. **Every hour the applications make again any intake receipt the CRM lacks, from their own submission rows.** Read: `core/receipts.py`, `run_receipt_sweep` and `sync_row` ("create if missing"), every `receipt_reconcile_seconds` (3600). So the census's group 4 inference holds: a receipt removed from the CRM, by a restore or a deletion, returns within the hour while its submission row remains. After the restore of ruling AB2 the 13 receipts made since the capture, the "Lori Test 2" answers among them, would return unless the submission rows go too.
 24. **The three sign-ins made since the capture are all test sign-ins; a restore removes no set-up account.** Read live 12-16-26 18:30 UTC (SELECT statements on the CRM server's database). They are `pwprobe.claude` (made and deleted 12-08-26 02:49 UTC, a deleted row), `pwtest.stop2` (never signed in, nothing points at it) and Mia Membertest's (in the Mentor Team, tied to her mentor profile and contact, both also made since the capture). The CRM holds 24 sign-in rows: 3 administrators, 2 API users (`customapps`, `traininghelp`), the system user, and 18 people of whom one is the deleted row. All administrators and both API users predate the capture and are unchanged since it. Five sign-ins that predate the capture were changed after it and a restore reverts them: Mark Marketing, Doug's own, Joe Mentor, Partner Manager, Matt Mentor. What changed on each was not read.
 25. **The training data's dates are set relative to the day the scripts run, and a restore returns them to the capture's dates.** Read: `scripts/sandbox/seed_training_data.py` (an upcoming session 9 days ahead, sessions at 30-day steps back, two clients assigned 9 and 24 days ago), `enrich_training_data.py` (upcoming events, threads, contributions), `seed_outreach_data.py` (future touch dates), `deepen_showcase_records.py` (last contacted 11 and 20 days ago), `home_needs_examples.py` (both examples three days ago). Only the two recent assignments have a stage that re-dates them on a later run; the rest are made once, by name. So nine days after a capture the upcoming session is in the past, and the census of 12-16-26 found one session reading Scheduled in the past.
+26. **The applications' encryption key locks only rows of the applications' own database, in tables the reset keeps and never restores** (the settings overrides, the mailing connection, the central link, `app_config`). Read: every user of `core/crypto.py`. Inferred from that: at the Association, replacing the key stays safe once the reset is armed, because the reset restores nothing locked with it. crm-test's rule against replacing its key is not carried over.
 
 ## 3. Census
 
@@ -108,12 +109,15 @@ Prefix: AB.
 
 **AB6. The new baseline holds everything the training scripts make.** Doug, 12-16-26 16:23: "a" (option A of two: everything the scripts make, the missing pieces of census group 5 loaded before the capture; or only what the 12-08-26 baseline held plus the contact details). Accepted costs: a longer capture night; the trainer's guide is checked against the new baseline, revised, and reviewed by Doug before it is final (ruling TG2 of topic 138).
 
+**AB7. Every night, after the restore, the reset moves every date in the restored records forward by the whole weeks passed since the capture.** Doug, 12-16-26 16:25: "a" (option A of three: the nightly shift; a new baseline every month; nothing now). Dates of birth and similar fixed dates are on a list the shift leaves alone. Accepted costs: the largest build, tested on a copy before it runs on the Association's CRM server; the trainer's guide may not name a calendar date; a record whose name holds a date keeps the old date in its name; a date field added to the CRM later is shifted unless it is added to the list.
+
 ## 6. The chosen design
 
 Unfinished. Three choices that follow from AB3, made by the session and shown to Doug as drafts on 12-16-26; he corrects any that is wrong.
 
 - **D1. The new baseline holds no intake receipt.** Before the capture the applications' record tables are emptied by the reset's own function, dry run first, and every receipt in the CRM is deleted and erased. Follows from fact 23 and AB3.
 - **D2. The integrations set-up wizard's progress and its Ask Claude calls move to the kept list** (`integration_wizard`, `integration_agent_call`). The Association is a real chapter with real integrations; the calls cost real money, as the kept enrichment runs do. This also changes crm-test, which is to be shut down.
+- **D4. A new baseline is captured only when the training data changes, never after every CRM change.** A record type or field newer than the baseline loses its rows or values each night, which is right for test records. A CRM change whose task adds training data extends the training scripts and names a capture as one of its own steps, with Doug's go; the trainer's guide is revised with it (ruling TG2 of topic 138). Nothing captures on a schedule.
 - **D3. The login integrity check's quiet hours between the two halves apply at the Association too** (fact 21), by the same widened test as the reset's guard.
 
 ## 7. Deliberately left out
@@ -139,3 +143,4 @@ Not yet.
 | 0.9 | 12-16-26 16:21 | Claude (Claude Code) | Ruling AB4: one hold in System Settings, obeyed by both halves. |
 | 0.10 | 12-16-26 16:22 | Claude (Claude Code) | Ruling AB5: the reset's hours, 09:00 and 10:00 UTC. |
 | 0.11 | 12-16-26 16:23 | Claude (Claude Code) | Ruling AB6: the baseline holds everything the training scripts make. |
+| 0.12 | 12-16-26 16:25 | Claude (Claude Code) | Ruling AB7: the nightly date shift. Draft D4. Fact 26. |
