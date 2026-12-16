@@ -192,6 +192,74 @@ def test_unparseable_value_refused_before_storage():
         validate_value("worker_batch_size", "lots")
 
 
+# A refused value says only the check's own plain sentence (#142, the live
+# check of 12-16-26 showed an administrator the validation library's wrapper).
+_WRAPPER = ("validation error", "Settings", "[type=", "input_value", "pydantic", "http",
+            "Value error", "is not a valid value for")
+
+
+@pytest.mark.parametrize("key, value, words", [
+    # a check written in this repository: its own sentence, with a capital
+    ("sandbox_reset_hold_through", "12-20-26",
+     "Write the date as YYYY-MM-DD, for example 2026-12-20, or leave it empty."),
+    # a number that is not a number
+    ("worker_batch_size", "lots", "Type a whole number."),
+    # a choice that is not offered
+    ("gdrive_identity", "robot", "Choose one of these values: 'user' or 'service'."),
+    # a switch that is neither on nor off
+    ("espo_dry_run", "maybe", "Choose On or Off."),
+    # a website setting's own check
+    ("website_color_base", "red", "A colour is written #RRGGBB, such as #173B60."),
+])
+def test_a_refused_value_says_only_the_plain_sentence(key, value, words):
+    with pytest.raises(SettingsError) as e:
+        validate_value(key, value)
+    said = str(e.value)
+    assert said == words
+    assert key not in said and value not in said
+    for piece in _WRAPPER:
+        assert piece not in said
+
+
+def test_a_number_out_of_range_is_said_in_words():
+    """No setting declares a range in ``Settings`` today, so the wording is
+    proved on the library's own error for each bound."""
+    from pydantic import BaseModel, Field, ValidationError
+
+    from core.settings_store import refusal_words
+
+    class Ranged(BaseModel):
+        hour: int = Field(0, ge=0, le=23)
+        more: int = Field(1, gt=0, lt=10)
+
+    for field, value, words in [("hour", 24, "Type a number that is 23 or less."),
+                                ("hour", -1, "Type a number that is 0 or more."),
+                                ("more", 0, "Type a number that is more than 0."),
+                                ("more", 10, "Type a number that is less than 10.")]:
+        with pytest.raises(ValidationError) as e:
+            Ranged(**{field: value})
+        assert refusal_words(e.value, field) == words
+
+
+def test_a_refusal_with_no_words_of_its_own_gets_a_plain_fallback():
+    from pydantic import BaseModel, ValidationError
+
+    from core.settings_store import REFUSAL_FALLBACK, plain_sentence, refusal_words
+
+    class Shaped(BaseModel):
+        when: dict[str, int] = {}
+
+    with pytest.raises(ValidationError) as e:
+        Shaped(when="soon")
+    assert refusal_words(e.value, "when") == REFUSAL_FALLBACK
+    # Not a validation error at all, and a problem in another setting.
+    assert refusal_words(RuntimeError("boom at 0x7f"), "when") == REFUSAL_FALLBACK
+    assert refusal_words(e.value, "other") == REFUSAL_FALLBACK
+    assert plain_sentence("") == REFUSAL_FALLBACK
+    assert plain_sentence("6 characters is the least it may be.") == "6 characters is the least it may be."
+    assert plain_sentence("give a whole number") == "Give a whole number."
+
+
 def test_valid_value_accepted():
     validate_value("worker_batch_size", "12")
     validate_value("gmail_sync", "true")
@@ -865,3 +933,58 @@ def test_the_application_boots_and_answers_healthz_with_a_removed_setting_stored
     assert payload.status_code == 200, payload.text[:300]
     assert REMOVED_KEY not in payload.text
     boot_overrides.reset()
+
+
+# --- the page's wording and clicks (#142, the live check of 12-16-26) --------
+
+def _setup_script() -> str:
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[1] / "setup/frontend/app.js").read_text()
+
+
+def test_a_click_on_the_marked_words_of_a_name_opens_its_editor():
+    """The search wraps the words it found in a mark inside the name's
+    button, so the click is matched on the button, never on the element
+    clicked."""
+    js = _setup_script()
+    assert 't.closest("[data-edit]")' in js
+    assert "t.dataset.edit" not in js
+
+
+def test_the_rollout_sentence_reads_correctly_for_each_reader():
+    """It read "by the both process". Neither the page nor the server builds
+    the sentence by putting the stored word before "process"."""
+    from pathlib import Path
+
+    js = _setup_script()
+    router = (Path(__file__).resolve().parents[1] / "setup/router.py").read_text()
+    assert 'row.component + " process' not in js
+    assert "{spec.component} process" not in router
+    assert "by both the web process and the worker" in js
+    assert "both the web process and the worker" in router
+    assert "read by the worker, which" in js
+
+
+def test_a_save_answers_in_words_after_the_pop_up_closes():
+    js = _setup_script()
+    assert '" is saved as "' in js                      # what was saved
+    assert "It was checked." in js                      # checked
+    assert "so nothing was checked" in js               # not checked
+    assert "It could not be checked." in js             # a check that could not run
+    assert 'btn.textContent = "Saved \\u2713"' in js    # UI-18: on the pressed button
+    # A secret's value is never put on the page.
+    assert "a new value, which is not shown" in js
+
+
+def test_the_two_reset_help_texts_say_what_is_true():
+    from core.settings_registry import spec_for
+
+    hold = spec_for("sandbox_reset_hold_through").help
+    assert hold.startswith("Type the date of the last morning the reset should skip, as YYYY-MM-DD.")
+    for fact in ("UTC clock", "evening in the United States", "empty for no hold",
+                 "both the CRM and the applications"):
+        assert fact in hold
+    wipe = spec_for("sandbox_nightly_reset").help
+    assert "checked before it is stored" not in wipe
+    assert "does not arm the reset" in wipe and "Switching it off here stops the reset." in wipe
+    assert spec_for("sandbox_nightly_reset").label == "Nightly sandbox wipe"   # not renamed

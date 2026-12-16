@@ -1667,20 +1667,18 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "a system that is not a training sandbox."),
     _s("sandbox_reset_hold_through", GROUP_SECURITY, "Hold the nightly reset through",
        component="both",
-       help="Pauses the nightly reset of this training system. Write a date as "
-            "YYYY-MM-DD: the reset does not run on any morning up to and including "
-            "that date, in the CRM or in the applications, and runs again the morning "
-            "after. Mornings are counted by the date in UTC, the clock the reset runs "
-            "by; in the evening in the United States the UTC date is already the next "
-            "day, so name the date of the last morning to skip. Leave it empty for no "
-            "hold. The application's public health address shows whether a hold is in "
-            "force and through which date. No effect on a system that is not a "
-            "training sandbox."),
+       help="Type the date of the last morning the reset should skip, as "
+            "YYYY-MM-DD. The date is read on the UTC clock, so in the evening in "
+            "the United States type the next morning's date. Leave it empty for "
+            "no hold; a hold covers both the CRM and the applications, and has no "
+            "effect on a system that is not a training sandbox."),
     _s("sandbox_nightly_reset", GROUP_SECURITY, "Nightly sandbox wipe", kind="bool",
        component="worker",
-       help="Worker-side. Empties this deployment's own submission queue and "
-            "document index every night. Correct on the training sandbox, ruinous "
-            "anywhere else — which is why it is checked before it is stored."),
+       help="Empties this deployment's own submission queue and document index "
+            "every night. Correct on the training sandbox, ruinous anywhere else. "
+            "The worker reads this from its own environment when it starts, so "
+            "switching it on here does not arm the reset. Switching it off here "
+            "stops the reset."),
 
     # --- Foundations -------------------------------------------------------
     _s("database_url", GROUP_FOUNDATIONS, "Database", readonly=True,

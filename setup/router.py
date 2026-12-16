@@ -27,6 +27,7 @@ from core import config as config_module
 from core.settings_store import (
     SettingsError,
     SettingsStore,
+    plain_sentence,
     refresh_into_config,
     scoped_overrides,
 )
@@ -240,9 +241,11 @@ async def _checked_save(request: Request, user: dict[str, Any], key: str,
         raise HTTPException(
             status_code=400,
             detail=(
-                f"{spec.label} is read by the {spec.component} process, which has no "
-                "signed-in user, so it cannot be scoped to a team or person. Set it "
-                "for the whole environment instead."
+                f"{spec.label} is read by "
+                + ("both the web process and the worker. The worker"
+                   if spec.component == "both" else "the worker, which")
+                + " has no signed-in user, so it cannot be rolled out to specific "
+                "teams or people. Set it for the whole environment instead."
             ),
         )
     _refuse_if_guarded(key, body.value, settings)
@@ -262,7 +265,7 @@ async def _checked_save(request: Request, user: dict[str, Any], key: str,
     if checked.blocks_save:
         raise HTTPException(
             status_code=400,
-            detail=f"{spec.label} was not saved — {checked.detail}",
+            detail=plain_sentence(checked.detail),
         )
 
     deadline = _revert_deadline(key)
