@@ -1,13 +1,13 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 16:22 · Revision 0.10 — change log at the end.
+Last Updated: 12-16-26 16:23 · Revision 0.11 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
 - **Question last asked (12-16-26 16:22):** which training data the new baseline holds: (A) everything the training scripts make, the missing pieces of census group 5 loaded before the capture and the trainer's guide's counts revised after; (B) only what the 12-08-26 baseline held, plus the contact details. Recommended: A.
-- **Decided:** AB1, AB2, AB3, AB4, AB5. Drafted for Doug to correct: D1 to D3 in section 6.
+- **Decided:** AB1, AB2, AB3, AB4, AB5, AB6. Drafted for Doug to correct: D1 to D3 in section 6.
 - **Open:** which training data is loaded before the capture; how new CRM record types and fields reach the baseline; whether the encryption key rule of crm-test applies; whether the CRM database's root password is replaced (it was printed into a helper's transcript on Doug's desktop computer, 12-16-26).
 - **Next question:** records whose dates are relative to today (the clients assigned in the last 30 days, the home page examples) age after the capture: whether anything re-dates them after each reset. Then how new CRM record types and fields reach the baseline.
 
@@ -105,6 +105,8 @@ Prefix: AB.
 
 **AB5. The CRM is restored at 09:00 UTC and the applications' record tables are emptied at 10:00 UTC.** Doug, 12-16-26 16:22: "b" (option B of two: crm-test's hours, 04:00 UTC and 1:00 AM Eastern; or later and both in UTC). That is 4:00 and 5:00 AM Eastern in winter, 5:00 and 6:00 AM in summer. Accepted costs: the login integrity check's quiet hours follow the reset's settings in place of fixed hours; in summer the gap between the halves runs from 5:00 to 6:00 AM Eastern.
 
+**AB6. The new baseline holds everything the training scripts make.** Doug, 12-16-26 16:23: "a" (option A of two: everything the scripts make, the missing pieces of census group 5 loaded before the capture; or only what the 12-08-26 baseline held plus the contact details). Accepted costs: a longer capture night; the trainer's guide is checked against the new baseline, revised, and reviewed by Doug before it is final (ruling TG2 of topic 138).
+
 ## 6. The chosen design
 
 Unfinished. Three choices that follow from AB3, made by the session and shown to Doug as drafts on 12-16-26; he corrects any that is wrong.
@@ -135,3 +137,4 @@ Not yet.
 | 0.8 | 12-16-26 16:20 | Claude (Claude Code) | Ruling AB3: both halves every night. Drafts D1 to D3. |
 | 0.9 | 12-16-26 16:21 | Claude (Claude Code) | Ruling AB4: one hold in System Settings, obeyed by both halves. |
 | 0.10 | 12-16-26 16:22 | Claude (Claude Code) | Ruling AB5: the reset's hours, 09:00 and 10:00 UTC. |
+| 0.11 | 12-16-26 16:23 | Claude (Claude Code) | Ruling AB6: the baseline holds everything the training scripts make. |
