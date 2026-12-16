@@ -48,6 +48,21 @@ Read-only unless ``--apply``:
 
     uv run python scripts/sandbox/purge_crm_records.py
     uv run python scripts/sandbox/purge_crm_records.py --mentors --apply
+
+**The Business Mentors Association's CRM, for one purpose only** (topic 142,
+draft D1; repair R2 of ``prds/142-association-baseline/clean-night-run-sheet.md``):
+deleting every intake receipt before a baseline is captured. The script
+accepts a CRM that ``core.sandbox_reset.is_sandbox`` accepts: crm-test, or a
+host on that function's fixed list. On crm-test nothing changed. On any other
+sandbox it refuses to run without ``--only``, because a run without it there
+would delete the training data, and it refuses every record type but those in
+``ONLY_ALLOWED_OFF_CRM_TEST``. ``--env-file`` names that system's credential
+file, read the way the other sandbox scripts read it (``targets.py``):
+
+    uv run python scripts/sandbox/purge_crm_records.py \\
+      --env-file ~/.config/cbm-bma/bma.env --only CIntakeSubmission
+    uv run python scripts/sandbox/purge_crm_records.py \\
+      --env-file ~/.config/cbm-bma/bma.env --only CIntakeSubmission --apply
 """
 
 from __future__ import annotations
@@ -59,8 +74,20 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from types import SimpleNamespace  # noqa: E402
+
 from core.config import get_settings  # noqa: E402
 from core.espo import EspoClient, EspoError  # noqa: E402
+from core.sandbox_reset import SANDBOX_URL_MARKER, is_sandbox  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import targets as sandbox_targets  # noqa: E402
+
+#: On a sandbox other than crm-test (the Business Mentors Association's CRM),
+#: the only record types ``--only`` may name. Intake receipts are the one
+#: purpose this script has there (topic 142, draft D1): every other type on
+#: that system is training data, which no run of this script may delete.
+ONLY_ALLOWED_OFF_CRM_TEST: frozenset[str] = frozenset({"CIntakeSubmission"})
 
 #: Child-before-parent. Deleting an Account first would strand its engagements
 #: and leave the stream notes pointing at nothing.
@@ -143,13 +170,37 @@ async def main() -> int:
              "after the sandbox is already seeded — without it this script "
              "empties everything and would take the training data with it.",
     )
+    sandbox_targets.add_env_file_argument(parser)
     args = parser.parse_args()
 
-    settings = get_settings()
-    base = settings.espo_base_url or ""
-    if "crm-test" not in base.lower():
+    if args.env_file:
+        base, api_key, timeout = sandbox_targets.api_connection(args.env_file)
+    else:
+        settings = get_settings()
+        base = settings.espo_base_url or ""
+        api_key, timeout = settings.espo_api_key, settings.request_timeout_seconds
+    # The one rule for "a sandbox" (core.sandbox_reset.is_sandbox): crm-test,
+    # or a host on its fixed list. Nothing here can widen it.
+    if not is_sandbox(SimpleNamespace(espo_base_url=base)):
         print(f"REFUSING: ESPO_BASE_URL is {base!r}, not the crm-test sandbox.")
         return 2
+    on_crm_test = SANDBOX_URL_MARKER in base.lower()
+    if not on_crm_test:
+        # Every record on this system but the intake receipts is training
+        # data. Without --only this script would delete all of it.
+        if not args.only:
+            print(f"REFUSING: {base!r} holds training data. On this system the script runs "
+                  "only with --only, and only for: "
+                  f"{', '.join(sorted(ONLY_ALLOWED_OFF_CRM_TEST))}.")
+            return 2
+        barred = sorted(set(args.only) - ONLY_ALLOWED_OFF_CRM_TEST)
+        if barred or args.mentors or args.events:
+            what = barred + [f for f, on in (("--mentors", args.mentors),
+                                             ("--events", args.events)) if on]
+            print(f"REFUSING: on {base!r} this script deletes only "
+                  f"{', '.join(sorted(ONLY_ALLOWED_OFF_CRM_TEST))}; not allowed there: "
+                  f"{', '.join(what)}.")
+            return 2
 
     known = set(PURGE_ORDER) | {name for group in OPTIONAL.values() for name in group}
     if args.only:
@@ -170,7 +221,7 @@ async def main() -> int:
     print("APPLY — records will be deleted\n" if args.apply
           else "DRY RUN — nothing will be deleted\n")
 
-    client = EspoClient(base, settings.espo_api_key, settings.request_timeout_seconds)
+    client = EspoClient(base, api_key, timeout)
     found_total = deleted_total = 0
     for entity in entities:
         found, deleted = await purge_entity(client, entity, apply=args.apply)
@@ -181,6 +232,12 @@ async def main() -> int:
             print(f"  {entity:22} {found}{suffix}")
 
     print(f"\n{found_total} record(s) found, {deleted_total} deleted.")
+    if not on_crm_test:
+        # The lines below name crm-test's server; they are not for this system.
+        print("\nRe-run with --apply to delete." if not args.apply else
+              "\nThe deleted rows are erased on this CRM's own server by "
+              "reset_crm_sandbox.py purge-deleted, before a baseline is captured.")
+        return 0
     if not args.apply:
         print("\nRe-run with --apply to delete. Take a backup first:")
         print("  ssh root@104.131.45.208 '/var/www/espocrm/command.sh backup /root/espocrm-backup'")
