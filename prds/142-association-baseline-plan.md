@@ -1,14 +1,14 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 02:40 · Revision 0.4 — change log at the end.
+Last Updated: 12-16-26 13:29 · Revision 0.5 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:40):** how the test records are removed: (A) restore the CRM to the 12-08-26 baseline, then remake by script what is wanted, then capture; (B) leave the CRM as it is and delete or put back each test record by script, then capture. Recommended: A.
-- **Decided:** AB1.
-- **Open:** the removal method; the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline; the third sign-in made after the capture, which the census could not name.
+- **Question last asked (12-16-26 13:29):** what happens to the intake receipts and submission rows that hold real people's addresses (census group 4). See the session's last reply; rewritten at the next commit.
+- **Decided:** AB1, AB2.
+- **Open:** the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline; the third sign-in made after the capture, which the census could not name.
 - **Next question:** the receipts that hold real people's addresses, in the CRM and in the applications' own database.
 
 ## 1. The problem, in Doug's words
@@ -95,6 +95,8 @@ Prefix: AB.
 
 **AB1. A read-only helper may read the Association's CRM, its server and the applications' own database for the census.** Doug, 12-16-26 02:29: "a" (option A of three: the CRM, its server and the applications' own database; the CRM and its server only; nothing). Nothing is changed by the read, and no credential is printed.
 
+**AB2. The test records are removed by restoring the CRM to the 12-08-26 baseline, then remaking by script what is wanted, then capturing.** Doug, 12-16-26 13:29: "a" (option A of two: restore first, then remake; or delete and put back record by record). Accepted costs: the contact details are made again by the conversion script, so each entry's start is the new run and the two entries from the Bev Ahmadi check are gone; every sign-in made since the capture is removed, so the third, unidentified one is named before the restore; the email template "XX Practice" survives a restore and needs its own deletion.
+
 ## 6. The chosen design
 
 Not yet.
@@ -115,3 +117,4 @@ Not yet.
 | 0.2 | 12-16-26 02:29 | Claude (Claude Code) | Ruling AB1: the read-only census may read the CRM, its server and the applications' own database. |
 | 0.3 | 12-16-26 02:35 | Claude (Claude Code) | Facts 12 to 22 from the read of the CRM server and the applications' own database; the helper's report filed beside the plan. |
 | 0.4 | 12-16-26 02:40 | Claude (Claude Code) | The census, in seven groups, from the read of the CRM; the full report kept outside the repository because it names real people's addresses. |
+| 0.5 | 12-16-26 13:29 | Claude (Claude Code) | Ruling AB2: restore first, then remake. |
