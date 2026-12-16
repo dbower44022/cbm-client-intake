@@ -1,14 +1,14 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 13:30 · Revision 0.6 — change log at the end.
+Last Updated: 12-16-26 13:32 · Revision 0.7 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 13:30):** Doug's named question: does the nightly reset (A) restore the CRM and then empty the applications' record tables, as on crm-test, or (B) restore the CRM only, with the applications' record tables emptied once at the new baseline. Recommended: A. A helper is reading the CRM server's sign-ins to name the third one made since the capture.
+- **Question last asked (12-16-26 13:30):** Doug's named question: does the nightly reset (A) restore the CRM and then empty the applications' record tables, as on crm-test, or (B) restore the CRM only, with the applications' record tables emptied once at the new baseline. Recommended: A.
 - **Decided:** AB1, AB2.
-- **Open:** the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline; the third sign-in made after the capture, which the census could not name.
+- **Open:** the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline.
 - **Next question:** if A, whether the integrations set-up wizard's progress is kept through a reset; if B, what is done about receipts returning each morning. Then the training data loaded before the capture.
 
 ## 1. The problem, in Doug's words
@@ -47,6 +47,7 @@ Each fact says how it was established. "Read" means read in the repository at co
 21. **Two more places treat only crm-test as the sandbox:** the reset's guard (fact 2), and the login integrity check's quiet hours between the two halves (`integrity/run.py`, `integrity/web_loop.py`). The demo links job already accepts the Association. Read from the code.
 22. **Kept tables hold CRM user ids** (course progress, preferences, reports). Inferred, not tested: a sign-in removed by a restore and remade gets a new id, and its course progress and preferences are orphaned. A sign-in present at the capture keeps its id.
 23. **Every hour the applications make again any intake receipt the CRM lacks, from their own submission rows.** Read: `core/receipts.py`, `run_receipt_sweep` and `sync_row` ("create if missing"), every `receipt_reconcile_seconds` (3600). So the census's group 4 inference holds: a receipt removed from the CRM, by a restore or a deletion, returns within the hour while its submission row remains. After the restore of ruling AB2 the 13 receipts made since the capture, the "Lori Test 2" answers among them, would return unless the submission rows go too.
+24. **The three sign-ins made since the capture are all test sign-ins; a restore removes no set-up account.** Read live 12-16-26 18:30 UTC (SELECT statements on the CRM server's database). They are `pwprobe.claude` (made and deleted 12-08-26 02:49 UTC, a deleted row), `pwtest.stop2` (never signed in, nothing points at it) and Mia Membertest's (in the Mentor Team, tied to her mentor profile and contact, both also made since the capture). The CRM holds 24 sign-in rows: 3 administrators, 2 API users (`customapps`, `traininghelp`), the system user, and 18 people of whom one is the deleted row. All administrators and both API users predate the capture and are unchanged since it. Five sign-ins that predate the capture were changed after it and a restore reverts them: Mark Marketing, Doug's own, Joe Mentor, Partner Manager, Matt Mentor. What changed on each was not read.
 
 ## 3. Census
 
@@ -82,7 +83,7 @@ Read 12-16-26 07:27 to 07:37 UTC by a read-only helper under the applications' o
 
 **Group 5. Training data the scripts would make that this CRM does not hold** (read: each seeder's dry run): 5 event presenters and the presenter tick on 3 events; 3 partner referral credits; 4 Ambassador reports with the contact "Rita Referral"; both home page examples; the "assigned in the last 30 days" pair has aged out and would be re-dated. Not run, because they need the administrator sign-in: the training sign-ins script, the outreach seeder, the domain move, the import template seeder.
 
-**Group 6. Sign-ins.** 20 returned, all active: 3 set-up accounts, Doug's own, the 12 training sign-ins, 2 remade before the 12-06-26 capture (Angela Fournier, Beatrice Nolan), 2 test (group 1). The server's count says 3 sign-ins were made after the capture; the census names 2. **The third is not identified.**
+**Group 6. Sign-ins.** 20 returned, all active: 3 set-up accounts, Doug's own, the 12 training sign-ins, 2 remade before the 12-06-26 capture (Angela Fournier, Beatrice Nolan), 2 test (group 1). The server's count says 3 sign-ins were made after the capture; the census names 2. The third is `pwprobe.claude`, a deleted row (fact 24).
 
 **Group 7. Already deleted, but still in the database as deleted rows** (29 rows, fact 18): earlier test intakes, registrations, events and practice templates. Erased only by the script's `purge-deleted` before a capture.
 
@@ -120,3 +121,4 @@ Not yet.
 | 0.4 | 12-16-26 02:40 | Claude (Claude Code) | The census, in seven groups, from the read of the CRM; the full report kept outside the repository because it names real people's addresses. |
 | 0.5 | 12-16-26 13:29 | Claude (Claude Code) | Ruling AB2: restore first, then remake. |
 | 0.6 | 12-16-26 13:30 | Claude (Claude Code) | Fact 23: the hourly receipt sweep makes a missing receipt again from the submission row. |
+| 0.7 | 12-16-26 13:32 | Claude (Claude Code) | Fact 24: the three sign-ins made since the capture, and the five changed since it. |
