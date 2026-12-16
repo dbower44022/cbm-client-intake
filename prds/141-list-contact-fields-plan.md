@@ -1,13 +1,13 @@
 # Adding contact fields to a marketing list — plan (#141)
 
-Last Updated: 12-16-26 02:38 · Revision 0.5 — change log at the end.
+Last Updated: 12-16-26 02:47 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:38):** what a staff member can do with an added field on the members page: A, see it only; B, see it, and sort and filter by it on a list of up to 2,000 members; C, see, sort and filter at any size, from a copy of the values kept in the application's database and refreshed daily.
-- **Decided:** LF1, fields are added per list. LF2, the picker offers every field of the record that the signed-in user may read in the CRM. LF3, for a lead and a Contact only.
-- **Open:** sort and filter on an added field; whether the export carries the added fields (this session intends yes, to be put to Doug with the design); where the added fields sit among the fixed columns and whether there is a limit on their number; whether the mailing service is in scope (read as out, not yet asked).
-- **Settled by fact, no ruling needed:** no staff-only field exists on a lead or a Contact (fact 12). Where a Contact holds several emails, phones or addresses (topic 136), an added field shows the CRM's own built-in field, which topic 136 keeps at the primary current value (to be re-read before the design is written).
+- **The topic widened at 12-16-26 02:44.** Doug's third statement (below) asks for a list defined by any subset of the fields known to the system, with complex queries. The question on sorting and filtering an added field (A, see only; B, up to 2,000 members; C, any size from a stored copy) was not answered and is withdrawn; this session's recommendation of A was the narrow answer he objected to.
+- **Question last asked (12-16-26 02:47):** whether this is the requirement, to confirm or correct: (1) any field of the record, and of the records it links to, can be a condition, picked by its label with no administrator step; (2) conditions combine with "and", "or" and brackets, to any depth; (3) any field can be a column of the list, and the list can be sorted and filtered by any column at any size.
+- **Decided:** LF1, per list. LF2, every field the signed-in user may read. LF3, a lead and a Contact; to be put to Doug again once the requirement is confirmed, since "any subset of the fields known to the system" may reach further.
+- **Open:** the requirement itself; then how the application answers a complex query over thousands of records (the CRM's list read, 200 rows a request, or a copy of the records the application can query), which is the decision the design turns on.
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -15,6 +15,8 @@ Last Updated: 12-16-26 02:38 · Revision 0.5 — change log at the end.
 Doug, 12-16-26 02:08: "Adding contact fields to a marketing list."
 
 Doug, 12-16-26 02:14, asked which screen and which reading: "I want to be able to add fields to the list that make it more useful to the user."
+
+Doug, 12-16-26 02:44, when asked whether an added field should be sortable and filterable and offered "see it only" as the recommendation: "I am frustrated. This is the 2000's. Every marketing system I know allows the user to define a list that can be defined by any subset of the fields known to the system, and then can have complex queries defined to give them exactly what they want. We seem to be working with a 1990's database mentality here. This is supposed to be a leading edge capable system."
 
 A marketing list is a list of people in Marketing Management (the application at `/campaigns`) that a campaign is sent to. A contact field is one detail held about a person.
 
@@ -33,6 +35,7 @@ Every fact below was reported by a read-only helper on 12-16-26 from the worktre
 10. **Verified by this session, 12-16-26 02:20, by reading the code:** facts 1 (the detail columns' declaration, `campaigns/audience.py:1069-1074`), 2 (the detail columns are read as the signed-in user, `describe_details`) and 4 (`DEFAULT_FIELDS`, `configured_fields`, and the setting's help text in `core/settings_registry.py:482`, which calls it "the fields a list step may filter on"). The curated list is per record type: lead, contact, client, partner, funder. A list may hold members of all five, so an added field belongs to one record type and is blank on a row of another type.
 11. **Verified 12-16-26 02:25, by reading the code: how the curated list is edited.** The setting "Campaign list fields" is one text box at System Settings (`/setup`), area Features (`core/settings_registry.py:482`, `core/settings_areas.py:60`). System Settings refuses anyone whose CRM user account lacks the CRM's administrator mark (`setup/router.py:50-65`). The value is typed as internal field names per record type; on Save every name is checked read-only against the CRM and refused if it is not a field or is of a type a list cannot filter on (`setup/verify.py:226-265`; the accepted types are `audience.FAMILY_OF_TYPE`, `campaigns/audience.py:171-177`). Not read: which people hold the administrator mark at each chapter.
 12. **Verified 12-16-26 02:36, by reading the code and the rulings.** `directory.service.STAFF_ONLY_FIELDS` names one field, `CMentorProfile.clientPreferences` (`directory/service.py:76-78`); none is on a lead or a Contact. Ruling 77 (`prds/prospect-marketing/rulings.md:908`) gives the Marketing Admin Role read, not edit, on the lead code fields and keeps them off every CRM layout to prevent hand editing; the members page edits nothing. `campaigns/CLAUDE.md:314-319` states that group fields come only from the curated list and that the member grid's fields are "the Marketing Admin Role's read boundary (ruling 63)"; LF2 widens what a list shows beyond that sentence, and the build must correct it.
+13. **Verified 12-16-26 02:45, by reading `campaigns/audience.py:1-100`: what a list's query can express today.** A dynamic list's recipe is Include groups and Leave out groups; its members are the union of the Include groups minus the union of the Leave out groups. A group of the kind "match" is every record of one type that meets all of its conditions. So: "and" inside a group, "or" between groups, "not" by Leave out; no brackets beyond that. A condition's field comes only from the curated list; a dotted name follows links. A group that returns more than 20,000 records is refused (`STEP_CAP`); a condition through a link that resolves to more than 2,000 linked records is refused (`VIA_CAP`). Every run is under the organisation-wide key.
 9. **Switches:** `CAMPAIGN_LISTS`, `CAMPAIGN_LIST_SCREENS` (the newer screens), `CAMPAIGN_LIST_SYNC` (the mailing service copy), `FILTER_SEVERAL`.
 
 ## Options
@@ -56,3 +59,4 @@ Prefix: LF.
 | 0.3 | 12-16-26 02:22 | Claude (Claude Code) | Ruling LF1 (per list). Facts 1, 2 and 4 verified by reading the code. The question on which fields may be offered. |
 | 0.4 | 12-16-26 02:28 | Claude (Claude Code) | Ruling LF2 (every field the signed-in user may read). Fact 11, how the curated list is edited. The question on the kinds of member. |
 | 0.5 | 12-16-26 02:38 | Claude (Claude Code) | Ruling LF3 (a lead and a Contact). Fact 12. The question on sorting and filtering by an added field. |
+| 0.6 | 12-16-26 02:47 | Claude (Claude Code) | Doug's third statement: any field, complex queries. The sort and filter question withdrawn. Fact 13, what a list's query expresses today. The requirement restated for his confirmation. |
