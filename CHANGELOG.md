@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.497.0] — 2026-12-16
+
+**feat: the nightly reset can move the restored records' dates forward**
+(`#142`, task 3 of `prds/142-association-baseline-plan.md`, ruling AB7).
+Dark: the option is on no scheduled line, so no system changes. No setting
+is added and no migration runs. The application's own code is unchanged;
+the change is in the server script `scripts/sandbox/reset_crm_sandbox.py`,
+which is on no server in this form until it is installed there.
+
+**`reset --shift-dates`.** After the restore, every date and date-and-time
+column of the restored record tables moves forward by the whole weeks
+passed since the baseline's capture, so weekdays never change. Without the
+option the script issues exactly the commands and statements it issued
+before; a test pins them. A held or skipped night shifts nothing. The shift
+is one transaction: a failure undoes every table and the run ends with
+exit status 1. `--shift-weeks N` forces a number of weeks, for the proof on
+the clean-up evening. The dry run prints the weeks and each column.
+
+**Never shifted** (Doug approved the list 12-16-26): a contact's birthday,
+a client business's formation date, the network standard record, and any
+column whose name holds "birth". Everything else is shifted, created and
+modified dates included. The list and every date field's treatment are in
+`prds/142-association-baseline/date-shift-columns.md`.
+
+**Known and accepted.** Each date swings through one week between shifts.
+Times are not corrected for summer time. Calendar events, Zoom meetings
+and record names keep their original dates.
+
+**Also in this release, as a document:** the clean-up evening's run sheet,
+revision 0.1 (`prds/142-association-baseline/clean-night-run-sheet.md`),
+with the real output of twelve dry runs on the Association and the eight
+repairs it found are needed first.
+
+
 ## [0.496.0] — 2026-12-16
 
 **feat: the first pieces of two topics, both dark** (`#141`, `#142`). No
