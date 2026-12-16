@@ -1635,6 +1635,17 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "integrity check and the report on the CRM's own screens when to stay "
             "quiet, from this hour to one hour after the sandbox wipe. No effect on "
             "a system that is not a training sandbox."),
+    _s("sandbox_reset_hold_through", GROUP_SECURITY, "Hold the nightly reset through",
+       component="both",
+       help="Pauses the nightly reset of this training system. Write a date as "
+            "YYYY-MM-DD: the reset does not run on any morning up to and including "
+            "that date, in the CRM or in the applications, and runs again the morning "
+            "after. Mornings are counted by the date in UTC, the clock the reset runs "
+            "by; in the evening in the United States the UTC date is already the next "
+            "day, so name the date of the last morning to skip. Leave it empty for no "
+            "hold. The application's public health address shows whether a hold is in "
+            "force and through which date. No effect on a system that is not a "
+            "training sandbox."),
     _s("sandbox_nightly_reset", GROUP_SECURITY, "Nightly sandbox wipe", kind="bool",
        component="worker",
        help="Worker-side. Empties this deployment's own submission queue and "

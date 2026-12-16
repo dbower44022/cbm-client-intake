@@ -44,6 +44,13 @@ because the two servers mount it differently (``data_dir``).
 
 A ``.sandbox-hold`` file in the EspoCRM home directory skips that night's
 reset, for when someone is mid-review and wants their state to survive.
+
+Where the CRM has an application health address in ``HEALTH_URLS`` (the
+Association's only), ``reset --apply`` first asks the application whether a
+hold is set in System Settings ("Hold the nightly reset through", topic 142,
+ruling AB4).  It restores only when the application answers that no hold is
+in force.  A hold, no answer, or an answer that cannot be read: it logs that
+and does nothing.  A CRM with no entry there (crm-test) is never asked.
 """
 
 from __future__ import annotations
@@ -56,7 +63,10 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
+import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 HOME = Path("/var/www/espocrm")
 GOLDEN = Path("/var/lib/cbm-sandbox/golden")
@@ -73,6 +83,27 @@ REQUIRED_SITE_URL_MARKER = "crm-test"
 #: The other training CRM, matched by exact host name (Association ruling 77:
 #: it holds invented training data; 11-12-26).
 ALLOWED_SITE_HOSTS = frozenset({"crm.businessmentorsassociation.org"})
+
+#: CRM host -> the health address of the application that serves that CRM.
+#: A fixed map in the code, on purpose: nothing on the server and no argument
+#: can point the question somewhere else. A CRM listed here is restored only
+#: after its application has answered that no hold is in force (topic 142,
+#: ruling AB4). crm-test is deliberately absent: its reset is as it always was.
+HEALTH_URLS = {
+    "crm.businessmentorsassociation.org":
+        "https://apps.businessmentorsassociation.org/healthz",
+}
+#: Each try waits this long for the application; a reset tries this many times,
+#: this far apart, so one dropped connection does not cost a night's restore.
+HEALTH_TIMEOUT_SECONDS = 20
+HEALTH_ATTEMPTS = 3
+HEALTH_PAUSE_SECONDS = 20
+
+#: What asking the application can come to.
+HOLD_NOT_ASKED = "not-asked"   # no health address for this CRM
+HOLD_CLEAR = "clear"           # the application answered: no hold in force
+HOLD_HELD = "held"             # the application answered: a hold is in force
+HOLD_UNKNOWN = "unknown"       # no answer, or an answer that cannot be read
 
 #: Runtime noise: never captured into the baseline, TRUNCATED on every reset.
 #: Distinct from KEEP_TABLES, which is left untouched — these are emptied.
@@ -168,12 +199,24 @@ def compose_value(key: str) -> str:
 
 
 def sql(statement: str) -> str:
-    """Run one statement as root and return raw tab-separated output."""
+    """Run one statement as root and return raw tab-separated output.
+
+    A statement the database refuses ends the script with the DATABASE'S OWN
+    message and nothing else. The command line is never printed: it carries
+    the root password (``MYSQL_PWD=...``), and the exception ``check=True``
+    used to raise printed all of it (12-16-26; topic 142, ruling AB8).
+    """
     proc = subprocess.run(
         ["docker", "exec", "-e", f"MYSQL_PWD={DB_PASSWORD}", DB_CONTAINER,
          "mariadb", "-uroot", "-N", "-B", DB_NAME, "-e", statement],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL,
     )
+    if proc.returncode != 0:
+        message = (proc.stderr or "").strip() or f"exit status {proc.returncode}, no message"
+        if DB_PASSWORD:
+            message = message.replace(DB_PASSWORD, "***")
+        # ``from None``: no chained traceback, so nothing else is printed.
+        raise SystemExit(f"ERROR: the database refused a statement: {message}") from None
     return proc.stdout
 
 
@@ -187,8 +230,6 @@ def live_tables() -> set[str]:
 
 def guard_not_production() -> None:
     """Refuse to run anywhere the site URL is not a training CRM."""
-    from urllib.parse import urlparse
-
     site_url = compose_value("ESPOCRM_CONFIG_SITE_URL")
     host = (urlparse(site_url).hostname or "").lower()
     if REQUIRED_SITE_URL_MARKER not in site_url and host not in ALLOWED_SITE_HOSTS:
@@ -196,6 +237,76 @@ def guard_not_production() -> None:
             f"REFUSING: site URL {site_url!r} is not a training CRM (crm-test or "
             f"{', '.join(sorted(ALLOWED_SITE_HOSTS))}). This script only resets those."
         )
+
+
+def _fetch_health(url: str) -> bytes:
+    """One GET of the application's health address. Raises on any failure,
+    an answer that is not HTTP 200 included."""
+    request = urllib.request.Request(url, headers={"User-Agent": "cbm-sandbox-reset"})
+    with urllib.request.urlopen(request, timeout=HEALTH_TIMEOUT_SECONDS) as response:
+        if response.status != 200:
+            raise OSError(f"HTTP {response.status}")
+        if urlparse(response.geturl()).hostname != urlparse(url).hostname:
+            raise OSError("the answer came from another host")
+        return response.read(1_000_000)
+
+
+def _read_hold(raw: bytes, today: dt.date) -> tuple[str, str]:
+    """Read the application's answer. Anything but a plain "no hold" holds.
+
+    The answer must be JSON with ``resetHold: {"inForce": false, ...}`` to
+    count as clear. An application too old to report the hold, or one that
+    does not count this CRM as a sandbox, sends no ``resetHold``: unknown.
+    """
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return HOLD_UNKNOWN, "the application's answer is not JSON"
+    hold = body.get("resetHold") if isinstance(body, dict) else None
+    if not isinstance(hold, dict):
+        return HOLD_UNKNOWN, "the application's answer says nothing about a hold"
+    in_force, through = hold.get("inForce"), hold.get("through")
+    if in_force is True:
+        return HOLD_HELD, f"hold in force through {through or 'a date that cannot be read'}"
+    if in_force is not False:
+        return HOLD_UNKNOWN, "the application's answer about the hold cannot be read"
+    if through is not None:
+        # "Not in force" with a date: believe it only if this server's own
+        # clock (UTC) agrees the date has passed.
+        try:
+            passed = dt.date.fromisoformat(str(through)) < today
+        except ValueError:
+            passed = False
+        if not passed:
+            return HOLD_UNKNOWN, (f"the application says no hold is in force, but names "
+                                  f"{through}, which has not passed on this server's clock")
+        return HOLD_CLEAR, f"no hold in force (the last one ended {through})"
+    return HOLD_CLEAR, "no hold in force"
+
+
+def application_hold(attempts: int = HEALTH_ATTEMPTS) -> tuple[str, str]:
+    """Ask the application whether the nightly reset is on hold.
+
+    Returns ``(state, words)``. Only ``HOLD_CLEAR`` and ``HOLD_NOT_ASKED``
+    let a reset go on. No answer is tried again, up to ``attempts`` times; an
+    answer that was received is final, whatever it says.
+    """
+    site_url = compose_value("ESPOCRM_CONFIG_SITE_URL")
+    host = (urlparse(site_url).hostname or "").lower()
+    url = HEALTH_URLS.get(host)
+    if url is None:
+        return HOLD_NOT_ASKED, "no application health address for this CRM; not asked"
+    problem = "no try was made"
+    for attempt in range(max(1, attempts)):
+        if attempt:
+            time.sleep(HEALTH_PAUSE_SECONDS)
+        try:
+            raw = _fetch_health(url)
+        except Exception as exc:  # noqa: BLE001 - any failure is "no answer"
+            problem = f"no answer from {url} ({type(exc).__name__}: {exc})"
+            continue
+        return _read_hold(raw, dt.datetime.now(dt.timezone.utc).date())
+    return HOLD_UNKNOWN, problem
 
 
 def data_dir() -> Path:
@@ -328,9 +439,27 @@ def cmd_reset(apply: bool) -> int:
     if stale:
         log(f"reset: {len(stale)} table(s) in the baseline no longer live: {', '.join(stale)}")
 
+    # Ask the application for the hold set in System Settings, as the last
+    # thing before anything changes. A dry run asks once and reports; an
+    # applied reset goes on ONLY when the application said no hold is in
+    # force, or this CRM has no application to ask (crm-test).
+    state, words = application_hold(HEALTH_ATTEMPTS if apply else 1)
+    if state != HOLD_NOT_ASKED:
+        log(f"reset: the application's hold: {words}")
+
     if not apply:
+        if state in (HOLD_HELD, HOLD_UNKNOWN):
+            log("reset: with --apply this run would do NOTHING, because of the hold line above.")
         log("reset: DRY RUN — nothing changed. Re-run with --apply.")
         return 0
+
+    if state == HOLD_HELD:
+        log("reset: HELD by the application. Nothing done.")
+        return 0
+    if state == HOLD_UNKNOWN:
+        log("reset: SKIPPED — the application's hold could not be read, and a hold "
+            "that cannot be read may be a hold. Nothing done.")
+        return 1
 
     log("reset: pausing the EspoCRM daemon")
     subprocess.run(["docker", "stop", DAEMON_CONTAINER], check=False,
@@ -432,6 +561,9 @@ def cmd_status(_apply: bool) -> int:
     else:
         log(f"status: NO golden baseline in {GOLDEN}")
     log(f"status: hold sentinel {'PRESENT — resets are paused' if HOLD.exists() else 'absent'}")
+    state, words = application_hold(1)
+    paused = " — resets are paused" if state in (HOLD_HELD, HOLD_UNKNOWN) else ""
+    log(f"status: the application's hold: {words}{paused}")
     return 0
 
 

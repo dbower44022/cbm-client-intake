@@ -1129,7 +1129,7 @@ def create_app(
                     }
                 except Exception as exc:  # noqa: BLE001 — never fail healthz for this
                     log.warning("healthz: metrics read failed: %s", exc)
-        return {
+        body = {
             "status": "ok" if database != "error" else "degraded",
             "version": __version__,
             "environment": settings.environment,
@@ -1162,6 +1162,16 @@ def create_app(
                 "settingsVersion": overrides_version(),
             },
         }
+        # The hold on the nightly reset (topic 142, ruling AB4), on a training
+        # sandbox ONLY: whether one is in force and through which date, and
+        # nothing else. The CRM server's reset script asks this address before
+        # it restores, and does nothing unless it reads "inForce": false here.
+        # Off a sandbox the key is absent and the answer is what it always was.
+        from core import sandbox_reset as _sandbox_reset
+
+        if _sandbox_reset.is_sandbox(settings):
+            body["resetHold"] = _sandbox_reset.reset_hold(settings)
+        return body
 
     for spec in forms:
         app.add_api_route(

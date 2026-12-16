@@ -445,3 +445,508 @@ def test_the_data_folder_is_read_from_the_compose_file(tmp_path, monkeypatch):
     monkeypatch.setattr(sandbox, "HOME",
                         _compose_with(tmp_path, "./data/espocrm/persistent/data:/var/www/html/data"))
     assert sandbox.data_dir() == tmp_path / "data" / "espocrm" / "persistent" / "data"
+
+
+# --- the hold on the nightly reset (topic 142, task 2, ruling AB4) ----------
+
+import datetime as _dt  # noqa: E402
+import json as _json  # noqa: E402
+import subprocess as _subprocess  # noqa: E402
+import sys as _sys  # noqa: E402
+
+TODAY = _dt.date(2026, 12, 20)
+
+
+def _held(value: str, today: _dt.date = TODAY) -> dict:
+    settings = Settings(espo_base_url=ASSOCIATION, sandbox_reset_hold_through=value)
+    return sandbox_reset.reset_hold(settings, today=today)
+
+
+def test_no_hold_by_default():
+    assert Settings().sandbox_reset_hold_through == ""
+    assert _held("") == {"inForce": False, "through": None}
+
+
+def test_a_hold_through_today_or_later_is_in_force_and_a_past_date_is_not():
+    assert _held("2026-12-20") == {"inForce": True, "through": "2026-12-20"}
+    assert _held("2026-12-21") == {"inForce": True, "through": "2026-12-21"}
+    assert _held("2027-01-03") == {"inForce": True, "through": "2027-01-03"}
+    assert _held("2026-12-19") == {"inForce": False, "through": "2026-12-19"}
+    assert _held(" 2026-12-20 ") == {"inForce": True, "through": "2026-12-20"}
+
+
+def test_today_is_the_utc_date(monkeypatch):
+    """19:30 Eastern on the 19th is 00:30 UTC on the 20th: a hold through the
+    19th has ended, and a hold through the 20th is in force."""
+
+    class _Clock(_dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return _dt.datetime(2026, 12, 20, 0, 30, tzinfo=_dt.timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(sandbox_reset, "datetime", _Clock)
+    assert _held("2026-12-19", today=None)["inForce"] is False
+    assert _held("2026-12-20", today=None)["inForce"] is True
+
+
+@pytest.mark.parametrize("value", ["12-20-26", "12/20/2026", "tomorrow", "2026-02-30",
+                                   "20261220", "2026-12-20T09:00", "true"])
+def test_a_value_that_is_not_a_date_is_refused_when_saved(value):
+    """System Settings builds a Settings with the new value before storing it."""
+    with pytest.raises(Exception) as excinfo:
+        Settings(sandbox_reset_hold_through=value)
+    assert "sandbox_reset_hold_through" in str(excinfo.value)
+
+
+def test_a_past_date_is_storable():
+    """A stored hold becomes a past date by itself; refusing it would reject
+    every stored setting with it on the day after the hold ends."""
+    assert Settings(sandbox_reset_hold_through="2020-01-01").sandbox_reset_hold_through == "2020-01-01"
+
+
+def test_a_value_that_cannot_be_read_holds():
+    """When in doubt the reset does not run."""
+    settings = Settings(espo_base_url=ASSOCIATION)
+    object.__setattr__(settings, "sandbox_reset_hold_through", "not a date")
+    assert sandbox_reset.reset_hold(settings, today=TODAY) == {"inForce": True, "through": None}
+
+
+def test_the_hold_setting_is_registered_placed_and_in_the_fixture():
+    from core.settings_areas import PLACEMENT
+    from core.settings_registry import BOOT_READ_KEYS, DENYLIST, SETTINGS
+
+    keys = [s.key for s in SETTINGS]
+    spec = SETTINGS[keys.index("sandbox_reset_hold_through")]
+    assert spec.label == "Hold the nightly reset through"
+    assert spec.kind == "text" and spec.component == "both"
+    # Read on every pass: no restart, and an administrator can change it.
+    assert not spec.restart and not spec.readonly
+    assert spec.key not in BOOT_READ_KEYS and spec.key not in DENYLIST
+    # Directly after task 1's setting, in one block.
+    assert keys.index(spec.key) == keys.index("sandbox_crm_reset_hour_utc") + 1
+    assert PLACEMENT[spec.key] == PLACEMENT["sandbox_reset_hour"]
+    fixture = _json.loads(
+        (Path(__file__).parent / "fixtures/setup_payload_before_integrations.json").read_text())
+    rows = [s for g in fixture["groups"] for s in g["settings"] if s["key"] == spec.key]
+    assert len(rows) == 1 and rows[0]["kind"] == "text" and rows[0]["help"] == spec.help
+    assert rows[0]["label"] == spec.label and rows[0]["editable"] is True
+
+
+# --- the health address -----------------------------------------------------
+
+def _health(monkeypatch, **env) -> "tuple[dict, bytes]":
+    from fastapi.testclient import TestClient
+
+    from core.app import create_app
+    from core.config import get_settings
+    from forms import info_request
+
+    for name in ("ESPO_BASE_URL", "SANDBOX_RESET_HOLD_THROUGH"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    get_settings.cache_clear()
+    with TestClient(create_app([info_request.SPEC])) as client:
+        response = client.get("/healthz")
+    assert response.status_code == 200
+    return response.json(), response.content
+
+
+@pytest.mark.parametrize("url", [CRM_TEST, ASSOCIATION])
+def test_the_health_address_reports_the_hold_on_a_sandbox(monkeypatch, url):
+    body, _ = _health(monkeypatch, ESPO_BASE_URL=url, SANDBOX_RESET_HOLD_THROUGH="2999-01-01")
+    assert body["resetHold"] == {"inForce": True, "through": "2999-01-01"}
+    body, _ = _health(monkeypatch, ESPO_BASE_URL=url, SANDBOX_RESET_HOLD_THROUGH="2020-01-01")
+    assert body["resetHold"] == {"inForce": False, "through": "2020-01-01"}
+    body, _ = _health(monkeypatch, ESPO_BASE_URL=url)
+    assert body["resetHold"] == {"inForce": False, "through": None}
+
+
+#: The keys of the health answer before this task. Off a sandbox they are all
+#: there is, in this order.
+HEALTH_KEYS_BEFORE = [
+    "status", "version", "environment", "organization", "dryRun", "releaseTag",
+    "crmConfig", "forms", "assignments", "durableStore", "database", "worker", "settings",
+]
+
+
+@pytest.mark.parametrize("url", [CLEVELAND, BOSTON, None])
+def test_off_a_sandbox_the_health_answer_is_what_it_was(monkeypatch, url):
+    """Byte for byte: a hold set on a chapter's own system changes nothing in
+    its health answer, and the answer holds exactly the keys it always held."""
+    env = {"ESPO_BASE_URL": url} if url else {}
+    plain, plain_bytes = _health(monkeypatch, **env)
+    held, held_bytes = _health(monkeypatch, SANDBOX_RESET_HOLD_THROUGH="2999-01-01", **env)
+    assert held_bytes == plain_bytes
+    assert list(plain) == HEALTH_KEYS_BEFORE and "resetHold" not in held
+    assert b"resetHold" not in held_bytes and b"2999" not in held_bytes
+
+
+def test_on_a_sandbox_the_hold_is_the_only_addition(monkeypatch):
+    body, _ = _health(monkeypatch, ESPO_BASE_URL=ASSOCIATION)
+    assert list(body) == HEALTH_KEYS_BEFORE + ["resetHold"]
+    assert set(body["resetHold"]) == {"inForce", "through"}
+
+
+# --- the worker's half ------------------------------------------------------
+
+class _FakeStore:
+    def __init__(self):
+        self._engine = _FakeEngine()
+
+
+class _FakeSettingsStore:
+    """Stands in for the stored settings: what System Settings saved."""
+
+    def __init__(self, hold=None, fails=False):
+        self.hold, self.fails, self.loads = hold, fails, 0
+
+    async def load(self):
+        self.loads += 1
+        if self.fails:
+            raise RuntimeError("database unreachable")
+        return {}
+
+
+async def _worker_pass(monkeypatch, *, env_hold="", settings_store=None, stored_hold=None):
+    import worker
+    from campaigns import sandbox_demo
+    from core import settings_store as settings_store_mod
+    from core.config import get_settings
+
+    monkeypatch.setenv("ESPO_BASE_URL", ASSOCIATION)
+    monkeypatch.setenv("SANDBOX_NIGHTLY_RESET", "true")
+    monkeypatch.setenv("SANDBOX_RESET_HOLD_THROUGH", env_hold)
+    get_settings.cache_clear()
+    restored = []
+
+    async def _fake_demo_links(settings):
+        restored.append(True)
+        return {}
+
+    monkeypatch.setattr(sandbox_demo, "run_after_reset", _fake_demo_links)
+    if stored_hold is not None:
+        # What a save on the System Settings page leaves for the worker to read.
+        monkeypatch.setattr(settings_store_mod, "global_overrides",
+                            lambda rows: {"sandbox_reset_hold_through": stored_hold})
+    store = _FakeStore()
+    outcome = await worker._sandbox_reset_pass(store, settings_store)
+    return outcome, store._engine, restored
+
+
+def _far(days: int) -> str:
+    return (_dt.datetime.now(_dt.timezone.utc).date() + _dt.timedelta(days=days)).isoformat()
+
+
+@pytest.mark.parametrize("days", [0, 1, 30])
+async def test_the_worker_skips_while_the_hold_is_in_force(monkeypatch, caplog, days):
+    with caplog.at_level("WARNING"):
+        outcome, engine, restored = await _worker_pass(monkeypatch, env_hold=_far(days))
+    assert outcome == "held"
+    assert engine.opened == 0 and engine.seen == [] and restored == []
+    assert "training-sandbox reset HELD" in caplog.text and _far(days) in caplog.text
+
+
+@pytest.mark.parametrize("hold", ["", "past"])
+async def test_the_worker_resets_with_no_hold_or_a_past_one(monkeypatch, hold):
+    outcome, engine, restored = await _worker_pass(
+        monkeypatch, env_hold=_far(-1) if hold == "past" else "")
+    assert outcome == "cleared" and restored == [True]
+    assert sum(1 for s in engine.seen if s.lower().startswith("truncate")) == 1
+
+
+async def test_the_worker_obeys_a_hold_saved_in_system_settings_without_a_restart(monkeypatch):
+    """The environment says no hold; the stored settings, read at that moment, say hold."""
+    stored = _FakeSettingsStore()
+    outcome, engine, restored = await _worker_pass(
+        monkeypatch, settings_store=stored, stored_hold=_far(2))
+    assert stored.loads == 1
+    assert outcome == "held" and engine.opened == 0 and restored == []
+
+
+async def test_the_worker_skips_when_the_stored_settings_cannot_be_read(monkeypatch, caplog):
+    """A hold that cannot be read may be a hold."""
+    with caplog.at_level("WARNING"):
+        outcome, engine, restored = await _worker_pass(
+            monkeypatch, settings_store=_FakeSettingsStore(fails=True))
+    assert outcome == "unread"
+    assert engine.opened == 0 and engine.seen == [] and restored == []
+    assert "training-sandbox reset SKIPPED" in caplog.text
+
+
+def test_the_worker_s_loop_runs_the_reset_only_through_the_held_pass():
+    import inspect
+
+    import worker
+
+    source = inspect.getsource(worker.main)
+    assert "reset_app_tables" not in source
+    assert source.count("_sandbox_reset_pass(") == 1
+
+
+# --- the CRM server's script asks the application ---------------------------
+
+ASSOCIATION_HEALTH = "https://apps.businessmentorsassociation.org/healthz"
+
+
+def test_the_health_map_holds_the_association_only():
+    assert sandbox.HEALTH_URLS == {"crm.businessmentorsassociation.org": ASSOCIATION_HEALTH}
+    assert set(sandbox.HEALTH_URLS) <= set(sandbox.ALLOWED_SITE_HOSTS)
+
+
+class _Server:
+    """A CRM server made of fakes: no docker, no database, no network."""
+
+    def __init__(self, tmp_path, monkeypatch, site_url, answer):
+        self.commands: list[list[str]] = []
+        self.statements: list[str] = []
+        self.steps: list[str] = []
+        self.asked: list[str] = []
+        self.slept: list[float] = []
+        self.log = tmp_path / "reset.log"
+        golden = tmp_path / "golden"
+        golden.mkdir()
+        (golden / "manifest.json").write_text(_json.dumps(
+            {"captured": "2026-12-08_024617", "record_tables": ["contact", "account"]}))
+        (golden / "records.sql.gz").write_bytes(b"")
+        monkeypatch.setattr(sandbox, "HOME", _fake_home(tmp_path, site_url))
+        monkeypatch.setattr(sandbox, "GOLDEN", golden)
+        monkeypatch.setattr(sandbox, "HOLD", tmp_path / ".sandbox-hold")
+        monkeypatch.setattr(sandbox, "LOG", self.log)
+        monkeypatch.setattr(sandbox, "live_tables",
+                            lambda: {"contact", "account", "c_newer", "job", "role"})
+        monkeypatch.setattr(sandbox, "sql", lambda s: self.statements.append(s) or "")
+        monkeypatch.setattr(sandbox, "_import", lambda dump: self.steps.append("import"))
+        monkeypatch.setattr(sandbox, "_restore_uploads", lambda: self.steps.append("uploads"))
+        monkeypatch.setattr(sandbox.subprocess, "run",
+                            lambda args, **kw: self.commands.append(list(args)))
+        monkeypatch.setattr(sandbox.time, "sleep", self.slept.append)
+
+        def _fetch(url):
+            self.asked.append(url)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        monkeypatch.setattr(sandbox, "_fetch_health", _fetch)
+
+    @property
+    def untouched(self) -> bool:
+        return not (self.commands or self.statements or self.steps)
+
+    @property
+    def lines(self) -> str:
+        return self.log.read_text(encoding="utf-8") if self.log.exists() else ""
+
+
+def _answer(hold) -> bytes:
+    body = {"status": "ok", "version": "0.0.0"}
+    if hold is not None:
+        body["resetHold"] = hold
+    return _json.dumps(body).encode()
+
+
+@pytest.mark.parametrize("days", [0, 1, 30])
+def test_a_hold_skips_the_crm_half(tmp_path, monkeypatch, days):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION,
+                     _answer({"inForce": True, "through": _far(days)}))
+    assert sandbox.cmd_reset(True) == 0
+    assert server.asked == [ASSOCIATION_HEALTH] and server.untouched
+    assert "HELD by the application. Nothing done." in server.lines
+    assert _far(days) in server.lines and "reset: complete" not in server.lines
+
+
+@pytest.mark.parametrize("hold", [{"inForce": False, "through": None},
+                                  {"inForce": False, "through": "2020-01-01"}])
+def test_no_hold_or_a_past_one_restores(tmp_path, monkeypatch, hold):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION, _answer(hold))
+    assert sandbox.cmd_reset(True) == 0
+    assert server.asked == [ASSOCIATION_HEALTH]
+    assert server.steps == ["import", "uploads"]
+    assert any("truncate table `c_newer`" in s for s in server.statements)
+    assert ["docker", "stop", sandbox.DAEMON_CONTAINER] in server.commands
+    assert "reset: complete" in server.lines
+
+
+@pytest.mark.parametrize("answer", [
+    OSError("connection refused"),
+    TimeoutError("timed out"),
+    b"",
+    b"<html>502 Bad Gateway</html>",
+    b"[]",
+    b'"ok"',
+    _answer(None),                                   # an application that says nothing of a hold
+    _answer("no"),
+    _answer({}),
+    _answer({"through": None}),
+    _answer({"inForce": None, "through": None}),
+    _answer({"inForce": "false", "through": None}),
+    _answer({"inForce": 0, "through": None}),
+    _answer({"inForce": False, "through": "2999-01-01"}),   # says no, names a date to come
+    _answer({"inForce": False, "through": "soon"}),
+])
+def test_no_answer_or_an_answer_that_cannot_be_read_skips_the_crm_half(
+        tmp_path, monkeypatch, answer):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION, answer)
+    assert sandbox.cmd_reset(True) == 1
+    assert server.untouched
+    assert "SKIPPED" in server.lines and "Nothing done." in server.lines
+    assert "reset: complete" not in server.lines
+    if isinstance(answer, Exception):
+        # No answer is tried again; an answer received is final.
+        assert len(server.asked) == sandbox.HEALTH_ATTEMPTS
+        assert len(server.slept) == sandbox.HEALTH_ATTEMPTS - 1
+    else:
+        assert len(server.asked) == 1 and server.slept == []
+
+
+def _run_as_before(tmp_path, monkeypatch, site_url, apply):
+    """What the script did before this task, from the same fakes."""
+    server = _Server(tmp_path, monkeypatch, site_url, AssertionError("never asked"))
+    monkeypatch.setattr(sandbox, "application_hold",
+                        lambda attempts=1: (sandbox.HOLD_NOT_ASKED, ""))
+    code = sandbox.cmd_reset(apply)
+    return code, server
+
+
+@pytest.mark.parametrize("apply", [False, True])
+def test_crm_test_is_never_asked_and_resets_exactly_as_before(tmp_path, monkeypatch, apply):
+    """No map entry: no request, no new log line, the same commands in the same order."""
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    server = _Server(tmp_path / "a", monkeypatch, CRM_TEST, AssertionError("never asked"))
+    code = sandbox.cmd_reset(apply)
+    assert server.asked == [] and server.slept == []
+    assert "hold" not in server.lines.lower()
+    before_code, before = _run_as_before(tmp_path / "b", monkeypatch, CRM_TEST, apply)
+    assert (code, server.commands, server.statements, server.steps) == \
+        (before_code, before.commands, before.statements, before.steps)
+    strip = lambda text: [line.split("  ", 1)[1] for line in text.splitlines()]  # noqa: E731
+    assert strip(server.lines) == strip(before.lines)
+    assert (server.steps == ["import", "uploads"]) is apply
+
+
+def test_a_dry_run_reports_the_hold_and_changes_nothing(tmp_path, monkeypatch):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION,
+                     _answer({"inForce": True, "through": _far(3)}))
+    assert sandbox.cmd_reset(False) == 0
+    assert server.untouched and len(server.asked) == 1
+    assert f"hold in force through {_far(3)}" in server.lines
+    assert "would do NOTHING" in server.lines
+    # The dry run still names the tables newer than the baseline (plan fact 8).
+    assert "c_newer" in server.lines
+
+
+def test_the_file_on_the_server_still_holds_without_asking(tmp_path, monkeypatch):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION, AssertionError("never asked"))
+    (tmp_path / ".sandbox-hold").write_text("")
+    assert sandbox.cmd_reset(True) == 0
+    assert server.asked == [] and server.untouched
+
+
+def test_status_shows_the_hold(tmp_path, monkeypatch):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION,
+                     _answer({"inForce": True, "through": _far(3)}))
+    assert sandbox.cmd_status(False) == 0
+    assert f"status: the application's hold: hold in force through {_far(3)}" in server.lines
+    assert server.untouched and len(server.asked) == 1
+
+
+def test_status_asks_once_and_says_when_there_is_no_answer(tmp_path, monkeypatch):
+    server = _Server(tmp_path, monkeypatch, ASSOCIATION, OSError("connection refused"))
+    assert sandbox.cmd_status(False) == 0
+    assert len(server.asked) == 1 and server.slept == []
+    assert "no answer from" in server.lines and "resets are paused" in server.lines
+
+
+def test_the_question_goes_only_to_the_fixed_address(tmp_path, monkeypatch):
+    """Nothing in the answer, the compose file or the arguments moves it."""
+    import inspect
+
+    body = inspect.getsource(sandbox.application_hold)
+    assert "HEALTH_URLS.get(host)" in body
+    assert "environ" not in inspect.getsource(sandbox)
+    assert "argv" not in body
+
+
+# --- a failed statement prints no command line (ruling AB8) -----------------
+
+PASSWORD = "Hunter2-root-pw"
+DB_MESSAGE = "ERROR 1146 (42S02) at line 1: Table 'espocrm.nope' doesn't exist"
+
+
+def test_a_failed_statement_raises_only_the_database_s_message(monkeypatch):
+    monkeypatch.setattr(sandbox, "DB_PASSWORD", PASSWORD, raising=False)
+    seen = {}
+
+    def _run(args, **kw):
+        seen.update(kw, args=args)
+        return _subprocess.CompletedProcess(args, 1, stdout="", stderr=DB_MESSAGE + "\n")
+
+    monkeypatch.setattr(sandbox.subprocess, "run", _run)
+    with pytest.raises(SystemExit) as excinfo:
+        sandbox.sql("select * from nope;")
+    text = str(excinfo.value)
+    assert text == f"ERROR: the database refused a statement: {DB_MESSAGE}"
+    assert PASSWORD not in text and "MYSQL_PWD" not in text and "docker" not in text
+    assert excinfo.value.__cause__ is None and excinfo.value.__suppress_context__
+    # Never check=True (its exception prints the command line); stdin closed.
+    assert seen["check"] is False and seen["stdin"] is _subprocess.DEVNULL
+
+
+def test_the_password_is_scrubbed_even_from_the_database_s_message(monkeypatch):
+    monkeypatch.setattr(sandbox, "DB_PASSWORD", PASSWORD, raising=False)
+    monkeypatch.setattr(
+        sandbox.subprocess, "run",
+        lambda args, **kw: _subprocess.CompletedProcess(args, 1, "", f"near '{PASSWORD}'"))
+    with pytest.raises(SystemExit) as excinfo:
+        sandbox.sql("select 1;")
+    assert PASSWORD not in str(excinfo.value) and "***" in str(excinfo.value)
+
+
+def test_a_failed_statement_prints_no_command_line_end_to_end(tmp_path):
+    """The real script in a real process, with a stand-in ``docker`` that
+    refuses the statement: nothing the process prints holds the password."""
+    fake_docker = tmp_path / "docker"
+    fake_docker.write_text(f"#!/bin/sh\necho \"{DB_MESSAGE}\" >&2\nexit 1\n")
+    fake_docker.chmod(0o755)
+    harness = (
+        "import importlib.util, sys\n"
+        f"spec = importlib.util.spec_from_file_location('reset_crm_sandbox', {str(SCRIPT)!r})\n"
+        "module = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(module)\n"
+        f"module.DB_PASSWORD = {PASSWORD!r}\n"
+        "module.sql('select * from nope;')\n"
+    )
+    proc = _subprocess.run(
+        [_sys.executable, "-c", harness], capture_output=True, text=True,
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin"}, stdin=_subprocess.DEVNULL,
+    )
+    printed = proc.stdout + proc.stderr
+    assert proc.returncode != 0
+    assert DB_MESSAGE in printed
+    assert PASSWORD not in printed and "MYSQL_PWD" not in printed
+    assert "Traceback" not in printed and "docker" not in printed
+
+
+def test_no_statement_is_run_with_check_true():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "check=True" not in source.replace("``check=True``", "")
+    assert "CalledProcessError" not in source
+
+
+def test_the_script_stays_on_the_standard_library():
+    import ast
+
+    allowed = {"__future__", "argparse", "datetime", "gzip", "json", "shutil", "subprocess",
+               "sys", "tarfile", "time", "urllib", "pathlib"}
+    tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [node.module or ""]
+        else:
+            continue
+        for name in names:
+            assert name.split(".")[0] in allowed, name

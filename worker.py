@@ -93,6 +93,45 @@ def _next_sandbox_reset(settings: Settings, after: datetime) -> datetime:
     )
 
 
+async def _sandbox_reset_pass(store, settings_store) -> str:
+    """One night's application half of the training-sandbox reset.
+
+    Returns what happened: ``held``, ``unread``, ``cleared`` or ``failed``.
+    Never raises. The hold (topic 142, ruling AB4) is read fresh from the
+    stored settings at this moment, not from the last timed refresh; when the
+    stored settings cannot be read the night is skipped, because a hold that
+    cannot be read may be a hold. Both skips are logged.
+    """
+    try:
+        from core.sandbox_reset import reset_app_tables, reset_hold
+        from core.settings_store import refresh_into_config
+
+        settings = get_settings()
+        if settings_store is not None and settings.settings_overrides:
+            if not await refresh_into_config(settings_store, settings):
+                log.warning("training-sandbox reset SKIPPED tonight: the stored settings "
+                            "could not be read, so the hold is not known")
+                return "unread"
+            settings = get_settings()
+        hold = reset_hold(settings)
+        if hold["inForce"]:
+            log.warning("training-sandbox reset HELD tonight: 'Hold the nightly reset "
+                        "through' is %s; nothing cleared",
+                        hold["through"] or "set to a value that is not a date")
+            return "held"
+        result = await reset_app_tables(store._engine, settings, apply=True)
+        log.info("training-sandbox reset cleared %s rows", result["total_rows"])
+        # The demo campaigns come back from the CRM baseline; their
+        # links live here and were just emptied — put the fixed ones back.
+        from campaigns.sandbox_demo import run_after_reset
+
+        await run_after_reset(settings)
+        return "cleared"
+    except Exception as exc:  # noqa: BLE001 — never crashes delivery
+        log.warning("training-sandbox reset failed: %s", exc)
+        return "failed"
+
+
 def _reminder_state(settings: Settings) -> str:
     """Whether the event reminder pass may send, read fresh on every pass.
 
@@ -1050,18 +1089,9 @@ async def main() -> None:
                 log.warning("ambassador delivery pass failed: %s", exc)
             next_ambassador = now + timedelta(seconds=settings.ambassador_delivery_seconds)
         if sandbox_on and now >= next_sandbox:
-            try:
-                from core.sandbox_reset import reset_app_tables
-
-                result = await reset_app_tables(store._engine, settings, apply=True)
-                log.info("training-sandbox reset cleared %s rows", result["total_rows"])
-                # The demo campaigns come back from the CRM baseline; their
-                # links live here and were just emptied — put the fixed ones back.
-                from campaigns.sandbox_demo import run_after_reset
-
-                await run_after_reset(settings)
-            except Exception as exc:  # noqa: BLE001 — never crashes delivery
-                log.warning("training-sandbox reset failed: %s", exc)
+            # Skips, and logs, while the hold is in force or cannot be read
+            # (topic 142, ruling AB4); either way the next try is tomorrow's.
+            await _sandbox_reset_pass(store, settings_store)
             next_sandbox = _next_sandbox_reset(settings, datetime.now(timezone.utc))
         if digest_on and now >= next_digest:
             try:

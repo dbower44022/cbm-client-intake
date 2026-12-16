@@ -37,7 +37,8 @@ What survives, and why:
 from __future__ import annotations
 
 import logging
-from typing import Iterable
+from datetime import date, datetime, timezone
+from typing import Iterable, Optional
 from urllib.parse import urlparse
 
 from sqlalchemy import text
@@ -240,6 +241,32 @@ def is_sandbox(settings: Settings) -> bool:
     except ValueError:
         return False
     return host in SANDBOX_HOSTS
+
+
+def reset_hold(settings: Settings, *, today: Optional[date] = None) -> dict:
+    """The hold on the nightly reset: ``{"inForce": bool, "through": str | None}``.
+
+    The ONE reading of ``SANDBOX_RESET_HOLD_THROUGH`` (topic 142, ruling AB4):
+    the worker's half obeys it, and ``/healthz`` reports exactly this dict on
+    a sandbox, which is how the CRM server's script learns of it.
+
+    A hold is in force through the END of its date in UTC: ``today`` is the
+    UTC date, because both halves are scheduled in UTC (ruling AB5) and the
+    CRM server's clock is UTC, so one date decides both halves of one night
+    the same way. A date in the past is no hold. A value that cannot be read
+    as a date HOLDS, with ``through`` null: when in doubt the reset does not
+    run. ``core.config`` refuses such a value, so that case needs a hand edit.
+    """
+    raw = (getattr(settings, "sandbox_reset_hold_through", "") or "").strip()
+    if not raw:
+        return {"inForce": False, "through": None}
+    try:
+        through = date.fromisoformat(raw)
+    except ValueError:
+        return {"inForce": True, "through": None}
+    if today is None:
+        today = datetime.now(timezone.utc).date()
+    return {"inForce": through >= today, "through": through.isoformat()}
 
 
 def guard(settings: Settings, *, apply: bool = True) -> None:

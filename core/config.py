@@ -309,6 +309,38 @@ class Settings(BaseSettings):
     # quiet hours, from this hour to one hour after the application half
     # above (integrity/run.py, topic 142 draft D3). No effect off a sandbox.
     sandbox_crm_reset_hour_utc: int = 4
+    # The hold on the nightly reset (topic 142, ruling AB4): a date written
+    # YYYY-MM-DD, or empty for no hold. Both halves skip while the hold is in
+    # force, which is through the END of that date in UTC, the clock both
+    # halves run by (ruling AB5; core.sandbox_reset.reset_hold is the one
+    # reading). The hold ends by itself: the first reset to run is the one on
+    # the next UTC date. Read on every pass, so it needs no restart. The CRM
+    # server's script learns of it from /healthz. No effect off a sandbox.
+    sandbox_reset_hold_through: str = ""
+
+    @field_validator("sandbox_reset_hold_through", mode="after")
+    @classmethod
+    def _hold_through_is_a_date_or_empty(cls, value: str) -> str:
+        """Refuse anything that is not empty or a real date as YYYY-MM-DD.
+
+        System Settings builds a ``Settings`` with a new value before storing
+        it, so this is what tells an administrator a mistyped date was not
+        saved. A date in the past is accepted on purpose: a stored hold
+        becomes a past date by itself, and refusing it here would reject
+        every stored setting with it on the day after the hold ends.
+        """
+        import re
+        from datetime import date
+
+        text = (value or "").strip()
+        if not text:
+            return ""
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            raise ValueError(
+                "write the date as YYYY-MM-DD, for example 2026-12-20, or leave it empty"
+            )
+        date.fromisoformat(text)  # raises ValueError for a date that does not exist
+        return text
     # The domain this deployment's INVENTED training addresses sit on
     # (core/sandbox_addresses.py; Association ruling 77). Set, the app never
     # sends mail to, shares a Drive folder with, adds to a Google group, or
