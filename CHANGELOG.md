@@ -5,6 +5,44 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.493.0] — 2026-12-16
+
+**feat: the session invitation engine** (`#140`, task 3 of
+`prds/140-session-invitations-plan.md`, rulings SI5, SI6 and SI8). Two new
+settings: `SESSION_INVITATIONS`, off by default, and
+`SESSION_INVITATION_MESSAGE`. With the switch off, or on a CRM without the
+seven session fields, a save does exactly what it did. No migration runs.
+The session form is unchanged in this release.
+
+**With the switch on, a session remembers its invitation.** It stores who
+owns the calendar event and whether the invitation was sent, not sent, not
+notified, or never made. A co-mentor or co-manager can change the time: the
+change is made on the owner's calendar and the invitees are told. A session
+saved without an invitation stays uninvited at later saves. A save that
+changes nothing the invitees see makes no calendar request.
+
+**The invitation carries a message.** The chapter's standard message, set in
+System Settings, is used unless the member writes one; with the setting
+empty the built-in text of ruling SI8 is used.
+
+**Three new endpoints** preview an invitation, read its state with the
+invitees' replies, and send it. Each change is recorded in the action
+history under the member who made it.
+
+**A failure is said in words and kept on the session,** in place of the raw
+error, while the switch is on.
+
+**Checked:** the full test run on the merged tree; every rule for the
+mentor, partner and funder domains alike, against a CRM and a Google
+Calendar kept in memory; a story of saves with the switch off compared key
+for key, request for request, with v0.491.0.
+
+**Owed:** the live tests on the Association (a second member changing an
+event; what a recipient's email holds; whether a change of time resets
+replies); nothing was checked against Google itself. With the switch off
+the older texts ("save again to retry", the raw error) are unchanged.
+
+
 ## [0.492.0] — 2026-12-16
 
 **feat: End accepts a planned end date** (`#136`, ruling CD13, revision 1.2
