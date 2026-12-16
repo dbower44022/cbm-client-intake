@@ -1,15 +1,15 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 02:15 · Revision 0.1 — change log at the end.
+Last Updated: 12-16-26 02:29 · Revision 0.2 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:15):** may a read-only helper read the Association's system for the census: (A) the customer relationship management system (CRM), its server and the applications' own database; (B) the CRM and its server only; (C) nothing, work from documents. Recommended: A.
-- **Decided:** nothing yet.
+- **Question last asked:** none open. Two read-only helpers were started 12-16-26 02:29 under ruling AB1 to make the census; their reports are not yet in.
+- **Decided:** AB1.
 - **Open:** the census; whether the nightly reset also clears the applications' own database (Doug's named question); which test records are kept; the order of the three jobs; the reset's hour; how a night is paused; how new CRM record types reach the baseline.
-- **Next question after the read:** the census itself, one group of records at a time, starting with the sign-ins.
+- **Next question:** after the census is written into section 3, the first group of records to rule on, starting with the sign-ins.
 
 ## 1. The problem, in Doug's words
 
@@ -43,7 +43,9 @@ None yet.
 
 ## 5. Rulings
 
-None yet. Prefix: AB.
+Prefix: AB.
+
+**AB1. A read-only helper may read the Association's CRM, its server and the applications' own database for the census.** Doug, 12-16-26 02:29: "a" (option A of three: the CRM, its server and the applications' own database; the CRM and its server only; nothing). Nothing is changed by the read, and no credential is printed.
 
 ## 6. The chosen design
 
@@ -62,3 +64,4 @@ Not yet.
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-16-26 02:15 | Claude (Claude Code) | First version: the problem, eleven facts read from the repository, and where we stopped. |
+| 0.2 | 12-16-26 02:29 | Claude (Claude Code) | Ruling AB1: the read-only census may read the CRM, its server and the applications' own database. |
