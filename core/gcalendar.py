@@ -346,9 +346,24 @@ class CalendarClient:
     async def get_event(self, event_id: str) -> dict[str, Any]:
         return await self._request("GET", f"/calendars/primary/events/{event_id}")
 
+    async def get_replies(self, event_id: str) -> dict[str, str]:
+        """Each invitee's answer on one event, address (lower-cased) to one of
+        :data:`REPLY_WORDS`' values (#140, ruling SI5). Read-only; only the
+        attendee list is asked for."""
+        event = await self._request(
+            "GET",
+            f"/calendars/primary/events/{event_id}",
+            params={"fields": "id,status,attendees(email,responseStatus,organizer,self)"},
+        )
+        return attendee_replies(event)
+
     async def patch_event(
         self, event_id: str, body: dict[str, Any], *, send_updates: str = "all"
     ) -> dict[str, Any]:
+        """Change an event. ``send_updates`` is Google's ``sendUpdates``:
+        ``"all"`` emails every invitee the change, ``"none"`` emails nobody
+        (the event still changes on the calendar of an invitee who uses
+        Google Calendar)."""
         event = await self._request(
             "PATCH",
             f"/calendars/primary/events/{event_id}",
@@ -505,6 +520,37 @@ def busy_intervals(
             })
         except ValueError:
             log.warning("unparseable event time on %s — skipped", ev.get("id"))
+    return out
+
+
+#: Google's ``responseStatus`` in the words a member reads (#140, SI5). Google
+#: reports ``needsAction`` both for a guest who has not answered and for one
+#: whose calendar (Outlook, for one) never tells Google, so the two cannot be
+#: told apart here.
+REPLY_ACCEPTED = "Accepted"
+REPLY_DECLINED = "Declined"
+REPLY_MAYBE = "Maybe"
+REPLY_NONE = "No answer yet"
+REPLY_WORDS = {
+    "accepted": REPLY_ACCEPTED,
+    "declined": REPLY_DECLINED,
+    "tentative": REPLY_MAYBE,
+    "needsAction": REPLY_NONE,
+}
+
+
+def attendee_replies(event: dict[str, Any]) -> dict[str, str]:
+    """An event's invitees and their answers: address (lower-cased) to
+    Accepted, Declined, Maybe or No answer yet. The organizer's own entry is
+    left out; an answer Google reports in a word not known here reads as No
+    answer yet; an entry with no address is dropped."""
+    out: dict[str, str] = {}
+    for a in (event or {}).get("attendees") or []:
+        if not isinstance(a, dict) or a.get("organizer"):
+            continue
+        email = str(a.get("email") or "").strip().lower()
+        if email:
+            out[email] = REPLY_WORDS.get(str(a.get("responseStatus") or ""), REPLY_NONE)
     return out
 
 

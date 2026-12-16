@@ -35,10 +35,12 @@ from core.branding import abbr
 import asyncio
 import logging
 import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from core.gcalendar import (
+    KIND_NOT_FOUND,
     KIND_REFUSED,
     CalendarClient,
     CalendarError,
@@ -51,8 +53,22 @@ from core.gcalendar import (
 )
 from core.gmeet import MeetClient, meeting_code
 from sessions.config import DomainConfig
+from sessions import service
 from sessions.service import (
     CAL_FIELD,
+    INV_MESSAGE_FIELD,
+    INV_NOT_INVITED,
+    INV_NOT_NOTIFIED,
+    INV_NOT_SENT,
+    INV_NOTE_FIELD,
+    INV_SENT,
+    INV_SENT_AT_FIELD,
+    INV_SENT_BY_FIELD,
+    INV_STATUS_FIELD,
+    INVITE_SEND,
+    INVITE_WITHOUT_INVITING,
+    INVITE_WITHOUT_NOTIFYING,
+    ORGANIZER_FIELD,
     SESSION,
     SessionClient,
     cbm_member_email_map,
@@ -96,12 +112,23 @@ async def sync_session_calendar(
     is_new: bool,
     parent_id: Optional[str] = None,
     calendar: Optional[CalendarClient] = None,
+    invitation: Optional[str] = None,
+    message: Optional[str] = None,
+    before: Optional[dict[str, Any]] = None,
+    actor_name: str = "",
+    force: bool = False,
 ) -> dict[str, Any]:
     """Reconcile the session's Google Calendar event with its saved state.
 
     Mutates ``session`` in place when it writes back (event id / Meet link) so
     the response reflects the final record without a re-read. ``calendar`` is a
     test-injection seam (any object with create/get/patch/delete_event).
+
+    ``invitation``, ``message``, ``before``, ``actor_name`` and ``force``
+    belong to session invitations (#140) and are read only when the session
+    carries ``invitationsEnabled`` (the switch on and the CRM's seven fields
+    present, decided in :func:`sessions.service.get_session`); otherwise this
+    function behaves exactly as before them. See :func:`_reconcile`.
     """
     if not getattr(settings, "gcal_events", False):
         return {"ok": False, "disabled": True}
@@ -125,6 +152,14 @@ async def sync_session_calendar(
                 "ok": False, "disabled": True,
                 "error": "the CRM has no googleCalendarEventId field yet",
             }
+        if session.get("invitationsEnabled"):
+            return await _sync_invitations(_Ctx(
+                settings=settings, cfg=cfg, client=client, user_id=user_id,
+                session=session, changes=changes, sa_info=sa_info,
+                attendees_changed=attendees_changed, is_new=is_new,
+                parent_id=parent_id, calendar=calendar, invitation=invitation,
+                message=message, before=before, actor_name=actor_name, force=force,
+            ))
         return await _sync(
             settings, cfg, client, user_id, session, changes,
             sa_info=sa_info, attendees_changed=attendees_changed,
@@ -294,6 +329,15 @@ async def _client_for_user(
     # only fail with Google's raw "invalid_grant". Say so plainly instead, and
     # mark it ``disabled`` so the screen shows no failure and no retry advice
     # — a retry can never succeed (core/sandbox_addresses.py).
+    return _client_for_mailbox(settings, mailbox, sa_info)
+
+
+def _client_for_mailbox(
+    settings: Any, mailbox: str, sa_info: dict[str, Any]
+) -> CalendarClient | dict[str, Any]:
+    """A NEW CalendarClient acting as ``mailbox`` (one per save: its retry
+    budget is per client), or the result dict for an invented training
+    address."""
     from core.sandbox_addresses import is_sandbox_address, sandbox_domain
 
     domain = sandbox_domain(settings)
@@ -570,3 +614,1059 @@ async def _enable_transcription(
     except Exception as exc:  # noqa: BLE001 — never break the saved session
         log.warning("could not enable Meet transcription on %s: %s", code, exc)
         return {"ok": False, "error": str(exc)}
+
+
+# =============================================================================
+# Session invitations (#140, prds/140-session-invitations-plan.md, task 3)
+# =============================================================================
+#
+# Everything below runs only for a session that carries ``invitationsEnabled``
+# (the switch SESSION_INVITATIONS on AND the CRM's seven invitation fields
+# present; decided in sessions.service.get_session). Nothing above this line
+# changed behaviour for any other session.
+#
+# What differs from the path above:
+#   * the session records who owns the calendar event (``calendarOrganizerId``)
+#     and every later change or cancel is made as THAT member's mailbox;
+#   * the invitation's state is kept on the session (Sent, Not invited, Not
+#     sent, Not notified; when, by whom, the failure in words, the message);
+#   * a session saved without an invitation stays uninvited;
+#   * a save that changed neither the title, the time, the status, the
+#     invitees nor the message makes no calendar request;
+#   * the event's description is the member's message;
+#   * every failure reaches the member in words and is stored.
+
+#: The built-in standard message (ruling SI8), used when the setting
+#: ``SESSION_INVITATION_MESSAGE`` is empty.
+BUILT_IN_MESSAGE = (
+    "{{member}} of {{chapter}} has scheduled this meeting with you.\n"
+    "\n"
+    "Use the meeting link in this invitation to join.\n"
+    "\n"
+    "To change the time, or to add someone to the meeting, reply to "
+    "{{member}} at {{member_email}}."
+)
+
+#: What a save did to the invitation (``calendar.action`` in the answer); the
+#: router records one action-history entry per value.
+ACTION_SENT = "sent"
+ACTION_UPDATED = "updated"
+ACTION_NOT_NOTIFIED = "notNotified"
+ACTION_NOT_INVITED = "notInvited"
+ACTION_CANCELLED = "cancelled"
+ACTION_FAILED = "failed"
+
+#: action -> (the action history's action type, the summary's opening words).
+ACTION_WORDS: dict[str, tuple[str, str]] = {
+    ACTION_SENT: ("Session Invitation Sent", "Session invitation sent"),
+    ACTION_UPDATED: ("Session Invitation Updated", "Session invitation update sent"),
+    ACTION_NOT_NOTIFIED: ("Session Saved Without Notifying",
+                          "Session saved without notifying the invitees"),
+    ACTION_NOT_INVITED: ("Session Saved Without Inviting",
+                         "Session saved without an invitation"),
+    ACTION_CANCELLED: ("Calendar Event Cancelled", "Session invitation cancelled"),
+    ACTION_FAILED: ("Session Invitation Not Sent", "Session invitation not sent"),
+}
+
+#: ``invitationNote`` is a varchar of this length in the CRM.
+_NOTE_MAX = 255
+#: ``invitationSentBy`` is a varchar of this length in the CRM.
+_SENT_BY_MAX = 150
+
+# Why a ticked person is not invited (the preview's and the state's reasons).
+REASON_FORMER = "a former contact"
+REASON_NO_EMAIL = "no email address"
+REASON_MEMBER_NO_EMAIL = "a chapter member with no chapter email address"
+REASON_ORGANIZER = "the organizer: the event is on this person's own calendar"
+REASON_UNREADABLE = "this contact could not be read"
+
+
+@dataclass
+class _Ctx:
+    """One save's worth of what the invitation path needs."""
+
+    settings: Any
+    cfg: DomainConfig
+    client: SessionClient
+    user_id: str
+    session: dict[str, Any]
+    changes: dict[str, Any]
+    sa_info: dict[str, Any]
+    attendees_changed: bool
+    is_new: bool
+    parent_id: Optional[str]
+    calendar: Optional[CalendarClient]
+    invitation: Optional[str]
+    message: Optional[str]
+    before: Optional[dict[str, Any]]
+    actor_name: str
+    force: bool
+    start: dict[str, Any] = field(default_factory=dict)   # the state as found
+    identities: dict[str, dict[str, Any]] = field(default_factory=dict)
+    state_error: bool = False
+    parent_read: bool = False
+
+    async def parent(self) -> Optional[str]:
+        """The record's id, read off the session once when the caller did
+        not know it (the update path)."""
+        if self.parent_id or self.parent_read:
+            return self.parent_id
+        self.parent_read = True
+        try:
+            rec = await self.client.get(
+                SESSION, self.session["id"], select=self.cfg.session_parent_fk)
+            self.parent_id = rec.get(self.cfg.session_parent_fk) or None
+        except Exception as exc:  # noqa: BLE001 — best-effort
+            log.warning("no parent readable for session %s: %s", self.session.get("id"), exc)
+        return self.parent_id
+
+
+def _now_stamp() -> str:
+    """Now, in the CRM's UTC format."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _note(text: str) -> str:
+    """A sentence fitted to ``invitationNote`` (255 characters): white space
+    collapsed, and a longer one cut at 254 characters and ended with "…". The
+    whole sentence is still in the save's answer and in the log."""
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= _NOTE_MAX else text[:_NOTE_MAX - 1].rstrip() + "…"
+
+
+def _sentence(text: str) -> str:
+    """``text`` as a sentence: first letter upper-case, ended with a stop."""
+    text = " ".join(str(text or "").split())
+    if not text:
+        return ""
+    text = text[0].upper() + text[1:]
+    return text if text[-1] in ".!?" else text + "."
+
+
+def _clean_message(message: Optional[str]) -> str:
+    """The member's message as plain text with ``\\n`` line breaks."""
+    return str(message or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+def _same_text(a: Any, b: Any) -> bool:
+    """Whether two texts read the same. A CRM text does not read back byte
+    for byte (line endings and trailing white space are normalised)."""
+    def norm(v: Any) -> str:
+        return "\n".join(line.rstrip() for line in _clean_message(v).split("\n"))
+
+    return norm(a) == norm(b)
+
+
+def standard_message(settings: Any, *, member: str, member_email: str) -> str:
+    """The chapter's standard "Message to invitees" with its placeholders
+    filled (rulings SI6, SI8): the setting ``SESSION_INVITATION_MESSAGE``,
+    or :data:`BUILT_IN_MESSAGE` when the setting is empty.
+
+    Placeholders: ``{{member}}`` the organizer's name, ``{{chapter}}`` (or
+    ``{{org}}``) the chapter's name, ``{{member_email}}`` the organizer's
+    chapter email address, ``{{abbr}}`` the chapter's acronym. In the setting
+    the two characters ``\\n`` start a new line (System Settings takes one
+    line)."""
+    text = str(getattr(settings, "session_invitation_message", "") or "").strip()
+    text = text.replace("\\n", "\n") if text else BUILT_IN_MESSAGE
+    chapter = str(getattr(settings, "organization_name", "") or "").strip() or abbr()
+    for token, value in (
+        ("{{member_email}}", member_email or ""),
+        ("{{member}}", member or f"A {abbr()} member"),
+        ("{{chapter}}", chapter),
+        ("{{org}}", chapter),
+        ("{{abbr}}", abbr()),
+    ):
+        text = text.replace(token, value)
+    return _clean_message(text)
+
+
+def _classify(
+    session: dict[str, Any],
+    organizer: str,
+    member_emails: Optional[dict[str, str]] = None,
+    former: Optional[set[str]] = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The session's attendees as (invited, not invited), by the SAME rules
+    as :func:`_attendee_emails` (a test holds the two together). Each invited
+    row is ``{id, name, email, member}`` with the exact address used; each
+    not-invited row is ``{id, name, reason, code}``."""
+    members = member_emails or {}
+    invited: list[dict[str, Any]] = []
+    left: list[dict[str, Any]] = []
+    seen: dict[str, str] = {}
+    for d in session.get("attendeeDetails") or []:
+        cid = str(d.get("id") or "")
+        row = {"id": cid, "name": d.get("name") or ""}
+        if d.get("unreadable"):
+            left.append({**row, "reason": REASON_UNREADABLE, "code": "unreadable"})
+            continue
+        if former and cid in former:
+            left.append({**row, "reason": REASON_FORMER, "code": "former"})
+            continue
+        is_member = cid in members
+        if is_member:
+            email = members[cid]
+            if not email:
+                left.append({**row, "reason": REASON_MEMBER_NO_EMAIL, "code": "memberNoEmail"})
+                continue
+        else:
+            email = (d.get("email") or "").strip().lower()
+        if not email:
+            left.append({**row, "reason": REASON_NO_EMAIL, "code": "noEmail"})
+        elif email == organizer:
+            left.append({**row, "reason": REASON_ORGANIZER, "code": "organizer"})
+        elif email in seen:
+            left.append({**row, "code": "duplicate",
+                         "reason": f"the same email address as {seen[email] or 'another invitee'}"})
+        else:
+            seen[email] = row["name"]
+            invited.append({**row, "email": email, "member": is_member})
+    return invited, left
+
+
+async def _member_identity(client: Any, user_id: str) -> dict[str, Any]:
+    """A member's chapter mailbox and name, from the mentor profile their
+    sign-in is on (the rule of ``resolve_user_mailbox``)."""
+    profile_id = await service.resolve_manager_profile(client, user_id)
+    if not profile_id:
+        return {"mailbox": None, "name": ""}
+    profile = await client.get(service.MENTOR_PROFILE, profile_id, select="name,cbmEmail")
+    return {
+        "mailbox": (profile.get("cbmEmail") or "").strip().lower() or None,
+        "name": (profile.get("name") or "").strip(),
+    }
+
+
+async def _identity(
+    client: Any, user_id: str, *, acting_user_id: str, actor_name: str = "",
+    cache: Optional[dict[str, dict[str, Any]]] = None,
+) -> dict[str, Any]:
+    """``{mailbox, name}`` of a member, best-effort. Read as the signed-in
+    member first; another member's, where the signed-in member's role cannot
+    read that profile, is read under the organization-wide key. Never raises."""
+    if cache is not None and user_id in cache:
+        return cache[user_id]
+    ident: dict[str, Any] = {"mailbox": None, "name": ""}
+    readers = [client]
+    if user_id != acting_user_id:
+        readers.append(service.contacts_system())
+    for reader in readers:
+        if reader is None or ident["mailbox"]:
+            continue
+        try:
+            got = await _member_identity(reader, user_id)
+            ident = {"mailbox": got["mailbox"] or ident["mailbox"],
+                     "name": got["name"] or ident["name"]}
+        except Exception as exc:  # noqa: BLE001 — best-effort
+            log.warning("member %s not resolved: %s", user_id, exc)
+    if user_id == acting_user_id and actor_name:
+        ident["name"] = actor_name
+    if not ident["name"]:
+        for reader in readers:
+            if reader is None:
+                continue
+            try:
+                ident["name"] = ((await reader.get("User", user_id, select="name"))
+                                 .get("name") or "").strip()
+            except Exception:  # noqa: BLE001 — a name is nice to have
+                continue
+            if ident["name"]:
+                break
+    if cache is not None:
+        cache[user_id] = ident
+    return ident
+
+
+def _organizer_candidates(session: dict[str, Any], user_id: str) -> tuple[list[str], bool]:
+    """Whose calendar may hold the session's event: the stored organizer
+    alone when there is one; otherwise ``assignedUserId`` (the member who
+    made the session, the rule the transcript job uses) and then the member
+    saving now, where today's code looked. ``(ids, stored)``."""
+    stored = str(session.get(ORGANIZER_FIELD) or "").strip()
+    if stored:
+        return [stored], True
+    out: list[str] = []
+    for uid in (session.get("assignedUserId"), user_id):
+        uid = str(uid or "").strip()
+        if uid and uid not in out:
+            out.append(uid)
+    return out, False
+
+
+async def _calendar_as(ctx: _Ctx, uid: str) -> CalendarClient | dict[str, Any]:
+    """A new calendar client acting as member ``uid``'s mailbox, or a result
+    dict saying why there is none."""
+    if uid == ctx.user_id:
+        return await _client_for_user(ctx.settings, ctx.client, uid, ctx.sa_info)
+    ident = await _identity(ctx.client, uid, acting_user_id=ctx.user_id, cache=ctx.identities)
+    if not ident["mailbox"]:
+        who = ident["name"] or "another member"
+        return {
+            "ok": False, "organizerGone": True,
+            "error": (f"the calendar event is on the calendar of {who}, who has no "
+                      f"{abbr()} email address now, so it could not be changed. It "
+                      f"was not moved to another calendar"),
+        }
+    return _client_for_mailbox(ctx.settings, ident["mailbox"], ctx.sa_info)
+
+
+async def _organizer(ctx: _Ctx, event_id: str) -> tuple[CalendarClient | dict[str, Any], str]:
+    """The calendar that holds the session's event, and its owner's user id.
+
+    A stored organizer is used as it is. A session from before this feature
+    has none: where both ``assignedUserId`` and the member saving have a
+    mailbox, each calendar is asked for the event and the one that has it
+    wins (one extra read, once: the organizer is then stored)."""
+    candidates, stored = _organizer_candidates(ctx.session, ctx.user_id)
+    if ctx.calendar is not None:  # the test seam
+        return ctx.calendar, candidates[0]
+    usable: list[tuple[str, CalendarClient]] = []
+    problem: Optional[dict[str, Any]] = None
+    for uid in candidates:
+        got = await _calendar_as(ctx, uid)
+        if isinstance(got, dict):
+            problem = problem or got
+        else:
+            usable.append((uid, got))
+    if not usable:
+        return problem or {"ok": False, "error": "no calendar could be opened"}, candidates[0]
+    if stored or len(usable) == 1:
+        return usable[0][1], usable[0][0]
+    for uid, cal in usable:
+        try:
+            event = await cal.get_event(event_id)
+        except CalendarError as exc:
+            if exc.kind == KIND_NOT_FOUND:
+                continue
+            return cal, uid  # the real request will report it
+        if (event or {}).get("status") != "cancelled":
+            return cal, uid
+    return usable[0][1], usable[0][0]
+
+
+async def _members_for(ctx: _Ctx, organizer_id: str) -> dict[str, str]:
+    """Contact id -> chapter mailbox for the record's members, the member
+    saving and the organizer (whose own Contact must resolve to the
+    organizer's mailbox, so it is never invited to its own event)."""
+    members = await _member_email_map(
+        ctx.cfg, ctx.client, ctx.session, await ctx.parent(), ctx.user_id)
+    if organizer_id and organizer_id != ctx.user_id:
+        for reader in (ctx.client, service.contacts_system()):
+            if reader is None:
+                continue
+            try:
+                own = await cbm_member_email_map(
+                    reader, ctx.cfg, None, acting_user_id=organizer_id)
+            except Exception as exc:  # noqa: BLE001 — best-effort
+                log.warning("organizer %s not classified: %s", organizer_id, exc)
+                continue
+            if own:
+                members = {**own, **members}
+                break
+    return members
+
+
+async def _store(ctx: _Ctx, values: dict[str, Any]) -> None:
+    """Write the invitation's state to the session, as the member saving.
+    Best-effort: a refused write is logged and reported as ``stateError`` in
+    the answer, never raised."""
+    session = ctx.session
+
+    def same(a: Any, b: Any) -> bool:
+        return (a in ("", None) and b in ("", None)) or a == b
+
+    values = {k: v for k, v in values.items() if not same(session.get(k), v)}
+    if values:
+        try:
+            await ctx.client.update(SESSION, session["id"], values)
+        except Exception as exc:  # noqa: BLE001 — never break the saved session
+            log.warning("invitation state not stored on session %s (%s): %s",
+                        session.get("id"), ", ".join(sorted(values)), exc)
+            ctx.state_error = True
+        else:
+            session.update(values)
+    session["invitation"] = service.invitation_summary(session)
+
+
+def _next_step(passing: bool) -> str:
+    if passing:
+        return "Wait a minute, then open the session and press Save session to try again."
+    return ("Open the session and press Save session to try again. If that fails "
+            "as well, report it from Help.")
+
+
+async def _failed(
+    ctx: _Ctx, exc: Optional[BaseException], *, stage: str, reason: str = "",
+    ok: bool = False, extra: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """A failure put into words, stored on the session (``Not sent`` and the
+    reason) and returned. ``stage`` says what failed: ``create`` (no event was
+    made), ``invite`` (the event stands, nobody was invited), ``update``,
+    ``cancel``, ``organizer`` (no calendar could be opened) or ``other``."""
+    words = reason or failure_in_words(exc) if (reason or exc is not None) else (
+        "The request failed for a reason the application did not expect.")
+    passing = is_passing(exc) if exc is not None else False
+    note = _note(words)
+    was = ctx.start
+    await _store(ctx, {INV_STATUS_FIELD: INV_NOT_SENT, INV_NOTE_FIELD: note})
+    result: dict[str, Any] = {"ok": ok, "failed": stage, "reason": words, "passing": passing}
+    if not ok:
+        result["error"] = words if stage == "organizer" else f"{words} {_next_step(passing)}"
+    if extra:
+        result.update(extra)
+    # One action-history entry per failure, not one per save that meets it again.
+    if was.get("status") != INV_NOT_SENT or (was.get("note") or "") != note:
+        result["action"] = ACTION_FAILED
+    return result
+
+
+async def _sync_invitations(ctx: _Ctx) -> dict[str, Any]:
+    """The invitation path's outer shell: never raises, always answers with
+    the invitation's state, and names the record for the action history."""
+    ctx.start = dict(service.invitation_summary(ctx.session))
+    try:
+        result = await _reconcile(ctx)
+    except Exception as exc:  # noqa: BLE001 — never break the saved session
+        log.warning("calendar sync failed for session %s: %s", ctx.session.get("id"), exc)
+        from integrations.events import record_event
+
+        await record_event(ctx.settings, "google_workspace", "calendar sync",
+                           f"{type(exc).__name__}: {exc}")
+        try:
+            result = await _failed(ctx, exc, stage="other")
+        except Exception as exc2:  # noqa: BLE001
+            log.warning("invitation failure not recorded for session %s: %s",
+                        ctx.session.get("id"), exc2)
+            result = {"ok": False, "failed": "other", "reason": failure_in_words(exc),
+                      "passing": is_passing(exc),
+                      "error": f"{failure_in_words(exc)} {_next_step(is_passing(exc))}"}
+    ctx.session["invitation"] = service.invitation_summary(ctx.session)
+    result["invitation"] = dict(ctx.session["invitation"])
+    if ctx.state_error:
+        result["stateError"] = ("What happened to the invitation could not be recorded "
+                                "on the session, so the session may show an older state.")
+    if result.get("action"):
+        result["parentId"] = await ctx.parent()
+        result["fields"] = _field_changes(ctx)
+    return result
+
+
+def _field_changes(ctx: _Ctx) -> dict[str, dict[str, Any]]:
+    """Old and new values for the action history (``details["fields"]``),
+    each ``{"from", "to"}``, keyed by the words a reader sees."""
+    out: dict[str, dict[str, Any]] = {}
+    now = service.invitation_summary(ctx.session)
+
+    def put(label: str, old: Any, new: Any) -> None:
+        old = None if old in ("", None) else old
+        new = None if new in ("", None) else new
+        if old != new:
+            out[label] = {"from": old, "to": new}
+
+    put("Invitation status", ctx.start.get("status"), now.get("status"))
+    put("Invitation note", ctx.start.get("note"), now.get("note"))
+    if not _same_text(ctx.start.get("message"), now.get("message")):
+        put("Message to invitees", ctx.start.get("message"), now.get("message"))
+    before = ctx.before
+    if before is not None:
+        for label, key in (("Title", "name"), ("Start", "dateStart"), ("End", "dateEnd"),
+                           ("Status", "status")):
+            put(label, before.get(key), ctx.session.get(key))
+        old_names = sorted(n for n in before.get("attendeeNames") or [] if n)
+        new_names = sorted(n for n in ctx.session.get("attendeeNames") or [] if n)
+        if old_names != new_names:
+            out["Attendees"] = {"from": old_names, "to": new_names}
+    return out
+
+
+async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
+    """Bring the session's calendar event into line with the save, following
+    the member's choice.
+
+    ``ctx.invitation`` is the choice sent with the save:
+
+    * ``None`` (the page sent none): as before this feature, a relevant save
+      creates or changes the event and Google emails the invitees; two
+      things differ. A session whose state is *Not invited* gets no event,
+      and a save that changed nothing the invitees see makes no request.
+      A session whose state is *Not sent* is tried again at every save.
+    * ``send``: the same, and also sends where the state is *Not invited* or
+      *Not notified*.
+    * ``withoutNotifying``: an existing event is changed and Google emails
+      nobody; state *Not notified*. With no event it means ``withoutInviting``.
+    * ``withoutInviting``: no event is made; state *Not invited*. With an
+      event it means ``withoutNotifying`` (the event cannot be left behind
+      the session).
+
+    ``ctx.force`` (the Send endpoint) sends whatever changed.
+    A cancel always tells the invitees, as before."""
+    session = ctx.session
+    sid = session["id"]
+    status = session.get("status") or ""
+    event_id = session.get(CAL_FIELD) or ""
+    stored = ctx.start
+    choice = ctx.invitation
+    given = _clean_message(ctx.message) if ctx.message is not None else None
+    message_changed = bool(given) and not _same_text(given, stored.get("message"))
+    relevant = (ctx.is_new or bool(set(ctx.changes) & _RELEVANT)
+                or ctx.attendees_changed or message_changed)
+    quiet = choice in (INVITE_WITHOUT_NOTIFYING, INVITE_WITHOUT_INVITING)
+
+    if ctx.force and status != "Scheduled":
+        return {"ok": False, "refused": True,
+                "error": ("Only a session whose status is Scheduled has an "
+                          "invitation, so nothing was sent.")}
+
+    if status == "Cancelled":
+        if not event_id:
+            return {"ok": True, "skipped": True}
+        cal, _organizer_id = await _organizer(ctx, event_id)
+        if isinstance(cal, dict):
+            return cal if cal.get("sandbox") else await _problem(ctx, cal)
+        try:
+            await cal.delete_event(event_id)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("calendar event %s (session %s) not cancelled: %s", event_id, sid, exc)
+            return await _failed(ctx, exc, stage="cancel")
+        clear: dict[str, Any] = {
+            CAL_FIELD: None, ORGANIZER_FIELD: None,
+            INV_STATUS_FIELD: None, INV_NOTE_FIELD: None,
+        }
+        if "meet.google.com" in (session.get("videoMeetingLink") or ""):
+            clear["videoMeetingLink"] = None
+        await ctx.client.update(SESSION, sid, clear)
+        session.update(clear)
+        return {"ok": True, "cancelled": True, "action": ACTION_CANCELLED}
+
+    if status != "Scheduled":
+        return {"ok": True, "skipped": True}
+
+    if not event_id:
+        if quiet:
+            values: dict[str, Any] = {INV_STATUS_FIELD: INV_NOT_INVITED, INV_NOTE_FIELD: None}
+            if given:
+                values[INV_MESSAGE_FIELD] = given
+            await _store(ctx, values)
+            out: dict[str, Any] = {"ok": True, "skipped": True, "declined": True}
+            if stored.get("status") != INV_NOT_INVITED:
+                out["action"] = ACTION_NOT_INVITED
+            return out
+        if stored.get("status") == INV_NOT_INVITED and choice != INVITE_SEND and not ctx.force:
+            # Saved without an invitation: it stays uninvited until the member
+            # sends one (the plan's fact 29).
+            if message_changed:
+                await _store(ctx, {INV_MESSAGE_FIELD: given})
+            return {"ok": True, "skipped": True, "notInvited": True}
+        wanted = (ctx.force or choice == INVITE_SEND or relevant
+                  or stored.get("status") == INV_NOT_SENT)
+        if not session.get("dateStart"):
+            if ctx.force:
+                return {"ok": False, "refused": True,
+                        "error": "The session has no start time, so no invitation was sent."}
+            return {"ok": True, "skipped": True}
+        if not wanted:
+            return {"ok": True, "skipped": True}
+        if _starts_in_past(session.get("dateStart")):
+            if ctx.force:
+                return {"ok": False, "refused": True, "past": True,
+                        "error": ("The session's start is in the past, so no "
+                                  "invitation was sent.")}
+            return {"ok": True, "skipped": True, "past": True}
+        # A new event belongs to the member saving now.
+        cal = ctx.calendar or await _client_for_user(
+            ctx.settings, ctx.client, ctx.user_id, ctx.sa_info)
+        if isinstance(cal, dict):
+            return cal if cal.get("sandbox") else await _problem(ctx, cal)
+        return await _create_invited(ctx, cal, given)
+
+    # --- the session has an event ---
+    if quiet:
+        act, send = relevant, "none"
+    else:
+        act = (ctx.force or relevant or stored.get("status") == INV_NOT_SENT
+               or (choice == INVITE_SEND and stored.get("status") == INV_NOT_NOTIFIED))
+        send = "all"
+    if not act:
+        return {"ok": True, "skipped": True}
+    cal, organizer_id = await _organizer(ctx, event_id)
+    if isinstance(cal, dict):
+        return cal if cal.get("sandbox") else await _problem(ctx, cal)
+    members = await _members_for(ctx, organizer_id)
+    former = await _former_contact_ids(ctx.cfg, ctx.client, session, await ctx.parent())
+    invited, left = _classify(session, cal.mailbox, members, former)
+    start, end = event_times(session.get("dateStart"), session.get("dateEnd"))
+    body: dict[str, Any] = {
+        "summary": _summary(session),
+        "start": start,
+        "end": end,
+        "attendees": [{"email": p["email"]} for p in invited],
+    }
+    text = None
+    if given is not None:
+        # The message was sent with the save: it becomes the description.
+        # Sent empty, the chapter's standard message is used.
+        text = given
+        if not text:
+            who = await _identity(ctx.client, organizer_id, acting_user_id=ctx.user_id,
+                                  actor_name=ctx.actor_name, cache=ctx.identities)
+            text = standard_message(ctx.settings, member=who["name"], member_email=cal.mailbox)
+        body["description"] = _description(text, session)
+    try:
+        await cal.patch_event(event_id, body, send_updates=send)
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "calendar event %s (session %s) not changed on the calendar of %s after "
+            "%d attempt(s): %s", event_id, sid, getattr(cal, "mailbox", "?"),
+            getattr(exc, "attempts", 1), exc)
+        return await _failed(ctx, exc, stage="update")
+    values = {
+        ORGANIZER_FIELD: organizer_id,
+        INV_STATUS_FIELD: INV_SENT if send == "all" else INV_NOT_NOTIFIED,
+        INV_SENT_AT_FIELD: _now_stamp(),
+        INV_SENT_BY_FIELD: await _sender(ctx),
+        INV_NOTE_FIELD: None,
+    }
+    if text is not None:
+        values[INV_MESSAGE_FIELD] = text
+    await _store(ctx, values)
+    if send == "none":
+        action = ACTION_NOT_NOTIFIED
+    elif stored.get("status") in (INV_NOT_SENT, INV_NOT_INVITED):
+        action = ACTION_SENT
+    else:
+        action = ACTION_UPDATED
+    return {"ok": True, "eventId": event_id, "updated": True, "notified": send == "all",
+            "action": action, "invited": invited, "notInvited": left}
+
+
+def _description(text: str, session: dict[str, Any]) -> str:
+    """The event's description: the message, and for a hand-typed meeting
+    link the same "Join:" line ``build_event_body`` adds on a create."""
+    link = (session.get("videoMeetingLink") or "").strip()
+    if link and "meet.google.com" not in link:
+        return f"{text}\nJoin: {link}".strip()
+    return text
+
+
+async def _sender(ctx: _Ctx) -> str:
+    """The name of the member saving, for ``invitationSentBy``."""
+    who = await _identity(ctx.client, ctx.user_id, acting_user_id=ctx.user_id,
+                          actor_name=ctx.actor_name, cache=ctx.identities)
+    return (who["name"] or "")[:_SENT_BY_MAX]
+
+
+async def _problem(ctx: _Ctx, problem: dict[str, Any]) -> dict[str, Any]:
+    """No calendar could be opened (the member, or the organizer, has no
+    chapter mailbox): said in words, stored, and returned in the shape the
+    path above returns it."""
+    words = _sentence(problem.get("error") or "no calendar could be opened")
+    return await _failed(ctx, None, stage="organizer", reason=words,
+                         extra={k: v for k, v in problem.items() if k not in ("ok", "error")})
+
+
+async def _create_invited(ctx: _Ctx, cal: CalendarClient, given: Optional[str]) -> dict[str, Any]:
+    """Make the session's event on the calendar of the member saving, record
+    its id and its organizer, then invite. The order is the one above
+    (id before invite), so a failure can never leave an invited event the
+    session does not know."""
+    session = ctx.session
+    sid = session["id"]
+    existing_link = (session.get("videoMeetingLink") or "").strip()
+    wants_meet = not existing_link
+    who = await _identity(ctx.client, ctx.user_id, acting_user_id=ctx.user_id,
+                          actor_name=ctx.actor_name, cache=ctx.identities)
+    text = given or standard_message(ctx.settings, member=who["name"], member_email=cal.mailbox)
+    members = await _members_for(ctx, ctx.user_id)
+    former = await _former_contact_ids(ctx.cfg, ctx.client, session, await ctx.parent())
+    invited, left = _classify(session, cal.mailbox, members, former)
+    body = build_event_body(
+        summary=_summary(session),
+        description=text,
+        date_start=session.get("dateStart"),
+        date_end=session.get("dateEnd"),
+        attendee_emails=[],
+        request_id=f"cbm-{sid}-{uuid.uuid4().hex[:8]}" if wants_meet else None,
+        external_link=existing_link or None,
+    )
+    try:
+        event = await cal.create_event(body, send_updates="none")
+    except Exception as exc:  # noqa: BLE001
+        log.warning("calendar event not made for session %s on the calendar of %s after "
+                    "%d attempt(s): %s", sid, getattr(cal, "mailbox", "?"),
+                    getattr(exc, "attempts", 1), exc)
+        return await _failed(ctx, exc, stage="create")
+    link = meet_link(event)
+    if wants_meet and not link:
+        await asyncio.sleep(1)
+        try:
+            link = meet_link(await cal.get_event(event["id"]))
+        except CalendarError:
+            pass
+        if not link:
+            log.warning("Meet link still pending for event %s (session %s)", event.get("id"), sid)
+
+    write_back: dict[str, Any] = {CAL_FIELD: event["id"], ORGANIZER_FIELD: ctx.user_id}
+    if wants_meet and link:
+        write_back["videoMeetingLink"] = link
+    try:
+        await ctx.client.update(SESSION, sid, write_back)
+    except Exception as exc:  # noqa: BLE001 — roll the uninvited event back
+        log.warning("event id write-back failed for session %s (event %s) — deleting "
+                    "the uninvited event: %s", sid, event.get("id"), exc)
+        try:
+            await cal.delete_event(event["id"], send_updates="none")
+        except Exception as exc2:  # noqa: BLE001
+            log.warning("orphan event %s could not be deleted: %s", event.get("id"), exc2)
+        return await _failed(
+            ctx, None, stage="create",
+            reason=("The calendar event could not be recorded on the session, so it "
+                    "was removed before anyone was invited."))
+    session.update(write_back)
+    result: dict[str, Any] = {"ok": True, "eventId": event["id"], "meetLink": link,
+                              "invited": invited, "notInvited": left}
+    invite_exc: Optional[BaseException] = None
+    if invited:
+        try:
+            await cal.patch_event(
+                event["id"], {"attendees": [{"email": p["email"]} for p in invited]},
+                send_updates="all")
+        except Exception as exc:  # noqa: BLE001 — event + id are safe; invites aren't
+            log.warning(
+                "attendee invitations failed for event %s (session %s) after %d "
+                "attempt(s), %d invitee(s) not invited: %s",
+                event.get("id"), sid, getattr(exc, "attempts", 1), len(invited), exc)
+            invite_exc = exc
+    if (wants_meet and link and ctx.sa_info
+            and getattr(ctx.settings, "meet_transcripts", False)):
+        result["transcription"] = await _enable_transcription(
+            ctx.settings, ctx.sa_info, cal.mailbox, link)
+    if invite_exc is not None:
+        await _store(ctx, {INV_MESSAGE_FIELD: text})
+        failed = await _failed(ctx, invite_exc, stage="invite", ok=True)
+        result.update(failed)
+        result["inviteError"] = _invite_error(invite_exc)
+        return result
+    await _store(ctx, {
+        INV_STATUS_FIELD: INV_SENT,
+        INV_SENT_AT_FIELD: _now_stamp(),
+        INV_SENT_BY_FIELD: await _sender(ctx),
+        INV_NOTE_FIELD: None,
+        INV_MESSAGE_FIELD: text,
+    })
+    result["action"] = ACTION_SENT
+    return result
+
+
+# --- the preview and the read of replies (read-only; nothing is recorded) -----
+
+_PREVIEW_FIELDS = ("name", "dateStart", "dateEnd", "status", "videoMeetingLink", "sessionType")
+
+
+def _when_words(stamp: Any, time_zone: str = "") -> str:
+    """A CRM UTC stamp as "Wed, Dec 16, 2:00 PM" in ``time_zone`` (an IANA
+    name the page sends); with none, or an unknown one, in UTC and marked."""
+    try:
+        when = datetime.strptime(str(stamp), "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return str(stamp or "no time")
+    suffix = " UTC"
+    if time_zone:
+        try:
+            from zoneinfo import ZoneInfo
+
+            when = when.astimezone(ZoneInfo(time_zone))
+            suffix = ""
+        except Exception:  # noqa: BLE001 — an unknown zone name: say UTC
+            pass
+    return (f"{when:%a}, {when:%b} {when.day}, {when.hour % 12 or 12}:{when:%M} "
+            f"{when:%p}{suffix}")
+
+
+def _minutes(start: Any, end: Any) -> Optional[int]:
+    try:
+        a = datetime.strptime(str(start), "%Y-%m-%d %H:%M:%S")
+        b = datetime.strptime(str(end), "%Y-%m-%d %H:%M:%S")
+    except (TypeError, ValueError):
+        return None
+    return int((b - a).total_seconds() // 60) if b > a else None
+
+
+async def _calendar_ready(settings: Any, session: dict[str, Any]) -> tuple[Optional[dict], str]:
+    """``(service account, "")`` when the calendar hook can act, else
+    ``(None, why)``."""
+    if not getattr(settings, "gcal_events", False):
+        return None, "Google Calendar events are switched off on this system."
+    try:
+        from comms.service import get_service_account
+
+        sa_info = await get_service_account(settings)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("service account not read: %s", exc)
+        sa_info = None
+    if sa_info is None:
+        return None, "No Google service account is set up on this system."
+    if not session.get("googleCalendarEventIdFieldExists"):
+        return None, "This system cannot record a calendar event on a session yet."
+    return sa_info, ""
+
+
+async def invitation_preview(
+    settings: Any,
+    cfg: DomainConfig,
+    client: SessionClient,
+    user_id: str,
+    *,
+    session_id: Optional[str] = None,
+    parent_id: Optional[str] = None,
+    changes: Optional[dict[str, Any]] = None,
+    attendees: Optional[list[str]] = None,
+    message: Optional[str] = None,
+    actor_name: str = "",
+    time_zone: str = "",
+) -> dict[str, Any]:
+    """What saving the session as the form now stands would send, for the
+    "Send invitation" and "Send update" pop-ups (#140, SI5). Read-only: it
+    asks Google nothing, writes nothing and records nothing.
+
+    ``changes`` are the form's unsaved values, ``attendees`` its ticked
+    contact ids (None = as stored), ``message`` the message box (None = as
+    stored, or the standard message). ``{"enabled": False}`` where session
+    invitations are not present."""
+    changes = changes or {}
+    if session_id:
+        stored = await service.get_session(client, session_id)
+        enabled = bool(stored.get("invitationsEnabled"))
+    else:
+        fields = await client.metadata(f"entityDefs.{SESSION}.fields")
+        enabled = service.invitations_switch_on() and service.invitation_fields_present(fields)
+        stored = {"googleCalendarEventIdFieldExists": CAL_FIELD in (fields or {})}
+    if not enabled:
+        return {"enabled": False}
+
+    draft = dict(stored)
+    for key in _PREVIEW_FIELDS:
+        if key in changes:
+            draft[key] = changes[key]
+    if not session_id:
+        draft.setdefault("status", "Scheduled")
+    state = service.invitation_summary(stored)
+    event_id = stored.get(CAL_FIELD) or ""
+
+    # Who is ticked: the stored rows for people already on the session, a
+    # read of the Contact (as the member) for anyone newly ticked.
+    known = {str(d.get("id")): d for d in stored.get("attendeeDetails") or []}
+    ids = [str(i) for i in attendees] if attendees is not None else list(known)
+    details: list[dict[str, Any]] = []
+    for cid in dict.fromkeys(ids):
+        if cid in known:
+            details.append(known[cid])
+            continue
+        try:
+            c = await client.get(service.CONTACT, cid, select="name,emailAddress")
+            details.append({"id": cid, "name": c.get("name"), "email": c.get("emailAddress")})
+        except Exception as exc:  # noqa: BLE001 — named, not invited
+            log.warning("preview: contact %s not read: %s", cid, exc)
+            details.append({"id": cid, "name": "", "unreadable": True})
+    draft["attendeeDetails"] = details
+
+    pid = parent_id
+    if not pid and session_id:
+        try:
+            pid = (await client.get(SESSION, session_id, select=cfg.session_parent_fk)
+                   ).get(cfg.session_parent_fk)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("preview: no parent readable for session %s: %s", session_id, exc)
+
+    # Whose calendar: the event's organizer when there is an event, else the
+    # member saving (a new event is theirs).
+    organizer_id = user_id
+    if event_id:
+        organizer_id = _organizer_candidates(stored, user_id)[0][0]
+    cache: dict[str, dict[str, Any]] = {}
+    who = await _identity(client, organizer_id, acting_user_id=user_id,
+                          actor_name=actor_name, cache=cache)
+    mailbox = who["mailbox"] or ""
+    problem = ""
+    _sa, why = await _calendar_ready(settings, stored)
+    if why:
+        problem = why
+    elif not mailbox:
+        problem = (f"Your profile has no {abbr()} email address, so no calendar event "
+                   f"can be made." if organizer_id == user_id else
+                   f"The calendar event is on the calendar of {who['name'] or 'another member'}, "
+                   f"who has no {abbr()} email address now, so it cannot be changed.")
+
+    members: dict[str, str] = {}
+    try:
+        members = await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id)
+        if organizer_id != user_id:
+            for reader in (client, service.contacts_system()):
+                if reader is None:
+                    continue
+                own = await cbm_member_email_map(reader, cfg, None, acting_user_id=organizer_id)
+                if own:
+                    members = {**own, **members}
+                    break
+    except Exception as exc:  # noqa: BLE001 — as in the save: best-effort
+        log.warning("preview: members not classified: %s", exc)
+    former: set[str] = set()
+    if pid:
+        former = await _former_contact_ids(cfg, client, {"id": session_id or ""}, pid)
+    invited, left = _classify(draft, mailbox, members, former)
+
+    standard = standard_message(settings, member=who["name"], member_email=mailbox)
+    if message is not None:
+        text = _clean_message(message) or standard
+    else:
+        text = state.get("message") or standard
+
+    # What changed, in words, one change per line (only against a saved session).
+    words: list[str] = []
+    items: list[dict[str, Any]] = []
+    if session_id:
+        if (draft.get("name") or "") != (stored.get("name") or ""):
+            words.append(f"Title: {draft.get('name') or '(none)'}, was {stored.get('name') or '(none)'}")
+            items.append({"what": "title", "from": stored.get("name"), "to": draft.get("name")})
+        if (draft.get("dateStart") or "") != (stored.get("dateStart") or ""):
+            words.append(f"Time: {_when_words(draft.get('dateStart'), time_zone)}, "
+                         f"was {_when_words(stored.get('dateStart'), time_zone)}")
+            items.append({"what": "time", "from": stored.get("dateStart"),
+                          "to": draft.get("dateStart")})
+        old_len = _minutes(stored.get("dateStart"), stored.get("dateEnd"))
+        new_len = _minutes(draft.get("dateStart"), draft.get("dateEnd"))
+        if old_len and new_len and old_len != new_len:
+            words.append(f"Length: {new_len} minutes, was {old_len} minutes")
+            items.append({"what": "length", "from": old_len, "to": new_len})
+        if attendees is not None:
+            names = {str(d.get("id")): (d.get("name") or "") for d in details}
+            for cid in ids:
+                if cid not in known:
+                    words.append(f"Added: {names.get(cid) or 'a contact'}")
+                    items.append({"what": "added", "id": cid, "name": names.get(cid)})
+            for cid, d in known.items():
+                if cid not in ids:
+                    words.append(f"Removed: {d.get('name') or 'a contact'}")
+                    items.append({"what": "removed", "id": cid, "name": d.get("name")})
+        if message is not None and _clean_message(message) and not _same_text(
+                message, state.get("message")):
+            words.append("The message was changed")
+            items.append({"what": "message"})
+
+    status = draft.get("status") or ""
+    past = _starts_in_past(draft.get("dateStart"))
+    if problem and not event_id:
+        kind = "none"
+    elif status == "Cancelled":
+        kind = "cancel" if event_id else "none"
+    elif status != "Scheduled":
+        kind = "none"
+    elif not event_id:
+        kind = "invitation" if draft.get("dateStart") and not past else "none"
+    else:
+        kind = "update" if words or state.get("status") in (INV_NOT_SENT, INV_NOT_NOTIFIED) else "none"
+    link = (draft.get("videoMeetingLink") or "").strip()
+    return {
+        "enabled": True,
+        # "invitation" = the Send invitation pop-up applies; "update" = Send
+        # update; "cancel" = the save cancels the event and tells the
+        # invitees; "none" = the save makes no calendar request.
+        "kind": kind,
+        "status": state.get("status"),
+        "hasEvent": bool(event_id),
+        "past": past,
+        "organizer": {"userId": organizer_id, "name": who["name"], "mailbox": mailbox or None,
+                      "isYou": organizer_id == user_id},
+        "problem": problem or None,
+        "invited": invited,
+        "notInvited": left,
+        "title": _summary(draft),
+        "dateStart": draft.get("dateStart"),
+        "dateEnd": draft.get("dateEnd"),
+        "meetingLink": link or None,
+        "meetWillBeMade": not link and not event_id,
+        "message": text,
+        "standardMessage": standard,
+        "changes": words,
+        "changeItems": items,
+    }
+
+
+async def invitation_state(
+    settings: Any, cfg: DomainConfig, client: SessionClient, user_id: str, session_id: str,
+) -> dict[str, Any]:
+    """The saved session's "Invitation" section: the stored state, who is
+    invited at which address, and each invitee's answer read from Google now.
+
+    The answers are best-effort: when Google cannot be read (or there is no
+    event) ``repliesRead`` is False, every ``answer`` is None, and there is no
+    error: the page says "The answers could not be read just now." """
+    session = await service.get_session(client, session_id)
+    if not session.get("invitationsEnabled"):
+        return {"enabled": False}
+    state = service.invitation_summary(session)
+    event_id = session.get(CAL_FIELD) or ""
+    candidates, stored = _organizer_candidates(session, user_id)
+    organizer_id = candidates[0] if event_id else (state.get("organizerId") or user_id)
+    cache: dict[str, dict[str, Any]] = {}
+
+    pid = None
+    try:
+        pid = (await client.get(SESSION, session_id, select=cfg.session_parent_fk)
+               ).get(cfg.session_parent_fk)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("invitation state: no parent readable for session %s: %s", session_id, exc)
+
+    replies: Optional[dict[str, str]] = None
+    sa_info, _why = await _calendar_ready(settings, session)
+    if event_id and sa_info is not None:
+        for uid in candidates:
+            try:
+                who = await _identity(client, uid, acting_user_id=user_id, cache=cache)
+                if not who["mailbox"]:
+                    continue
+                cal = _client_for_mailbox(settings, who["mailbox"], sa_info)
+                if isinstance(cal, dict):
+                    continue
+                replies = await cal.get_replies(event_id)
+                organizer_id = uid
+                break
+            except Exception as exc:  # noqa: BLE001 — quiet by design
+                log.info("invitation replies not read for session %s as %s: %s",
+                         session_id, uid, exc)
+
+    who = await _identity(client, organizer_id, acting_user_id=user_id, cache=cache)
+    mailbox = who["mailbox"] or ""
+    members: dict[str, str] = {}
+    try:
+        members = await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id)
+        if organizer_id != user_id:
+            for reader in (client, service.contacts_system()):
+                if reader is None:
+                    continue
+                own = await cbm_member_email_map(reader, cfg, None, acting_user_id=organizer_id)
+                if own:
+                    members = {**own, **members}
+                    break
+    except Exception as exc:  # noqa: BLE001
+        log.warning("invitation state: members not classified: %s", exc)
+    former = await _former_contact_ids(cfg, client, session, pid) if pid else set()
+    invited, left = _classify(session, mailbox, members, former)
+    matched: set[str] = set()
+    for p in invited:
+        p["answer"] = (replies or {}).get(p["email"]) if replies is not None else None
+        p["onEvent"] = (p["email"] in replies) if replies is not None else None
+        matched.add(p["email"])
+    others = [{"email": e, "answer": a} for e, a in (replies or {}).items()
+              if e not in matched and e != mailbox]
+    return {
+        "enabled": True,
+        **state,
+        "organizer": {"userId": organizer_id, "name": who["name"], "mailbox": mailbox or None,
+                      "isYou": organizer_id == user_id, "stored": stored},
+        "invitees": invited,
+        "notInvited": left,
+        # On Google's event but not among the session's invitees now.
+        "others": others,
+        "repliesRead": replies is not None,
+    }

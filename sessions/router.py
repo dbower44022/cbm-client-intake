@@ -175,6 +175,32 @@ class SessionIn(BaseModel):
     # with every save attempt of that editor, so a retry returns the session
     # already created instead of making a second one. Ignored on update.
     submissionToken: Optional[str] = None
+    # Session invitations (#140; read only where SESSION_INVITATIONS is on and
+    # the CRM has the invitation fields). ``invitation`` is the member's
+    # choice: "send", "withoutNotifying" or "withoutInviting"; None = the page
+    # sent none, which keeps the behaviour before the feature.
+    # ``invitationMessage`` is the "Message to invitees"; None = not sent.
+    invitation: Optional[str] = None
+    invitationMessage: Optional[str] = None
+
+
+class InvitationPreviewIn(BaseModel):
+    """What the session form holds now, for the Send invitation / Send update
+    pop-up (#140). ``sessionId`` for a saved session, ``parentId`` for a new
+    one; ``attendees`` None = as stored; ``timeZone`` an IANA name, so a
+    changed time is put into words in the member's own time."""
+    sessionId: Optional[str] = None
+    parentId: Optional[str] = None
+    changes: dict = {}
+    attendees: Optional[list[str]] = None
+    invitationMessage: Optional[str] = None
+    timeZone: str = ""
+
+
+class InvitationSendIn(BaseModel):
+    """Send a session's invitation now (#140). ``invitationMessage`` None =
+    the message as stored (or the standard message for a first invitation)."""
+    invitationMessage: Optional[str] = None
 
 
 class CoMentorIn(BaseModel):
@@ -2662,6 +2688,9 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 # is retried under the provisioning admin — same foreign-record
                 # escalation co-mentor linking uses. See _link_or_escalate.
                 admin_factory=admin_client_factory(get_settings()),
+                invitation=body.invitation,
+                invitation_message=body.invitationMessage,
+                actor_name=user.get("name") or "",
             )
         except service.SessionError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -2695,7 +2724,9 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 "(first completed session).",
                 actor_id=user["userId"], actor_name=user["name"], details=_eng,
             )
+        await _log_invitation(client, result, user, parent_id)
         await _log_follow_up(result, user)
+        await _log_invitation(client, result.get("followUp"), user, parent_id)
         return result
 
     async def _log_follow_up(result: dict, user: dict) -> None:
@@ -2728,6 +2759,9 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 # (edit: own) is retried under the provisioning admin — the
                 # foreign-record escalation co-mentor linking uses.
                 admin_factory=admin_client_factory(get_settings()),
+                invitation=body.invitation,
+                invitation_message=body.invitationMessage,
+                actor_name=user.get("name") or "",
             )
         except service.SessionError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -2748,7 +2782,118 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 "(first completed session).",
                 actor_id=user["userId"], actor_name=user["name"], details=_eng,
             )
+        await _log_invitation(client, result, user)
         await _log_follow_up(result, user)
+        await _log_invitation(client, result.get("followUp"), user)
+        return result
+
+    # --- session invitations (#140, prds/140-session-invitations-plan.md) ------
+
+    async def _log_invitation(
+        client, result: Optional[dict], user: dict, parent_id: Optional[str] = None,
+    ) -> None:
+        """One action-history entry for what a save or a send did to a
+        session's invitation (sent, update sent, saved without notifying,
+        saved without inviting, cancelled, not sent), with old and new values
+        as ``{"from", "to"}``. The actor is the member who made the change,
+        never the calendar's organizer. Nothing is recorded where the save
+        left the invitation alone (``calendar.action`` absent), which is every
+        save with session invitations off."""
+        cal = (result or {}).get("calendar") or {}
+        act = cal.get("action")
+        pid = parent_id or cal.get("parentId")
+        if not act or not pid:
+            return
+        from sessions import gcal  # lazy — gcal imports sessions.service
+
+        action, lead = gcal.ACTION_WORDS.get(act, (act, "Session invitation"))
+        label = ((result or {}).get("name") or "session").strip()
+        state = cal.get("invitation") or {}
+        await action_log.record_action(
+            client,
+            app=cfg.title, category=action_log.CAT_SESSION, action=action,
+            parent_type=cfg.parent_entity, parent_id=pid,
+            summary=f"{lead}: {label}.",
+            actor_id=user["userId"], actor_name=user["name"],
+            details={
+                "sessionId": (result or {}).get("id"),
+                "fields": cal.get("fields") or {},
+                "organizerId": state.get("organizerId"),
+                "invited": [p.get("email") for p in cal.get("invited") or []],
+                **({"reason": cal.get("reason")} if cal.get("reason") else {}),
+            },
+            outcome="Failure" if act == gcal.ACTION_FAILED else "Success",
+        )
+
+    def _require_invitations() -> None:
+        """404, in the words of an unknown address, while the switch is off."""
+        if not service.invitations_switch_on():
+            raise HTTPException(status_code=404, detail="Not found")
+
+    @router.post("/sessions/invitation/preview")
+    async def invitation_preview(body: InvitationPreviewIn, request: Request) -> dict:
+        """What saving the session as the form stands would send: who is
+        invited at which address, who is not and why, the title, time, link
+        and message, and what changed in words. Reads only; records nothing."""
+        user = _require_user(request)
+        _require_invitations()
+        settings = get_settings()
+        from sessions import gcal  # lazy — gcal imports sessions.service
+
+        try:
+            return await gcal.invitation_preview(
+                settings, cfg, client_for(settings, user), user["userId"],
+                session_id=(body.sessionId or "").strip() or None,
+                parent_id=(body.parentId or "").strip() or None,
+                changes=body.changes, attendees=body.attendees,
+                message=body.invitationMessage,
+                actor_name=user.get("name") or "", time_zone=body.timeZone,
+            )
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not prepare the invitation")
+
+    @router.get("/sessions/{session_id}/invitation")
+    async def invitation_state(session_id: str, request: Request) -> dict:
+        """The saved session's Invitation section: its stored state and each
+        invitee's answer read from Google now. A calendar that cannot be read
+        gives no answers and no error. Reads only; records nothing."""
+        user = _require_user(request)
+        _require_invitations()
+        settings = get_settings()
+        from sessions import gcal  # lazy — gcal imports sessions.service
+
+        try:
+            return await gcal.invitation_state(
+                settings, cfg, client_for(settings, user), user["userId"], session_id)
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not load the invitation")
+
+    @router.post("/sessions/{session_id}/invitation/send")
+    async def invitation_send(
+        session_id: str, body: InvitationSendIn, request: Request,
+    ) -> dict:
+        """Send invitation / Send again / Send update: make the event if there
+        is none and email the invitees, or bring the event up to date and
+        email every invitee. Answers with the session as a save does
+        (``calendar``, ``invitation``); a failure at Google is
+        ``calendar.ok = false`` with the reason in words, never an error."""
+        user = _require_user(request)
+        _require_invitations()
+        settings = get_settings()
+        client = client_for(settings, user)
+        try:
+            result = await service.send_invitation(
+                cfg, client, session_id, user_id=user["userId"], settings=settings,
+                message=body.invitationMessage, actor_name=user.get("name") or "",
+            )
+        except service.SessionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not send the invitation")
+        log.info("session CSession/%s invitation send by %s -> %s",
+                 session_id, user["userName"],
+                 (result.get("calendar") or {}).get("action") or "nothing sent")
+        await _log_invitation(client, result, user)
         return result
 
     if cfg.supports_comentor:

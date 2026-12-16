@@ -1311,6 +1311,80 @@ async def transcript_field_exists(client: SessionClient) -> bool:
 CAL_FIELD = "googleCalendarEventId"
 
 
+# --- session invitations (#140, prds/140-session-invitations-plan.md) ---------
+#
+# Seven fields on CSession hold the state of a session's calendar invitation
+# (csession-invitation-fields-crm-handoff.md). Application-managed, never in
+# SESSION_FIELDS. The feature is present only when the switch
+# ``SESSION_INVITATIONS`` is on AND all seven fields exist; otherwise nothing
+# here is read or written and the calendar hook behaves as before.
+ORGANIZER_FIELD = "calendarOrganizerId"
+INV_STATUS_FIELD = "invitationStatus"
+INV_SENT_AT_FIELD = "invitationSentAt"
+INV_SENT_BY_FIELD = "invitationSentBy"
+INV_NOTE_FIELD = "invitationNote"
+INV_MESSAGE_FIELD = "invitationMessage"
+TRANSCRIBED_FIELD = "meetingTranscribed"
+INVITATION_FIELDS = (
+    ORGANIZER_FIELD, INV_STATUS_FIELD, INV_SENT_AT_FIELD, INV_SENT_BY_FIELD,
+    INV_NOTE_FIELD, INV_MESSAGE_FIELD, TRANSCRIBED_FIELD,
+)
+#: ``invitationStatus`` values (the CRM enum's options; blank = no state).
+INV_SENT = "Sent"
+INV_NOT_INVITED = "Not invited"
+INV_NOT_SENT = "Not sent"
+INV_NOT_NOTIFIED = "Not notified"
+#: The member's choice sent with a save (``invitation`` in the request).
+#: None = the page sent none: the behaviour before this feature.
+INVITE_SEND = "send"
+INVITE_WITHOUT_NOTIFYING = "withoutNotifying"
+INVITE_WITHOUT_INVITING = "withoutInviting"
+INVITE_CHOICES = (INVITE_SEND, INVITE_WITHOUT_NOTIFYING, INVITE_WITHOUT_INVITING)
+
+
+def invitations_switch_on() -> bool:
+    """``SESSION_INVITATIONS``, read on every call (no restart needed)."""
+    return bool(getattr(get_settings(), "session_invitations", False))
+
+
+def invitation_fields_present(fields: Any) -> bool:
+    """Whether the CRM's ``entityDefs.CSession.fields`` holds all seven
+    invitation fields. Fewer than seven is the same as none."""
+    return isinstance(fields, dict) and all(f in fields for f in INVITATION_FIELDS)
+
+
+def invitation_summary(rec: dict[str, Any]) -> dict[str, Any]:
+    """The invitation's stored state as the page reads it. The CRM returns
+    null for a field never written and may return "" for one emptied: both
+    read as None, which is "no state"."""
+    def val(name: str) -> Any:
+        v = rec.get(name)
+        return v if v not in ("", None) else None
+
+    return {
+        "status": val(INV_STATUS_FIELD),
+        "sentAt": val(INV_SENT_AT_FIELD),
+        "sentBy": val(INV_SENT_BY_FIELD),
+        "note": val(INV_NOTE_FIELD),
+        "message": val(INV_MESSAGE_FIELD),
+        "organizerId": val(ORGANIZER_FIELD),
+        "transcribed": val(TRANSCRIBED_FIELD),
+        "hasEvent": bool(rec.get(CAL_FIELD)),
+    }
+
+
+def check_invitation_choice(choice: Optional[str]) -> Optional[str]:
+    """The save's ``invitation`` value, or :class:`SessionError` (a readable
+    400) for a word that is not one of the three choices."""
+    if choice in (None, ""):
+        return None
+    if choice not in INVITE_CHOICES:
+        raise SessionError(
+            "The invitation choice was not understood. It is one of: "
+            + ", ".join(INVITE_CHOICES) + ".")
+    return choice
+
+
 async def get_session(client: SessionClient, session_id: str) -> dict[str, Any]:
     """An existing session's editable values + its attendees (read via the
     sessionAttendees relationship — see :func:`_attendees`). ``attendees`` = contact
@@ -1332,6 +1406,11 @@ async def get_session(client: SessionClient, session_id: str) -> dict[str, Any]:
         select += "," + AI_SUMMARY_FIELD
     if has_cal:
         select += "," + CAL_FIELD
+    # Session invitations (#140): switch on AND all seven fields. Off or
+    # absent, nothing below is selected or added and the record reads as before.
+    has_invitations = invitations_switch_on() and invitation_fields_present(fields)
+    if has_invitations:
+        select += "," + ",".join(INVITATION_FIELDS) + ",assignedUserId"
     rec = await client.get(SESSION, session_id, select=select)
     atts = await _attendees(client, session_id)
     rec["attendees"] = [c["id"] for c in atts]
@@ -1350,6 +1429,9 @@ async def get_session(client: SessionClient, session_id: str) -> dict[str, Any]:
     rec["transcriptFieldExists"] = has_transcript
     rec["aiSummaryFieldExists"] = has_ai_summary
     rec["googleCalendarEventIdFieldExists"] = has_cal
+    if has_invitations:
+        rec["invitationsEnabled"] = True
+        rec["invitation"] = invitation_summary(rec)
     return rec
 
 
@@ -1464,7 +1546,7 @@ async def fetch_inline_image(
 
 async def _sync_attendees(
     client: SessionClient, session_id: str, attendees: list[str],
-    admin_factory=None,
+    admin_factory=None, current: Optional[set[str]] = None,
 ) -> int:
     """Make the session's attendee set exactly ``attendees``, via the relationship
     link endpoints. Setting ``sessionAttendeesIds`` on a record update does NOT
@@ -1484,7 +1566,10 @@ async def _sync_attendees(
     a relate/unrelate rejection that even the admin fallback cannot clear must
     surface as a warning on a successful save — raising made the whole save read
     as failed."""
-    current = set((await get_session(client, session_id)).get("attendees") or [])
+    # ``current`` = the attendee ids the caller already read (the session
+    # invitations path reads the session before the save), saving a re-read.
+    if current is None:
+        current = set((await get_session(client, session_id)).get("attendees") or [])
     target = set(attendees or [])
     add, remove = target - current, current - target
     if add or remove:
@@ -1669,6 +1754,7 @@ async def _maybe_create_follow_up(
     owner_user_id: str,
     settings: Optional[Any],
     skip_invite: bool,
+    actor_name: str = "",
 ) -> Optional[dict[str, Any]]:
     """Auto-create the agreed next session when one is closed (Doug's design,
     2026-07-22): a session saved as **Completed** with a future "Next session"
@@ -1689,7 +1775,11 @@ async def _maybe_create_follow_up(
     Best-effort like the engagement-activation hook: a CRM failure never fails
     the closing save — the result dict carries ``created:false`` + the error
     for the UI. ``skip_invite`` = the user declined calendar invitations in
-    the save-time prompt (the session is still created)."""
+    the save-time prompt (the session is still created). With session
+    invitations on (#140) that choice is stored on the new session as
+    ``invitationStatus = Not invited``, the same state a hand-made session
+    saved without inviting gets, so no later save invites anyone unasked;
+    the result then carries the new session's ``invitation`` state."""
     if session.get("status") != _SESSION_COMPLETED:
         return None
     raw = session.get("nextSessionDateTime")
@@ -1752,7 +1842,7 @@ async def _maybe_create_follow_up(
         created = await create_session(
             cfg, client, parent_id, changes, attendee_ids,
             owner_user_id=owner_user_id, settings=settings,
-            skip_calendar=skip_invite,
+            skip_calendar=skip_invite, actor_name=actor_name,
         )
     except EspoError as exc:
         log.warning(
@@ -1774,6 +1864,8 @@ async def _maybe_create_follow_up(
     }
     if created.get("calendar") is not None:
         result["calendar"] = created["calendar"]
+    if created.get("invitation") is not None:  # session invitations on (#140)
+        result["invitation"] = created["invitation"]
     if created.get("warning"):
         result["warning"] = created["warning"]
     return result
@@ -1922,8 +2014,18 @@ async def create_session(
     skip_calendar: bool = False,
     skip_follow_up_invite: bool = False,
     admin_factory=None,
+    invitation: Optional[str] = None,
+    invitation_message: Optional[str] = None,
+    actor_name: str = "",
 ) -> dict[str, Any]:
     """Create a ``CSession`` linked to ``parent_id`` and return it (with id).
+
+    ``invitation`` / ``invitation_message`` / ``actor_name`` belong to session
+    invitations (#140) and are used only when that feature is present on the
+    session (``invitationsEnabled``): the member's choice (one of
+    ``INVITE_CHOICES``; None = the page sent none, which is the behaviour
+    before the feature, with ``skip_calendar`` read as "without inviting"),
+    the message for the invitees, and the member's name for the stored state.
 
     ``skip_calendar=True`` = the user declined the automatic Google Calendar
     invite in the pre-save prompt (they'll schedule it manually), so the
@@ -1941,6 +2043,7 @@ async def create_session(
     co-mentors) is stamped into ``assignedUsers``, not just the creator —
     every mentor on the engagement must see every session on it (read=own).
     """
+    invitation = check_invitation_choice(invitation)  # before anything is written
     payload = _session_payload(changes)
     stripped_images = _strip_embedded_images(payload)
     payload[cfg.session_parent_fk] = parent_id
@@ -2019,15 +2122,33 @@ async def create_session(
         )
     if engagement is not None:
         session["engagement"] = engagement
-    if skip_calendar:
-        session["calendar"] = {"ok": True, "skipped": True, "declined": True}
+    inv_on = (bool(session.get("invitationsEnabled")) and settings is not None
+              and bool(owner_user_id))
+    # No event is wanted: the old page's "Save without invite", or the new
+    # choice. (A new session has no event to change, so "without notifying"
+    # means the same here.)
+    no_event = skip_calendar or invitation in (
+        INVITE_WITHOUT_INVITING, INVITE_WITHOUT_NOTIFYING)
+    declined = {"ok": True, "skipped": True, "declined": True}
+    if no_event and not inv_on:
+        session["calendar"] = declined
     elif settings is not None and owner_user_id:
         from sessions import gcal  # lazy — gcal imports this module
 
-        session["calendar"] = await gcal.sync_session_calendar(
+        extra: dict[str, Any] = {}
+        if inv_on:
+            extra = {
+                "invitation": INVITE_WITHOUT_INVITING if no_event else invitation,
+                "message": invitation_message, "actor_name": actor_name,
+            }
+        cal = await gcal.sync_session_calendar(
             settings, cfg, client, owner_user_id, session, changes,
             attendees_changed=bool(attendees), is_new=True, parent_id=parent_id,
+            **extra,
         )
+        if no_event and cal.get("disabled"):  # the calendar is off: as before
+            cal = declined
+        session["calendar"] = cal
     # A session created straight in the Completed state with an agreed next
     # date books the follow-up too (the mentor recorded a held meeting and its
     # agreed next one in a single save).
@@ -2035,7 +2156,7 @@ async def create_session(
         follow_up = await _maybe_create_follow_up(
             cfg, client, parent_id, session,
             owner_user_id=owner_user_id, settings=settings,
-            skip_invite=skip_follow_up_invite,
+            skip_invite=skip_follow_up_invite, actor_name=actor_name,
         )
         if follow_up is not None:
             session["followUp"] = follow_up
@@ -2059,22 +2180,50 @@ async def update_session(
     settings: Optional[Any] = None,
     skip_follow_up_invite: bool = False,
     admin_factory=None,
+    invitation: Optional[str] = None,
+    invitation_message: Optional[str] = None,
+    actor_name: str = "",
 ) -> dict[str, Any]:
     """Update whitelisted fields on a session; sync attendees separately.
 
     ``attendees=None`` leaves the attendee set untouched; a list (incl. ``[]``)
     replaces it via the relationship endpoints (see :func:`_sync_attendees`).
     ``admin_factory`` is threaded to the attendee sync for the foreign-record
-    escalation — see :func:`_sync_attendees`."""
+    escalation — see :func:`_sync_attendees`.
+
+    Session invitations (#140), only where the feature is present: the
+    session is read BEFORE the save, so the calendar hook is told what really
+    changed. A field sent with the value it already had, and an attendee list
+    equal to the stored one, are not changes: such a save makes no calendar
+    request. ``invitation`` is the member's choice (``INVITE_CHOICES``; None =
+    the page sent none), ``invitation_message`` the message for the invitees
+    (None = not sent), ``actor_name`` the member's name for the stored state."""
+    invitation = check_invitation_choice(invitation)
     payload = _session_payload(changes)
     stripped_images = _strip_embedded_images(payload)
     await _sanitize_enum_payload(client, payload)
+    inv_before: Optional[dict[str, Any]] = None
+    if settings is not None and user_id and invitations_switch_on():
+        try:
+            # The metadata read is cached; the session itself is read only
+            # where the CRM has the fields, so a CRM without them is asked
+            # nothing it was not asked before.
+            if invitation_fields_present(
+                    await client.metadata(f"entityDefs.{SESSION}.fields")):
+                inv_before = await get_session(client, session_id)
+        except EspoError as exc:
+            log.warning("session %s not read before its save (invitations): %s",
+                        session_id, exc)
+        if inv_before is not None and not inv_before.get("invitationsEnabled"):
+            inv_before = None
     if payload:
         await client.update(SESSION, session_id, payload)
     attendee_failures = 0
     if attendees is not None:
         attendee_failures = await _sync_attendees(
-            client, session_id, attendees, admin_factory=admin_factory
+            client, session_id, attendees, admin_factory=admin_factory,
+            current=(set(inv_before.get("attendees") or [])
+                     if inv_before is not None else None),
         )
     session = await get_session(client, session_id)
     warnings: list[str] = []
@@ -2114,10 +2263,24 @@ async def update_session(
     if settings is not None and user_id:
         from sessions import gcal  # lazy — gcal imports this module
 
-        session["calendar"] = await gcal.sync_session_calendar(
-            settings, cfg, client, user_id, session, changes,
-            attendees_changed=(attendees is not None), is_new=False,
-        )
+        if inv_before is not None and session.get("invitationsEnabled"):
+            def _unchanged(old: Any, new: Any) -> bool:
+                return (old in ("", None) and new in ("", None)) or old == new
+
+            session["calendar"] = await gcal.sync_session_calendar(
+                settings, cfg, client, user_id, session,
+                {k: v for k, v in changes.items()
+                 if not _unchanged(inv_before.get(k), v)},
+                attendees_changed=(set(session.get("attendees") or [])
+                                   != set(inv_before.get("attendees") or [])),
+                is_new=False, invitation=invitation, message=invitation_message,
+                before=inv_before, actor_name=actor_name,
+            )
+        else:
+            session["calendar"] = await gcal.sync_session_calendar(
+                settings, cfg, client, user_id, session, changes,
+                attendees_changed=(attendees is not None), is_new=False,
+            )
     # A save that leaves the session Completed with an agreed next date books
     # the follow-up session (see _maybe_create_follow_up). Payload-gated: only
     # a save that touched status or the next date can fire.
@@ -2125,7 +2288,7 @@ async def update_session(
         follow_up = await _maybe_create_follow_up(
             cfg, client, parent_id, session,
             owner_user_id=user_id, settings=settings,
-            skip_invite=skip_follow_up_invite,
+            skip_invite=skip_follow_up_invite, actor_name=actor_name,
         )
         if follow_up is not None:
             session["followUp"] = follow_up
@@ -2148,6 +2311,43 @@ async def update_session(
             cfg, client, parent_id,
             _parse_stamp(session.get("dateStart") or changes.get("dateStart")),
         )
+    return session
+
+
+async def send_invitation(
+    cfg: DomainConfig,
+    client: SessionClient,
+    session_id: str,
+    *,
+    user_id: str,
+    settings: Any,
+    message: Optional[str] = None,
+    actor_name: str = "",
+) -> dict[str, Any]:
+    """Send a session's invitation now (#140): **Send invitation**, **Send
+    again** and **Send update**. With no calendar event one is made and the
+    invitees are emailed; with one, it is brought up to date and every
+    invitee is emailed, whatever changed. Returns the session as a save does,
+    with ``calendar`` and ``invitation``. Never raises over Google: a failure
+    is ``calendar.ok = False`` with the reason in words, and is stored.
+
+    :class:`SessionError` when session invitations are not present here."""
+    session = await get_session(client, session_id)
+    if not session.get("invitationsEnabled"):
+        raise SessionError(
+            "Session invitations are not available on this system yet, so "
+            "nothing was sent.")
+    from sessions import gcal  # lazy — gcal imports this module
+
+    cal = await gcal.sync_session_calendar(
+        settings, cfg, client, user_id, session, {},
+        attendees_changed=False, is_new=False, invitation=INVITE_SEND,
+        message=message, before=dict(session), actor_name=actor_name, force=True,
+    )
+    if cal.get("disabled") and not cal.get("error") and not cal.get("sandbox"):
+        cal = dict(cal, error="Google Calendar events are switched off on this "
+                              "system, so no invitation was sent.")
+    session["calendar"] = cal
     return session
 
 
