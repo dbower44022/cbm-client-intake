@@ -142,7 +142,7 @@ AREAS: tuple[Area, ...] = (
            "gdrive_docs gdrive_identity gdrive_shared_drive_id gdrive_entity_labels gdrive_doc_types "
            "gdrive_max_file_mb gdrive_reconcile_seconds",
            lead="gdrive_docs"),
-        _h("Calendar", "gcal_events", lead="gcal_events"),
+        _h("Calendar", "gcal_events gcal_retry_attempts", lead="gcal_events"),
         _h("Transcripts",
            "meet_transcripts fathom_transcripts meet_transcripts_poll_seconds transcript_give_up_days"),
     )),

@@ -971,6 +971,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "How many times a calendar request is made when Google answers that it is busy. The waits between tries add up to at most eight seconds for one save. 1 makes one try and no repeat.",
+     "key": "gcal_retry_attempts",
+     "kind": "int",
+     "label": "Google Calendar tries when Google is busy",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "both",
      "editable": true,
      "group": "Features",

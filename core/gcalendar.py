@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -33,8 +34,184 @@ _BASE = "https://www.googleapis.com/calendar/v3"
 _WRITE_PARAMS = {"sendUpdates": "all", "conferenceDataVersion": 1}
 
 
+# --- retry (prds/140-session-invitations-plan.md, "Retry") --------------------
+#
+# Google documents ``rateLimitExceeded`` (HTTP 403 or 429) as "wait and
+# repeat" with exponential backoff. The create-then-invite sequence writes
+# to one calendar twice about a second apart, which is exactly when Google says
+# the limit can trip, so one attempt used to turn a passing limit into a
+# failure the member saw (#140, issue 1).
+
+#: The first wait; each later wait doubles (0.5 s, 1 s, 2 s for four attempts).
+_BACKOFF_SECONDS = 0.5
+#: All the retry waits of ONE client together never exceed this. A client is
+#: built per save (``sessions.gcal._client_for_user``), so this is the most a
+#: save is held by retry waits, whatever the number of calendar requests.
+RETRY_BUDGET_SECONDS = 8.0
+#: ``GCAL_RETRY_ATTEMPTS`` is clamped to this range; 1 means no retry.
+_MIN_ATTEMPTS, _MAX_ATTEMPTS = 1, 10
+_DEFAULT_ATTEMPTS = 4
+_RATE_LIMIT_REASONS = frozenset({"ratelimitexceeded", "userratelimitexceeded"})
+
+#: What kind of failure a :class:`CalendarError` is (``CalendarError.kind``).
+KIND_BUSY = "busy"                # a rate limit: 429, or 403 rateLimitExceeded
+KIND_FAULT = "fault"              # Google answered 5xx
+KIND_UNREACHABLE = "unreachable"  # no answer at all (timeout, network)
+KIND_AUTH = "auth"                # the delegated sign-in was refused
+KIND_NOT_FOUND = "not_found"      # 404 / 410
+KIND_REFUSED = "refused"          # any other 4xx
+KIND_OTHER = "other"
+
+
 class CalendarError(Exception):
-    """Any Calendar API / auth failure."""
+    """Any Calendar API / auth failure.
+
+    ``str()`` stays the technical line for the log. :func:`failure_in_words`
+    turns the same failure into a sentence a member can read. ``kind`` is one
+    of the ``KIND_*`` values; ``status`` the HTTP status (None when Google
+    never answered); ``reason`` Google's own reason code, lower-cased;
+    ``detail`` Google's own message; ``attempts`` how many requests were made.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        kind: str = KIND_OTHER,
+        status: Optional[int] = None,
+        reason: str = "",
+        detail: str = "",
+        attempts: int = 1,
+        mailbox: str = "",
+    ) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.status = status
+        self.reason = reason
+        self.detail = detail
+        self.attempts = attempts
+        self.mailbox = mailbox
+
+
+def failure_in_words(exc: BaseException) -> str:
+    """One sentence, for a member, saying why a calendar request failed.
+
+    No status code, no address of Google's interface, no internal word. A
+    failure that is not a :class:`CalendarError` gets the last sentence."""
+    if not isinstance(exc, CalendarError):
+        return "The request failed for a reason the application did not expect."
+    several = exc.attempts > 1
+    whose = f"the calendar of {exc.mailbox}" if exc.mailbox else "the calendar"
+    if exc.kind == KIND_BUSY:
+        return ("Google was busy and refused the request after several tries."
+                if several else "Google was busy and refused the request.")
+    if exc.kind == KIND_FAULT:
+        return ("Google Calendar was not working, and several tries did not get through."
+                if several else "Google Calendar was not working.")
+    if exc.kind == KIND_UNREACHABLE:
+        return "Google Calendar did not answer."
+    if exc.kind == KIND_AUTH:
+        return f"Google did not let the application open {whose}."
+    if exc.kind == KIND_NOT_FOUND:
+        return f"Google could not find the event on {whose}."
+    if exc.kind == KIND_REFUSED:
+        said = " ".join((exc.detail or "").split()).rstrip(".")
+        if said:
+            return f"Google refused the request and gave this reason: {said}."
+        return "Google refused the request."
+    return "The request failed for a reason the application did not expect."
+
+
+def is_passing(exc: BaseException) -> bool:
+    """True for a failure that waiting may cure (busy, a fault at Google, no
+    answer), so the member is told to wait and repeat; False for one that
+    repeating unchanged will meet again."""
+    return isinstance(exc, CalendarError) and exc.kind in (
+        KIND_BUSY, KIND_FAULT, KIND_UNREACHABLE)
+
+
+def _google_error(resp: httpx.Response) -> tuple[str, str]:
+    """``(reason, message)`` from Google's error body: the first entry's reason
+    code, lower-cased, and the top-level message. Empty strings when the body
+    is not Google's JSON error shape."""
+    try:
+        err = (resp.json() or {}).get("error") or {}
+    except ValueError:
+        return "", ""
+    if not isinstance(err, dict):
+        return "", ""
+    first = next((e for e in err.get("errors") or [] if isinstance(e, dict)), {})
+    reason = str(first.get("reason") or err.get("status") or "").strip().lower()
+    return reason, str(err.get("message") or first.get("message") or "").strip()
+
+
+def _kind(status: int, reason: str) -> str:
+    if status == 429 or (status == 403 and reason in _RATE_LIMIT_REASONS):
+        return KIND_BUSY
+    if status >= 500:
+        return KIND_FAULT
+    if status in (404, 410):
+        return KIND_NOT_FOUND
+    return KIND_REFUSED
+
+
+def _repeatable(method: str, kind: str) -> bool:
+    """Whether a refused request may be sent again.
+
+    A rate-limit refusal is Google declining to act at all: nothing was
+    created or changed, so every method, the create (POST) included, is safe to
+    repeat. A 5xx does not say whether Google acted before it failed. PATCH,
+    GET and DELETE give the same end state when repeated, so they are retried;
+    a POST would risk a second event, so a create that meets a 5xx is NOT
+    repeated."""
+    if kind == KIND_BUSY:
+        return True
+    if kind == KIND_FAULT:
+        return method.upper() != "POST"
+    return False
+
+
+def _retry_after(resp: httpx.Response) -> Optional[float]:
+    """The ``Retry-After`` header as seconds from now (it may be a number of
+    seconds or an HTTP date), or None when absent or unreadable."""
+    raw = (resp.headers.get("Retry-After") or "").strip()
+    if not raw:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+
+        when = parsedate_to_datetime(raw)
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+    except (TypeError, ValueError):
+        return None
+
+
+def _jitter() -> float:
+    """A little randomness on each wait, as Google's backoff guidance asks, so
+    several saves refused together do not all return together."""
+    return random.uniform(0.0, 0.25)
+
+
+async def _sleep(seconds: float) -> None:
+    await asyncio.sleep(seconds)
+
+
+def _retry_attempts() -> int:
+    """``GCAL_RETRY_ATTEMPTS``, read on every request so a change at System
+    Settings applies with no restart. Unreadable settings give the default."""
+    try:
+        from core.config import get_settings
+
+        value = int(getattr(get_settings(), "gcal_retry_attempts", _DEFAULT_ATTEMPTS))
+    except Exception:  # noqa: BLE001 — a settings fault must not stop a calendar call
+        value = _DEFAULT_ATTEMPTS
+    return max(_MIN_ATTEMPTS, min(_MAX_ATTEMPTS, value))
 
 
 class CalendarClient:
@@ -47,6 +224,7 @@ class CalendarClient:
         self._info = service_account_info
         self._timeout = timeout
         self._tokens: dict[str, tuple[str, float]] = {}  # scope -> (token, expiry)
+        self._retry_waited = 0.0  # seconds this client has spent waiting to retry
 
     # --- auth -----------------------------------------------------------
 
@@ -68,7 +246,10 @@ class CalendarClient:
 
             token, expiry = await asyncio.to_thread(mint)
         except Exception as exc:  # bad key, delegation not authorized, network, …
-            raise CalendarError(f"Calendar auth failed for {self.mailbox}: {exc}") from exc
+            raise CalendarError(
+                f"Calendar auth failed for {self.mailbox}: {exc}",
+                kind=KIND_AUTH, mailbox=self.mailbox,
+            ) from exc
         self._tokens[scope] = (token, expiry)
         log.info("calendar access as %s", self.mailbox)
         return token
@@ -82,24 +263,68 @@ class CalendarClient:
         json_body: Optional[dict[str, Any]] = None,
         ok_statuses: tuple[int, ...] = (),
     ) -> dict[str, Any]:
+        """One Calendar request, repeated when Google says to wait and repeat.
+
+        Retried: HTTP 429, and HTTP 403 whose reason is ``rateLimitExceeded``
+        or ``userRateLimitExceeded``, for every method; HTTP 5xx for every
+        method but POST (see :func:`_repeatable`). Never retried: any other
+        403, 404 and every other 4xx, a status in ``ok_statuses``, and a
+        request Google never answered (it may have acted). Up to
+        ``GCAL_RETRY_ATTEMPTS`` requests, waiting 0.5 s then doubling, or
+        ``Retry-After`` when that is longer; the waits of this client together
+        stay within ``RETRY_BUDGET_SECONDS``, and a wait that would pass it
+        ends the retries at once."""
         token = await self._token()
-        try:
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
-                resp = await client.request(
-                    method,
-                    f"{_BASE}{path}",
-                    params=params,
-                    json=json_body,
-                    headers={"Authorization": f"Bearer {token}"},
+        attempts = _retry_attempts()
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                    resp = await client.request(
+                        method,
+                        f"{_BASE}{path}",
+                        params=params,
+                        json=json_body,
+                        headers={"Authorization": f"Bearer {token}"},
+                    )
+            except httpx.HTTPError as exc:
+                raise CalendarError(
+                    f"Calendar request failed ({path}): {exc}",
+                    kind=KIND_UNREACHABLE, attempts=attempt, mailbox=self.mailbox,
+                ) from exc
+            if resp.status_code < 400 or resp.status_code in ok_statuses:
+                return resp.json() if resp.content and resp.status_code < 400 else {}
+            reason, detail = _google_error(resp)
+            kind = _kind(resp.status_code, reason)
+            if attempt < attempts and _repeatable(method, kind):
+                wait = _BACKOFF_SECONDS * (2 ** (attempt - 1)) + _jitter()
+                told = _retry_after(resp)
+                if told is not None:
+                    wait = max(wait, told)
+                if self._retry_waited + wait <= RETRY_BUDGET_SECONDS:
+                    log.warning(
+                        "calendar %s %s for %s: HTTP %s %s; attempt %d of %d, "
+                        "trying again in %.2fs",
+                        method, path, self.mailbox, resp.status_code,
+                        reason or "(no reason given)", attempt, attempts, wait,
+                    )
+                    self._retry_waited += wait
+                    await _sleep(wait)
+                    continue
+                log.warning(
+                    "calendar %s %s for %s: HTTP %s %s; a wait of %.2fs would pass "
+                    "the %.0fs retry limit, so no further attempt is made",
+                    method, path, self.mailbox, resp.status_code,
+                    reason or "(no reason given)", wait, RETRY_BUDGET_SECONDS,
                 )
-        except httpx.HTTPError as exc:
-            raise CalendarError(f"Calendar request failed ({path}): {exc}") from exc
-        if resp.status_code >= 400 and resp.status_code not in ok_statuses:
+            tried = f" (after {attempt} attempts)" if attempt > 1 else ""
             raise CalendarError(
                 f"Calendar {method} {path} for {self.mailbox}: HTTP {resp.status_code} "
-                f"{resp.text[:300]}"
+                f"{resp.text[:300]}{tried}",
+                kind=kind, status=resp.status_code, reason=reason, detail=detail,
+                attempts=attempt, mailbox=self.mailbox,
             )
-        return resp.json() if resp.content and resp.status_code < 400 else {}
 
     # --- events (all on the impersonated user's own primary calendar) ------
 
