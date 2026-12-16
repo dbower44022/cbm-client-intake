@@ -753,6 +753,25 @@ class Settings(BaseSettings):
     # 0.5 s doubling, and never more than 8 s in all for one save. 1 = one
     # attempt and no retry, the behaviour before v0.491.0 (#140, ruling SI5).
     gcal_retry_attempts: int = 4
+    # --- Session invitations (prds/140-session-invitations-plan.md, task 3).
+    # When on, and the CRM has the seven invitation fields on CSession
+    # (csession-invitation-fields-crm-handoff.md), a session remembers whose
+    # Google Calendar holds its event and what happened to its invitation;
+    # every later change or cancel is made as that organizer's mailbox,
+    # whoever saves; a session saved without an invitation stays uninvited;
+    # a save that changes neither the title, the time, the status, the
+    # invitees nor the message makes no calendar request; and the event's
+    # description is the member's message. Read on every request. Off, or the
+    # fields absent: sessions/gcal.py behaves as before.
+    session_invitations: bool = False
+    # The chapter's standard "Message to invitees" (rulings SI6, SI8), sent
+    # as the calendar event's description. Placeholders: {{member}} (the
+    # organizer's name), {{chapter}} (the chapter's name; {{org}} works too,
+    # but the settings page's help cannot show it, since it fills {{org}} in),
+    # {{member_email}} (the organizer's chapter email address). The two
+    # characters \n start a new line, since System Settings takes one line.
+    # Empty = the built-in text of ruling SI8 (sessions/gcal.BUILT_IN_MESSAGE).
+    session_invitation_message: str = ""
 
     # --- Meeting transcripts: Google Meet (prds/meet-transcript-integration.md).
     # When on, every Meet the calendar hook schedules gets auto-transcription

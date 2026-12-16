@@ -608,6 +608,17 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="How many times a calendar request is made when Google answers that it "
             "is busy. The waits between tries add up to at most eight seconds for "
             "one save. 1 makes one try and no repeat."),
+    _s("session_invitations", GROUP_FEATURES, "Session invitations", kind="bool",
+       help="Needs Google Calendar events, and the session invitation fields in the CRM. "
+            "A session remembers whose calendar holds its event and what happened to its "
+            "invitation; a co-mentor or co-manager can change the time and the invitees "
+            "are told; a session saved without an invitation stays uninvited; a save that "
+            "changes only the notes makes no calendar request. Read per request: no restart."),
+    _s("session_invitation_message", GROUP_FEATURES, "Session invitation message", kind="text",
+       help="The standard message placed in a session's calendar invitation. {{member}} "
+            "is replaced by the organizer's name, {{chapter}} by the chapter's name and "
+            "{{member_email}} by the organizer's chapter email address. Type \\n where a "
+            "new line starts. Empty uses the built-in message."),
     _s("meet_transcripts", GROUP_FEATURES, "Meet transcripts", kind="bool",
        component="both",
        help="Do NOT switch on before the meetings.space.created DWD scope exists — "
@@ -1679,6 +1690,8 @@ INTEGRATION_TAGS: dict[str, tuple[str, str]] = {
     "gdrive_reconcile_seconds": ("google_workspace", "drive"),
     "gcal_events": ("google_workspace", "calendar"),
     "gcal_retry_attempts": ("google_workspace", "calendar"),
+    "session_invitations": ("google_workspace", "calendar"),
+    "session_invitation_message": ("google_workspace", "calendar"),
     "meet_transcripts": ("google_workspace", "meet"),
     "meet_transcripts_poll_seconds": ("google_workspace", "meet"),
     "transcript_give_up_days": ("google_workspace", "meet"),
