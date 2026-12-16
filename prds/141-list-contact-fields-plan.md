@@ -1,14 +1,8 @@
-# Adding contact fields to a marketing list — plan (#141)
+# Marketing lists defined by any field, with complex queries — plan (#141)
 
-Last Updated: 12-16-26 16:23 · Revision 0.14 — change log at the end.
+Opened as "adding contact fields to a marketing list"; Doug widened it on 12-16-26 (his third statement, below).
 
-## Where we stopped
-
-- **Question last asked (12-16-26 16:23):** whether the mailing service (Constant Contact) receives a list's added fields: A, no, this topic changes lists only and the mailing service keeps receiving the email address, first name, last name and lead code; B, yes, the list's editor marks which columns are sent, so a message can address a person by them. This session recommends A.
-- **Decided:** LF1, per list. LF2, every field. LF4, lists read the CRM's database directly, read-only. LF5, by a direct, encrypted connection with a read-only database user. LF6, over DigitalOcean's private network. LF7, every field less those a CRM administrator names in a new setting. LF8, all five kinds of member (replaces LF3). LF9, nested conditions inside the Include and Leave out groups. LF10, the list's editor chooses the whole column set and its order. The three-part requirement (any field, any query, any column at any size) is taken as confirmed, not yet in Doug's words.
-- **Stated to Doug, not asked:** every column sorts and filters and the search covers every column at any size (follows from LF4); the export carries exactly the list's columns in the list's order; the whole of it is behind one switch, off by default, and a chapter without the database connection (Lakeside) keeps today's list builder; with the switch on, the curated list (the setting "Campaign list fields") no longer limits the fields; who receives a campaign is unchanged, the checks at send time (consent, an invalid address, the chapter address for a member, unsubscribes) run exactly as today.
-- **Open:** the mailing service (above); then the chosen design and the tasks are written.
-- **Next question:** the one above.
+Last Updated: 12-16-26 16:28 · Revision 1.0 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -26,7 +20,7 @@ A marketing list is a list of people in Marketing Management (the application at
 
 ## Facts
 
-Every fact below was reported by a read-only helper on 12-16-26 from the worktree at `origin/main` v0.494.0, with the file and line given. None has yet been re-read by this session; a fact the design is built on is re-read first and marked "verified".
+Facts 1 to 9 were reported by a read-only helper on 12-16-26 from the worktree at `origin/main` v0.494.0, with the file and line given. Facts 10 to 15 say which of them this session re-read and add what it read itself. A fact not named there is the helper's report, not re-read.
 
 1. **The members page (View)** shows Name, Company, Type, Status, Email address, Phone, City, three reach columns (Email, Text, Post), Brought in by (dynamic lists only) and Last changed (`campaigns/frontend/list-members.js:20-33`). The detail columns are declared in `audience.DETAIL_FIELDS` (`campaigns/audience.py:1069-1074`), for a lead and for a Contact only; a client, partner or funder row shows its name only.
 2. **Where the members page reads.** Membership and the reach letters come from the application's database (`audience_list_member`). Names are read from the CRM at every page load under the organisation-wide key; the detail columns are read from the CRM as the signed-in user, so the CRM's field rules apply (`audience.py:1022`, `:1077-1096`; `campaigns/lists_router.py:622`). 100 rows at first, more as the page scrolls; the server caps a page at 200 (`lists_router.py:572`).
@@ -50,7 +44,11 @@ Every fact below was reported by a read-only helper on 12-16-26 from the worktre
 
 ## Options
 
-Not yet written: the request's meaning is open.
+Each question was put to Doug with every option's benefit and weakness; the options and the one chosen are recorded with each ruling below. Three options were recommended by this session and refused or overtaken, and are recorded so that they are not proposed again:
+
+- **The existing curated list as the set of fields offered** (recommended at LF2). Refused: adding a field would wait on a CRM administrator typing an internal field name at System Settings.
+- **An added field that is seen and cannot be sorted or filtered** (recommended before LF4). Refused in Doug's third statement as "a 1990's database mentality".
+- **An application-held copy of the CRM's records** (raised before LF4). Replaced by LF4: read the CRM's database directly.
 
 ## Rulings
 
@@ -66,6 +64,104 @@ Prefix: LF.
 - **LF8 (12-16-26 16:20). All five kinds of member; replaces LF3.** LF3 was put again because the direct read removed the cost that argued for it. Asked whether "any field, any query, any column" applies to a lead and a Contact only (A) or to all five kinds of member, each with the fields of the records it links to (B), Doug: "b". Cost stated to him: a larger test effort, and a longer field picker that needs a search box.
 - **LF9 (12-16-26 16:22). Nested conditions inside a group.** Asked how a staff member writes a complex query (A, today's Include and Leave out groups with any field, every condition in a group must hold; B, the same groups, where the conditions inside a group can be gathered into sub-groups joined by "all of" or "any of", to any depth; C, B plus a box for a typed query), Doug: "b". The outer shape of rulings 90 to 92 stays: a list is everyone in any Include group, less everyone in any Leave out group, and a saved group opens as one "all of". Cost stated to him: a new builder screen, reviewed by him on a local copy before anything else is built on it.
 - **LF10 (12-16-26 16:23). The list's editor chooses the whole column set and its order.** Asked what decides a list's columns (A, today's twelve columns stay on every list and fields are added after them; B, the list's editor chooses the whole set and its order, starting from today's columns, may remove any column but the name, and every viewer sees the same set and cannot hide anything), Doug: "b". Cost stated to him: lists differ from one another, and `UI-STANDARDS.md` UI-37 gains one sentence, for his approval, saying that a list's own column set is the list's definition and not a hidden column.
+- **LF11 (12-16-26 16:28). The mailing service is left out.** Asked whether the mailing service (Constant Contact) receives a list's added fields (A, no, this topic changes lists only and the mailing service keeps receiving the email address, first name, last name and lead code; B, yes, the list's editor marks which columns are sent), Doug: "a". Cost stated to him: messages stay as plain as today until a later topic is built.
+- **Stated to Doug and not corrected** (12-16-26 16:22 and 16:23): every column sorts and filters and the search covers every column, at any size; the export carries exactly the list's columns in the list's order; one switch, off by default, gates all of it, and a chapter without the database connection keeps today's list builder; the curated list stops limiting the fields wherever the switch is on; who receives a campaign is unchanged, and the checks made at send time run exactly as today.
+- **The requirement in three parts** (put to Doug 12-16-26 02:47; he answered with LF4 and corrected nothing, so it is taken as confirmed, not in his words): any field of a record, and of the records the record links to, can be a condition, picked by its label with no administrator step; conditions combine with "and", "or" and brackets, to any depth; any field can be a column, and the list sorts and filters by any column at any size.
+
+## The chosen design
+
+**1. The connection (LF4, LF5, LF6).** A new module, `core/crm_db.py`, holds one read-only connection pool per process to the chapter CRM's own database (MariaDB). The application joins its DigitalOcean account's private network; the CRM server publishes the database's port on its private address only; the server's firewall admits the application's private address and nothing else. The application signs in as a database user made for it, which is granted reading and nothing else. The connection is encrypted. Every query carries a time limit (ten seconds by default, a setting) so that a bad query cannot slow the CRM. The connection's address, user and password are settings; the password is a secret, stored encrypted, never shown. Both the web process and the worker use it, because the worker counts lists and builds campaigns.
+
+**2. What the database user may read.** Reading is granted table by table, by script, from the CRM's own description of its records, and never on the whole database. Never granted: the table of sign-in tokens, password change requests, the mail accounts and integrations that hold passwords, and the password column of the user table. Inferred from EspoCRM's conventions, not yet read on a live server: the exact table names. Task 1 reads them and writes the list into its plan file.
+
+**3. The fields offered (LF2, LF7, LF8).** A new module, `campaigns/list_fields.py`, builds the catalogue of fields from the CRM's metadata, as today's catalogue does, with no curated list: every stored field of the five kinds of member (lead, Contact, client, partner, funder) and of the records each links to, up to three links away. A field is named to the staff member by the CRM's own label, grouped by record, and never by its internal name (UI-27). Never offered: a field named in the new setting "Campaign list withheld fields" (LF7, empty by default, written in the same form as "Campaign list fields", checked against the CRM on Save), a field the CRM does not store, and an internal identifier. A field the CRM gains later appears by itself.
+
+**4. From a field to the database.** A new module, `campaigns/audience_sql.py`, turns a group's conditions into one query. Table and column names are worked out from the CRM's metadata by EspoCRM's naming rule and are never taken from the request; every value is passed as a parameter, never written into the query. A record the CRM marks deleted is never returned. **Inferred, not yet proven:** that the naming rule holds for every field type (an email address and a phone number are kept in tables of their own; a multiple-choice field is kept as text; a link to many records is kept in a joining table). Task 2 proves it on the Association's database by running every saved list both ways and comparing the members.
+
+**5. The query (LF9).** A list keeps its Include and Leave out groups (rulings 90 to 92). A group of the kind "match" gains a tree in place of its flat list of conditions: a node is "all of" or "any of" and holds conditions and further nodes, to any depth. A saved group opens as one "all of", so no saved list changes. A condition on a field reached through a link to many records means "at least one linked record matches". The operators are today's, by field type. The other kinds of group (another list, a pasted file, a ready-made selection, associated with a partner or funder, attended an event) are unchanged and still run as today; the members are combined as today.
+
+**6. The columns (LF1, LF10).** A list stores its own column set and order (a new column on the application's `audience_list` table). A new list starts with today's twelve columns. In Edit list, a button opens a pop-up (UI-10, UI-18) in which the editor adds any offered field through a picker with a search box, removes any column but the name, and reorders. A press that cannot act, such as removing the name, says why (UI-8). The columns the application itself holds (Type, the three reach columns, Brought in by) are offered in the same picker. A column that belongs to one kind of member is blank on a row of another kind. A field reached through a link to many records is not offered as a column. Every viewer sees the list's set and cannot hide a column. `UI-STANDARDS.md` UI-37 gains one sentence, for Doug's approval: "A marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column."
+
+**7. The members page and the export.** Membership stays in the application's database. For a page, the application asks the CRM's database for the members' values, sorted and filtered there; a list of mixed kinds is merged in the application. Every column sorts, every column filters through the shared toolbar (UI-31), and the search covers every column, at any size; the 2,000-member limit and its message go. The grid still scrolls and never pages (UI-22). The export carries exactly the list's columns in the list's order, every member, with no 10,000-row limit.
+
+**8. The switch and going back.** One setting, "Campaign list query" (`CAMPAIGN_LIST_QUERY`), off by default, read per request. It acts only where the connection's settings are present and the newer list screens are on. Off, or with no connection, every list screen and the engine work as today. A list saved with a nested group or its own columns is kept when the switch goes off: its columns are ignored, and a nested group is refused in words that name what is needed, never run wrongly. **While the switch is on and the database cannot be reached, a list says so and is not run:** the application never falls back silently to the old engine, because a campaign built from a different membership than the list shows is worse than a campaign that waits.
+
+**9. What does not change.** Who receives a campaign: `audience.resolve_targets` and every check made at send time (rulings 9, 15, 19, 59, 60, 62). The mailing service copy (LF11). Static lists and how people are added by hand. The three older Lists screens, which stay as they are until retired. A group still may not return more than 20,000 records.
+
+## Deliberately left out
+
+- **More fields sent to the mailing service** (LF11). A later topic, once the new lists are live.
+- **Lakeside**, the rehearsal chapter: its CRM server is in a different DigitalOcean account from its application, so it keeps today's lists (LF6).
+- **A typed query box** (LF9, option C).
+- **Each person's own CRM field rules** (LF7, option C). The Marketing Admin Team's gate and the withheld-fields setting are the boundary.
+- **A column from a link to many records** (for example, every event a person attended).
+- **Each viewer's own saved view of a list.** A list has one column set.
+- **Direct database reads anywhere else in the application.** `core/crm_db.py` is written to be shared, and this plan uses it for marketing lists only. Any other use is its own topic.
+- **Writing to the CRM's database.** Never; the database user cannot.
+
+## Tasks for the coordinator
+
+The tasks run in order; none runs beside another. The marketing arc allows one session at a time (`prds/prospect-marketing/README.md`). Every helper reads `UI-STANDARDS.md` before touching a page, and `campaigns/CLAUDE.md`.
+
+### 1. Name: `connection`
+
+- **What it delivers:** a CRM administrator can enter the CRM database's address, user and password at System Settings and see, on Save, that the application connected, that the user can read, and that the user cannot write.
+- **Touches:** new `core/crm_db.py`; `core/config.py`, `core/settings_registry.py`, `core/settings_areas.py`; `setup/verify.py`; the setup fixture a new setting needs; new `scripts/crm_db_reader.py` (run on a CRM server; makes the database user, its table-by-table grants, the port on the private address and the firewall rule; dry run by default; a re-run is safe and adds grants for records the CRM has gained); new `prds/141-crm-database-access-plan.md`; new tests. A new dependency, an asynchronous MariaDB driver: the coordinator edits `pyproject.toml` and `uv.lock`.
+- **Depends on:** nothing.
+- **Switch:** none of its own; with the connection's settings empty, nothing connects. `CAMPAIGN_LIST_QUERY` is declared here, off.
+- **Changes to a chapter's system:** on the Association first, each by script or by the coordinator, each with Doug's go, each alone, written out in `prds/141-crm-database-access-plan.md`: (a) the read-only database user and its grants on the CRM server; (b) the database's port published on the server's private address only, and the firewall rule; (c) the two private networks of the account linked (`nyc1` and `nyc3`); (d) the application joined to the private network, which redeploys it. Before (a), read and record: whether the database's port is published anywhere today, and whether the database already accepts encrypted connections.
+- **Checks:** tests for the settings, the probe's three answers (connected and read-only; cannot connect; can write, which is refused) and the query time limit. Live on the Association: the probe reads "connected, read-only"; a write attempted as the database user is refused by the database; the port does not answer on the server's public address.
+- **Stop for Doug:** his go before each of (a) to (d); then he sees the probe's answer at the Association's System Settings.
+
+### 2. Name: `compiler`
+
+- **What it delivers:** nothing a member sees. A report showing that every saved list on the Association has the same members whether run through the CRM as today or through the database.
+- **Touches:** new `campaigns/list_fields.py`, new `campaigns/audience_sql.py`; `core/settings_registry.py`, `core/config.py`, `setup/verify.py` and the setup fixture (the setting "Campaign list withheld fields"); new `scripts/compare_list_engines.py` (read-only); new tests.
+- **Depends on:** 1.
+- **Switch:** `CAMPAIGN_LIST_QUERY`; nothing calls the new modules yet.
+- **Changes to a chapter's system:** none.
+- **Checks:** tests for every field type and every operator, for a field one, two and three links away, for a link to many records, for a withheld field (never offered, and refused when sent by hand), for a deleted record (never returned), and that no value and no name from a request reaches the query text. Live on the Association: `scripts/compare_list_engines.py` reports no difference for every saved list; any difference is explained before task 3.
+- **Stop for Doug:** he reads the comparison report. A field type the naming rule does not hold for is named there, with what is done about it.
+
+### 3. Name: `engine`
+
+- **What it delivers:** with the switch on, a saved list runs through the database, and a list can be saved with nested conditions on any offered field (through the API; the screen is task 4).
+- **Touches:** `campaigns/audience.py` (the recipe's tree, `normalise_group`, `check_recipe`, `condition_problems`, `describe_group`, `match_keys`, `run_recipe`), `campaigns/lists_router.py` (the catalogue and the save), `campaigns/list_counts.py`, `campaigns/ready_made.py` where it names fields; `tests/test_campaign_lists.py` and new tests.
+- **Depends on:** 2.
+- **Switch:** `CAMPAIGN_LIST_QUERY`. Off: today's engine, and a nested group is refused in words.
+- **Changes to a chapter's system:** none.
+- **Checks:** tests that a saved flat group opens as one "all of" and gives the same members; nested "all of" and "any of" to three levels; the switch off; the database unreachable with the switch on (the list says so and is not run, and a campaign build stops with the same words); the send-time checks untouched. Live on the Association, switch on: three saved lists count the same as before; a campaign build from one of them selects the same people.
+- **Stop for Doug:** no stop.
+
+### 4. Name: `builder`
+
+- **What it delivers:** in Edit list, a staff member builds a group from any field, picked by its label through a search box, and nests conditions with "all of" and "any of".
+- **Touches:** `campaigns/frontend/listview.js`, `campaigns/frontend/listview.css`; `campaigns/lists_router.py` only if the catalogue's shape needs a field for the picker; `tests/test_campaign_list_screens.py`; the preview harness for the list screens.
+- **Depends on:** 3.
+- **Switch:** `CAMPAIGN_LIST_QUERY`. Off: today's condition panel.
+- **Changes to a chapter's system:** none.
+- **Checks:** tests of the page script's declarations and the saved recipe's shape. Live on the Association as a real member of the Marketing Admin Team who is not a CRM administrator: build "leads who are (one industry or another) and (in one city or arrived in the last 90 days)" as one group; the count matches a count made by hand in the CRM.
+- **Stop for Doug:** he reviews the builder on a local copy before task 5 starts (LF9), then on the Association.
+
+### 5. Name: `columns`
+
+- **What it delivers:** a list's editor chooses the list's columns and their order; the members page sorts, filters and searches by every column at any size; the export carries the list's columns.
+- **Touches:** `campaigns/audience_store.py` and a new Alembic revision (a `columns` column on `audience_list`; revision id of 32 characters or fewer); `campaigns/audience.py` (`describe_members`, `describe_details`), `campaigns/lists_router.py` (the members page, the export); `campaigns/frontend/listview.js`, `listview.css`, `list-members.js`, `list-members.css`; `UI-STANDARDS.md` (the UI-37 sentence, and UI-35's line on the withdrawn Columns choice if it needs the same words); tests, and `tests/test_grid_marketing.py` where the grid's declaration changes.
+- **Depends on:** 4.
+- **Switch:** `CAMPAIGN_LIST_QUERY`. Off: today's twelve columns and today's limits; stored columns are kept and ignored.
+- **Changes to a chapter's system:** none. The new column is in the application's own database, by the migration every deploy runs.
+- **Checks:** tests for the default set, add, remove (the name cannot be removed, and the press says why), reorder, a column blank on another kind of member, sort and filter on a text, a date, a number and a choice column, search across columns, a list of mixed kinds, and the export's columns and order. Live on the Association: a list of more than 2,000 members sorts by an added column and filters by it; the export opens with the same columns.
+- **Stop for Doug:** he approves the UI-37 sentence, then reviews the columns and the members page on a local copy and on the Association.
+
+### 6. Name: `rollout`
+
+- **What it delivers:** the new lists on Cleveland's production and at Boston, and the written record.
+- **Touches:** `campaigns/CLAUDE.md` (its sentence that group fields come only from the curated list, and the lists section); `prds/prospect-marketing/rulings.md` (LF1 to LF11 appended as the arc's next rulings, with ruling 63 marked as replaced where the switch is on); `prds/prospect-marketing/build-plan.md`; the Marketing Management guide; `DEPLOYMENT.md` (the database connection); `SYSTEM-SETTINGS-SETUP.md`. The root `CLAUDE.md`, `CHANGELOG.md` and `OPEN-ITEMS.md` are the coordinator's.
+- **Depends on:** 5, and Doug's pass on the Association.
+- **Switch:** `CAMPAIGN_LIST_QUERY`, switched on per chapter at System Settings after that chapter's connection is proven. Going back is switching it off.
+- **Changes to a chapter's system:** Cleveland's production, then Boston, each the four changes of task 1 by the same script and plan file, each with Doug's go, each alone. Cleveland's production needs no link between private networks (its CRM server and its application share a datacenter). Boston's application tracks `release`, so its code arrives by the release train. crm-test is not changed (it is to be shut down). Lakeside is left out.
+- **Checks:** on each chapter, the probe reads "connected, read-only", the comparison script reports no difference, and one list is built and viewed by a member of the Marketing Admin Team.
+- **Stop for Doug:** his go for each chapter's changes and for each switch-on.
 
 ## Change log
 
@@ -85,3 +181,4 @@ Prefix: LF.
 | 0.12 | 12-16-26 16:20 | Claude (Claude Code) | Ruling LF8 (all five kinds of member; replaces LF3). The question on the query builder. |
 | 0.13 | 12-16-26 16:22 | Claude (Claude Code) | Ruling LF9 (nested conditions). The question on what decides a list's columns. |
 | 0.14 | 12-16-26 16:23 | Claude (Claude Code) | Ruling LF10 (the editor chooses the whole column set). The question on the mailing service. |
+| 1.0 | 12-16-26 16:28 | Claude (Claude Code) | Ruling LF11 (the mailing service left out). The chosen design, what is left out and the tasks for the coordinator written; "Where we stopped" removed; retitled to the widened topic. |
