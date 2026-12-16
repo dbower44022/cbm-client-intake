@@ -452,7 +452,12 @@ async def _member_email_map(
                 session.get("id"), exc,
             )
     try:
-        return await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id)
+        # ``attendees``: a chapter member who is not on the record is invited
+        # at the chapter address too (#140, SI3; the one condition that holds
+        # this behind the switch is service.chapter_address_for_every_member).
+        return await cbm_member_email_map(
+            client, cfg, pid, acting_user_id=user_id,
+            attendees=session.get("attendeeDetails"))
     except Exception as exc:  # noqa: BLE001 — never break the calendar sync
         log.warning(
             "member-email map failed for %s %s — CBM members may be invited at "
@@ -1463,8 +1468,8 @@ async def invitation_preview(
             details.append(known[cid])
             continue
         try:
-            c = await client.get(service.CONTACT, cid, select="name,emailAddress")
-            details.append({"id": cid, "name": c.get("name"), "email": c.get("emailAddress")})
+            c = await client.get(service.CONTACT, cid, select="name,emailAddress,cContactType")
+            details.append(service._attendee_row({**c, "id": cid}))
         except Exception as exc:  # noqa: BLE001 — named, not invited
             log.warning("preview: contact %s not read: %s", cid, exc)
             details.append({"id": cid, "name": "", "unreadable": True})
@@ -1499,7 +1504,8 @@ async def invitation_preview(
 
     members: dict[str, str] = {}
     try:
-        members = await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id)
+        members = await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id,
+            attendees=details)
         if organizer_id != user_id:
             for reader in (client, service.contacts_system()):
                 if reader is None:
@@ -1639,7 +1645,8 @@ async def invitation_state(
     mailbox = who["mailbox"] or ""
     members: dict[str, str] = {}
     try:
-        members = await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id)
+        members = await cbm_member_email_map(client, cfg, pid, acting_user_id=user_id,
+            attendees=session.get("attendeeDetails"))
         if organizer_id != user_id:
             for reader in (client, service.contacts_system()):
                 if reader is None:

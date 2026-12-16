@@ -1223,3 +1223,655 @@ def test_the_three_endpoints(cfg, app, on, google):
     assert rec["action"] == "Session Invitation Not Sent" and rec["outcome"] == "Failure"
     assert rec["details"]["reason"] == (
         "Google was busy and refused the request after several tries.")
+
+
+# --- outside invitees (#140, task 4; rulings SI2, SI3, SI4) -----------------------
+# A person invited to ONE session who is not a contact of the record: found by
+# email address or made from the short form, linked to the session and to
+# nothing else, readable by the record's partner or funder managers, and given
+# no access. A chapter member is invited at the chapter email address whether
+# on the record or not.
+
+import json  # noqa: E402
+
+from core.espo import EspoError  # noqa: E402
+from sessions import details, manager_access, outside_invitees  # noqa: E402
+
+MORGAN = "morgan@chapter.org"
+VERA = {"firstName": "Vera", "lastName": "Vendor", "emailAddress": "vera@vendor.com"}
+NEWBIE = {"firstName": "Nia", "lastName": "Newcomer", "emailAddress": "nia@new.example",
+          "phoneNumber": "(216) 555-0142"}
+
+
+class Outside(Crm):
+    """The CRM with people who are not on the record: Vera Vendor (a Contact
+    another member made), Morgan Member (a chapter member with a chapter
+    email address) and Noel Nomail (a chapter member with none). Contacts are
+    found by any stored attribute, and a created Contact gets its name."""
+
+    def __init__(self, cfg, meta=None):
+        super().__init__(cfg, meta)
+        self.records[("CMentorProfile", "mp1")]["assignedUserId"] = "u1"
+        self.records[("CMentorProfile", "mp2")]["assignedUserId"] = "u2"
+        self.records.update({
+            ("CMentorProfile", "mp3"): {"name": "Morgan Member", "cbmEmail": " Morgan@Chapter.org",
+                                        "contactRecordId": "cM", "assignedUserId": "u3"},
+            ("CMentorProfile", "mp4"): {"name": "Noel Nomail", "cbmEmail": "",
+                                        "contactRecordId": "cN", "assignedUserId": "u4"},
+            ("Contact", "c9"): {"name": "Vera Vendor", "firstName": "Vera", "lastName": "Vendor",
+                                "emailAddress": "vera@vendor.com", "accountName": "Vendor Co",
+                                "accountId": "a9", "assignedUsersIds": ["u9"],
+                                "teamsIds": ["t-else"]},
+            ("Contact", "cM"): {"name": "Morgan Member", "emailAddress": "morgan.home@gmail.com",
+                                "cContactType": ["Mentor"]},
+            ("Contact", "cN"): {"name": "Noel Nomail", "emailAddress": "noel.home@gmail.com",
+                                "cContactType": ["Member"]},
+            ("Account", "a9"): {"name": "Vendor Co"},
+        })
+        if cfg.create_spec:
+            team = getattr(get_settings(), cfg.create_spec.team_name_attr)
+            self.records[("Team", "tDomain")] = {"name": team}
+        self.mentors = [
+            {"id": pid, **self.records[("CMentorProfile", pid)]}
+            for pid in ("mp1", "mp2", "mp3", "mp4")]
+        self.related[cfg.parent_contacts_link] = [
+            {"id": "c1", "name": "Pat Koran"}, {"id": "c2", "name": "Sam Jones"}]
+
+    async def find_one(self, entity, attribute, value, select="id"):
+        for (ent, rid), rec in self.records.items():
+            if ent == entity and str(rec.get(attribute) or "").lower() == str(value).lower():
+                return dict(rec, id=rid)
+        return None
+
+    async def list(self, entity, **kw):
+        where = kw.get("where") or []
+        if entity in ("Account", "Contact") and where:
+            row = await self.find_one(entity, where[0]["attribute"], where[0]["value"])
+            self.list_calls.append((entity, kw))
+            return {"list": [row] if row else []}
+        return await super().list(entity, **kw)
+
+    async def create(self, entity, payload):
+        made = await super().create(entity, payload)
+        if entity == "Contact":
+            self.records[(entity, made["id"])]["name"] = (
+                f"{payload.get('firstName', '')} {payload.get('lastName', '')}".strip())
+        return made
+
+    def made(self, entity=None):
+        return [p for e, p in self.created if entity is None or e == entity]
+
+    def written(self):
+        """Everything written, as text, to look for a name that must be absent."""
+        return json.dumps([self.created, self.updates, self.relates])
+
+
+class As:
+    """The CRM as a partner or funder manager whose role reads Contacts at
+    *own*: an attendee whose Contact does not carry the member is not in the
+    member's read of a session, and cannot be read by id."""
+
+    def __init__(self, crm, user_id):
+        self._crm, self._uid = crm, user_id
+
+    def __getattr__(self, name):
+        return getattr(self._crm, name)
+
+    def _mine(self, contact_id):
+        return self._uid in (self._crm.records.get(("Contact", contact_id), {})
+                             .get("assignedUsersIds") or [])
+
+    async def list_related(self, entity, record_id, link, **kw):
+        data = await self._crm.list_related(entity, record_id, link, **kw)
+        if link == "sessionAttendees":
+            return {"list": [c for c in data["list"] if self._mine(c["id"])]}
+        return data
+
+
+@pytest.fixture
+def system(monkeypatch):
+    """The organization-wide key reads the CRM the test names (``box.crm``)."""
+    box = types.SimpleNamespace(crm=None)
+    monkeypatch.setattr(details, "detail_system", lambda: box.crm)
+    return box
+
+
+def _profile_reads(crm):
+    """How often every mentor profile was read for the chapter-address rule."""
+    return len([c for c in crm.list_calls if c[0] == "CMentorProfile"
+                and c[1].get("select") == service._MEMBER_PROFILE_SELECT])
+
+
+async def _person(cfg, crm, values, mode, user="u1"):
+    return await outside_invitees.find_or_make(
+        cfg, crm, crm, "R1", dict(values), mode=mode, user_id=user)
+
+
+def test_the_three_values_ruling_si4_requires():
+    assert [k for k, _ in outside_invitees.REQUIRED] == ["firstName", "lastName", "emailAddress"]
+    for missing, words in (("firstName", "first name"), ("lastName", "last name"),
+                           ("emailAddress", "email address")):
+        with pytest.raises(service.SessionError) as exc:
+            outside_invitees.check({**VERA, missing: "  "}, "find")
+        assert str(exc.value) == f"To invite someone else, give their {words}."
+    with pytest.raises(service.SessionError) as exc:
+        outside_invitees.check({}, "create")
+    assert str(exc.value) == (
+        "To invite someone else, give their first name, last name and email address.")
+    with pytest.raises(service.SessionError) as exc:
+        outside_invitees.check({**VERA, "emailAddress": "vera at vendor"}, "find")
+    assert "is not an email address" in str(exc.value)
+    with pytest.raises(service.SessionError) as exc:
+        outside_invitees.check(VERA, "guess")
+    assert "find, add, create" in str(exc.value)
+    # The phone and the company are optional.
+    assert outside_invitees.check(VERA, "create") == ("Vera", "Vendor", "vera@vendor.com")
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_refused_request_reads_and_writes_nothing(cfg):
+    crm = Outside(cfg)
+    crm.selects.clear()
+    with pytest.raises(service.SessionError):
+        await _person(cfg, crm, {**VERA, "lastName": ""}, "create")
+    assert crm.selects == [] and crm.list_calls == [] and crm.written() == "[[], [], []]"
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_known_address_is_reused_and_never_overwritten(cfg):
+    crm = Outside(cfg)
+    before = copy.deepcopy(crm.records[("Contact", "c9")])
+    typed = {"firstName": "V.", "lastName": "Other", "emailAddress": " VERA@vendor.com ",
+             "phoneNumber": "216-555-0199", "newCompanyName": "Some New Company"}
+    look = await _person(cfg, crm, typed, "find")
+    assert look["found"] is True and look["created"] is False and look["added"] is False
+    assert look["contact"] == {
+        "id": "c9", "name": "Vera Vendor", "email": "vera@vendor.com",
+        "companyName": "Vendor Co", "companyId": "a9", "kind": "outside", "former": False,
+        "chapterMember": False, "chapterEmail": None, "inviteAt": "vera@vendor.com",
+        "canInvite": True, "reason": None, "message": None}
+    assert crm.written() == "[[], [], []]"          # a look writes nothing
+
+    for mode in ("add", "create"):
+        got = await _person(cfg, crm, typed, mode)
+        assert got["found"] is True and got["created"] is False and got["added"] is True
+        assert got["contact"]["id"] == "c9" and got["contact"]["name"] == "Vera Vendor"
+    assert crm.made() == []                          # no Contact, no company, no lead
+    after = crm.records[("Contact", "c9")]
+    assert {k: v for k, v in after.items() if k != "assignedUsersIds"} == {
+        k: v for k, v in before.items() if k != "assignedUsersIds"}
+    assert crm.relates == []                         # linked to nothing here
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_an_unknown_address_makes_one_contact_with_no_lead_and_no_lead_source(cfg):
+    crm = Outside(cfg)
+    for mode in ("find", "add"):                     # neither makes anything
+        got = await _person(cfg, crm, NEWBIE, mode)
+        assert got == {"found": False, "created": False, "added": False, "contact": None,
+                       "message": None, "phoneDropped": False, "access": None}
+    assert crm.written() == "[[], [], []]"
+
+    got = await _person(cfg, crm, {**NEWBIE, "accountId": "a9"}, "create")
+    assert got["found"] is False and got["created"] is True and got["added"] is True
+    (payload,) = crm.made("Contact")
+    assert crm.made() == [payload]                   # one Contact and nothing else: no lead
+    stamps = {"assignedUserId": "u1", "assignedUsersIds": ["u1"]}
+    if cfg.create_spec:                              # partners and funders: the domain's team
+        stamps["teamsIds"] = ["tDomain"]
+    assert payload == {"firstName": "Nia", "lastName": "Newcomer",
+                       "emailAddress": "nia@new.example", "phoneNumber": "+12165550142",
+                       "accountId": "a9", **stamps}
+    assert not [k for k in payload if "lead" in k.lower() or "source" in k.lower()]
+    assert "cContactType" not in payload
+    new_id = got["contact"]["id"]
+    assert got["contact"]["name"] == "Nia Newcomer" and got["contact"]["kind"] == "outside"
+    assert got["contact"]["inviteAt"] == "nia@new.example" and got["contact"]["canInvite"]
+
+    # A second call with the same address makes nothing, whatever is typed.
+    again = await _person(cfg, crm, {**NEWBIE, "firstName": "N."}, "create")
+    assert again["found"] is True and again["created"] is False and again["added"] is True
+    assert again["contact"]["id"] == new_id and len(crm.made()) == 1
+
+
+async def test_a_company_confirmed_by_name_is_found_or_made_and_a_bad_phone_is_dropped():
+    crm = Outside(PARTNER)
+    got = await _person(PARTNER, crm, {
+        **NEWBIE, "phoneNumber": "12", "newCompanyName": "vendor co"}, "create")
+    assert got["created"] is True and got["phoneDropped"] is True
+    (payload,) = crm.made("Contact")
+    assert payload["accountId"] == "a9" and "phoneNumber" not in payload   # the known company
+    assert crm.made("Account") == []
+    got = await _person(PARTNER, crm, {
+        "firstName": "Omar", "lastName": "Other", "emailAddress": "omar@else.example",
+        "newCompanyName": "Brand New LLC"}, "create")
+    assert crm.made("Account") == [{"name": "Brand New LLC"}]
+    assert crm.made("Contact")[1]["accountId"] == got["contact"]["companyId"]
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_someone_already_on_the_record_is_not_an_outside_invitee(cfg):
+    crm = Outside(cfg)
+    got = await _person(cfg, crm, {"firstName": "Pat", "lastName": "Koran",
+                                   "emailAddress": "pat@x.com"}, "add")
+    assert got["found"] is True and got["added"] is False
+    assert got["contact"]["kind"] == "contact"
+    assert got["message"] == ("Pat Koran is already a contact of this record. "
+                              "Tick them in the list of people to invite.")
+    # The record's co-mentor or co-manager, by the personal address on the Contact.
+    got = await _person(cfg, crm, {"firstName": "Corey", "lastName": "Second",
+                                   "emailAddress": "corey.home@gmail.com"}, "add")
+    assert got["added"] is False and got["contact"]["kind"] == "member"
+    assert crm.written() == "[[], [], []]"
+
+
+@pytest.mark.parametrize("cfg", [PARTNER, SPONSOR], ids=["partner", "funder"])
+async def test_the_managers_are_merged_onto_the_contact_and_nobody_is_removed(cfg):
+    crm = Outside(cfg)
+    got = await _person(cfg, crm, VERA, "add")
+    # The record's manager (u1) and co-manager (u2) can now read the Contact;
+    # the member who had it (u9) and its team are untouched.
+    assert crm.records[("Contact", "c9")]["assignedUsersIds"] == ["u9", "u1", "u2"]
+    assert crm.records[("Contact", "c9")]["teamsIds"] == ["t-else"]
+    assert crm.updates == [("Contact", "c9", {"assignedUsersIds": ["u9", "u1", "u2"]})]
+    assert got["access"]["granted"] == [
+        {"contactId": "c9", "name": "Vera Vendor", "users": ["Dana Mentor", "Corey Second"]}]
+    assert got["access"]["fields"] == {"Assigned users of Vera Vendor": {
+        "from": ["u9"], "to": ["u9", "u1", "u2"]}}
+    assert got["access"]["errors"] == []
+    # Again: nothing more to write.
+    crm.updates.clear()
+    await _person(cfg, crm, VERA, "add")
+    assert crm.updates == []
+    # A new Contact carries its creator from the create, then the other manager.
+    made = await _person(cfg, crm, NEWBIE, "create", user="u2")
+    new_id = made["contact"]["id"]
+    assert crm.records[("Contact", new_id)]["assignedUsersIds"] == ["u2", "u1"]
+    assert crm.records[("Contact", new_id)]["teamsIds"] == ["tDomain"]
+
+
+async def test_a_mentor_needs_no_merge_and_partner_and_funder_give_identical_results():
+    crm = Outside(MENTOR)
+    got = await _person(MENTOR, crm, VERA, "add")
+    assert got["added"] is True and got["access"] is None and crm.updates == []
+    assert await manager_access.grant_outside_invitees(MENTOR, "R1", ["c9"], client=crm) is None
+
+    def story(cfg):
+        async def run():
+            crm = Outside(cfg)
+            out = [await _person(cfg, crm, VERA, "find"), await _person(cfg, crm, VERA, "add"),
+                   await _person(cfg, crm, NEWBIE, "create"),
+                   await _person(cfg, crm, {**VERA, "emailAddress": MORGAN}, "find")]
+            return out, crm.created, crm.updates, crm.relates
+        return run()
+
+    partner, funder = await story(PARTNER), await story(SPONSOR)
+    assert partner == funder
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_the_contact_is_linked_to_the_session_only_and_the_invitee_gains_no_access(
+        cfg, on, google, system):
+    """Ruling SI3: an invitation gives no access, to a chapter member either.
+    Morgan (sign-in u3) is invited as an outsider; Nia is a new Contact."""
+    system.crm = crm = Outside(cfg)
+    nia = (await _person(cfg, crm, NEWBIE, "create"))["contact"]["id"]
+    morgan = await _person(cfg, crm, {
+        "firstName": "Morgan", "lastName": "Member", "emailAddress": "morgan.home@gmail.com"},
+        "add")
+    assert morgan["added"] is True and morgan["contact"]["id"] == "cM"
+    crm.updates.clear()
+    crm.relates.clear()
+    session = await _create(cfg, crm, attendees=("c1", nia, "cM"))
+    sid = session["id"]
+    # Linked to the session by the attendee relationship, and to nothing else.
+    assert crm.relates == [("CSession", sid, "sessionAttendees", c) for c in ("c1", nia, "cM")]
+    assert not [r for r in crm.relates if r[2] == cfg.parent_contacts_link]
+    assert crm.attendees[sid] == ["c1", nia, "cM"]
+    # Nothing is written on the record, and the session's people are the
+    # member who made it (and, for an engagement, its mentors): never the invitee.
+    assert not [u for u in crm.updates if u[0] == cfg.parent_entity]
+    (made,) = [p for e, p in crm.created if e == "CSession"]
+    assert "u3" not in (made.get("assignedUsersIds") or []) and made["assignedUserId"] == "u1"
+    assert not [e for e, _ in crm.created if e in ("User", "Team", "CMentorProfile")]
+    # Morgan's sign-in appears in nothing that was written, anywhere.
+    assert '"u3"' not in crm.written()
+    # A later save changes none of that.
+    await _update(cfg, crm, sid, {"sessionNotes": "<p>n</p>"}, ["c1", nia, "cM"])
+    assert '"u3"' not in crm.written()
+    assert not [u for u in crm.updates if u[0] == cfg.parent_entity]
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_an_outside_chapter_member_is_invited_at_the_chapter_address(cfg, on, google):
+    crm = Outside(cfg)
+    session = await _create(cfg, crm, attendees=("c1", "cM", "cN", "c9"))
+    cal = session["calendar"]
+    assert _invited(google, DANA, "ev1") == ["pat@x.com", MORGAN, "vera@vendor.com"]
+    assert "morgan.home@gmail.com" not in json.dumps(google.calls)
+    assert "noel.home@gmail.com" not in json.dumps(google.calls)
+    assert {p["id"]: (p["email"], p["member"]) for p in cal["invited"]} == {
+        "c1": ("pat@x.com", False), "cM": (MORGAN, True), "c9": ("vera@vendor.com", False)}
+    # The member with no chapter email address is reported, not invited.
+    assert cal["notInvited"] == [{
+        "id": "cN", "name": "Noel Nomail", "code": "memberNoEmail",
+        "reason": "a chapter member with no chapter email address"}]
+    # The preview and the saved state say the same.
+    preview = await gcal.invitation_preview(
+        SETTINGS, cfg, crm, "u1", parent_id="R1", changes=NEW,
+        attendees=["c1", "cM", "cN"], actor_name="Dana Mentor")
+    assert [p["email"] for p in preview["invited"]] == ["pat@x.com", MORGAN]
+    assert [p["code"] for p in preview["notInvited"]] == ["memberNoEmail"]
+    state = await gcal.invitation_state(SETTINGS, cfg, crm, "u1", session["id"])
+    assert [p["email"] for p in state["invitees"]] == ["pat@x.com", MORGAN, "vera@vendor.com"]
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_chapter_member_is_found_and_one_with_no_chapter_address_is_refused(
+        cfg, monkeypatch):
+    crm = Outside(cfg)
+    look = await _person(cfg, crm, {"firstName": "Morgan", "lastName": "Member",
+                                    "emailAddress": "morgan.home@gmail.com"}, "find")
+    person = look["contact"]
+    assert (person["id"], person["chapterMember"], person["chapterEmail"]) == ("cM", True, MORGAN)
+    assert person["inviteAt"] == MORGAN and person["canInvite"] is True
+    assert look["message"] == ("Morgan Member is a chapter member, not on this record. "
+                               f"The invitation goes to {MORGAN}.")
+
+    look = await _person(cfg, crm, {"firstName": "Noel", "lastName": "Nomail",
+                                    "emailAddress": "noel.home@gmail.com"}, "find")
+    assert look["contact"]["chapterMember"] is True and look["contact"]["canInvite"] is False
+    assert look["contact"]["inviteAt"] is None
+    assert look["contact"]["reason"] == "a chapter member with no chapter email address"
+    for mode in ("add", "create"):
+        with pytest.raises(outside_invitees.NotInvitable) as exc:
+            await _person(cfg, crm, {"firstName": "Noel", "lastName": "Nomail",
+                                     "emailAddress": "noel.home@gmail.com"}, mode)
+        assert str(exc.value) == (
+            "Noel Nomail is a chapter member with no chapter email address, so they cannot "
+            "be invited. A chapter member is never invited at a personal address.")
+    assert crm.written() == "[[], [], []]"
+
+    # The chapter email address is on the mentor profile, not on the Contact:
+    # typing it finds the member's own Contact and makes no second one.
+    monkeypatch.setenv("COMMS_INTERNAL_DOMAINS", "chapter.org")
+    get_settings.cache_clear()
+    got = await _person(cfg, crm, {"firstName": "Morgan", "lastName": "Member",
+                                   "emailAddress": "Morgan@chapter.org"}, "create")
+    assert got["found"] is True and got["created"] is False and got["contact"]["id"] == "cM"
+    assert got["contact"]["inviteAt"] == MORGAN and crm.made() == []
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_the_chapter_address_rule_holds_with_the_switch_off_and_is_one_condition(
+        cfg, google, monkeypatch):
+    """The switch is off: the page and the engine are as before, yet a
+    chapter member who is not on the record is invited at the chapter email
+    address (the ruling of 07-20-26). ``chapter_address_for_every_member`` is
+    the one condition that holds it behind the switch."""
+    crm = Outside(cfg)
+    session = await _create(cfg, crm, attendees=("c1", "cM", "cN"))
+    assert "invitationsEnabled" not in session
+    assert _invited(google, DANA, "ev1") == ["pat@x.com", MORGAN]
+
+    monkeypatch.setattr(service, "chapter_address_for_every_member", lambda: False)
+    google.calendars.clear()
+    crm = Outside(cfg)
+    await _create(cfg, crm, attendees=("c1", "cM", "cN"))
+    (event,) = google.calendars[DANA].values()
+    assert [a["email"] for a in event["attendees"]] == [      # the behaviour before
+        "pat@x.com", "morgan.home@gmail.com", "noel.home@gmail.com"]
+    assert _profile_reads(crm) == 0
+
+
+async def test_the_member_profiles_are_read_only_when_an_attendee_needs_them(google):
+    crm = Outside(PARTNER)
+    await _create(PARTNER, crm, attendees=("c1", "c9"))
+    assert _profile_reads(crm) == 0
+    await _create(PARTNER, crm, attendees=("c1", "cM"))
+    assert _profile_reads(crm) == 1
+
+
+def test_the_two_lists_agree_for_an_outside_chapter_member():
+    session = {"attendeeDetails": [
+        {"id": "c1", "name": "Pat", "email": "pat@x.com"},
+        {"id": "cM", "name": "Morgan", "email": "morgan.home@gmail.com", "memberContact": True},
+        {"id": "cN", "name": "Noel", "email": "noel.home@gmail.com", "memberContact": True},
+    ]}
+    members = {"cM": MORGAN, "cN": ""}
+    invited, left = gcal._classify(session, DANA, members, set())
+    assert [p["email"] for p in invited] == gcal._attendee_emails(session, DANA, members, set())
+    assert [p["email"] for p in invited] == ["pat@x.com", MORGAN]
+    assert [p["code"] for p in left] == ["memberNoEmail"]
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_save_listing_the_outside_invitee_keeps_them_and_one_omitting_them_unlinks_them(
+        cfg, on, google):
+    crm = Outside(cfg)
+    sid = (await _create(cfg, crm, attendees=("c1", "c9")))["id"]
+    assert _invited(google, DANA, "ev1") == ["pat@x.com", "vera@vendor.com"]
+    crm.relates.clear()
+    google.calls.clear()
+    kept = await _update(cfg, crm, sid, {"sessionNotes": "<p>n</p>"}, ["c1", "c9"])
+    assert kept["attendees"] == ["c1", "c9"] and crm.unrelates == [] and crm.relates == []
+    assert google.calls == []                        # nothing the invitees see changed
+    moved = await _update(cfg, crm, sid, {"dateStart": MOVED, "dateEnd": MOVED_END},
+                          ["c1", "c9"])
+    assert moved["attendees"] == ["c1", "c9"]
+    assert [a["email"] for a in google.ops("patch")[-1][3]["attendees"]] == [
+        "pat@x.com", "vera@vendor.com"]
+
+    dropped = await _update(cfg, crm, sid, {}, ["c1"])
+    assert dropped["attendees"] == ["c1"]
+    assert crm.unrelates == [("CSession", sid, "sessionAttendees", "c9")]
+    assert [a["email"] for a in google.ops("patch")[-1][3]["attendees"]] == ["pat@x.com"]
+    # Unlinked from this session only: the Contact itself is untouched.
+    assert crm.records[("Contact", "c9")]["emailAddress"] == "vera@vendor.com"
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_follow_up_session_does_not_carry_an_outside_invitee(cfg, on, google):
+    crm = Outside(cfg)
+    sid = crm.seed(attendees=("c1", "c9", "cM"))
+    session = await _update(cfg, crm, sid, {
+        "status": "Completed", "nextSessionDateTime": _stamp(21, 15)}, ["c1", "c9", "cM"])
+    follow = session["followUp"]
+    assert follow["created"] is True
+    people = crm.attendees[follow["id"]]
+    assert "c9" not in people and "cM" not in people
+    assert set(people) == {"c1", "c2", "cD", "cC"}   # the record's contacts and members
+    assert "vera@vendor.com" not in [p["email"] for p in follow["calendar"]["invited"]]
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_the_attendees_are_marked_for_the_form(cfg, on, google):
+    crm = Outside(cfg)
+    sid = crm.seed(attendees=("c1", "cC", "c9", "cM", "cN"))
+    session = await service.mark_attendees(
+        cfg, crm, await service.get_session(crm, sid), user_id="u1")
+    rows = {d["id"]: d for d in session["attendeeDetails"]}
+    assert {i: (d["kind"], d["chapterMember"]) for i, d in rows.items()} == {
+        "c1": ("contact", False), "cC": ("member", True), "c9": ("outside", False),
+        "cM": ("outside", True), "cN": ("outside", True)}
+    assert rows["cM"]["chapterEmail"] == MORGAN and rows["cN"]["chapterEmail"] == ""
+    assert rows["cC"]["chapterEmail"] == COREY and "chapterEmail" not in rows["c9"]
+    assert not any(d["former"] for d in rows.values())
+    assert session["outsideInvitees"] == ["c9", "cM", "cN"]
+
+
+async def test_with_the_switch_off_the_attendees_are_not_marked_and_nothing_is_revealed(
+        google, system):
+    system.crm = crm = Outside(PARTNER)
+    sid = crm.seed(attendees=("c1", "c9"))
+    crm.list_calls.clear()
+    session = await service.mark_attendees(
+        PARTNER, crm, await service.get_session(crm, sid), user_id="u1")
+    assert all(set(d) == {"id", "name", "email", "phone", "companyName", "companyId"}
+               for d in session["attendeeDetails"])
+    assert "outsideInvitees" not in session
+    assert await service.reveal_attendees(PARTNER, As(crm, "u2"), sid) is None
+    assert crm.updates == [] and crm.list_calls == []
+
+
+@pytest.mark.parametrize("cfg", [PARTNER, SPONSOR], ids=["partner", "funder"])
+async def test_a_co_managers_save_never_drops_an_attendee_they_could_not_read(
+        cfg, on, google, system):
+    """Vera carries the manager (u1) only. The co-manager's (u2) read of the
+    session would miss her, and a save from that read would take her off the
+    invitation. The managers are merged onto her Contact first."""
+    system.crm = crm = Outside(cfg)
+    crm.records[("Contact", "c9")]["assignedUsersIds"] = ["u9", "u1"]
+    for cid in ("c1", "c2", "cD", "cC"):
+        crm.records[("Contact", cid)]["assignedUsersIds"] = ["u1", "u2"]
+    sid = (await _create(cfg, crm, attendees=("c1", "c9")))["id"]
+    corey = As(crm, "u2")
+    assert [c["id"] for c in (await corey.list_related("CSession", sid, "sessionAttendees"))["list"]
+            ] == ["c1"]
+    crm.updates.clear()
+    google.calls.clear()
+    moved = await _update(cfg, corey, sid, {"dateStart": MOVED, "dateEnd": MOVED_END},
+                          user="u2", name="Corey Second")
+    assert crm.records[("Contact", "c9")]["assignedUsersIds"] == ["u9", "u1", "u2"]
+    assert moved["attendees"] == ["c1", "c9"]
+    assert [a["email"] for a in google.ops("patch")[-1][3]["attendees"]] == [
+        "pat@x.com", "vera@vendor.com"]
+    # Nothing is hidden now: the next read writes nothing.
+    crm.updates.clear()
+    assert await service.reveal_attendees(cfg, corey, sid) is None
+    assert not [u for u in crm.updates if u[0] == "Contact"]
+
+
+async def test_a_member_who_cannot_read_the_session_reveals_nothing(on, google, system):
+    system.crm = crm = Outside(PARTNER)
+    sid = crm.seed(attendees=("c1", "c9"))
+
+    class Stranger(As):
+        async def get(self, entity, record_id, select=None):
+            if entity == "CSession":
+                raise EspoError("403 forbidden")
+            return await self._crm.get(entity, record_id, select)
+
+    assert await service.reveal_attendees(PARTNER, Stranger(crm, "u7"), sid) is None
+    assert crm.updates == []
+
+
+async def test_a_mentor_reveals_nothing_and_a_failed_merge_never_fails_the_caller(
+        on, google, system):
+    system.crm = crm = Outside(MENTOR)
+    sid = crm.seed(attendees=("c1", "c9"))
+    assert await service.reveal_attendees(MENTOR, As(crm, "u2"), sid) is None
+    assert crm.updates == []
+
+    crm = Outside(PARTNER)
+
+    async def refuse(entity, record_id, payload):
+        raise EspoError("403 forbidden")
+
+    crm.update = refuse
+    result = await manager_access.grant_outside_invitees(PARTNER, "R1", ["c9"], client=crm)
+    assert result["granted"] == [] and "Contact c9" in result["errors"][0]
+
+
+# --- outside invitees: the endpoint ---------------------------------------------
+
+
+@pytest.fixture
+def outside_app(app, system):
+    """The application over :class:`Outside`, the organization-wide key
+    reading the same CRM."""
+    def crm_for(cfg):
+        crm = app.crms.setdefault(cfg.parent_entity, Outside(cfg))
+        system.crm = crm
+        return crm
+
+    app.crm_for = crm_for
+    return app
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+def test_the_outside_invitee_endpoint_answers_not_found_while_the_switch_is_off(
+        cfg, outside_app):
+    api = _api(outside_app, cfg)
+    for mode in ("find", "add", "create"):
+        got = outside_app.http.post(f"{api}/records/R1/outside-invitees",
+                                    json={**NEWBIE, "mode": mode})
+        assert got.status_code == 404 and got.json() == {"detail": "Not found"}
+    assert outside_app.crm.written() == "[[], [], []]" and outside_app.recorded == []
+    # The session's read carries no mark, as before.
+    sid = outside_app.crm.seed(attendees=("c1", "c9"))
+    read = outside_app.http.get(f"{api}/sessions/{sid}").json()
+    assert "outsideInvitees" not in read and "kind" not in read["attendeeDetails"][0]
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+def test_the_outside_invitee_endpoint(cfg, outside_app, on, google):
+    app = outside_app
+    api = _api(app, cfg)
+    url = f"{api}/records/R1/outside-invitees"
+    # A missing value is refused in words; nothing is written or recorded.
+    bad = app.http.post(url, json={"firstName": "Nia", "emailAddress": "nia@new.example"})
+    assert bad.status_code == 400
+    assert bad.json()["detail"] == "To invite someone else, give their last name."
+    # The default is a look: an unknown address is not found and nothing is made.
+    look = app.http.post(url, json=NEWBIE)
+    assert look.status_code == 200 and look.json()["found"] is False
+    assert app.crm.written() == "[[], [], []]" and app.recorded == []
+
+    made = app.http.post(url, json={**NEWBIE, "mode": "create"}).json()
+    assert made["created"] is True and made["added"] is True
+    new_id = made["contact"]["id"]
+    (rec,) = app.recorded
+    assert rec["action"] == "Outside Invitee Added" and rec["category"] == "Session"
+    assert (rec["parent_type"], rec["parent_id"]) == (cfg.parent_entity, "R1")
+    assert rec["actor_id"] == "u1" and rec["actor_name"] == "Dana Mentor"
+    assert rec["summary"] == ("Outside invitee added for a session: Nia Newcomer "
+                              "(a new contact). Not a contact of this record.")
+    assert rec["details"]["contactId"] == new_id and rec["details"]["created"] is True
+    assert rec["details"]["invitedAt"] == "nia@new.example"
+    if cfg.create_spec:      # the other manager was merged on: old and new values
+        assert rec["details"]["fields"] == {"Assigned users of Nia Newcomer": {
+            "from": ["u1"], "to": ["u1", "u2"]}}
+    else:
+        assert rec["details"]["fields"] == {}
+
+    # A known Contact: found, added, recorded as known; a look records nothing.
+    app.recorded.clear()
+    assert app.http.post(url, json=VERA).json()["contact"]["id"] == "c9"
+    assert app.recorded == []
+    added = app.http.post(url, json={**VERA, "mode": "add"}).json()
+    assert added["added"] is True and added["created"] is False
+    assert "a contact already known" in app.recorded[0]["summary"]
+    # A chapter member with no chapter email address: refused in words.
+    refused = app.http.post(url, json={"firstName": "Noel", "lastName": "Nomail",
+                                       "emailAddress": "noel.home@gmail.com", "mode": "add"})
+    assert refused.status_code == 409 and "cannot be invited" in refused.json()["detail"]
+    assert len(app.recorded) == 1
+
+    # The session is saved with the outside invitees; its read marks them.
+    session = app.http.post(f"{api}/records/R1/sessions", json={
+        "changes": NEW, "attendees": ["c1", new_id, "c9"]}).json()
+    assert session["outsideInvitees"] == [new_id, "c9"]
+    read = app.http.get(f"{api}/sessions/{session['id']}").json()
+    assert {d["id"]: d["kind"] for d in read["attendeeDetails"]} == {
+        "c1": "contact", new_id: "outside", "c9": "outside"}
+    assert _invited(google, DANA, "ev1") == ["pat@x.com", "nia@new.example", "vera@vendor.com"]
+    saved = app.http.put(f"{api}/sessions/{session['id']}", json={
+        "changes": {}, "attendees": ["c1", "c9"]}).json()
+    assert saved["outsideInvitees"] == ["c9"]
+
+
+def test_the_outside_invitee_endpoint_is_identical_for_partners_and_funders(
+        outside_app, on, google):
+    def story(cfg):
+        api = _api(outside_app, cfg)
+        url = f"{api}/records/R1/outside-invitees"
+        outside_app.recorded.clear()
+        out = [outside_app.http.post(url, json=body).json() for body in (
+            NEWBIE, {**NEWBIE, "mode": "create"}, {**VERA, "mode": "add"},
+            {**VERA, "emailAddress": "morgan.home@gmail.com"}, {"mode": "add"})]
+        recorded = [{k: v for k, v in r.items() if k not in ("app", "parent_type")}
+                    for r in outside_app.recorded]
+        return out, recorded
+
+    assert story(PARTNER) == story(SPONSOR)

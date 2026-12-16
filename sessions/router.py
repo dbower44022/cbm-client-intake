@@ -35,6 +35,7 @@ from docs import service as docs_service
 
 from . import details as details_svc
 from . import manager_access
+from . import outside_invitees
 from . import service
 from .config import CONTRIBUTION_FIELDS, DomainConfig
 
@@ -312,6 +313,25 @@ class ContactAddIn(BaseModel):
     contactId: Optional[str] = None
     changes: Optional[dict] = None
     newCompanyName: Optional[str] = None
+
+
+class OutsideInviteeIn(BaseModel):
+    """Find, or make, the Contact of a person invited to one session who is
+    not a contact of the record (#140, task 4; rulings SI2 to SI4).
+    ``firstName``, ``lastName`` and ``emailAddress`` are all required.
+    ``mode``: ``find`` (read only), ``add`` (use the Contact found; make
+    nothing) or ``create`` (use the Contact found, else make one from these
+    values). ``phoneNumber``, ``accountId`` (a company picked) and
+    ``newCompanyName`` (a company confirmed by name) are optional and used
+    only for a new Contact."""
+
+    firstName: Optional[str] = None
+    lastName: Optional[str] = None
+    emailAddress: Optional[str] = None
+    phoneNumber: Optional[str] = None
+    accountId: Optional[str] = None
+    newCompanyName: Optional[str] = None
+    mode: str = "find"
 
 
 class CompanyCreateIn(BaseModel):
@@ -2576,7 +2596,11 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         user = _require_user(request)
         client = client_for(get_settings(), user)
         try:
-            return await service.get_session(client, session_id)
+            # Outside invitees (#140): both are no-ops with the switch off.
+            await service.reveal_attendees(cfg, client, session_id)
+            session = await service.get_session(client, session_id)
+            return await service.mark_attendees(
+                cfg, client, session, user_id=user["userId"])
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not load session")
 
@@ -2729,6 +2753,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         await _log_invitation(client, result, user, parent_id)
         await _log_follow_up(result, user)
         await _log_invitation(client, result.get("followUp"), user, parent_id)
+        await service.mark_attendees(
+            cfg, client, result, parent_id=parent_id, user_id=user["userId"])
         return result
 
     async def _log_follow_up(result: dict, user: dict) -> None:
@@ -2787,6 +2813,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         await _log_invitation(client, result, user)
         await _log_follow_up(result, user)
         await _log_invitation(client, result.get("followUp"), user)
+        await service.mark_attendees(cfg, client, result, user_id=user["userId"])
         return result
 
     # --- session invitations (#140, prds/140-session-invitations-plan.md) ------
@@ -2896,6 +2923,64 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                  session_id, user["userName"],
                  (result.get("calendar") or {}).get("action") or "nothing sent")
         await _log_invitation(client, result, user)
+        await service.mark_attendees(cfg, client, result, user_id=user["userId"])
+        return result
+
+    # --- outside invitees (#140, task 4; rulings SI2, SI3, SI4) -----------------
+
+    @router.post("/records/{parent_id}/outside-invitees")
+    async def outside_invitee(
+        parent_id: str, body: OutsideInviteeIn, request: Request,
+    ) -> dict:
+        """Find, or make, the Contact of a person to invite to ONE session of
+        this record who is not one of its contacts
+        (``sessions.outside_invitees.find_or_make``). The Contact is not
+        linked to the record, and not to a session here: the page lists its id
+        among the session's attendees and the session's save links it. 404
+        while ``SESSION_INVITATIONS`` is off. ``find`` reads only and records
+        nothing; an added invitee is recorded in the action history."""
+        user = _require_user(request)
+        _require_invitations()
+        settings = get_settings()
+        client = client_for(settings, user)
+        # The organization-wide key: the same client the contacts engine
+        # uses (a test puts one CRM in its place), the dry-run one on dev.
+        system = service.contacts_system() or _api_client(settings)
+        try:
+            result = await outside_invitees.find_or_make(
+                cfg, client, system, parent_id, body.model_dump(exclude={"mode"}),
+                mode=(body.mode or "").strip() or outside_invitees.MODE_FIND,
+                user_id=user["userId"],
+            )
+        except outside_invitees.NotInvitable as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except service.SessionError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not add this person")
+        if result.get("added") or result.get("created"):
+            person = result.get("contact") or {}
+            access = result.get("access") or {}
+            log.info("outside invitee Contact/%s (%s) for %s/%s by %s",
+                     person.get("id"), "created" if result.get("created") else "known",
+                     cfg.parent_entity, parent_id, user["userName"])
+            await action_log.record_action(
+                client,
+                app=cfg.title, category=action_log.CAT_SESSION,
+                action=outside_invitees.ACT_OUTSIDE_INVITEE,
+                parent_type=cfg.parent_entity, parent_id=parent_id,
+                summary=outside_invitees.summary(result),
+                actor_id=user["userId"], actor_name=user["name"],
+                details={
+                    "contactId": person.get("id"),
+                    "created": bool(result.get("created")),
+                    "invitedAt": person.get("inviteAt"),
+                    "chapterMember": bool(person.get("chapterMember")),
+                    "fields": access.get("fields") or {},
+                    **({"errors": access["errors"]} if access.get("errors") else {}),
+                },
+            )
+        result["access"] = manager_access.public(result.get("access"))
         return result
 
     if cfg.supports_comentor:

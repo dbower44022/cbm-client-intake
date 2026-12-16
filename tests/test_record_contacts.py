@@ -879,3 +879,82 @@ def test_the_screen_text_is_plain_and_names_no_internal_word():
         assert word not in shown, word
     for word in ("partner", "sponsor", "funder", "mentorsessions"):
         assert word not in _code(PIECE)                                       # the shared piece knows no page
+
+
+# --- an outside invitee of a session is found by any email entry (#140, task 4) ----
+# ``sessions/outside_invitees.py`` looks a person up through
+# ``core.contact_details.find_person``: where a history of contact details is
+# kept, a second address or an ENDED one names the contact it belongs to, and
+# no second Contact is made. A former contact of the record is not an outside
+# invitee, and is never invited.
+
+
+def _vic(crm):
+    """Vic Vendor, on no record: a primary address, a second current one
+    and one that ended."""
+    crm.put("Contact", cdcrm.contact("Vic Vendor", id="vic", firstName="Vic", lastName="Vendor",
+                                     emails=("vic@vendor.example",)))
+    for value, primary, end in (("vic@vendor.example", True, None),
+                                ("vic.second@vendor.example", False, None),
+                                ("vic.old@vendor.example", False, "2025-01-31")):
+        crm._names(crm.put(cdcrm.ENTITY, {
+            "kind": cd.KIND_EMAIL, "contactId": "vic", "value": value, "isPrimary": primary,
+            "startDate": "2024-01-01", "endDate": end}))
+    crm.calls.clear()
+
+
+def _invitee(cfg, crm, email, mode, first="Vic", last="Vendor"):
+    from sessions import outside_invitees
+
+    return run(outside_invitees.find_or_make(
+        cfg, crm, crm, RECORD[cfg.parent_entity],
+        {"firstName": first, "lastName": last, "emailAddress": email},
+        mode=mode, user_id="u-joe"))
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_an_outside_invitee_is_found_by_any_email_entry_current_or_ended(monkeypatch, slug):
+    cfg, crm = CFG[slug], seeded()
+    _switch(monkeypatch, crm)
+    _vic(crm)
+    for typed in ("vic@vendor.example", "Vic.Second@Vendor.example", "vic.old@vendor.example"):
+        got = _invitee(cfg, crm, typed, "create", first="Victor", last="Other")
+        assert got["found"] is True and got["created"] is False and got["added"] is True, typed
+        person = got["contact"]
+        assert (person["id"], person["name"], person["kind"]) == ("vic", "Vic Vendor", "outside")
+        # The invitation uses the contact's primary address, and says so
+        # where that is not the address typed.
+        assert person["inviteAt"] == "vic@vendor.example" and person["canInvite"] is True
+    assert got["message"] == ("vic.old@vendor.example belongs to Vic Vendor, whose address is "
+                              "now vic@vendor.example. The invitation goes to vic@vendor.example.")
+    assert crm.count("create", "Contact") == 0          # never a second Contact
+    stored = crm.records["Contact"]["vic"]
+    assert (stored["firstName"], stored["lastName"]) == ("Vic", "Vendor")   # never overwritten
+    # Linked to nothing: not to the record, not to a session.
+    assert not [c for c in crm.calls if c[0] == "relate"]
+    assert "vic" not in crm.links.get((cfg.parent_entity, RECORD[cfg.parent_entity],
+                                       cd.RECORD_LINKS[cfg.parent_entity][1]), [])
+
+    # Switch off: the built-in address alone, as every lookup was before.
+    _switch(monkeypatch, crm, on=False)
+    assert _invitee(cfg, crm, "vic@vendor.example", "find")["contact"]["id"] == "vic"
+    for typed in ("vic.second@vendor.example", "vic.old@vendor.example"):
+        assert _invitee(cfg, crm, typed, "find")["found"] is False
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_a_former_contact_of_the_record_is_not_an_outside_invitee(monkeypatch, slug):
+    cfg, crm = CFG[slug], seeded()
+    _switch(monkeypatch, crm)
+    crm.calls.clear()
+    got = _invitee(cfg, crm, "dana@bakery.example", "add", first="Dana", last="Whitfield")
+    assert got["found"] is True and got["added"] is False
+    person = got["contact"]
+    assert (person["kind"], person["former"], person["canInvite"]) == ("contact", True, False)
+    assert person["reason"] == "a former contact"
+    assert got["message"].startswith("Dana Whitfield is a former contact of this record")
+    # An active contact of the record is not one either; nothing is written for either.
+    got = _invitee(cfg, crm, "luis@bakery.example", "create", first="Luis", last="Rivera")
+    assert got["added"] is False and got["contact"]["kind"] == "contact"
+    assert got["contact"]["former"] is False
+    assert crm.writes() == []

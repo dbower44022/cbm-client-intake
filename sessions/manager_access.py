@@ -561,6 +561,77 @@ async def stamp_new_session(cfg: DomainConfig, record_id: str, session_id: str,
     return await sync_record(cfg, record_id, only=[(SESSION, session_id)], **kw)
 
 
+# --- outside invitees of a session (#140, task 4) -------------------------------
+
+
+async def grant_outside_invitees(
+    cfg: DomainConfig,
+    record_id: str,
+    contact_ids: Iterable[str],
+    *,
+    client: Any = None,
+    settings: Optional[Settings] = None,
+) -> Optional[dict[str, Any]]:
+    """Merge a partner's or funder's current managers into the assigned users
+    of Contacts invited to one of its sessions (``prds/140-session-
+    invitations-plan.md``, rulings SI2 and SI3). An outside invitee is a
+    Contact linked to a session and to nothing else, so nothing in
+    :func:`sync_record` reaches it, and a manager whose role reads Contacts
+    at *own* could not read the person back.
+
+    **Merge-only:** nobody is removed from a Contact, here or anywhere: a
+    manager who later leaves the record keeps this stamp, because the Contact
+    is not one of the record's (:func:`_records`) and the revoke does not
+    visit it. **Only the managers are written:** no team, nothing on the
+    session or the record, and nothing at all for the invitee, who gains no
+    access by being invited (SI3).
+
+    Written under the organization-wide key (``client``; this module's own
+    when none is given), as every stamp here is. **Not behind
+    ``MANAGER_OWN_ACCESS``:** the callers are behind ``SESSION_INVITATIONS``,
+    and where the manager roles read at *team* the stamp is what lets them
+    read a Contact that carries no team. None for a domain with no manager
+    roles (a mentor reads every Contact) or with no CRM. Never raises.
+
+    Returns ``{"granted": [{"contactId", "name", "users"}], "errors": [...],
+    "fields": {"Assigned users of <name>": {"from", "to"}}}``, the last in
+    the shape the action history shows."""
+    if domain_for(cfg.parent_entity) is None or not cfg.parent_manager_link:
+        return None
+    if client is None:
+        settings = settings or get_settings()
+        if settings.espo_dry_run or not settings.espo_api_key:
+            return None
+        client = system_client(settings)
+    result: dict[str, Any] = {"granted": [], "errors": [], "fields": {}}
+    try:
+        record = await client.get(cfg.parent_entity, record_id, select=_manager_fk(cfg))
+        logins = await _logins(client, await _manager_profiles(client, cfg, record_id, record))
+    except Exception as exc:  # noqa: BLE001 — never fails the caller
+        log.warning("outside invitees: managers of %s %s not read: %s",
+                    cfg.parent_entity, record_id, exc)
+        result["errors"].append(str(exc))
+        return result
+    for cid in dict.fromkeys(str(c) for c in contact_ids if c):
+        try:
+            rec = await client.get(CONTACT, cid, select="name,assignedUsersIds")
+            current = list(rec.get("assignedUsersIds") or [])
+            add = [uid for uid in logins if uid not in current]
+            if not add:
+                continue
+            await client.update(CONTACT, cid, {"assignedUsersIds": current + add})
+            name = rec.get("name") or cid
+            result["granted"].append(
+                {"contactId": cid, "name": name, "users": [logins[u][1] for u in add]})
+            result["fields"][f"Assigned users of {name}"] = {
+                "from": current, "to": current + add}
+        except Exception as exc:  # noqa: BLE001
+            log.warning("outside invitees: Contact/%s not stamped for %s %s: %s",
+                        cid, cfg.parent_entity, record_id, exc)
+            result["errors"].append(f"Contact {cid}: {exc}")
+    return result
+
+
 # --- the nightly pass -----------------------------------------------------------
 
 
