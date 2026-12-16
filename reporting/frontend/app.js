@@ -194,6 +194,9 @@
       return v === "following" ? !!r.following : v === "supporting" ? !!r.supporting : v === "mine" ? !!r.yours : false;
     });
   }
+  var FOLLOW_VIEWS = [{ value: "following", label: "Reports I follow" }, { value: "supporting", label: "Reports I support" },
+    { value: "mine", label: "My own reports" }];
+  function followKnown(v) { return FOLLOW_VIEWS.some(function (o) { return o.value === v; }); }
   var MINE_FILTERS = [
     { key: "kind", label: "Kind", kind: "several", was: "one", field: "kind", options: KIND_OPTIONS },
     { key: "status", label: "Status", kind: "several", was: "one", test: statusPasses,
@@ -204,17 +207,42 @@
     { key: "status", label: "Status", kind: "several", was: "one", test: statusPasses,
       options: function () { return statusOptions(netRows()); } },
     // Offered only where the central system offers following (API 1.4).
-    { key: "follow", label: "Following", kind: "several", was: "one", when: canFollow, test: followPasses,
-      options: [{ value: "following", label: "Reports I follow" }, { value: "supporting", label: "Reports I support" },
-        { value: "mine", label: "My own reports" }] },
+    // Its choices are views that do not cover every report, so with all
+    // three boxes ticked it still filters: only the reports the member
+    // follows, supports or wrote show, and the grid says "Filtered by:
+    // Following" (Doug's ruling FM5, 12-16-26; UI-31). The shared toolbar
+    // reads every box of a fixed list as no filter, so the choices are given
+    // by a function, on purpose; `views: true` is read by no script, it marks
+    // the exception for tests/test_filter_several_views.py.
+    { key: "follow", label: "Following", kind: "several", was: "one", when: canFollow, test: followPasses, views: true,
+      options: function () { return FOLLOW_VIEWS; } },
   ];
+  /* What the shared toolbar does for a fixed list and not for a list given
+     by a function is done here (FM5): a value outside the list, in the page's
+     address or in the member's memory, is dropped. In the address an unknown
+     value becomes a blank in its place, so the address still names the filter
+     for the visit and the first value still decides while the setting is off. */
+  function knownAddress(key, known) {
+    var a = CBMGridBar.addressValues(window.location ? window.location.search : "");
+    if (a[key] != null && a[key] !== "") {
+      a[key] = [].concat(a[key]).map(function (v) { return known(String(v)) ? String(v) : ""; });
+    }
+    return a;
+  }
+  function dropUnknown(bar, key, known) {
+    var had = CBMGridBar.listOf(bar.get(key)), ok = had.filter(known);
+    if (ok.length !== had.length) bar.set(key, ok, true);
+  }
   var specs = {};
   function gridOf(which) {
     if (!grids[which]) {
       specs[which] = { host: $(which + "Bar"), noun: "report|reports", actions: $(which + "Actions"),
         filters: which === "mine" ? MINE_FILTERS : NETWORK_FILTERS,
         onChange: function () { which === "mine" ? drawMine() : drawNetwork(); } };
+      if (which === "network") specs[which].address = function () { return knownAddress("follow", followKnown); };
       grids[which] = CBMGrid.enhance($(which + "Grid"), { key: "reporting." + which, toolbar: specs[which] });
+      // Registered first, so it runs before any drawing waits on `ready`.
+      if (which === "network") grids[which].bar.ready.then(function (bar) { dropUnknown(bar, "follow", followKnown); });
     }
     return grids[which];
   }

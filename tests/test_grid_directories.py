@@ -309,7 +309,7 @@ def test_my_email_has_one_show_filter_in_one_version():
     js = _read("myemail/frontend/app.js")
     for text in (
         '{ key: "show", label: "Show", kind: "several", was: "one",',
-        'options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],',
+        'var SHOW_VIEWS = [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }];',
         'toolbar: { host: $("inboxBar"), noun: "conversation|conversations", filters: INBOX_FILTERS,',
         'actions: $("inboxActions"), empty: "No conversations found on your records yet.",',
         "var seen = grid.bar.prune(body);",
@@ -488,7 +488,7 @@ const logins = [
 def test_logins_and_their_contacts_show_takes_one_value_off_and_any_ticked_choice_on():
     """Showed every login before, so the filter did nothing: a list matched
     neither choice and the test fell through to `return true`."""
-    code = LINK_ROWS + cut("users/frontend/contact-links.js", "  var LINK_FILTERS = [", "  function rowText(r)")
+    code = LINK_ROWS + cut("users/frontend/contact-links.js", "  var SHOW_VIEWS = [", "  function rowText(r)")
     off, on = both(code, """
 const open = B.model(LINK_FILTERS);
 out = { start: [open.get("show"), shown(open, logins), open.hasStart()],
@@ -503,8 +503,9 @@ if (MANY) {
     assert off["start"] == ["differs", [1, 4], True], "opens on the logins that differ"
     assert on["start"] == [["differs"], [1, 4], True], "opens with Differs from its Contact ticked"
     assert off["single"] == on["single"] == single
-    # Both boxes ticked is every box ticked: no filter, every login (UI-31).
-    assert on["both"] == [[1, 2, 3, 4], []]
+    # Both boxes ticked still filters: the choices are views that do not cover
+    # every login (ruling FM5; tests/test_filter_several_views.py).
+    assert on["both"] == [[1, 3, 4], ["Show"]]
     assert on["cleared"] == ["differs"], "Clear returns there"
 
 
@@ -515,7 +516,7 @@ const mail = [{ id: 1, unread: true }, { id: 2, awaitingReply: true }, { id: 3 }
 
 def test_my_emails_show_takes_one_value_off_and_any_ticked_choice_on():
     """Showed every conversation before, so the filter did nothing."""
-    code = INBOX_ROWS + cut("myemail/frontend/app.js", "  var INBOX_FILTERS = [", "  // The rows carry markers")
+    code = INBOX_ROWS + cut("myemail/frontend/app.js", "  var SHOW_VIEWS = [", "  // The rows carry markers")
     off, on = both(code, """
 out = { single: each(INBOX_FILTERS, "show", ["unread", "awaiting"], mail),
         test: INBOX_FILTERS[0].test(mail[2], MANY ? ["unread", "awaiting"] : "unread") };
@@ -528,5 +529,6 @@ if (MANY) {
     assert off["single"] == on["single"] == {"unread": [1, 4], "awaiting": [2, 4]}
     assert off["test"] is False and on["test"] is False, "a conversation that fits no ticked choice does not pass the test"
     assert on["fits"] == [True, True, False, True], "the test itself passes a conversation that fits either"
-    # Both boxes ticked is every box ticked: no filter, every conversation (UI-31).
-    assert on["both"] == [[1, 2, 3, 4], []]
+    # Both boxes ticked still filters: the choices are views that do not cover
+    # every conversation (ruling FM5; tests/test_filter_several_views.py).
+    assert on["both"] == [[1, 2, 4], ["Show"]]
