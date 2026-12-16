@@ -32,18 +32,36 @@ What survives, and why:
   freshly emptied CRM; leaving them means sync simply carries on.
 * ``app_config`` / ``worker_heartbeat`` — instance bookkeeping the app writes
   about itself.
+
+**On demand, from a command line** (topic 142, repair R4 of
+``prds/142-association-baseline/clean-night-run-sheet.md``). In the deployed
+web container's console, from ``/app``::
+
+    .venv/bin/python -m core.sandbox_reset            # dry run: the row counts
+    .venv/bin/python -m core.sandbox_reset --apply    # empty the tables
+
+The dry run is the default and changes nothing. ``--apply`` goes through
+:func:`guard` unchanged, so it needs a sandbox CRM AND the arming switch
+``SANDBOX_NIGHTLY_RESET``, and it is also refused while "Hold the nightly
+reset through" is in force, as the worker's own pass is. It prints the row
+count of each table and never the database's address. It does not put the
+demo campaign links back; System Settings, Operations, *Sandbox demo campaign
+links* does that.
 """
 
 from __future__ import annotations
 
+import argparse
+import asyncio
 import logging
+import sys
 from datetime import date, datetime, timezone
 from typing import Iterable, Optional
 from urllib.parse import urlparse
 
 from sqlalchemy import text
 
-from core.config import Settings
+from core.config import Settings, get_settings
 
 log = logging.getLogger("cbm_intake.sandbox_reset")
 
@@ -331,3 +349,102 @@ def classified_tables() -> set[str]:
 def unclassified(all_tables: Iterable[str]) -> set[str]:
     """Tables a migration created that nobody has classified yet."""
     return set(all_tables) - classified_tables()
+
+
+# --- the command line (topic 142, repair R4) ---------------------------------
+
+
+async def run_command(argv: Optional[list[str]] = None, *, settings: Optional[Settings] = None,
+                      engine=None, out=None) -> int:
+    """``python -m core.sandbox_reset [--apply]``: the reset's own function,
+    on demand. Returns the exit code: 0 done, 2 refused, 1 failed.
+
+    Nothing here decides whether the reset may run. :func:`reset_app_tables`
+    calls :func:`guard` exactly as the worker's pass does; this only loads the
+    configuration the way that pass loads it, refuses an apply under a hold,
+    and prints. ``settings``, ``engine`` and ``out`` are for the tests.
+
+    The database's address is never printed: a failure prints the kind of
+    error only, because a database driver's message can hold the address.
+    """
+    out = out or sys.stdout
+
+    def say(line: str = "") -> None:
+        print(line, file=out)
+
+    parser = argparse.ArgumentParser(
+        prog="python -m core.sandbox_reset",
+        description="Empty the applications' record tables on a training sandbox. "
+                    "A dry run unless --apply is given.")
+    parser.add_argument("--apply", action="store_true",
+                        help="empty the tables (needs a sandbox CRM and the arming switch)")
+    args = parser.parse_args(argv)
+
+    own_engine = settings_store = None
+    try:
+        loaded_here = settings is None
+        if loaded_here:
+            settings = get_settings()
+        refused = f"REFUSED: CRM base URL is not the sandbox ({settings.espo_base_url!r})."
+        if not is_sandbox(settings):
+            # Refused before any database is opened, as the guard would.
+            say(refused)
+            return 2
+        # The stored System Settings, as the worker's pass reads them: the
+        # hold lives there, and a CRM address changed there is the one in force.
+        if loaded_here and settings.settings_overrides and settings.database_url:
+            from core.settings_store import make_settings_store, refresh_into_config
+
+            settings_store = make_settings_store(settings)
+            if not await refresh_into_config(settings_store, settings):
+                say("REFUSED: the stored settings could not be read, so the hold is not "
+                    "known. Nothing counted, nothing changed.")
+                return 2
+            settings = get_settings()
+            if not is_sandbox(settings):
+                say(refused)
+                return 2
+        hold = reset_hold(settings)
+        if hold["inForce"]:
+            through = hold["through"] or "a value that is not a date"
+            if args.apply:
+                say(f"REFUSED: 'Hold the nightly reset through' is {through}. Nothing changed.")
+                return 2
+            say(f"Note: 'Hold the nightly reset through' is {through}. An apply would be refused.")
+        if engine is None:
+            if not settings.database_url:
+                say("REFUSED: no database is configured here. Run this in the deployed web "
+                    "container's console.")
+                return 2
+            from core.store import make_async_engine
+
+            engine = own_engine = make_async_engine(settings.database_url)
+        try:
+            result = await reset_app_tables(engine, settings, apply=args.apply)
+        except SandboxResetRefused as exc:
+            say(f"REFUSED: {exc}. Nothing changed.")
+            return 2
+        for table in RESET_TABLES:
+            say(f"  {table:28} {result['tables'][table]:>8}")
+        say(f"  {'total':28} {result['total_rows']:>8}  in {len(RESET_TABLES)} tables")
+        if result["applied"]:
+            say("CLEARED: the tables above are empty. Now put the demo campaign links back: "
+                "System Settings, Operations, Sandbox demo campaign links.")
+        else:
+            say("DRY RUN: nothing changed. Re-run with --apply to empty these tables.")
+        return 0
+    except Exception as exc:  # noqa: BLE001 — never a traceback that may hold the address
+        say(f"FAILED: {type(exc).__name__}. The database's message is not printed, because "
+            "it can hold the database's address. Nothing is known to have changed.")
+        return 1
+    finally:
+        if own_engine is not None:
+            await own_engine.dispose()
+        if settings_store is not None:
+            from core.store import dispose_shared_engines
+
+            await dispose_shared_engines()
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(run_command()))
