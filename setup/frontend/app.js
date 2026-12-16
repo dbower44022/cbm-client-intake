@@ -538,6 +538,62 @@
     return found;
   }
 
+  // Why a setting cannot go to specific teams or people, said for each part
+  // of the application that reads it (#142: it read "the both process").
+  function readBy(component) {
+    var tail = " has no signed-in user, so this setting cannot be rolled out to "
+      + "specific teams or people.";
+    if (component === "both") {
+      return "This setting is read by both the web process and the worker. The worker" + tail;
+    }
+    if (component === "worker") return "This setting is read by the worker, which" + tail;
+    return "This setting is read by a process that" + tail;
+  }
+
+  // What a save stored, in the words the row shows (never a secret's value).
+  function savedValue(row, value) {
+    if (row.secret) return value === "" ? "no value" : "a new value, which is not shown";
+    if (value === "") return "empty";
+    if (row.kind === "bool") return value === "true" ? "On" : "Off";
+    if (row.kind === "choice") return choiceLabel(row, value);
+    return "\u201c" + value + (row.unit ? " " + row.unit : "") + "\u201d";
+  }
+
+  // The page's answer to a save (#142: a plain save closed the pop-up and
+  // said nothing). It stays on the page until the next save, and the row
+  // saved is marked for a few seconds.
+  function saveSaid(row, value, result) {
+    var v = result.verification || {};
+    var html = "<strong>" + esc(row.label) + " is saved as " + esc(savedValue(row, value)) + ".</strong>";
+    if (v.outcome === "ok") {
+      html += " It was checked. " + esc(v.detail || "The check passed.");
+    } else if (v.outcome === "unknown") {
+      html += " It could not be checked. " + esc(v.detail || "")
+        + " The value was stored because a check that cannot run must not block "
+        + "you from fixing configuration during an outage, but nothing has "
+        + "confirmed it works.";
+    } else {
+      html += " This setting has no check, so nothing was checked.";
+    }
+    if (result.restart) {
+      html += " It is read while the app starts, so the running app keeps its current "
+        + "value until it restarts: redeploy, or use Restart in the "
+        + "DigitalOcean console. The row below shows which value is in force now.";
+    }
+    if (result.confirmBy) {
+      html += " It undoes itself unless you confirm it; see the notice on this page.";
+    }
+    return html;
+  }
+
+  function flashRow(key) {
+    var rows = document.querySelectorAll('tr.su__row[data-key="' + key + '"]');
+    Array.prototype.forEach.call(rows, function (tr) {
+      tr.classList.add("is-flash");
+      setTimeout(function () { tr.classList.remove("is-flash"); }, 4000);
+    });
+  }
+
   function openEditor(key) {
     var row = findRow(key);
     if (!row) return;
@@ -589,8 +645,7 @@
     $("editScopeUsers").disabled = !row.scopable;
     text($("scopeHint"), row.scopable
       ? "Leave blank to change it for everyone."
-      : "This setting is read by the " + row.component + " process, which has no "
-        + "signed-in user, so it cannot be rolled out to a subset.");
+      : readBy(row.component));
 
     $("editReset").hidden = !row.overridden;
     $("editOverlay").hidden = false;
@@ -618,11 +673,12 @@
       text(err, "Pick a review date — that is what makes it temporary.");
       return;
     }
+    var sent = $("editValue").value;
     try {
       var result = await api("/settings/" + encodeURIComponent(row.key), {
         method: "PUT",
         body: JSON.stringify({
-          value: $("editValue").value,
+          value: sent,
           reason: $("editReason").value,
           temporary: temporary,
           reviewAt: temporary ? new Date(reviewAt + "T12:00:00Z").toISOString() : null,
@@ -631,36 +687,34 @@
         }),
       });
       state.page = result.page;
-      closeEditor();
-      renderAll();
+      var rb = $("restartBanner");
       if (result.reverted) {
-        var rb = $("restartBanner");
+        closeEditor();
+        renderAll();
         rb.hidden = false;
         rb.innerHTML = "<strong>" + esc(row.label) + " was undone.</strong> "
           + "It saved, but the system stopped working with it, so the previous "
           + "value was put back automatically: " + esc(result.reverted);
         return;
       }
-      var v = result.verification || {};
-      if (v.outcome === "unknown") {
-        var ub = $("restartBanner");
-        ub.hidden = false;
-        ub.innerHTML = "<strong>" + esc(row.label) + " is saved, but could not be "
-          + "checked.</strong> " + esc(v.detail || "")
-          + " The value was stored because a check that cannot run must not block "
-          + "you from fixing configuration during an outage \u2014 but nothing has "
-          + "confirmed it works.";
-      }
-      if (result.restart) {
-        // Not an alert(): a modal blocks the page to repeat what the row now
-        // says next to the value. This states it once, in place, and stays put.
-        var b = $("restartBanner");
-        b.hidden = false;
-        b.innerHTML = "<strong>" + esc(row.label) + " is saved and stored.</strong> "
-          + "It is read while the app starts, so the running app keeps its current "
-          + "value until it restarts \u2014 redeploy, or use Restart in the "
-          + "DigitalOcean console. The row below shows which value is in force now.";
-      }
+      // UI-18: the success shows on the pressed button, briefly, and then the
+      // pop-up closes (UI-28) and the page says in words what was saved.
+      var said = saveSaid(row, sent, result);
+      var btn = $("editSave"), was = btn.textContent;
+      btn.textContent = "Saved \u2713";
+      state.editing = null;   // a second press in this moment saves nothing twice
+      await new Promise(function (done) { setTimeout(done, 900); });
+      btn.textContent = was;
+      if (!state.editing) closeEditor();
+      renderAll();
+      rb.hidden = false;
+      rb.innerHTML = said;
+      flashRow(row.key);
+      // On a page scrolled down, the answer would be out of sight above.
+      var at = rb.getBoundingClientRect();
+      var head = document.querySelector("header");
+      var under = head ? head.getBoundingClientRect().bottom : 0;   // the header stays on top
+      if (at.top < under || at.bottom > window.innerHeight) window.scrollTo(0, 0);
     } catch (e) {
       err.hidden = false;
       text(err, e.message);
@@ -1878,7 +1932,10 @@
     if (areaBtn) { selectArea(areaBtn.dataset.area); return; }
     if (!(t.closest && t.closest(".su__menuwrap"))) closeMenus();
     if (t.id === "wizOverlay") { closeDialog(); return; }
-    if (t.dataset && t.dataset.edit) { openEditor(t.dataset.edit); return; }
+    // The search marks the words it found inside a setting's name, so the
+    // click may land on the mark: match the button, not the element clicked.
+    var editBtn = t.closest ? t.closest("[data-edit]") : null;
+    if (editBtn) { openEditor(editBtn.dataset.edit); return; }
     if (t.dataset && t.dataset.test) { runTest(t.dataset.test, t); return; }
     if (t.dataset && t.dataset.wiz) { wizardAction(t.dataset.wiz); return; }
     if (t.dataset && t.dataset.goto) { ev.preventDefault(); gotoSetting(t.dataset.goto); return; }

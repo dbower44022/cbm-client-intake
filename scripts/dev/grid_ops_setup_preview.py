@@ -33,8 +33,10 @@ It prints its links; ``/preview`` lists them too. Choices on any page link:
 - ``?integrations=on``  with the Integrations tab (``INTEGRATIONS_TAB``); ``off`` without
 - ``?fresh=1``    forget the remembered filters, sort and widths first
 
-Only the grids are canned. Saving a setting, running a job and the other
-actions of these pages answer with little or nothing.
+Only the grids are canned. Saving a setting is checked by the real
+``validate_value`` and the real pre-flight check and kept in memory until the
+server stops (#142); running a job and the other actions of these pages
+answer with little or nothing.
 """
 from __future__ import annotations
 
@@ -64,6 +66,7 @@ PORT = 9021
 ME = {"userName": "pat.admin", "name": "Pat Rivera", "userId": "u0000000000000001"}
 PREFS: dict[str, object] = {}
 STATE = {"areas": True, "integrations": False}
+SAVED: dict[str, str] = {}   # settings saved from the page, until the server stops
 NOW = datetime.now(timezone.utc)
 
 
@@ -181,6 +184,9 @@ class _Store:
                 key=key, value="true", reason="Switched on for the pilot", updated_at=NOW, updated_by=ME["userName"],
                 temporary=n in (1, 5, 8), review_at=(past if n == 5 else soon) if n in (1, 5, 8) else None,
                 scope_teams=("Marketing Admin Team",) if n in (2, 8) else ())
+        for key, value in SAVED.items():
+            out[key] = Override(key=key, value=value, reason="Saved in the local copy",
+                                updated_at=NOW, updated_by=ME["userName"])
         return out
 
 
@@ -388,7 +394,8 @@ def build() -> FastAPI:
     @app.get("/setup/api/settings")
     async def setup_settings():
         config_module.apply_overrides(({"settings_areas": "true"} if STATE["areas"] else {})
-                                      | ({"integrations_tab": "true"} if STATE["integrations"] else {}))
+                                      | ({"integrations_tab": "true"} if STATE["integrations"] else {})
+                                      | SAVED)
         payload = await page_payload(_Store())
         payload["user"] = {"name": ME["name"]}
         payload["writable"] = False
@@ -405,6 +412,32 @@ def build() -> FastAPI:
                     ("database_max_overflow", "2", False, False), ("request_timeout_seconds", "30", False, False),
                     ("legacy_form_index", "false", False, False), ("allowed_hosts", "*", False, False)]]
         return payload
+
+    @app.put("/setup/api/settings/{key}")
+    async def setup_save(key: str, request: Request):
+        """A save, checked by the real ``validate_value`` and the real
+        pre-flight check, and kept in memory only (#142)."""
+        from core.settings_registry import spec_for
+        from core.settings_store import SettingsError, plain_sentence, validate_value
+        from setup import verify
+
+        value = str((await request.json()).get("value") or "")
+        try:
+            validate_value(key, value)
+        except SettingsError as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=400)
+        checked = await verify.probe(key, value)
+        if checked.blocks_save:
+            return JSONResponse({"detail": plain_sentence(checked.detail)}, status_code=400)
+        SAVED[key] = value
+        spec = spec_for(key)
+        return {"ok": True, "restart": bool(spec and spec.restart), "verification": checked.as_dict(),
+                "reverted": None, "confirmBy": None, "page": await setup_settings()}
+
+    @app.delete("/setup/api/settings/{key}")
+    async def setup_reset(key: str):
+        SAVED.pop(key, None)
+        return {"ok": True, "page": await setup_settings()}
 
     @app.get("/setup/api/history")
     def setup_history(key: str = "", q: str = "", since: str = "", offset: int = 0, limit: int = 50):

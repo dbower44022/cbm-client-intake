@@ -241,9 +241,11 @@ async def _checked_save(request: Request, user: dict[str, Any], key: str,
         raise HTTPException(
             status_code=400,
             detail=(
-                f"{spec.label} is read by the {spec.component} process, which has no "
-                "signed-in user, so it cannot be scoped to a team or person. Set it "
-                "for the whole environment instead."
+                f"{spec.label} is read by "
+                + ("both the web process and the worker. The worker"
+                   if spec.component == "both" else "the worker, which")
+                + " has no signed-in user, so it cannot be rolled out to specific "
+                "teams or people. Set it for the whole environment instead."
             ),
         )
     _refuse_if_guarded(key, body.value, settings)

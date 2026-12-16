@@ -933,3 +933,58 @@ def test_the_application_boots_and_answers_healthz_with_a_removed_setting_stored
     assert payload.status_code == 200, payload.text[:300]
     assert REMOVED_KEY not in payload.text
     boot_overrides.reset()
+
+
+# --- the page's wording and clicks (#142, the live check of 12-16-26) --------
+
+def _setup_script() -> str:
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[1] / "setup/frontend/app.js").read_text()
+
+
+def test_a_click_on_the_marked_words_of_a_name_opens_its_editor():
+    """The search wraps the words it found in a mark inside the name's
+    button, so the click is matched on the button, never on the element
+    clicked."""
+    js = _setup_script()
+    assert 't.closest("[data-edit]")' in js
+    assert "t.dataset.edit" not in js
+
+
+def test_the_rollout_sentence_reads_correctly_for_each_reader():
+    """It read "by the both process". Neither the page nor the server builds
+    the sentence by putting the stored word before "process"."""
+    from pathlib import Path
+
+    js = _setup_script()
+    router = (Path(__file__).resolve().parents[1] / "setup/router.py").read_text()
+    assert 'row.component + " process' not in js
+    assert "{spec.component} process" not in router
+    assert "by both the web process and the worker" in js
+    assert "both the web process and the worker" in router
+    assert "read by the worker, which" in js
+
+
+def test_a_save_answers_in_words_after_the_pop_up_closes():
+    js = _setup_script()
+    assert '" is saved as "' in js                      # what was saved
+    assert "It was checked." in js                      # checked
+    assert "so nothing was checked" in js               # not checked
+    assert "It could not be checked." in js             # a check that could not run
+    assert 'btn.textContent = "Saved \\u2713"' in js    # UI-18: on the pressed button
+    # A secret's value is never put on the page.
+    assert "a new value, which is not shown" in js
+
+
+def test_the_two_reset_help_texts_say_what_is_true():
+    from core.settings_registry import spec_for
+
+    hold = spec_for("sandbox_reset_hold_through").help
+    assert hold.startswith("Type the date of the last morning the reset should skip, as YYYY-MM-DD.")
+    for fact in ("UTC clock", "evening in the United States", "empty for no hold",
+                 "both the CRM and the applications"):
+        assert fact in hold
+    wipe = spec_for("sandbox_nightly_reset").help
+    assert "checked before it is stored" not in wipe
+    assert "does not arm the reset" in wipe and "Switching it off here stops the reset." in wipe
+    assert spec_for("sandbox_nightly_reset").label == "Nightly sandbox wipe"   # not renamed
