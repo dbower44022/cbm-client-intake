@@ -5,6 +5,38 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.494.0] — 2026-12-16
+
+**feat: a session can invite someone who is not a contact of the record**
+(`#140`, task 4 of `prds/140-session-invitations-plan.md`, rulings SI2, SI3
+and SI4). Behind `SESSION_INVITATIONS`, which is off everywhere; with it
+off a session invites whom it invited, at the same addresses. No setting is
+added and no migration runs. The session form is unchanged in this release.
+
+**With the switch on, the server finds or makes an outside invitee.** The
+person is looked up by email address; a known person is used as they are
+and never changed; an unknown one is made from a first name, a last name
+and an email address, with no lead and no Lead Source. The person is linked
+to that one session and to nothing else: not to the record, not to a team,
+and given no sign-in.
+
+**The record's partner or funder managers can read the invitee,** so a
+co-manager's save does not drop the person from the calendar event.
+
+**With the switch on, every invitee who is a chapter member is invited at
+the chapter email address only;** one with no chapter address is reported
+and not invited. With the switch off this reach is unchanged: held there
+until Doug rules.
+
+**Checked:** the full test run on the merged tree; each rule for the
+mentor, partner and funder domains against a CRM kept in memory.
+
+**Owed:** Doug's ruling on whether the chapter address applies to every
+invitee on every system; the role checks on the Association's CRM (the
+manager roles may create a Contact) and the live check there; nothing was
+run against a live CRM.
+
+
 ## [0.493.0] — 2026-12-16
 
 **feat: the session invitation engine** (`#140`, task 3 of
