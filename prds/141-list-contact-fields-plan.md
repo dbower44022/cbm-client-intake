@@ -1,17 +1,19 @@
 # Adding contact fields to a marketing list — plan (#141)
 
-Last Updated: 12-16-26 02:12 · Revision 0.1 — change log at the end.
+Last Updated: 12-16-26 02:15 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:10):** what was Doug doing when he wanted this: which screen, what he could not do, and what he expected instead; and which reading fits: A, more columns on a list's members page; B, more details sent to the mailing service; C, more details to choose people by when a list is built; D, more details kept on the list's own record of a member; E, something else.
-- **Decided:** nothing yet.
-- **Open:** the meaning of the request; then which fields, from which record type, which value where a person holds several, who may see them.
-- **Next question:** the one above, unanswered.
+- **Question last asked (12-16-26 02:15):** who adds a field, and to what: A, the person who builds or edits a list adds fields to that one list; B, an administrator adds fields once for every list, at System Settings; C, nobody chooses, the build adds a fixed set of fields named by Doug.
+- **Decided:** nothing ruled. Doug's second statement (below) is read as: the fields are shown to the person reading a list, and someone can add them without a new release. That reading is this session's, not yet confirmed.
+- **Open:** who adds a field and at what scope; which fields may be offered, from which record type; which value where a person holds several; whether the export and the members page agree; whether the mailing service is in scope at all.
+- **Next question:** the one above.
 
 ## The problem, in Doug's words
 
 Doug, 12-16-26 02:08: "Adding contact fields to a marketing list."
+
+Doug, 12-16-26 02:14, asked which screen and which reading: "I want to be able to add fields to the list that make it more useful to the user."
 
 A marketing list is a list of people in Marketing Management (the application at `/campaigns`) that a campaign is sent to. A contact field is one detail held about a person.
 
@@ -42,3 +44,4 @@ None yet. Prefix: LF.
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-16-26 02:12 | Claude (Claude Code) | First version: the problem in Doug's words, the helper's facts (not yet re-read), and where we stopped. |
+| 0.2 | 12-16-26 02:15 | Claude (Claude Code) | Doug's second statement recorded; the question on who adds a field and at what scope. |
