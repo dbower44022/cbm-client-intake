@@ -39,11 +39,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from core.gcalendar import (
+    KIND_REFUSED,
     CalendarClient,
     CalendarError,
     build_event_body,
     busy_intervals,
     event_times,
+    failure_in_words,
+    is_passing,
     meet_link,
 )
 from core.gmeet import MeetClient, meeting_code
@@ -506,13 +509,12 @@ async def _create(
             )
         except Exception as exc:  # noqa: BLE001 — event + id are safe; invites aren't
             log.warning(
-                "attendee invitations failed for event %s (session %s): %s",
-                event.get("id"), sid, exc,
+                "attendee invitations failed for event %s (session %s) after %d "
+                "attempt(s), %d invitee(s) not invited: %s",
+                event.get("id"), sid, getattr(exc, "attempts", 1),
+                len(attendee_emails), exc,
             )
-            result["inviteError"] = (
-                "the event was created but the attendee invitations could not be "
-                "sent — edit and re-save the session to retry"
-            )
+            result["inviteError"] = _invite_error(exc)
     # Auto-enable Meet transcription on the space we just generated (Doug's
     # ruling: every app-scheduled Meet is transcribed — no per-session opt-in).
     # Only generated Meet links: a hand-typed link isn't our space to configure.
@@ -524,6 +526,28 @@ async def _create(
             settings, sa_info, cal.mailbox, link
         )
     return result
+
+
+def _invite_error(exc: BaseException) -> str:
+    """What the member reads when the event was made but the invitees could
+    not be added: what happened, the reason in words, and what to do next
+    (UI-18). The page shows it after "Session saved. The calendar event was
+    created."
+
+    The next step depends on the reason: a passing one (Google busy, at fault
+    or silent) is cured by waiting, and saving the session again then adds the
+    invitees to the event that already exists; any other is repeated by the
+    same save, so the member is told to check the invitees first."""
+    if is_passing(exc):
+        then = ("Wait a minute, then open the session and press Save session "
+                "to send them.")
+    elif getattr(exc, "kind", "") == KIND_REFUSED:
+        then = ("Check the email address of each person invited, then open the "
+                "session and press Save session to send them.")
+    else:
+        then = ("Open the session and press Save session to send them. If that "
+                "fails as well, report it from Help.")
+    return f"The invitations were not sent. {failure_in_words(exc)} {then}"
 
 
 async def _enable_transcription(

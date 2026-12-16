@@ -9664,7 +9664,7 @@
         engExtra += " The next session was scheduled for " + fmtWhen(fu.dateStart) + ".";
         var fcal = fu.calendar;
         if (fcal && fcal.ok === false && !fcal.disabled) {
-          warnExtra += " (The new session's calendar invitation failed: " + (fcal.error || "unknown error") + " — open it and re-save to retry.)";
+          warnExtra += " The next session's calendar invitation was not sent: " + (fcal.error || "the reason was not given") + ". Open that session and press Save session to send it.";
         } else if (fcal && fcal.ok && fcal.declined) {
           engExtra += " No calendar invite was sent for it.";
         } else if (fcal && fcal.sandbox) {

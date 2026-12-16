@@ -747,6 +747,12 @@ class Settings(BaseSettings):
     # (csession-calendar-field.md) — the hook feature-detects the field and stays
     # inert until it exists. Off => the hook is a silent no-op.
     gcal_events: bool = False
+    # How many times one Google Calendar request is made when Google answers
+    # "wait and repeat": HTTP 429, a 403 rateLimitExceeded, or (never for a
+    # create) a 5xx. Read on every request by core/gcalendar.py. The waits are
+    # 0.5 s doubling, and never more than 8 s in all for one save. 1 = one
+    # attempt and no retry, the behaviour before v0.491.0 (#140, ruling SI5).
+    gcal_retry_attempts: int = 4
 
     # --- Meeting transcripts: Google Meet (prds/meet-transcript-integration.md).
     # When on, every Meet the calendar hook schedules gets auto-transcription

@@ -298,7 +298,9 @@ async def test_event_id_writeback_failure_deletes_uninvited_event(monkeypatch):
 
 async def test_invite_patch_failure_reports_invite_error(monkeypatch):
     """Event + stored id are safe; only the invitations failed — the save
-    succeeds with an inviteError the UI shows (re-save retries the invites)."""
+    succeeds with an inviteError the UI shows: what happened, the reason in
+    words and the next step, never "edit and re-save the session to retry"
+    (#140, task 1)."""
 
     class PatchFail(FakeCalendar):
         async def patch_event(self, event_id, body, *, send_updates="all"):
@@ -310,7 +312,12 @@ async def test_invite_patch_failure_reports_invite_error(monkeypatch):
         MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
     assert session["calendar"]["ok"] is True
     assert session["calendar"]["eventId"] == "ev1"
-    assert "invitations could not be sent" in session["calendar"]["inviteError"]
+    said = session["calendar"]["inviteError"]
+    assert said == (
+        "The invitations were not sent. The request failed for a reason the "
+        "application did not expect. Open the session and press Save session to "
+        "send them. If that fails as well, report it from Help.")
+    assert "re-save" not in said and "quota exceeded" not in said
     assert session["googleCalendarEventId"] == "ev1"  # the id still stored
 
 
@@ -708,3 +715,206 @@ async def test_sandbox_mailbox_busy_lookup_degrades_quietly(monkeypatch):
     out = await gcal.calendar_busy(SETTINGS_SANDBOX, crm, "u1", *WINDOW)
     assert out == {"available": False, "busy": []}
     assert cal.listed == []
+
+
+# --- retry when Google says "wait and repeat" (#140, task 1) -------------------
+#
+# These run the REAL core.gcalendar.CalendarClient against a small stand-in for
+# Google (an httpx transport), so the retry in ``_request`` is what is proven,
+# not a fake of it. Nothing leaves the process.
+
+RATE_LIMIT = {"error": {
+    "code": 403, "message": "Rate Limit Exceeded",
+    "errors": [{"domain": "usageLimits", "reason": "rateLimitExceeded",
+                "message": "Rate Limit Exceeded"}],
+}}
+
+
+class FakeGoogle:
+    """Google Calendar's events interface, in memory. ``plan`` maps a method
+    to the answers it gives before it starts working: each entry is
+    ``(status, body, headers)``. A refused request changes nothing, as with
+    the real service; ``events`` holds what actually exists afterwards."""
+
+    def __init__(self, plan=None):
+        self.plan = {m: list(a) for m, a in (plan or {}).items()}
+        self.events = {}      # event id -> the event resource
+        self.requests = []    # (method, path, sendUpdates)
+
+    def handler(self, request):
+        import json as _json
+
+        import httpx
+
+        method, path = request.method, request.url.path
+        self.requests.append((method, path, request.url.params.get("sendUpdates")))
+        queued = self.plan.get(method) or []
+        if queued:
+            status, body, headers = queued.pop(0)
+            return httpx.Response(status, json=body, headers=headers or {})
+        body = _json.loads(request.content) if request.content else {}
+        if method == "POST":
+            eid = f"ev{len(self.events) + 1}"
+            self.events[eid] = dict(body, id=eid, hangoutLink=MEET)
+            return httpx.Response(200, json=self.events[eid])
+        eid = path.rsplit("/", 1)[-1]
+        if eid not in self.events:
+            return httpx.Response(404, json={"error": {
+                "code": 404, "message": "Not Found",
+                "errors": [{"domain": "global", "reason": "notFound"}]}})
+        if method == "PATCH":
+            self.events[eid].update(body)
+        elif method == "DELETE":
+            del self.events[eid]
+            return httpx.Response(204)
+        return httpx.Response(200, json=self.events[eid])
+
+    def count(self, method):
+        return sum(1 for m, _, _ in self.requests if m == method)
+
+
+def _wire_google(monkeypatch, google, attempts=None):
+    """The real CalendarClient, its token canned, its HTTP sent to ``google``,
+    its waits recorded and not slept. Returns the list of waits."""
+    import httpx
+
+    from core import gcalendar
+    from core.config import get_settings
+
+    real = httpx.AsyncClient
+
+    def client(**kw):
+        return real(transport=httpx.MockTransport(google.handler), **kw)
+
+    async def token(self, scope=None):
+        return "tok"
+
+    waits = []
+
+    async def sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(gcalendar.httpx, "AsyncClient", client)
+    monkeypatch.setattr(gcalendar.CalendarClient, "_token", token)
+    monkeypatch.setattr(gcalendar, "_sleep", sleep)
+    monkeypatch.setattr(gcalendar, "_jitter", lambda: 0.0)
+    if attempts is not None:
+        monkeypatch.setenv("GCAL_RETRY_ATTEMPTS", str(attempts))
+    get_settings.cache_clear()
+    monkeypatch.setattr(gcal.asyncio, "sleep", sleep)  # the Meet-link pause
+    return waits
+
+
+@pytest.fixture
+def _fresh_settings():
+    from core.config import get_settings
+
+    yield
+    get_settings.cache_clear()
+
+
+async def test_rate_limit_then_success_sends_the_invitations(monkeypatch, _fresh_settings):
+    """Doug's first issue: the request that adds the invitees is refused with
+    403 rateLimitExceeded. The application tries again and the member sees no
+    failure at all."""
+    google = FakeGoogle({"PATCH": [(403, RATE_LIMIT, None)]})
+    waits = _wire_google(monkeypatch, google)
+    crm = _fake_crm()
+    session = await service.create_session(
+        MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
+    cal = session["calendar"]
+    assert cal["ok"] is True and "inviteError" not in cal
+    assert google.count("POST") == 1 and google.count("PATCH") == 2
+    assert waits == [0.5]
+    assert google.events["ev1"]["attendees"] == [{"email": "pat@x.com"}]
+    assert google.requests[-1] == ("PATCH", "/calendar/v3/calendars/primary/events/ev1", "all")
+
+
+async def test_four_rate_limit_refusals_give_the_reason_in_words(monkeypatch, _fresh_settings):
+    google = FakeGoogle({"PATCH": [(403, RATE_LIMIT, None)] * 4})
+    waits = _wire_google(monkeypatch, google)
+    crm = _fake_crm()
+    session = await service.create_session(
+        MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
+    cal = session["calendar"]
+    assert cal["ok"] is True and cal["eventId"] == "ev1"     # the save and the event stand
+    assert cal["inviteError"] == (
+        "The invitations were not sent. Google was busy and refused the request "
+        "after several tries. Wait a minute, then open the session and press Save "
+        "session to send them.")
+    for word in ("re-save", "403", "rateLimitExceeded", "HTTP", "PATCH"):
+        assert word not in cal["inviteError"]
+    assert google.count("PATCH") == 4 and waits == [0.5, 1.0, 2.0]
+    assert "attendees" not in google.events["ev1"] or not google.events["ev1"]["attendees"]
+
+
+async def test_a_create_retried_after_a_rate_limit_makes_one_event(monkeypatch, _fresh_settings):
+    """A rate-limit refusal means Google did nothing, so repeating the create
+    cannot make a second event: two create requests, one of them answered,
+    one event in existence, and its id on the session."""
+    google = FakeGoogle({"POST": [(403, RATE_LIMIT, None)]})
+    waits = _wire_google(monkeypatch, google)
+    crm = _fake_crm()
+    session = await service.create_session(
+        MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
+    assert google.count("POST") == 2 and waits == [0.5]
+    assert list(google.events) == ["ev1"]
+    assert session["googleCalendarEventId"] == "ev1"
+    assert session["calendar"]["ok"] is True and "inviteError" not in session["calendar"]
+
+
+async def test_a_create_that_meets_a_fault_at_google_is_not_repeated(monkeypatch, _fresh_settings):
+    """A 5xx does not say whether Google made the event before failing, so the
+    create is sent once only; the save itself still succeeds."""
+    google = FakeGoogle({"POST": [(503, {"error": {"code": 503, "message": "Backend Error",
+                                                    "errors": [{"reason": "backendError"}]}}, None)]})
+    waits = _wire_google(monkeypatch, google)
+    crm = _fake_crm()
+    session = await service.create_session(
+        MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
+    assert session["id"] and session["calendar"]["ok"] is False
+    assert google.count("POST") == 1 and waits == [] and google.events == {}
+    assert not session.get("googleCalendarEventId")
+
+
+async def test_one_attempt_setting_restores_the_single_try(monkeypatch, _fresh_settings):
+    google = FakeGoogle({"PATCH": [(403, RATE_LIMIT, None)]})
+    waits = _wire_google(monkeypatch, google, attempts=1)
+    crm = _fake_crm()
+    session = await service.create_session(
+        MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
+    assert google.count("PATCH") == 1 and waits == []
+    assert session["calendar"]["inviteError"] == (
+        "The invitations were not sent. Google was busy and refused the request. "
+        "Wait a minute, then open the session and press Save session to send them.")
+
+
+async def test_a_refused_invitee_is_not_retried_and_says_what_google_said(monkeypatch, _fresh_settings):
+    refused = {"error": {"code": 400, "message": "Invalid attendee email.",
+                         "errors": [{"domain": "global", "reason": "invalid"}]}}
+    google = FakeGoogle({"PATCH": [(400, refused, None)]})
+    waits = _wire_google(monkeypatch, google)
+    crm = _fake_crm()
+    session = await service.create_session(
+        MENTOR, crm, "E1", dict(NEW_CHANGES), ["c1"], owner_user_id="u1", settings=SETTINGS_ON)
+    assert google.count("PATCH") == 1 and waits == []
+    assert session["calendar"]["inviteError"] == (
+        "The invitations were not sent. Google refused the request and gave this "
+        "reason: Invalid attendee email. Check the email address of each person "
+        "invited, then open the session and press Save session to send them.")
+
+
+async def test_retry_never_fails_the_save_on_an_update(monkeypatch, _fresh_settings):
+    """The patch of an existing event is refused four times: the session is
+    saved, and the calendar result says it failed (the convention that a
+    best-effort side effect never fails the save)."""
+    google = FakeGoogle({"PATCH": [(429, RATE_LIMIT, None)] * 4})
+    google.events["ev9"] = {"id": "ev9"}
+    waits = _wire_google(monkeypatch, google)
+    crm = _fake_crm()
+    _seed_session(crm, googleCalendarEventId="ev9")
+    session = await service.update_session(
+        MENTOR, crm, "s1", {"dateStart": MOVED}, user_id="u1", settings=SETTINGS_ON)
+    assert session["dateStart"] == MOVED
+    assert session["calendar"]["ok"] is False
+    assert google.count("PATCH") == 4 and waits == [0.5, 1.0, 2.0]

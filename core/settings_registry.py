@@ -603,6 +603,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The whole Communications pipeline. Needs the Google service account."),
     _s("gcal_events", GROUP_FEATURES, "Google Calendar events", kind="bool",
        help="Saving a Scheduled session reconciles an event on the manager's calendar."),
+    _s("gcal_retry_attempts", GROUP_FEATURES, "Google Calendar tries when Google is busy",
+       kind="int",
+       help="How many times a calendar request is made when Google answers that it "
+            "is busy. The waits between tries add up to at most eight seconds for "
+            "one save. 1 makes one try and no repeat."),
     _s("meet_transcripts", GROUP_FEATURES, "Meet transcripts", kind="bool",
        component="both",
        help="Do NOT switch on before the meetings.space.created DWD scope exists — "
@@ -1673,6 +1678,7 @@ INTEGRATION_TAGS: dict[str, tuple[str, str]] = {
     "gdrive_max_file_mb": ("google_workspace", "drive"),
     "gdrive_reconcile_seconds": ("google_workspace", "drive"),
     "gcal_events": ("google_workspace", "calendar"),
+    "gcal_retry_attempts": ("google_workspace", "calendar"),
     "meet_transcripts": ("google_workspace", "meet"),
     "meet_transcripts_poll_seconds": ("google_workspace", "meet"),
     "transcript_give_up_days": ("google_workspace", "meet"),
