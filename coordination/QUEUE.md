@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-16-26 00:57 · Revision 1.2 — change log at the end.
+Last Updated: 12-16-26 02:10 · Revision 1.4 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -19,6 +19,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 142-association-baseline | Ready to design | Doug | Open a new session and type: `Role: design session. Topic: 142-association-baseline. Read coordination/design-session.md, then coordination/kickoff/142-association-baseline.md, and begin.` |
+| 141-list-contact-fields | Ready to design | Doug | Open a new session and type: `Role: design session. Topic: 141-list-contact-fields. Read coordination/design-session.md, then coordination/kickoff/141-list-contact-fields.md, and begin.` |
 
 ## Waiting on Doug
 
@@ -52,6 +54,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-16-26 02:10 | Claude (Claude Code) | New topic 142-association-baseline, ready to design. |
+| 1.3 | 12-16-26 02:08 | Claude (Claude Code) | New topic 141-list-contact-fields, ready to design. |
 | 1.2 | 12-16-26 00:57 | Claude (Claude Code) | 140 handed over by Doug ("140 is ready"): its design merged into `release-0.491.0`, tasks 1 and 2 started. 139: tasks 1 to 6 released, waiting on Doug. |
 | 1.1 | 12-15-26 14:59 | Claude (Claude Code) | 136's revision 1.2 handed over and started; 138's draft approved and merged. Release 0.486.1, the Mine repair. |
 | 1.0 | 12-15-26 14:29 | Claude (Claude Code) | 139 handed over by Doug ("139 is ready."): its design merged into `release-0.486.0`, task 1 started. |

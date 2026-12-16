@@ -5,6 +5,39 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.495.0] — 2026-12-16
+
+**feat: three filters of views still filter with every box ticked** (`#139`,
+Doug's ruling FM5 of 12-16-26). Behind `FILTER_SEVERAL`, which is off
+everywhere; with it off each of the three is the one-value filter it was.
+No setting is added and no migration runs.
+
+**The rule and its exception.** UI-31 says a tick-box filter with every box
+ticked hides nothing. That holds where the choices cover every row, as
+statuses do. On My Email's Show, Logins and their Contacts' Show, and
+Following on Across the network, the choices are views that do not cover
+every row; there, every box ticked still filters. An inbox of 100
+conversations with Unread and Awaiting your reply both ticked shows the 13
+that are unread or awaiting a reply, not all 100, and the grid says
+"Filtered by: Show".
+
+**Show everything on Logins and their Contacts now unticks both boxes;** it
+used to tick both.
+
+**The rule is written:** `UI-STANDARDS.md` UI-31, revision 0.47, and the
+plan's ruling FM5. A test pins those three, and only those three.
+
+**Also in this release, as documents:** the kickoff files for `#141` (adding
+contact fields to a marketing list) and `#142` (the Association's system:
+test records, a new baseline, the nightly reset).
+
+**Checked:** the full test run on the merged tree; the three grids on a
+local copy at 1,600 and 600 pixels wide with every box ticked.
+
+**Owed:** Doug's go to switch the setting on at the Association and his
+review there; the setting-off case was checked under node only.
+
+
 ## [0.494.0] — 2026-12-16
 
 **feat: a session can invite someone who is not a contact of the record**
