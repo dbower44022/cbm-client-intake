@@ -192,6 +192,74 @@ def test_unparseable_value_refused_before_storage():
         validate_value("worker_batch_size", "lots")
 
 
+# A refused value says only the check's own plain sentence (#142, the live
+# check of 12-16-26 showed an administrator the validation library's wrapper).
+_WRAPPER = ("validation error", "Settings", "[type=", "input_value", "pydantic", "http",
+            "Value error", "is not a valid value for")
+
+
+@pytest.mark.parametrize("key, value, words", [
+    # a check written in this repository: its own sentence, with a capital
+    ("sandbox_reset_hold_through", "12-20-26",
+     "Write the date as YYYY-MM-DD, for example 2026-12-20, or leave it empty."),
+    # a number that is not a number
+    ("worker_batch_size", "lots", "Type a whole number."),
+    # a choice that is not offered
+    ("gdrive_identity", "robot", "Choose one of these values: 'user' or 'service'."),
+    # a switch that is neither on nor off
+    ("espo_dry_run", "maybe", "Choose On or Off."),
+    # a website setting's own check
+    ("website_color_base", "red", "A colour is written #RRGGBB, such as #173B60."),
+])
+def test_a_refused_value_says_only_the_plain_sentence(key, value, words):
+    with pytest.raises(SettingsError) as e:
+        validate_value(key, value)
+    said = str(e.value)
+    assert said == words
+    assert key not in said and value not in said
+    for piece in _WRAPPER:
+        assert piece not in said
+
+
+def test_a_number_out_of_range_is_said_in_words():
+    """No setting declares a range in ``Settings`` today, so the wording is
+    proved on the library's own error for each bound."""
+    from pydantic import BaseModel, Field, ValidationError
+
+    from core.settings_store import refusal_words
+
+    class Ranged(BaseModel):
+        hour: int = Field(0, ge=0, le=23)
+        more: int = Field(1, gt=0, lt=10)
+
+    for field, value, words in [("hour", 24, "Type a number that is 23 or less."),
+                                ("hour", -1, "Type a number that is 0 or more."),
+                                ("more", 0, "Type a number that is more than 0."),
+                                ("more", 10, "Type a number that is less than 10.")]:
+        with pytest.raises(ValidationError) as e:
+            Ranged(**{field: value})
+        assert refusal_words(e.value, field) == words
+
+
+def test_a_refusal_with_no_words_of_its_own_gets_a_plain_fallback():
+    from pydantic import BaseModel, ValidationError
+
+    from core.settings_store import REFUSAL_FALLBACK, plain_sentence, refusal_words
+
+    class Shaped(BaseModel):
+        when: dict[str, int] = {}
+
+    with pytest.raises(ValidationError) as e:
+        Shaped(when="soon")
+    assert refusal_words(e.value, "when") == REFUSAL_FALLBACK
+    # Not a validation error at all, and a problem in another setting.
+    assert refusal_words(RuntimeError("boom at 0x7f"), "when") == REFUSAL_FALLBACK
+    assert refusal_words(e.value, "other") == REFUSAL_FALLBACK
+    assert plain_sentence("") == REFUSAL_FALLBACK
+    assert plain_sentence("6 characters is the least it may be.") == "6 characters is the least it may be."
+    assert plain_sentence("give a whole number") == "Give a whole number."
+
+
 def test_valid_value_accepted():
     validate_value("worker_batch_size", "12")
     validate_value("gmail_sync", "true")

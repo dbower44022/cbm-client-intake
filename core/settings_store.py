@@ -166,6 +166,75 @@ def _json_list(raw: Optional[str]) -> tuple[str, ...]:
     return tuple(str(v) for v in parsed if str(v).strip()) if isinstance(parsed, list) else ()
 
 
+# What a refused value says when the check gave no words of its own.
+REFUSAL_FALLBACK = "That value is not accepted for this setting. Check it and try again."
+
+
+def plain_sentence(text: str) -> str:
+    """One plain sentence: a capital first, a full stop last."""
+    text = " ".join(str(text or "").split())
+    if not text:
+        return REFUSAL_FALLBACK
+    text = text[0].upper() + text[1:]
+    return text if text[-1] in ".!?" else text + "."
+
+
+def _plain_problem(error: dict) -> str:
+    """One validation problem in an administrator's words.
+
+    A check written in this repository (a ``ValueError`` in a validator) is
+    shown as written. The validation library's own kinds are reworded here,
+    because its sentences name internal types. Anything else gets the
+    fallback, never the library's text.
+    """
+    kind = str(error.get("type") or "")
+    ctx = error.get("ctx") or {}
+    message = str(error.get("msg") or "")
+    if kind in ("value_error", "assertion_error"):
+        for lead in ("Value error, ", "Assertion failed, "):
+            if message.startswith(lead):
+                message = message[len(lead):]
+        return plain_sentence(message)
+    if kind.startswith("int_"):
+        return "Type a whole number."
+    if kind.startswith(("float_", "decimal_")):
+        return "Type a number."
+    if kind.startswith("bool_"):
+        return "Choose On or Off."
+    if kind in ("literal_error", "enum") and ctx.get("expected"):
+        return f"Choose one of these values: {ctx['expected']}."
+    bounds = {"greater_than_equal": ("ge", "{} or more"), "greater_than": ("gt", "more than {}"),
+              "less_than_equal": ("le", "{} or less"), "less_than": ("lt", "less than {}")}
+    if kind in bounds and bounds[kind][0] in ctx:
+        name, words = bounds[kind]
+        return f"Type a number that is {words.format(ctx[name])}."
+    return REFUSAL_FALLBACK
+
+
+def refusal_words(exc: Exception, key: str) -> str:
+    """Why a value was refused, in plain sentences and nothing else.
+
+    The one place a refused setting value gets its words, for every setting:
+    no internal field name, no bracketed type detail and no link (the live
+    check of 12-16-26 showed all three to an administrator). Only the
+    problems of ``key`` itself are said; a problem with no words of its own
+    gets :data:`REFUSAL_FALLBACK`.
+    """
+    try:
+        errors = list(exc.errors())  # a pydantic ValidationError
+    except Exception:  # noqa: BLE001 — not a validation error: no words to trust
+        return REFUSAL_FALLBACK
+    said: list[str] = []
+    for error in errors:
+        where = error.get("loc") or ()
+        if where and str(where[0]) != key:
+            continue
+        words = _plain_problem(error)
+        if words not in said:
+            said.append(words)
+    return " ".join(said) or REFUSAL_FALLBACK
+
+
 def validate_value(key: str, value: str) -> None:
     """Raise :class:`SettingsError` unless ``value`` is storable for ``key``.
 
@@ -196,12 +265,11 @@ def validate_value(key: str, value: str) -> None:
         raise SettingsError(f"'{key}' is not an editable setting.")
     problem = website_value_problem(key, value)
     if problem:
-        raise SettingsError(f"'{value}' is not a valid value for {key}: {problem}.")
+        raise SettingsError(plain_sentence(problem))
     try:
         Settings(**{**config_module.env_values(), key: value})
-    except Exception as exc:  # noqa: BLE001 — surfaced to the user verbatim
-        raise SettingsError(f"'{value}' is not a valid value for {key}: {exc}") from exc
-
+    except Exception as exc:  # noqa: BLE001 — put into plain words below
+        raise SettingsError(refusal_words(exc, key)) from exc
 
 def _history_value(key: str, value: Optional[str]) -> Optional[str]:
     """History must never carry a credential.
